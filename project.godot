@@ -8,7 +8,7 @@ config_version=5
 config/name="Wono Peteng"
 config/description="3D Survival Horror Hutan Indonesia - Chapter 1 & Chapter 2"
 run/main_scene="res://scenes/main.tscn"
-config/features=PackedStringArray("4.3", "GL Compatibility")
+config/features=PackedStringArray("4.8", "GL Compatibility")
 boot_splash/bg_color=Color(0.04, 0.045, 0.05, 1)
 boot_splash/image="res://icon.png"
 config/icon="res://icon.png"
@@ -109,3 +109,7 @@ lights_and_shadows/directional_shadow/size.mobile=1024
 lights_and_shadows/positional_shadow/atlas_size=1024
 lights_and_shadows/positional_shadow/atlas_size.mobile=512
 environment/defaults/default_clear_color=Color(0.05, 0.065, 0.075, 1)
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/cosmo_tree_gen/plugin.cfg")

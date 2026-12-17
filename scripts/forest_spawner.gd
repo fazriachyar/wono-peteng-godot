@@ -1,35 +1,39 @@
 class_name ForestSpawner
 extends Node3D
 
-# Sistem vegetasi hutan lebat & bervariasi (terinspirasi bevy_flora) berbasis MultiMeshInstance3D per chunk.
-# - 5 arketipe pohon 3D organik berbeda:
-#   0: Pinus Tinggi Asimetris (batang melengkung + dahan 3D + ranting jarum pinus RGBA cutout)
-#   1: Pohon Rimba Tropis Berkanopi Lebar (batang berbanir bercabang 4 dahan utama + tajuk daun lebar)
-#   2: Pohon Tua Bengkok / Gnarled (batang miring berliku + cabang tak beraturan, sangat atmosferik)
-#   3: Pinus Muda Ramping (pengisi tajuk menengah agar siluet hutan berlapis)
-#   4: Pohon Mati / Snag Kering (batang & dahan patah tanpa daun untuk variasi siluet horor)
-# - Rumput & pakis melengkung halus (opaque shader tanpa alpha discard -> kencang di Android)
+# Sistem vegetasi hutan lebat & organik menggunakan plugin FrogCosmonaut/cosmo_tree_gen
+# (multi-level branching, roots, broken branches, canopy normals + inner AO, limited-mipmap leaves shader)
+# yang di-instance massal via MultiMeshInstance3D per chunk agar tetap kencang di Android GLES3!
+
+const CosmoTreeBuilder = preload("res://addons/cosmo_tree_gen/core/tree_builder.gd")
 
 const CHUNK_SIZE: float = 24.0
 const GRASS_VISIBILITY_DIST: float = 46.0
 const FERN_VISIBILITY_DIST: float = 58.0
 const TREE_VISIBILITY_DIST: float = 128.0
-const ARCHETYPE_COUNT: int = 5
+const ARCHETYPE_COUNT: int = 6
 
 var _grass_mesh: ArrayMesh
 var _fern_mesh: ArrayMesh
 var _rock_mesh: ArrayMesh
 
-# Array berisi 5 ArrayMesh batang (index 0..4) dan 5 ArrayMesh kanopi (index 4 null untuk snag mati)
+# 6 arketipe pohon hasil CosmoTreeBuilder.build():
+# 0: Pinus Tinggi Pegunungan (pine_bough_alpha.png)
+# 1: Pohon Rimba Tropis Berkanopi Lebar (branchlet_01.png)
+# 2: Pohon Tua Gnarled Multi-Batang (branchlet_01.png, olive tint)
+# 3: Pohon Rimba Raksasa / Emergent (branchlet_01.png, deep emerald tint)
+# 4: Pinus Muda Ramping (pine_bough_alpha.png)
+# 5: Pohon Mati / Snag Kering Berdahan Patah (tanpa daun)
 var _trunk_meshes: Array = []
 var _canopy_meshes: Array = []
-var _canopy_is_broadleaf: Array = [false, true, true, false, false]
+var _canopy_mats: Array = []
 
 var _grass_mat: ShaderMaterial
 var _fern_mat: ShaderMaterial
 var _trunk_mat: StandardMaterial3D
 var _pine_canopy_mat: ShaderMaterial
-var _broadleaf_canopy_mat: ShaderMaterial
+var _tropical_canopy_mat: ShaderMaterial
+var _olive_canopy_mat: ShaderMaterial
 var _rock_mat: StandardMaterial3D
 
 
@@ -40,10 +44,6 @@ func _ensure_resources() -> void:
 	_grass_mesh = _build_grass_clump_mesh()
 	_fern_mesh = _build_fern_cluster_mesh()
 	_rock_mesh = _build_mossy_rock_mesh()
-
-	_trunk_meshes.clear()
-	_canopy_meshes.clear()
-	_build_all_tree_archetypes()
 
 	var grass_shader: Shader = ResourceLoader.load("res://shaders/wind_grass_opaque.gdshader") as Shader
 	_grass_mat = ShaderMaterial.new()
@@ -64,26 +64,42 @@ func _ensure_resources() -> void:
 	_trunk_mat.albedo_color = Color(0.68, 0.60, 0.52)
 	_trunk_mat.roughness = 0.94
 	_trunk_mat.vertex_color_use_as_albedo = true
-	if ResourceLoader.exists("res://assets/textures/tree_bark.png"):
+	if ResourceLoader.exists("res://addons/cosmo_tree_gen/textures/bark.png"):
+		_trunk_mat.albedo_texture = ResourceLoader.load("res://addons/cosmo_tree_gen/textures/bark.png") as Texture2D
+	elif ResourceLoader.exists("res://assets/textures/tree_bark.png"):
 		_trunk_mat.albedo_texture = ResourceLoader.load("res://assets/textures/tree_bark.png") as Texture2D
 
-	var foliage_shader: Shader = ResourceLoader.load("res://shaders/wind_foliage.gdshader") as Shader
+	var cosmo_leaves_shader: Shader = ResourceLoader.load("res://addons/cosmo_tree_gen/shaders/leaves.gdshader") as Shader
 
 	_pine_canopy_mat = ShaderMaterial.new()
-	_pine_canopy_mat.shader = foliage_shader
-	_pine_canopy_mat.set_shader_parameter("tint_color", Color(0.76, 0.88, 0.72, 1.0))
-	_pine_canopy_mat.set_shader_parameter("wind_strength", 0.14)
-	_pine_canopy_mat.set_shader_parameter("wind_speed", 1.38)
+	_pine_canopy_mat.shader = cosmo_leaves_shader
+	_pine_canopy_mat.set_shader_parameter("albedo", Color(0.46, 0.62, 0.40, 1.0))
+	_pine_canopy_mat.set_shader_parameter("backlight", Color(0.28, 0.42, 0.20, 1.0))
+	_pine_canopy_mat.set_shader_parameter("ao_light_affect", 0.55)
+	_pine_canopy_mat.set_shader_parameter("wind_strength", 0.09)
+	_pine_canopy_mat.set_shader_parameter("wind_speed", 1.15)
 	if ResourceLoader.exists("res://assets/textures/pine_bough_alpha.png"):
 		_pine_canopy_mat.set_shader_parameter("albedo_texture", ResourceLoader.load("res://assets/textures/pine_bough_alpha.png"))
 
-	_broadleaf_canopy_mat = ShaderMaterial.new()
-	_broadleaf_canopy_mat.shader = foliage_shader
-	_broadleaf_canopy_mat.set_shader_parameter("tint_color", Color(0.78, 0.90, 0.70, 1.0))
-	_broadleaf_canopy_mat.set_shader_parameter("wind_strength", 0.17)
-	_broadleaf_canopy_mat.set_shader_parameter("wind_speed", 1.55)
-	if ResourceLoader.exists("res://assets/textures/jungle_leaf_alpha.png"):
-		_broadleaf_canopy_mat.set_shader_parameter("albedo_texture", ResourceLoader.load("res://assets/textures/jungle_leaf_alpha.png"))
+	_tropical_canopy_mat = ShaderMaterial.new()
+	_tropical_canopy_mat.shader = cosmo_leaves_shader
+	_tropical_canopy_mat.set_shader_parameter("albedo", Color(0.36, 0.54, 0.28, 1.0))
+	_tropical_canopy_mat.set_shader_parameter("backlight", Color(0.35, 0.50, 0.22, 1.0))
+	_tropical_canopy_mat.set_shader_parameter("ao_light_affect", 0.58)
+	_tropical_canopy_mat.set_shader_parameter("wind_strength", 0.12)
+	_tropical_canopy_mat.set_shader_parameter("wind_speed", 1.35)
+	if ResourceLoader.exists("res://addons/cosmo_tree_gen/textures/branchlet_01.png"):
+		_tropical_canopy_mat.set_shader_parameter("albedo_texture", ResourceLoader.load("res://addons/cosmo_tree_gen/textures/branchlet_01.png"))
+
+	_olive_canopy_mat = ShaderMaterial.new()
+	_olive_canopy_mat.shader = cosmo_leaves_shader
+	_olive_canopy_mat.set_shader_parameter("albedo", Color(0.42, 0.50, 0.26, 1.0))
+	_olive_canopy_mat.set_shader_parameter("backlight", Color(0.38, 0.46, 0.22, 1.0))
+	_olive_canopy_mat.set_shader_parameter("ao_light_affect", 0.60)
+	_olive_canopy_mat.set_shader_parameter("wind_strength", 0.11)
+	_olive_canopy_mat.set_shader_parameter("wind_speed", 1.25)
+	if ResourceLoader.exists("res://addons/cosmo_tree_gen/textures/branchlet_01.png"):
+		_olive_canopy_mat.set_shader_parameter("albedo_texture", ResourceLoader.load("res://addons/cosmo_tree_gen/textures/branchlet_01.png"))
 
 	_rock_mat = StandardMaterial3D.new()
 	_rock_mat.albedo_color = Color(0.36, 0.42, 0.34)
@@ -92,6 +108,11 @@ func _ensure_resources() -> void:
 	_rock_mat.uv1_scale = Vector3(0.5, 0.5, 0.5)
 	if ResourceLoader.exists("res://assets/textures/cave_limestone.png"):
 		_rock_mat.albedo_texture = ResourceLoader.load("res://assets/textures/cave_limestone.png") as Texture2D
+
+	_trunk_meshes.clear()
+	_canopy_meshes.clear()
+	_canopy_mats.clear()
+	_build_cosmo_tree_archetypes()
 
 
 func populate_forest(is_ch2: bool) -> void:
@@ -105,9 +126,9 @@ func populate_forest(is_ch2: bool) -> void:
 	var half_extent: float = 52.0 if is_ch2 else 58.0
 	var is_mobile: bool = GameManager.quality_low
 
-	var grass_per_chunk: int = 240 if is_mobile else 350
-	var ferns_per_chunk: int = 64 if is_mobile else 96
-	var trees_per_chunk: int = 24 if is_mobile else 32
+	var grass_per_chunk: int = 230 if is_mobile else 340
+	var ferns_per_chunk: int = 62 if is_mobile else 92
+	var trees_per_chunk: int = 22 if is_mobile else 30
 	var rocks_per_chunk: int = 7 if is_mobile else 10
 
 	var min_cx: int = int(floorf(-half_extent / CHUNK_SIZE))
@@ -130,17 +151,13 @@ func populate_forest(is_ch2: bool) -> void:
 			var fern_colors: Array[Color] = []
 			var rock_xforms: Array[Transform3D] = []
 
-			# Per-arketipe arrays (untyped outer Array agar lolos parser Godot 4.3)
 			var arch_xforms: Array = []
 			var arch_trunk_colors: Array = []
-			var arch_canopy_colors: Array = []
 			for a_idx: int in range(ARCHETYPE_COUNT):
 				var xf_list: Array[Transform3D] = []
 				var tc_list: Array[Color] = []
-				var cc_list: Array[Color] = []
 				arch_xforms.append(xf_list)
 				arch_trunk_colors.append(tc_list)
-				arch_canopy_colors.append(cc_list)
 
 			# 1. Rumput lebat berumpun
 			for i: int in range(grass_per_chunk):
@@ -155,7 +172,7 @@ func populate_forest(is_ch2: bool) -> void:
 				var shade: float = rng.randf_range(0.68, 1.12)
 				grass_colors.append(Color(shade * 0.90, shade, shade * 0.84, 1.0))
 
-			# 2. Pakis & semak daun lantai hutan melengkung halus
+			# 2. Pakis & semak lantai hutan
 			for i: int in range(ferns_per_chunk):
 				var wx: float = chunk_origin_x + rng.randf_range(0.0, CHUNK_SIZE)
 				var wz: float = chunk_origin_z + rng.randf_range(0.0, CHUNK_SIZE)
@@ -168,7 +185,7 @@ func populate_forest(is_ch2: bool) -> void:
 				var shade: float = rng.randf_range(0.64, 1.08)
 				fern_colors.append(Color(shade * 0.84, shade, shade * 0.84, 1.0))
 
-			# 3. 5 arketipe pohon rimba & pinus dengan variasi bentuk, kemiringan, dan warna daun
+			# 3. 6 arketipe pohon CosmoTreeGen dengan distribusi organik
 			for i: int in range(trees_per_chunk):
 				var wx: float = chunk_origin_x + rng.randf_range(0.8, CHUNK_SIZE - 0.8)
 				var wz: float = chunk_origin_z + rng.randf_range(0.8, CHUNK_SIZE - 0.8)
@@ -178,60 +195,43 @@ func populate_forest(is_ch2: bool) -> void:
 
 				var roll: float = rng.randf()
 				var arch: int = 0
-				if roll < 0.30:
+				if roll < 0.24:
 					arch = 0 # Tall Highland Pine
-				elif roll < 0.58:
-					arch = 1 # Broad Tropical Rainforest
-				elif roll < 0.76:
-					arch = 2 # Gnarled Old Forest Tree
+				elif roll < 0.48:
+					arch = 1 # Broad Tropical Ash
+				elif roll < 0.66:
+					arch = 2 # Gnarled Multi-Trunk Old Tree
+				elif roll < 0.80:
+					arch = 3 # Tall Emergent Rainforest Tree
 				elif roll < 0.92:
-					arch = 3 # Slender Young Pine
+					arch = 4 # Slender Young Pine
 				else:
-					arch = 4 # Dead Crooked Snag
+					arch = 5 # Dead Crooked Snag
 
-				var h_scale: float = rng.randf_range(0.86, 1.38)
-				var r_scale: float = rng.randf_range(0.84, 1.28)
-				if arch == 3:
-					h_scale = rng.randf_range(0.78, 1.18)
-					r_scale = rng.randf_range(0.78, 1.12)
-				elif arch == 4:
-					h_scale = rng.randf_range(0.80, 1.25)
-
+				var h_scale: float = rng.randf_range(0.86, 1.32)
+				var r_scale: float = rng.randf_range(0.86, 1.24)
 				var yaw: float = rng.randf_range(0.0, TAU)
-				var lean_lim: float = 0.075 if (arch == 2 or arch == 4) else 0.045
-				var lean_x: float = rng.randf_range(-lean_lim, lean_lim)
-				var lean_z: float = rng.randf_range(-lean_lim, lean_lim)
+				var lean_x: float = rng.randf_range(-0.04, 0.04)
+				var lean_z: float = rng.randf_range(-0.04, 0.04)
 				var rot: Basis = Basis.from_euler(Vector3(lean_x, yaw, lean_z))
 
 				var tree_basis: Basis = rot.scaled(Vector3(r_scale, h_scale, r_scale))
-				var tree_pos: Vector3 = Vector3(wx, wy - 0.16, wz)
+				var tree_pos: Vector3 = Vector3(wx, wy - 0.08, wz)
 
 				var xf_arr: Array = arch_xforms[arch]
 				var tc_arr: Array = arch_trunk_colors[arch]
-				var cc_arr: Array = arch_canopy_colors[arch]
 				xf_arr.append(Transform3D(tree_basis, tree_pos))
 
-				# Variasi warna kulit kayu (cokelat lembap, abu tua berlumut, kayu mati pucat)
-				var bark_v: float = rng.randf_range(0.74, 1.08)
-				if arch == 4:
+				var bark_v: float = rng.randf_range(0.76, 1.08)
+				if arch == 5:
 					tc_arr.append(Color(bark_v * 0.78, bark_v * 0.76, bark_v * 0.74, 1.0))
 				else:
 					tc_arr.append(Color(bark_v * 0.96, bark_v * 0.92, bark_v * 0.86, 1.0))
 
-				# Variasi warna daun per pohon agar tidak seragam
-				var leaf_v: float = rng.randf_range(0.70, 1.12)
-				var olive_shift: float = rng.randf_range(-0.08, 0.10)
-				cc_arr.append(Color(
-					clampf(leaf_v * (0.90 + olive_shift), 0.45, 1.2),
-					clampf(leaf_v * 1.02, 0.50, 1.2),
-					clampf(leaf_v * (0.84 - olive_shift * 0.5), 0.42, 1.15),
-					1.0
-				))
-
 				if absf(wx) < 36.0 and absf(wz) < 52.0:
 					var cs: CollisionShape3D = CollisionShape3D.new()
 					var cyl: CylinderShape3D = CylinderShape3D.new()
-					cyl.radius = (0.26 if arch == 3 else 0.36) * r_scale
+					cyl.radius = (0.26 if arch == 4 else 0.38) * r_scale
 					cyl.height = 4.2
 					cs.shape = cyl
 					cs.position = Vector3(wx, wy + 2.0, wz)
@@ -260,11 +260,11 @@ func populate_forest(is_ch2: bool) -> void:
 				if xf_list.is_empty():
 					continue
 				var tc_list: Array = arch_trunk_colors[a_idx]
-				var cc_list: Array = arch_canopy_colors[a_idx]
-				_spawn_chunk_multimesh("Trunks_A%d_%d_%d" % [a_idx, cx, cz], _trunk_meshes[a_idx], _trunk_mat, xf_list, tc_list, true, TREE_VISIBILITY_DIST)
+				if _trunk_meshes[a_idx] != null:
+					_spawn_chunk_multimesh("Trunks_C%d_%d_%d" % [a_idx, cx, cz], _trunk_meshes[a_idx], _trunk_mat, xf_list, tc_list, true, TREE_VISIBILITY_DIST)
 				if _canopy_meshes[a_idx] != null:
-					var c_mat: ShaderMaterial = _broadleaf_canopy_mat if bool(_canopy_is_broadleaf[a_idx]) else _pine_canopy_mat
-					_spawn_chunk_multimesh("Canopy_A%d_%d_%d" % [a_idx, cx, cz], _canopy_meshes[a_idx], c_mat, xf_list, cc_list, not is_mobile, TREE_VISIBILITY_DIST)
+					# Jangan kirim instance color ke canopy agar COLOR.r (inner AO bawaan CosmoTreeGen) tetap utuh!
+					_spawn_chunk_multimesh("Canopy_C%d_%d_%d" % [a_idx, cx, cz], _canopy_meshes[a_idx], _canopy_mats[a_idx], xf_list, [], not is_mobile, TREE_VISIBILITY_DIST)
 
 	_spawn_foraging_items(rng, is_ch2)
 
@@ -324,7 +324,6 @@ func _is_excluded_for_grass(x: float, z: float, is_ch2: bool) -> bool:
 			return true
 		if z > 55.5 and z < 63.0 and absf(x) < 4.0:
 			return true
-		# Bersihkan area depan lensa kamera Main Menu agar tidak tertutup semak/pakis
 		if x > 2.2 and x < 10.6 and z > 10.8 and z < 20.8:
 			return true
 	return false
@@ -347,7 +346,6 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 			return true
 		if z > 55.0 and z < 63.5 and absf(x) < 5.5:
 			return true
-		# Koridor pandang kamera Main Menu ke Pos Sektor IV tetap bersih
 		if _dist_point_to_segment_2d(Vector2(x, z), Vector2(6.4, 15.8), Vector2(-0.3, 1.2)) < 3.8:
 			return true
 	return false
@@ -410,402 +408,314 @@ func _spawn_foraging_items(rng: RandomNumberGenerator, is_ch2: bool) -> void:
 
 
 # ==============================================================================
-# PEMBANGUNAN 5 ARKETIPE POHON ORGANIK (TUBULAR TRUNKS + 3D LIMBS + ALPHA CLUSTERS)
+# GENERATOR 6 ARKETIPE POHON BERBASIS PLUGIN COSMO_TREE_GEN
 # ==============================================================================
 
-func _build_all_tree_archetypes() -> void:
-	# 0: Tall Asymmetric Highland Pine
-	var t0: SurfaceTool = SurfaceTool.new()
-	var c0: SurfaceTool = SurfaceTool.new()
-	t0.begin(Mesh.PRIMITIVE_TRIANGLES)
-	c0.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_gen_archetype_tall_pine(t0, c0)
-	_trunk_meshes.append(t0.commit())
-	_canopy_meshes.append(c0.commit())
-
-	# 1: Broad-Canopy Tropical Rainforest / Dipterocarp
-	var t1: SurfaceTool = SurfaceTool.new()
-	var c1: SurfaceTool = SurfaceTool.new()
-	t1.begin(Mesh.PRIMITIVE_TRIANGLES)
-	c1.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_gen_archetype_tropical_broad(t1, c1)
-	_trunk_meshes.append(t1.commit())
-	_canopy_meshes.append(c1.commit())
-
-	# 2: Gnarled Twisted Old Forest Tree
-	var t2: SurfaceTool = SurfaceTool.new()
-	var c2: SurfaceTool = SurfaceTool.new()
-	t2.begin(Mesh.PRIMITIVE_TRIANGLES)
-	c2.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_gen_archetype_gnarled_old(t2, c2)
-	_trunk_meshes.append(t2.commit())
-	_canopy_meshes.append(c2.commit())
-
-	# 3: Slender Young Pine / Understory Sapling
-	var t3: SurfaceTool = SurfaceTool.new()
-	var c3: SurfaceTool = SurfaceTool.new()
-	t3.begin(Mesh.PRIMITIVE_TRIANGLES)
-	c3.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_gen_archetype_young_pine(t3, c3)
-	_trunk_meshes.append(t3.commit())
-	_canopy_meshes.append(c3.commit())
-
-	# 4: Dead / Dry Crooked Snag Tree (tanpa daun)
-	var t4: SurfaceTool = SurfaceTool.new()
-	t4.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_gen_archetype_dead_snag(t4)
-	_trunk_meshes.append(t4.commit())
-	_canopy_meshes.append(null)
+func _make_conical_curve() -> Curve:
+	var c: Curve = Curve.new()
+	c.add_point(Vector2(0.0, 1.0))
+	c.add_point(Vector2(0.55, 0.72))
+	c.add_point(Vector2(1.0, 0.22))
+	return c
 
 
-func _gen_archetype_tall_pine(st_t: SurfaceTool, st_c: SurfaceTool) -> void:
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 1001
-	var spine: Array = [
-		[Vector3(0.0, 0.0, 0.0), 0.44],
-		[Vector3(0.06, 1.4, -0.04), 0.33],
-		[Vector3(0.14, 3.8, -0.09), 0.27],
-		[Vector3(0.05, 6.6, 0.04), 0.20],
-		[Vector3(-0.08, 9.5, 0.11), 0.11],
-		[Vector3(-0.14, 12.2, 0.06), 0.03],
-	]
-	_add_polyline_tube(st_t, spine, 7, Color(0.86, 0.82, 0.78))
-
-	# Dahan pinus asimetris bertingkat dengan celah alami (bukan kerucut simetris)
-	var tier_heights: Array = [3.6, 4.9, 6.1, 7.4, 8.7, 9.9, 11.0]
-	for t_idx: int in range(tier_heights.size()):
-		var ty: float = float(tier_heights[t_idx])
-		var progress: float = float(t_idx) / float(tier_heights.size() - 1)
-		var base_origin: Vector3 = _sample_spine(spine, ty)
-		var branch_count: int = 4 if t_idx < 4 else 3
-		for b: int in range(branch_count):
-			# Celah alami acak agar siluet tidak kaku
-			if t_idx > 0 and t_idx < 5 and rng.randf() < 0.16:
-				continue
-			var ang: float = float(b) * (TAU / float(branch_count)) + float(t_idx) * 0.92 + rng.randf_range(-0.32, 0.32)
-			var b_len: float = lerpf(2.85, 0.95, progress) * rng.randf_range(0.75, 1.25)
-			var droop: float = lerpf(-0.68, 0.18, progress) + rng.randf_range(-0.15, 0.12)
-			var b_dir: Vector3 = Vector3(cos(ang), 0.0, sin(ang))
-			var mid_p: Vector3 = base_origin + b_dir * (b_len * 0.52) + Vector3(0.0, droop * 0.35 + 0.10, 0.0)
-			var tip_p: Vector3 = base_origin + b_dir * b_len + Vector3(0.0, droop, 0.0)
-
-			var b_rad: float = lerpf(0.095, 0.035, progress)
-			_add_polyline_tube(st_t, [[base_origin, b_rad], [mid_p, b_rad * 0.62], [tip_p, 0.02]], 4, Color(0.75, 0.70, 0.65))
-
-			# 2 rumpun ranting jarum pinus di tengah & ujung dahan
-			var c_size_mid: float = lerpf(1.45, 0.72, progress) * rng.randf_range(0.85, 1.18)
-			var c_size_tip: float = lerpf(1.65, 0.85, progress) * rng.randf_range(0.88, 1.22)
-			_add_pine_bough_sprig(st_c, mid_p, b_dir, c_size_mid, lerpf(0.68, 0.92, progress), rng)
-			_add_pine_bough_sprig(st_c, tip_p, b_dir, c_size_tip, lerpf(0.82, 1.05, progress), rng)
-
-	# Pucuk pinus melancip tidak rata di puncak
-	var top_p: Vector3 = _sample_spine(spine, 11.7)
-	_add_leaf_cluster_3d(st_c, top_p + Vector3(0.0, 0.35, 0.0), 1.05, 1.35, 1.02, rng)
+func _make_roots_level() -> CosmoBranchLevel:
+	var roots: CosmoBranchLevel = CosmoBranchLevel.new()
+	roots.count = 4
+	roots.start = 0.02
+	roots.end = 0.10
+	roots.angle = 72.0
+	roots.length = 0.16
+	roots.radius = 0.45
+	roots.segments = 2
+	roots.gnarl = 0.35
+	roots.up_force = -1.6
+	return roots
 
 
-func _gen_archetype_tropical_broad(st_t: SurfaceTool, st_c: SurfaceTool) -> void:
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 2002
-	# Batang utama kokoh berbanir lalu bercabang di y = 4.6m
-	var trunk: Array = [
-		[Vector3(0.0, 0.0, 0.0), 0.56],
-		[Vector3(-0.05, 1.1, 0.04), 0.39],
-		[Vector3(-0.10, 2.9, 0.09), 0.34],
-		[Vector3(-0.04, 4.7, 0.03), 0.28],
-	]
-	_add_polyline_tube(st_t, trunk, 7, Color(0.82, 0.78, 0.74))
-
-	var fork_origin: Vector3 = Vector3(-0.04, 4.55, 0.03)
-	var limb_count: int = 5
-	for i: int in range(limb_count):
-		var ang: float = float(i) * (TAU / float(limb_count)) + rng.randf_range(-0.28, 0.28)
-		var reach: float = rng.randf_range(2.6, 3.9)
-		var top_y: float = rng.randf_range(7.8, 9.9)
-		var dir2: Vector3 = Vector3(cos(ang), 0.0, sin(ang))
-		var perp: Vector3 = Vector3(-dir2.z, 0.0, dir2.x)
-		var bend: float = rng.randf_range(-0.55, 0.55)
-
-		var p1: Vector3 = fork_origin + dir2 * (reach * 0.45) + perp * (bend * 0.5) + Vector3(0.0, (top_y - 4.55) * 0.52, 0.0)
-		var p2: Vector3 = fork_origin + dir2 * reach + perp * bend + Vector3(0.0, (top_y - 4.55), 0.0)
-		_add_polyline_tube(st_t, [[fork_origin, 0.20], [p1, 0.13], [p2, 0.055]], 5, Color(0.76, 0.72, 0.66))
-
-		# Sub-cabang menyamping untuk melebarkan kanopi payung tropis
-		var sub_ang: float = ang + (0.65 if i % 2 == 0 else -0.65)
-		var sub_dir: Vector3 = Vector3(cos(sub_ang), 0.0, sin(sub_ang))
-		var p_sub: Vector3 = p1 + sub_dir * rng.randf_range(1.4, 2.2) + Vector3(0.0, rng.randf_range(1.1, 1.9), 0.0)
-		_add_polyline_tube(st_t, [[p1, 0.10], [p_sub, 0.04]], 4, Color(0.74, 0.70, 0.64))
-
-		# Gugusan daun lebar membentuk tajuk rimbun kubah organik
-		_add_leaf_cluster_3d(st_c, p2 + Vector3(0.0, 0.25, 0.0), rng.randf_range(2.15, 2.75), rng.randf_range(1.45, 1.95), 0.98, rng)
-		_add_leaf_cluster_3d(st_c, p_sub + Vector3(0.0, 0.15, 0.0), rng.randf_range(1.75, 2.35), rng.randf_range(1.25, 1.65), 0.86, rng)
-		_add_leaf_cluster_3d(st_c, p1.lerp(p2, 0.55) + Vector3(0.0, 0.45, 0.0), rng.randf_range(1.65, 2.15), rng.randf_range(1.20, 1.55), 0.74, rng)
-
-	# Puncak tengah kubah daun
-	_add_leaf_cluster_3d(st_c, Vector3(0.0, 9.6, 0.0), 2.85, 1.85, 1.05, rng)
-
-
-func _gen_archetype_gnarled_old(st_t: SurfaceTool, st_c: SurfaceTool) -> void:
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 3003
-	# Batang tua melengkung tajam & berliku
-	var spine: Array = [
-		[Vector3(0.0, 0.0, 0.0), 0.50],
-		[Vector3(0.32, 1.3, 0.15), 0.36],
-		[Vector3(0.76, 2.8, -0.10), 0.30],
-		[Vector3(0.54, 4.6, -0.35), 0.23],
-		[Vector3(0.18, 6.4, -0.18), 0.14],
-		[Vector3(-0.15, 7.9, 0.08), 0.06],
-	]
-	_add_polyline_tube(st_t, spine, 6, Color(0.76, 0.73, 0.68))
-
-	# 4 dahan tua panjang tidak beraturan
-	var limb_specs: Array = [
-		[2.9, 0.45, 3.2, 1.4],
-		[4.1, 2.35, 3.5, 1.9],
-		[5.2, 4.10, 2.9, 2.1],
-		[6.4, 5.55, 2.3, 1.8],
-	]
-	for spec_idx: int in range(limb_specs.size()):
-		var sy: float = float(limb_specs[spec_idx][0])
-		var ang: float = float(limb_specs[spec_idx][1])
-		var reach: float = float(limb_specs[spec_idx][2])
-		var rise: float = float(limb_specs[spec_idx][3])
-		var p0: Vector3 = _sample_spine(spine, sy)
-		var dir2: Vector3 = Vector3(cos(ang), 0.0, sin(ang))
-		var p1: Vector3 = p0 + dir2 * (reach * 0.55) + Vector3(0.0, rise * 0.35 - 0.18, 0.0)
-		var p2: Vector3 = p0 + dir2 * reach + Vector3(0.0, rise, 0.0)
-		_add_polyline_tube(st_t, [[p0, 0.16], [p1, 0.10], [p2, 0.04]], 4, Color(0.72, 0.69, 0.64))
-
-		_add_leaf_cluster_3d(st_c, p2 + Vector3(0.0, 0.2, 0.0), rng.randf_range(1.85, 2.45), rng.randf_range(1.30, 1.75), 0.90, rng)
-		_add_leaf_cluster_3d(st_c, p1 + Vector3(0.0, 0.35, 0.0), rng.randf_range(1.40, 1.85), rng.randf_range(1.05, 1.35), 0.72, rng)
-
-	var top_p: Vector3 = _sample_spine(spine, 7.6)
-	_add_leaf_cluster_3d(st_c, top_p + Vector3(0.0, 0.3, 0.0), 2.10, 1.45, 0.98, rng)
-
-
-func _gen_archetype_young_pine(st_t: SurfaceTool, st_c: SurfaceTool) -> void:
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 4004
-	var spine: Array = [
-		[Vector3(0.0, 0.0, 0.0), 0.22],
-		[Vector3(-0.04, 2.0, 0.05), 0.16],
-		[Vector3(0.03, 4.6, 0.02), 0.10],
-		[Vector3(0.07, 7.2, -0.04), 0.025],
-	]
-	_add_polyline_tube(st_t, spine, 5, Color(0.84, 0.78, 0.72))
-
-	var heights: Array = [2.2, 3.2, 4.3, 5.4, 6.3]
-	for idx: int in range(heights.size()):
-		var ty: float = float(heights[idx])
-		var p_ratio: float = float(idx) / float(heights.size() - 1)
-		var origin: Vector3 = _sample_spine(spine, ty)
-		for b: int in range(3):
-			var ang: float = float(b) * (TAU / 3.0) + float(idx) * 1.15 + rng.randf_range(-0.35, 0.35)
-			var b_len: float = lerpf(1.55, 0.65, p_ratio) * rng.randf_range(0.75, 1.25)
-			var b_dir: Vector3 = Vector3(cos(ang), 0.0, sin(ang))
-			var tip_p: Vector3 = origin + b_dir * b_len + Vector3(0.0, lerpf(-0.18, 0.22, p_ratio), 0.0)
-			_add_polyline_tube(st_t, [[origin, 0.048], [tip_p, 0.015]], 4, Color(0.74, 0.68, 0.62))
-			_add_pine_bough_sprig(st_c, tip_p, b_dir, lerpf(1.15, 0.68, p_ratio), lerpf(0.78, 1.02, p_ratio), rng)
-
-	_add_leaf_cluster_3d(st_c, _sample_spine(spine, 6.9) + Vector3(0.0, 0.25, 0.0), 0.85, 1.10, 1.02, rng)
-
-
-func _gen_archetype_dead_snag(st_t: SurfaceTool) -> void:
-	# Pohon mati kering dengan cabang-cabang patah menjulur ke kabut
-	var spine: Array = [
-		[Vector3(0.0, 0.0, 0.0), 0.40],
-		[Vector3(-0.12, 1.8, 0.08), 0.31],
-		[Vector3(-0.28, 4.1, 0.16), 0.24],
-		[Vector3(-0.14, 6.7, 0.04), 0.15],
-		[Vector3(0.06, 8.9, -0.10), 0.06],
-	]
-	_add_polyline_tube(st_t, spine, 6, Color(0.68, 0.66, 0.63))
-
-	var dead_branches: Array = [
-		[3.1, 0.35, 2.4, 0.8],
-		[4.2, 2.25, 2.8, 1.3],
-		[5.3, 4.30, 2.2, 1.5],
-		[6.4, 1.15, 1.9, 1.4],
-		[7.4, 3.60, 1.6, 1.2],
-		[8.2, 5.40, 1.2, 0.9],
-	]
-	for idx: int in range(dead_branches.size()):
-		var sy: float = float(dead_branches[idx][0])
-		var ang: float = float(dead_branches[idx][1])
-		var reach: float = float(dead_branches[idx][2])
-		var rise: float = float(dead_branches[idx][3])
-		var p0: Vector3 = _sample_spine(spine, sy)
-		var d: Vector3 = Vector3(cos(ang), 0.0, sin(ang))
-		var p1: Vector3 = p0 + d * (reach * 0.55) + Vector3(0.0, rise * 0.45, 0.0)
-		var p2: Vector3 = p0 + d * reach + Vector3(0.0, rise, 0.0)
-		_add_polyline_tube(st_t, [[p0, 0.11], [p1, 0.065], [p2, 0.022]], 4, Color(0.64, 0.62, 0.59))
-
-		# Ranting patah kecil mencuat
-		var sub_d: Vector3 = Vector3(cos(ang + 0.75), 0.0, sin(ang + 0.75))
-		var p_sub: Vector3 = p1 + sub_d * (reach * 0.42) + Vector3(0.0, rise * 0.55, 0.0)
-		_add_polyline_tube(st_t, [[p1, 0.05], [p_sub, 0.015]], 3, Color(0.60, 0.58, 0.55))
-
-
-# ==============================================================================
-# HELPER GEOMETRI 3D (TUBE POLYLINE, PINE SPRIG, BROADLEAF 3D CLUSTER)
-# ==============================================================================
-
-func _sample_spine(spine: Array, target_y: float) -> Vector3:
-	for i: int in range(spine.size() - 1):
-		var p0: Vector3 = spine[i][0] as Vector3
-		var p1: Vector3 = spine[i + 1][0] as Vector3
-		if target_y <= p1.y or i == spine.size() - 2:
-			var span: float = maxf(0.001, p1.y - p0.y)
-			var t: float = clampf((target_y - p0.y) / span, 0.0, 1.0)
-			return p0.lerp(p1, t)
-	return spine[0][0] as Vector3
-
-
-func _add_polyline_tube(st: SurfaceTool, pts: Array, segs: int, tint: Color) -> void:
-	var v_accum: float = 0.0
-	for i: int in range(pts.size() - 1):
-		var p0: Vector3 = pts[i][0] as Vector3
-		var r0: float = float(pts[i][1])
-		var p1: Vector3 = pts[i + 1][0] as Vector3
-		var r1: float = float(pts[i + 1][1])
-		var axis: Vector3 = p1 - p0
-		var seg_len: float = axis.length()
-		if seg_len < 0.001:
-			continue
-		var dir: Vector3 = axis / seg_len
-		var ref_up: Vector3 = Vector3.RIGHT if absf(dir.y) > 0.92 else Vector3.UP
-		var u_vec: Vector3 = dir.cross(ref_up).normalized()
-		var v_vec: Vector3 = dir.cross(u_vec).normalized()
-
-		var v0: float = v_accum
-		var v1: float = v_accum + seg_len * 0.65
-		v_accum = v1
-
-		for s: int in range(segs):
-			var a0: float = float(s) * TAU / float(segs)
-			var a1: float = float(s + 1) * TAU / float(segs)
-			var u0: float = float(s) / float(segs)
-			var u1: float = float(s + 1) / float(segs)
-
-			var n0: Vector3 = (u_vec * cos(a0) + v_vec * sin(a0)).normalized()
-			var n1: Vector3 = (u_vec * cos(a1) + v_vec * sin(a1)).normalized()
-			var n_mid: Vector3 = (n0 + n1).normalized()
-
-			var q00: Vector3 = p0 + n0 * r0
-			var q10: Vector3 = p0 + n1 * r0
-			var q01: Vector3 = p1 + n0 * r1
-			var q11: Vector3 = p1 + n1 * r1
-
-			_add_tri_col(st, q00, q10, q11, Vector2(u0, v0), Vector2(u1, v0), Vector2(u1, v1), n_mid, tint)
-			_add_tri_col(st, q00, q11, q01, Vector2(u0, v0), Vector2(u1, v1), Vector2(u0, v1), n_mid, tint)
-
-
-func _add_pine_bough_sprig(
-	st: SurfaceTool,
-	center: Vector3,
-	out_dir: Vector3,
-	size: float,
-	ao_shade: float,
-	rng: RandomNumberGenerator
+func _build_cosmo_mesh_pair(
+	seed_val: int,
+	trunk_p: CosmoTrunkParams,
+	levels: Array[CosmoBranchLevel],
+	foliage_p: CosmoFoliageParams,
+	canopy_mat: ShaderMaterial
 ) -> void:
-	# 2 kartu bough pinus melengkung miring (horizontal drooping + diagonal silang)
-	var fwd: Vector3 = Vector3(out_dir.x, 0.0, out_dir.z).normalized()
-	if fwd.length_squared() < 0.01:
-		fwd = Vector3.FORWARD
-	var right: Vector3 = Vector3(-fwd.z, 0.0, fwd.x)
-	var col_in: Color = Color(ao_shade * 0.72, ao_shade * 0.76, ao_shade * 0.70, 1.0)
-	var col_out: Color = Color(ao_shade * 1.02, ao_shade * 1.06, ao_shade * 0.96, 1.0)
+	var gen: CosmoTreeGen = CosmoTreeGen.new()
+	gen.noise_seed = seed_val
+	gen.combine_trunk_and_foliage = false
+	gen.generate_lod = false
+	gen.collision_type = CosmoTreeGen.CollisionType.NONE
+	gen.foliage_collision_type = CosmoTreeGen.FoliageCollisionType.NONE
+	gen.trunk_params = trunk_p
+	gen.branch_levels = levels
+	gen.foliage_params = foliage_p
+	gen.trunk_material = _trunk_mat
+	gen.foliage_material = canopy_mat
+	gen.create_trunk = true
+	gen.create_foliage = (foliage_p != null and foliage_p.type != CosmoFoliageParams.Type.NONE)
 
-	# Kartu 1: Ranting pinus mendatar sedikit terkulai
-	var half_w: float = size * 0.62
-	var p_in: Vector3 = center - fwd * (size * 0.42) + Vector3(0.0, 0.18, 0.0)
-	var p_out: Vector3 = center + fwd * (size * 0.78) + Vector3(0.0, -size * 0.24, 0.0)
-	var c0: Vector3 = p_in - right * (half_w * 0.65)
-	var c1: Vector3 = p_in + right * (half_w * 0.65)
-	var c2: Vector3 = p_out + right * half_w
-	var c3: Vector3 = p_out - right * half_w
-	var n1: Vector3 = Vector3(fwd.x * 0.28, 0.95, fwd.z * 0.28).normalized()
-	_add_quad_grad(st, c0, c1, c2, c3, n1, col_in, col_out)
+	var res = CosmoTreeBuilder.build(gen)
+	var trunk_m: ArrayMesh = null
+	var foliage_m: ArrayMesh = null
+	if not res.lods.is_empty():
+		var lod0 = res.lods[0]
+		trunk_m = lod0.meshes.get(CosmoTreeBuilder.Part.TRUNK, null)
+		foliage_m = lod0.meshes.get(CosmoTreeBuilder.Part.FOLIAGE, null)
+	gen.free()
 
-	# Kartu 2: Ranting miring menyilang agar bervolume saat dilihat dari samping/bawah
-	var tilt_ang: float = rng.randf_range(0.55, 0.95) * (1.0 if rng.randf() > 0.5 else -1.0)
-	var side_up: Vector3 = (right * cos(tilt_ang) + Vector3.UP * sin(tilt_ang)).normalized()
-	var s0: Vector3 = p_in - side_up * (half_w * 0.55)
-	var s1: Vector3 = p_in + side_up * (half_w * 0.55)
-	var s2: Vector3 = p_out + side_up * (half_w * 0.85)
-	var s3: Vector3 = p_out - side_up * (half_w * 0.85)
-	var n2: Vector3 = (fwd * 0.25 + Vector3.UP * 0.75 + right * 0.35).normalized()
-	_add_quad_grad(st, s0, s1, s2, s3, n2, col_in, col_out)
+	_trunk_meshes.append(trunk_m)
+	_canopy_meshes.append(foliage_m)
+	_canopy_mats.append(canopy_mat)
 
 
-func _add_leaf_cluster_3d(
-	st: SurfaceTool,
-	center: Vector3,
-	width: float,
-	height: float,
-	ao_shade: float,
-	rng: RandomNumberGenerator
-) -> void:
-	# 3 kartu daun lebar menyilang di sudut organik membentuk rumpun tajuk 3D padat
-	var base_yaw: float = rng.randf_range(0.0, TAU)
-	var col_bot: Color = Color(ao_shade * 0.66, ao_shade * 0.72, ao_shade * 0.64, 1.0)
-	var col_top: Color = Color(ao_shade * 1.04, ao_shade * 1.08, ao_shade * 0.96, 1.0)
+func _build_cosmo_tree_archetypes() -> void:
+	var mobile: bool = GameManager.quality_low
 
-	for k: int in range(3):
-		var yaw: float = base_yaw + float(k) * (TAU / 3.0) + rng.randf_range(-0.22, 0.22)
-		var pitch: float = rng.randf_range(-0.42, 0.42)
-		var roll: float = rng.randf_range(-0.35, 0.35)
-		var rot: Basis = Basis.from_euler(Vector3(pitch, yaw, roll))
-		var rx: Vector3 = rot.x * (width * 0.55)
-		var ry: Vector3 = rot.y * (height * 0.55)
-		var jitter: Vector3 = Vector3(rng.randf_range(-0.18, 0.18), rng.randf_range(-0.14, 0.16), rng.randf_range(-0.18, 0.18))
-		var c: Vector3 = center + jitter
+	# --- 0: Tall Highland Pine ---
+	var t0: CosmoTrunkParams = CosmoTrunkParams.new()
+	t0.quality = 1
+	t0.height = 11.4
+	t0.radius_bottom = 0.42
+	t0.radius_top = 0.04
+	t0.lean = 0.48
+	t0.wobble = 0.14
+	t0.flare = 0.65
+	t0.sink_depth = 0.35
+	t0.roots = _make_roots_level()
 
-		var q0: Vector3 = c - rx - ry
-		var q1: Vector3 = c + rx - ry
-		var q2: Vector3 = c + rx + ry
-		var q3: Vector3 = c - rx + ry
-		var n: Vector3 = (rot.z * 0.35 + Vector3.UP * 0.85).normalized()
-		_add_quad_grad(st, q0, q1, q2, q3, n, col_bot, col_top)
+	var b0_l1: CosmoBranchLevel = CosmoBranchLevel.new()
+	b0_l1.count = 12 if mobile else 15
+	b0_l1.start = 0.28
+	b0_l1.end = 0.94
+	b0_l1.angle = 68.0
+	b0_l1.length = 0.34
+	b0_l1.length_curve = _make_conical_curve()
+	b0_l1.radius = 0.36
+	b0_l1.segments = 2
+	b0_l1.gnarl = 0.22
+	b0_l1.up_force = -0.38
+	b0_l1.broken_chance = 0.14
 
+	var f0: CosmoFoliageParams = CosmoFoliageParams.new()
+	f0.type = CosmoFoliageParams.Type.LEAVES
+	f0.leaf_count = 6 if mobile else 8
+	f0.leaf_tip = true
+	f0.leaf_size = 1.48
+	f0.leaf_start = 0.15
+	f0.leaf_angle = 46.0
+	f0.leaf_gravity = 0.18
+	f0.leaf_double = true
+	f0.leaf_canopy_normals = 0.78
+	f0.leaf_inner_ao = 0.36
+	_build_cosmo_mesh_pair(1017, t0, [b0_l1], f0, _pine_canopy_mat)
 
-func _add_quad_grad(
-	st: SurfaceTool,
-	q0: Vector3,
-	q1: Vector3,
-	q2: Vector3,
-	q3: Vector3,
-	n: Vector3,
-	col_a: Color,
-	col_b: Color
-) -> void:
-	# Segitiga 1: q0(0,1), q1(1,1), q2(1,0)
-	st.set_color(col_a)
-	st.set_normal(n)
-	st.set_uv(Vector2(0.0, 1.0))
-	st.add_vertex(q0)
-	st.set_color(col_a)
-	st.set_normal(n)
-	st.set_uv(Vector2(1.0, 1.0))
-	st.add_vertex(q1)
-	st.set_color(col_b)
-	st.set_normal(n)
-	st.set_uv(Vector2(1.0, 0.0))
-	st.add_vertex(q2)
+	# --- 1: Broad-Canopy Tropical Rainforest / Ash ---
+	var t1: CosmoTrunkParams = CosmoTrunkParams.new()
+	t1.quality = 1
+	t1.height = 9.0
+	t1.radius_bottom = 0.50
+	t1.radius_top = 0.14
+	t1.lean = 0.68
+	t1.wobble = 0.24
+	t1.flare = 1.15
+	t1.flare_lobes = 0.75
+	t1.sink_depth = 0.35
+	t1.roots = _make_roots_level()
 
-	# Segitiga 2: q0(0,1), q2(1,0), q3(0,0)
-	st.set_color(col_a)
-	st.set_normal(n)
-	st.set_uv(Vector2(0.0, 1.0))
-	st.add_vertex(q0)
-	st.set_color(col_b)
-	st.set_normal(n)
-	st.set_uv(Vector2(1.0, 0.0))
-	st.add_vertex(q2)
-	st.set_color(col_b)
-	st.set_normal(n)
-	st.set_uv(Vector2(0.0, 0.0))
-	st.add_vertex(q3)
+	var b1_l1: CosmoBranchLevel = CosmoBranchLevel.new()
+	b1_l1.count = 5 if mobile else 6
+	b1_l1.start = 0.42
+	b1_l1.end = 0.96
+	b1_l1.angle = 46.0
+	b1_l1.length = 0.56
+	b1_l1.radius = 0.54
+	b1_l1.segments = 3
+	b1_l1.gnarl = 0.42
+	b1_l1.up_force = 0.62
+
+	var b1_l2: CosmoBranchLevel = CosmoBranchLevel.new()
+	b1_l2.count = 3 if mobile else 4
+	b1_l2.start = 0.35
+	b1_l2.end = 0.95
+	b1_l2.angle = 44.0
+	b1_l2.length = 0.48
+	b1_l2.radius = 0.48
+	b1_l2.segments = 2
+	b1_l2.gnarl = 0.35
+	b1_l2.up_force = 0.25
+
+	var f1: CosmoFoliageParams = CosmoFoliageParams.new()
+	f1.type = CosmoFoliageParams.Type.LEAVES
+	f1.leaf_count = 5 if mobile else 7
+	f1.leaf_tip = true
+	f1.leaf_size = 1.38
+	f1.leaf_start = 0.22
+	f1.leaf_angle = 42.0
+	f1.leaf_double = true
+	f1.leaf_canopy_normals = 0.85
+	f1.leaf_inner_ao = 0.32
+	_build_cosmo_mesh_pair(2029, t1, [b1_l1, b1_l2], f1, _tropical_canopy_mat)
+
+	# --- 2: Gnarled Ancient Multi-Trunk Mountain Tree ---
+	var t2: CosmoTrunkParams = CosmoTrunkParams.new()
+	t2.quality = 1
+	t2.amount = 2
+	t2.spread = 0.72
+	t2.height = 8.2
+	t2.radius_bottom = 0.38
+	t2.radius_top = 0.11
+	t2.lean = 1.10
+	t2.wobble = 0.40
+	t2.flare = 0.90
+	t2.sink_depth = 0.35
+
+	var b2_l1: CosmoBranchLevel = CosmoBranchLevel.new()
+	b2_l1.count = 4 if mobile else 5
+	b2_l1.start = 0.36
+	b2_l1.end = 0.92
+	b2_l1.angle = 54.0
+	b2_l1.length = 0.54
+	b2_l1.radius = 0.52
+	b2_l1.segments = 3
+	b2_l1.gnarl = 0.70
+	b2_l1.up_force = 0.32
+	b2_l1.broken_chance = 0.18
+
+	var b2_l2: CosmoBranchLevel = CosmoBranchLevel.new()
+	b2_l2.count = 3
+	b2_l2.start = 0.40
+	b2_l2.end = 0.95
+	b2_l2.angle = 48.0
+	b2_l2.length = 0.44
+	b2_l2.radius = 0.45
+	b2_l2.segments = 2
+	b2_l2.gnarl = 0.55
+
+	var f2: CosmoFoliageParams = CosmoFoliageParams.new()
+	f2.type = CosmoFoliageParams.Type.LEAVES
+	f2.leaf_count = 4 if mobile else 6
+	f2.leaf_tip = true
+	f2.leaf_size = 1.28
+	f2.leaf_start = 0.25
+	f2.leaf_double = true
+	f2.leaf_canopy_normals = 0.82
+	f2.leaf_inner_ao = 0.30
+	_build_cosmo_mesh_pair(3041, t2, [b2_l1, b2_l2], f2, _olive_canopy_mat)
+
+	# --- 3: Tall Rainforest Emergent ---
+	var t3: CosmoTrunkParams = CosmoTrunkParams.new()
+	t3.quality = 1
+	t3.height = 12.8
+	t3.radius_bottom = 0.48
+	t3.radius_top = 0.12
+	t3.lean = 0.52
+	t3.wobble = 0.16
+	t3.flare = 0.95
+	t3.sink_depth = 0.35
+	t3.roots = _make_roots_level()
+
+	var b3_l1: CosmoBranchLevel = CosmoBranchLevel.new()
+	b3_l1.count = 5 if mobile else 7
+	b3_l1.start = 0.56
+	b3_l1.end = 0.96
+	b3_l1.angle = 48.0
+	b3_l1.length = 0.44
+	b3_l1.radius = 0.50
+	b3_l1.segments = 3
+	b3_l1.gnarl = 0.38
+	b3_l1.up_force = 0.55
+
+	var b3_l2: CosmoBranchLevel = CosmoBranchLevel.new()
+	b3_l2.count = 3 if mobile else 4
+	b3_l2.start = 0.38
+	b3_l2.end = 0.94
+	b3_l2.angle = 45.0
+	b3_l2.length = 0.46
+	b3_l2.radius = 0.45
+	b3_l2.segments = 2
+	b3_l2.gnarl = 0.30
+
+	var f3: CosmoFoliageParams = CosmoFoliageParams.new()
+	f3.type = CosmoFoliageParams.Type.LEAVES
+	f3.leaf_count = 5 if mobile else 6
+	f3.leaf_tip = true
+	f3.leaf_size = 1.42
+	f3.leaf_start = 0.20
+	f3.leaf_double = true
+	f3.leaf_canopy_normals = 0.85
+	f3.leaf_inner_ao = 0.34
+	_build_cosmo_mesh_pair(4057, t3, [b3_l1, b3_l2], f3, _tropical_canopy_mat)
+
+	# --- 4: Slender Young Pine / Sapling ---
+	var t4: CosmoTrunkParams = CosmoTrunkParams.new()
+	t4.quality = 1
+	t4.height = 6.8
+	t4.radius_bottom = 0.22
+	t4.radius_top = 0.03
+	t4.lean = 0.30
+	t4.wobble = 0.12
+	t4.sink_depth = 0.25
+
+	var b4_l1: CosmoBranchLevel = CosmoBranchLevel.new()
+	b4_l1.count = 9 if mobile else 11
+	b4_l1.start = 0.26
+	b4_l1.end = 0.95
+	b4_l1.angle = 62.0
+	b4_l1.length = 0.36
+	b4_l1.length_curve = _make_conical_curve()
+	b4_l1.radius = 0.35
+	b4_l1.segments = 2
+	b4_l1.gnarl = 0.18
+	b4_l1.up_force = -0.15
+
+	var f4: CosmoFoliageParams = CosmoFoliageParams.new()
+	f4.type = CosmoFoliageParams.Type.LEAVES
+	f4.leaf_count = 4 if mobile else 5
+	f4.leaf_tip = true
+	f4.leaf_size = 1.08
+	f4.leaf_start = 0.18
+	f4.leaf_double = true
+	f4.leaf_canopy_normals = 0.78
+	f4.leaf_inner_ao = 0.38
+	_build_cosmo_mesh_pair(5077, t4, [b4_l1], f4, _pine_canopy_mat)
+
+	# --- 5: Dead / Dry Crooked Snag Tree (tanpa daun) ---
+	var t5: CosmoTrunkParams = CosmoTrunkParams.new()
+	t5.quality = 1
+	t5.height = 8.6
+	t5.radius_bottom = 0.38
+	t5.radius_top = 0.06
+	t5.lean = 1.05
+	t5.wobble = 0.38
+	t5.flare = 0.70
+	t5.sink_depth = 0.35
+
+	var b5_l1: CosmoBranchLevel = CosmoBranchLevel.new()
+	b5_l1.count = 7
+	b5_l1.start = 0.32
+	b5_l1.end = 0.94
+	b5_l1.angle = 56.0
+	b5_l1.length = 0.48
+	b5_l1.radius = 0.45
+	b5_l1.segments = 3
+	b5_l1.gnarl = 0.82
+	b5_l1.up_force = 0.20
+	b5_l1.broken_chance = 0.55
+
+	var b5_l2: CosmoBranchLevel = CosmoBranchLevel.new()
+	b5_l2.count = 3
+	b5_l2.start = 0.40
+	b5_l2.end = 0.92
+	b5_l2.angle = 52.0
+	b5_l2.length = 0.40
+	b5_l2.radius = 0.40
+	b5_l2.segments = 2
+	b5_l2.gnarl = 0.65
+	b5_l2.broken_chance = 0.65
+
+	var f5: CosmoFoliageParams = CosmoFoliageParams.new()
+	f5.type = CosmoFoliageParams.Type.NONE
+	_build_cosmo_mesh_pair(6089, t5, [b5_l1, b5_l2], f5, _pine_canopy_mat)
 
 
 # ==============================================================================
@@ -839,7 +749,6 @@ func _build_grass_clump_mesh() -> ArrayMesh:
 
 
 func _build_fern_cluster_mesh() -> ArrayMesh:
-	# 10 pelepah pakis ramping melengkung dalam 3 segmen (lebih organik, tidak kotak-kotak)
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i: int in range(10):
@@ -894,29 +803,13 @@ func _add_tri(
 	uc: Vector2,
 	n: Vector3
 ) -> void:
-	_add_tri_col(st, a, b, c, ua, ub, uc, n, Color.WHITE)
-
-
-func _add_tri_col(
-	st: SurfaceTool,
-	a: Vector3,
-	b: Vector3,
-	c: Vector3,
-	ua: Vector2,
-	ub: Vector2,
-	uc: Vector2,
-	n: Vector3,
-	col: Color
-) -> void:
-	st.set_color(col)
+	st.set_color(Color.WHITE)
 	st.set_normal(n)
 	st.set_uv(ua)
 	st.add_vertex(a)
-	st.set_color(col)
 	st.set_normal(n)
 	st.set_uv(ub)
 	st.add_vertex(b)
-	st.set_color(col)
 	st.set_normal(n)
 	st.set_uv(uc)
 	st.add_vertex(c)
