@@ -67,9 +67,9 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 
 	var is_ch2: bool = (chapter == GameManager.ChapterId.CHAPTER_2)
 	TerrainBuilder.build_terrain(world_root, is_ch2)
-	forest_spawner.populate_forest(is_ch2)
-
 	var built: Dictionary = WorldBuilder.build_chapter_2(world_root) if is_ch2 else WorldBuilder.build_chapter_1(world_root)
+	if forest_spawner != null and forest_spawner.has_method("populate_forest"):
+		forest_spawner.populate_forest(is_ch2)
 	if built.has("house_lights") and built["house_lights"] is Array:
 		for light_item: Variant in built["house_lights"]:
 			if light_item is OmniLight3D:

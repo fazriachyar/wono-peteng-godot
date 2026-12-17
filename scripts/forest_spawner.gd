@@ -5,7 +5,6 @@ extends Node3D
 # (multi-level branching, roots, broken branches, canopy normals + inner AO, limited-mipmap leaves shader)
 # yang di-instance massal via MultiMeshInstance3D per chunk agar tetap kencang di Android GLES3!
 
-const CosmoTreeBuilder = preload("res://addons/cosmo_tree_gen/core/tree_builder.gd")
 
 const CHUNK_SIZE: float = 24.0
 const GRASS_VISIBILITY_DIST: float = 46.0
@@ -104,7 +103,7 @@ func _ensure_resources() -> void:
 	elif ResourceLoader.exists("res://addons/cosmo_tree_gen/textures/bark.png"):
 		_trunk_mat.albedo_texture = ResourceLoader.load("res://addons/cosmo_tree_gen/textures/bark.png") as Texture2D
 
-	var cosmo_leaves_shader: Shader = ResourceLoader.load("res://addons/cosmo_tree_gen/shaders/leaves.gdshader") as Shader
+	var cosmo_leaves_shader: Shader = ResourceLoader.load("res://shaders/cosmo_leaves.gdshader") as Shader
 
 	# Harmonized normalized highland forest canopy palette + drifting cloud shadows + organic wind
 	_pine_canopy_mat = ShaderMaterial.new()
@@ -130,8 +129,8 @@ func _ensure_resources() -> void:
 	_tropical_canopy_mat.set_shader_parameter("cloud_shadow_strength", 0.38)
 	if cloud_tex != null:
 		_tropical_canopy_mat.set_shader_parameter("cloud_shadow_tex", cloud_tex)
-	if ResourceLoader.exists("res://addons/cosmo_tree_gen/textures/branchlet_01.png"):
-		_tropical_canopy_mat.set_shader_parameter("albedo_texture", ResourceLoader.load("res://addons/cosmo_tree_gen/textures/branchlet_01.png"))
+	if ResourceLoader.exists("res://assets/textures/branchlet_01.png"):
+		_tropical_canopy_mat.set_shader_parameter("albedo_texture", ResourceLoader.load("res://assets/textures/branchlet_01.png"))
 
 	_olive_canopy_mat = ShaderMaterial.new()
 	_olive_canopy_mat.shader = cosmo_leaves_shader
@@ -143,8 +142,8 @@ func _ensure_resources() -> void:
 	_olive_canopy_mat.set_shader_parameter("cloud_shadow_strength", 0.38)
 	if cloud_tex != null:
 		_olive_canopy_mat.set_shader_parameter("cloud_shadow_tex", cloud_tex)
-	if ResourceLoader.exists("res://addons/cosmo_tree_gen/textures/branchlet_01.png"):
-		_olive_canopy_mat.set_shader_parameter("albedo_texture", ResourceLoader.load("res://addons/cosmo_tree_gen/textures/branchlet_01.png"))
+	if ResourceLoader.exists("res://assets/textures/branchlet_01.png"):
+		_olive_canopy_mat.set_shader_parameter("albedo_texture", ResourceLoader.load("res://assets/textures/branchlet_01.png"))
 
 	_rock_mat = StandardMaterial3D.new()
 	_rock_mat.albedo_color = Color(0.86, 0.89, 0.84)
@@ -580,319 +579,27 @@ func _spawn_foraging_items(rng: RandomNumberGenerator, is_ch2: bool) -> void:
 
 
 # ==============================================================================
-# GENERATOR 6 ARKETIPE POHON BERBASIS PLUGIN COSMO_TREE_GEN
+# LOADER 6 ARKETIPE POHON PRE-BAKED COSMO_TREE_GEN (100% AMAN ANDROID APK)
 # ==============================================================================
-
-func _make_conical_curve() -> Curve:
-	var c: Curve = Curve.new()
-	c.add_point(Vector2(0.0, 1.0))
-	c.add_point(Vector2(0.55, 0.72))
-	c.add_point(Vector2(1.0, 0.22))
-	return c
-
-
-func _make_roots_level() -> CosmoBranchLevel:
-	var roots: CosmoBranchLevel = CosmoBranchLevel.new()
-	roots.count = 4
-	roots.start = 0.02
-	roots.end = 0.10
-	roots.angle = 72.0
-	roots.length = 0.16
-	roots.radius = 0.45
-	roots.segments = 2
-	roots.gnarl = 0.35
-	roots.up_force = -1.6
-	return roots
-
-
-func _build_cosmo_mesh_pair(
-	seed_val: int,
-	trunk_p: CosmoTrunkParams,
-	levels: Array[CosmoBranchLevel],
-	foliage_p: CosmoFoliageParams,
-	canopy_mat: ShaderMaterial
-) -> void:
-	var gen: CosmoTreeGen = CosmoTreeGen.new()
-	gen.noise_seed = seed_val
-	gen.combine_trunk_and_foliage = false
-	gen.generate_lod = false
-	gen.collision_type = CosmoTreeGen.CollisionType.NONE
-	gen.foliage_collision_type = CosmoTreeGen.FoliageCollisionType.NONE
-	gen.trunk_params = trunk_p
-	gen.branch_levels = levels
-	gen.foliage_params = foliage_p
-	gen.trunk_material = _trunk_mat
-	gen.foliage_material = canopy_mat
-	gen.create_trunk = true
-	gen.create_foliage = (foliage_p != null and foliage_p.type != CosmoFoliageParams.Type.NONE)
-
-	var res = CosmoTreeBuilder.build(gen)
-	var trunk_m: ArrayMesh = null
-	var foliage_m: ArrayMesh = null
-	if not res.lods.is_empty():
-		var lod0 = res.lods[0]
-		trunk_m = lod0.meshes.get(CosmoTreeBuilder.Part.TRUNK, null)
-		foliage_m = lod0.meshes.get(CosmoTreeBuilder.Part.FOLIAGE, null)
-	gen.free()
-
-	_trunk_meshes.append(trunk_m)
-	_canopy_meshes.append(foliage_m)
-	_canopy_mats.append(canopy_mat)
-
 
 func _build_cosmo_tree_archetypes() -> void:
-	var mobile: bool = GameManager.quality_low
+	var canopy_mat_map: Array = [
+		_pine_canopy_mat,
+		_tropical_canopy_mat,
+		_olive_canopy_mat,
+		_tropical_canopy_mat,
+		_pine_canopy_mat,
+		null,
+	]
+	for idx: int in range(ARCHETYPE_COUNT):
+		var t_path: String = "res://assets/models/trees/tree_arch_%d_trunk.res" % idx
+		var c_path: String = "res://assets/models/trees/tree_arch_%d_canopy.res" % idx
+		var trunk_m: ArrayMesh = ResourceLoader.load(t_path) as ArrayMesh if ResourceLoader.exists(t_path) else null
+		var canopy_m: ArrayMesh = ResourceLoader.load(c_path) as ArrayMesh if ResourceLoader.exists(c_path) else null
+		_trunk_meshes.append(trunk_m)
+		_canopy_meshes.append(canopy_m)
+		_canopy_mats.append(canopy_mat_map[idx])
 
-	# --- 0: Tall Highland Pine ---
-	var t0: CosmoTrunkParams = CosmoTrunkParams.new()
-	t0.quality = 1
-	t0.height = 11.4
-	t0.radius_bottom = 0.42
-	t0.radius_top = 0.04
-	t0.lean = 0.48
-	t0.wobble = 0.14
-	t0.flare = 0.65
-	t0.sink_depth = 0.35
-	t0.roots = _make_roots_level()
-
-	var b0_l1: CosmoBranchLevel = CosmoBranchLevel.new()
-	b0_l1.count = 12 if mobile else 15
-	b0_l1.start = 0.28
-	b0_l1.end = 0.94
-	b0_l1.angle = 68.0
-	b0_l1.length = 0.34
-	b0_l1.length_curve = _make_conical_curve()
-	b0_l1.radius = 0.36
-	b0_l1.segments = 2
-	b0_l1.gnarl = 0.22
-	b0_l1.up_force = -0.38
-	b0_l1.broken_chance = 0.14
-
-	var f0: CosmoFoliageParams = CosmoFoliageParams.new()
-	f0.type = CosmoFoliageParams.Type.LEAVES
-	f0.leaf_count = 6 if mobile else 8
-	f0.leaf_tip = true
-	f0.leaf_size = 1.48
-	f0.leaf_start = 0.15
-	f0.leaf_angle = 46.0
-	f0.leaf_gravity = 0.18
-	f0.leaf_double = true
-	f0.leaf_canopy_normals = 0.78
-	f0.leaf_inner_ao = 0.36
-	_build_cosmo_mesh_pair(1017, t0, [b0_l1], f0, _pine_canopy_mat)
-
-	# --- 1: Broad-Canopy Tropical Rainforest / Ash ---
-	var t1: CosmoTrunkParams = CosmoTrunkParams.new()
-	t1.quality = 1
-	t1.height = 9.0
-	t1.radius_bottom = 0.50
-	t1.radius_top = 0.14
-	t1.lean = 0.68
-	t1.wobble = 0.24
-	t1.flare = 1.15
-	t1.flare_lobes = 0.75
-	t1.sink_depth = 0.35
-	t1.roots = _make_roots_level()
-
-	var b1_l1: CosmoBranchLevel = CosmoBranchLevel.new()
-	b1_l1.count = 5 if mobile else 6
-	b1_l1.start = 0.42
-	b1_l1.end = 0.96
-	b1_l1.angle = 46.0
-	b1_l1.length = 0.56
-	b1_l1.radius = 0.54
-	b1_l1.segments = 3
-	b1_l1.gnarl = 0.42
-	b1_l1.up_force = 0.62
-
-	var b1_l2: CosmoBranchLevel = CosmoBranchLevel.new()
-	b1_l2.count = 3 if mobile else 4
-	b1_l2.start = 0.35
-	b1_l2.end = 0.95
-	b1_l2.angle = 44.0
-	b1_l2.length = 0.48
-	b1_l2.radius = 0.48
-	b1_l2.segments = 2
-	b1_l2.gnarl = 0.35
-	b1_l2.up_force = 0.25
-
-	var f1: CosmoFoliageParams = CosmoFoliageParams.new()
-	f1.type = CosmoFoliageParams.Type.LEAVES
-	f1.leaf_count = 5 if mobile else 7
-	f1.leaf_tip = true
-	f1.leaf_size = 1.38
-	f1.leaf_start = 0.22
-	f1.leaf_angle = 42.0
-	f1.leaf_double = true
-	f1.leaf_canopy_normals = 0.85
-	f1.leaf_inner_ao = 0.32
-	_build_cosmo_mesh_pair(2029, t1, [b1_l1, b1_l2], f1, _tropical_canopy_mat)
-
-	# --- 2: Gnarled Ancient Multi-Trunk Mountain Tree ---
-	var t2: CosmoTrunkParams = CosmoTrunkParams.new()
-	t2.quality = 1
-	t2.amount = 2
-	t2.spread = 0.72
-	t2.height = 8.2
-	t2.radius_bottom = 0.38
-	t2.radius_top = 0.11
-	t2.lean = 1.10
-	t2.wobble = 0.40
-	t2.flare = 0.90
-	t2.sink_depth = 0.35
-
-	var b2_l1: CosmoBranchLevel = CosmoBranchLevel.new()
-	b2_l1.count = 4 if mobile else 5
-	b2_l1.start = 0.36
-	b2_l1.end = 0.92
-	b2_l1.angle = 54.0
-	b2_l1.length = 0.54
-	b2_l1.radius = 0.52
-	b2_l1.segments = 3
-	b2_l1.gnarl = 0.70
-	b2_l1.up_force = 0.32
-	b2_l1.broken_chance = 0.18
-
-	var b2_l2: CosmoBranchLevel = CosmoBranchLevel.new()
-	b2_l2.count = 3
-	b2_l2.start = 0.40
-	b2_l2.end = 0.95
-	b2_l2.angle = 48.0
-	b2_l2.length = 0.44
-	b2_l2.radius = 0.45
-	b2_l2.segments = 2
-	b2_l2.gnarl = 0.55
-
-	var f2: CosmoFoliageParams = CosmoFoliageParams.new()
-	f2.type = CosmoFoliageParams.Type.LEAVES
-	f2.leaf_count = 4 if mobile else 6
-	f2.leaf_tip = true
-	f2.leaf_size = 1.28
-	f2.leaf_start = 0.25
-	f2.leaf_double = true
-	f2.leaf_canopy_normals = 0.82
-	f2.leaf_inner_ao = 0.30
-	_build_cosmo_mesh_pair(3041, t2, [b2_l1, b2_l2], f2, _olive_canopy_mat)
-
-	# --- 3: Tall Rainforest Emergent ---
-	var t3: CosmoTrunkParams = CosmoTrunkParams.new()
-	t3.quality = 1
-	t3.height = 12.8
-	t3.radius_bottom = 0.48
-	t3.radius_top = 0.12
-	t3.lean = 0.52
-	t3.wobble = 0.16
-	t3.flare = 0.95
-	t3.sink_depth = 0.35
-	t3.roots = _make_roots_level()
-
-	var b3_l1: CosmoBranchLevel = CosmoBranchLevel.new()
-	b3_l1.count = 5 if mobile else 7
-	b3_l1.start = 0.56
-	b3_l1.end = 0.96
-	b3_l1.angle = 48.0
-	b3_l1.length = 0.44
-	b3_l1.radius = 0.50
-	b3_l1.segments = 3
-	b3_l1.gnarl = 0.38
-	b3_l1.up_force = 0.55
-
-	var b3_l2: CosmoBranchLevel = CosmoBranchLevel.new()
-	b3_l2.count = 3 if mobile else 4
-	b3_l2.start = 0.38
-	b3_l2.end = 0.94
-	b3_l2.angle = 45.0
-	b3_l2.length = 0.46
-	b3_l2.radius = 0.45
-	b3_l2.segments = 2
-	b3_l2.gnarl = 0.30
-
-	var f3: CosmoFoliageParams = CosmoFoliageParams.new()
-	f3.type = CosmoFoliageParams.Type.LEAVES
-	f3.leaf_count = 5 if mobile else 6
-	f3.leaf_tip = true
-	f3.leaf_size = 1.42
-	f3.leaf_start = 0.20
-	f3.leaf_double = true
-	f3.leaf_canopy_normals = 0.85
-	f3.leaf_inner_ao = 0.34
-	_build_cosmo_mesh_pair(4057, t3, [b3_l1, b3_l2], f3, _tropical_canopy_mat)
-
-	# --- 4: Slender Young Pine / Sapling ---
-	var t4: CosmoTrunkParams = CosmoTrunkParams.new()
-	t4.quality = 1
-	t4.height = 6.8
-	t4.radius_bottom = 0.22
-	t4.radius_top = 0.03
-	t4.lean = 0.30
-	t4.wobble = 0.12
-	t4.sink_depth = 0.25
-
-	var b4_l1: CosmoBranchLevel = CosmoBranchLevel.new()
-	b4_l1.count = 9 if mobile else 11
-	b4_l1.start = 0.26
-	b4_l1.end = 0.95
-	b4_l1.angle = 62.0
-	b4_l1.length = 0.36
-	b4_l1.length_curve = _make_conical_curve()
-	b4_l1.radius = 0.35
-	b4_l1.segments = 2
-	b4_l1.gnarl = 0.18
-	b4_l1.up_force = -0.15
-
-	var f4: CosmoFoliageParams = CosmoFoliageParams.new()
-	f4.type = CosmoFoliageParams.Type.LEAVES
-	f4.leaf_count = 4 if mobile else 5
-	f4.leaf_tip = true
-	f4.leaf_size = 1.08
-	f4.leaf_start = 0.18
-	f4.leaf_double = true
-	f4.leaf_canopy_normals = 0.78
-	f4.leaf_inner_ao = 0.38
-	_build_cosmo_mesh_pair(5077, t4, [b4_l1], f4, _pine_canopy_mat)
-
-	# --- 5: Dead / Dry Crooked Snag Tree (tanpa daun) ---
-	var t5: CosmoTrunkParams = CosmoTrunkParams.new()
-	t5.quality = 1
-	t5.height = 8.6
-	t5.radius_bottom = 0.38
-	t5.radius_top = 0.06
-	t5.lean = 1.05
-	t5.wobble = 0.38
-	t5.flare = 0.70
-	t5.sink_depth = 0.35
-
-	var b5_l1: CosmoBranchLevel = CosmoBranchLevel.new()
-	b5_l1.count = 7
-	b5_l1.start = 0.32
-	b5_l1.end = 0.94
-	b5_l1.angle = 56.0
-	b5_l1.length = 0.48
-	b5_l1.radius = 0.45
-	b5_l1.segments = 3
-	b5_l1.gnarl = 0.82
-	b5_l1.up_force = 0.20
-	b5_l1.broken_chance = 0.55
-
-	var b5_l2: CosmoBranchLevel = CosmoBranchLevel.new()
-	b5_l2.count = 3
-	b5_l2.start = 0.40
-	b5_l2.end = 0.92
-	b5_l2.angle = 52.0
-	b5_l2.length = 0.40
-	b5_l2.radius = 0.40
-	b5_l2.segments = 2
-	b5_l2.gnarl = 0.65
-	b5_l2.broken_chance = 0.65
-
-	var f5: CosmoFoliageParams = CosmoFoliageParams.new()
-	f5.type = CosmoFoliageParams.Type.NONE
-	_build_cosmo_mesh_pair(6089, t5, [b5_l1, b5_l2], f5, _pine_canopy_mat)
-
-
-# ==============================================================================
-# RUMPUT, PAKIS HALUS, & BATU BERLUMUT
-# ==============================================================================
 
 func _build_grass_clump_mesh() -> ArrayMesh:
 	var st: SurfaceTool = SurfaceTool.new()

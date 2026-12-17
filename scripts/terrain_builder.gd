@@ -53,6 +53,10 @@ static func smoothstep(edge0: float, edge1: float, x: float) -> float:
 	return t * t * (3.0 - 2.0 * t)
 
 
+static func mix_f(a: float, b: float, t: float) -> float:
+	return a + (b - a) * clampf(t, 0.0, 1.0)
+
+
 static func height_at(x: float, z: float, is_ch2: bool) -> float:
 	_ensure_noise()
 	if is_ch2:
@@ -70,16 +74,20 @@ static func height_at(x: float, z: float, is_ch2: bool) -> float:
 		var front_mountain: float = smoothstep(42.0, 52.0, z) * smoothstep(5.0, 15.0, absf(x)) * 9.0
 		return hills + maxf(side_cliff, maxf(back_cliff, front_mountain)) * (1.0 - cave_flat)
 	else:
-		# Chapter 1: Pos Sektor IV datar di sekitar (0, 0), jalan aspal datar di z ~= 52
-		var dx: float = maxf(absf(x) - 7.5, 0.0)
-		var dz: float = maxf(absf(z) - 8.0, 0.0)
-		var house_flat: float = smoothstep(0.0, 6.0, Vector2(dx, dz).length())
-		var road_flat: float = smoothstep(0.0, 5.0, maxf(absf(z - 52.0) - 4.8, 0.0))
-		var path_factor: float = 0.32 if absf(x) < 2.4 else 1.0
-		var off_path: float = smoothstep(2.2, 5.5, absf(x))
-		var micro: float = _noise_micro.get_noise_2d(x, z) * 0.32 * off_path
-		var hills: float = (_noise_hills.get_noise_2d(x, z) * 3.1 + micro) * path_factor
-		return house_flat * road_flat * hills
+		# Chapter 1: Pos Sektor IV datar di sekitar (0, 0), jalan aspal datar di z ~= 52,
+		# dikelilingi perbukitan hutan & lembah berkontur alami yang dramatis (tidak rata!)
+		var dx: float = maxf(absf(x) - 7.2, 0.0)
+		var dz: float = maxf(absf(z) - 7.8, 0.0)
+		var house_flat: float = smoothstep(0.0, 5.5, Vector2(dx, dz).length())
+		var road_flat: float = smoothstep(0.0, 4.5, maxf(absf(z - 52.0) - 4.4, 0.0))
+		var spawn_flat: float = smoothstep(0.0, 3.5, maxf(Vector2(x, z - 59.5).length() - 2.8, 0.0))
+		var off_path: float = smoothstep(2.0, 5.2, absf(x))
+		var path_factor: float = mix_f(0.30, 1.0, off_path)
+		var micro: float = _noise_micro.get_noise_2d(x, z) * 0.62 * off_path
+		var hills: float = (_noise_hills.get_noise_2d(x, z) * 5.2 + micro) * path_factor
+		var side_ridge: float = smoothstep(12.0, 38.0, absf(x)) * 5.8
+		var north_ridge: float = smoothstep(-32.0, -54.0, z) * smoothstep(4.5, 16.0, absf(x)) * 6.4
+		return house_flat * road_flat * spawn_flat * (hills + side_ridge + north_ridge)
 
 
 static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
