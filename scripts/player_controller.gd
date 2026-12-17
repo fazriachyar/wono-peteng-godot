@@ -13,8 +13,14 @@ const CAMERA_HEIGHT: float = 1.66
 @onready var flashlight: SpotLight3D = $Head/Camera3D/Flashlight
 @onready var interact_ray: RayCast3D = $Head/Camera3D/InteractRay
 
+var _hand_pivot: Node3D = null
+var _hand_base_pos: Vector3 = Vector3(0.30, -0.28, -0.46)
+var _hand_raise_blend: float = 0.0
+var _swing_timer: float = 0.0
+
 var _pitch: float = 0.0
 var _bob_time: float = 0.0
+var _idle_time: float = 0.0
 var _step_timer: float = 0.0
 var _virtual_move: Vector2 = Vector2.ZERO
 var _virtual_sprint: bool = false
@@ -29,7 +35,43 @@ func _ready() -> void:
 	camera.far = 145.0
 	flashlight.visible = GameManager.flashlight_on
 	flashlight.shadow_enabled = not GameManager.quality_low
+	_setup_first_person_hand()
 	GameManager.horror_pulse.connect(_on_horror_pulse)
+
+
+func _setup_first_person_hand() -> void:
+	_hand_pivot = Node3D.new()
+	_hand_pivot.name = "FirstPersonHandPivot"
+	_hand_pivot.position = _hand_base_pos
+	camera.add_child(_hand_pivot)
+
+	var path: String = "res://assets/models/bima_hand_flashlight.glb"
+	if ResourceLoader.exists(path):
+		var res: Resource = ResourceLoader.load(path)
+		if res is PackedScene:
+			var inst: Node = (res as PackedScene).instantiate()
+			if inst is Node3D:
+				var hand_node: Node3D = inst as Node3D
+				hand_node.scale = Vector3.ONE * 0.85
+				hand_node.rotation_degrees = Vector3(4.0, 178.0, 0.0)
+				_hand_pivot.add_child(hand_node)
+				return
+			inst.queue_free()
+
+	# Fallback silinder senter jika .glb belum ter-import
+	var fb: MeshInstance3D = MeshInstance3D.new()
+	var cyl: CylinderMesh = CylinderMesh.new()
+	cyl.top_radius = 0.032
+	cyl.bottom_radius = 0.026
+	cyl.height = 0.24
+	fb.mesh = cyl
+	fb.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = Color(0.14, 0.15, 0.16)
+	mat.metallic = 0.6
+	mat.roughness = 0.35
+	fb.material_override = mat
+	_hand_pivot.add_child(fb)
 
 
 func _on_horror_pulse(intensity: float) -> void:
@@ -56,6 +98,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		QuestManager.use_selected_consumable()
 	elif event.is_action_pressed("pause"):
 		GameManager.set_paused(true)
+	elif event is InputEventKey:
+		var ek: InputEventKey = event
+		if ek.pressed and not ek.echo:
+			if ek.physical_keycode == KEY_1:
+				toggle_flashlight()
+			elif ek.physical_keycode >= KEY_2 and ek.physical_keycode <= KEY_5:
+				var slot_idx: int = ek.physical_keycode - KEY_2
+				var owned: Array[String] = QuestManager.get_owned_consumable_list()
+				if slot_idx < owned.size():
+					QuestManager.use_consumable_by_id(owned[slot_idx])
 
 
 func set_virtual_move(vec: Vector2) -> void:
@@ -83,6 +135,7 @@ func toggle_flashlight() -> void:
 
 func trigger_interact() -> void:
 	if _current_target != null and is_instance_valid(_current_target) and _current_target.can_interact():
+		_swing_timer = 0.24
 		_current_target.interact()
 		_update_interact_target()
 
@@ -99,6 +152,7 @@ func _physics_process(delta: float) -> void:
 	if GameManager.state != GameManager.GameState.PLAYING:
 		return
 
+	_idle_time += delta
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
 	else:
@@ -120,7 +174,8 @@ func _physics_process(delta: float) -> void:
 	var right: Vector3 = transform.basis.x
 	var move_dir: Vector3 = (right * input_vec.x + forward * (-input_vec.y)).normalized()
 
-	if move_dir.length_squared() > 0.001:
+	var is_moving: bool = move_dir.length_squared() > 0.001
+	if is_moving:
 		velocity.x = move_dir.x * speed
 		velocity.z = move_dir.z * speed
 		_bob_time += delta * (11.5 if sprinting else 7.4)
@@ -134,8 +189,8 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 
-	# Head bob + subtle horror camera shake
-	var bob_y: float = sin(_bob_time) * (0.065 if sprinting else 0.035) if move_dir.length_squared() > 0.01 else 0.0
+	# Head bob + horror shake
+	var bob_y: float = sin(_bob_time) * (0.068 if sprinting else 0.036) if is_moving else sin(_idle_time * 1.8) * 0.008
 	var shake_x: float = 0.0
 	var shake_y: float = 0.0
 	if _shake_strength > 0.001:
@@ -143,6 +198,20 @@ func _physics_process(delta: float) -> void:
 		shake_x = randf_range(-_shake_strength, _shake_strength)
 		shake_y = randf_range(-_shake_strength, _shake_strength)
 	head.position = Vector3(shake_x, CAMERA_HEIGHT + bob_y + shake_y, 0.0)
+
+	# Animasi tangan FPP + senter (naik saat ON, turun santai saat OFF, sway jalan & nafas)
+	if _hand_pivot != null:
+		var target_raise: float = 1.0 if GameManager.flashlight_on else 0.0
+		_hand_raise_blend = move_toward(_hand_raise_blend, target_raise, delta * 5.2)
+		var sway_x: float = cos(_bob_time * 0.5) * (0.026 if sprinting else 0.014) if is_moving else sin(_idle_time * 1.3) * 0.005
+		var sway_y: float = absf(sin(_bob_time * 0.5)) * (-0.024 if sprinting else -0.012) if is_moving else cos(_idle_time * 1.8) * 0.006
+		var lower_offset: Vector3 = Vector3(0.04, -0.15, 0.06) * (1.0 - _hand_raise_blend)
+		var swing_kick: float = 0.0
+		if _swing_timer > 0.0:
+			_swing_timer = maxf(0.0, _swing_timer - delta)
+			swing_kick = sin((_swing_timer / 0.24) * PI) * 0.14
+		_hand_pivot.position = _hand_base_pos + lower_offset + Vector3(sway_x, sway_y, -swing_kick)
+		_hand_pivot.rotation = Vector3(-0.22 * (1.0 - _hand_raise_blend) - swing_kick * 1.5, sway_x * 1.4, sway_x * -1.1)
 
 	# Flashlight sync & low-battery flicker
 	flashlight.visible = GameManager.flashlight_on
@@ -164,7 +233,6 @@ func _update_interact_target() -> void:
 		if col is Interactable and (col as Interactable).can_interact():
 			best = col as Interactable
 
-	# Fallback jarak dekat & kerucut pandangan lebar agar di Android mudah ambil peti suplai & item hutan
 	if best == null:
 		var cam_pos: Vector3 = camera.global_position
 		var cam_fwd: Vector3 = -camera.global_transform.basis.z

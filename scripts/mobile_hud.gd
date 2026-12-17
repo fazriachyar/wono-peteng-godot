@@ -1,6 +1,6 @@
 extends Control
 
-# Dual-Mode HUD + Obsidian-Amber Main Menu + Field-Journal Quest Panel + Multi-Touch Android Controls
+# Dual-Mode HUD + Obsidian-Amber Main Menu + Field-Journal Quest Panel + 5-Slot Hotbar + Multi-Touch Android Controls
 
 var _player: PlayerController = null
 
@@ -22,7 +22,6 @@ var _quest_panel: Control
 var _hp_bar: ProgressBar
 var _stamina_bar: ProgressBar
 var _hunger_bar: ProgressBar
-var _battery_bar: ProgressBar
 var _clock_label: Label
 var _objective_label: Label
 var _quest_btn_label: Label
@@ -33,8 +32,11 @@ var _notif_title: Label
 var _notif_body: Label
 var _notif_timer: float = 0.0
 
-var _item_icon_rect: TextureRect
-var _item_qty_label: Label
+# 5-Slot Hotbar (Slot 1 = Senter ON/OFF, Slot 2..5 = Item Hutan & Bekal)
+var _hotbar_icons: Array[TextureRect] = []
+var _hotbar_badges: Array[Label] = []
+var _hotbar_item_ids: Array[String] = ["flashlight", "", "", "", ""]
+
 var _quest_list_vbox: VBoxContainer
 var _journal_text: RichTextLabel
 
@@ -76,6 +78,9 @@ func _process(delta: float) -> void:
 		_notif_timer -= delta
 		if _notif_timer <= 0.0:
 			_notif_panel.visible = false
+	if GameManager.state == GameManager.GameState.PLAYING and _hotbar_badges.size() > 0:
+		_hotbar_badges[0].text = "ON" if GameManager.flashlight_on else "OFF"
+		_hotbar_badges[0].add_theme_color_override("font_color", Color(1.0, 0.86, 0.35) if GameManager.flashlight_on else Color(0.75, 0.78, 0.80))
 
 
 func _input(event: InputEvent) -> void:
@@ -94,7 +99,6 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var st: InputEventScreenTouch = event
 		if st.pressed:
-			# Area kiri bawah untuk Virtual Joystick
 			var joy_rect: Rect2 = _joy_base.get_global_rect().grow(36.0)
 			if _joy_touch_index == -1 and joy_rect.has_point(st.position):
 				_joy_touch_index = st.index
@@ -147,11 +151,10 @@ func _on_state_changed(new_state: GameManager.GameState) -> void:
 	_continue_btn.disabled = not GameManager.has_save_file()
 
 
-func _on_stats_changed(hp: float, stam: float, hung: float, batt: float) -> void:
+func _on_stats_changed(hp: float, stam: float, hung: float, _batt: float) -> void:
 	_hp_bar.value = hp
 	_stamina_bar.value = stam
 	_hunger_bar.value = hung
-	_battery_bar.value = batt
 
 
 func _on_time_changed(_day: int, _hour: float) -> void:
@@ -163,7 +166,7 @@ func _on_target_changed(target: Interactable) -> void:
 		_prompt_panel.visible = true
 		var key_hint: String = "Ketuk" if GameManager.is_touch_mode() else "[E]"
 		_prompt_label.text = "%s %s" % [key_hint, target.get_prompt()]
-		_interact_touch_btn.modulate = Color(1.0, 0.92, 0.65, 0.95)
+		_interact_touch_btn.modulate = Color(1.0, 0.92, 0.65, 0.96)
 	else:
 		_prompt_panel.visible = false
 		_interact_touch_btn.modulate = Color(1.0, 1.0, 1.0, 0.45)
@@ -200,9 +203,11 @@ func _refresh_quest_ui() -> void:
 
 
 func _refresh_inventory_ui() -> void:
-	var item_id: String = QuestManager.selected_consumable
-	var qty: int = int(QuestManager.consumables.get(item_id, 0))
+	if _hotbar_icons.size() < 5:
+		return
+
 	var icon_map: Dictionary = {
+		"flashlight": "res://assets/textures/items/item_flashlight.png",
 		"berry": "res://assets/textures/items/item_berry.png",
 		"mushroom": "res://assets/textures/items/item_mushroom.png",
 		"herb": "res://assets/textures/items/item_herb.png",
@@ -210,10 +215,38 @@ func _refresh_inventory_ui() -> void:
 		"bamboo_water": "res://assets/textures/items/item_bamboo_water.png",
 		"resin": "res://assets/textures/items/item_resin.png",
 	}
-	var tex_path: String = str(icon_map.get(item_id, "res://assets/textures/items/item_berry.png"))
-	if ResourceLoader.exists(tex_path):
-		_item_icon_rect.texture = ResourceLoader.load(tex_path) as Texture2D
-	_item_qty_label.text = "%s x%d" % [item_id.capitalize().replace("_", " "), qty]
+
+	# Slot 1: Senter
+	_hotbar_item_ids[0] = "flashlight"
+	if ResourceLoader.exists(str(icon_map["flashlight"])):
+		_hotbar_icons[0].texture = ResourceLoader.load(str(icon_map["flashlight"])) as Texture2D
+	_hotbar_badges[0].text = "ON" if GameManager.flashlight_on else "OFF"
+
+	# Slot 2..5: Item hutan yang dimiliki
+	var owned: Array[String] = QuestManager.get_owned_consumable_list()
+	for slot: int in range(1, 5):
+		var owned_idx: int = slot - 1
+		if owned_idx < owned.size():
+			var item_id: String = owned[owned_idx]
+			_hotbar_item_ids[slot] = item_id
+			var tex_path: String = str(icon_map.get(item_id, ""))
+			if not tex_path.is_empty() and ResourceLoader.exists(tex_path):
+				_hotbar_icons[slot].texture = ResourceLoader.load(tex_path) as Texture2D
+			_hotbar_badges[slot].text = "x%d" % int(QuestManager.consumables.get(item_id, 0))
+		else:
+			_hotbar_item_ids[slot] = ""
+			_hotbar_icons[slot].texture = null
+			_hotbar_badges[slot].text = ""
+
+
+func _on_hotbar_slot_pressed(slot_idx: int) -> void:
+	if slot_idx == 0:
+		if _player != null:
+			_player.toggle_flashlight()
+		return
+	var item_id: String = _hotbar_item_ids[slot_idx]
+	if not item_id.is_empty():
+		QuestManager.use_consumable_by_id(item_id)
 
 
 # --- Builders UI ---
@@ -224,10 +257,10 @@ func _make_box_style(bg: Color, border: Color, radius: int = 10, border_w: int =
 	sb.border_color = border
 	sb.set_border_width_all(border_w)
 	sb.set_corner_radius_all(radius)
-	sb.content_margin_left = 12
-	sb.content_margin_right = 12
-	sb.content_margin_top = 8
-	sb.content_margin_bottom = 8
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
 	return sb
 
 
@@ -237,20 +270,19 @@ func _build_gameplay_hud() -> void:
 	_gameplay_hud.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(_gameplay_hud)
 
-	# 1. Top-Left Stats Panel
+	# 1. Top-Left Stats Panel (Nyawa, Napas, Lapar)
 	var stats_panel: PanelContainer = PanelContainer.new()
 	stats_panel.position = Vector2(18, 18)
-	stats_panel.custom_minimum_size = Vector2(210, 118)
-	stats_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.06, 0.07, 0.08, 0.68), Color(1, 1, 1, 0.22), 10))
+	stats_panel.custom_minimum_size = Vector2(204, 96)
+	stats_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.06, 0.07, 0.08, 0.62), Color(1, 1, 1, 0.22), 10))
 	_gameplay_hud.add_child(stats_panel)
 
 	var stats_vb: VBoxContainer = VBoxContainer.new()
-	stats_vb.add_theme_constant_override("separation", 4)
+	stats_vb.add_theme_constant_override("separation", 5)
 	stats_panel.add_child(stats_vb)
-	_hp_bar = _add_stat_bar(stats_vb, "Nyawa", Color(0.82, 0.22, 0.22))
-	_stamina_bar = _add_stat_bar(stats_vb, "Napas", Color(0.24, 0.76, 0.56))
-	_hunger_bar = _add_stat_bar(stats_vb, "Lapar", Color(0.88, 0.58, 0.18))
-	_battery_bar = _add_stat_bar(stats_vb, "Senter", Color(0.86, 0.84, 0.42))
+	_hp_bar = _add_stat_bar(stats_vb, "Nyawa", Color(0.84, 0.22, 0.22))
+	_stamina_bar = _add_stat_bar(stats_vb, "Napas", Color(0.24, 0.78, 0.56))
+	_hunger_bar = _add_stat_bar(stats_vb, "Lapar", Color(0.90, 0.58, 0.18))
 
 	# 2. Top-Center Clock & Objective Strip
 	var top_center: VBoxContainer = VBoxContainer.new()
@@ -264,7 +296,7 @@ func _build_gameplay_hud() -> void:
 	_gameplay_hud.add_child(top_center)
 
 	var clock_bg: PanelContainer = PanelContainer.new()
-	clock_bg.add_theme_stylebox_override("panel", _make_box_style(Color(0.06, 0.07, 0.08, 0.72), Color(0.82, 0.58, 0.28, 0.45), 14))
+	clock_bg.add_theme_stylebox_override("panel", _make_box_style(Color(0.06, 0.07, 0.08, 0.68), Color(0.82, 0.58, 0.28, 0.45), 14))
 	top_center.add_child(clock_bg)
 	_clock_label = Label.new()
 	_clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -278,7 +310,7 @@ func _build_gameplay_hud() -> void:
 	_objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	top_center.add_child(_objective_label)
 
-	# 3. Top-Right White Translucent Buttons (Quest & Pause)
+	# 3. Top-Right White Translucent Buttons (Pause & Quest)
 	var top_right: VBoxContainer = VBoxContainer.new()
 	top_right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	top_right.offset_left = -168
@@ -299,7 +331,7 @@ func _build_gameplay_hud() -> void:
 
 	# 4. Center Crosshair + Interact Prompt
 	var dot: ColorRect = ColorRect.new()
-	dot.color = Color(1, 1, 1, 0.72)
+	dot.color = Color(1, 1, 1, 0.78)
 	dot.set_anchors_preset(Control.PRESET_CENTER)
 	dot.offset_left = -3
 	dot.offset_top = -3
@@ -310,12 +342,12 @@ func _build_gameplay_hud() -> void:
 
 	_prompt_panel = PanelContainer.new()
 	_prompt_panel.set_anchors_preset(Control.PRESET_CENTER)
-	_prompt_panel.offset_left = -180
-	_prompt_panel.offset_right = 180
+	_prompt_panel.offset_left = -190
+	_prompt_panel.offset_right = 190
 	_prompt_panel.offset_top = 28
 	_prompt_panel.offset_bottom = 68
 	_prompt_panel.visible = false
-	_prompt_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.06, 0.07, 0.08, 0.80), Color(0.92, 0.70, 0.32, 0.75), 10))
+	_prompt_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.06, 0.07, 0.08, 0.82), Color(0.92, 0.70, 0.32, 0.78), 10))
 	_gameplay_hud.add_child(_prompt_panel)
 	_prompt_label = Label.new()
 	_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -345,48 +377,63 @@ func _build_gameplay_hud() -> void:
 	_notif_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	notif_vb.add_child(_notif_body)
 
-	# 6. Bottom-Center Quick Consumable Slot (Tap to Use / Cycle)
-	var inv_hbox: HBoxContainer = HBoxContainer.new()
-	inv_hbox.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	inv_hbox.offset_left = -125
-	inv_hbox.offset_right = 125
-	inv_hbox.offset_top = -78
-	inv_hbox.offset_bottom = -18
-	inv_hbox.add_theme_constant_override("separation", 8)
-	_gameplay_hud.add_child(inv_hbox)
+	# 6. Bottom-Center 5-Slot Hotbar (Persis Gaya Rapi Bevy: Slot 1 Senter, Slot 2-5 Item)
+	var hotbar_bg: PanelContainer = PanelContainer.new()
+	hotbar_bg.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	hotbar_bg.offset_left = -196
+	hotbar_bg.offset_right = 196
+	hotbar_bg.offset_top = -86
+	hotbar_bg.offset_bottom = -14
+	hotbar_bg.add_theme_stylebox_override("panel", _make_box_style(Color(0.05, 0.06, 0.07, 0.72), Color(1, 1, 1, 0.28), 12, 1))
+	_gameplay_hud.add_child(hotbar_bg)
 
-	var use_btn: Button = Button.new()
-	use_btn.custom_minimum_size = Vector2(180, 56)
-	use_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.07, 0.08, 0.09, 0.72), Color(1, 1, 1, 0.35), 12))
-	use_btn.pressed.connect(func() -> void: QuestManager.use_selected_consumable())
-	inv_hbox.add_child(use_btn)
+	var hotbar_row: HBoxContainer = HBoxContainer.new()
+	hotbar_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	hotbar_row.add_theme_constant_override("separation", 8)
+	hotbar_bg.add_child(hotbar_row)
 
-	var item_row: HBoxContainer = HBoxContainer.new()
-	item_row.set_anchors_preset(Control.PRESET_FULL_RECT)
-	item_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	item_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	use_btn.add_child(item_row)
+	_hotbar_icons.clear()
+	_hotbar_badges.clear()
+	for slot_idx: int in range(5):
+		var slot_btn: Button = Button.new()
+		slot_btn.custom_minimum_size = Vector2(64, 58)
+		var border_col: Color = Color(0.92, 0.72, 0.34, 0.85) if slot_idx == 0 else Color(1, 1, 1, 0.28)
+		slot_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.14, 0.16, 0.18, 0.75), border_col, 8, 1))
+		slot_btn.add_theme_stylebox_override("pressed", _make_box_style(Color(0.28, 0.30, 0.32, 0.90), Color(1, 1, 1, 0.85), 8, 2))
+		slot_btn.pressed.connect(_on_hotbar_slot_pressed.bind(slot_idx))
+		hotbar_row.add_child(slot_btn)
 
-	_item_icon_rect = TextureRect.new()
-	_item_icon_rect.custom_minimum_size = Vector2(36, 36)
-	_item_icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_item_icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_item_icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	item_row.add_child(_item_icon_rect)
+		var num_lbl: Label = Label.new()
+		num_lbl.text = str(slot_idx + 1)
+		num_lbl.position = Vector2(5, 2)
+		num_lbl.add_theme_font_size_override("font_size", 11)
+		num_lbl.add_theme_color_override("font_color", Color(0.75, 0.78, 0.80, 0.8))
+		num_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot_btn.add_child(num_lbl)
 
-	_item_qty_label = Label.new()
-	_item_qty_label.add_theme_font_size_override("font_size", 14)
-	_item_qty_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	item_row.add_child(_item_qty_label)
+		var icon_tr: TextureRect = TextureRect.new()
+		icon_tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+		icon_tr.offset_left = 10
+		icon_tr.offset_top = 8
+		icon_tr.offset_right = -10
+		icon_tr.offset_bottom = -14
+		icon_tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon_tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon_tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot_btn.add_child(icon_tr)
+		_hotbar_icons.append(icon_tr)
 
-	var next_item_btn: Button = Button.new()
-	next_item_btn.text = ">"
-	next_item_btn.custom_minimum_size = Vector2(48, 56)
-	next_item_btn.add_theme_stylebox_override("normal", _make_box_style(Color(1, 1, 1, 0.22), Color(1, 1, 1, 0.5), 12))
-	next_item_btn.pressed.connect(func() -> void: QuestManager.cycle_consumable())
-	inv_hbox.add_child(next_item_btn)
+		var badge_lbl: Label = Label.new()
+		badge_lbl.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		badge_lbl.offset_top = -17
+		badge_lbl.offset_bottom = -2
+		badge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		badge_lbl.add_theme_font_size_override("font_size", 11)
+		badge_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot_btn.add_child(badge_lbl)
+		_hotbar_badges.append(badge_lbl)
 
-	# 7. Android Multi-Touch Layer (Virtual Joystick + Sprint + Interact + Flashlight)
+	# 7. Android Multi-Touch Layer (Virtual Joystick + Sprint + Interact)
 	_touch_layer = Control.new()
 	_touch_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_touch_layer.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -437,25 +484,13 @@ func _build_gameplay_hud() -> void:
 	)
 	_touch_layer.add_child(_interact_touch_btn)
 
-	var flash_btn: Button = _make_circle_icon_btn("res://assets/textures/items/item_flashlight.png", Vector2(64, 64))
-	flash_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	flash_btn.offset_left = -94
-	flash_btn.offset_top = -182
-	flash_btn.offset_right = -30
-	flash_btn.offset_bottom = -118
-	flash_btn.pressed.connect(func() -> void:
-		if _player != null:
-			_player.toggle_flashlight()
-	)
-	_touch_layer.add_child(flash_btn)
-
 
 func _add_stat_bar(parent: VBoxContainer, label_text: String, fill_color: Color) -> ProgressBar:
 	var row: HBoxContainer = HBoxContainer.new()
 	parent.add_child(row)
 	var lbl: Label = Label.new()
 	lbl.text = label_text
-	lbl.custom_minimum_size = Vector2(56, 0)
+	lbl.custom_minimum_size = Vector2(54, 0)
 	lbl.add_theme_font_size_override("font_size", 12)
 	row.add_child(lbl)
 
@@ -598,7 +633,6 @@ func _build_main_menu() -> void:
 	_main_menu_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_main_menu_panel)
 
-	# Panel Obsidian-Amber kiri transparan agar world 3D horor di belakang tetap terlihat jelas!
 	var left_panel: PanelContainer = PanelContainer.new()
 	left_panel.set_anchors_preset(Control.PRESET_LEFT_WIDE)
 	left_panel.offset_right = 420

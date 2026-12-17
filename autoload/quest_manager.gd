@@ -164,6 +164,21 @@ func cycle_consumable() -> void:
 			return
 
 
+func use_consumable_by_id(item_id: String) -> bool:
+	if int(consumables.get(item_id, 0)) <= 0:
+		return false
+	selected_consumable = item_id
+	return use_selected_consumable()
+
+
+func get_owned_consumable_list() -> Array[String]:
+	var owned: Array[String] = []
+	for key: String in ["berry", "herb", "honey", "bamboo_water", "mushroom", "resin"]:
+		if int(consumables.get(key, 0)) > 0:
+			owned.append(key)
+	return owned
+
+
 func use_selected_consumable() -> bool:
 	var qty: int = int(consumables.get(selected_consumable, 0))
 	if qty <= 0:
