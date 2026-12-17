@@ -1,0 +1,131 @@
+shader_type sky;
+
+// Realistic GLES3-friendly dynamic sky with physical moving Sun, physical moving Moon,
+// 2-layer drifting volumetric cloud texture, and twinkling night stars.
+uniform sampler2D cloud_texture : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec3 sun_dir = vec3(0.25, 0.94, -0.22);
+uniform vec3 moon_dir = vec3(-0.25, -0.94, 0.22);
+uniform float day_factor : hint_range(0.0, 1.0) = 1.0;
+uniform float sunset_factor : hint_range(0.0, 1.0) = 0.0;
+uniform float cloud_coverage : hint_range(0.0, 1.0) = 0.56;
+uniform float cloud_speed : hint_range(0.0, 0.05) = 0.0055;
+
+float hash21(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+
+void sky() {
+	vec3 dir = normalize(EYEDIR);
+	float up = clamp(dir.y, 0.0, 1.0);
+	float horizon_curve = pow(1.0 - up, 2.8);
+
+	// 1. Dynamic sky dome gradient (Bright 13:00 tropical blue -> Warm golden sunset -> Deep starry night)
+	vec3 day_zenith = vec3(0.16, 0.44, 0.82);
+	vec3 day_horizon = vec3(0.62, 0.78, 0.90);
+
+	vec3 sunset_zenith = vec3(0.16, 0.20, 0.36);
+	vec3 sunset_horizon = vec3(0.88, 0.44, 0.22);
+
+	vec3 night_zenith = vec3(0.015, 0.025, 0.055);
+	vec3 night_horizon = vec3(0.045, 0.068, 0.115);
+
+	vec3 zenith_col = mix(night_zenith, day_zenith, day_factor);
+	vec3 horizon_col = mix(night_horizon, day_horizon, day_factor);
+	zenith_col = mix(zenith_col, sunset_zenith, sunset_factor * 0.85);
+	horizon_col = mix(horizon_col, sunset_horizon, sunset_factor * 0.92);
+
+	vec3 sky_col = mix(zenith_col, horizon_col, horizon_curve);
+
+	// Below-horizon ground bounce so horizon fog transitions cleanly
+	if (dir.y < 0.0) {
+		sky_col = mix(horizon_col, horizon_col * 0.42, clamp(-dir.y * 4.0, 0.0, 1.0));
+	}
+
+	// 2. Physical Moving Sun Disc + Atmospheric Corona
+	vec3 s_dir = normalize(sun_dir);
+	float sun_dot = max(dot(dir, s_dir), 0.0);
+	float sun_visible = smoothstep(-0.06, 0.06, s_dir.y);
+	if (sun_visible > 0.001) {
+		float sun_disc = smoothstep(0.9987, 0.99945, sun_dot);
+		float sun_corona = pow(sun_dot, 96.0) * 0.85 + pow(sun_dot, 10.0) * 0.22;
+		vec3 sun_core_col = mix(vec3(1.0, 0.72, 0.40), vec3(1.0, 0.98, 0.92), clamp(s_dir.y * 2.5, 0.0, 1.0));
+		vec3 sun_halo_col = mix(vec3(1.0, 0.50, 0.22), vec3(1.0, 0.94, 0.80), clamp(s_dir.y * 2.2, 0.0, 1.0));
+		sky_col += sun_halo_col * sun_corona * sun_visible;
+		sky_col = mix(sky_col, sun_core_col * 2.2, sun_disc * sun_visible);
+	}
+
+	// 3. Physical Moving Moon Disc (with subtle crater texture) + Night Halo
+	vec3 m_dir = normalize(moon_dir);
+	float moon_dot = max(dot(dir, m_dir), 0.0);
+	float moon_visible = smoothstep(-0.06, 0.08, m_dir.y) * (1.0 - day_factor * 0.65);
+	if (moon_visible > 0.001) {
+		float moon_disc = smoothstep(0.9989, 0.99945, moon_dot);
+		float moon_halo = pow(moon_dot, 72.0) * 0.35 + pow(moon_dot, 14.0) * 0.12;
+		// Subtle procedural lunar maria shading on the disc
+		vec3 m_ref = abs(m_dir.y) > 0.95 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
+		vec3 m_right = normalize(cross(m_dir, m_ref));
+		vec3 m_up = cross(m_right, m_dir);
+		vec2 m_uv = vec2(dot(dir - m_dir, m_right), dot(dir - m_dir, m_up)) * 22.0;
+		float maria = 0.84 + 0.16 * sin(m_uv.x * 3.1 + sin(m_uv.y * 2.4)) * cos(m_uv.y * 2.8 - m_uv.x * 1.3);
+		vec3 moon_col = vec3(0.88, 0.92, 0.98) * maria;
+		sky_col += vec3(0.45, 0.58, 0.78) * moon_halo * moon_visible;
+		sky_col = mix(sky_col, moon_col * 1.35, moon_disc * moon_visible);
+	}
+
+	// 4. Twinkling Night Stars (only visible above horizon when night falls)
+	float star_vis = (1.0 - day_factor) * (1.0 - sunset_factor) * smoothstep(0.05, 0.28, dir.y);
+	if (star_vis > 0.02) {
+		vec2 star_grid = floor((dir.xz / (dir.y + 0.35)) * 165.0);
+		float h = hash21(star_grid);
+		if (h > 0.992) {
+			float twinkle = 0.65 + 0.35 * sin(TIME * (2.0 + h * 5.0) + h * 60.0);
+			sky_col += vec3(0.82, 0.88, 1.0) * twinkle * star_vis * ((h - 0.992) / 0.008);
+		}
+	}
+
+	// 5. Realistic Textured Moving Volumetric Clouds (2 rotated drifting layers)
+	if (dir.y > 0.015) {
+		vec2 dome_uv = dir.xz / (dir.y + 0.22);
+		vec2 uv_a = dome_uv * 0.22 + vec2(TIME * cloud_speed, TIME * cloud_speed * 0.38);
+		// Rotate second layer by ~37 deg so clouds morph organically and never look tiled
+		mat2 rot = mat2(vec2(0.798, -0.602), vec2(0.602, 0.798));
+		vec2 uv_b = (rot * dome_uv) * 0.36 + vec2(-TIME * cloud_speed * 0.62, TIME * cloud_speed * 0.55);
+
+		float c1 = texture(cloud_texture, uv_a).r;
+		float c2 = texture(cloud_texture, uv_b).r;
+		float raw_cloud = c1 * 0.68 + c2 * 0.32;
+
+		float thresh = mix(0.62, 0.26, cloud_coverage);
+		float density = smoothstep(thresh, thresh + 0.34, raw_cloud);
+		float horizon_fade = smoothstep(0.015, 0.22, dir.y);
+		density *= horizon_fade;
+
+		// Cloud shading: bright sunlit tops + cool shadow undersides + silver lining near sun
+		vec3 day_cloud_lit = vec3(0.98, 0.99, 1.0);
+		vec3 day_cloud_shadow = vec3(0.64, 0.72, 0.82);
+
+		vec3 sunset_cloud_lit = vec3(1.0, 0.64, 0.34);
+		vec3 sunset_cloud_shadow = vec3(0.32, 0.24, 0.32);
+
+		vec3 night_cloud_lit = vec3(0.14, 0.18, 0.26);
+		vec3 night_cloud_shadow = vec3(0.04, 0.055, 0.09);
+
+		vec3 c_lit = mix(night_cloud_lit, day_cloud_lit, day_factor);
+		vec3 c_shd = mix(night_cloud_shadow, day_cloud_shadow, day_factor);
+		c_lit = mix(c_lit, sunset_cloud_lit, sunset_factor * 0.90);
+		c_shd = mix(c_shd, sunset_cloud_shadow, sunset_factor * 0.85);
+
+		float shade_grad = clamp(c1 * 0.85 + 0.15, 0.0, 1.0);
+		vec3 cloud_col = mix(c_shd, c_lit, shade_grad);
+
+		// Silver-lining glow when clouds pass near the sun or moon
+		float silver = pow(sun_dot, 8.0) * sun_visible * 0.42 + pow(moon_dot, 10.0) * moon_visible * 0.18;
+		cloud_col += vec3(1.0, 0.92, 0.78) * silver * (1.0 - density * 0.45);
+
+		sky_col = mix(sky_col, cloud_col, density * 0.92);
+	}
+
+	COLOR = sky_col;
+}

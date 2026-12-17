@@ -31,7 +31,7 @@ var flashlight_battery: float = 100.0
 var flashlight_on: bool = false
 
 var current_day: int = 1
-var hour_of_day: float = 15.30 # Mulai sore mendung mencekam
+var hour_of_day: float = 13.00 # Mulai siang hari jam 13:00 (1 siang)
 var horror_tension: float = 0.25
 
 var force_touch_controls: bool = false
@@ -102,15 +102,15 @@ func is_touch_mode() -> bool:
 
 
 func get_night_factor() -> float:
-	# 0.0 = siang mendung, 1.0 = malam pekat
+	# 0.0 = siang hari cerah (07:00..17:00), transisi senja 17:00..19:00, malam 19:00..05:00
 	if current_chapter == ChapterId.CHAPTER_2:
-		return 0.86 # Hutan Larangan selalu berkabut gelap & senja pekat
-	if hour_of_day >= 18.5 or hour_of_day < 5.5:
+		return 0.88 # Hutan Larangan selalu malam berkabut pekat
+	if hour_of_day >= 19.0 or hour_of_day < 5.0:
 		return 1.0
-	if hour_of_day >= 16.0:
-		return clampf((hour_of_day - 16.0) / 2.5, 0.0, 1.0)
-	if hour_of_day < 7.5:
-		return clampf(1.0 - (hour_of_day - 5.5) / 2.0, 0.0, 1.0)
+	if hour_of_day >= 17.0:
+		return clampf((hour_of_day - 17.0) / 2.0, 0.0, 1.0)
+	if hour_of_day < 7.0:
+		return clampf(1.0 - (hour_of_day - 5.0) / 2.0, 0.0, 1.0)
 	return 0.0
 
 
@@ -127,7 +127,7 @@ func start_new_game() -> void:
 	flashlight_battery = 100.0
 	flashlight_on = false
 	current_day = 1
-	hour_of_day = 15.40
+	hour_of_day = 13.00
 	horror_tension = 0.25
 	current_chapter = ChapterId.CHAPTER_1
 	QuestManager.reset_all()
@@ -154,7 +154,7 @@ func continue_saved_game() -> bool:
 	hunger = float(data.get("hunger", 100.0))
 	flashlight_battery = float(data.get("battery", 100.0))
 	current_day = int(data.get("day", 1))
-	hour_of_day = float(data.get("hour", 15.40))
+	hour_of_day = float(data.get("hour", 13.00))
 	var ch_val: int = int(data.get("chapter", 1))
 	current_chapter = ChapterId.CHAPTER_2 if ch_val == 2 else ChapterId.CHAPTER_1
 	if data.has("quest_state") and data["quest_state"] is Dictionary:

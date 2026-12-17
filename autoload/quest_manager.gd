@@ -23,15 +23,15 @@ var ch2_escaped: bool = false
 
 # Inventory consumable & key items
 var consumables: Dictionary = {
-	"berry": 1,
+	"berry": 0,
 	"mushroom": 0,
-	"herb": 1,
+	"herb": 0,
 	"honey": 0,
-	"bamboo_water": 1,
+	"bamboo_water": 0,
 	"resin": 0,
 }
 
-var selected_consumable: String = "berry"
+var selected_consumable: String = ""
 var journal_entries: Array[String] = []
 
 
@@ -52,14 +52,14 @@ func reset_all() -> void:
 	ch2_escaped = false
 
 	consumables = {
-		"berry": 1,
+		"berry": 0,
 		"mushroom": 0,
-		"herb": 1,
+		"herb": 0,
 		"honey": 0,
-		"bamboo_water": 1,
+		"bamboo_water": 0,
 		"resin": 0,
 	}
-	selected_consumable = "berry"
+	selected_consumable = ""
 	journal_entries = [
 		"[POS SEKTOR IV] Bima ditugaskan menggantikan Pak Darma yang hilang kontak sejak 3 hari lalu."
 	]

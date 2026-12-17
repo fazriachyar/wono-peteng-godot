@@ -8,6 +8,7 @@ extends Node3D
 @onready var forest_spawner: ForestSpawner = $ForestSpawner
 @onready var mobile_hud: Control = $HudLayer/MobileHud
 
+var _sky_mat: ShaderMaterial = null
 var _house_lights: Array[OmniLight3D] = []
 var _guardian: Node3D = null
 var _guardian_phase: float = 0.0
@@ -18,10 +19,12 @@ var _ambient_scare_timer: float = 28.0
 
 func _ready() -> void:
 	menu_camera.near = 0.15
-	menu_camera.far = 145.0
+	menu_camera.far = 165.0
 	sun_light.shadow_enabled = true
 	sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if GameManager.quality_low else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun_light.directional_shadow_max_distance = 55.0
+	sun_light.directional_shadow_max_distance = 62.0
+
+	_setup_dynamic_sky()
 
 	GameManager.state_changed.connect(_on_state_changed)
 	GameManager.chapter_changed.connect(_on_chapter_changed)
@@ -33,6 +36,27 @@ func _ready() -> void:
 	_on_state_changed(GameManager.state)
 	AudioManager.play_music("res://assets/audio/music/music_main_menu.ogg", -15.0)
 	AudioManager.play_ambient("res://assets/audio/sfx/leaves_wind.ogg", -17.0)
+
+
+func _setup_dynamic_sky() -> void:
+	var env: Environment = world_env.environment
+	if env == null:
+		return
+	var sky_shader: Shader = ResourceLoader.load("res://shaders/realistic_sky.gdshader") as Shader
+	if sky_shader == null:
+		return
+	_sky_mat = ShaderMaterial.new()
+	_sky_mat.shader = sky_shader
+	if ResourceLoader.exists("res://assets/textures/sky_clouds.png"):
+		_sky_mat.set_shader_parameter("cloud_texture", ResourceLoader.load("res://assets/textures/sky_clouds.png"))
+	_sky_mat.set_shader_parameter("cloud_coverage", 0.56)
+	_sky_mat.set_shader_parameter("cloud_speed", 0.0055)
+
+	var sky: Sky = Sky.new()
+	sky.sky_material = _sky_mat
+	env.sky = sky
+	env.background_mode = Environment.BG_SKY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 
 
 func _rebuild_world(chapter: GameManager.ChapterId) -> void:
@@ -121,30 +145,81 @@ func _animate_menu_camera() -> void:
 	menu_camera.rotate_object_local(Vector3.FORWARD, 0.02 + sin(_menu_time * 0.1) * 0.008)
 
 
-func _update_atmosphere(delta: float) -> void:
+func _update_atmosphere(_delta: float) -> void:
 	var env: Environment = world_env.environment
 	if env == null:
 		return
 
 	var in_menu: bool = (GameManager.state == GameManager.GameState.MAIN_MENU)
-	var night: float = 0.88 if in_menu else GameManager.get_night_factor()
-	var day: float = 1.0 - night
+	var is_ch2: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2)
 
-	# Langit siang mendung kelabu mencekam (tidak pernah biru cerah kartun)
-	var sky_col: Color = Color(0.035, 0.048, 0.058).lerp(Color(0.24, 0.28, 0.30), day)
-	env.background_color = sky_col
-	env.fog_light_color = sky_col.lerp(Color(0.14, 0.19, 0.18), 0.35)
-	env.ambient_light_color = Color(0.16, 0.21, 0.25).lerp(Color(0.42, 0.47, 0.46), day)
-	env.ambient_light_energy = 0.24 + day * 0.44
+	# Menu utama tampil pada senja dramatis (17:40) agar Pos Sektor IV & langit awan terlihat sinematik;
+	# Begitu masuk gameplay Chapter 1 dimulai tepat jam 13:00 (siang hari terang) dan matahari/bulan terus bergerak!
+	var active_hour: float = 17.65 if in_menu else GameManager.hour_of_day
+	if not in_menu and is_ch2:
+		active_hour = fmod(GameManager.hour_of_day, 24.0)
 
-	var base_fog: float = 0.030 if in_menu else (0.026 + night * 0.014)
-	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2:
-		base_fog = 0.038 + GameManager.horror_tension * 0.008
-	env.fog_density = base_fog + sin(_menu_time * 0.35) * 0.0012
+	# Orbit fisik Matahari (06:00 terbit Timur -> 12:00 puncak -> 13:00 tinggi condong Barat -> 18:00 terbenam Barat)
+	var solar_angle: float = ((active_hour - 6.0) / 24.0) * TAU
+	var sun_dir: Vector3 = Vector3(
+		cos(solar_angle) * 0.94,
+		sin(solar_angle),
+		-0.24
+	).normalized()
+	var moon_dir: Vector3 = (-sun_dir).normalized()
 
-	sun_light.light_energy = 0.22 + day * 0.62
-	sun_light.light_color = Color(0.36, 0.46, 0.62).lerp(Color(0.76, 0.80, 0.78), day)
-	sun_light.rotation_degrees = Vector3(-28.0 - day * 22.0, -32.0 + day * 20.0, 0.0)
+	var sun_elev: float = sun_dir.y
+	var day_factor: float = clampf((sun_elev + 0.08) / 0.36, 0.0, 1.0)
+	if not in_menu and is_ch2:
+		day_factor *= 0.25
+
+	# Puncak senja/fajar saat matahari dekat cakrawala
+	var sunset_factor: float = clampf(1.0 - absf(sun_elev - 0.05) / 0.24, 0.0, 1.0)
+	if not in_menu and is_ch2:
+		sunset_factor *= 0.35
+
+	# Perbarui shader langit (fisik matahari, fisik bulan, awan bergerak)
+	if _sky_mat != null:
+		_sky_mat.set_shader_parameter("sun_dir", sun_dir)
+		_sky_mat.set_shader_parameter("moon_dir", moon_dir)
+		_sky_mat.set_shader_parameter("day_factor", day_factor)
+		_sky_mat.set_shader_parameter("sunset_factor", sunset_factor)
+		_sky_mat.set_shader_parameter("cloud_coverage", 0.68 if is_ch2 else 0.54)
+
+	# Arah cahaya utama mengikuti Matahari di siang/senja, dan berpindah halus ke Bulan saat malam
+	var use_moon_light: bool = (sun_elev < -0.02)
+	var light_dir: Vector3 = moon_dir if use_moon_light else sun_dir
+	if light_dir.y < 0.14:
+		light_dir.y = 0.14
+		light_dir = light_dir.normalized()
+	sun_light.look_at_from_position(light_dir * 30.0, Vector3.ZERO, Vector3.UP)
+
+	# Warna & intensitas cahaya siang jam 13:00 yang cerah alami -> hangat saat senja -> biru dingin malam
+	var day_light_col: Color = Color(1.0, 0.97, 0.91)
+	var sunset_light_col: Color = Color(1.0, 0.62, 0.34)
+	var moon_light_col: Color = Color(0.46, 0.58, 0.78)
+	var active_light_col: Color = moon_light_col.lerp(day_light_col, day_factor).lerp(sunset_light_col, sunset_factor * 0.78)
+	sun_light.light_color = active_light_col
+	sun_light.light_energy = lerpf(0.28, 1.48, day_factor) * (0.55 if (not in_menu and is_ch2) else 1.0)
+
+	# Ambient & kabut atmosferik: siang jam 13:00 cerah & tipis, malam/Chapter 2 makin pekat & mencekam
+	var day_amb: Color = Color(0.62, 0.70, 0.78)
+	var sunset_amb: Color = Color(0.54, 0.40, 0.36)
+	var night_amb: Color = Color(0.14, 0.19, 0.28)
+	env.ambient_light_color = night_amb.lerp(day_amb, day_factor).lerp(sunset_amb, sunset_factor * 0.65)
+	env.ambient_light_energy = lerpf(0.28, 0.76, day_factor)
+
+	var day_fog_col: Color = Color(0.64, 0.76, 0.85)
+	var sunset_fog_col: Color = Color(0.68, 0.44, 0.32)
+	var night_fog_col: Color = Color(0.05, 0.075, 0.11)
+	env.fog_light_color = night_fog_col.lerp(day_fog_col, day_factor).lerp(sunset_fog_col, sunset_factor * 0.75)
+
+	var base_fog: float = lerpf(0.022, 0.0072, day_factor)
+	if in_menu:
+		base_fog = 0.016
+	elif is_ch2:
+		base_fog = 0.030 + GameManager.horror_tension * 0.008
+	env.fog_density = base_fog + sin(_menu_time * 0.35) * 0.0006
 
 	# Lampu pos menyala terang saat genset aktif
 	var genset_mult: float = 1.65 if QuestManager.ch1_genset_running else 0.55

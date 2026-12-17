@@ -1,7 +1,7 @@
 class_name TerrainBuilder
 extends RefCounted
 
-# Procedural terrain generator with organic moss patches & muddy forest trails.
+# Procedural terrain generator with anti-tiling multi-layer splat shader (forest floor + muddy dirt trail + moss).
 # Single MeshInstance3D + single ConcavePolygonShape3D (1 draw call, GLES3 mobile-friendly).
 
 static var _noise_hills: FastNoiseLite
@@ -27,13 +27,13 @@ static func _ensure_noise() -> void:
 	_noise_moss = FastNoiseLite.new()
 	_noise_moss.seed = 8821
 	_noise_moss.noise_type = FastNoiseLite.TYPE_PERLIN
-	_noise_moss.frequency = 0.11
+	_noise_moss.frequency = 0.095
 	_noise_moss.fractal_octaves = 3
 
 	_noise_damp = FastNoiseLite.new()
 	_noise_damp.seed = 2319
 	_noise_damp.noise_type = FastNoiseLite.TYPE_PERLIN
-	_noise_damp.frequency = 0.065
+	_noise_damp.frequency = 0.055
 	_noise_damp.fractal_octaves = 2
 
 
@@ -70,7 +70,7 @@ static func height_at(x: float, z: float, is_ch2: bool) -> float:
 static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 	_ensure_noise()
 	var half_extent: float = 64.0 if not is_ch2 else 56.0
-	var subdivisions: int = 64
+	var subdivisions: int = 72
 	var verts_per_side: int = subdivisions + 1
 	var step: float = (half_extent * 2.0) / float(subdivisions)
 
@@ -100,28 +100,31 @@ static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 			var hu: float = height_at(x, z + eps, is_ch2)
 			var n: Vector3 = Vector3(hl - hr, 2.0 * eps, hd - hu).normalized()
 
-			var path_amount: float = (1.0 - smoothstep(1.9, 3.3, absf(x)))
-			if not is_ch2 and z > 46.5 and z < 57.5:
-				path_amount = 1.0
+			# Splat weights untuk terrain_blend.gdshader:
+			# R = jalan setapak tanah berlumpur, G = lumut/kelembapan hutan, B = bahu jalan aspal
+			var trail_w: float = 1.0 - smoothstep(1.6, 3.2, absf(x))
+			if not is_ch2:
+				# Halaman Pos Sektor IV juga sedikit berpasir/tanah padat alami
+				var yard_dist: float = Vector2(x, z - 2.0).length()
+				trail_w = maxf(trail_w, (1.0 - smoothstep(4.5, 8.2, yard_dist)) * 0.72)
+				# Bahu seberang jalan tempat spawn
+				if z > 55.2 and z < 61.5 and absf(x) < 4.5:
+					trail_w = maxf(trail_w, 0.78)
 
 			var moss_val: float = 0.5 + 0.5 * _noise_moss.get_noise_2d(x, z)
 			var damp_val: float = 0.5 + 0.5 * _noise_damp.get_noise_2d(x, z)
-			var moss_mask: float = smoothstep(0.44, 0.72, moss_val) * (1.0 - path_amount)
-			var damp_mask: float = smoothstep(0.48, 0.78, damp_val) * (1.0 - path_amount * 0.65)
+			var moss_w: float = clampf(smoothstep(0.38, 0.74, moss_val) * 0.75 + smoothstep(0.45, 0.80, damp_val) * 0.35, 0.0, 1.0)
+			moss_w *= (1.0 - trail_w * 0.85)
 
-			var base_col: Color = Color(0.36, 0.33, 0.25) if not is_ch2 else Color(0.24, 0.26, 0.21)
-			var moss_col: Color = Color(0.16, 0.34, 0.14)
-			var damp_col: Color = Color(0.19, 0.18, 0.14)
-			var trail_col: Color = Color(0.44, 0.36, 0.26)
-			var tint: Color = base_col.lerp(moss_col, moss_mask * 0.85).lerp(damp_col, damp_mask * 0.48).lerp(trail_col, path_amount * 0.85)
-			if not is_ch2 and absf(z - 52.0) < 3.8:
-				tint = Color(0.18, 0.19, 0.20) # Jalan aspal gelap
+			var road_w: float = 0.0
+			if not is_ch2:
+				road_w = 1.0 - smoothstep(3.4, 4.4, absf(z - 52.0))
 
 			var idx: int = iz * verts_per_side + ix
 			positions[idx] = Vector3(x, y, z)
 			normals[idx] = n
-			uvs[idx] = Vector2(x * 0.32, z * 0.32)
-			colors[idx] = tint
+			uvs[idx] = Vector2(x * 0.24, z * 0.24)
+			colors[idx] = Color(trail_w, moss_w, road_w, 1.0)
 
 	for iz: int in range(subdivisions):
 		for ix: int in range(subdivisions):
@@ -142,11 +145,16 @@ static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 	mi.mesh = mesh
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 0.94
+	var terrain_shader: Shader = ResourceLoader.load("res://shaders/terrain_blend.gdshader") as Shader
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = terrain_shader
+	mat.set_shader_parameter("detail_scale", 0.26)
+	mat.set_shader_parameter("macro_scale", 0.075)
+	mat.set_shader_parameter("roughness_base", 0.92)
 	if ResourceLoader.exists("res://assets/textures/forest_ground.png"):
-		mat.albedo_texture = ResourceLoader.load("res://assets/textures/forest_ground.png") as Texture2D
+		mat.set_shader_parameter("forest_tex", ResourceLoader.load("res://assets/textures/forest_ground.png"))
+	if ResourceLoader.exists("res://assets/textures/dirt_path_detail.png"):
+		mat.set_shader_parameter("trail_tex", ResourceLoader.load("res://assets/textures/dirt_path_detail.png"))
 	mi.material_override = mat
 	parent.add_child(mi)
 

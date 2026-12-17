@@ -719,7 +719,7 @@ func _build_phone_panel() -> void:
 	frame.add_child(vb)
 
 	_phone_clock_label = Label.new()
-	_phone_clock_label.text = "DAY 1 | 15:30  |  SINYAL: LEMAH"
+	_phone_clock_label.text = "DAY 1 | 13:00  |  SINYAL: LEMAH"
 	_phone_clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_phone_clock_label.add_theme_font_size_override("font_size", 12)
 	_phone_clock_label.add_theme_color_override("font_color", Color(0.68, 0.72, 0.78))
