@@ -9,6 +9,12 @@ static var _noise_moss: FastNoiseLite
 static var _noise_damp: FastNoiseLite
 
 
+static func clear_cache() -> void:
+	_noise_hills = null
+	_noise_moss = null
+	_noise_damp = null
+
+
 static func _ensure_noise() -> void:
 	if _noise_hills != null:
 		return

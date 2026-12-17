@@ -6,7 +6,8 @@ extends RefCounted
 
 
 static func build_chapter_1(parent: Node3D) -> Dictionary:
-	var result: Dictionary = {"house_lights": [] as Array[OmniLight3D], "guardian": null}
+	var house_lights: Array[OmniLight3D] = []
+	var result: Dictionary = {"house_lights": house_lights, "guardian": null}
 
 	# 1. Jalan Aspal di z = 52
 	var road_mat: StandardMaterial3D = StandardMaterial3D.new()
@@ -51,8 +52,8 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	# Lampu beranda & lampu interior (GLES3-safe: tanpa shadow, pakai distance_fade)
 	var porch_light: OmniLight3D = _spawn_local_light(parent, "PorchLight", Vector3(0.0, base_y + 3.05, 4.35), Color(1.0, 0.72, 0.38), 2.4, 14.0)
 	var inside_light: OmniLight3D = _spawn_local_light(parent, "InsideLight", Vector3(0.0, base_y + 3.0, -0.5), Color(1.0, 0.82, 0.56), 0.7, 11.0)
-	(result["house_lights"] as Array[OmniLight3D]).append(porch_light)
-	(result["house_lights"] as Array[OmniLight3D]).append(inside_light)
+	house_lights.append(porch_light)
+	house_lights.append(inside_light)
 
 	# 3. Interaksi Cerita Chapter 1
 	# a) Buku Log Pak Darma di meja arsip
@@ -122,7 +123,8 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 
 
 static func build_chapter_2(parent: Node3D) -> Dictionary:
-	var result: Dictionary = {"house_lights": [] as Array[OmniLight3D], "guardian": null}
+	var house_lights: Array[OmniLight3D] = []
+	var result: Dictionary = {"house_lights": house_lights, "guardian": null}
 
 	var wood_mat: StandardMaterial3D = _textured_mat("res://assets/textures/village_wood_aged.png", Color(0.36, 0.26, 0.18), 0.9)
 	var rock_mat: StandardMaterial3D = _textured_mat("res://assets/textures/cave_limestone.png", Color(0.24, 0.26, 0.24), 0.95)

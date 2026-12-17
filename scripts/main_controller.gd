@@ -46,8 +46,10 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	forest_spawner.populate_forest(is_ch2)
 
 	var built: Dictionary = WorldBuilder.build_chapter_2(world_root) if is_ch2 else WorldBuilder.build_chapter_1(world_root)
-	if built.has("house_lights"):
-		_house_lights = built["house_lights"] as Array[OmniLight3D]
+	if built.has("house_lights") and built["house_lights"] is Array:
+		for light_item: Variant in built["house_lights"]:
+			if light_item is OmniLight3D:
+				_house_lights.append(light_item)
 	if built.has("guardian") and built["guardian"] is Node3D:
 		_guardian = built["guardian"] as Node3D
 
@@ -177,3 +179,7 @@ func _update_ch2_guardian(delta: float) -> void:
 		var anchor: Vector3 = Vector3(sin(_guardian_phase) * 3.0, 0.0, 41.5 + cos(_guardian_phase * 0.7) * 2.5)
 		anchor.y = TerrainBuilder.height_at(anchor.x, anchor.z, true) + 1.35
 		_guardian.global_position = g_pos.lerp(anchor, delta * 2.0)
+
+
+func _exit_tree() -> void:
+	TerrainBuilder.clear_cache()

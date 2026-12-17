@@ -352,7 +352,7 @@ func _build_pine_canopy_mesh() -> ArrayMesh:
 	# 3 tingkat kerucut pinus bersusun dalam 1 mesh ringan (low-poly, silhouette lebat)
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var tiers: Array[Array] = [
+	var tiers: Array = [
 		[0.0, 2.75, 3.1],  # [y_base, radius, height]
 		[1.8, 2.25, 2.9],
 		[3.5, 1.60, 2.7],
