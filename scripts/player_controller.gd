@@ -1,0 +1,192 @@
+class_name PlayerController
+extends CharacterBody3D
+
+signal target_changed(target: Interactable)
+
+const WALK_SPEED: float = 4.6
+const SPRINT_SPEED: float = 7.4
+const GRAVITY: float = 20.0
+const CAMERA_HEIGHT: float = 1.66
+
+@onready var head: Node3D = $Head
+@onready var camera: Camera3D = $Head/Camera3D
+@onready var flashlight: SpotLight3D = $Head/Camera3D/Flashlight
+@onready var interact_ray: RayCast3D = $Head/Camera3D/InteractRay
+
+var _pitch: float = 0.0
+var _bob_time: float = 0.0
+var _step_timer: float = 0.0
+var _virtual_move: Vector2 = Vector2.ZERO
+var _virtual_sprint: bool = false
+var _current_target: Interactable = null
+var _shake_strength: float = 0.0
+
+
+func _ready() -> void:
+	collision_layer = 2
+	collision_mask = 1
+	camera.near = 0.12
+	camera.far = 145.0
+	flashlight.visible = GameManager.flashlight_on
+	flashlight.shadow_enabled = not GameManager.quality_low
+	GameManager.horror_pulse.connect(_on_horror_pulse)
+
+
+func _on_horror_pulse(intensity: float) -> void:
+	_shake_strength = maxf(_shake_strength, intensity * 0.25)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if GameManager.state != GameManager.GameState.PLAYING:
+		return
+
+	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
+		var mm: InputEventMouseMotion = event
+		rotate_look(-mm.relative.x * GameManager.look_sensitivity, -mm.relative.y * GameManager.look_sensitivity)
+	elif event is InputEventMouseButton and not GameManager.is_touch_mode():
+		var mb: InputEventMouseButton = event
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED:
+			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+	if event.is_action_pressed("flashlight"):
+		toggle_flashlight()
+	elif event.is_action_pressed("interact"):
+		trigger_interact()
+	elif event.is_action_pressed("use_item"):
+		QuestManager.use_selected_consumable()
+	elif event.is_action_pressed("pause"):
+		GameManager.set_paused(true)
+
+
+func set_virtual_move(vec: Vector2) -> void:
+	_virtual_move = vec.limit_length(1.0)
+
+
+func set_virtual_sprint(active: bool) -> void:
+	_virtual_sprint = active
+
+
+func rotate_look(yaw_delta: float, pitch_delta: float) -> void:
+	rotate_y(yaw_delta)
+	_pitch = clampf(_pitch + pitch_delta, deg_to_rad(-78.0), deg_to_rad(78.0))
+	head.rotation.x = _pitch
+
+
+func toggle_flashlight() -> void:
+	if not GameManager.flashlight_on and GameManager.flashlight_battery <= 1.0:
+		GameManager.push_notification("Baterai Habis", "Gunakan Getah Pinus atau isi ulang energi.", 3.0)
+		return
+	GameManager.flashlight_on = not GameManager.flashlight_on
+	flashlight.visible = GameManager.flashlight_on
+	AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -10.0, 0.05)
+
+
+func trigger_interact() -> void:
+	if _current_target != null and is_instance_valid(_current_target) and _current_target.can_interact():
+		_current_target.interact()
+		_update_interact_target()
+
+
+func teleport_to(pos: Vector3, yaw_rad: float = 0.0) -> void:
+	global_position = pos
+	velocity = Vector3.ZERO
+	rotation.y = yaw_rad
+	_pitch = 0.0
+	head.rotation.x = 0.0
+
+
+func _physics_process(delta: float) -> void:
+	if GameManager.state != GameManager.GameState.PLAYING:
+		return
+
+	if not is_on_floor():
+		velocity.y -= GRAVITY * delta
+	else:
+		velocity.y = -0.1
+
+	var input_vec: Vector2 = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	if _virtual_move.length_squared() > 0.01:
+		input_vec = _virtual_move
+
+	var wants_sprint: bool = (Input.is_action_pressed("sprint") or _virtual_sprint) and input_vec.length() > 0.25
+	var sprinting: bool = wants_sprint and GameManager.stamina > 4.0
+	if sprinting:
+		GameManager.stamina = maxf(0.0, GameManager.stamina - delta * 22.0)
+	else:
+		GameManager.stamina = minf(100.0, GameManager.stamina + delta * 14.0)
+
+	var speed: float = SPRINT_SPEED if sprinting else WALK_SPEED
+	var forward: Vector3 = -transform.basis.z
+	var right: Vector3 = transform.basis.x
+	var move_dir: Vector3 = (right * input_vec.x + forward * (-input_vec.y)).normalized()
+
+	if move_dir.length_squared() > 0.001:
+		velocity.x = move_dir.x * speed
+		velocity.z = move_dir.z * speed
+		_bob_time += delta * (11.5 if sprinting else 7.4)
+		_step_timer -= delta
+		if _step_timer <= 0.0 and is_on_floor():
+			_step_timer = 0.36 if sprinting else 0.56
+			AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", -13.0, 0.12)
+	else:
+		velocity.x = move_toward(velocity.x, 0.0, speed * 9.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, speed * 9.0 * delta)
+
+	move_and_slide()
+
+	# Head bob + subtle horror camera shake
+	var bob_y: float = sin(_bob_time) * (0.065 if sprinting else 0.035) if move_dir.length_squared() > 0.01 else 0.0
+	var shake_x: float = 0.0
+	var shake_y: float = 0.0
+	if _shake_strength > 0.001:
+		_shake_strength = maxf(0.0, _shake_strength - delta * 0.45)
+		shake_x = randf_range(-_shake_strength, _shake_strength)
+		shake_y = randf_range(-_shake_strength, _shake_strength)
+	head.position = Vector3(shake_x, CAMERA_HEIGHT + bob_y + shake_y, 0.0)
+
+	# Flashlight sync & low-battery flicker
+	flashlight.visible = GameManager.flashlight_on
+	if GameManager.flashlight_on:
+		var base_energy: float = 3.2
+		if GameManager.flashlight_battery < 18.0 and randf() < 0.08:
+			flashlight.light_energy = base_energy * 0.25
+		else:
+			flashlight.light_energy = base_energy
+
+	_update_interact_target()
+
+
+func _update_interact_target() -> void:
+	var best: Interactable = null
+	interact_ray.force_raycast_update()
+	if interact_ray.is_colliding():
+		var col: Object = interact_ray.get_collider()
+		if col is Interactable and (col as Interactable).can_interact():
+			best = col as Interactable
+
+	# Fallback jarak dekat & kerucut pandangan lebar agar di Android mudah ambil peti suplai & item hutan
+	if best == null:
+		var cam_pos: Vector3 = camera.global_position
+		var cam_fwd: Vector3 = -camera.global_transform.basis.z
+		var best_score: float = 999.0
+		for node: Node in get_tree().get_nodes_in_group("interactables"):
+			if not (node is Interactable):
+				continue
+			var item: Interactable = node as Interactable
+			if not item.can_interact():
+				continue
+			var to_item: Vector3 = item.global_position - cam_pos
+			var dist: float = to_item.length()
+			if dist > item.interact_radius:
+				continue
+			var dot: float = cam_fwd.dot(to_item.normalized())
+			if dot < 0.35 and dist > 1.8:
+				continue
+			var score: float = dist - dot * 1.2
+			if score < best_score:
+				best_score = score
+				best = item
+
+	if best != _current_target:
+		_current_target = best
+		target_changed.emit(_current_target)

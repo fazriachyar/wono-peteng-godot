@@ -1,0 +1,179 @@
+extends Node3D
+
+@onready var world_env: WorldEnvironment = $WorldEnvironment
+@onready var sun_light: DirectionalLight3D = $SunLight
+@onready var menu_camera: Camera3D = $MenuCamera
+@onready var player: PlayerController = $Player
+@onready var world_root: Node3D = $WorldRoot
+@onready var forest_spawner: ForestSpawner = $ForestSpawner
+@onready var mobile_hud: Control = $HudLayer/MobileHud
+
+var _house_lights: Array[OmniLight3D] = []
+var _guardian: Node3D = null
+var _guardian_phase: float = 0.0
+var _guardian_hit_cooldown: float = 0.0
+var _menu_time: float = 0.0
+var _ambient_scare_timer: float = 28.0
+
+
+func _ready() -> void:
+	menu_camera.near = 0.15
+	menu_camera.far = 145.0
+	sun_light.shadow_enabled = true
+	sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if GameManager.quality_low else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun_light.directional_shadow_max_distance = 55.0
+
+	GameManager.state_changed.connect(_on_state_changed)
+	GameManager.chapter_changed.connect(_on_chapter_changed)
+
+	if mobile_hud.has_method("bind_player"):
+		mobile_hud.call("bind_player", player)
+
+	_rebuild_world(GameManager.ChapterId.CHAPTER_1)
+	_on_state_changed(GameManager.state)
+	AudioManager.play_music("res://assets/audio/music/music_main_menu.ogg", -15.0)
+	AudioManager.play_ambient("res://assets/audio/sfx/leaves_wind.ogg", -17.0)
+
+
+func _rebuild_world(chapter: GameManager.ChapterId) -> void:
+	for child: Node in world_root.get_children():
+		child.queue_free()
+	_house_lights.clear()
+	_guardian = null
+
+	var is_ch2: bool = (chapter == GameManager.ChapterId.CHAPTER_2)
+	TerrainBuilder.build_terrain(world_root, is_ch2)
+	forest_spawner.populate_forest(is_ch2)
+
+	var built: Dictionary = WorldBuilder.build_chapter_2(world_root) if is_ch2 else WorldBuilder.build_chapter_1(world_root)
+	if built.has("house_lights"):
+		_house_lights = built["house_lights"] as Array[OmniLight3D]
+	if built.has("guardian") and built["guardian"] is Node3D:
+		_guardian = built["guardian"] as Node3D
+
+	if is_ch2:
+		var sy: float = TerrainBuilder.height_at(0.0, -28.0, true)
+		player.teleport_to(Vector3(0.0, sy + 1.0, -28.0), PI)
+		AudioManager.play_music("res://assets/audio/music/music_forbidden_forest.ogg", -14.0)
+		AudioManager.play_ambient("res://assets/audio/sfx/night_crickets.ogg", -15.0)
+	else:
+		var sy: float = TerrainBuilder.height_at(0.0, 44.0, false)
+		player.teleport_to(Vector3(0.0, sy + 1.0, 44.0), 0.0)
+		AudioManager.play_music("res://assets/audio/music/music_intro_fade.ogg", -16.0)
+		AudioManager.play_ambient("res://assets/audio/sfx/leaves_wind.ogg", -16.0)
+
+
+func _on_chapter_changed(new_chapter: GameManager.ChapterId) -> void:
+	_rebuild_world(new_chapter)
+
+
+func _on_state_changed(new_state: GameManager.GameState) -> void:
+	var is_menu: bool = (new_state == GameManager.GameState.MAIN_MENU)
+	menu_camera.current = is_menu
+	player.camera.current = not is_menu
+	if is_menu:
+		AudioManager.play_music("res://assets/audio/music/music_main_menu.ogg", -15.0)
+
+
+func _process(delta: float) -> void:
+	_menu_time += delta
+	_update_atmosphere(delta)
+
+	if GameManager.state == GameManager.GameState.MAIN_MENU:
+		_animate_menu_camera()
+		return
+
+	if GameManager.state != GameManager.GameState.PLAYING:
+		return
+
+	# Auto-trigger tiba di Pos Sektor IV saat pemain mendekati rumah pos di Chapter 1
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and not QuestManager.ch1_arrived_post:
+		if Vector2(player.global_position.x, player.global_position.z).length() < 9.5:
+			QuestManager.handle_story_action("arrive_post")
+
+	# Patroli & ancaman Penjaga Hutan Larangan di Chapter 2
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2 and _guardian != null and is_instance_valid(_guardian):
+		_update_ch2_guardian(delta)
+
+	# Suara horor ambien berkala agar hutan selalu terasa mencekam
+	_ambient_scare_timer -= delta
+	if _ambient_scare_timer <= 0.0:
+		_ambient_scare_timer = randf_range(26.0, 44.0)
+		var scares: Array[String] = [
+			"res://assets/audio/sfx/distant_night_bird.ogg",
+			"res://assets/audio/sfx/wall_knock.ogg",
+			"res://assets/audio/sfx/kentongan.ogg",
+		]
+		AudioManager.play_sfx(scares[randi() % scares.size()], -12.0, 0.08)
+
+
+func _animate_menu_camera() -> void:
+	# Kamera 3D horor sinematik low-angle menyapu Pos Sektor IV berkabut
+	var sway: float = sin(_menu_time * 0.14)
+	var drift: float = cos(_menu_time * 0.08)
+	var pos: Vector3 = Vector3(7.4 + sway * 1.5, 1.55 + sin(_menu_time * 0.22) * 0.12, 16.5 + drift * 1.6)
+	var target: Vector3 = Vector3(-0.4 + sway * 0.3, 2.3, 1.2)
+	menu_camera.global_position = pos
+	menu_camera.look_at(target, Vector3.UP)
+	menu_camera.rotate_object_local(Vector3.FORWARD, 0.025 + sin(_menu_time * 0.1) * 0.01)
+
+
+func _update_atmosphere(delta: float) -> void:
+	var env: Environment = world_env.environment
+	if env == null:
+		return
+
+	var in_menu: bool = (GameManager.state == GameManager.GameState.MAIN_MENU)
+	var night: float = 0.88 if in_menu else GameManager.get_night_factor()
+	var day: float = 1.0 - night
+
+	# Langit siang mendung kelabu mencekam (tidak pernah biru cerah kartun)
+	var sky_col: Color = Color(0.035, 0.048, 0.058).lerp(Color(0.24, 0.28, 0.30), day)
+	env.background_color = sky_col
+	env.fog_light_color = sky_col.lerp(Color(0.14, 0.19, 0.18), 0.35)
+	env.ambient_light_color = Color(0.16, 0.21, 0.25).lerp(Color(0.42, 0.47, 0.46), day)
+	env.ambient_light_energy = 0.24 + day * 0.44
+
+	var base_fog: float = 0.030 if in_menu else (0.026 + night * 0.014)
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2:
+		base_fog = 0.038 + GameManager.horror_tension * 0.008
+	env.fog_density = base_fog + sin(_menu_time * 0.35) * 0.0012
+
+	sun_light.light_energy = 0.22 + day * 0.62
+	sun_light.light_color = Color(0.36, 0.46, 0.62).lerp(Color(0.76, 0.80, 0.78), day)
+	sun_light.rotation_degrees = Vector3(-28.0 - day * 22.0, -32.0 + day * 20.0, 0.0)
+
+	# Lampu pos menyala terang saat genset aktif
+	var genset_mult: float = 1.65 if QuestManager.ch1_genset_running else 0.55
+	var flicker: float = 1.0 + sin(_menu_time * 13.0) * 0.05
+	for i: int in range(_house_lights.size()):
+		var l: OmniLight3D = _house_lights[i]
+		if is_instance_valid(l):
+			l.light_energy = (2.1 if i == 0 else 1.5) * genset_mult * flicker
+
+
+func _update_ch2_guardian(delta: float) -> void:
+	_guardian_phase += delta * (1.8 if QuestManager.ch2_final_log_found else 1.1)
+	_guardian_hit_cooldown = maxf(0.0, _guardian_hit_cooldown - delta)
+
+	var p_pos: Vector3 = player.global_position
+	var g_pos: Vector3 = _guardian.global_position
+	var dist: float = g_pos.distance_to(p_pos)
+
+	var chase_range: float = 22.0 if QuestManager.ch2_final_log_found else (14.0 if GameManager.flashlight_on else 7.5)
+	if dist < chase_range:
+		var move_dir: Vector3 = (p_pos - g_pos)
+		move_dir.y = 0.0
+		if move_dir.length_squared() > 0.01:
+			var speed: float = 3.8 if QuestManager.ch2_final_log_found else 2.5
+			var next_pos: Vector3 = g_pos + move_dir.normalized() * speed * delta
+			next_pos.y = TerrainBuilder.height_at(next_pos.x, next_pos.z, true) + 1.35
+			_guardian.global_position = next_pos
+		if dist < 2.2 and _guardian_hit_cooldown <= 0.0:
+			_guardian_hit_cooldown = 2.4
+			AudioManager.play_sfx("res://assets/audio/sfx/jumpscare_stinger.wav", -5.0, 0.05)
+			GameManager.apply_damage(26.0, "Penjaga Hutan Larangan menyerangmu!")
+	else:
+		var anchor: Vector3 = Vector3(sin(_guardian_phase) * 3.0, 0.0, 41.5 + cos(_guardian_phase * 0.7) * 2.5)
+		anchor.y = TerrainBuilder.height_at(anchor.x, anchor.z, true) + 1.35
+		_guardian.global_position = g_pos.lerp(anchor, delta * 2.0)
