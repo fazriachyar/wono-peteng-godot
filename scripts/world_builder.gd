@@ -207,9 +207,10 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 
 
 static func _build_asphalt_highway(parent: Node3D) -> void:
-	# Jalan raya aspal berkontur mengikuti tinggi tanah (+0.14m) + marka jalan putih + tiang listrik + patok KM 14
+	# Jalan raya aspal rata menapak tanah (+0.035m) dengan bahu miring halus (tanpa collider terpisah agar pemain bebas melintas!)
 	var road_z: float = 52.0
 	var road_half_w: float = 4.1
+	var shoulder_w: float = 0.55
 	var road_half_l: float = 60.0
 	var segs: int = 40
 
@@ -219,14 +220,25 @@ static func _build_asphalt_highway(parent: Node3D) -> void:
 	for i: int in range(segs):
 		var x0: float = -road_half_l + float(i) * step_x
 		var x1: float = x0 + step_x
-		var y0: float = maxf(TerrainBuilder.height_at(x0, road_z - road_half_w, false), TerrainBuilder.height_at(x0, road_z + road_half_w, false)) + 0.14
-		var y1: float = maxf(TerrainBuilder.height_at(x1, road_z - road_half_w, false), TerrainBuilder.height_at(x1, road_z + road_half_w, false)) + 0.14
+		var y0: float = maxf(TerrainBuilder.height_at(x0, road_z - road_half_w, false), TerrainBuilder.height_at(x0, road_z + road_half_w, false)) + 0.035
+		var y1: float = maxf(TerrainBuilder.height_at(x1, road_z - road_half_w, false), TerrainBuilder.height_at(x1, road_z + road_half_w, false)) + 0.035
+		var yn0: float = TerrainBuilder.height_at(x0, road_z - road_half_w - shoulder_w, false) - 0.03
+		var yn1: float = TerrainBuilder.height_at(x1, road_z - road_half_w - shoulder_w, false) - 0.03
+		var ys0: float = TerrainBuilder.height_at(x0, road_z + road_half_w + shoulder_w, false) - 0.03
+		var ys1: float = TerrainBuilder.height_at(x1, road_z + road_half_w + shoulder_w, false) - 0.03
 
+		# Badan jalan utama
 		var p00: Vector3 = Vector3(x0, y0, road_z - road_half_w)
 		var p10: Vector3 = Vector3(x1, y1, road_z - road_half_w)
 		var p11: Vector3 = Vector3(x1, y1, road_z + road_half_w)
 		var p01: Vector3 = Vector3(x0, y0, road_z + road_half_w)
-		for tri: Array in [[p00, p10, p11], [p00, p11, p01]]:
+		# Bahu miring utara & selatan menyatu ke tanah
+		var n0: Vector3 = Vector3(x0, yn0, road_z - road_half_w - shoulder_w)
+		var n1: Vector3 = Vector3(x1, yn1, road_z - road_half_w - shoulder_w)
+		var s0: Vector3 = Vector3(x0, ys0, road_z + road_half_w + shoulder_w)
+		var s1: Vector3 = Vector3(x1, ys1, road_z + road_half_w + shoulder_w)
+
+		for tri: Array in [[p00, p10, p11], [p00, p11, p01], [n0, n1, p10], [n0, p10, p00], [p01, p11, s1], [p01, s1, s0]]:
 			for v: Vector3 in tri:
 				st.set_normal(Vector3.UP)
 				st.set_uv(Vector2(v.x * 0.22, (v.z - road_z) * 0.22))
@@ -241,22 +253,14 @@ static func _build_asphalt_highway(parent: Node3D) -> void:
 	road_mi.material_override = road_mat
 	parent.add_child(road_mi)
 
-	var body: StaticBody3D = StaticBody3D.new()
-	body.collision_layer = 1
-	body.collision_mask = 0
-	var cs: CollisionShape3D = CollisionShape3D.new()
-	cs.shape = road_mesh.create_trimesh_shape()
-	body.add_child(cs)
-	road_mi.add_child(body)
-
 	# Marka tengah putus-putus putih pudar
 	var stripe_mat: StandardMaterial3D = StandardMaterial3D.new()
 	stripe_mat.albedo_color = Color(0.84, 0.82, 0.72)
 	stripe_mat.roughness = 0.85
 	for sx_idx: int in range(-9, 10):
 		var sx: float = float(sx_idx) * 6.0
-		var sy: float = TerrainBuilder.height_at(sx, road_z, false) + 0.18
-		_spawn_box(parent, "RoadDash_%d" % sx_idx, Vector3(sx, sy, road_z), Vector3(2.8, 0.03, 0.22), stripe_mat, false)
+		var sy: float = TerrainBuilder.height_at(sx, road_z, false) + 0.055
+		_spawn_box(parent, "RoadDash_%d" % sx_idx, Vector3(sx, sy, road_z), Vector3(2.8, 0.025, 0.22), stripe_mat, false)
 
 	# Tiang listrik kayu di pinggir jalan + patok KM 14 (sesuai screenshot Bevy!)
 	var pole_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/village_wood_aged.png", Color(0.28, 0.20, 0.14), 0.92, 0.6)

@@ -15,12 +15,12 @@ const CAMERA_HEIGHT: float = 1.66
 @onready var interact_ray: RayCast3D = $Head/Camera3D/InteractRay
 
 var _hand_pivot: Node3D = null
-var _hand_base_pos: Vector3 = Vector3(0.30, -0.28, -0.46)
+var _hand_base_pos: Vector3 = Vector3(0.32, -0.24, -0.50)
 var _hand_raise_blend: float = 0.0
 var _swing_timer: float = 0.0
 
 var _phone_pivot: Node3D = null
-var _phone_base_pos: Vector3 = Vector3(-0.24, -0.24, -0.42)
+var _phone_base_pos: Vector3 = Vector3(-0.22, -0.18, -0.36)
 var _phone_open: bool = false
 var _phone_raise_blend: float = 0.0
 
@@ -59,8 +59,8 @@ func _setup_first_person_hand() -> void:
 			var inst: Node = (res as PackedScene).instantiate()
 			if inst is Node3D:
 				var hand_node: Node3D = inst as Node3D
-				hand_node.scale = Vector3.ONE * 0.85
-				hand_node.rotation_degrees = Vector3(4.0, 178.0, 0.0)
+				hand_node.scale = Vector3.ONE * 0.72
+				hand_node.rotation_degrees = Vector3(-88.0, 2.0, 26.0)
 				_hand_pivot.add_child(hand_node)
 				return
 			inst.queue_free()
@@ -94,8 +94,8 @@ func _setup_phone_hand() -> void:
 			var inst: Node = (res as PackedScene).instantiate()
 			if inst is Node3D:
 				var phone_node: Node3D = inst as Node3D
-				phone_node.scale = Vector3.ONE * 0.85
-				phone_node.rotation_degrees = Vector3(6.0, 180.0, 0.0)
+				phone_node.scale = Vector3.ONE * 1.15
+				phone_node.rotation_degrees = Vector3(24.0, -8.0, 0.0)
 				_phone_pivot.add_child(phone_node)
 				return
 			inst.queue_free()

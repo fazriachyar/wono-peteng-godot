@@ -45,6 +45,15 @@ var _quest_list_vbox: VBoxContainer
 var _journal_text: RichTextLabel
 var _phone_messages_vbox: VBoxContainer
 var _phone_clock_label: Label
+var _phone_home_clock: Label
+var _phone_home_sub: Label
+var _phone_home_view: Control
+var _phone_app_view: Control
+var _phone_app_title: Label
+var _phone_app_content: VBoxContainer
+var _phone_active_app: String = "home"
+var _phone_torch_status: Label
+var _phone_call_status: Label
 
 var _joy_base: Panel
 var _joy_knob: Panel
@@ -90,7 +99,7 @@ func toggle_phone() -> void:
 		_reset_joystick()
 		_joy_touch_index = -1
 		_look_touch_index = -1
-		_refresh_phone_messages()
+		_show_phone_screen("home")
 		AudioManager.play_sfx("res://assets/audio/sfx/sms_ringtone.ogg", -14.0, 0.02)
 	_phone_panel.visible = will_open
 	if _player != null:
@@ -216,7 +225,16 @@ func _on_time_changed(_day: int, _hour: float) -> void:
 	var clock_str: String = GameManager.get_formatted_clock()
 	_clock_label.text = "%s  |  %s" % [clock_str, QuestManager.get_chapter_title()]
 	if _phone_clock_label != null:
-		_phone_clock_label.text = clock_str + "  |  SINYAL: LEMAH"
+		var h_val: int = int(floorf(GameManager.hour_of_day)) % 24
+		var m_val: int = int(floorf((GameManager.hour_of_day - floorf(GameManager.hour_of_day)) * 60.0)) % 60
+		var hm: String = "%02d:%02d" % [h_val, m_val]
+		_phone_clock_label.text = "%s   |   POLHUT-4G   |   BAT %d%%" % [hm, int(GameManager.flashlight_battery)]
+		if _phone_home_clock != null:
+			_phone_home_clock.text = hm
+		if _phone_home_sub != null:
+			_phone_home_sub.text = "Hari %d · %s" % [GameManager.current_day, QuestManager.get_chapter_title()]
+		if _phone_panel.visible and _phone_active_app == "map":
+			_populate_phone_app("map")
 
 
 func _on_target_changed(target: Interactable) -> void:
@@ -262,7 +280,7 @@ func _refresh_quest_ui() -> void:
 
 
 func _refresh_phone_messages() -> void:
-	if _phone_messages_vbox == null:
+	if _phone_messages_vbox == null or _phone_active_app != "messages":
 		return
 	for child: Node in _phone_messages_vbox.get_children():
 		child.queue_free()
@@ -701,50 +719,374 @@ func _build_phone_panel() -> void:
 
 	var dim: ColorRect = ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.01, 0.015, 0.02, 0.55)
+	dim.color = Color(0.01, 0.015, 0.02, 0.56)
 	_phone_panel.add_child(dim)
 
-	# Frame Smartphone Android Dark-Mode di tengah-kanan
+	# Bezel Smartphone Android Modern
 	var frame: PanelContainer = PanelContainer.new()
 	frame.set_anchors_preset(Control.PRESET_CENTER)
-	frame.offset_left = -185
-	frame.offset_right = 185
-	frame.offset_top = -255
-	frame.offset_bottom = 255
-	frame.add_theme_stylebox_override("panel", _make_box_style(Color(0.06, 0.07, 0.09, 0.97), Color(0.32, 0.36, 0.42, 0.9), 26, 3))
+	frame.offset_left = -190
+	frame.offset_right = 190
+	frame.offset_top = -275
+	frame.offset_bottom = 275
+	frame.add_theme_stylebox_override("panel", _make_box_style(Color(0.04, 0.05, 0.07, 0.98), Color(0.36, 0.42, 0.48, 0.92), 28, 3))
 	_phone_panel.add_child(frame)
 
-	var vb: VBoxContainer = VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 10)
-	frame.add_child(vb)
+	# Layar dalam dengan wallpaper hutan berkabut
+	var screen_clip: Control = Control.new()
+	screen_clip.clip_contents = true
+	screen_clip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	screen_clip.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	frame.add_child(screen_clip)
+
+	var wp: TextureRect = TextureRect.new()
+	wp.set_anchors_preset(Control.PRESET_FULL_RECT)
+	wp.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	wp.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	if ResourceLoader.exists("res://assets/textures/ui/phone_wallpaper.png"):
+		wp.texture = ResourceLoader.load("res://assets/textures/ui/phone_wallpaper.png") as Texture2D
+	screen_clip.add_child(wp)
+
+	var wp_tint: ColorRect = ColorRect.new()
+	wp_tint.set_anchors_preset(Control.PRESET_FULL_RECT)
+	wp_tint.color = Color(0.03, 0.05, 0.07, 0.28)
+	wp_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	screen_clip.add_child(wp_tint)
+
+	var root_vb: VBoxContainer = VBoxContainer.new()
+	root_vb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root_vb.offset_left = 10
+	root_vb.offset_right = -10
+	root_vb.offset_top = 8
+	root_vb.offset_bottom = -8
+	root_vb.add_theme_constant_override("separation", 8)
+	screen_clip.add_child(root_vb)
+
+	# 1) Status Bar Android
+	var status_bar: PanelContainer = PanelContainer.new()
+	status_bar.add_theme_stylebox_override("panel", _make_box_style(Color(0.04, 0.06, 0.08, 0.65), Color(1, 1, 1, 0.12), 10, 1))
+	root_vb.add_child(status_bar)
 
 	_phone_clock_label = Label.new()
-	_phone_clock_label.text = "DAY 1 | 13:00  |  SINYAL: LEMAH"
+	_phone_clock_label.text = "13:00   |   POLHUT-4G   |   BAT 100%"
 	_phone_clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_phone_clock_label.add_theme_font_size_override("font_size", 12)
-	_phone_clock_label.add_theme_color_override("font_color", Color(0.68, 0.72, 0.78))
-	vb.add_child(_phone_clock_label)
+	_phone_clock_label.add_theme_font_size_override("font_size", 11)
+	_phone_clock_label.add_theme_color_override("font_color", Color(0.84, 0.90, 0.92))
+	status_bar.add_child(_phone_clock_label)
 
-	var hdr: Label = Label.new()
-	hdr.text = "PESAN MASUK - POLHUT"
-	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hdr.add_theme_font_size_override("font_size", 17)
-	hdr.add_theme_color_override("font_color", Color(0.95, 0.96, 0.98))
-	vb.add_child(hdr)
+	# 2) Area Utama (Switch antara Home Screen & App Screen)
+	var body_holder: Control = Control.new()
+	body_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root_vb.add_child(body_holder)
+
+	# --- A. HOME SCREEN (Jam Besar + 6 App Icons di atas Wallpaper) ---
+	_phone_home_view = VBoxContainer.new()
+	_phone_home_view.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_phone_home_view.add_theme_constant_override("separation", 12)
+	body_holder.add_child(_phone_home_view)
+
+	var clock_widget: VBoxContainer = VBoxContainer.new()
+	clock_widget.add_theme_constant_override("separation", 2)
+	_phone_home_view.add_child(clock_widget)
+
+	_phone_home_clock = Label.new()
+	_phone_home_clock.text = "13:00"
+	_phone_home_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_phone_home_clock.add_theme_font_size_override("font_size", 44)
+	_phone_home_clock.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
+	clock_widget.add_child(_phone_home_clock)
+
+	_phone_home_sub = Label.new()
+	_phone_home_sub.text = "Hari 1 · Chapter 1 - Pos Sektor IV"
+	_phone_home_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_phone_home_sub.add_theme_font_size_override("font_size", 12)
+	_phone_home_sub.add_theme_color_override("font_color", Color(0.76, 0.88, 0.84))
+	clock_widget.add_child(_phone_home_sub)
+
+	_phone_torch_status = Label.new()
+	_phone_torch_status.text = "Senter: MATI · GPS Aktif"
+	_phone_torch_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_phone_torch_status.add_theme_font_size_override("font_size", 11)
+	_phone_torch_status.add_theme_color_override("font_color", Color(0.92, 0.78, 0.42))
+	clock_widget.add_child(_phone_torch_status)
+
+	# Grid 3x2 Aplikasi Android
+	var app_grid: GridContainer = GridContainer.new()
+	app_grid.columns = 3
+	app_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	app_grid.add_theme_constant_override("h_separation", 12)
+	app_grid.add_theme_constant_override("v_separation", 14)
+	_phone_home_view.add_child(app_grid)
+
+	var apps: Array[Dictionary] = [
+		{"id": "messages", "label": "Pesan", "icon": "res://assets/textures/ui/app_messages.png"},
+		{"id": "map", "label": "Peta GPS", "icon": "res://assets/textures/ui/app_map.png"},
+		{"id": "tasks", "label": "Tugas", "icon": "res://assets/textures/ui/app_tasks.png"},
+		{"id": "contacts", "label": "Kontak", "icon": "res://assets/textures/ui/app_contacts.png"},
+		{"id": "flashlight", "label": "Senter", "icon": "res://assets/textures/ui/app_flashlight.png"},
+		{"id": "notes", "label": "Catatan", "icon": "res://assets/textures/ui/app_notes.png"},
+	]
+	for app_def: Dictionary in apps:
+		var tile: VBoxContainer = VBoxContainer.new()
+		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tile.alignment = BoxContainer.ALIGNMENT_CENTER
+		tile.add_theme_constant_override("separation", 4)
+		app_grid.add_child(tile)
+
+		var icon_btn: Button = Button.new()
+		icon_btn.custom_minimum_size = Vector2(68, 68)
+		icon_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		icon_btn.add_theme_stylebox_override("normal", _make_box_style(Color(1, 1, 1, 0.08), Color(1, 1, 1, 0.22), 18, 1))
+		icon_btn.add_theme_stylebox_override("hover", _make_box_style(Color(1, 1, 1, 0.18), Color(1, 1, 1, 0.45), 18, 1))
+		icon_btn.add_theme_stylebox_override("pressed", _make_box_style(Color(1, 1, 1, 0.30), Color(0.95, 0.78, 0.35, 0.9), 18, 2))
+		var app_id: String = str(app_def["id"])
+		icon_btn.pressed.connect(_on_phone_app_tapped.bind(app_id))
+		tile.add_child(icon_btn)
+
+		var icon_path: String = str(app_def["icon"])
+		if ResourceLoader.exists(icon_path):
+			var tr: TextureRect = TextureRect.new()
+			tr.texture = ResourceLoader.load(icon_path) as Texture2D
+			tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+			tr.offset_left = 4
+			tr.offset_top = 4
+			tr.offset_right = -4
+			tr.offset_bottom = -4
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			icon_btn.add_child(tr)
+
+		var lbl: Label = Label.new()
+		lbl.text = str(app_def["label"])
+		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl.add_theme_font_size_override("font_size", 12)
+		lbl.add_theme_color_override("font_color", Color(0.95, 0.97, 0.98))
+		tile.add_child(lbl)
+
+	# --- B. APP SCREEN (Isi Dinamis untuk Pesan / Peta / Tugas / Kontak / Catatan) ---
+	_phone_app_view = PanelContainer.new()
+	_phone_app_view.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_phone_app_view.visible = false
+	_phone_app_view.add_theme_stylebox_override("panel", _make_box_style(Color(0.06, 0.075, 0.095, 0.93), Color(1, 1, 1, 0.14), 16, 1))
+	body_holder.add_child(_phone_app_view)
+
+	var app_vb: VBoxContainer = VBoxContainer.new()
+	app_vb.add_theme_constant_override("separation", 8)
+	_phone_app_view.add_child(app_vb)
+
+	_phone_app_title = Label.new()
+	_phone_app_title.text = "APLIKASI"
+	_phone_app_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_phone_app_title.add_theme_font_size_override("font_size", 16)
+	_phone_app_title.add_theme_color_override("font_color", Color(0.94, 0.78, 0.42))
+	app_vb.add_child(_phone_app_title)
 
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vb.add_child(scroll)
+	app_vb.add_child(scroll)
 
-	_phone_messages_vbox = VBoxContainer.new()
-	_phone_messages_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_phone_messages_vbox.add_theme_constant_override("separation", 8)
-	scroll.add_child(_phone_messages_vbox)
+	_phone_app_content = VBoxContainer.new()
+	_phone_app_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_phone_app_content.add_theme_constant_override("separation", 8)
+	scroll.add_child(_phone_app_content)
 
-	var close_btn: Button = _make_menu_button("Tutup HP", true)
-	close_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Pertahankan referensi _phone_messages_vbox agar _refresh_quest_ui aman
+	_phone_messages_vbox = _phone_app_content
+
+	# 3) Bottom Android Navigation Bar (< Kembali | ● Home | ✕ Tutup)
+	var nav_row: HBoxContainer = HBoxContainer.new()
+	nav_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	nav_row.add_theme_constant_override("separation", 8)
+	root_vb.add_child(nav_row)
+
+	var back_btn: Button = Button.new()
+	back_btn.text = "< Kembali"
+	back_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	back_btn.custom_minimum_size = Vector2(0, 38)
+	back_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.10, 0.13, 0.16, 0.85), Color(1, 1, 1, 0.22), 12, 1))
+	back_btn.pressed.connect(func() -> void:
+		if _phone_active_app != "home":
+			_show_phone_screen("home")
+		else:
+			toggle_phone()
+	)
+	nav_row.add_child(back_btn)
+
+	var home_btn: Button = Button.new()
+	home_btn.text = "● Home"
+	home_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	home_btn.custom_minimum_size = Vector2(0, 38)
+	home_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.10, 0.13, 0.16, 0.85), Color(1, 1, 1, 0.22), 12, 1))
+	home_btn.pressed.connect(func() -> void: _show_phone_screen("home"))
+	nav_row.add_child(home_btn)
+
+	var close_btn: Button = Button.new()
+	close_btn.text = "✕ Tutup"
+	close_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	close_btn.custom_minimum_size = Vector2(0, 38)
+	close_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.45, 0.18, 0.14, 0.90), Color(0.95, 0.55, 0.40, 0.55), 12, 1))
 	close_btn.pressed.connect(toggle_phone)
-	vb.add_child(close_btn)
+	nav_row.add_child(close_btn)
+
+
+func _on_phone_app_tapped(app_id: String) -> void:
+	if app_id == "flashlight":
+		if _player != null:
+			_player.toggle_flashlight()
+		_update_phone_home_badges()
+		return
+	_show_phone_screen(app_id)
+
+
+func _update_phone_home_badges() -> void:
+	if _phone_torch_status != null:
+		var st_txt: String = "NYALA" if GameManager.flashlight_on else "MATI"
+		_phone_torch_status.text = "Senter: %s (%d%%) · GPS Aktif" % [st_txt, int(GameManager.flashlight_battery)]
+	if _phone_home_clock != null:
+		var h_val: int = int(floorf(GameManager.hour_of_day)) % 24
+		var m_val: int = int(floorf((GameManager.hour_of_day - floorf(GameManager.hour_of_day)) * 60.0)) % 60
+		_phone_home_clock.text = "%02d:%02d" % [h_val, m_val]
+	if _phone_home_sub != null:
+		_phone_home_sub.text = "Hari %d · %s" % [GameManager.current_day, QuestManager.get_chapter_title()]
+
+
+func _show_phone_screen(screen_id: String) -> void:
+	_phone_active_app = screen_id
+	_update_phone_home_badges()
+	var is_home: bool = (screen_id == "home")
+	_phone_home_view.visible = is_home
+	_phone_app_view.visible = not is_home
+	if not is_home:
+		_populate_phone_app(screen_id)
+
+
+func _populate_phone_app(app_id: String) -> void:
+	if _phone_app_content == null:
+		return
+	for child: Node in _phone_app_content.get_children():
+		child.queue_free()
+
+	match app_id:
+		"messages":
+			_phone_app_title.text = "PESAN MASUK - POLHUT"
+			_refresh_phone_messages()
+		"map":
+			_phone_app_title.text = "PETA GPS & KOMPAS"
+			var p_pos: Vector3 = _player.global_position if _player != null else Vector3.ZERO
+			var yaw_deg: float = fposmod(rad_to_deg(_player.rotation.y) if _player != null else 0.0, 360.0)
+			var heading: String = "Utara"
+			if yaw_deg > 45.0 and yaw_deg <= 135.0:
+				heading = "Barat"
+			elif yaw_deg > 135.0 and yaw_deg <= 225.0:
+				heading = "Selatan"
+			elif yaw_deg > 225.0 and yaw_deg <= 315.0:
+				heading = "Timur"
+			_add_phone_info_card("Posisi Bima Saat Ini", "Koordinat: (%.1f, %.1f)  |  Arah Hadap: %s" % [p_pos.x, p_pos.z, heading], Color(0.12, 0.28, 0.34, 0.92))
+			var landmarks: Array[Dictionary] = []
+			if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1:
+				landmarks = [
+					{"name": "Pos Pengawasan Sektor IV", "pos": Vector2(0.0, 0.0)},
+					{"name": "Jalan Raya Aspal KM 14", "pos": Vector2(0.0, 52.0)},
+					{"name": "Peti Suplai Logistik", "pos": Vector2(4.4, 47.4)},
+					{"name": "Patok Batas #1 (Barat)", "pos": Vector2(-15.0, 22.0)},
+					{"name": "Patok Batas #2 (Timur)", "pos": Vector2(16.0, 12.0)},
+					{"name": "Patok Batas #3 (Utara)", "pos": Vector2(-14.0, -24.0)},
+					{"name": "Gerbang Hutan Larangan", "pos": Vector2(0.0, -44.0)},
+				]
+			else:
+				landmarks = [
+					{"name": "Kamp Pembalak Liar", "pos": Vector2(-7.0, -12.0)},
+					{"name": "Pohon Tumbang Penghalang", "pos": Vector2(0.0, 8.0)},
+					{"name": "Lencana Pak Darma", "pos": Vector2(6.0, 24.0)},
+					{"name": "Mulut Gua Petilasan", "pos": Vector2(0.0, 40.0)},
+					{"name": "Gerbang Keluar Selatan", "pos": Vector2(0.0, -28.0)},
+				]
+			for lm: Dictionary in landmarks:
+				var lp: Vector2 = lm["pos"] as Vector2
+				var dist: float = Vector2(p_pos.x, p_pos.z).distance_to(lp)
+				var d_vec: Vector2 = lp - Vector2(p_pos.x, p_pos.z)
+				var dir_str: String = "Utara" if d_vec.y < -4.0 else ("Selatan" if d_vec.y > 4.0 else "")
+				if d_vec.x > 4.0:
+					dir_str = (dir_str + " Timur").strip_edges()
+				elif d_vec.x < -4.0:
+					dir_str = (dir_str + " Barat").strip_edges()
+				if dir_str.is_empty():
+					dir_str = "Di Dekatmu"
+				_add_phone_info_card(str(lm["name"]), "Jarak: %.0f m  (%s)" % [dist, dir_str], Color(0.13, 0.16, 0.20, 0.92))
+		"tasks":
+			_phone_app_title.text = "DAFTAR TUGAS POLHUT"
+			for item: Dictionary in QuestManager.get_quest_checklist():
+				var done: bool = bool(item["done"])
+				var col: Color = Color(0.13, 0.26, 0.18, 0.92) if done else Color(0.15, 0.16, 0.20, 0.92)
+				_add_phone_info_card("[SELESAI]" if done else "[AKTIF]", str(item["text"]), col)
+		"contacts":
+			_phone_app_title.text = "KONTAK DARURAT"
+			_phone_call_status = Label.new()
+			_phone_call_status.text = "Sinyal seluler hutan tidak stabil (1 bar)."
+			_phone_call_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_phone_call_status.add_theme_font_size_override("font_size", 12)
+			_phone_call_status.add_theme_color_override("font_color", Color(0.92, 0.78, 0.42))
+			_phone_app_content.add_child(_phone_call_status)
+			var contacts: Array[Dictionary] = [
+				{"name": "Kantor Polhut Pusat", "num": "0274-551-044", "reply": "Panggilan terputus... Gunakan Radio HT di Pos Sektor IV."},
+				{"name": "Pak Darma (Petugas Senior)", "num": "0812-2901-XXXX", "reply": "Nomor tidak aktif. Terakhir terlacak di Hutan Larangan."},
+				{"name": "Tim SAR Kabupaten", "num": "115 (Darurat)", "reply": "Jaringan terblokir kabut. Aktifkan Repeater HT untuk sinyal SOS."},
+			]
+			for c_info: Dictionary in contacts:
+				var card: PanelContainer = PanelContainer.new()
+				card.add_theme_stylebox_override("panel", _make_box_style(Color(0.14, 0.16, 0.20, 0.94), Color(1, 1, 1, 0.14), 12, 1))
+				var hb: HBoxContainer = HBoxContainer.new()
+				card.add_child(hb)
+				var cvb: VBoxContainer = VBoxContainer.new()
+				cvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				hb.add_child(cvb)
+				var nl: Label = Label.new()
+				nl.text = str(c_info["name"])
+				nl.add_theme_font_size_override("font_size", 14)
+				cvb.add_child(nl)
+				var pl: Label = Label.new()
+				pl.text = str(c_info["num"])
+				pl.add_theme_font_size_override("font_size", 11)
+				pl.add_theme_color_override("font_color", Color(0.68, 0.74, 0.80))
+				cvb.add_child(pl)
+				var call_btn: Button = Button.new()
+				call_btn.text = "Panggil"
+				call_btn.custom_minimum_size = Vector2(72, 34)
+				call_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.16, 0.46, 0.28, 0.95), Color(0.5, 0.9, 0.6, 0.5), 10, 1))
+				var reply_txt: String = str(c_info["reply"])
+				call_btn.pressed.connect(func() -> void:
+					AudioManager.play_sfx("res://assets/audio/sfx/sms_ringtone.ogg", -10.0, 0.05)
+					if _phone_call_status != null:
+						_phone_call_status.text = reply_txt
+				)
+				hb.add_child(call_btn)
+				_phone_app_content.add_child(card)
+		"notes":
+			_phone_app_title.text = "CATATAN INVESTIGASI"
+			for entry: String in QuestManager.journal_entries:
+				_add_phone_info_card("Log Lapangan", entry, Color(0.14, 0.15, 0.22, 0.94))
+
+
+func _add_phone_info_card(title_txt: String, body_txt: String, bg_col: Color) -> void:
+	var card: PanelContainer = PanelContainer.new()
+	card.add_theme_stylebox_override("panel", _make_box_style(bg_col, Color(1, 1, 1, 0.12), 12, 1))
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 2)
+	card.add_child(vb)
+	var t_lbl: Label = Label.new()
+	t_lbl.text = title_txt
+	t_lbl.add_theme_font_size_override("font_size", 12)
+	t_lbl.add_theme_color_override("font_color", Color(0.92, 0.76, 0.40))
+	vb.add_child(t_lbl)
+	var b_lbl: Label = Label.new()
+	b_lbl.text = body_txt
+	b_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	b_lbl.add_theme_font_size_override("font_size", 13)
+	b_lbl.add_theme_color_override("font_color", Color(0.94, 0.95, 0.97))
+	vb.add_child(b_lbl)
+	_phone_app_content.add_child(card)
 
 
 func _build_quest_panel() -> void:
