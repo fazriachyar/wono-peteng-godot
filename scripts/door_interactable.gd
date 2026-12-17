@@ -10,7 +10,9 @@ var _tween: Tween = null
 
 func _ready() -> void:
 	super._ready()
-	interact_radius = 2.8
+	interact_radius = 3.5
+	# Layer 1 (solid wall) + Layer 3 (interactable) saat tertutup; Layer 3 saja saat terbuka agar pemain bebas lewat!
+	collision_layer = 5
 
 
 func get_prompt() -> String:
@@ -22,6 +24,7 @@ func interact() -> void:
 	if pivot == null:
 		return
 	is_open = not is_open
+	collision_layer = 4 if is_open else 5
 	AudioManager.play_sfx("res://assets/audio/sfx/door_creak.ogg", -6.0, 0.08)
 	if _tween != null and _tween.is_valid():
 		_tween.kill()

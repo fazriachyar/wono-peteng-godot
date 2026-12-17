@@ -15,13 +15,13 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 
 	# 2. Rumah Dinas Pos Pengawasan Sektor IV (Multi-Ruangan, Triplanar Crisp Textures)
 	var base_y: float = TerrainBuilder.height_at(0.0, 0.0, false)
-	var wall_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/weathered_wall.png", Color(0.92, 0.90, 0.86), 0.90, 0.38)
-	var wall_inner_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/village_house_wall.png", Color(0.72, 0.69, 0.62), 0.92, 0.45)
-	var wood_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/wood_teak.png", Color(0.84, 0.76, 0.66), 0.84, 0.52)
-	var aged_wood_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/village_wood_aged.png", Color(0.46, 0.34, 0.24), 0.88, 0.60)
-	var door_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/village_door_wood.png", Color(0.52, 0.36, 0.24), 0.82, 0.55)
-	var floor_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/heritage_tile.png", Color(0.88, 0.86, 0.82), 0.78, 0.55)
-	var roof_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/rusted_metal.png", Color(0.82, 0.76, 0.72), 0.80, 0.36)
+	var wall_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/house_wall_ext.png", Color(0.96, 0.95, 0.92), 0.90, 0.36)
+	var wall_inner_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/house_wall_int.png", Color(0.92, 0.90, 0.85), 0.88, 0.42)
+	var wood_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/wood_teak.png", Color(0.86, 0.78, 0.68), 0.84, 0.52)
+	var aged_wood_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/house_wood_beam.png", Color(0.92, 0.88, 0.82), 0.86, 0.45)
+	var door_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/village_door_wood.png", Color(0.76, 0.62, 0.48), 0.82, 0.55)
+	var floor_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/heritage_tile.png", Color(0.90, 0.88, 0.84), 0.76, 0.55)
+	var roof_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/house_roof_tile.png", Color(0.96, 0.94, 0.90), 0.86, 0.42)
 	var concrete_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/mossy_boulder.png", Color(0.76, 0.76, 0.72), 0.93, 0.48)
 	var glass_mat: StandardMaterial3D = StandardMaterial3D.new()
 	glass_mat.albedo_color = Color(0.16, 0.25, 0.29)
@@ -31,9 +31,14 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	# Fondasi batu & lantai ubin teraso (ukuran 9.2m x 10.6m + teras depan)
 	_spawn_box(parent, "Foundation", Vector3(0.0, base_y + 0.12, 0.2), Vector3(9.4, 0.32, 11.4), concrete_mat, true)
 	_spawn_box(parent, "MainFloor", Vector3(0.0, base_y + 0.29, 0.2), Vector3(9.0, 0.08, 11.0), floor_mat, true)
-	# Tangga Beranda Depan (3 anak tangga dari tanah ke lantai teras)
-	_spawn_box(parent, "Stair1", Vector3(0.0, base_y + 0.08, 6.2), Vector3(2.8, 0.16, 0.55), concrete_mat, true)
-	_spawn_box(parent, "Stair2", Vector3(0.0, base_y + 0.18, 5.85), Vector3(2.8, 0.20, 0.45), concrete_mat, true)
+	# Tangga Beranda Depan & Belakang (visual bertingkat + collider ramp landai agar CharacterBody3D mulus melangkah masuk!)
+	_spawn_box(parent, "Stair1", Vector3(0.0, base_y + 0.07, 6.45), Vector3(3.0, 0.14, 0.48), concrete_mat, false)
+	_spawn_box(parent, "Stair2", Vector3(0.0, base_y + 0.16, 6.05), Vector3(3.0, 0.18, 0.46), concrete_mat, false)
+	_spawn_box(parent, "Stair3", Vector3(0.0, base_y + 0.24, 5.72), Vector3(3.0, 0.18, 0.38), concrete_mat, false)
+	_spawn_walkable_ramp(parent, "FrontPorchRamp", Vector3(0.0, base_y - 0.04, 6.90), Vector3(0.0, base_y + 0.33, 5.55), 3.1)
+	_spawn_box(parent, "BackStair1", Vector3(0.0, base_y + 0.10, -5.95), Vector3(2.4, 0.20, 0.50), concrete_mat, false)
+	_spawn_box(parent, "BackStair2", Vector3(0.0, base_y + 0.22, -5.58), Vector3(2.4, 0.20, 0.42), concrete_mat, false)
+	_spawn_walkable_ramp(parent, "BackPorchRamp", Vector3(0.0, base_y - 0.04, -6.55), Vector3(0.0, base_y + 0.33, -5.25), 2.5)
 
 	var fy: float = base_y + 0.33 # Permukaan lantai interior
 
@@ -402,51 +407,105 @@ static func _build_pitched_roof(
 	roof_mat: Material,
 	wood_mat: Material
 ) -> void:
-	# Atap pelana miring kiri-kanan + bubungan kayu + segitiga gable depan-belakang
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Atap pelana 3D SOLID tebal (genteng tanah liat + papan segitiga gable tertutup penuh + lisplang + bubungan + ventilasi)
 	var hw: float = width * 0.5
 	var hl: float = length * 0.5
+	var slope_len: float = sqrt(hw * hw + ridge_height * ridge_height) + 0.35
+	var slope_ang: float = atan2(ridge_height, hw)
+	var slab_thick: float = 0.20
 
-	var fl: Vector3 = Vector3(-hw, 0.0, hl)
-	var fr: Vector3 = Vector3(hw, 0.0, hl)
-	var bl: Vector3 = Vector3(-hw, 0.0, -hl)
-	var br: Vector3 = Vector3(hw, 0.0, -hl)
-	var rf: Vector3 = Vector3(0.0, ridge_height, hl)
-	var rb: Vector3 = Vector3(0.0, ridge_height, -hl)
+	# 1. Dua bidang atap tebal 3D (kiri & kanan) - bukan lembaran tipis!
+	var left_slab: MeshInstance3D = _spawn_box(
+		parent, "RoofSlabLeft",
+		base_center + Vector3(-hw * 0.5, ridge_height * 0.5 + 0.04, 0.0),
+		Vector3(slope_len, slab_thick, length + 0.24),
+		roof_mat, false
+	)
+	left_slab.rotation.z = slope_ang
 
-	var nl: Vector3 = Vector3(-ridge_height, hw, 0.0).normalized()
-	var nr: Vector3 = Vector3(ridge_height, hw, 0.0).normalized()
+	var right_slab: MeshInstance3D = _spawn_box(
+		parent, "RoofSlabRight",
+		base_center + Vector3(hw * 0.5, ridge_height * 0.5 + 0.04, 0.0),
+		Vector3(slope_len, slab_thick, length + 0.24),
+		roof_mat, false
+	)
+	right_slab.rotation.z = -slope_ang
 
-	# Sisi miring kiri
-	for v: Vector3 in [bl, fl, rf, bl, rf, rb]:
-		st.set_normal(nl)
-		st.set_uv(Vector2(v.z * 0.35, v.y * 0.45))
-		st.add_vertex(v)
-	# Sisi miring kanan
-	for v: Vector3 in [fr, br, rb, fr, rb, rf]:
-		st.set_normal(nr)
-		st.set_uv(Vector2(v.z * 0.35, v.y * 0.45))
-		st.add_vertex(v)
-	# Gable depan & belakang
-	for v: Vector3 in [fl, fr, rf]:
-		st.set_normal(Vector3(0, 0, 1))
-		st.set_uv(Vector2(v.x * 0.3, v.y * 0.3))
-		st.add_vertex(v)
-	for v: Vector3 in [br, bl, rb]:
-		st.set_normal(Vector3(0, 0, -1))
-		st.set_uv(Vector2(v.x * 0.3, v.y * 0.3))
-		st.add_vertex(v)
+	# 2. Dinding segitiga gable depan & belakang SOLID (dua sisi + tebal 0.24m, tidak pernah bolong/kosong!)
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var g_hw: float = hw - 0.18
+	var g_h: float = ridge_height - 0.06
+	var g_thick: float = 0.24
+	for z_sign: float in [1.0, -1.0]:
+		var z_out: float = z_sign * (hl - 0.28)
+		var z_in: float = z_out - z_sign * g_thick
+		var a_out: Vector3 = Vector3(-g_hw, -0.05, z_out)
+		var b_out: Vector3 = Vector3(g_hw, -0.05, z_out)
+		var c_out: Vector3 = Vector3(0.0, g_h, z_out)
+		var a_in: Vector3 = Vector3(-g_hw, -0.05, z_in)
+		var b_in: Vector3 = Vector3(g_hw, -0.05, z_in)
+		var c_in: Vector3 = Vector3(0.0, g_h, z_in)
+		# Emit kedua sisi (CW & CCW) agar gable selalu tertutup rapat dilihat dari luar maupun dalam
+		var tris: Array = [
+			[a_out, c_out, b_out, Vector3(0, 0, z_sign)],
+			[a_out, b_out, c_out, Vector3(0, 0, -z_sign)],
+			[a_in, b_in, c_in, Vector3(0, 0, -z_sign)],
+			[a_in, c_in, b_in, Vector3(0, 0, z_sign)],
+		]
+		for t: Array in tris:
+			var n: Vector3 = t[3] as Vector3
+			for idx_v: int in range(3):
+				var v: Vector3 = t[idx_v] as Vector3
+				st.set_normal(n)
+				st.set_uv(Vector2(v.x * 0.32, v.y * 0.32))
+				st.add_vertex(v)
+	st.generate_tangents()
+	var gable_mi: MeshInstance3D = MeshInstance3D.new()
+	gable_mi.name = "RoofGables"
+	gable_mi.position = base_center
+	gable_mi.mesh = st.commit()
+	gable_mi.material_override = wood_mat
+	parent.add_child(gable_mi)
 
-	var mi: MeshInstance3D = MeshInstance3D.new()
-	mi.name = "PitchedRoof"
-	mi.position = base_center
-	mi.mesh = st.commit()
-	mi.material_override = roof_mat
-	parent.add_child(mi)
+	# 3. Balok bubungan puncak + lisplang samping + balok tepi gable + kisi ventilasi loteng depan
+	_spawn_box(parent, "RoofRidge", base_center + Vector3(0.0, ridge_height + 0.14, 0.0), Vector3(0.30, 0.24, length + 0.32), wood_mat, false)
+	_spawn_box(parent, "EavesFasciaL", base_center + Vector3(-hw - 0.10, -0.04, 0.0), Vector3(0.10, 0.24, length + 0.26), wood_mat, false)
+	_spawn_box(parent, "EavesFasciaR", base_center + Vector3(hw + 0.10, -0.04, 0.0), Vector3(0.10, 0.24, length + 0.26), wood_mat, false)
+	_spawn_box(parent, "GableTieFront", base_center + Vector3(0.0, -0.04, hl - 0.24), Vector3(width + 0.10, 0.22, 0.26), wood_mat, false)
+	_spawn_box(parent, "GableTieBack", base_center + Vector3(0.0, -0.04, -hl + 0.24), Vector3(width + 0.10, 0.22, 0.26), wood_mat, false)
+	if width > 5.0:
+		# Kisi-kisi ventilasi kayu di tengah segitiga depan rumah
+		_spawn_box(parent, "AtticVentFrame", base_center + Vector3(0.0, ridge_height * 0.44, hl - 0.16), Vector3(1.15, 0.62, 0.14), wood_mat, false)
 
-	# Balok bubungan kayu di puncak atap
-	_spawn_box(parent, "RoofRidge", base_center + Vector3(0.0, ridge_height + 0.04, 0.0), Vector3(0.24, 0.22, length + 0.1), wood_mat, false)
+
+static func _spawn_walkable_ramp(
+	parent: Node3D,
+	node_name: String,
+	bottom_pos: Vector3,
+	top_pos: Vector3,
+	width: float
+) -> void:
+	# Collider ramp landai tak terlihat di atas anak tangga agar CharacterBody3D bisa naik-turun tanpa tersangkut
+	var hw: float = width * 0.5
+	var pts: PackedVector3Array = PackedVector3Array([
+		Vector3(bottom_pos.x - hw, bottom_pos.y, bottom_pos.z),
+		Vector3(bottom_pos.x + hw, bottom_pos.y, bottom_pos.z),
+		Vector3(top_pos.x - hw, top_pos.y, top_pos.z),
+		Vector3(top_pos.x + hw, top_pos.y, top_pos.z),
+		Vector3(top_pos.x - hw, bottom_pos.y, top_pos.z),
+		Vector3(top_pos.x + hw, bottom_pos.y, top_pos.z),
+	])
+	var shape: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
+	shape.points = pts
+	var body: StaticBody3D = StaticBody3D.new()
+	body.name = node_name
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var cs: CollisionShape3D = CollisionShape3D.new()
+	cs.shape = shape
+	body.add_child(cs)
+	parent.add_child(body)
 
 
 static func _spawn_hinged_door(

@@ -60,8 +60,8 @@ func _ensure_resources() -> void:
 		cloud_tex = ResourceLoader.load("res://assets/textures/sky_clouds.png") as Texture2D
 
 	var is_mobile: bool = GameManager.quality_low
-	_dyn_grass_radius = 23.0 if is_mobile else 28.5
-	_dyn_grass_cell = 1.12 if is_mobile else 0.94
+	_dyn_grass_radius = 22.0 if is_mobile else 26.5
+	_dyn_grass_cell = 0.72 if is_mobile else 0.62
 
 	var grass_shader: Shader = ResourceLoader.load("res://shaders/wind_grass_opaque.gdshader") as Shader
 	_grass_mat = ShaderMaterial.new()
@@ -604,20 +604,20 @@ func _build_cosmo_tree_archetypes() -> void:
 func _build_grass_clump_mesh() -> ArrayMesh:
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for idx: int in range(9):
-		var ang: float = float(idx) * (TAU / 9.0) + float(idx % 2) * 0.22
+	for idx: int in range(11):
+		var ang: float = float(idx) * (TAU / 11.0) + float(idx % 3) * 0.22
 		var dir: Vector3 = Vector3(cos(ang), 0.0, sin(ang))
 		var perp: Vector3 = Vector3(-dir.z, 0.0, dir.x)
-		var ring_r: float = 0.05 + float(idx % 3) * 0.07
+		var ring_r: float = 0.04 + float(idx % 4) * 0.08
 		var offset: Vector3 = dir * ring_r
-		var half_w: float = 0.044
-		var height: float = 0.40 + float(idx % 4) * 0.14
-		var bend: Vector3 = dir * (0.14 + float(idx % 3) * 0.06)
+		var half_w: float = 0.052 + float(idx % 2) * 0.012
+		var height: float = 0.44 + float(idx % 4) * 0.16
+		var bend: Vector3 = dir * (0.16 + float(idx % 3) * 0.07)
 
 		var b0: Vector3 = offset - perp * half_w
 		var b1: Vector3 = offset + perp * half_w
-		var m0: Vector3 = offset - perp * (half_w * 0.52) + Vector3(0.0, height * 0.56, 0.0) + bend * 0.38
-		var m1: Vector3 = offset + perp * (half_w * 0.52) + Vector3(0.0, height * 0.56, 0.0) + bend * 0.38
+		var m0: Vector3 = offset - perp * (half_w * 0.56) + Vector3(0.0, height * 0.56, 0.0) + bend * 0.38
+		var m1: Vector3 = offset + perp * (half_w * 0.56) + Vector3(0.0, height * 0.56, 0.0) + bend * 0.38
 		var tip: Vector3 = offset + Vector3(0.0, height, 0.0) + bend
 		var n: Vector3 = Vector3(dir.x * 0.25, 0.96, dir.z * 0.25).normalized()
 
