@@ -60,8 +60,8 @@ func _ensure_resources() -> void:
 		cloud_tex = ResourceLoader.load("res://assets/textures/sky_clouds.png") as Texture2D
 
 	var is_mobile: bool = GameManager.quality_low
-	_dyn_grass_radius = 22.0 if is_mobile else 26.5
-	_dyn_grass_cell = 0.72 if is_mobile else 0.62
+	_dyn_grass_radius = 18.5 if is_mobile else 22.0
+	_dyn_grass_cell = 0.42 if is_mobile else 0.36
 
 	var grass_shader: Shader = ResourceLoader.load("res://shaders/wind_grass_opaque.gdshader") as Shader
 	_grass_mat = ShaderMaterial.new()
@@ -420,10 +420,10 @@ func update_player_focus(focus_world_pos: Vector3) -> void:
 			if _is_excluded_for_grass(wx, wz, _current_is_ch2):
 				continue
 
-			# Understory thinning: area tepat di bawah tajuk pohon lebih tipis & pendek agar serasah daun terlihat natural
+			# Understory shading: tetap rapat menutupi tanah, hanya sedikit lebih pendek & teduh tepat di dekat batang pohon
 			var shade_under: float = _tree_shade_factor(wx, wz)
 			var h_keep: float = _hash2(gx, gz, 47)
-			if shade_under > 0.25 and h_keep < shade_under * 0.68:
+			if shade_under > 0.55 and h_keep < shade_under * 0.25:
 				continue
 
 			var wy: float = TerrainBuilder.height_at(wx, wz, _current_is_ch2)
@@ -604,16 +604,19 @@ func _build_cosmo_tree_archetypes() -> void:
 func _build_grass_clump_mesh() -> ArrayMesh:
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for idx: int in range(14):
-		var ang: float = float(idx) * (TAU / 14.0) + float(idx % 3) * 0.27
+	# 20 helai rumput ramping berlapis (lingkar dalam tegak + lingkar luar melengkung) menutup tanah penuh
+	for idx: int in range(20):
+		var is_outer: bool = (idx >= 8)
+		var ring_count: float = 12.0 if is_outer else 8.0
+		var ring_i: int = (idx - 8) if is_outer else idx
+		var ang: float = float(ring_i) * (TAU / ring_count) + (0.26 if is_outer else 0.0) + float(idx % 3) * 0.14
 		var dir: Vector3 = Vector3(cos(ang), 0.0, sin(ang))
 		var perp: Vector3 = Vector3(-dir.z, 0.0, dir.x)
-		var ring_r: float = 0.03 + float(idx % 4) * 0.065
+		var ring_r: float = (0.12 + float(idx % 3) * 0.055) if is_outer else (0.02 + float(idx % 3) * 0.032)
 		var offset: Vector3 = dir * ring_r
-		# Helai rumput ramping alami (~2.8-3.6cm lebar di pangkal, meruncing halus ke ujung, bukan seperti lidah buaya!)
-		var half_w: float = 0.014 + float(idx % 3) * 0.0025
-		var height: float = 0.22 + float(idx % 4) * 0.055
-		var bend: Vector3 = dir * (0.08 + float(idx % 3) * 0.035)
+		var half_w: float = 0.015 + float(idx % 3) * 0.0022
+		var height: float = (0.22 + float(idx % 4) * 0.048) if is_outer else (0.27 + float(idx % 4) * 0.045)
+		var bend: Vector3 = dir * ((0.11 + float(idx % 3) * 0.04) if is_outer else (0.04 + float(idx % 2) * 0.03))
 
 		var b0: Vector3 = offset - perp * half_w
 		var b1: Vector3 = offset + perp * half_w
