@@ -7,6 +7,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 env:
   GODOT_VERSION: "4.3"
   GODOT_RELEASE: "stable"
@@ -99,9 +102,16 @@ jobs:
           /tmp/godot-bin/godot --headless --path . --export-debug "Android" "builds/${{ env.APK_NAME }}"
           ls -lh "builds/${{ env.APK_NAME }}"
 
-      - name: Upload WonoPeteng.apk Artifact
-        uses: actions/upload-artifact@v4
+      - name: Publish APK to GitHub Releases
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
         with:
-          name: WonoPeteng-Android-APK
-          path: builds/${{ env.APK_NAME }}
-          retention-days: 30
+          tag_name: latest-apk
+          name: "Wono Peteng (Latest Android APK)"
+          body: |
+            Build otomatis Android APK (Godot ${{ env.GODOT_VERSION }} Compatibility / GLES3).
+            Commit: `${{ github.sha }}`
+            Langsung ketuk **${{ env.APK_NAME }}** di bawah untuk mengunduh & pasang di HP Android.
+          files: builds/${{ env.APK_NAME }}
+          make_latest: true
+          overwrite_files: true
