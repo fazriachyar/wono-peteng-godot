@@ -549,50 +549,86 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 
 func _spawn_foraging_items(rng: RandomNumberGenerator, is_ch2: bool) -> void:
 	var items_catalog: Array[Dictionary] = [
-		{"id": "berry", "label": "Berry Hutan", "color": Color(0.72, 0.14, 0.24)},
-		{"id": "mushroom", "label": "Jamur Liar", "color": Color(0.84, 0.70, 0.48)},
-		{"id": "herb", "label": "Herbal Hutan", "color": Color(0.24, 0.66, 0.28)},
-		{"id": "honey", "label": "Madu Liar", "color": Color(0.90, 0.66, 0.14)},
-		{"id": "bamboo_water", "label": "Air Bambu", "color": Color(0.32, 0.64, 0.34)},
-		{"id": "resin", "label": "Getah Pinus", "color": Color(0.78, 0.46, 0.16)},
+		{"id": "berry", "label": "Berry Hutan", "color": Color(0.62, 0.11, 0.19)},
+		{"id": "mushroom", "label": "Jamur Liar", "color": Color(0.76, 0.62, 0.42)},
+		{"id": "herb", "label": "Herbal Hutan", "color": Color(0.20, 0.54, 0.23)},
+		{"id": "honey", "label": "Madu Liar", "color": Color(0.84, 0.58, 0.12)},
+		{"id": "bamboo_water", "label": "Air Bambu", "color": Color(0.28, 0.54, 0.28)},
+		{"id": "resin", "label": "Getah Pinus", "color": Color(0.72, 0.40, 0.14)},
 	]
 
+	var bark_tex: Texture2D = ResourceLoader.load("res://assets/textures/mossy_bark.png") as Texture2D if ResourceLoader.exists("res://assets/textures/mossy_bark.png") else null
+	var leaf_mat: StandardMaterial3D = StandardMaterial3D.new()
+	leaf_mat.albedo_color = Color(0.14, 0.28, 0.12)
+	leaf_mat.roughness = 0.88
+	if bark_tex != null:
+		leaf_mat.albedo_texture = bark_tex
+
 	var count: int = 26 if not is_ch2 else 22
-	for i: int in range(count):
-		var entry: Dictionary = items_catalog[i % items_catalog.size()]
-		var side: float = -1.0 if (i % 2 == 0) else 1.0
+	var spawned: int = 0
+	var attempts: int = 0
+	while spawned < count and attempts < count * 5:
+		attempts += 1
+		var entry: Dictionary = items_catalog[spawned % items_catalog.size()]
+		var side: float = -1.0 if (spawned % 2 == 0) else 1.0
 		var wz: float = rng.randf_range(-68.0, 44.0) if not is_ch2 else rng.randf_range(-96.0, 68.0)
 		var base_x: float = TerrainBuilder.ch2_trail_x(wz) if is_ch2 else 0.0
-		var wx: float = base_x + side * rng.randf_range(2.6, 22.0 if not is_ch2 else 14.0)
-		if not is_ch2 and absf(wx) < 9.0 and absf(wz) < 9.5:
+		var wx: float = base_x + side * rng.randf_range(3.2, 22.0 if not is_ch2 else 14.0)
+
+		# Jangan pernah spawn buah di jalur, halaman pos, atau koridor kamera cutscene Main Menu!
+		if _is_excluded_for_grass(wx, wz, is_ch2):
 			continue
+		if not is_ch2:
+			if absf(wx) < 10.5 and absf(wz) < 11.5:
+				continue
+			if _dist_point_to_segment_2d(Vector2(wx, wz), Vector2(6.4, 15.8), Vector2(-0.3, 1.2)) < 9.5:
+				continue
+
 		var wy: float = TerrainBuilder.height_at(wx, wz, is_ch2)
 
 		var pickup: Interactable = Interactable.new()
-		pickup.name = "Forage_%s_%d" % [str(entry["id"]), i]
+		pickup.name = "Forage_%s_%d" % [str(entry["id"]), spawned]
 		pickup.prompt_label = "Ambil %s" % str(entry["label"])
 		pickup.consumable_id = str(entry["id"])
 		pickup.consumable_label = str(entry["label"])
 		pickup.one_shot = true
 		pickup.disappear_on_use = true
 		pickup.interact_radius = 3.2
-		pickup.position = Vector3(wx, wy + 0.18, wz)
+		# Menapak tepat di permukaan tanah (y = wy, TIDAK melayang!)
+		pickup.position = Vector3(wx, wy, wz)
 
 		var mat: StandardMaterial3D = StandardMaterial3D.new()
 		mat.albedo_color = entry["color"] as Color
 		mat.emission_enabled = true
-		mat.emission = (entry["color"] as Color) * 0.24
-		mat.roughness = 0.65
+		mat.emission = (entry["color"] as Color) * 0.16
+		mat.roughness = 0.72
+		if bark_tex != null:
+			mat.albedo_texture = bark_tex
+
+		# Alas semak/tanah kecil tertanam di permukaan agar buah selalu terlihat tumbuh dari tanah
+		var base_mi: MeshInstance3D = MeshInstance3D.new()
+		var base_cyl: CylinderMesh = CylinderMesh.new()
+		base_cyl.top_radius = 0.24
+		base_cyl.bottom_radius = 0.30
+		base_cyl.height = 0.14
+		base_cyl.radial_segments = 8
+		base_mi.mesh = base_cyl
+		base_mi.position = Vector3(0.0, 0.01, 0.0)
+		base_mi.material_override = leaf_mat
+		pickup.add_child(base_mi)
 
 		for j: int in range(3):
+			var ox: float = cos(float(j) * 2.1) * 0.13
+			var oz: float = sin(float(j) * 2.1) * 0.13
+			var local_ground_y: float = TerrainBuilder.height_at(wx + ox, wz + oz, is_ch2) - wy
 			var mi: MeshInstance3D = MeshInstance3D.new()
 			var mesh: SphereMesh = SphereMesh.new()
-			mesh.radius = 0.12 + float(j == 0) * 0.04
-			mesh.height = 0.24 + float(j == 0) * 0.06
+			mesh.radius = 0.095 + float(j == 0) * 0.025
+			mesh.height = 0.18 + float(j == 0) * 0.04
 			mesh.radial_segments = 8
 			mesh.rings = 4
 			mi.mesh = mesh
-			mi.position = Vector3(cos(float(j) * 2.1) * 0.14, float(j == 0) * 0.05, sin(float(j) * 2.1) * 0.14)
+			mi.position = Vector3(ox, local_ground_y + 0.075, oz)
 			mi.material_override = mat
 			pickup.add_child(mi)
 
@@ -600,8 +636,10 @@ func _spawn_foraging_items(rng: RandomNumberGenerator, is_ch2: bool) -> void:
 		var sphere: SphereShape3D = SphereShape3D.new()
 		sphere.radius = 0.48
 		cs.shape = sphere
+		cs.position = Vector3(0.0, 0.18, 0.0)
 		pickup.add_child(cs)
 		add_child(pickup)
+		spawned += 1
 
 
 # ==============================================================================

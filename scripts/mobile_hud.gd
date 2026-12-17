@@ -263,14 +263,26 @@ func _refresh_quest_ui() -> void:
 	for child: Node in _quest_list_vbox.get_children():
 		child.queue_free()
 
-	for item: Dictionary in QuestManager.get_quest_checklist():
-		var lbl: Label = Label.new()
+	for item: Dictionary in QuestManager.get_visible_quest_checklist():
 		var done: bool = bool(item["done"])
-		lbl.text = ("%s %s" % ["[v]" if done else "[ ]", str(item["text"])])
-		lbl.add_theme_color_override("font_color", Color(0.24, 0.36, 0.22) if done else Color(0.18, 0.14, 0.10))
-		lbl.add_theme_font_size_override("font_size", 16)
-		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_quest_list_vbox.add_child(lbl)
+		var is_active: bool = bool(item.get("active", false))
+		if is_active:
+			var active_box: PanelContainer = PanelContainer.new()
+			active_box.add_theme_stylebox_override("panel", _make_box_style(Color(0.12, 0.08, 0.04, 0.88), Color(0.96, 0.72, 0.28, 0.92), 8, 2))
+			var active_lbl: Label = Label.new()
+			active_lbl.text = "TUGAS AKTIF: " + str(item["text"])
+			active_lbl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.76))
+			active_lbl.add_theme_font_size_override("font_size", 17)
+			active_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			active_box.add_child(active_lbl)
+			_quest_list_vbox.add_child(active_box)
+		else:
+			var lbl: Label = Label.new()
+			lbl.text = "[v] " + str(item["text"])
+			lbl.add_theme_color_override("font_color", Color(0.64, 0.92, 0.58))
+			lbl.add_theme_font_size_override("font_size", 15)
+			lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_quest_list_vbox.add_child(lbl)
 
 	var log_lines: PackedStringArray = PackedStringArray()
 	for entry: String in QuestManager.journal_entries:
@@ -1130,25 +1142,31 @@ func _build_quest_panel() -> void:
 	vb.add_theme_constant_override("separation", 10)
 	margin.add_child(vb)
 
+	var scrim: ColorRect = ColorRect.new()
+	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scrim.color = Color(0.05, 0.035, 0.02, 0.52)
+	card.add_child(scrim)
+	card.move_child(scrim, 1)
+
 	var title: Label = Label.new()
 	title.text = "BUKU CATATAN TUGAS POLHUT"
 	title.add_theme_font_size_override("font_size", 20)
-	title.add_theme_color_override("font_color", Color(0.18, 0.12, 0.07))
+	title.add_theme_color_override("font_color", Color(1.0, 0.88, 0.58))
 	vb.add_child(title)
 
 	_quest_list_vbox = VBoxContainer.new()
-	_quest_list_vbox.add_theme_constant_override("separation", 4)
+	_quest_list_vbox.add_theme_constant_override("separation", 6)
 	vb.add_child(_quest_list_vbox)
 
 	var log_hdr: Label = Label.new()
 	log_hdr.text = "Catatan Lapangan:"
 	log_hdr.add_theme_font_size_override("font_size", 15)
-	log_hdr.add_theme_color_override("font_color", Color(0.28, 0.18, 0.10))
+	log_hdr.add_theme_color_override("font_color", Color(0.95, 0.78, 0.48))
 	vb.add_child(log_hdr)
 
 	_journal_text = RichTextLabel.new()
 	_journal_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_journal_text.add_theme_color_override("default_color", Color(0.20, 0.15, 0.10))
+	_journal_text.add_theme_color_override("default_color", Color(0.94, 0.89, 0.80))
 	vb.add_child(_journal_text)
 
 	var close_btn: Button = Button.new()

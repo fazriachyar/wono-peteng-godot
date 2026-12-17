@@ -175,12 +175,11 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 		Color(0.55, 0.22, 0.16), "res://assets/models/genset.glb", false, false
 	)
 	var sup_y: float = TerrainBuilder.height_at(4.4, 47.4, false)
-	_spawn_interactable(
-		parent, "RoadSupplyObj", "Ambil Peti Suplai (Parang & Baterai)", "pickup_road_supply",
-		Vector3(4.4, sup_y + 0.52, 47.4), Vector3(1.15, 0.72, 0.85),
-		Color(0.76, 0.56, 0.22), "res://assets/models/keris_chest.glb", true, true
+	_spawn_cardboard_parcel(
+		parent, "RoadSupplyObj", "Ambil Kardus Paket Suplai (Parang & Baterai)", "pickup_road_supply",
+		Vector3(4.4, sup_y, 47.4)
 	)
-	_spawn_local_light(parent, "SupplyBeacon", Vector3(4.4, sup_y + 1.55, 47.4), Color(1.0, 0.68, 0.24), 1.6, 10.0)
+	_spawn_local_light(parent, "SupplyBeacon", Vector3(4.4, sup_y + 1.35, 47.4), Color(1.0, 0.68, 0.24), 1.6, 10.0)
 
 	# f) 3 Patok Batas Hutan Sektor IV (tersebar lebih luas sesuai map World 1 masif)
 	var patok_coords: Array[Vector2] = [
@@ -1019,3 +1018,61 @@ static func _spawn_detailed_patok(
 	cs.position = Vector3(0.0, 0.9, 0.0)
 	patok.add_child(cs)
 	parent.add_child(patok)
+
+
+static func _spawn_cardboard_parcel(
+	parent: Node3D,
+	node_name: String,
+	prompt: String,
+	action: String,
+	ground_pos: Vector3
+) -> Interactable:
+	# Kardus paket logistik 3D realistis bertekstur Gemini (menggantikan kotak keris)
+	var obj: Interactable = Interactable.new()
+	obj.name = node_name
+	obj.prompt_label = prompt
+	obj.action_id = action
+	obj.one_shot = true
+	obj.disappear_on_use = true
+	obj.interact_radius = 3.6
+	obj.position = ground_pos
+
+	var box_mat: StandardMaterial3D = StandardMaterial3D.new()
+	box_mat.albedo_color = Color(0.96, 0.94, 0.90)
+	box_mat.roughness = 0.92
+	if ResourceLoader.exists("res://assets/textures/supply_cardboard.png"):
+		box_mat.albedo_texture = ResourceLoader.load("res://assets/textures/supply_cardboard.png") as Texture2D
+	if ResourceLoader.exists("res://assets/textures/supply_cardboard_normal.png"):
+		box_mat.normal_enabled = true
+		box_mat.normal_scale = 0.85
+		box_mat.normal_texture = ResourceLoader.load("res://assets/textures/supply_cardboard_normal.png") as Texture2D
+
+	var tape_mat: StandardMaterial3D = StandardMaterial3D.new()
+	tape_mat.albedo_color = Color(0.76, 0.61, 0.36)
+	tape_mat.roughness = 0.42
+
+	var label_mat: StandardMaterial3D = StandardMaterial3D.new()
+	label_mat.albedo_color = Color(0.92, 0.90, 0.84)
+	label_mat.roughness = 0.85
+
+	# Badan kardus utama menapak rata di tanah (tanpa melayang)
+	_spawn_box(obj, "ParcelBody", Vector3(0.0, 0.30, 0.0), Vector3(0.84, 0.60, 0.62), box_mat, false)
+	# Lipatan tutup atas kardus + lakban cokelat melintang + stiker resi pengiriman
+	_spawn_box(obj, "ParcelFlapL", Vector3(0.0, 0.61, -0.155), Vector3(0.85, 0.025, 0.30), box_mat, false)
+	_spawn_box(obj, "ParcelFlapR", Vector3(0.0, 0.61, 0.155), Vector3(0.85, 0.025, 0.30), box_mat, false)
+	_spawn_box(obj, "ParcelTapeTop", Vector3(0.0, 0.628, 0.0), Vector3(0.86, 0.012, 0.095), tape_mat, false)
+	_spawn_box(obj, "ParcelTapeSideL", Vector3(-0.425, 0.50, 0.0), Vector3(0.012, 0.24, 0.095), tape_mat, false)
+	_spawn_box(obj, "ParcelTapeSideR", Vector3(0.425, 0.50, 0.0), Vector3(0.012, 0.24, 0.095), tape_mat, false)
+	_spawn_box(obj, "ParcelShippingLabel", Vector3(0.20, 0.626, 0.17), Vector3(0.24, 0.008, 0.16), label_mat, false)
+	# Kardus kecil kedua miring di sebelahnya agar tampak seperti drop logistik asli
+	var sub_box: MeshInstance3D = _spawn_box(obj, "ParcelSubBox", Vector3(-0.62, 0.19, 0.22), Vector3(0.44, 0.38, 0.38), box_mat, false)
+	sub_box.rotation_degrees.y = 18.0
+
+	var cs: CollisionShape3D = CollisionShape3D.new()
+	var shape: BoxShape3D = BoxShape3D.new()
+	shape.size = Vector3(1.5, 0.85, 1.0)
+	cs.shape = shape
+	cs.position = Vector3(-0.15, 0.42, 0.05)
+	obj.add_child(cs)
+	parent.add_child(obj)
+	return obj

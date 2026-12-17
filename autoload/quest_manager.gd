@@ -4,7 +4,7 @@ signal quest_updated()
 signal inventory_updated()
 signal dialogue_logged(speaker: String, text: String)
 
-# Chapter 1 flags (alur cerita terstruktur & jelas)
+# Chapter 1 flags (alur cerita terstruktur & berurutan ketat)
 var ch1_arrived_post: bool = false
 var ch1_logbook_read: bool = false
 var ch1_fuel_collected: bool = false
@@ -98,21 +98,21 @@ func get_active_objective() -> String:
 		if not ch1_radio_listened:
 			return "Aktifkan Radio HT di dalam pos untuk menerima transmisi."
 		if not ch1_supply_collected:
-			return "Ambil Peti Suplai Lapangan (Parang & Baterai Repeater) di pinggir jalan aspal."
+			return "Ambil Kardus Paket Suplai (Parang & Baterai Repeater) di pinggir jalan aspal."
 		if get_patok_count() < 3:
 			return "Inspeksi Patok Batas Hutan yang rusak (%d/3)." % get_patok_count()
 		return "Menuju Gerbang Utara untuk memasuki Hutan Larangan (Chapter 2)."
 	else:
 		if not ch2_camp_note_read:
-			return "Susuri lembah berkabut menuju Kamp Pembalak Liar dan baca catatan mereka."
+			return "Susuri jalur hutan berliku dan temukan Catatan Pembalak Liar di tunggul pohon."
 		if ch2_tree_chops < 3:
 			return "Tebas Pohon Tumbang penghalang jalur gua dengan Parang (%d/3)." % ch2_tree_chops
 		if not ch2_badge_found:
 			return "Ikuti sinyal SOS di jalur tebing dan temukan Lencana Pak Darma."
 		if not ch2_repeater_powered:
-			return "Pasang Baterai pada Repeater HT Darurat di depan mulut gua."
+			return "Pasang Baterai pada Repeater HT Darurat di dekat pendekatan gua."
 		if not ch2_final_log_found:
-			return "Masuk ke Gua Petilasan, hindari Penjaga Hutan, dan ambil Buku Log Terakhir."
+			return "Masuk ke Gua Labirin Petilasan (jalan pelan!), hindari Penunggu Gua, dan ambil Buku Log Terakhir."
 		return "Kembali ke Gerbang Keluar Hutan Larangan dengan selamat!"
 
 
@@ -124,18 +124,31 @@ func get_quest_checklist() -> Array[Dictionary]:
 			{"text": "Ambil Jeriken Bahan Bakar", "done": ch1_fuel_collected},
 			{"text": "Nyalakan Genset Pos", "done": ch1_genset_running},
 			{"text": "Dengarkan Transmisi Radio HT", "done": ch1_radio_listened},
-			{"text": "Ambil Peti Suplai di Pinggir Jalan Aspal", "done": ch1_supply_collected},
+			{"text": "Ambil Kardus Paket Suplai di Pinggir Jalan Aspal", "done": ch1_supply_collected},
 			{"text": "Inspeksi Patok Batas (%d/3)" % get_patok_count(), "done": get_patok_count() >= 3},
 			{"text": "Masuk Gerbang Hutan Larangan", "done": false},
 		]
 	return [
-		{"text": "Periksa Catatan Kamp Pembalak", "done": ch2_camp_note_read},
+		{"text": "Temukan Catatan Pembalak Liar di Jalur Hutan", "done": ch2_camp_note_read},
 		{"text": "Tebas Pohon Tumbang (%d/3)" % ch2_tree_chops, "done": ch2_tree_chops >= 3},
 		{"text": "Temukan Lencana Pak Darma", "done": ch2_badge_found},
-		{"text": "Nyalakan Repeater HT Mulut Gua", "done": ch2_repeater_powered},
-		{"text": "Ambil Buku Log Terakhir di Altar Gua", "done": ch2_final_log_found},
+		{"text": "Nyalakan Repeater HT Dekat Gua", "done": ch2_repeater_powered},
+		{"text": "Ambil Buku Log Terakhir di Altar Gua Labirin", "done": ch2_final_log_found},
 		{"text": "Keluar dari Hutan Larangan", "done": ch2_escaped},
 	]
+
+
+func get_visible_quest_checklist() -> Array[Dictionary]:
+	# Tampilkan hanya riwayat quest yang sudah selesai + 1 quest aktif saat ini agar alur tidak lompat!
+	var all_items: Array[Dictionary] = get_quest_checklist()
+	var visible: Array[Dictionary] = []
+	for item: Dictionary in all_items:
+		if bool(item["done"]):
+			visible.append({"text": str(item["text"]), "done": true, "active": false})
+		else:
+			visible.append({"text": str(item["text"]), "done": false, "active": true})
+			break
+	return visible
 
 
 func get_completed_ratio() -> String:
@@ -224,12 +237,17 @@ func handle_story_action(action_id: String) -> bool:
 			_add_log("Bima", "Pos Sektor IV tampak sepi dan dingin. Lebih baik cek buku log Pak Darma di dalam.")
 			AudioManager.play_voice("res://assets/audio/voices/voice_bima_intro.ogg")
 		"read_logbook":
+			if not ch1_arrived_post:
+				ch1_arrived_post = true
 			ch1_logbook_read = true
 			_add_log("Arsip Pak Darma", "Catatan terakhir menyebut suara kentongan dan kabut pekat datang dari Gerbang Utara setiap senja.")
 			AudioManager.play_voice("res://assets/audio/voices/voice_bima_clue_logbook.ogg")
 			GameManager.push_notification("Buku Log Dibaca", "Genset di belakang pos mati. Cari jeriken bensin di gudang samping.", 5.0)
 		"pickup_fuel":
 			if ch1_fuel_collected:
+				return false
+			if not ch1_logbook_read:
+				GameManager.push_notification("Belum Waktunya", "Periksa Buku Log Pak Darma di dalam pos terlebih dahulu.", 4.0)
 				return false
 			ch1_fuel_collected = true
 			AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg")
@@ -252,17 +270,23 @@ func handle_story_action(action_id: String) -> bool:
 			ch1_radio_listened = true
 			AudioManager.play_voice("res://assets/audio/voices/voice_darma_radio_distress.ogg")
 			_add_log("Radio HT (Pak Darma)", "...Bima... jangan masuk Hutan Larangan tanpa parang dan repeater... kabutnya hidup...")
-			GameManager.push_notification("Transmisi Darurat!", "Ambil Peti Suplai di pinggir jalan aspal dan cek 3 Patok Batas.", 5.5)
+			GameManager.push_notification("Transmisi Darurat!", "Ambil Kardus Paket Suplai di pinggir jalan aspal terlebih dahulu.", 5.5)
 		"pickup_road_supply":
 			if ch1_supply_collected:
+				return false
+			if not ch1_radio_listened:
+				GameManager.push_notification("Paket Belum Diperintahkan", "Selesaikan tugas aktif di pos (dengarkan Radio HT) terlebih dahulu.", 4.5)
 				return false
 			ch1_supply_collected = true
 			add_consumable("herb", 2)
 			add_consumable("bamboo_water", 1)
 			AudioManager.play_sfx("res://assets/audio/sfx/door_creak.ogg")
-			_add_log("Suplai Jalan Aspal", "Mendapatkan Parang Lapangan, Baterai Repeater HT, dan bekal herbal.")
-			GameManager.push_notification("Suplai Diambil!", "Dapat Parang + Baterai Repeater + Bekal Hutan.", 5.0)
+			_add_log("Paket Suplai Jalan Aspal", "Mendapatkan Parang Lapangan, Baterai Repeater HT, dan bekal herbal.")
+			GameManager.push_notification("Paket Suplai Diambil!", "Dapat Parang + Baterai Repeater. Sekarang cek 3 Patok Batas Hutan.", 5.0)
 		"patok_0", "patok_1", "patok_2":
+			if not ch1_supply_collected:
+				GameManager.push_notification("Belum Siap Patroli", "Ambil Kardus Paket Suplai di pinggir jalan aspal dulu sebelum memeriksa patok.", 4.5)
+				return false
 			var idx: int = int(action_id.split("_")[1])
 			if ch1_patok_checked[idx]:
 				return false
@@ -280,7 +304,7 @@ func handle_story_action(action_id: String) -> bool:
 			if not is_ch1_gate_unlocked():
 				GameManager.push_notification(
 					"Gerbang Hutan Larangan Terkunci",
-					"Selesaikan semua tugas Pos Sektor IV dulu (Genset, Radio, Suplai Jalan, 3 Patok).",
+					"Selesaikan tugas aktif saat ini terlebih dahulu: " + get_active_objective(),
 					5.0
 				)
 				return false
@@ -294,8 +318,11 @@ func handle_story_action(action_id: String) -> bool:
 			ch2_camp_note_read = true
 			AudioManager.play_voice("res://assets/audio/voices/voice_bima_self_talk_1.ogg")
 			_add_log("Catatan Pembalak", "Kami kabur melihat petugas tua berjalan lurus ke arah gua tanpa suara langkah.")
-			GameManager.push_notification("Catatan Pembalak", "Mereka kabur ke selatan. Lanjutkan ke utara menuju pohon tumbang!", 5.0)
+			GameManager.push_notification("Catatan Pembalak", "Lanjutkan menyusuri jalur berliku menuju pohon tumbang!", 5.0)
 		"ch2_chop_tree":
+			if not ch2_camp_note_read:
+				GameManager.push_notification("Belum Waktunya", "Temukan dan baca Catatan Pembalak Liar di jalur hutan terlebih dahulu.", 4.0)
+				return false
 			if ch2_tree_chops >= 3:
 				return false
 			ch2_tree_chops += 1
@@ -305,21 +332,30 @@ func handle_story_action(action_id: String) -> bool:
 			else:
 				GameManager.push_notification("Jalur Gua Terbuka!", "Pohon tumbang berhasil disingkirkan. Ikuti sinyal SOS di jalur tebing.", 4.5)
 		"ch2_badge":
+			if ch2_tree_chops < 3:
+				GameManager.push_notification("Belum Waktunya", "Tebas Pohon Tumbang penghalang jalur terlebih dahulu.", 4.0)
+				return false
 			if ch2_badge_found:
 				return false
 			ch2_badge_found = true
 			AudioManager.play_voice("res://assets/audio/voices/voice_darma_tape.ogg")
 			_add_log("Lencana Pak Darma", "Lencana Polhut ditemukan berlumur lumpur. Sinyal terkuat berasal dari mulut gua.")
-			GameManager.push_notification("Lencana Pak Darma Ditemukan", "Nyalakan Repeater HT di depan mulut gua!", 5.0)
+			GameManager.push_notification("Lencana Pak Darma Ditemukan", "Nyalakan Repeater HT di dekat mulut gua!", 5.0)
 		"ch2_repeater":
+			if not ch2_badge_found:
+				GameManager.push_notification("Belum Waktunya", "Temukan Lencana Polhut Pak Darma di jalur tebing terlebih dahulu.", 4.0)
+				return false
 			if ch2_repeater_powered:
 				return false
 			ch2_repeater_powered = true
 			AudioManager.play_sfx("res://assets/audio/sfx/sms_ringtone.ogg", -4.0)
 			AudioManager.play_voice("res://assets/audio/voices/voice_ghost_call_2.ogg", -5.0)
-			_add_log("Repeater HT Aktif", "Sinyal darurat terhubung. Sekarang masuk ke lorong gua dan ambil Buku Log Terakhir.")
-			GameManager.push_notification("Repeater Menyala!", "Waspadai Penjaga Hutan di dekat gua. Ambil Buku Log Terakhir di altar batu.", 5.5)
+			_add_log("Repeater HT Aktif", "Sinyal darurat terhubung. Sekarang masuk ke Gua Labirin dan ambil Buku Log Terakhir.")
+			GameManager.push_notification("Repeater Menyala!", "Jalan pelan di dalam gua agar Penunggu Gua tidak menerkammu!", 5.5)
 		"ch2_final_log":
+			if not ch2_repeater_powered:
+				GameManager.push_notification("Belum Waktunya", "Nyalakan Repeater HT Darurat di dekat mulut gua terlebih dahulu.", 4.5)
+				return false
 			if ch2_final_log_found:
 				return false
 			ch2_final_log_found = true
@@ -327,7 +363,7 @@ func handle_story_action(action_id: String) -> bool:
 			AudioManager.play_voice("res://assets/audio/voices/voice_bima_fear_reaction.ogg")
 			_add_log("Buku Log Terakhir", "Pak Darma menuju Desa Kosong Dukuh Sela. Kabut batas mulai melebar - segera kembali ke gerbang keluar!")
 			GameManager.horror_pulse.emit(0.9)
-			GameManager.push_notification("Buku Log Terakhir Diambil!", "LARI kembali ke Gerbang Keluar di selatan sebelum Penjaga menangkapmu!", 6.0)
+			GameManager.push_notification("Buku Log Terakhir Diambil!", "Keluar pelan dari gua lalu kembali ke Gerbang Selatan!", 6.0)
 		"ch2_exit_gate":
 			if not ch2_final_log_found:
 				GameManager.push_notification("Belum Selesai", "Ambil Buku Log Terakhir Pak Darma di dalam gua terlebih dahulu!", 4.0)
