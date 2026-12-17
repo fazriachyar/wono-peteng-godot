@@ -59,8 +59,9 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 		AudioManager.play_music("res://assets/audio/music/music_forbidden_forest.ogg", -14.0)
 		AudioManager.play_ambient("res://assets/audio/sfx/night_crickets.ogg", -15.0)
 	else:
-		var sy: float = TerrainBuilder.height_at(0.0, 44.0, false)
-		player.teleport_to(Vector3(0.0, sy + 1.0, 44.0), 0.0)
+		# Spawn awal di seberang selatan jalan aspal (z = 59.5), menghadap utara ke jalan & gang hutan
+		var sy: float = TerrainBuilder.height_at(0.0, 59.5, false)
+		player.teleport_to(Vector3(0.0, sy + 0.08, 59.5), 0.0)
 		AudioManager.play_music("res://assets/audio/music/music_intro_fade.ogg", -16.0)
 		AudioManager.play_ambient("res://assets/audio/sfx/leaves_wind.ogg", -16.0)
 

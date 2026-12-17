@@ -2,6 +2,7 @@ class_name PlayerController
 extends CharacterBody3D
 
 signal target_changed(target: Interactable)
+signal phone_toggle_requested()
 
 const WALK_SPEED: float = 4.6
 const SPRINT_SPEED: float = 7.4
@@ -17,6 +18,11 @@ var _hand_pivot: Node3D = null
 var _hand_base_pos: Vector3 = Vector3(0.30, -0.28, -0.46)
 var _hand_raise_blend: float = 0.0
 var _swing_timer: float = 0.0
+
+var _phone_pivot: Node3D = null
+var _phone_base_pos: Vector3 = Vector3(-0.24, -0.24, -0.42)
+var _phone_open: bool = false
+var _phone_raise_blend: float = 0.0
 
 var _pitch: float = 0.0
 var _bob_time: float = 0.0
@@ -36,6 +42,7 @@ func _ready() -> void:
 	flashlight.visible = GameManager.flashlight_on
 	flashlight.shadow_enabled = not GameManager.quality_low
 	_setup_first_person_hand()
+	_setup_phone_hand()
 	GameManager.horror_pulse.connect(_on_horror_pulse)
 
 
@@ -58,7 +65,6 @@ func _setup_first_person_hand() -> void:
 				return
 			inst.queue_free()
 
-	# Fallback silinder senter jika .glb belum ter-import
 	var fb: MeshInstance3D = MeshInstance3D.new()
 	var cyl: CylinderMesh = CylinderMesh.new()
 	cyl.top_radius = 0.032
@@ -74,12 +80,62 @@ func _setup_first_person_hand() -> void:
 	_hand_pivot.add_child(fb)
 
 
+func _setup_phone_hand() -> void:
+	_phone_pivot = Node3D.new()
+	_phone_pivot.name = "FirstPersonPhonePivot"
+	_phone_pivot.position = _phone_base_pos + Vector3(0.0, -0.35, 0.15)
+	_phone_pivot.visible = false
+	camera.add_child(_phone_pivot)
+
+	var path: String = "res://assets/models/bima_hand_phone.glb"
+	if ResourceLoader.exists(path):
+		var res: Resource = ResourceLoader.load(path)
+		if res is PackedScene:
+			var inst: Node = (res as PackedScene).instantiate()
+			if inst is Node3D:
+				var phone_node: Node3D = inst as Node3D
+				phone_node.scale = Vector3.ONE * 0.85
+				phone_node.rotation_degrees = Vector3(6.0, 180.0, 0.0)
+				_phone_pivot.add_child(phone_node)
+				return
+			inst.queue_free()
+
+	var fb: MeshInstance3D = MeshInstance3D.new()
+	var bm: BoxMesh = BoxMesh.new()
+	bm.size = Vector3(0.08, 0.15, 0.012)
+	fb.mesh = bm
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = Color(0.08, 0.09, 0.11)
+	mat.roughness = 0.25
+	fb.material_override = mat
+	_phone_pivot.add_child(fb)
+
+
+func set_phone_open(opened: bool) -> void:
+	_phone_open = opened
+	if opened and _phone_pivot != null:
+		_phone_pivot.visible = true
+	if not GameManager.is_touch_mode():
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE if opened else Input.MOUSE_MODE_CAPTURED)
+
+
 func _on_horror_pulse(intensity: float) -> void:
 	_shake_strength = maxf(_shake_strength, intensity * 0.25)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if GameManager.state != GameManager.GameState.PLAYING:
+		return
+
+	if event is InputEventKey:
+		var ek: InputEventKey = event
+		if ek.pressed and not ek.echo and ek.physical_keycode == KEY_P:
+			phone_toggle_requested.emit()
+			return
+
+	if _phone_open:
+		if event.is_action_pressed("pause"):
+			phone_toggle_requested.emit()
 		return
 
 	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
@@ -99,12 +155,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("pause"):
 		GameManager.set_paused(true)
 	elif event is InputEventKey:
-		var ek: InputEventKey = event
-		if ek.pressed and not ek.echo:
-			if ek.physical_keycode == KEY_1:
+		var ek2: InputEventKey = event
+		if ek2.pressed and not ek2.echo:
+			if ek2.physical_keycode == KEY_1:
 				toggle_flashlight()
-			elif ek.physical_keycode >= KEY_2 and ek.physical_keycode <= KEY_5:
-				var slot_idx: int = ek.physical_keycode - KEY_2
+			elif ek2.physical_keycode >= KEY_2 and ek2.physical_keycode <= KEY_5:
+				var slot_idx: int = ek2.physical_keycode - KEY_2
 				var owned: Array[String] = QuestManager.get_owned_consumable_list()
 				if slot_idx < owned.size():
 					QuestManager.use_consumable_by_id(owned[slot_idx])
@@ -161,6 +217,8 @@ func _physics_process(delta: float) -> void:
 	var input_vec: Vector2 = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if _virtual_move.length_squared() > 0.01:
 		input_vec = _virtual_move
+	if _phone_open:
+		input_vec = Vector2.ZERO
 
 	var wants_sprint: bool = (Input.is_action_pressed("sprint") or _virtual_sprint) and input_vec.length() > 0.25
 	var sprinting: bool = wants_sprint and GameManager.stamina > 4.0
@@ -199,7 +257,7 @@ func _physics_process(delta: float) -> void:
 		shake_y = randf_range(-_shake_strength, _shake_strength)
 	head.position = Vector3(shake_x, CAMERA_HEIGHT + bob_y + shake_y, 0.0)
 
-	# Animasi tangan FPP + senter (naik saat ON, turun santai saat OFF, sway jalan & nafas)
+	# Animasi tangan kanan (senter)
 	if _hand_pivot != null:
 		var target_raise: float = 1.0 if GameManager.flashlight_on else 0.0
 		_hand_raise_blend = move_toward(_hand_raise_blend, target_raise, delta * 5.2)
@@ -212,6 +270,16 @@ func _physics_process(delta: float) -> void:
 			swing_kick = sin((_swing_timer / 0.24) * PI) * 0.14
 		_hand_pivot.position = _hand_base_pos + lower_offset + Vector3(sway_x, sway_y, -swing_kick)
 		_hand_pivot.rotation = Vector3(-0.22 * (1.0 - _hand_raise_blend) - swing_kick * 1.5, sway_x * 1.4, sway_x * -1.1)
+
+	# Animasi tangan kiri (HP bima_hand_phone.glb)
+	if _phone_pivot != null:
+		var target_phone: float = 1.0 if _phone_open else 0.0
+		_phone_raise_blend = move_toward(_phone_raise_blend, target_phone, delta * 6.0)
+		var hidden_off: Vector3 = Vector3(-0.08, -0.34, 0.14) * (1.0 - _phone_raise_blend)
+		_phone_pivot.position = _phone_base_pos + hidden_off + Vector3(0.0, sin(_idle_time * 1.6) * 0.004, 0.0)
+		_phone_pivot.rotation = Vector3(-0.35 * (1.0 - _phone_raise_blend), 0.12, 0.0)
+		if _phone_raise_blend <= 0.01 and not _phone_open:
+			_phone_pivot.visible = false
 
 	# Flashlight sync & low-battery flicker
 	flashlight.visible = GameManager.flashlight_on

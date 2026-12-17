@@ -1,14 +1,16 @@
 extends Control
 
-# Dual-Mode HUD + Obsidian-Amber Main Menu + Field-Journal Quest Panel + 5-Slot Hotbar + Multi-Touch Android Controls
+# Dual-Mode HUD + Obsidian-Amber Main Menu + Working Smartphone Messenger UI + Field-Journal Quest Panel
+# + 5-Slot Hotbar + Instant Multi-Touch Android Controls (Zero Blocking Containers)
 
 var _player: PlayerController = null
 
-# Multi-touch tracking (memisahkan jari kiri Joystick vs jari kanan Camera Look)
+# Multi-touch tracking (diproses di _unhandled_input agar TIDAK PERNAH bentrok dengan tombol HUD!)
 var _joy_touch_index: int = -1
 var _joy_center: Vector2 = Vector2.ZERO
 var _joy_radius: float = 68.0
 var _look_touch_index: int = -1
+var _hud_buttons: Array[Control] = []
 
 # UI Nodes
 var _main_menu_panel: Control
@@ -18,6 +20,7 @@ var _touch_layer: Control
 var _pause_panel: Control
 var _ending_panel: Control
 var _quest_panel: Control
+var _phone_panel: Control
 
 var _hp_bar: ProgressBar
 var _stamina_bar: ProgressBar
@@ -32,13 +35,16 @@ var _notif_title: Label
 var _notif_body: Label
 var _notif_timer: float = 0.0
 
-# 5-Slot Hotbar (Slot 1 = Senter ON/OFF, Slot 2..5 = Item Hutan & Bekal)
+# 5-Slot Hotbar
 var _hotbar_icons: Array[TextureRect] = []
 var _hotbar_badges: Array[Label] = []
 var _hotbar_item_ids: Array[String] = ["flashlight", "", "", "", ""]
 
+# Quest & Phone content nodes
 var _quest_list_vbox: VBoxContainer
 var _journal_text: RichTextLabel
+var _phone_messages_vbox: VBoxContainer
+var _phone_clock_label: Label
 
 var _joy_base: Panel
 var _joy_knob: Panel
@@ -48,10 +54,11 @@ var _interact_touch_btn: Button
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_PASS
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	_build_gameplay_hud()
 	_build_quest_panel()
+	_build_phone_panel()
 	_build_main_menu()
 	_build_pause_panel()
 	_build_ending_panel()
@@ -71,6 +78,36 @@ func _ready() -> void:
 func bind_player(p: PlayerController) -> void:
 	_player = p
 	_player.target_changed.connect(_on_target_changed)
+	_player.phone_toggle_requested.connect(toggle_phone)
+
+
+func toggle_phone() -> void:
+	if GameManager.state != GameManager.GameState.PLAYING:
+		return
+	var will_open: bool = not _phone_panel.visible
+	if will_open:
+		_quest_panel.visible = false
+		_reset_joystick()
+		_joy_touch_index = -1
+		_look_touch_index = -1
+		_refresh_phone_messages()
+		AudioManager.play_sfx("res://assets/audio/sfx/sms_ringtone.ogg", -14.0, 0.02)
+	_phone_panel.visible = will_open
+	if _player != null:
+		_player.set_phone_open(will_open)
+
+
+func toggle_quest_panel() -> void:
+	if GameManager.state != GameManager.GameState.PLAYING:
+		return
+	var will_open: bool = not _quest_panel.visible
+	if will_open and _phone_panel.visible:
+		_phone_panel.visible = false
+		if _player != null:
+			_player.set_phone_open(false)
+	_quest_panel.visible = will_open
+	if not GameManager.is_touch_mode():
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE if will_open else Input.MOUSE_MODE_CAPTURED)
 
 
 func _process(delta: float) -> void:
@@ -83,29 +120,42 @@ func _process(delta: float) -> void:
 		_hotbar_badges[0].add_theme_color_override("font_color", Color(1.0, 0.86, 0.35) if GameManager.flashlight_on else Color(0.75, 0.78, 0.80))
 
 
-func _input(event: InputEvent) -> void:
+func _is_point_on_hud_button(pos: Vector2) -> bool:
+	for btn: Control in _hud_buttons:
+		if is_instance_valid(btn) and btn.is_visible_in_tree():
+			if btn.get_global_rect().grow(10.0).has_point(pos):
+				return true
+	return false
+
+
+func _unhandled_input(event: InputEvent) -> void:
 	if GameManager.state != GameManager.GameState.PLAYING:
 		return
 
 	if event.is_action_pressed("toggle_quest"):
-		_quest_panel.visible = not _quest_panel.visible
+		toggle_quest_panel()
 		get_viewport().set_input_as_handled()
 		return
 
-	if not GameManager.is_touch_mode():
+	if not GameManager.is_touch_mode() or _phone_panel.visible or _quest_panel.visible:
 		return
 
 	var view_w: float = get_viewport_rect().size.x
 	if event is InputEventScreenTouch:
 		var st: InputEventScreenTouch = event
 		if st.pressed:
-			var joy_rect: Rect2 = _joy_base.get_global_rect().grow(36.0)
+			# Jangan pernah curi sentuhan yang mendarat di atas tombol HUD!
+			if _is_point_on_hud_button(st.position):
+				return
+			var joy_rect: Rect2 = _joy_base.get_global_rect().grow(44.0)
 			if _joy_touch_index == -1 and joy_rect.has_point(st.position):
 				_joy_touch_index = st.index
 				_joy_center = _joy_base.get_global_rect().get_center()
 				_update_joystick(st.position)
-			elif _look_touch_index == -1 and st.position.x > view_w * 0.36:
+				get_viewport().set_input_as_handled()
+			elif _look_touch_index == -1 and st.position.x > view_w * 0.30:
 				_look_touch_index = st.index
+				get_viewport().set_input_as_handled()
 		else:
 			if st.index == _joy_touch_index:
 				_joy_touch_index = -1
@@ -116,8 +166,10 @@ func _input(event: InputEvent) -> void:
 		var sd: InputEventScreenDrag = event
 		if sd.index == _joy_touch_index:
 			_update_joystick(sd.position)
+			get_viewport().set_input_as_handled()
 		elif sd.index == _look_touch_index and _player != null:
-			_player.rotate_look(-sd.relative.x * 0.0046, -sd.relative.y * 0.0042)
+			_player.rotate_look(-sd.relative.x * 0.0052, -sd.relative.y * 0.0046)
+			get_viewport().set_input_as_handled()
 
 
 func _update_joystick(touch_pos: Vector2) -> void:
@@ -126,7 +178,7 @@ func _update_joystick(touch_pos: Vector2) -> void:
 	_joy_knob.position = knob_center - _joy_knob.size * 0.5
 	if _player != null:
 		var norm: Vector2 = offset / _joy_radius
-		if norm.length() < 0.14:
+		if norm.length() < 0.12:
 			norm = Vector2.ZERO
 		_player.set_virtual_move(norm)
 
@@ -145,6 +197,9 @@ func _on_state_changed(new_state: GameManager.GameState) -> void:
 	_touch_layer.visible = (new_state == GameManager.GameState.PLAYING) and GameManager.is_touch_mode()
 	if new_state != GameManager.GameState.PLAYING:
 		_quest_panel.visible = false
+		_phone_panel.visible = false
+		if _player != null:
+			_player.set_phone_open(false)
 		_reset_joystick()
 		_joy_touch_index = -1
 		_look_touch_index = -1
@@ -158,7 +213,10 @@ func _on_stats_changed(hp: float, stam: float, hung: float, _batt: float) -> voi
 
 
 func _on_time_changed(_day: int, _hour: float) -> void:
-	_clock_label.text = "%s  |  %s" % [GameManager.get_formatted_clock(), QuestManager.get_chapter_title()]
+	var clock_str: String = GameManager.get_formatted_clock()
+	_clock_label.text = "%s  |  %s" % [clock_str, QuestManager.get_chapter_title()]
+	if _phone_clock_label != null:
+		_phone_clock_label.text = clock_str + "  |  SINYAL: LEMAH"
 
 
 func _on_target_changed(target: Interactable) -> void:
@@ -166,7 +224,7 @@ func _on_target_changed(target: Interactable) -> void:
 		_prompt_panel.visible = true
 		var key_hint: String = "Ketuk" if GameManager.is_touch_mode() else "[E]"
 		_prompt_label.text = "%s %s" % [key_hint, target.get_prompt()]
-		_interact_touch_btn.modulate = Color(1.0, 0.92, 0.65, 0.96)
+		_interact_touch_btn.modulate = Color(1.0, 0.92, 0.65, 0.98)
 	else:
 		_prompt_panel.visible = false
 		_interact_touch_btn.modulate = Color(1.0, 1.0, 1.0, 0.45)
@@ -200,6 +258,52 @@ func _refresh_quest_ui() -> void:
 	for entry: String in QuestManager.journal_entries:
 		log_lines.append("- " + entry)
 	_journal_text.text = "\n".join(log_lines)
+	_refresh_phone_messages()
+
+
+func _refresh_phone_messages() -> void:
+	if _phone_messages_vbox == null:
+		return
+	for child: Node in _phone_messages_vbox.get_children():
+		child.queue_free()
+
+	var messages: Array[Dictionary] = [
+		{"sender": "Kantor Polhut Pusat", "text": "Bima, sesampainya di seberang jalan aspal langsung masuk ke Pos Sektor IV dan cek Buku Log Pak Darma.", "mine": false},
+	]
+	if QuestManager.ch1_logbook_read:
+		messages.append({"sender": "Bima", "text": "Sudah saya baca. Genset pos mati, saya cari bensin di gudang samping dulu.", "mine": true})
+	if QuestManager.ch1_genset_running:
+		messages.append({"sender": "Kantor Polhut Pusat", "text": "Bagus! Segera cek Radio HT dan ambil peti suplai logistik di pinggir jalan aspal dekat KM 14.", "mine": false})
+	if QuestManager.ch1_radio_listened:
+		messages.append({"sender": "Sinyal Darurat (Pak Darma)", "text": "...Bima... patok batas rusak... jangan masuk Hutan Larangan tanpa parang & baterai repeater...", "mine": false})
+	if QuestManager.ch2_camp_note_read:
+		messages.append({"sender": "Bima", "text": "Saya sudah di Hutan Larangan. Kamp pembalak kosong, mereka kabur ke selatan.", "mine": true})
+	if QuestManager.ch2_final_log_found:
+		messages.append({"sender": "PERINGATAN SISTEM", "text": "Sinyal terputus! Segera keluar menuju gerbang selatan Hutan Larangan!", "mine": false})
+
+	for msg: Dictionary in messages:
+		var bubble: PanelContainer = PanelContainer.new()
+		var is_mine: bool = bool(msg["mine"])
+		var bg: Color = Color(0.14, 0.32, 0.24, 0.95) if is_mine else Color(0.14, 0.16, 0.20, 0.95)
+		bubble.add_theme_stylebox_override("panel", _make_box_style(bg, Color(1, 1, 1, 0.12), 12, 1))
+		var vb: VBoxContainer = VBoxContainer.new()
+		vb.add_theme_constant_override("separation", 2)
+		bubble.add_child(vb)
+
+		var sender_lbl: Label = Label.new()
+		sender_lbl.text = str(msg["sender"])
+		sender_lbl.add_theme_font_size_override("font_size", 12)
+		sender_lbl.add_theme_color_override("font_color", Color(0.70, 0.92, 0.78) if is_mine else Color(0.92, 0.72, 0.36))
+		vb.add_child(sender_lbl)
+
+		var txt_lbl: Label = Label.new()
+		txt_lbl.text = str(msg["text"])
+		txt_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		txt_lbl.add_theme_font_size_override("font_size", 14)
+		txt_lbl.add_theme_color_override("font_color", Color(0.94, 0.95, 0.96))
+		vb.add_child(txt_lbl)
+
+		_phone_messages_vbox.add_child(bubble)
 
 
 func _refresh_inventory_ui() -> void:
@@ -216,13 +320,11 @@ func _refresh_inventory_ui() -> void:
 		"resin": "res://assets/textures/items/item_resin.png",
 	}
 
-	# Slot 1: Senter
 	_hotbar_item_ids[0] = "flashlight"
 	if ResourceLoader.exists(str(icon_map["flashlight"])):
 		_hotbar_icons[0].texture = ResourceLoader.load(str(icon_map["flashlight"])) as Texture2D
 	_hotbar_badges[0].text = "ON" if GameManager.flashlight_on else "OFF"
 
-	# Slot 2..5: Item hutan yang dimiliki
 	var owned: Array[String] = QuestManager.get_owned_consumable_list()
 	for slot: int in range(1, 5):
 		var owned_idx: int = slot - 1
@@ -267,18 +369,20 @@ func _make_box_style(bg: Color, border: Color, radius: int = 10, border_w: int =
 func _build_gameplay_hud() -> void:
 	_gameplay_hud = Control.new()
 	_gameplay_hud.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_gameplay_hud.mouse_filter = Control.MOUSE_FILTER_PASS
+	_gameplay_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_gameplay_hud)
 
-	# 1. Top-Left Stats Panel (Nyawa, Napas, Lapar)
+	# 1. Top-Left Stats Panel (MOUSE_FILTER_IGNORE agar tidak pernah memblokir drag)
 	var stats_panel: PanelContainer = PanelContainer.new()
 	stats_panel.position = Vector2(18, 18)
 	stats_panel.custom_minimum_size = Vector2(204, 96)
+	stats_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stats_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.06, 0.07, 0.08, 0.62), Color(1, 1, 1, 0.22), 10))
 	_gameplay_hud.add_child(stats_panel)
 
 	var stats_vb: VBoxContainer = VBoxContainer.new()
 	stats_vb.add_theme_constant_override("separation", 5)
+	stats_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stats_panel.add_child(stats_vb)
 	_hp_bar = _add_stat_bar(stats_vb, "Nyawa", Color(0.84, 0.22, 0.22))
 	_stamina_bar = _add_stat_bar(stats_vb, "Napas", Color(0.24, 0.78, 0.56))
@@ -296,11 +400,13 @@ func _build_gameplay_hud() -> void:
 	_gameplay_hud.add_child(top_center)
 
 	var clock_bg: PanelContainer = PanelContainer.new()
+	clock_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clock_bg.add_theme_stylebox_override("panel", _make_box_style(Color(0.06, 0.07, 0.08, 0.68), Color(0.82, 0.58, 0.28, 0.45), 14))
 	top_center.add_child(clock_bg)
 	_clock_label = Label.new()
 	_clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_clock_label.add_theme_font_size_override("font_size", 15)
+	_clock_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clock_bg.add_child(_clock_label)
 
 	_objective_label = Label.new()
@@ -308,26 +414,41 @@ func _build_gameplay_hud() -> void:
 	_objective_label.add_theme_font_size_override("font_size", 13)
 	_objective_label.add_theme_color_override("font_color", Color(0.95, 0.92, 0.82))
 	_objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_objective_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_center.add_child(_objective_label)
 
-	# 3. Top-Right White Translucent Buttons (Pause & Quest)
+	# 3. Top-Right White Translucent Buttons (HP + Pause di baris atas, Quest di bawah)
 	var top_right: VBoxContainer = VBoxContainer.new()
 	top_right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	top_right.offset_left = -168
+	top_right.offset_left = -182
 	top_right.offset_right = -18
 	top_right.offset_top = 18
-	top_right.offset_bottom = 140
-	top_right.add_theme_constant_override("separation", 8)
+	top_right.offset_bottom = 148
+	top_right.add_theme_constant_override("separation", 10)
+	top_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_gameplay_hud.add_child(top_right)
 
-	var pause_btn: Button = _make_translucent_btn("res://assets/textures/ui/btn_pause.png", "Pause", Vector2(146, 44))
-	pause_btn.pressed.connect(func() -> void: GameManager.set_paused(true))
-	top_right.add_child(pause_btn)
+	var top_icons_row: HBoxContainer = HBoxContainer.new()
+	top_icons_row.alignment = BoxContainer.ALIGNMENT_END
+	top_icons_row.add_theme_constant_override("separation", 10)
+	top_icons_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_right.add_child(top_icons_row)
 
-	var quest_btn: Button = _make_translucent_btn("res://assets/textures/ui/btn_quest.png", "Quest 0/8", Vector2(146, 44))
-	quest_btn.pressed.connect(func() -> void: _quest_panel.visible = not _quest_panel.visible)
+	var phone_btn: Button = _make_circle_icon_btn("res://assets/textures/ui/btn_phone.png", Vector2(56, 56))
+	phone_btn.pressed.connect(toggle_phone)
+	top_icons_row.add_child(phone_btn)
+	_hud_buttons.append(phone_btn)
+
+	var pause_btn: Button = _make_circle_icon_btn("res://assets/textures/ui/btn_pause.png", Vector2(56, 56))
+	pause_btn.pressed.connect(func() -> void: GameManager.set_paused(true))
+	top_icons_row.add_child(pause_btn)
+	_hud_buttons.append(pause_btn)
+
+	var quest_btn: Button = _make_translucent_btn("res://assets/textures/ui/btn_quest.png", "Quest 0/8", Vector2(158, 48))
+	quest_btn.pressed.connect(toggle_quest_panel)
 	_quest_btn_label = quest_btn.get_node("HBox/BtnLabel") as Label
 	top_right.add_child(quest_btn)
+	_hud_buttons.append(quest_btn)
 
 	# 4. Center Crosshair + Interact Prompt
 	var dot: ColorRect = ColorRect.new()
@@ -347,11 +468,13 @@ func _build_gameplay_hud() -> void:
 	_prompt_panel.offset_top = 28
 	_prompt_panel.offset_bottom = 68
 	_prompt_panel.visible = false
+	_prompt_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_prompt_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.06, 0.07, 0.08, 0.82), Color(0.92, 0.70, 0.32, 0.78), 10))
 	_gameplay_hud.add_child(_prompt_panel)
 	_prompt_label = Label.new()
 	_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_prompt_label.add_theme_font_size_override("font_size", 15)
+	_prompt_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_prompt_panel.add_child(_prompt_label)
 
 	# 5. Notification Toast
@@ -367,41 +490,47 @@ func _build_gameplay_hud() -> void:
 	_gameplay_hud.add_child(_notif_panel)
 
 	var notif_vb: VBoxContainer = VBoxContainer.new()
+	notif_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_notif_panel.add_child(notif_vb)
 	_notif_title = Label.new()
 	_notif_title.add_theme_font_size_override("font_size", 15)
 	_notif_title.add_theme_color_override("font_color", Color(0.96, 0.74, 0.36))
+	_notif_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	notif_vb.add_child(_notif_title)
 	_notif_body = Label.new()
 	_notif_body.add_theme_font_size_override("font_size", 13)
 	_notif_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_notif_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	notif_vb.add_child(_notif_body)
 
-	# 6. Bottom-Center 5-Slot Hotbar (Persis Gaya Rapi Bevy: Slot 1 Senter, Slot 2-5 Item)
+	# 6. Bottom-Center 5-Slot Hotbar (Container IGNORE, hanya slot Button yang menerima sentuhan!)
 	var hotbar_bg: PanelContainer = PanelContainer.new()
 	hotbar_bg.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	hotbar_bg.offset_left = -196
-	hotbar_bg.offset_right = 196
-	hotbar_bg.offset_top = -86
+	hotbar_bg.offset_left = -202
+	hotbar_bg.offset_right = 202
+	hotbar_bg.offset_top = -88
 	hotbar_bg.offset_bottom = -14
+	hotbar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hotbar_bg.add_theme_stylebox_override("panel", _make_box_style(Color(0.05, 0.06, 0.07, 0.72), Color(1, 1, 1, 0.28), 12, 1))
 	_gameplay_hud.add_child(hotbar_bg)
 
 	var hotbar_row: HBoxContainer = HBoxContainer.new()
 	hotbar_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	hotbar_row.add_theme_constant_override("separation", 8)
+	hotbar_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hotbar_bg.add_child(hotbar_row)
 
 	_hotbar_icons.clear()
 	_hotbar_badges.clear()
 	for slot_idx: int in range(5):
 		var slot_btn: Button = Button.new()
-		slot_btn.custom_minimum_size = Vector2(64, 58)
+		slot_btn.custom_minimum_size = Vector2(66, 60)
 		var border_col: Color = Color(0.92, 0.72, 0.34, 0.85) if slot_idx == 0 else Color(1, 1, 1, 0.28)
 		slot_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.14, 0.16, 0.18, 0.75), border_col, 8, 1))
 		slot_btn.add_theme_stylebox_override("pressed", _make_box_style(Color(0.28, 0.30, 0.32, 0.90), Color(1, 1, 1, 0.85), 8, 2))
-		slot_btn.pressed.connect(_on_hotbar_slot_pressed.bind(slot_idx))
+		slot_btn.button_down.connect(_on_hotbar_slot_pressed.bind(slot_idx))
 		hotbar_row.add_child(slot_btn)
+		_hud_buttons.append(slot_btn)
 
 		var num_lbl: Label = Label.new()
 		num_lbl.text = str(slot_idx + 1)
@@ -433,35 +562,35 @@ func _build_gameplay_hud() -> void:
 		slot_btn.add_child(badge_lbl)
 		_hotbar_badges.append(badge_lbl)
 
-	# 7. Android Multi-Touch Layer (Virtual Joystick + Sprint + Interact)
+	# 7. Android Multi-Touch Layer (MOUSE_FILTER_IGNORE agar tidak pernah blokir tombol)
 	_touch_layer = Control.new()
 	_touch_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_touch_layer.mouse_filter = Control.MOUSE_FILTER_PASS
+	_touch_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_gameplay_hud.add_child(_touch_layer)
 
 	_joy_base = Panel.new()
 	_joy_base.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_joy_base.offset_left = 34
-	_joy_base.offset_top = -182
-	_joy_base.offset_right = 186
+	_joy_base.offset_top = -186
+	_joy_base.offset_right = 190
 	_joy_base.offset_bottom = -30
 	_joy_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_joy_base.add_theme_stylebox_override("panel", _make_box_style(Color(1, 1, 1, 0.14), Color(1, 1, 1, 0.55), 76, 2))
+	_joy_base.add_theme_stylebox_override("panel", _make_box_style(Color(1, 1, 1, 0.14), Color(1, 1, 1, 0.55), 78, 2))
 	_touch_layer.add_child(_joy_base)
 
 	_joy_knob = Panel.new()
-	_joy_knob.size = Vector2(58, 58)
-	_joy_knob.position = Vector2(47, 47)
+	_joy_knob.size = Vector2(60, 60)
+	_joy_knob.position = Vector2(48, 48)
 	_joy_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_joy_knob.add_theme_stylebox_override("panel", _make_box_style(Color(1, 1, 1, 0.72), Color(1, 1, 1, 0.9), 29, 1))
+	_joy_knob.add_theme_stylebox_override("panel", _make_box_style(Color(1, 1, 1, 0.72), Color(1, 1, 1, 0.9), 30, 1))
 	_joy_base.add_child(_joy_knob)
 
-	var sprint_btn: Button = _make_circle_icon_btn("res://assets/textures/ui/btn_sprint.png", Vector2(74, 74))
+	var sprint_btn: Button = _make_circle_icon_btn("res://assets/textures/ui/btn_sprint.png", Vector2(82, 82))
 	sprint_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	sprint_btn.offset_left = -98
-	sprint_btn.offset_top = -102
-	sprint_btn.offset_right = -24
-	sprint_btn.offset_bottom = -28
+	sprint_btn.offset_left = -104
+	sprint_btn.offset_top = -108
+	sprint_btn.offset_right = -22
+	sprint_btn.offset_bottom = -26
 	sprint_btn.button_down.connect(func() -> void:
 		if _player != null:
 			_player.set_virtual_sprint(true)
@@ -471,27 +600,31 @@ func _build_gameplay_hud() -> void:
 			_player.set_virtual_sprint(false)
 	)
 	_touch_layer.add_child(sprint_btn)
+	_hud_buttons.append(sprint_btn)
 
-	_interact_touch_btn = _make_circle_icon_btn("res://assets/textures/ui/btn_interact.png", Vector2(74, 74))
+	_interact_touch_btn = _make_circle_icon_btn("res://assets/textures/ui/btn_interact.png", Vector2(82, 82))
 	_interact_touch_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_interact_touch_btn.offset_left = -188
-	_interact_touch_btn.offset_top = -102
-	_interact_touch_btn.offset_right = -114
-	_interact_touch_btn.offset_bottom = -28
-	_interact_touch_btn.pressed.connect(func() -> void:
+	_interact_touch_btn.offset_left = -200
+	_interact_touch_btn.offset_top = -108
+	_interact_touch_btn.offset_right = -118
+	_interact_touch_btn.offset_bottom = -26
+	_interact_touch_btn.button_down.connect(func() -> void:
 		if _player != null:
 			_player.trigger_interact()
 	)
 	_touch_layer.add_child(_interact_touch_btn)
+	_hud_buttons.append(_interact_touch_btn)
 
 
 func _add_stat_bar(parent: VBoxContainer, label_text: String, fill_color: Color) -> ProgressBar:
 	var row: HBoxContainer = HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(row)
 	var lbl: Label = Label.new()
 	lbl.text = label_text
 	lbl.custom_minimum_size = Vector2(54, 0)
 	lbl.add_theme_font_size_override("font_size", 12)
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(lbl)
 
 	var pb: ProgressBar = ProgressBar.new()
@@ -499,6 +632,7 @@ func _add_stat_bar(parent: VBoxContainer, label_text: String, fill_color: Color)
 	pb.custom_minimum_size = Vector2(110, 12)
 	pb.value = 100.0
 	pb.show_percentage = false
+	pb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pb.add_theme_stylebox_override("background", _make_box_style(Color(0.12, 0.14, 0.16, 0.8), Color(1, 1, 1, 0.12), 4, 0))
 	pb.add_theme_stylebox_override("fill", _make_box_style(fill_color, fill_color, 4, 0))
 	row.add_child(pb)
@@ -508,9 +642,9 @@ func _add_stat_bar(parent: VBoxContainer, label_text: String, fill_color: Color)
 func _make_translucent_btn(icon_path: String, text_val: String, min_size: Vector2) -> Button:
 	var btn: Button = Button.new()
 	btn.custom_minimum_size = min_size
-	btn.add_theme_stylebox_override("normal", _make_box_style(Color(1, 1, 1, 0.22), Color(1, 1, 1, 0.65), 22, 1))
-	btn.add_theme_stylebox_override("hover", _make_box_style(Color(1, 1, 1, 0.34), Color(1, 1, 1, 0.85), 22, 1))
-	btn.add_theme_stylebox_override("pressed", _make_box_style(Color(1, 1, 1, 0.48), Color(1, 1, 1, 0.95), 22, 2))
+	btn.add_theme_stylebox_override("normal", _make_box_style(Color(1, 1, 1, 0.22), Color(1, 1, 1, 0.65), 24, 1))
+	btn.add_theme_stylebox_override("hover", _make_box_style(Color(1, 1, 1, 0.34), Color(1, 1, 1, 0.85), 24, 1))
+	btn.add_theme_stylebox_override("pressed", _make_box_style(Color(1, 1, 1, 0.48), Color(1, 1, 1, 0.95), 24, 2))
 
 	var hb: HBoxContainer = HBoxContainer.new()
 	hb.name = "HBox"
@@ -548,15 +682,69 @@ func _make_circle_icon_btn(icon_path: String, sz: Vector2) -> Button:
 		var tr: TextureRect = TextureRect.new()
 		tr.texture = ResourceLoader.load(icon_path) as Texture2D
 		tr.set_anchors_preset(Control.PRESET_FULL_RECT)
-		tr.offset_left = 14
-		tr.offset_top = 14
-		tr.offset_right = -14
-		tr.offset_bottom = -14
+		tr.offset_left = 12
+		tr.offset_top = 12
+		tr.offset_right = -12
+		tr.offset_bottom = -12
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		btn.add_child(tr)
 	return btn
+
+
+func _build_phone_panel() -> void:
+	_phone_panel = Control.new()
+	_phone_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_phone_panel.visible = false
+	add_child(_phone_panel)
+
+	var dim: ColorRect = ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.01, 0.015, 0.02, 0.55)
+	_phone_panel.add_child(dim)
+
+	# Frame Smartphone Android Dark-Mode di tengah-kanan
+	var frame: PanelContainer = PanelContainer.new()
+	frame.set_anchors_preset(Control.PRESET_CENTER)
+	frame.offset_left = -185
+	frame.offset_right = 185
+	frame.offset_top = -255
+	frame.offset_bottom = 255
+	frame.add_theme_stylebox_override("panel", _make_box_style(Color(0.06, 0.07, 0.09, 0.97), Color(0.32, 0.36, 0.42, 0.9), 26, 3))
+	_phone_panel.add_child(frame)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	frame.add_child(vb)
+
+	_phone_clock_label = Label.new()
+	_phone_clock_label.text = "DAY 1 | 15:30  |  SINYAL: LEMAH"
+	_phone_clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_phone_clock_label.add_theme_font_size_override("font_size", 12)
+	_phone_clock_label.add_theme_color_override("font_color", Color(0.68, 0.72, 0.78))
+	vb.add_child(_phone_clock_label)
+
+	var hdr: Label = Label.new()
+	hdr.text = "PESAN MASUK - POLHUT"
+	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hdr.add_theme_font_size_override("font_size", 17)
+	hdr.add_theme_color_override("font_color", Color(0.95, 0.96, 0.98))
+	vb.add_child(hdr)
+
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_child(scroll)
+
+	_phone_messages_vbox = VBoxContainer.new()
+	_phone_messages_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_phone_messages_vbox.add_theme_constant_override("separation", 8)
+	scroll.add_child(_phone_messages_vbox)
+
+	var close_btn: Button = _make_menu_button("Tutup HP", true)
+	close_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	close_btn.pressed.connect(toggle_phone)
+	vb.add_child(close_btn)
 
 
 func _build_quest_panel() -> void:
@@ -624,7 +812,7 @@ func _build_quest_panel() -> void:
 	var close_btn: Button = Button.new()
 	close_btn.text = "Tutup Catatan"
 	close_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.24, 0.16, 0.10, 0.92), Color(0.45, 0.30, 0.16), 8))
-	close_btn.pressed.connect(func() -> void: _quest_panel.visible = false)
+	close_btn.pressed.connect(toggle_quest_panel)
 	vb.add_child(close_btn)
 
 

@@ -120,13 +120,20 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	_spawn_box(parent, "KitchenCounterR", Vector3(2.9, fy + 0.45, -4.45), Vector3(2.4, 0.90, 0.90), wood_mat, true)
 	_spawn_box(parent, "StoveTop", Vector3(-2.6, fy + 0.95, -4.45), Vector3(0.85, 0.10, 0.55), roof_mat, false)
 
-	# Gudang Kecil Samping Kanan untuk Jeriken Bensin
+	# Gubuk / Gudang Samping Kanan bertekstur papan kayu tua & atap seng miring
 	var shed_y: float = TerrainBuilder.height_at(6.2, -1.8, false)
-	_spawn_box(parent, "ShedFloor", Vector3(6.2, shed_y + 0.08, -1.8), Vector3(2.6, 0.16, 2.8), concrete_mat, true)
-	_spawn_box(parent, "ShedRoof", Vector3(6.2, shed_y + 2.35, -1.8), Vector3(2.9, 0.14, 3.1), roof_mat, false)
-	for sx: float in [5.05, 7.35]:
-		for sz: float in [-3.05, -0.55]:
-			_spawn_box(parent, "ShedPost_%d_%d" % [int(sx * 10), int(sz * 10)], Vector3(sx, shed_y + 1.2, sz), Vector3(0.14, 2.25, 0.14), aged_wood_mat, true)
+	var shed_wall_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/village_wood_aged.png", Color(0.62, 0.50, 0.38), 0.90, 0.55)
+	var shed_roof_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/rusted_metal.png", Color(0.52, 0.34, 0.24), 0.86, 0.45)
+	_spawn_box(parent, "ShedFloor", Vector3(6.2, shed_y + 0.10, -1.8), Vector3(2.8, 0.20, 3.0), concrete_mat, true)
+	_spawn_box(parent, "ShedWallBack", Vector3(6.2, shed_y + 1.22, -3.22), Vector3(2.65, 2.15, 0.16), shed_wall_mat, true)
+	_spawn_box(parent, "ShedWallRight", Vector3(7.48, shed_y + 1.22, -1.8), Vector3(0.16, 2.15, 2.85), shed_wall_mat, true)
+	_spawn_box(parent, "ShedWallLeft", Vector3(4.92, shed_y + 1.22, -2.45), Vector3(0.16, 2.15, 1.55), shed_wall_mat, true)
+	_spawn_box(parent, "ShedHeaderFront", Vector3(6.2, shed_y + 2.18, -0.38), Vector3(2.65, 0.24, 0.16), wood_mat, false)
+	for sx: float in [4.95, 7.45]:
+		for sz: float in [-3.20, -0.40]:
+			_spawn_box(parent, "ShedPost_%d_%d" % [int(sx * 10), int(sz * 10)], Vector3(sx, shed_y + 1.24, sz), Vector3(0.18, 2.28, 0.18), wood_mat, true)
+	var shed_roof: MeshInstance3D = _spawn_box(parent, "ShedRoof", Vector3(6.2, shed_y + 2.48, -1.8), Vector3(3.15, 0.12, 3.35), shed_roof_mat, false)
+	shed_roof.rotation_degrees.z = -10.0
 
 	# Lampu Pos (GLES3-safe: tanpa shadow, pakai distance_fade)
 	house_lights.append(_spawn_local_light(parent, "PorchLight", Vector3(0.0, fy + 2.95, 4.75), Color(1.0, 0.72, 0.36), 2.5, 16.0))
@@ -175,14 +182,13 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 		Vector2(16.0, 12.0),
 		Vector2(-14.0, -24.0),
 	]
+	var patok_body_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/weathered_wall.png", Color(0.82, 0.79, 0.72), 0.92, 0.85)
+	var patok_red_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/weathered_wall.png", Color(0.68, 0.16, 0.12), 0.88, 0.85)
+	var patok_base_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/cave_limestone.png", Color(0.42, 0.44, 0.39), 0.95, 0.75)
 	for idx: int in range(patok_coords.size()):
 		var pt: Vector2 = patok_coords[idx]
 		var py: float = TerrainBuilder.height_at(pt.x, pt.y, false)
-		_spawn_interactable(
-			parent, "Patok_%d" % idx, "Periksa Patok Batas #%d" % (idx + 1), "patok_%d" % idx,
-			Vector3(pt.x, py + 0.85, pt.y), Vector3(0.46, 1.7, 0.46),
-			Color(0.84, 0.78, 0.66), "", true, false
-		)
+		_spawn_detailed_patok(parent, idx, Vector3(pt.x, py, pt.y), patok_base_mat, patok_body_mat, patok_red_mat, aged_wood_mat)
 		_spawn_local_light(parent, "PatokLight_%d" % idx, Vector3(pt.x, py + 2.0, pt.y), Color(0.95, 0.55, 0.22), 1.2, 9.0)
 
 	# g) Gerbang Hutan Larangan di Utara (z = -44)
@@ -254,9 +260,7 @@ static func _build_asphalt_highway(parent: Node3D) -> void:
 
 	# Tiang listrik kayu di pinggir jalan + patok KM 14 (sesuai screenshot Bevy!)
 	var pole_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/village_wood_aged.png", Color(0.28, 0.20, 0.14), 0.92, 0.6)
-	var stone_mat: StandardMaterial3D = StandardMaterial3D.new()
-	stone_mat.albedo_color = Color(0.82, 0.80, 0.74)
-	stone_mat.roughness = 0.88
+	var stone_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/weathered_wall.png", Color(0.86, 0.84, 0.78), 0.90, 0.90)
 	for px: float in [-24.0, -8.0, 8.0, 24.0]:
 		var py: float = TerrainBuilder.height_at(px, road_z - 4.8, false)
 		_spawn_box(parent, "PowerPole_%d" % int(px), Vector3(px, py + 3.8, road_z - 4.8), Vector3(0.26, 7.6, 0.26), pole_mat, true)
@@ -298,13 +302,31 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 		Color(0.86, 0.80, 0.64), "res://assets/models/darma_logbook.glb", true, false
 	)
 
-	# 3. Pohon Tumbang Penghalang Jalur di (0.0, 8.0) - butuh 3 tebasan
+	# 3. Pohon Tumbang Penghalang Jalur di (0.0, 8.0) bertekstur kulit kayu asli - butuh 3 tebasan
 	var log_y: float = TerrainBuilder.height_at(0.0, 8.0, true)
-	_spawn_interactable(
-		parent, "FallenTreeObj", "Tebas Pohon Tumbang (0/3)", "ch2_chop_tree",
-		Vector3(0.0, log_y + 0.78, 8.0), Vector3(6.6, 1.45, 1.15),
-		Color(0.32, 0.22, 0.14), "", false, false
-	)
+	var bark_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/tree_bark.png", Color(0.62, 0.54, 0.46), 0.94, 0.55)
+	var fallen_obj: Interactable = Interactable.new()
+	fallen_obj.name = "FallenTreeObj"
+	fallen_obj.prompt_label = "Tebas Pohon Tumbang (0/3)"
+	fallen_obj.action_id = "ch2_chop_tree"
+	fallen_obj.interact_radius = 4.2
+	fallen_obj.position = Vector3(0.0, log_y + 0.68, 8.0)
+	var log_mi: MeshInstance3D = MeshInstance3D.new()
+	var log_cyl: CylinderMesh = CylinderMesh.new()
+	log_cyl.top_radius = 0.52
+	log_cyl.bottom_radius = 0.68
+	log_cyl.height = 6.8
+	log_cyl.radial_segments = 10
+	log_mi.mesh = log_cyl
+	log_mi.rotation_degrees = Vector3(0.0, 6.0, 90.0)
+	log_mi.material_override = bark_mat
+	fallen_obj.add_child(log_mi)
+	var log_cs: CollisionShape3D = CollisionShape3D.new()
+	var log_box: BoxShape3D = BoxShape3D.new()
+	log_box.size = Vector3(6.8, 1.45, 1.3)
+	log_cs.shape = log_box
+	fallen_obj.add_child(log_cs)
+	parent.add_child(fallen_obj)
 
 	# 4. Lencana Pak Darma di Jalur Tebing (4.5, 22.0)
 	var badge_y: float = TerrainBuilder.height_at(4.5, 22.0, true)
@@ -635,3 +657,37 @@ static func _spawn_interactable(
 	obj.add_child(cs)
 	parent.add_child(obj)
 	return obj
+
+
+static func _spawn_detailed_patok(
+	parent: Node3D,
+	idx: int,
+	ground_pos: Vector3,
+	base_mat: Material,
+	body_mat: Material,
+	red_mat: Material,
+	wood_mat: Material
+) -> void:
+	var patok: Interactable = Interactable.new()
+	patok.name = "Patok_%d" % idx
+	patok.prompt_label = "Periksa Patok Batas #%d" % (idx + 1)
+	patok.action_id = "patok_%d" % idx
+	patok.one_shot = true
+	patok.disappear_on_use = false
+	patok.interact_radius = 3.5
+	patok.position = ground_pos
+
+	# Umpak beton berlumut + pilar patok + pita merah + papan kayu sektor
+	_spawn_box(patok, "Plinth", Vector3(0.0, 0.16, 0.0), Vector3(0.68, 0.32, 0.68), base_mat, false)
+	_spawn_box(patok, "Pillar", Vector3(0.0, 0.86, 0.0), Vector3(0.38, 1.15, 0.38), body_mat, false)
+	_spawn_box(patok, "RedBand", Vector3(0.0, 1.54, 0.0), Vector3(0.41, 0.24, 0.41), red_mat, false)
+	_spawn_box(patok, "Cap", Vector3(0.0, 1.70, 0.0), Vector3(0.34, 0.10, 0.34), base_mat, false)
+	_spawn_box(patok, "SignBoard", Vector3(0.0, 1.18, 0.22), Vector3(0.54, 0.28, 0.06), wood_mat, false)
+
+	var cs: CollisionShape3D = CollisionShape3D.new()
+	var shape: BoxShape3D = BoxShape3D.new()
+	shape.size = Vector3(0.85, 1.85, 0.85)
+	cs.shape = shape
+	cs.position = Vector3(0.0, 0.9, 0.0)
+	patok.add_child(cs)
+	parent.add_child(patok)

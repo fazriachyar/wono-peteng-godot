@@ -235,6 +235,8 @@ func _is_excluded_for_grass(x: float, z: float, is_ch2: bool) -> bool:
 			return true
 		if absf(z - 52.0) < 5.0:
 			return true
+		if z > 55.5 and z < 63.0 and absf(x) < 4.0:
+			return true
 	return false
 
 
@@ -252,6 +254,8 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 		if absf(x) < 9.6 and absf(z) < 10.6:
 			return true
 		if absf(z - 52.0) < 6.6:
+			return true
+		if z > 55.0 and z < 63.5 and absf(x) < 5.5:
 			return true
 	return false
 
