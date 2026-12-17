@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cahe3u3j67ugd"
-path="res://.godot/imported/bima_hand_phone.glb-09fb494ea289efc3741588cc6686ed6f.scn"
+uid="uid://bx3rpq0amfmn1"
+path="res://.godot/imported/right_hand.glb-7ab2a9bcd4e9d0b159dbf10cab002643.scn"
 
 [deps]
 
-source_file="res://assets/models/bima_hand_phone.glb"
-dest_files=["res://.godot/imported/bima_hand_phone.glb-09fb494ea289efc3741588cc6686ed6f.scn"]
+source_file="res://assets/models/equipment/right_hand.glb"
+dest_files=["res://.godot/imported/right_hand.glb-7ab2a9bcd4e9d0b159dbf10cab002643.scn"]
 
 [params]
 

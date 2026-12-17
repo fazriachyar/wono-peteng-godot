@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://clwa8ygj0y04h"
-path="res://.godot/imported/bima_hand_flashlight.glb-95a6706a0742d5a438a577f29f4ad6b2.scn"
+uid="uid://g7aehas88fr7"
+path="res://.godot/imported/axe.glb-104e2d3d1f424dfde98e119a4eb042f5.scn"
 
 [deps]
 
-source_file="res://assets/models/bima_hand_flashlight.glb"
-dest_files=["res://.godot/imported/bima_hand_flashlight.glb-95a6706a0742d5a438a577f29f4ad6b2.scn"]
+source_file="res://assets/models/equipment/axe.glb"
+dest_files=["res://.godot/imported/axe.glb-104e2d3d1f424dfde98e119a4eb042f5.scn"]
 
 [params]
 

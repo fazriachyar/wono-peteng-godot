@@ -2,16 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://337nyi6clvpe"
-path="res://.godot/imported/hand_skin_detail.png-ca665387f8c4db943aa7b21d5547a2fd.ctex"
+uid="uid://x06faf1chnll"
+path="res://.godot/imported/flashlight_2.png-c856e28889d9796fa3f2b8ec1320dd90.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "7a0a607290406099c59dcd0cff4631b9"
 }
 
 [deps]
 
-source_file="res://assets/textures/hand_skin_detail.png"
-dest_files=["res://.godot/imported/hand_skin_detail.png-ca665387f8c4db943aa7b21d5547a2fd.ctex"]
+source_file="res://assets/models/equipment/flashlight_2.png"
+dest_files=["res://.godot/imported/flashlight_2.png-c856e28889d9796fa3f2b8ec1320dd90.ctex"]
 
 [params]
 
@@ -24,7 +27,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

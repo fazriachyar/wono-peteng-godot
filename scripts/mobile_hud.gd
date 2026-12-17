@@ -88,6 +88,7 @@ func bind_player(p: PlayerController) -> void:
 	_player = p
 	_player.target_changed.connect(_on_target_changed)
 	_player.phone_toggle_requested.connect(toggle_phone)
+	_player.equipment_changed.connect(_refresh_inventory_ui)
 
 
 func toggle_phone() -> void:
@@ -342,6 +343,7 @@ func _refresh_inventory_ui() -> void:
 
 	var icon_map: Dictionary = {
 		"flashlight": "res://assets/textures/items/item_flashlight.png",
+		"axe": "res://assets/textures/items/item_axe.png",
 		"berry": "res://assets/textures/items/item_berry.png",
 		"mushroom": "res://assets/textures/items/item_mushroom.png",
 		"herb": "res://assets/textures/items/item_herb.png",
@@ -355,9 +357,22 @@ func _refresh_inventory_ui() -> void:
 		_hotbar_icons[0].texture = ResourceLoader.load(str(icon_map["flashlight"])) as Texture2D
 	_hotbar_badges[0].text = "ON" if GameManager.flashlight_on else "OFF"
 
+	var axe_unlocked: bool = (_player != null and _player.has_axe()) or QuestManager.ch1_supply_collected or GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2
+	if axe_unlocked:
+		_hotbar_item_ids[1] = "axe"
+		if ResourceLoader.exists(str(icon_map["axe"])):
+			_hotbar_icons[1].texture = ResourceLoader.load(str(icon_map["axe"])) as Texture2D
+		var axe_on: bool = (_player != null and _player.is_axe_equipped())
+		_hotbar_badges[1].text = "AKTIF" if axe_on else "KAPAK"
+		_hotbar_badges[1].add_theme_color_override("font_color", Color(1.0, 0.84, 0.36) if axe_on else Color(0.82, 0.84, 0.86))
+	else:
+		_hotbar_item_ids[1] = ""
+		_hotbar_icons[1].texture = null
+		_hotbar_badges[1].text = ""
+
 	var owned: Array[String] = QuestManager.get_owned_consumable_list()
-	for slot: int in range(1, 5):
-		var owned_idx: int = slot - 1
+	for slot: int in range(2, 5):
+		var owned_idx: int = slot - 2
 		if owned_idx < owned.size():
 			var item_id: String = owned[owned_idx]
 			_hotbar_item_ids[slot] = item_id
@@ -375,6 +390,10 @@ func _on_hotbar_slot_pressed(slot_idx: int) -> void:
 	if slot_idx == 0:
 		if _player != null:
 			_player.toggle_flashlight()
+		return
+	if slot_idx == 1:
+		if _player != null:
+			_player.toggle_axe()
 		return
 	var item_id: String = _hotbar_item_ids[slot_idx]
 	if not item_id.is_empty():
