@@ -221,7 +221,7 @@ func populate_forest(is_ch2: bool) -> void:
 				if _is_excluded_for_grass(wx, wz, is_ch2):
 					continue
 				var wy: float = TerrainBuilder.height_at(wx, wz, is_ch2)
-				var s: float = rng.randf_range(0.88, 1.65)
+				var s: float = rng.randf_range(0.68, 1.18)
 				var basis: Basis = Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(s, s * rng.randf_range(0.82, 1.25), s))
 				fern_xforms.append(Transform3D(basis, Vector3(wx, wy - 0.04, wz)))
 				var shade: float = rng.randf_range(0.66, 1.06)
@@ -427,8 +427,8 @@ func update_player_focus(focus_world_pos: Vector3) -> void:
 				continue
 
 			var wy: float = TerrainBuilder.height_at(wx, wz, _current_is_ch2)
-			var h_scale: float = (0.78 + _hash2(gx, gz, 67) * 0.78) * (1.0 - shade_under * 0.36)
-			var w_scale: float = 0.85 + _hash2(gx, gz, 83) * 0.62
+			var h_scale: float = (0.70 + _hash2(gx, gz, 67) * 0.52) * (1.0 - shade_under * 0.36)
+			var w_scale: float = 0.78 + _hash2(gx, gz, 83) * 0.38
 			var yaw: float = _hash2(gx, gz, 101) * TAU
 			var basis: Basis = Basis(Vector3.UP, yaw).scaled(Vector3(w_scale, h_scale, w_scale))
 
@@ -604,22 +604,23 @@ func _build_cosmo_tree_archetypes() -> void:
 func _build_grass_clump_mesh() -> ArrayMesh:
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for idx: int in range(11):
-		var ang: float = float(idx) * (TAU / 11.0) + float(idx % 3) * 0.22
+	for idx: int in range(14):
+		var ang: float = float(idx) * (TAU / 14.0) + float(idx % 3) * 0.27
 		var dir: Vector3 = Vector3(cos(ang), 0.0, sin(ang))
 		var perp: Vector3 = Vector3(-dir.z, 0.0, dir.x)
-		var ring_r: float = 0.04 + float(idx % 4) * 0.08
+		var ring_r: float = 0.03 + float(idx % 4) * 0.065
 		var offset: Vector3 = dir * ring_r
-		var half_w: float = 0.052 + float(idx % 2) * 0.012
-		var height: float = 0.44 + float(idx % 4) * 0.16
-		var bend: Vector3 = dir * (0.16 + float(idx % 3) * 0.07)
+		# Helai rumput ramping alami (~2.8-3.6cm lebar di pangkal, meruncing halus ke ujung, bukan seperti lidah buaya!)
+		var half_w: float = 0.014 + float(idx % 3) * 0.0025
+		var height: float = 0.22 + float(idx % 4) * 0.055
+		var bend: Vector3 = dir * (0.08 + float(idx % 3) * 0.035)
 
 		var b0: Vector3 = offset - perp * half_w
 		var b1: Vector3 = offset + perp * half_w
-		var m0: Vector3 = offset - perp * (half_w * 0.56) + Vector3(0.0, height * 0.56, 0.0) + bend * 0.38
-		var m1: Vector3 = offset + perp * (half_w * 0.56) + Vector3(0.0, height * 0.56, 0.0) + bend * 0.38
+		var m0: Vector3 = offset - perp * (half_w * 0.48) + Vector3(0.0, height * 0.56, 0.0) + bend * 0.36
+		var m1: Vector3 = offset + perp * (half_w * 0.48) + Vector3(0.0, height * 0.56, 0.0) + bend * 0.36
 		var tip: Vector3 = offset + Vector3(0.0, height, 0.0) + bend
-		var n: Vector3 = Vector3(dir.x * 0.25, 0.96, dir.z * 0.25).normalized()
+		var n: Vector3 = Vector3(dir.x * 0.22, 0.97, dir.z * 0.22).normalized()
 
 		_add_tri(st, b0, b1, m1, Vector2(0, 0), Vector2(1, 0), Vector2(1, 0.56), n)
 		_add_tri(st, b0, m1, m0, Vector2(0, 0), Vector2(1, 0.56), Vector2(0, 0.56), n)
@@ -640,9 +641,9 @@ func _build_fern_cluster_mesh() -> ArrayMesh:
 		var h1: float = 0.34 if is_inner else 0.28
 		var h2: float = 0.48 if is_inner else 0.38
 		var h_tip: float = 0.36 if is_inner else 0.14
-		var w0: float = 0.055
-		var w1: float = 0.135
-		var w2: float = 0.105
+		var w0: float = 0.032
+		var w1: float = 0.082
+		var w2: float = 0.058
 
 		var b0: Vector3 = -perp * w0
 		var b1: Vector3 = perp * w0

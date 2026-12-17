@@ -94,32 +94,51 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	_spawn_box(parent, "Ceiling", Vector3(0.0, fy + 3.36, 0.15), Vector3(9.1, 0.16, 11.1), aged_wood_mat, true)
 	_build_pitched_roof(parent, Vector3(0.0, fy + 3.44, 0.15), 10.6, 12.2, 2.35, roof_mat, wood_mat)
 
-	# === PERABOTAN & DETAIL SETIAP RUANGAN ===
-	# Ruang Tengah / Jaga (x = -1.6..+1.6): Meja Jaga + Radio HT + Kursi + Kipas Berdiri (.glb)
-	_spawn_box(parent, "DutyDeskTop", Vector3(0.0, fy + 0.78, -0.8), Vector3(1.9, 0.08, 0.95), wood_mat, true)
-	for lx: float in [-0.85, 0.85]:
-		for lz: float in [-1.2, -0.4]:
-			_spawn_box(parent, "DutyLeg_%d_%d" % [int(lx * 10), int(lz * 10)], Vector3(lx, fy + 0.39, lz), Vector3(0.08, 0.78, 0.08), aged_wood_mat, false)
-	_try_spawn_glb(parent, "res://assets/models/standing_fan.glb", Vector3(1.15, fy, 2.6), Vector3.ONE, -0.7)
+	# === PERABOTAN & DETAIL SETIAP RUANGAN (TATA LETAK RAPI, JALUR TENGAH 100% TERBUKA!) ===
+	# 1) Lorong Tengah / Ruang Jaga (x = -1.5..+1.5):
+	#    Meja Jaga dirapatkan menempel dinding kiri depan (x = -1.08, z = 2.55) agar jalur tengah lebar (2.2m)
+	#    lurus tak terhalang dari Pintu Utama ke Dapur & Pintu Belakang! (Tanpa kipas berdiri.)
+	_spawn_box(parent, "DutyDeskTop", Vector3(-1.08, fy + 0.76, 2.55), Vector3(0.76, 0.07, 1.48), wood_mat, true)
+	for lx: float in [-1.40, -0.76]:
+		for lz: float in [1.88, 3.22]:
+			_spawn_box(parent, "DutyLeg_%d_%d" % [int(lx * 100), int(lz * 100)], Vector3(lx, fy + 0.38, lz), Vector3(0.07, 0.76, 0.07), aged_wood_mat, false)
+	# Kursi jaga diselipkan rapi di sisi meja (tidak mengganggu lorong)
+	_spawn_box(parent, "DutyChairSeat", Vector3(-0.56, fy + 0.44, 2.55), Vector3(0.44, 0.06, 0.44), wood_mat, false)
+	_spawn_box(parent, "DutyChairBack", Vector3(-0.37, fy + 0.72, 2.55), Vector3(0.06, 0.52, 0.44), aged_wood_mat, false)
+	# Papan jadwal piket menempel rapi di dinding kanan lorong
+	_spawn_box(parent, "HallNoticeBoard", Vector3(1.46, fy + 1.75, 2.65), Vector3(0.06, 0.95, 1.35), aged_wood_mat, false)
 
-	# Ruang Arsip Kiri: Meja Arsip + Rak Buku (.glb) + Papan Peta
-	_spawn_box(parent, "ArchiveDesk", Vector3(-3.3, fy + 0.40, 2.3), Vector3(1.5, 0.80, 0.95), wood_mat, true)
-	_try_spawn_glb(parent, "res://assets/models/archive_bookshelf.glb", Vector3(-3.65, fy, -0.75), Vector3.ONE, PI * 0.5)
-	_spawn_box(parent, "MapBoard", Vector3(-3.0, fy + 1.85, -1.46), Vector3(1.6, 1.1, 0.06), aged_wood_mat, false)
+	# 2) Ruang Arsip Kiri (x = -4.28..-1.70, z = -1.50..+3.68, pintu di x = -1.6, z = 0.85):
+	#    Meja Arsip menempel dinding depan bawah jendela, Rak Buku menempel dinding kiri belakang
+	_spawn_box(parent, "ArchiveDeskTop", Vector3(-3.05, fy + 0.76, 3.05), Vector3(1.55, 0.07, 0.82), wood_mat, true)
+	for ax: float in [-3.76, -2.34]:
+		for az: float in [2.70, 3.40]:
+			_spawn_box(parent, "ArchiveLeg_%d_%d" % [int(ax * 100), int(az * 100)], Vector3(ax, fy + 0.38, az), Vector3(0.07, 0.76, 0.07), aged_wood_mat, false)
+	_spawn_box(parent, "ArchiveChairSeat", Vector3(-3.05, fy + 0.44, 2.40), Vector3(0.44, 0.06, 0.44), wood_mat, false)
+	_spawn_box(parent, "ArchiveChairBack", Vector3(-3.05, fy + 0.72, 2.21), Vector3(0.44, 0.52, 0.06), aged_wood_mat, false)
+	_try_spawn_glb(parent, "res://assets/models/archive_bookshelf.glb", Vector3(-3.88, fy, -0.55), Vector3.ONE, PI * 0.5)
+	_spawn_box(parent, "MapBoard", Vector3(-3.00, fy + 1.85, -1.46), Vector3(1.6, 1.1, 0.06), aged_wood_mat, false)
 
-	# Kamar Tidur Kanan: Ranjang Kayu + Kasur + Bantal + Meja Nakas
+	# 3) Kamar Tidur Kanan (x = +1.70..+4.28, z = -1.50..+3.68, pintu di x = +1.6, z = 0.85):
+	#    Ranjang dirapatkan ke sudut kanan-belakang, lemari menempel dinding depan, nakas di sudut kanan-depan
 	var mattress_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/fabric_canvas.png", Color(0.78, 0.75, 0.68), 0.94, 0.85)
 	var pillow_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/fabric_canvas.png", Color(0.92, 0.90, 0.85), 0.92, 1.10)
-	_spawn_box(parent, "BedFrame", Vector3(3.15, fy + 0.24, -0.15), Vector3(1.55, 0.32, 2.25), wood_mat, true)
-	_spawn_box(parent, "BedMattress", Vector3(3.15, fy + 0.48, -0.15), Vector3(1.45, 0.22, 2.15), mattress_mat, true)
-	_spawn_box(parent, "BedPillow", Vector3(3.15, fy + 0.64, -0.95), Vector3(0.95, 0.14, 0.42), pillow_mat, false)
-	_spawn_box(parent, "BedHeadboard", Vector3(3.15, fy + 0.68, -1.25), Vector3(1.58, 1.25, 0.12), aged_wood_mat, true)
-	_spawn_box(parent, "Nightstand", Vector3(3.6, fy + 0.34, 2.3), Vector3(0.85, 0.68, 0.75), wood_mat, true)
+	_spawn_box(parent, "BedFrame", Vector3(3.45, fy + 0.24, -0.25), Vector3(1.42, 0.32, 2.15), wood_mat, true)
+	_spawn_box(parent, "BedMattress", Vector3(3.45, fy + 0.48, -0.25), Vector3(1.34, 0.22, 2.05), mattress_mat, true)
+	_spawn_box(parent, "BedPillow", Vector3(3.45, fy + 0.64, -1.02), Vector3(0.88, 0.14, 0.40), pillow_mat, false)
+	_spawn_box(parent, "BedHeadboard", Vector3(3.45, fy + 0.68, -1.36), Vector3(1.46, 1.25, 0.12), aged_wood_mat, true)
+	_spawn_box(parent, "Nightstand", Vector3(3.78, fy + 0.34, 2.98), Vector3(0.76, 0.68, 0.70), wood_mat, true)
+	_spawn_box(parent, "Wardrobe", Vector3(2.55, fy + 1.02, 3.30), Vector3(1.12, 2.04, 0.56), aged_wood_mat, true)
 
-	# Dapur Belakang (z = -5.2..-1.6): Meja Dapur + Kompor + Rak Piring
-	_spawn_box(parent, "KitchenCounterL", Vector3(-2.9, fy + 0.45, -4.45), Vector3(2.4, 0.90, 0.90), concrete_mat, true)
-	_spawn_box(parent, "KitchenCounterR", Vector3(2.9, fy + 0.45, -4.45), Vector3(2.4, 0.90, 0.90), wood_mat, true)
-	_spawn_box(parent, "StoveTop", Vector3(-2.6, fy + 0.95, -4.45), Vector3(0.85, 0.10, 0.55), roof_mat, false)
+	# 4) Dapur Belakang (x = -4.28..+4.28, z = -5.08..-1.70, jalur tengah x = -1.2..+1.2 lurus ke Pintu Belakang!):
+	_spawn_box(parent, "KitchenCounterL", Vector3(-2.85, fy + 0.45, -4.60), Vector3(2.35, 0.90, 0.82), concrete_mat, true)
+	_spawn_box(parent, "KitchenCounterR", Vector3(2.85, fy + 0.45, -4.60), Vector3(2.35, 0.90, 0.82), wood_mat, true)
+	_spawn_box(parent, "StoveTop", Vector3(-2.55, fy + 0.95, -4.60), Vector3(0.82, 0.10, 0.52), roof_mat, false)
+	# Meja makan kecil di sisi kiri dapur (jauh dari jalur Pintu Belakang)
+	_spawn_box(parent, "DiningTableTop", Vector3(-3.25, fy + 0.74, -2.50), Vector3(1.18, 0.07, 0.76), wood_mat, true)
+	for dx_t: float in [-3.76, -2.74]:
+		for dz_t: float in [-2.82, -2.18]:
+			_spawn_box(parent, "DiningLeg_%d_%d" % [int(dx_t * 100), int(dz_t * 100)], Vector3(dx_t, fy + 0.37, dz_t), Vector3(0.07, 0.74, 0.07), aged_wood_mat, false)
 
 	# Gubuk / Gudang Samping Kanan bertekstur papan kayu tua & atap seng miring
 	var shed_y: float = TerrainBuilder.height_at(6.2, -1.8, false)
@@ -146,13 +165,13 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	# a) Buku Log Pak Darma di Meja Ruang Arsip Kiri
 	_spawn_interactable(
 		parent, "LogbookObj", "Periksa Buku Log Pak Darma", "read_logbook",
-		Vector3(-3.3, fy + 0.92, 2.3), Vector3(0.55, 0.22, 0.42),
+		Vector3(-3.05, fy + 0.90, 3.05), Vector3(0.55, 0.22, 0.42),
 		Color(0.65, 0.48, 0.26), "res://assets/models/darma_logbook.glb", false, false
 	)
 	# b) Radio HT di Meja Jaga Ruang Tengah
 	_spawn_interactable(
 		parent, "RadioObj", "Gunakan Radio HT", "use_radio",
-		Vector3(0.25, fy + 0.98, -0.8), Vector3(0.42, 0.45, 0.32),
+		Vector3(-1.08, fy + 0.96, 2.45), Vector3(0.42, 0.45, 0.32),
 		Color(0.22, 0.26, 0.24), "res://assets/models/radio_ht.glb", false, false
 	)
 	# c) Jeriken Bahan Bakar di Gudang Samping Kanan
