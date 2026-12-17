@@ -11,13 +11,13 @@ permissions:
   contents: write
 
 env:
-  GODOT_VERSION: "4.3"
+  GODOT_VERSION: "4.8"
   GODOT_RELEASE: "stable"
   APK_NAME: "WonoPeteng.apk"
 
 jobs:
   build-android-apk:
-    name: Export Android APK (GLES3)
+    name: Export Android APK (Godot 4.8 GLES3)
     runs-on: ubuntu-latest
 
     steps:
@@ -30,7 +30,7 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Verify Pre-installed Android SDK & Install Build-Tools 34
+      - name: Verify Pre-installed Android SDK & Install Build-Tools
         run: |
           SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           echo "ANDROID_HOME=${SDK_ROOT}" >> "$GITHUB_ENV"
@@ -42,7 +42,7 @@ jobs:
           fi
           echo "Using sdkmanager: ${SDKMANAGER}"
           yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
-          "$SDKMANAGER" --install "platform-tools" "build-tools;34.0.0" "platforms;android-34"
+          "$SDKMANAGER" --install "platform-tools" "build-tools;34.0.0" "platforms;android-34" "build-tools;35.0.0" "platforms;android-35"
 
       - name: Cache Godot Engine & Export Templates
         id: cache-godot
@@ -80,7 +80,8 @@ jobs:
             -alias androiddebugkey \
             -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Android Debug,O=WonoPeteng,C=ID"
-          cat <<EOF > ~/.config/godot/editor_settings-4.3.tres
+          for cfg in editor_settings-4.tres editor_settings-4.8.tres; do
+            cat <<EOF > ~/.config/godot/${cfg}
           [gd_resource type="EditorSettings" format=3]
 
           [resource]
@@ -90,6 +91,7 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
+          done
 
       - name: Import Project Assets (Headless)
         run: |
@@ -112,7 +114,7 @@ jobs:
           tag_name: latest-apk
           name: "Wono Peteng (Latest Android APK)"
           body: |
-            Build otomatis Android APK (Godot ${{ env.GODOT_VERSION }} Compatibility / GLES3).
+            Build otomatis Android APK (Godot ${{ env.GODOT_VERSION }} Compatibility / GLES3 + CosmoTreeGen).
             Commit: `${{ github.sha }}`
             Langsung ketuk **${{ env.APK_NAME }}** di bawah untuk mengunduh & pasang di HP Android.
           files: builds/${{ env.APK_NAME }}

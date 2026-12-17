@@ -26,13 +26,13 @@ static func _ensure_noise() -> void:
 	_noise_hills = FastNoiseLite.new()
 	_noise_hills.seed = 4107
 	_noise_hills.noise_type = FastNoiseLite.TYPE_PERLIN
-	_noise_hills.frequency = 0.028
+	_noise_hills.frequency = 0.024
 	_noise_hills.fractal_octaves = 3
 
 	_noise_micro = FastNoiseLite.new()
 	_noise_micro.seed = 6151
 	_noise_micro.noise_type = FastNoiseLite.TYPE_PERLIN
-	_noise_micro.frequency = 0.115
+	_noise_micro.frequency = 0.11
 	_noise_micro.fractal_octaves = 2
 
 	_noise_moss = FastNoiseLite.new()
@@ -57,43 +57,57 @@ static func mix_f(a: float, b: float, t: float) -> float:
 	return a + (b - a) * clampf(t, 0.0, 1.0)
 
 
+static func ch2_trail_x(z: float) -> float:
+	# Jalur setapak berliku panjang (~190m) dari gerbang selatan (z = -108) sampai mulut gua (z = 82)
+	var mask_south: float = smoothstep(-104.0, -82.0, z)
+	var mask_north: float = 1.0 - smoothstep(64.0, 80.0, z)
+	var env_mask: float = mask_south * mask_north
+	var curve: float = sin(z * 0.048) * 18.0 + cos(z * 0.023 + 0.8) * 11.0 + sin(z * 0.095) * 4.2
+	return curve * env_mask
+
+
 static func height_at(x: float, z: float, is_ch2: bool) -> float:
 	_ensure_noise()
 	if is_ch2:
-		# Lembah Hutan Larangan: jalur setapak di tengah, kamp pembalak datar di (-7, -12), gua di z >= 40
-		var cave_flat: float = smoothstep(32.0, 42.0, z) * (1.0 - smoothstep(5.5, 9.0, absf(x)))
-		var camp_dist: float = Vector2(x + 7.0, z + 12.0).length()
-		var camp_flat: float = 1.0 - smoothstep(3.0, 7.0, camp_dist)
-		var path_factor: float = 0.25 if absf(x) < 2.6 else 1.0
-		var off_path: float = smoothstep(2.4, 5.5, absf(x))
-		var micro: float = _noise_micro.get_noise_2d(x, z) * 0.34 * off_path
-		var hills: float = (_noise_hills.get_noise_2d(x * 1.2, z * 1.2) * 2.5 + micro) * path_factor
-		hills *= (1.0 - camp_flat * 0.85) * (1.0 - cave_flat * 0.92)
-		var side_cliff: float = smoothstep(18.0, 34.0, absf(x)) * 8.5
-		var back_cliff: float = smoothstep(-36.0, -48.0, z) * 7.0
-		var front_mountain: float = smoothstep(42.0, 52.0, z) * smoothstep(5.0, 15.0, absf(x)) * 9.0
-		return hills + maxf(side_cliff, maxf(back_cliff, front_mountain)) * (1.0 - cave_flat)
+		# World 2 Masif (260x260m): Hutan Larangan berbukit curam, jalur berliku sempit,
+		# tanpa camp awal, dan Gua Petilasan Labirin di utara (z = 80..120, |x| < 18)
+		var trail_dist: float = absf(x - ch2_trail_x(z))
+		var cave_flat: float = smoothstep(74.0, 82.0, z) * (1.0 - smoothstep(15.5, 22.0, absf(x)))
+		var spawn_flat: float = 1.0 - smoothstep(4.0, 11.0, Vector2(x, z + 109.0).length())
+		var off_path: float = smoothstep(1.6, 5.2, trail_dist)
+		var path_factor: float = mix_f(0.28, 1.0, off_path)
+		var micro: float = _noise_micro.get_noise_2d(x, z) * 0.48 * off_path
+		var hills: float = (_noise_hills.get_noise_2d(x * 0.95, z * 0.95) * 4.6 + micro) * path_factor
+		hills *= (1.0 - spawn_flat * 0.88) * (1.0 - cave_flat * 0.96)
+		var side_cliff: float = smoothstep(72.0, 122.0, absf(x)) * 14.5
+		var back_cliff: float = smoothstep(-115.0, -128.0, z) * 11.0
+		var front_mountain: float = smoothstep(82.0, 124.0, z) * smoothstep(15.5, 32.0, absf(x)) * 15.0
+		var far_north_cliff: float = smoothstep(120.0, 129.0, z) * 12.0
+		var border_h: float = maxf(maxf(side_cliff, back_cliff), maxf(front_mountain, far_north_cliff))
+		return hills + border_h * (1.0 - cave_flat * 0.96)
 	else:
-		# Chapter 1: Pos Sektor IV datar di sekitar (0, 0), jalan aspal datar di z ~= 52,
-		# dikelilingi perbukitan hutan & lembah berkontur alami yang dramatis (tidak rata!)
+		# Chapter 1 Masif (220x220m): Pos Sektor IV datar di (0, 0), jalan aspal di z = 52,
+		# gerbang Hutan Larangan jauh di utara (z = -78), dikelilingi lembah & perbukitan luas
 		var dx: float = maxf(absf(x) - 7.2, 0.0)
 		var dz: float = maxf(absf(z) - 7.8, 0.0)
 		var house_flat: float = smoothstep(0.0, 5.5, Vector2(dx, dz).length())
 		var road_flat: float = smoothstep(0.0, 4.5, maxf(absf(z - 52.0) - 4.4, 0.0))
 		var spawn_flat: float = smoothstep(0.0, 3.5, maxf(Vector2(x, z - 59.5).length() - 2.8, 0.0))
-		var off_path: float = smoothstep(2.0, 5.2, absf(x))
+		var gate_flat: float = smoothstep(0.0, 5.0, maxf(Vector2(x, z + 78.0).length() - 3.6, 0.0))
+		var off_path: float = smoothstep(2.0, 5.4, absf(x))
 		var path_factor: float = mix_f(0.30, 1.0, off_path)
-		var micro: float = _noise_micro.get_noise_2d(x, z) * 0.62 * off_path
-		var hills: float = (_noise_hills.get_noise_2d(x, z) * 5.2 + micro) * path_factor
-		var side_ridge: float = smoothstep(12.0, 38.0, absf(x)) * 5.8
-		var north_ridge: float = smoothstep(-32.0, -54.0, z) * smoothstep(4.5, 16.0, absf(x)) * 6.4
-		return house_flat * road_flat * spawn_flat * (hills + side_ridge + north_ridge)
+		var micro: float = _noise_micro.get_noise_2d(x, z) * 0.65 * off_path
+		var hills: float = (_noise_hills.get_noise_2d(x * 0.85, z * 0.85) * 6.2 + micro) * path_factor
+		var side_ridge: float = smoothstep(28.0, 98.0, absf(x)) * 12.0
+		var north_ridge: float = smoothstep(-74.0, -104.0, z) * smoothstep(5.5, 22.0, absf(x)) * 11.5
+		var south_ridge: float = smoothstep(68.0, 102.0, z) * 9.5
+		return house_flat * road_flat * spawn_flat * gate_flat * (hills + side_ridge + north_ridge + south_ridge)
 
 
 static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 	_ensure_noise()
-	var half_extent: float = 64.0 if not is_ch2 else 56.0
-	var subdivisions: int = 88
+	var half_extent: float = 130.0 if is_ch2 else 110.0
+	var subdivisions: int = 112
 	var verts_per_side: int = subdivisions + 1
 	var step: float = (half_extent * 2.0) / float(subdivisions)
 
@@ -110,7 +124,7 @@ static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 	uvs.resize(verts_per_side * verts_per_side)
 	colors.resize(verts_per_side * verts_per_side)
 
-	var eps: float = 0.35
+	var eps: float = 0.45
 	for iz: int in range(verts_per_side):
 		var z: float = -half_extent + float(iz) * step
 		for ix: int in range(verts_per_side):
@@ -124,9 +138,16 @@ static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 			var n: Vector3 = Vector3(hl - hr, 2.0 * eps, hd - hu).normalized()
 
 			# Splat weights untuk terrain_blend.gdshader:
-			# R = jalan setapak tanah, G = lumut/kelembapan, B = bahu aspal, A = keterbukaan langit (teduh di bawah tajuk)
-			var trail_w: float = 1.0 - smoothstep(1.6, 3.2, absf(x))
-			if not is_ch2:
+			# R = jalan setapak tanah, G = lumut/kelembapan, B = bahu aspal, A = keterbukaan langit
+			var trail_w: float = 0.0
+			var dist_from_trail: float = absf(x)
+			if is_ch2:
+				dist_from_trail = absf(x - ch2_trail_x(z))
+				if z > -115.0 and z < 83.0:
+					trail_w = (1.0 - smoothstep(1.1, 2.5, dist_from_trail)) * 0.86
+			else:
+				if z > -80.0 and z < 63.0:
+					trail_w = 1.0 - smoothstep(1.6, 3.2, absf(x))
 				var yard_dist: float = Vector2(x, z - 2.0).length()
 				trail_w = maxf(trail_w, (1.0 - smoothstep(4.5, 8.2, yard_dist)) * 0.72)
 				if z > 55.2 and z < 61.5 and absf(x) < 4.5:
@@ -141,12 +162,14 @@ static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 			if not is_ch2:
 				road_w = 1.0 - smoothstep(3.4, 4.4, absf(z - 52.0))
 
-			# Area terbuka (jalan setapak, halaman pos, jalan aspal) lebih terang; kedalaman hutan lebih teduh alami
-			var deep_forest: float = smoothstep(3.0, 11.0, absf(x)) * (1.0 - road_w)
+			# Area terbuka lebih terang; kedalaman hutan & dalam gua lebih teduh alami
+			var deep_forest: float = smoothstep(2.6, 10.5, dist_from_trail) * (1.0 - road_w)
 			if not is_ch2:
 				var yard_open: float = 1.0 - smoothstep(6.5, 11.5, Vector2(x, z).length())
 				deep_forest *= (1.0 - yard_open)
-			var canopy_open: float = clampf(1.0 - deep_forest * (0.36 + damp_val * 0.22), 0.42, 1.0)
+			elif z >= 80.0 and absf(x) < 20.0:
+				deep_forest = 1.0
+			var canopy_open: float = clampf(1.0 - deep_forest * (0.38 + damp_val * 0.22), 0.36, 1.0)
 
 			var idx: int = iz * verts_per_side + ix
 			positions[idx] = Vector3(x, y, z)

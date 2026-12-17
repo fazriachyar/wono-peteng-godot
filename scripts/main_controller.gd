@@ -13,13 +13,27 @@ var _house_lights: Array[OmniLight3D] = []
 var _guardian: Node3D = null
 var _guardian_phase: float = 0.0
 var _guardian_hit_cooldown: float = 0.0
+var _guardian_wp_idx: int = 0
+var _cave_entered_notified: bool = false
+var _cave_noise_meter: float = 0.0
+var _jumpscare_timer: float = 0.0
 var _menu_time: float = 0.0
 var _ambient_scare_timer: float = 28.0
+
+const CAVE_PATROL_WAYPOINTS: Array[Vector3] = [
+	Vector3(-7.0, 0.0, 95.0),
+	Vector3(-7.0, 0.0, 101.0),
+	Vector3(0.0, 0.0, 100.5),
+	Vector3(7.2, 0.0, 100.5),
+	Vector3(7.2, 0.0, 94.5),
+	Vector3(7.2, 0.0, 108.5),
+	Vector3(0.0, 0.0, 111.5),
+]
 
 
 func _ready() -> void:
 	menu_camera.near = 0.15
-	menu_camera.far = 165.0
+	menu_camera.far = 195.0
 	sun_light.shadow_enabled = true
 	sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if GameManager.quality_low else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun_light.directional_shadow_max_distance = 62.0
@@ -64,6 +78,11 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 		child.queue_free()
 	_house_lights.clear()
 	_guardian = null
+	_guardian_wp_idx = 0
+	_cave_entered_notified = false
+	_cave_noise_meter = 0.0
+	_jumpscare_timer = 0.0
+	_guardian_hit_cooldown = 0.0
 
 	var is_ch2: bool = (chapter == GameManager.ChapterId.CHAPTER_2)
 	TerrainBuilder.build_terrain(world_root, is_ch2)
@@ -78,8 +97,8 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 		_guardian = built["guardian"] as Node3D
 
 	if is_ch2:
-		var sy: float = TerrainBuilder.height_at(0.0, -28.0, true)
-		player.teleport_to(Vector3(0.0, sy + 1.0, -28.0), PI)
+		var sy: float = TerrainBuilder.height_at(0.0, -108.0, true)
+		player.teleport_to(Vector3(0.0, sy + 0.35, -108.0), PI)
 		AudioManager.play_music("res://assets/audio/music/music_forbidden_forest.ogg", -14.0)
 		AudioManager.play_ambient("res://assets/audio/sfx/night_crickets.ogg", -15.0)
 	else:
@@ -122,7 +141,7 @@ func _process(delta: float) -> void:
 		if Vector2(player.global_position.x, player.global_position.z).length() < 9.5:
 			QuestManager.handle_story_action("arrive_post")
 
-	# Patroli & ancaman Penjaga Hutan Larangan di Chapter 2
+	# Patroli & mekanik jumpscare Penunggu Gua di Chapter 2
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2 and _guardian != null and is_instance_valid(_guardian):
 		_update_ch2_guardian(delta)
 
@@ -156,14 +175,12 @@ func _update_atmosphere(_delta: float) -> void:
 
 	var in_menu: bool = (GameManager.state == GameManager.GameState.MAIN_MENU)
 	var is_ch2: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2)
+	var in_cave: bool = (not in_menu) and is_ch2 and player.global_position.z >= 80.0 and absf(player.global_position.x) < 18.0
 
-	# Menu utama tampil pada senja dramatis (17:40) agar Pos Sektor IV & langit awan terlihat sinematik;
-	# Begitu masuk gameplay Chapter 1 dimulai tepat jam 13:00 (siang hari terang) dan matahari/bulan terus bergerak!
 	var active_hour: float = 17.65 if in_menu else GameManager.hour_of_day
 	if not in_menu and is_ch2:
 		active_hour = fmod(GameManager.hour_of_day, 24.0)
 
-	# Orbit fisik Matahari (06:00 terbit Timur -> 12:00 puncak -> 13:00 tinggi condong Barat -> 18:00 terbenam Barat)
 	var solar_angle: float = ((active_hour - 6.0) / 24.0) * TAU
 	var sun_dir: Vector3 = Vector3(
 		cos(solar_angle) * 0.94,
@@ -177,12 +194,10 @@ func _update_atmosphere(_delta: float) -> void:
 	if not in_menu and is_ch2:
 		day_factor *= 0.25
 
-	# Puncak senja/fajar saat matahari dekat cakrawala
 	var sunset_factor: float = clampf(1.0 - absf(sun_elev - 0.05) / 0.24, 0.0, 1.0)
 	if not in_menu and is_ch2:
 		sunset_factor *= 0.35
 
-	# Perbarui shader langit (fisik matahari, fisik bulan, awan bergerak)
 	if _sky_mat != null:
 		_sky_mat.set_shader_parameter("sun_dir", sun_dir)
 		_sky_mat.set_shader_parameter("moon_dir", moon_dir)
@@ -190,7 +205,6 @@ func _update_atmosphere(_delta: float) -> void:
 		_sky_mat.set_shader_parameter("sunset_factor", sunset_factor)
 		_sky_mat.set_shader_parameter("cloud_coverage", 0.68 if is_ch2 else 0.54)
 
-	# Arah cahaya utama mengikuti Matahari di siang/senja, dan berpindah halus ke Bulan saat malam
 	var use_moon_light: bool = (sun_elev < -0.02)
 	var light_dir: Vector3 = moon_dir if use_moon_light else sun_dir
 	if light_dir.y < 0.14:
@@ -198,34 +212,33 @@ func _update_atmosphere(_delta: float) -> void:
 		light_dir = light_dir.normalized()
 	sun_light.look_at_from_position(light_dir * 30.0, Vector3.ZERO, Vector3.UP)
 
-	# Warna & intensitas cahaya siang jam 13:00 yang cerah alami -> hangat saat senja -> biru dingin malam
 	var day_light_col: Color = Color(1.0, 0.97, 0.91)
 	var sunset_light_col: Color = Color(1.0, 0.62, 0.34)
 	var moon_light_col: Color = Color(0.46, 0.58, 0.78)
 	var active_light_col: Color = moon_light_col.lerp(day_light_col, day_factor).lerp(sunset_light_col, sunset_factor * 0.78)
 	sun_light.light_color = active_light_col
-	sun_light.light_energy = lerpf(0.28, 1.48, day_factor) * (0.55 if (not in_menu and is_ch2) else 1.0)
+	sun_light.light_energy = (0.06 if in_cave else (lerpf(0.28, 1.48, day_factor) * (0.55 if (not in_menu and is_ch2) else 1.0)))
 
-	# Ambient & kabut atmosferik: siang jam 13:00 cerah & tipis, malam/Chapter 2 makin pekat & mencekam
 	var day_amb: Color = Color(0.62, 0.70, 0.78)
 	var sunset_amb: Color = Color(0.54, 0.40, 0.36)
 	var night_amb: Color = Color(0.14, 0.19, 0.28)
-	env.ambient_light_color = night_amb.lerp(day_amb, day_factor).lerp(sunset_amb, sunset_factor * 0.65)
-	env.ambient_light_energy = lerpf(0.28, 0.76, day_factor)
+	env.ambient_light_color = Color(0.04, 0.04, 0.05) if in_cave else night_amb.lerp(day_amb, day_factor).lerp(sunset_amb, sunset_factor * 0.65)
+	env.ambient_light_energy = 0.12 if in_cave else lerpf(0.28, 0.76, day_factor)
 
 	var day_fog_col: Color = Color(0.64, 0.76, 0.85)
 	var sunset_fog_col: Color = Color(0.68, 0.44, 0.32)
 	var night_fog_col: Color = Color(0.05, 0.075, 0.11)
-	env.fog_light_color = night_fog_col.lerp(day_fog_col, day_factor).lerp(sunset_fog_col, sunset_factor * 0.75)
+	env.fog_light_color = Color(0.02, 0.02, 0.03) if in_cave else night_fog_col.lerp(day_fog_col, day_factor).lerp(sunset_fog_col, sunset_factor * 0.75)
 
 	var base_fog: float = lerpf(0.022, 0.0072, day_factor)
 	if in_menu:
 		base_fog = 0.016
+	elif in_cave:
+		base_fog = 0.052 + GameManager.horror_tension * 0.015
 	elif is_ch2:
-		base_fog = 0.030 + GameManager.horror_tension * 0.008
+		base_fog = 0.028 + GameManager.horror_tension * 0.008
 	env.fog_density = base_fog + sin(_menu_time * 0.35) * 0.0006
 
-	# Lampu pos menyala terang saat genset aktif
 	var genset_mult: float = 1.65 if QuestManager.ch1_genset_running else 0.55
 	var flicker: float = 1.0 + sin(_menu_time * 13.0) * 0.05
 	for i: int in range(_house_lights.size()):
@@ -240,25 +253,82 @@ func _update_ch2_guardian(delta: float) -> void:
 
 	var p_pos: Vector3 = player.global_position
 	var g_pos: Vector3 = _guardian.global_position
-	var dist: float = g_pos.distance_to(p_pos)
+	var in_cave: bool = (p_pos.z >= 79.0 and absf(p_pos.x) < 18.0)
 
-	var chase_range: float = 22.0 if QuestManager.ch2_final_log_found else (14.0 if GameManager.flashlight_on else 7.5)
-	if dist < chase_range:
-		var move_dir: Vector3 = (p_pos - g_pos)
+	# Jika sedang dalam animasi jumpscare di depan wajah pemain
+	if _jumpscare_timer > 0.0:
+		_jumpscare_timer -= delta
+		var cam_fwd: Vector3 = -player.camera.global_transform.basis.z
+		cam_fwd.y = 0.0
+		if cam_fwd.length_squared() < 0.001:
+			cam_fwd = Vector3(0.0, 0.0, 1.0)
+		cam_fwd = cam_fwd.normalized()
+		var jitter: Vector3 = Vector3(sin(_menu_time * 55.0) * 0.06, cos(_menu_time * 48.0) * 0.05, 0.0)
+		_guardian.global_position = Vector3(p_pos.x, p_pos.y + 0.15, p_pos.z) + cam_fwd * 1.35 + jitter
+		_guardian.look_at(Vector3(p_pos.x, _guardian.global_position.y, p_pos.z), Vector3.UP)
+		if _jumpscare_timer <= 0.0:
+			# Mundur kembali ke lorong labirin agar pemain tidak terjebak
+			var retreat_wp: Vector3 = CAVE_PATROL_WAYPOINTS[(_guardian_wp_idx + 3) % CAVE_PATROL_WAYPOINTS.size()]
+			retreat_wp.y = TerrainBuilder.height_at(retreat_wp.x, retreat_wp.z, true) + 1.35
+			_guardian.global_position = retreat_wp
+		return
+
+	if in_cave:
+		if not _cave_entered_notified:
+			_cave_entered_notified = true
+			GameManager.push_notification(
+				"Gua Labirin Petilasan",
+				"Melangkahlah pelan di dalam gua! Berjalan terlalu cepat atau berlari akan memicu Penunggu Gua.",
+				5.5
+			)
+
+		# Deteksi kecepatan langkah / lari di dalam gua untuk memicu jumpscare!
+		var horiz_speed: float = Vector2(player.velocity.x, player.velocity.z).length()
+		if horiz_speed > 5.2:
+			_cave_noise_meter += delta * 2.4
+		elif horiz_speed > 4.1:
+			_cave_noise_meter += delta * 0.45
+		else:
+			_cave_noise_meter = maxf(0.0, _cave_noise_meter - delta * 0.90)
+
+		var dist: float = g_pos.distance_to(p_pos)
+		if (_cave_noise_meter >= 1.0 or dist < 2.35) and _guardian_hit_cooldown <= 0.0:
+			var reason: String = "Langkahmu terlalu cepat! Penunggu Gua menerkammu!" if _cave_noise_meter >= 1.0 else "Penunggu Gua bermata merah menerkammu!"
+			_cave_noise_meter = 0.0
+			_guardian_hit_cooldown = 5.0
+			_jumpscare_timer = 0.65
+			GameManager.horror_tension = 1.0
+			AudioManager.play_sfx("res://assets/audio/sfx/jumpscare_stinger.wav", -2.0, 0.04)
+			AudioManager.play_sfx("res://assets/audio/sfx/voice_ghost_call_1.ogg", -4.0, 0.06)
+			GameManager.apply_damage(28.0, reason)
+			return
+	else:
+		_cave_noise_meter = maxf(0.0, _cave_noise_meter - delta * 1.2)
+
+	# Patroli Penunggu Gua menyusuri lorong-lorong labirin gua
+	var dist_now: float = g_pos.distance_to(p_pos)
+	var chase_range: float = 16.0 if (in_cave and QuestManager.ch2_final_log_found) else (10.5 if (in_cave and GameManager.flashlight_on) else 6.0)
+	if in_cave and dist_now < chase_range:
+		var move_dir: Vector3 = p_pos - g_pos
 		move_dir.y = 0.0
 		if move_dir.length_squared() > 0.01:
-			var speed: float = 3.8 if QuestManager.ch2_final_log_found else 2.5
+			var speed: float = 3.1 if QuestManager.ch2_final_log_found else 2.2
 			var next_pos: Vector3 = g_pos + move_dir.normalized() * speed * delta
-			next_pos.y = TerrainBuilder.height_at(next_pos.x, next_pos.z, true) + 1.35
+			next_pos.y = TerrainBuilder.height_at(next_pos.x, next_pos.z, true) + 1.35 + sin(_guardian_phase * 2.2) * 0.08
 			_guardian.global_position = next_pos
-		if dist < 2.2 and _guardian_hit_cooldown <= 0.0:
-			_guardian_hit_cooldown = 2.4
-			AudioManager.play_sfx("res://assets/audio/sfx/jumpscare_stinger.wav", -5.0, 0.05)
-			GameManager.apply_damage(26.0, "Penjaga Hutan Larangan menyerangmu!")
+			_guardian.look_at(Vector3(p_pos.x, next_pos.y, p_pos.z), Vector3.UP)
 	else:
-		var anchor: Vector3 = Vector3(sin(_guardian_phase) * 3.0, 0.0, 41.5 + cos(_guardian_phase * 0.7) * 2.5)
-		anchor.y = TerrainBuilder.height_at(anchor.x, anchor.z, true) + 1.35
-		_guardian.global_position = g_pos.lerp(anchor, delta * 2.0)
+		var target_wp: Vector3 = CAVE_PATROL_WAYPOINTS[_guardian_wp_idx]
+		target_wp.y = TerrainBuilder.height_at(target_wp.x, target_wp.z, true) + 1.35 + sin(_guardian_phase * 1.8) * 0.08
+		var to_wp: Vector3 = target_wp - g_pos
+		to_wp.y = 0.0
+		if to_wp.length() < 1.2:
+			_guardian_wp_idx = (_guardian_wp_idx + 1) % CAVE_PATROL_WAYPOINTS.size()
+		else:
+			var step_pos: Vector3 = g_pos + to_wp.normalized() * 2.1 * delta
+			step_pos.y = target_wp.y
+			_guardian.global_position = step_pos
+			_guardian.look_at(Vector3(target_wp.x, step_pos.y, target_wp.z), Vector3.UP)
 
 
 func _exit_tree() -> void:

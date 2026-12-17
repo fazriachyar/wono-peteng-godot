@@ -6,10 +6,10 @@ extends Node3D
 # yang di-instance massal via MultiMeshInstance3D per chunk agar tetap kencang di Android GLES3!
 
 
-const CHUNK_SIZE: float = 24.0
+const CHUNK_SIZE: float = 28.0
 const GRASS_VISIBILITY_DIST: float = 46.0
 const FERN_VISIBILITY_DIST: float = 58.0
-const TREE_VISIBILITY_DIST: float = 128.0
+const TREE_VISIBILITY_DIST: float = 138.0
 const ARCHETYPE_COUNT: int = 6
 
 var _grass_mesh: ArrayMesh
@@ -178,13 +178,13 @@ func populate_forest(is_ch2: bool) -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 202602 if is_ch2 else 202601
 
-	var half_extent: float = 52.0 if is_ch2 else 58.0
+	var half_extent: float = 122.0 if is_ch2 else 104.0
 	var is_mobile: bool = GameManager.quality_low
 
-	var ferns_per_chunk: int = 70 if is_mobile else 104
-	var trees_per_chunk: int = 23 if is_mobile else 31
-	var rocks_per_chunk: int = 8 if is_mobile else 11
-	var logs_per_chunk: int = 3 if is_mobile else 5
+	var ferns_per_chunk: int = (62 if is_mobile else 92)
+	var trees_per_chunk: int = (32 if is_mobile else 42) if is_ch2 else (24 if is_mobile else 34)
+	var rocks_per_chunk: int = (10 if is_mobile else 14) if is_ch2 else (7 if is_mobile else 10)
+	var logs_per_chunk: int = (5 if is_mobile else 7) if is_ch2 else (3 if is_mobile else 5)
 
 	var min_cx: int = int(floorf(-half_extent / CHUNK_SIZE))
 	var max_cx: int = int(floorf(half_extent / CHUNK_SIZE))
@@ -214,7 +214,7 @@ func populate_forest(is_ch2: bool) -> void:
 				arch_xforms.append(xf_list)
 				arch_trunk_colors.append(tc_list)
 
-			# 1. Pakis & semak lantai hutan (tumbuh subur juga di bawah kanopi teduh!)
+			# 1. Pakis & semak lantai hutan
 			for i: int in range(ferns_per_chunk):
 				var wx: float = chunk_origin_x + rng.randf_range(0.0, CHUNK_SIZE)
 				var wz: float = chunk_origin_z + rng.randf_range(0.0, CHUNK_SIZE)
@@ -227,7 +227,7 @@ func populate_forest(is_ch2: bool) -> void:
 				var shade: float = rng.randf_range(0.66, 1.06)
 				fern_colors.append(Color(shade * 0.88, shade, shade * 0.85, 1.0))
 
-			# 2. 6 arketipe pohon CosmoTreeGen dengan distribusi organik + catat posisi untuk understory shading
+			# 2. 6 arketipe pohon CosmoTreeGen dengan distribusi rapat organik
 			for i: int in range(trees_per_chunk):
 				var wx: float = chunk_origin_x + rng.randf_range(0.8, CHUNK_SIZE - 0.8)
 				var wz: float = chunk_origin_z + rng.randf_range(0.8, CHUNK_SIZE - 0.8)
@@ -255,8 +255,8 @@ func populate_forest(is_ch2: bool) -> void:
 				else:
 					arch = 5
 
-				var h_scale: float = rng.randf_range(0.86, 1.34)
-				var r_scale: float = rng.randf_range(0.86, 1.24)
+				var h_scale: float = rng.randf_range(0.88, 1.38)
+				var r_scale: float = rng.randf_range(0.86, 1.26)
 				var yaw: float = rng.randf_range(0.0, TAU)
 				var lean_x: float = rng.randf_range(-0.045, 0.045)
 				var lean_z: float = rng.randf_range(-0.045, 0.045)
@@ -275,7 +275,12 @@ func populate_forest(is_ch2: bool) -> void:
 				else:
 					tc_arr.append(Color(bark_v * 0.96, bark_v * 0.94, bark_v * 0.88, 1.0))
 
-				if absf(wx) < 36.0 and absf(wz) < 52.0:
+				var needs_col: bool = false
+				if is_ch2:
+					needs_col = absf(wx - TerrainBuilder.ch2_trail_x(wz)) < 26.0 and wz > -114.0 and wz < 84.0
+				else:
+					needs_col = absf(wx) < 52.0 and wz > -86.0 and wz < 68.0
+				if needs_col:
 					var cs: CollisionShape3D = CollisionShape3D.new()
 					var cyl: CylinderShape3D = CylinderShape3D.new()
 					cyl.radius = (0.26 if arch == 4 else 0.38) * r_scale
@@ -348,7 +353,7 @@ func _setup_dynamic_grass_ring() -> void:
 	_dyn_grass_mmi.material_override = _grass_mat
 	_dyn_grass_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Keep bounding box generous so frustum culling never clips the moving player-centered ring
-	_dyn_grass_mmi.extra_cull_margin = 160.0
+	_dyn_grass_mmi.extra_cull_margin = 220.0
 	add_child(_dyn_grass_mmi)
 
 
@@ -392,7 +397,7 @@ func update_player_focus(focus_world_pos: Vector3) -> void:
 	var cell: float = _dyn_grass_cell
 	var r: float = _dyn_grass_radius
 	var r2: float = r * r
-	var half_extent: float = 52.0 if _current_is_ch2 else 58.0
+	var half_extent: float = 122.0 if _current_is_ch2 else 104.0
 
 	var min_gx: int = int(floorf((cur_xz.x - r) / cell))
 	var max_gx: int = int(ceilf((cur_xz.x + r) / cell))
@@ -479,21 +484,24 @@ func _dist_point_to_segment_2d(p: Vector2, a: Vector2, b: Vector2) -> float:
 
 
 func _is_excluded_for_grass(x: float, z: float, is_ch2: bool) -> bool:
-	if absf(x) < 1.9:
-		return true
 	if is_ch2:
-		if Vector2(x + 7.0, z + 12.0).length() < 4.4:
+		var trail_d: float = absf(x - TerrainBuilder.ch2_trail_x(z))
+		if z > -115.0 and z < 83.0 and trail_d < 1.15:
 			return true
-		if z > 36.0 and absf(x) < 7.2:
+		if z > 76.0 and absf(x) < 20.5:
 			return true
-		if absf(x) > 28.0:
+		if absf(x) > 106.0 or z < -118.0 or z > 122.0:
 			return true
 	else:
+		if z > -80.0 and z < 63.0 and absf(x) < 1.9:
+			return true
 		if absf(x) < 7.8 and absf(z) < 8.6:
 			return true
 		if absf(z - 52.0) < 5.0:
 			return true
 		if z > 55.5 and z < 63.0 and absf(x) < 4.0:
+			return true
+		if z < -74.0 and z > -82.0 and absf(x) < 4.8:
 			return true
 		if x > 2.2 and x < 10.6 and z > 10.8 and z < 20.8:
 			return true
@@ -501,21 +509,38 @@ func _is_excluded_for_grass(x: float, z: float, is_ch2: bool) -> bool:
 
 
 func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
-	if absf(x) < 3.1:
-		return true
 	if is_ch2:
-		if Vector2(x + 7.0, z + 12.0).length() < 6.4:
+		var trail_d: float = absf(x - TerrainBuilder.ch2_trail_x(z))
+		# Jalur World 2 sengaja sempit & penuh pohon menghimpit kiri-kanan!
+		if z > -115.0 and z < 83.0 and trail_d < 2.05:
 			return true
-		if z > 34.0 and absf(x) < 9.2:
+		# Area gerbang keluar & spawn selatan
+		if z < -104.0 and z > -118.0 and absf(x) < 6.0:
 			return true
-		if absf(x) > 26.0:
+		# Ruang kecil bebas pohon tepat di titik 4 objek cerita jalur
+		if Vector2(x - (TerrainBuilder.ch2_trail_x(-52.0) + 2.1), z + 52.0).length() < 3.4:
+			return true
+		if Vector2(x - TerrainBuilder.ch2_trail_x(-10.0), z + 10.0).length() < 4.4:
+			return true
+		if Vector2(x - (TerrainBuilder.ch2_trail_x(28.0) - 2.3), z - 28.0).length() < 3.2:
+			return true
+		if Vector2(x - (TerrainBuilder.ch2_trail_x(64.0) + 2.8), z - 64.0).length() < 3.5:
+			return true
+		# Seluruh area Gua Labirin Petilasan bebas pohon
+		if z > 75.0 and absf(x) < 21.5:
+			return true
+		if absf(x) > 108.0 or z < -118.0 or z > 124.0:
 			return true
 	else:
+		if z > -80.0 and z < 63.0 and absf(x) < 3.1:
+			return true
 		if absf(x) < 9.6 and absf(z) < 10.6:
 			return true
 		if absf(z - 52.0) < 6.6:
 			return true
 		if z > 55.0 and z < 63.5 and absf(x) < 5.5:
+			return true
+		if z < -72.0 and z > -84.0 and absf(x) < 6.5:
 			return true
 		if _dist_point_to_segment_2d(Vector2(x, z), Vector2(6.4, 15.8), Vector2(-0.3, 1.2)) < 3.8:
 			return true
@@ -532,12 +557,13 @@ func _spawn_foraging_items(rng: RandomNumberGenerator, is_ch2: bool) -> void:
 		{"id": "resin", "label": "Getah Pinus", "color": Color(0.78, 0.46, 0.16)},
 	]
 
-	var count: int = 18 if not is_ch2 else 14
+	var count: int = 26 if not is_ch2 else 22
 	for i: int in range(count):
 		var entry: Dictionary = items_catalog[i % items_catalog.size()]
 		var side: float = -1.0 if (i % 2 == 0) else 1.0
-		var wx: float = side * rng.randf_range(3.2, 16.0)
-		var wz: float = rng.randf_range(-28.0, 42.0) if not is_ch2 else rng.randf_range(-24.0, 30.0)
+		var wz: float = rng.randf_range(-68.0, 44.0) if not is_ch2 else rng.randf_range(-96.0, 68.0)
+		var base_x: float = TerrainBuilder.ch2_trail_x(wz) if is_ch2 else 0.0
+		var wx: float = base_x + side * rng.randf_range(2.6, 22.0 if not is_ch2 else 14.0)
 		if not is_ch2 and absf(wx) < 9.0 and absf(wz) < 9.5:
 			continue
 		var wy: float = TerrainBuilder.height_at(wx, wz, is_ch2)
