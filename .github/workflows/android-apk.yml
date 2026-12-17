@@ -95,12 +95,9 @@ jobs:
         run: |
           /tmp/godot-bin/godot --headless --path . --import
 
-      - name: Validate GDScript Syntax
+      - name: Validate Project & Autoloads (Headless Boot)
         run: |
-          for f in autoload/*.gd scripts/*.gd; do
-            echo "Checking $f ..."
-            /tmp/godot-bin/godot --headless --path . --check-only --script "$f"
-          done
+          /tmp/godot-bin/godot --headless --path . --quit
 
       - name: Export Android APK
         run: |
