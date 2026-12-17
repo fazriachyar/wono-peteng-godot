@@ -111,14 +111,14 @@ func _process(delta: float) -> void:
 
 
 func _animate_menu_camera() -> void:
-	# Kamera 3D horor sinematik low-angle menyapu Pos Sektor IV berkabut
+	# Kamera 3D horor sinematik menyapu Pos Sektor IV berkabut tanpa terhalang semak
 	var sway: float = sin(_menu_time * 0.14)
 	var drift: float = cos(_menu_time * 0.08)
-	var pos: Vector3 = Vector3(7.4 + sway * 1.5, 1.55 + sin(_menu_time * 0.22) * 0.12, 16.5 + drift * 1.6)
-	var target: Vector3 = Vector3(-0.4 + sway * 0.3, 2.3, 1.2)
+	var pos: Vector3 = Vector3(6.4 + sway * 1.1, 2.35 + sin(_menu_time * 0.22) * 0.10, 15.8 + drift * 1.1)
+	var target: Vector3 = Vector3(-0.3 + sway * 0.25, 2.55, 1.2)
 	menu_camera.global_position = pos
 	menu_camera.look_at(target, Vector3.UP)
-	menu_camera.rotate_object_local(Vector3.FORWARD, 0.025 + sin(_menu_time * 0.1) * 0.01)
+	menu_camera.rotate_object_local(Vector3.FORWARD, 0.02 + sin(_menu_time * 0.1) * 0.008)
 
 
 func _update_atmosphere(delta: float) -> void:
