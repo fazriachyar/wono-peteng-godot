@@ -15,14 +15,14 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 
 	# 2. Rumah Dinas Pos Pengawasan Sektor IV (Multi-Ruangan, Triplanar Crisp Textures)
 	var base_y: float = TerrainBuilder.height_at(0.0, 0.0, false)
-	var wall_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/weathered_wall.png", Color(0.76, 0.73, 0.66), 0.90, 0.42)
+	var wall_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/weathered_wall.png", Color(0.92, 0.90, 0.86), 0.90, 0.38)
 	var wall_inner_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/village_house_wall.png", Color(0.72, 0.69, 0.62), 0.92, 0.45)
-	var wood_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/wood_teak.png", Color(0.56, 0.40, 0.26), 0.84, 0.65)
+	var wood_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/wood_teak.png", Color(0.84, 0.76, 0.66), 0.84, 0.52)
 	var aged_wood_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/village_wood_aged.png", Color(0.46, 0.34, 0.24), 0.88, 0.60)
 	var door_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/village_door_wood.png", Color(0.52, 0.36, 0.24), 0.82, 0.55)
-	var floor_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/heritage_tile.png", Color(0.72, 0.69, 0.63), 0.80, 0.65)
-	var roof_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/rusted_metal.png", Color(0.44, 0.26, 0.18), 0.84, 0.40)
-	var concrete_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/cave_limestone.png", Color(0.48, 0.47, 0.44), 0.94, 0.55)
+	var floor_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/heritage_tile.png", Color(0.88, 0.86, 0.82), 0.78, 0.55)
+	var roof_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/rusted_metal.png", Color(0.82, 0.76, 0.72), 0.80, 0.36)
+	var concrete_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/mossy_boulder.png", Color(0.76, 0.76, 0.72), 0.93, 0.48)
 	var glass_mat: StandardMaterial3D = StandardMaterial3D.new()
 	glass_mat.albedo_color = Color(0.16, 0.25, 0.29)
 	glass_mat.roughness = 0.16
@@ -103,12 +103,8 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	_spawn_box(parent, "MapBoard", Vector3(-3.0, fy + 1.85, -1.46), Vector3(1.6, 1.1, 0.06), aged_wood_mat, false)
 
 	# Kamar Tidur Kanan: Ranjang Kayu + Kasur + Bantal + Meja Nakas
-	var mattress_mat: StandardMaterial3D = StandardMaterial3D.new()
-	mattress_mat.albedo_color = Color(0.68, 0.66, 0.60)
-	mattress_mat.roughness = 0.95
-	var pillow_mat: StandardMaterial3D = StandardMaterial3D.new()
-	pillow_mat.albedo_color = Color(0.84, 0.82, 0.76)
-	pillow_mat.roughness = 0.92
+	var mattress_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/fabric_canvas.png", Color(0.78, 0.75, 0.68), 0.94, 0.85)
+	var pillow_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/fabric_canvas.png", Color(0.92, 0.90, 0.85), 0.92, 1.10)
 	_spawn_box(parent, "BedFrame", Vector3(3.15, fy + 0.24, -0.15), Vector3(1.55, 0.32, 2.25), wood_mat, true)
 	_spawn_box(parent, "BedMattress", Vector3(3.15, fy + 0.48, -0.15), Vector3(1.45, 0.22, 2.15), mattress_mat, true)
 	_spawn_box(parent, "BedPillow", Vector3(3.15, fy + 0.64, -0.95), Vector3(0.95, 0.14, 0.42), pillow_mat, false)
@@ -123,7 +119,7 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	# Gubuk / Gudang Samping Kanan bertekstur papan kayu tua & atap seng miring
 	var shed_y: float = TerrainBuilder.height_at(6.2, -1.8, false)
 	var shed_wall_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/village_wood_aged.png", Color(0.62, 0.50, 0.38), 0.90, 0.55)
-	var shed_roof_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/rusted_metal.png", Color(0.52, 0.34, 0.24), 0.86, 0.45)
+	var shed_roof_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/rusted_metal.png", Color(0.84, 0.78, 0.74), 0.82, 0.40)
 	_spawn_box(parent, "ShedFloor", Vector3(6.2, shed_y + 0.10, -1.8), Vector3(2.8, 0.20, 3.0), concrete_mat, true)
 	_spawn_box(parent, "ShedWallBack", Vector3(6.2, shed_y + 1.22, -3.22), Vector3(2.65, 2.15, 0.16), shed_wall_mat, true)
 	_spawn_box(parent, "ShedWallRight", Vector3(7.48, shed_y + 1.22, -1.8), Vector3(0.16, 2.15, 2.85), shed_wall_mat, true)
@@ -184,7 +180,7 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	]
 	var patok_body_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/weathered_wall.png", Color(0.82, 0.79, 0.72), 0.92, 0.85)
 	var patok_red_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/weathered_wall.png", Color(0.68, 0.16, 0.12), 0.88, 0.85)
-	var patok_base_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/cave_limestone.png", Color(0.42, 0.44, 0.39), 0.95, 0.75)
+	var patok_base_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/mossy_boulder.png", Color(0.78, 0.82, 0.76), 0.94, 0.65)
 	for idx: int in range(patok_coords.size()):
 		var pt: Vector2 = patok_coords[idx]
 		var py: float = TerrainBuilder.height_at(pt.x, pt.y, false)
@@ -249,7 +245,7 @@ static func _build_asphalt_highway(parent: Node3D) -> void:
 	road_mi.name = "AsphaltHighway"
 	road_mi.mesh = road_mesh
 	road_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var road_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/cave_limestone.png", Color(0.14, 0.15, 0.16), 0.92, 0.45)
+	var road_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/asphalt_road.png", Color(0.86, 0.87, 0.89), 0.90, 0.28)
 	road_mi.material_override = road_mat
 	parent.add_child(road_mi)
 
@@ -278,10 +274,8 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 	var result: Dictionary = {"house_lights": house_lights, "guardian": null}
 
 	var wood_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/village_wood_aged.png", Color(0.40, 0.29, 0.20), 0.90, 0.55)
-	var rock_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/cave_limestone.png", Color(0.28, 0.30, 0.28), 0.95, 0.32)
-	var tent_mat: StandardMaterial3D = StandardMaterial3D.new()
-	tent_mat.albedo_color = Color(0.24, 0.32, 0.22)
-	tent_mat.roughness = 0.92
+	var rock_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/mossy_boulder.png", Color(0.68, 0.72, 0.66), 0.94, 0.28)
+	var tent_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/fabric_canvas.png", Color(0.32, 0.42, 0.28), 0.92, 0.65)
 
 	# 1. Gerbang Keluar di Selatan (z = -32)
 	var exit_y: float = TerrainBuilder.height_at(0.0, -32.0, true)
@@ -308,7 +302,7 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 
 	# 3. Pohon Tumbang Penghalang Jalur di (0.0, 8.0) bertekstur kulit kayu asli - butuh 3 tebasan
 	var log_y: float = TerrainBuilder.height_at(0.0, 8.0, true)
-	var bark_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/tree_bark.png", Color(0.62, 0.54, 0.46), 0.94, 0.55)
+	var bark_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/mossy_bark.png", Color(0.86, 0.84, 0.78), 0.94, 0.45)
 	var fallen_obj: Interactable = Interactable.new()
 	fallen_obj.name = "FallenTreeObj"
 	fallen_obj.prompt_label = "Tebas Pohon Tumbang (0/3)"
@@ -549,6 +543,11 @@ static func _triplanar_mat(tex_path: String, tint: Color, roughness: float, uv_s
 	mat.uv1_scale = Vector3(uv_scale, uv_scale, uv_scale)
 	if ResourceLoader.exists(tex_path):
 		mat.albedo_texture = ResourceLoader.load(tex_path) as Texture2D
+	var normal_path: String = tex_path.get_basename() + "_normal.png"
+	if ResourceLoader.exists(normal_path):
+		mat.normal_enabled = true
+		mat.normal_scale = 0.88
+		mat.normal_texture = ResourceLoader.load(normal_path) as Texture2D
 	return mat
 
 

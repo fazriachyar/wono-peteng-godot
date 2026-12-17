@@ -88,6 +88,7 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 		player.teleport_to(Vector3(0.0, sy + 0.08, 59.5), 0.0)
 		AudioManager.play_music("res://assets/audio/music/music_intro_fade.ogg", -16.0)
 		AudioManager.play_ambient("res://assets/audio/sfx/leaves_wind.ogg", -16.0)
+	forest_spawner.update_player_focus(menu_camera.global_position if GameManager.state == GameManager.GameState.MAIN_MENU else player.global_position)
 
 
 func _on_chapter_changed(new_chapter: GameManager.ChapterId) -> void:
@@ -108,7 +109,10 @@ func _process(delta: float) -> void:
 
 	if GameManager.state == GameManager.GameState.MAIN_MENU:
 		_animate_menu_camera()
+		forest_spawner.update_player_focus(menu_camera.global_position)
 		return
+
+	forest_spawner.update_player_focus(player.global_position)
 
 	if GameManager.state != GameManager.GameState.PLAYING:
 		return

@@ -16,6 +16,16 @@ const ARCHETYPE_COUNT: int = 6
 var _grass_mesh: ArrayMesh
 var _fern_mesh: ArrayMesh
 var _rock_mesh: ArrayMesh
+var _fallen_log_mesh: ArrayMesh
+
+# Dynamic Player-Centered Dense Grass Ring (1 Draw Call, world-locked deterministic grid)
+var _dyn_grass_mmi: MultiMeshInstance3D = null
+var _dyn_grass_mm: MultiMesh = null
+var _dyn_grass_last_center: Vector2 = Vector2(99999.0, 99999.0)
+var _dyn_grass_radius: float = 25.0
+var _dyn_grass_cell: float = 1.05
+var _current_is_ch2: bool = false
+var _tree_cells: Dictionary = {}
 
 # 6 arketipe pohon hasil CosmoTreeBuilder.build():
 # 0: Pinus Tinggi Pegunungan (pine_bough_alpha.png)
@@ -44,69 +54,110 @@ func _ensure_resources() -> void:
 	_grass_mesh = _build_grass_clump_mesh()
 	_fern_mesh = _build_fern_cluster_mesh()
 	_rock_mesh = _build_mossy_rock_mesh()
+	_fallen_log_mesh = _build_fallen_log_mesh()
+
+	var cloud_tex: Texture2D = null
+	if ResourceLoader.exists("res://assets/textures/sky_clouds.png"):
+		cloud_tex = ResourceLoader.load("res://assets/textures/sky_clouds.png") as Texture2D
+
+	var is_mobile: bool = GameManager.quality_low
+	_dyn_grass_radius = 23.0 if is_mobile else 28.5
+	_dyn_grass_cell = 1.12 if is_mobile else 0.94
 
 	var grass_shader: Shader = ResourceLoader.load("res://shaders/wind_grass_opaque.gdshader") as Shader
 	_grass_mat = ShaderMaterial.new()
 	_grass_mat.shader = grass_shader
 	_grass_mat.set_shader_parameter("root_color", Color(0.06, 0.11, 0.05, 1.0))
-	_grass_mat.set_shader_parameter("tip_color", Color(0.24, 0.39, 0.17, 1.0))
-	_grass_mat.set_shader_parameter("wind_strength", 0.10)
-	_grass_mat.set_shader_parameter("wind_speed", 1.95)
+	_grass_mat.set_shader_parameter("tip_color", Color(0.27, 0.42, 0.18, 1.0))
+	_grass_mat.set_shader_parameter("dry_tip_color", Color(0.41, 0.43, 0.21, 1.0))
+	_grass_mat.set_shader_parameter("wind_strength", 0.14)
+	_grass_mat.set_shader_parameter("wind_speed", 2.15)
+	_grass_mat.set_shader_parameter("fade_start", _dyn_grass_radius - 6.5)
+	_grass_mat.set_shader_parameter("fade_end", _dyn_grass_radius - 0.5)
+	_grass_mat.set_shader_parameter("cloud_shadow_strength", 0.42)
+	if cloud_tex != null:
+		_grass_mat.set_shader_parameter("cloud_shadow_tex", cloud_tex)
 
 	_fern_mat = ShaderMaterial.new()
 	_fern_mat.shader = grass_shader
-	_fern_mat.set_shader_parameter("root_color", Color(0.05, 0.12, 0.05, 1.0))
-	_fern_mat.set_shader_parameter("tip_color", Color(0.18, 0.35, 0.15, 1.0))
-	_fern_mat.set_shader_parameter("wind_strength", 0.055)
-	_fern_mat.set_shader_parameter("wind_speed", 1.25)
+	_fern_mat.set_shader_parameter("root_color", Color(0.05, 0.11, 0.05, 1.0))
+	_fern_mat.set_shader_parameter("tip_color", Color(0.20, 0.36, 0.16, 1.0))
+	_fern_mat.set_shader_parameter("dry_tip_color", Color(0.28, 0.38, 0.17, 1.0))
+	_fern_mat.set_shader_parameter("wind_strength", 0.075)
+	_fern_mat.set_shader_parameter("wind_speed", 1.35)
+	_fern_mat.set_shader_parameter("fade_start", 48.0)
+	_fern_mat.set_shader_parameter("fade_end", 62.0)
+	_fern_mat.set_shader_parameter("cloud_shadow_strength", 0.42)
+	if cloud_tex != null:
+		_fern_mat.set_shader_parameter("cloud_shadow_tex", cloud_tex)
 
 	_trunk_mat = StandardMaterial3D.new()
-	_trunk_mat.albedo_color = Color(0.68, 0.60, 0.52)
+	_trunk_mat.albedo_color = Color(0.86, 0.84, 0.80)
 	_trunk_mat.roughness = 0.94
 	_trunk_mat.vertex_color_use_as_albedo = true
-	if ResourceLoader.exists("res://addons/cosmo_tree_gen/textures/bark.png"):
+	if ResourceLoader.exists("res://assets/textures/mossy_bark.png"):
+		_trunk_mat.albedo_texture = ResourceLoader.load("res://assets/textures/mossy_bark.png") as Texture2D
+		if ResourceLoader.exists("res://assets/textures/mossy_bark_normal.png"):
+			_trunk_mat.normal_enabled = true
+			_trunk_mat.normal_scale = 1.05
+			_trunk_mat.normal_texture = ResourceLoader.load("res://assets/textures/mossy_bark_normal.png") as Texture2D
+	elif ResourceLoader.exists("res://addons/cosmo_tree_gen/textures/bark.png"):
 		_trunk_mat.albedo_texture = ResourceLoader.load("res://addons/cosmo_tree_gen/textures/bark.png") as Texture2D
-	elif ResourceLoader.exists("res://assets/textures/tree_bark.png"):
-		_trunk_mat.albedo_texture = ResourceLoader.load("res://assets/textures/tree_bark.png") as Texture2D
 
 	var cosmo_leaves_shader: Shader = ResourceLoader.load("res://addons/cosmo_tree_gen/shaders/leaves.gdshader") as Shader
 
+	# Harmonized normalized highland forest canopy palette + drifting cloud shadows + organic wind
 	_pine_canopy_mat = ShaderMaterial.new()
 	_pine_canopy_mat.shader = cosmo_leaves_shader
-	_pine_canopy_mat.set_shader_parameter("albedo", Color(0.46, 0.62, 0.40, 1.0))
-	_pine_canopy_mat.set_shader_parameter("backlight", Color(0.28, 0.42, 0.20, 1.0))
-	_pine_canopy_mat.set_shader_parameter("ao_light_affect", 0.55)
-	_pine_canopy_mat.set_shader_parameter("wind_strength", 0.09)
-	_pine_canopy_mat.set_shader_parameter("wind_speed", 1.15)
+	_pine_canopy_mat.set_shader_parameter("albedo", Color(0.42, 0.58, 0.36, 1.0))
+	_pine_canopy_mat.set_shader_parameter("backlight", Color(0.30, 0.44, 0.21, 1.0))
+	_pine_canopy_mat.set_shader_parameter("ao_light_affect", 0.58)
+	_pine_canopy_mat.set_shader_parameter("wind_strength", 0.14)
+	_pine_canopy_mat.set_shader_parameter("wind_speed", 1.35)
+	_pine_canopy_mat.set_shader_parameter("cloud_shadow_strength", 0.38)
+	if cloud_tex != null:
+		_pine_canopy_mat.set_shader_parameter("cloud_shadow_tex", cloud_tex)
 	if ResourceLoader.exists("res://assets/textures/pine_bough_alpha.png"):
 		_pine_canopy_mat.set_shader_parameter("albedo_texture", ResourceLoader.load("res://assets/textures/pine_bough_alpha.png"))
 
 	_tropical_canopy_mat = ShaderMaterial.new()
 	_tropical_canopy_mat.shader = cosmo_leaves_shader
-	_tropical_canopy_mat.set_shader_parameter("albedo", Color(0.36, 0.54, 0.28, 1.0))
-	_tropical_canopy_mat.set_shader_parameter("backlight", Color(0.35, 0.50, 0.22, 1.0))
-	_tropical_canopy_mat.set_shader_parameter("ao_light_affect", 0.58)
-	_tropical_canopy_mat.set_shader_parameter("wind_strength", 0.12)
-	_tropical_canopy_mat.set_shader_parameter("wind_speed", 1.35)
+	_tropical_canopy_mat.set_shader_parameter("albedo", Color(0.35, 0.53, 0.27, 1.0))
+	_tropical_canopy_mat.set_shader_parameter("backlight", Color(0.36, 0.52, 0.23, 1.0))
+	_tropical_canopy_mat.set_shader_parameter("ao_light_affect", 0.60)
+	_tropical_canopy_mat.set_shader_parameter("wind_strength", 0.18)
+	_tropical_canopy_mat.set_shader_parameter("wind_speed", 1.50)
+	_tropical_canopy_mat.set_shader_parameter("cloud_shadow_strength", 0.38)
+	if cloud_tex != null:
+		_tropical_canopy_mat.set_shader_parameter("cloud_shadow_tex", cloud_tex)
 	if ResourceLoader.exists("res://addons/cosmo_tree_gen/textures/branchlet_01.png"):
 		_tropical_canopy_mat.set_shader_parameter("albedo_texture", ResourceLoader.load("res://addons/cosmo_tree_gen/textures/branchlet_01.png"))
 
 	_olive_canopy_mat = ShaderMaterial.new()
 	_olive_canopy_mat.shader = cosmo_leaves_shader
-	_olive_canopy_mat.set_shader_parameter("albedo", Color(0.42, 0.50, 0.26, 1.0))
-	_olive_canopy_mat.set_shader_parameter("backlight", Color(0.38, 0.46, 0.22, 1.0))
-	_olive_canopy_mat.set_shader_parameter("ao_light_affect", 0.60)
-	_olive_canopy_mat.set_shader_parameter("wind_strength", 0.11)
-	_olive_canopy_mat.set_shader_parameter("wind_speed", 1.25)
+	_olive_canopy_mat.set_shader_parameter("albedo", Color(0.41, 0.49, 0.25, 1.0))
+	_olive_canopy_mat.set_shader_parameter("backlight", Color(0.38, 0.47, 0.22, 1.0))
+	_olive_canopy_mat.set_shader_parameter("ao_light_affect", 0.62)
+	_olive_canopy_mat.set_shader_parameter("wind_strength", 0.16)
+	_olive_canopy_mat.set_shader_parameter("wind_speed", 1.40)
+	_olive_canopy_mat.set_shader_parameter("cloud_shadow_strength", 0.38)
+	if cloud_tex != null:
+		_olive_canopy_mat.set_shader_parameter("cloud_shadow_tex", cloud_tex)
 	if ResourceLoader.exists("res://addons/cosmo_tree_gen/textures/branchlet_01.png"):
 		_olive_canopy_mat.set_shader_parameter("albedo_texture", ResourceLoader.load("res://addons/cosmo_tree_gen/textures/branchlet_01.png"))
 
 	_rock_mat = StandardMaterial3D.new()
-	_rock_mat.albedo_color = Color(0.36, 0.42, 0.34)
-	_rock_mat.roughness = 0.95
+	_rock_mat.albedo_color = Color(0.86, 0.89, 0.84)
+	_rock_mat.roughness = 0.94
 	_rock_mat.uv1_triplanar = true
-	_rock_mat.uv1_scale = Vector3(0.5, 0.5, 0.5)
-	if ResourceLoader.exists("res://assets/textures/cave_limestone.png"):
+	_rock_mat.uv1_scale = Vector3(0.55, 0.55, 0.55)
+	if ResourceLoader.exists("res://assets/textures/mossy_boulder.png"):
+		_rock_mat.albedo_texture = ResourceLoader.load("res://assets/textures/mossy_boulder.png") as Texture2D
+		if ResourceLoader.exists("res://assets/textures/mossy_boulder_normal.png"):
+			_rock_mat.normal_enabled = true
+			_rock_mat.normal_scale = 1.15
+			_rock_mat.normal_texture = ResourceLoader.load("res://assets/textures/mossy_boulder_normal.png") as Texture2D
+	elif ResourceLoader.exists("res://assets/textures/cave_limestone.png"):
 		_rock_mat.albedo_texture = ResourceLoader.load("res://assets/textures/cave_limestone.png") as Texture2D
 
 	_trunk_meshes.clear()
@@ -119,6 +170,11 @@ func populate_forest(is_ch2: bool) -> void:
 	_ensure_resources()
 	for child: Node in get_children():
 		child.queue_free()
+	_dyn_grass_mmi = null
+	_dyn_grass_mm = null
+	_dyn_grass_last_center = Vector2(99999.0, 99999.0)
+	_current_is_ch2 = is_ch2
+	_tree_cells.clear()
 
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 202602 if is_ch2 else 202601
@@ -126,10 +182,10 @@ func populate_forest(is_ch2: bool) -> void:
 	var half_extent: float = 52.0 if is_ch2 else 58.0
 	var is_mobile: bool = GameManager.quality_low
 
-	var grass_per_chunk: int = 230 if is_mobile else 340
-	var ferns_per_chunk: int = 62 if is_mobile else 92
-	var trees_per_chunk: int = 22 if is_mobile else 30
-	var rocks_per_chunk: int = 7 if is_mobile else 10
+	var ferns_per_chunk: int = 70 if is_mobile else 104
+	var trees_per_chunk: int = 23 if is_mobile else 31
+	var rocks_per_chunk: int = 8 if is_mobile else 11
+	var logs_per_chunk: int = 3 if is_mobile else 5
 
 	var min_cx: int = int(floorf(-half_extent / CHUNK_SIZE))
 	var max_cx: int = int(floorf(half_extent / CHUNK_SIZE))
@@ -145,11 +201,11 @@ func populate_forest(is_ch2: bool) -> void:
 			var chunk_origin_x: float = float(cx) * CHUNK_SIZE
 			var chunk_origin_z: float = float(cz) * CHUNK_SIZE
 
-			var grass_xforms: Array[Transform3D] = []
-			var grass_colors: Array[Color] = []
 			var fern_xforms: Array[Transform3D] = []
 			var fern_colors: Array[Color] = []
 			var rock_xforms: Array[Transform3D] = []
+			var log_xforms: Array[Transform3D] = []
+			var log_colors: Array[Color] = []
 
 			var arch_xforms: Array = []
 			var arch_trunk_colors: Array = []
@@ -159,20 +215,7 @@ func populate_forest(is_ch2: bool) -> void:
 				arch_xforms.append(xf_list)
 				arch_trunk_colors.append(tc_list)
 
-			# 1. Rumput lebat berumpun
-			for i: int in range(grass_per_chunk):
-				var wx: float = chunk_origin_x + rng.randf_range(0.0, CHUNK_SIZE)
-				var wz: float = chunk_origin_z + rng.randf_range(0.0, CHUNK_SIZE)
-				if _is_excluded_for_grass(wx, wz, is_ch2):
-					continue
-				var wy: float = TerrainBuilder.height_at(wx, wz, is_ch2)
-				var s: float = rng.randf_range(0.82, 1.48)
-				var basis: Basis = Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(s, s * rng.randf_range(0.85, 1.35), s))
-				grass_xforms.append(Transform3D(basis, Vector3(wx, wy - 0.03, wz)))
-				var shade: float = rng.randf_range(0.68, 1.12)
-				grass_colors.append(Color(shade * 0.90, shade, shade * 0.84, 1.0))
-
-			# 2. Pakis & semak lantai hutan
+			# 1. Pakis & semak lantai hutan (tumbuh subur juga di bawah kanopi teduh!)
 			for i: int in range(ferns_per_chunk):
 				var wx: float = chunk_origin_x + rng.randf_range(0.0, CHUNK_SIZE)
 				var wz: float = chunk_origin_z + rng.randf_range(0.0, CHUNK_SIZE)
@@ -182,10 +225,10 @@ func populate_forest(is_ch2: bool) -> void:
 				var s: float = rng.randf_range(0.88, 1.65)
 				var basis: Basis = Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(s, s * rng.randf_range(0.82, 1.25), s))
 				fern_xforms.append(Transform3D(basis, Vector3(wx, wy - 0.04, wz)))
-				var shade: float = rng.randf_range(0.64, 1.08)
-				fern_colors.append(Color(shade * 0.84, shade, shade * 0.84, 1.0))
+				var shade: float = rng.randf_range(0.66, 1.06)
+				fern_colors.append(Color(shade * 0.88, shade, shade * 0.85, 1.0))
 
-			# 3. 6 arketipe pohon CosmoTreeGen dengan distribusi organik
+			# 2. 6 arketipe pohon CosmoTreeGen dengan distribusi organik + catat posisi untuk understory shading
 			for i: int in range(trees_per_chunk):
 				var wx: float = chunk_origin_x + rng.randf_range(0.8, CHUNK_SIZE - 0.8)
 				var wz: float = chunk_origin_z + rng.randf_range(0.8, CHUNK_SIZE - 0.8)
@@ -193,26 +236,31 @@ func populate_forest(is_ch2: bool) -> void:
 					continue
 				var wy: float = TerrainBuilder.height_at(wx, wz, is_ch2)
 
+				var tkey: Vector2i = Vector2i(int(floorf(wx / 4.0)), int(floorf(wz / 4.0)))
+				if not _tree_cells.has(tkey):
+					_tree_cells[tkey] = []
+				(_tree_cells[tkey] as Array).append(Vector2(wx, wz))
+
 				var roll: float = rng.randf()
 				var arch: int = 0
 				if roll < 0.24:
-					arch = 0 # Tall Highland Pine
+					arch = 0
 				elif roll < 0.48:
-					arch = 1 # Broad Tropical Ash
+					arch = 1
 				elif roll < 0.66:
-					arch = 2 # Gnarled Multi-Trunk Old Tree
+					arch = 2
 				elif roll < 0.80:
-					arch = 3 # Tall Emergent Rainforest Tree
+					arch = 3
 				elif roll < 0.92:
-					arch = 4 # Slender Young Pine
+					arch = 4
 				else:
-					arch = 5 # Dead Crooked Snag
+					arch = 5
 
-				var h_scale: float = rng.randf_range(0.86, 1.32)
+				var h_scale: float = rng.randf_range(0.86, 1.34)
 				var r_scale: float = rng.randf_range(0.86, 1.24)
 				var yaw: float = rng.randf_range(0.0, TAU)
-				var lean_x: float = rng.randf_range(-0.04, 0.04)
-				var lean_z: float = rng.randf_range(-0.04, 0.04)
+				var lean_x: float = rng.randf_range(-0.045, 0.045)
+				var lean_z: float = rng.randf_range(-0.045, 0.045)
 				var rot: Basis = Basis.from_euler(Vector3(lean_x, yaw, lean_z))
 
 				var tree_basis: Basis = rot.scaled(Vector3(r_scale, h_scale, r_scale))
@@ -222,11 +270,11 @@ func populate_forest(is_ch2: bool) -> void:
 				var tc_arr: Array = arch_trunk_colors[arch]
 				xf_arr.append(Transform3D(tree_basis, tree_pos))
 
-				var bark_v: float = rng.randf_range(0.76, 1.08)
+				var bark_v: float = rng.randf_range(0.76, 1.06)
 				if arch == 5:
 					tc_arr.append(Color(bark_v * 0.78, bark_v * 0.76, bark_v * 0.74, 1.0))
 				else:
-					tc_arr.append(Color(bark_v * 0.96, bark_v * 0.92, bark_v * 0.86, 1.0))
+					tc_arr.append(Color(bark_v * 0.96, bark_v * 0.94, bark_v * 0.88, 1.0))
 
 				if absf(wx) < 36.0 and absf(wz) < 52.0:
 					var cs: CollisionShape3D = CollisionShape3D.new()
@@ -237,23 +285,38 @@ func populate_forest(is_ch2: bool) -> void:
 					cs.position = Vector3(wx, wy + 2.0, wz)
 					collider_root.add_child(cs)
 
-			# 4. Batu hutan berlumut
+			# 3. Batu hutan berlumut (tekstur Nano Banana + normal map)
 			for i: int in range(rocks_per_chunk):
 				var wx: float = chunk_origin_x + rng.randf_range(1.0, CHUNK_SIZE - 1.0)
 				var wz: float = chunk_origin_z + rng.randf_range(1.0, CHUNK_SIZE - 1.0)
 				if _is_excluded_for_tree(wx, wz, is_ch2):
 					continue
 				var wy: float = TerrainBuilder.height_at(wx, wz, is_ch2)
-				var rs: Vector3 = Vector3(rng.randf_range(0.5, 1.4), rng.randf_range(0.35, 0.85), rng.randf_range(0.5, 1.3))
+				var rs: Vector3 = Vector3(rng.randf_range(0.55, 1.55), rng.randf_range(0.35, 0.90), rng.randf_range(0.55, 1.45))
 				var rb: Basis = Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(rs)
-				rock_xforms.append(Transform3D(rb, Vector3(wx, wy - 0.08, wz)))
+				rock_xforms.append(Transform3D(rb, Vector3(wx, wy - 0.10, wz)))
 
-			if not grass_xforms.is_empty():
-				_spawn_chunk_multimesh("Grass_%d_%d" % [cx, cz], _grass_mesh, _grass_mat, grass_xforms, grass_colors, false, GRASS_VISIBILITY_DIST)
+			# 4. Batang pohon tumbang berlumut di lantai hutan (detail organik)
+			for i: int in range(logs_per_chunk):
+				var wx: float = chunk_origin_x + rng.randf_range(2.0, CHUNK_SIZE - 2.0)
+				var wz: float = chunk_origin_z + rng.randf_range(2.0, CHUNK_SIZE - 2.0)
+				if _is_excluded_for_tree(wx, wz, is_ch2):
+					continue
+				var wy: float = TerrainBuilder.height_at(wx, wz, is_ch2)
+				var yaw: float = rng.randf_range(0.0, TAU)
+				var l_len: float = rng.randf_range(0.75, 1.45)
+				var l_rad: float = rng.randf_range(0.75, 1.25)
+				var lb: Basis = Basis.from_euler(Vector3(rng.randf_range(-0.08, 0.08), yaw, PI * 0.5 + rng.randf_range(-0.08, 0.08))).scaled(Vector3(l_rad, l_len, l_rad))
+				log_xforms.append(Transform3D(lb, Vector3(wx, wy + 0.14 * l_rad, wz)))
+				var lv: float = rng.randf_range(0.72, 0.96)
+				log_colors.append(Color(lv * 0.92, lv, lv * 0.86, 1.0))
+
 			if not fern_xforms.is_empty():
 				_spawn_chunk_multimesh("Ferns_%d_%d" % [cx, cz], _fern_mesh, _fern_mat, fern_xforms, fern_colors, false, FERN_VISIBILITY_DIST)
 			if not rock_xforms.is_empty():
 				_spawn_chunk_multimesh("Rocks_%d_%d" % [cx, cz], _rock_mesh, _rock_mat, rock_xforms, [], false, FERN_VISIBILITY_DIST)
+			if not log_xforms.is_empty():
+				_spawn_chunk_multimesh("FallenLogs_%d_%d" % [cx, cz], _fallen_log_mesh, _trunk_mat, log_xforms, log_colors, false, FERN_VISIBILITY_DIST)
 
 			for a_idx: int in range(ARCHETYPE_COUNT):
 				var xf_list: Array = arch_xforms[a_idx]
@@ -266,7 +329,116 @@ func populate_forest(is_ch2: bool) -> void:
 					# Jangan kirim instance color ke canopy agar COLOR.r (inner AO bawaan CosmoTreeGen) tetap utuh!
 					_spawn_chunk_multimesh("Canopy_C%d_%d_%d" % [a_idx, cx, cz], _canopy_meshes[a_idx], _canopy_mats[a_idx], xf_list, [], not is_mobile, TREE_VISIBILITY_DIST)
 
+	_setup_dynamic_grass_ring()
 	_spawn_foraging_items(rng, is_ch2)
+
+
+func _setup_dynamic_grass_ring() -> void:
+	var max_cells_side: int = int(ceilf((_dyn_grass_radius * 2.0) / _dyn_grass_cell)) + 2
+	var capacity: int = max_cells_side * max_cells_side
+	_dyn_grass_mm = MultiMesh.new()
+	_dyn_grass_mm.transform_format = MultiMesh.TRANSFORM_3D
+	_dyn_grass_mm.use_colors = true
+	_dyn_grass_mm.mesh = _grass_mesh
+	_dyn_grass_mm.instance_count = capacity
+	_dyn_grass_mm.visible_instance_count = 0
+
+	_dyn_grass_mmi = MultiMeshInstance3D.new()
+	_dyn_grass_mmi.name = "DynamicPlayerGrassRing"
+	_dyn_grass_mmi.multimesh = _dyn_grass_mm
+	_dyn_grass_mmi.material_override = _grass_mat
+	_dyn_grass_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Keep bounding box generous so frustum culling never clips the moving player-centered ring
+	_dyn_grass_mmi.extra_cull_margin = 160.0
+	add_child(_dyn_grass_mmi)
+
+
+func _hash2(gx: int, gz: int, salt: int) -> float:
+	var n: int = (gx * 374761393 + gz * 668265263 + salt * 1442695041) & 0x7FFFFFFF
+	n = ((n ^ (n >> 13)) * 1274126177) & 0x7FFFFFFF
+	return float(n & 0xFFFF) / 65535.0
+
+
+func _tree_shade_factor(wx: float, wz: float) -> float:
+	var cx: int = int(floorf(wx / 4.0))
+	var cz: int = int(floorf(wz / 4.0))
+	var min_d2: float = 999.0
+	for dz: int in range(-1, 2):
+		for dx: int in range(-1, 2):
+			var key: Vector2i = Vector2i(cx + dx, cz + dz)
+			if not _tree_cells.has(key):
+				continue
+			var arr: Array = _tree_cells[key]
+			for tpos: Vector2 in arr:
+				var d2: float = (tpos.x - wx) * (tpos.x - wx) + (tpos.y - wz) * (tpos.y - wz)
+				if d2 < min_d2:
+					min_d2 = d2
+	# 1.0 = langsung di bawah batang pohon, 0.0 = area terbuka
+	if min_d2 >= 11.5:
+		return 0.0
+	return clampf(1.0 - sqrt(min_d2) / 3.4, 0.0, 1.0)
+
+
+func update_player_focus(focus_world_pos: Vector3) -> void:
+	if _grass_mat != null:
+		_grass_mat.set_shader_parameter("player_pos", focus_world_pos)
+	if _dyn_grass_mm == null:
+		return
+
+	var cur_xz: Vector2 = Vector2(focus_world_pos.x, focus_world_pos.z)
+	if cur_xz.distance_to(_dyn_grass_last_center) < 1.35:
+		return
+	_dyn_grass_last_center = cur_xz
+
+	var cell: float = _dyn_grass_cell
+	var r: float = _dyn_grass_radius
+	var r2: float = r * r
+	var half_extent: float = 52.0 if _current_is_ch2 else 58.0
+
+	var min_gx: int = int(floorf((cur_xz.x - r) / cell))
+	var max_gx: int = int(ceilf((cur_xz.x + r) / cell))
+	var min_gz: int = int(floorf((cur_xz.y - r) / cell))
+	var max_gz: int = int(ceilf((cur_xz.y + r) / cell))
+
+	var cap: int = _dyn_grass_mm.instance_count
+	var count: int = 0
+
+	for gz: int in range(min_gz, max_gz + 1):
+		for gx: int in range(min_gx, max_gx + 1):
+			if count >= cap:
+				break
+			var jx: float = _hash2(gx, gz, 11)
+			var jz: float = _hash2(gx, gz, 29)
+			var wx: float = (float(gx) + jx * 0.92) * cell
+			var wz: float = (float(gz) + jz * 0.92) * cell
+
+			if absf(wx) > half_extent or absf(wz) > half_extent:
+				continue
+			var dx: float = wx - cur_xz.x
+			var dz: float = wz - cur_xz.y
+			if dx * dx + dz * dz > r2:
+				continue
+			if _is_excluded_for_grass(wx, wz, _current_is_ch2):
+				continue
+
+			# Understory thinning: area tepat di bawah tajuk pohon lebih tipis & pendek agar serasah daun terlihat natural
+			var shade_under: float = _tree_shade_factor(wx, wz)
+			var h_keep: float = _hash2(gx, gz, 47)
+			if shade_under > 0.25 and h_keep < shade_under * 0.68:
+				continue
+
+			var wy: float = TerrainBuilder.height_at(wx, wz, _current_is_ch2)
+			var h_scale: float = (0.78 + _hash2(gx, gz, 67) * 0.78) * (1.0 - shade_under * 0.36)
+			var w_scale: float = 0.85 + _hash2(gx, gz, 83) * 0.62
+			var yaw: float = _hash2(gx, gz, 101) * TAU
+			var basis: Basis = Basis(Vector3.UP, yaw).scaled(Vector3(w_scale, h_scale, w_scale))
+
+			_dyn_grass_mm.set_instance_transform(count, Transform3D(basis, Vector3(wx, wy - 0.03, wz)))
+			var tone: float = (0.72 + _hash2(gx, gz, 131) * 0.38) * (1.0 - shade_under * 0.24)
+			_dyn_grass_mm.set_instance_color(count, Color(tone * 0.92, tone, tone * 0.86, 1.0))
+			count += 1
+
+	_dyn_grass_mm.visible_instance_count = count
 
 
 func _spawn_chunk_multimesh(
@@ -784,12 +956,26 @@ func _build_fern_cluster_mesh() -> ArrayMesh:
 
 func _build_mossy_rock_mesh() -> ArrayMesh:
 	var sphere: SphereMesh = SphereMesh.new()
-	sphere.radius = 0.55
-	sphere.height = 0.78
-	sphere.radial_segments = 8
-	sphere.rings = 5
+	sphere.radius = 0.58
+	sphere.height = 0.80
+	sphere.radial_segments = 10
+	sphere.rings = 6
 	var st: SurfaceTool = SurfaceTool.new()
 	st.create_from(sphere, 0)
+	st.generate_tangents()
+	return st.commit()
+
+
+func _build_fallen_log_mesh() -> ArrayMesh:
+	var cyl: CylinderMesh = CylinderMesh.new()
+	cyl.top_radius = 0.16
+	cyl.bottom_radius = 0.26
+	cyl.height = 3.4
+	cyl.radial_segments = 8
+	cyl.rings = 2
+	var st: SurfaceTool = SurfaceTool.new()
+	st.create_from(cyl, 0)
+	st.generate_tangents()
 	return st.commit()
 
 
