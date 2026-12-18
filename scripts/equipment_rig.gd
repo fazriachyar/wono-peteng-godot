@@ -1,15 +1,11 @@
 class_name EquipmentRig
 extends Node3D
 
-# Sistem Rigging & Animasi First-Person Equipment untuk Wono Peteng (v22):
-# - Skala tangan pria dewasa 0.35 (kanan & kiri).
-# - Tangan Kanan + Senter (sesuai referensi genggaman senter taktis):
-#     1) Lengan masuk natural dari kanan-bawah ke depan (-Z)
-#     2) Ibu jari bertumpu di ATAS laras senter, 4 jari melengkung menopang BAWAH laras senter
-#     3) Ukuran senter diperbesar 1.5x (0.0036) agar kokoh & gagah
-#     4) Semua mesh equipment di Visual Layer 2 agar TIDAK kena overexposure SpotLight/Fill senter
-# - Tangan Kiri: right_hand.glb mirror-X (-0.35) menopang HP tepat di tengah telapak, layar 3D gelap natural,
-#   serta tangan kanan otomatis turun saat HP dibuka agar tidak mengganggu tampilan UI HP 2D.
+# Sistem Rigging & Equipment Full-Body berbasis standing_man.glb (Skeleton3D + BoneAttachment3D):
+# - Menggunakan model karakter full-body rigged `standing_man.glb` tanpa aset tangan terpisah.
+# - Otomatis mendeteksi Skeleton3D, AnimationPlayer, mesh kepala (Layer 3), dan bone tangan/lengan/kaki.
+# - Item equipment (`flashlight.glb`, `axe.glb`, `handphone.glb`) dipasang ke BoneAttachment3D tangan kanan/kiri
+#   melalui ScaleNormalizer agar offset di Inspector selalu bekerja dalam skala meter 1:1.
 
 enum RightEquip {
 	NONE,
@@ -23,210 +19,164 @@ enum SwapPhase {
 	RAISING,
 }
 
-const RIGHT_HAND_GRIP_PATH: String = "res://assets/models/equipment/right_hand_grip.glb"
-const RIGHT_HAND_OPEN_PATH: String = "res://assets/models/equipment/right_hand.glb"
 const FLASHLIGHT_PATH: String = "res://assets/models/equipment/flashlight.glb"
 const AXE_PATH: String = "res://assets/models/equipment/axe.glb"
 const PHONE_PATH: String = "res://assets/models/equipment/handphone.glb"
 
-const HAND_SCALE: float = 0.35
+@export var character_model_path: NodePath = NodePath("../CharacterRoot/CharacterModel")
+@export var right_hand_bone_override: String = ""
+@export var left_hand_bone_override: String = ""
+
+@export_group("Flashlight Grip Offset")
+@export var flashlight_offset_pos: Vector3 = Vector3(0.005, 0.082, 0.036)
+@export var flashlight_offset_rot_deg: Vector3 = Vector3(-90.0, 0.0, 0.0)
+@export var flashlight_offset_scale: Vector3 = Vector3(0.0028, 0.0028, 0.0028)
+
+@export_group("Axe Grip Offset")
+@export var axe_offset_pos: Vector3 = Vector3(0.015, 0.082, 0.036)
+@export var axe_offset_rot_deg: Vector3 = Vector3(-90.0, 180.0, 0.0)
+@export var axe_offset_scale: Vector3 = Vector3(1.12, 1.12, 1.12)
+
+@export_group("Handphone Grip Offset")
+@export var phone_offset_pos: Vector3 = Vector3(0.0, 0.082, 0.022)
+@export var phone_offset_rot_deg: Vector3 = Vector3(0.0, 0.0, 0.0)
+@export var phone_offset_scale: Vector3 = Vector3(1.05, 1.05, 1.05)
 
 var active_right_equip: RightEquip = RightEquip.NONE
+var detected_right_hand_bone: String = ""
+var detected_left_hand_bone: String = ""
+
 var _target_right_equip: RightEquip = RightEquip.NONE
 var _swap_phase: SwapPhase = SwapPhase.IDLE
 var _swap_t: float = 0.0
 
-var _right_pivot: Node3D = null
-var _right_hand_mesh_root: Node3D = null
+var _character_root: Node3D = null
+var _skeleton: Skeleton3D = null
+var _anim_player: AnimationPlayer = null
+var _idle_anim_name: StringName = &""
+var _walk_anim_name: StringName = &""
+var _run_anim_name: StringName = &""
+var _current_anim_name: StringName = &""
+var _is_setup: bool = false
+
+# Indeks bone Mixamo / humanoid yang terdeteksi otomatis
+var _right_shoulder_idx: int = -1
+var _right_arm_idx: int = -1
+var _right_forearm_idx: int = -1
+var _right_hand_idx: int = -1
+var _left_shoulder_idx: int = -1
+var _left_arm_idx: int = -1
+var _left_forearm_idx: int = -1
+var _left_hand_idx: int = -1
+var _left_upleg_idx: int = -1
+var _left_leg_idx: int = -1
+var _right_upleg_idx: int = -1
+var _right_leg_idx: int = -1
+var _right_finger_idxs: Array[int] = []
+var _left_finger_idxs: Array[int] = []
+
+var _right_hand_attachment: Node3D = null
+var _left_hand_attachment: Node3D = null
+var _right_hand_anchor: Node3D = null
+var _left_hand_anchor: Node3D = null
+
 var _flashlight_socket: Marker3D = null
 var _axe_socket: Marker3D = null
-
-var _left_pivot: Node3D = null
-var _left_hand_mesh_root: Node3D = null
 var _phone_socket: Marker3D = null
+var _flashlight_model: Node3D = null
+var _axe_model: Node3D = null
+var _phone_model: Node3D = null
+var _flashlight_muzzle: Marker3D = null
 
 var _phone_open: bool = false
 var _phone_blend: float = 0.0
+var _move_blend: float = 0.0
+var _sprint_blend: float = 0.0
+var _look_pitch: float = 0.0
+var _is_moving: bool = false
+var _is_sprinting: bool = false
 
 var _swing_timer: float = 0.0
 var _swing_duration: float = 0.36
 var _swing_is_axe: bool = false
 var _bob_time: float = 0.0
 var _idle_time: float = 0.0
+var _walk_cycle_time: float = 0.0
 var _sway_lag: Vector2 = Vector2.ZERO
 
-# Pose basis per equipment (skala tangan 0.35, terverifikasi proyeksi kamera FPS 75 deg 16:9)
-const FLASHLIGHT_POSE_POS: Vector3 = Vector3(0.35, -0.25, -0.44)
-const FLASHLIGHT_POSE_ROT: Vector3 = Vector3(0.035, -0.052, 0.0)
-const AXE_POSE_POS: Vector3 = Vector3(0.30, -0.28, -0.48)
-const AXE_POSE_ROT: Vector3 = Vector3.ZERO
-const HIDDEN_RIGHT_OFFSET: Vector3 = Vector3(0.10, -0.58, 0.18)
-const HIDDEN_RIGHT_ROT: Vector3 = Vector3(-0.68, 0.15, -0.25)
 
-const PHONE_POSE_POS: Vector3 = Vector3(-0.38, -0.26, -0.48)
-const PHONE_POSE_ROT: Vector3 = Vector3(0.105, 0.244, 0.0)
-const HIDDEN_LEFT_OFFSET: Vector3 = Vector3(-0.10, -0.52, 0.18)
-const HIDDEN_LEFT_ROT: Vector3 = Vector3(-0.55, -0.12, 0.20)
+func _ready() -> void:
+	# Pastikan procedural pose override dijalankan tepat setelah AnimationPlayer update di frame yang sama
+	process_priority = 10
 
 
-func setup_rig() -> void:
-	_build_right_hand_rig()
-	_build_left_hand_rig()
+func setup_rig(character_root: Node3D = null) -> void:
+	if _is_setup:
+		sync_item_offsets()
+		return
+
+	_character_root = character_root
+	if _character_root == null and not character_model_path.is_empty():
+		_character_root = get_node_or_null(character_model_path) as Node3D
+
+	if _character_root != null:
+		_skeleton = _find_first_typed(_character_root, "Skeleton3D") as Skeleton3D
+		_anim_player = _find_first_typed(_character_root, "AnimationPlayer") as AnimationPlayer
+		_configure_character_meshes(_character_root)
+		_resolve_skeleton_bones()
+		_setup_character_animations()
+
+	_build_hand_attachments()
+	sync_item_offsets()
 	_apply_right_socket_visibility(RightEquip.NONE)
-	_right_pivot.visible = false
-	_left_pivot.visible = false
+	_apply_left_socket_visibility(false)
+	_is_setup = true
 
 
-func _build_right_hand_rig() -> void:
-	_right_pivot = Node3D.new()
-	_right_pivot.name = "RightHandRig"
-	_right_pivot.position = FLASHLIGHT_POSE_POS + HIDDEN_RIGHT_OFFSET
-	add_child(_right_pivot)
-
-	# 1. Tangan kanan genggam anatomis (sendi MCP+PIP rigid, skala 0.35)
-	var grip_path: String = RIGHT_HAND_GRIP_PATH if ResourceLoader.exists(RIGHT_HAND_GRIP_PATH) else RIGHT_HAND_OPEN_PATH
-	_right_hand_mesh_root = _instantiate_hand_model(grip_path, false)
-	_right_hand_mesh_root.name = "RightHandMesh"
-	# Orientasi genggaman senter natural: ibu jari di ATAS laras, 4 jari melingkar di BAWAH laras, lengan dari kanan-bawah
-	_right_hand_mesh_root.rotation_degrees = Vector3(14.8, -77.2, 80.5)
-	_right_pivot.add_child(_right_hand_mesh_root)
-
-	# 2. Socket Senter sejajar lengan/telapak, ukuran diperbesar 1.5x (0.0036)
-	_flashlight_socket = Marker3D.new()
-	_flashlight_socket.name = "FlashlightSocket"
-	_flashlight_socket.position = Vector3(-0.020, 0.135, 0.098)
-	_right_hand_mesh_root.add_child(_flashlight_socket)
-	_attach_normalized_prop(
-		_flashlight_socket,
-		FLASHLIGHT_PATH,
-		"FlashlightModel",
-		Vector3(0.0, 0.0, -11.078),
-		Vector3.ONE * 0.0036,
-		Vector3(-83.5, -87.5, -2.6),
-		false
-	)
-
-	# 3. Socket Parang / Kapak (sesuai referensi: lengan tegak dari bawah, gagang miring kiri-atas, bilah tajam menghadap atas-depan)
-	_axe_socket = Marker3D.new()
-	_axe_socket.name = "AxeSocket"
-	_axe_socket.position = Vector3(-0.056, 0.168, 0.082)
-	_axe_socket.rotation_degrees = Vector3(0.0, 0.0, 42.0)
-	_right_hand_mesh_root.add_child(_axe_socket)
-	_attach_normalized_prop(
-		_axe_socket,
-		AXE_PATH,
-		"AxeModel",
-		Vector3(-0.14, -0.015, 0.0),
-		Vector3.ONE * 1.35,
-		Vector3(-75.0, 180.0, 0.0),
-		false
-	)
-
-
-func _build_left_hand_rig() -> void:
-	_left_pivot = Node3D.new()
-	_left_pivot.name = "LeftHandRig"
-	_left_pivot.position = PHONE_POSE_POS + HIDDEN_LEFT_OFFSET
-	add_child(_left_pivot)
-
-	# 1. Tangan kiri = mirror X dari right_hand.glb (skala 0.35 pria dewasa), masuk natural dari pojok kiri-bawah
-	_left_hand_mesh_root = _instantiate_hand_model(RIGHT_HAND_OPEN_PATH, true)
-	_left_hand_mesh_root.name = "LeftHandMesh"
-	_left_hand_mesh_root.rotation_degrees = Vector3(-28.0, 24.0, -14.0)
-	_left_pivot.add_child(_left_hand_mesh_root)
-
-	# 2. Socket HP menempel pas di tengah telapak tangan kiri
-	_phone_socket = Marker3D.new()
-	_phone_socket.name = "PhoneSocket"
-	_phone_socket.position = Vector3(0.042, 0.162, 0.125)
-	_phone_socket.rotation_degrees = Vector3(26.0, -14.0, 10.0)
-	_left_hand_mesh_root.add_child(_phone_socket)
-	_attach_normalized_prop(
-		_phone_socket,
-		PHONE_PATH,
-		"HandphoneModel",
-		Vector3(-0.0001, 0.0, -0.0042),
-		Vector3.ONE * 1.18,
-		Vector3.ZERO,
-		true
-	)
-
-
-func _instantiate_hand_model(glb_path: String, mirrored_left: bool) -> Node3D:
-	var holder: Node3D = Node3D.new()
-	if ResourceLoader.exists(glb_path):
-		var ps: PackedScene = ResourceLoader.load(glb_path) as PackedScene
-		if ps != null:
-			var inst: Node = ps.instantiate()
-			if inst is Node3D:
-				var hand_n: Node3D = inst as Node3D
-				hand_n.position = Vector3(-0.140, -0.151, 3.073)
-				_configure_viewmodel_meshes(hand_n, true, mirrored_left, false)
-				var scaler: Node3D = Node3D.new()
-				scaler.name = "HandScale"
-				scaler.scale = Vector3(-HAND_SCALE if mirrored_left else HAND_SCALE, HAND_SCALE, HAND_SCALE)
-				scaler.add_child(hand_n)
-				holder.add_child(scaler)
-				return holder
-			inst.queue_free()
-	return holder
-
-
-func _configure_viewmodel_meshes(node: Node, is_skin: bool, double_sided: bool, is_phone: bool) -> void:
-	if node is MeshInstance3D:
-		var mi: MeshInstance3D = node as MeshInstance3D
-		# Visual Layer 2 khusus FPS viewmodel -> tidak pernah silau oleh sorot SpotLight/Fill senter!
-		mi.layers = 2
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if mi.mesh != null:
-			for s_idx: int in range(mi.mesh.get_surface_count()):
-				var mat: Material = mi.get_active_material(s_idx)
-				if mat is BaseMaterial3D:
-					var dup: BaseMaterial3D = (mat as BaseMaterial3D).duplicate() as BaseMaterial3D
-					if double_sided:
-						dup.cull_mode = BaseMaterial3D.CULL_DISABLED
-					if is_skin:
-						dup.albedo_color = dup.albedo_color * Color(0.74, 0.69, 0.65)
-						dup.roughness = maxf(dup.roughness, 0.82)
-						dup.metallic = 0.0
-						dup.metallic_specular = 0.18
-					elif is_phone:
-						if dup.albedo_color.get_luminance() > 0.35:
-							dup.albedo_color = Color(0.05, 0.08, 0.11, 1.0)
-							dup.roughness = 0.18
-							dup.metallic = 0.15
-					mi.set_surface_override_material(s_idx, dup)
-	for ch: Node in node.get_children():
-		_configure_viewmodel_meshes(ch, is_skin, double_sided, is_phone)
-
-
-func _attach_normalized_prop(
-	socket: Node3D,
-	glb_path: String,
-	node_name: String,
-	center_offset: Vector3,
-	prop_scale: Vector3,
-	rot_deg: Vector3,
-	is_phone: bool
-) -> void:
-	if not ResourceLoader.exists(glb_path):
+func _process(delta: float) -> void:
+	if not _is_setup:
 		return
-	var ps: PackedScene = ResourceLoader.load(glb_path) as PackedScene
-	if ps == null:
-		return
-	var inst: Node = ps.instantiate()
-	if not (inst is Node3D):
-		inst.queue_free()
-		return
-	var wrap: Node3D = Node3D.new()
-	wrap.name = node_name
-	wrap.scale = prop_scale
-	wrap.rotation_degrees = rot_deg
-	var model_n: Node3D = inst as Node3D
-	model_n.position = center_offset
-	_configure_viewmodel_meshes(model_n, false, false, is_phone)
-	wrap.add_child(model_n)
-	socket.add_child(wrap)
+	sync_item_offsets()
+	_apply_procedural_skeleton_pose(delta)
+
+
+func sync_item_offsets() -> void:
+	if _flashlight_socket != null:
+		_flashlight_socket.position = flashlight_offset_pos
+		_flashlight_socket.rotation_degrees = flashlight_offset_rot_deg
+		_flashlight_socket.scale = flashlight_offset_scale
+	if _axe_socket != null:
+		_axe_socket.position = axe_offset_pos
+		_axe_socket.rotation_degrees = axe_offset_rot_deg
+		_axe_socket.scale = axe_offset_scale
+	if _phone_socket != null:
+		_phone_socket.position = phone_offset_pos
+		_phone_socket.rotation_degrees = phone_offset_rot_deg
+		_phone_socket.scale = phone_offset_scale
+
+
+func get_detected_bone_info() -> Dictionary:
+	return {
+		"right_hand": detected_right_hand_bone,
+		"left_hand": detected_left_hand_bone,
+		"has_skeleton": _skeleton != null,
+		"has_animation_player": _anim_player != null,
+		"idle_anim": String(_idle_anim_name),
+		"walk_anim": String(_walk_anim_name),
+		"run_anim": String(_run_anim_name),
+	}
+
+
+func has_flashlight_muzzle() -> bool:
+	return _flashlight_muzzle != null and is_instance_valid(_flashlight_muzzle) and _flashlight_socket != null and _flashlight_socket.visible
+
+
+func get_flashlight_muzzle_global_position() -> Vector3:
+	if has_flashlight_muzzle():
+		return _flashlight_muzzle.global_position
+	if _flashlight_socket != null and is_instance_valid(_flashlight_socket):
+		return _flashlight_socket.global_position
+	return global_position
 
 
 func request_right_equip(new_equip: RightEquip) -> void:
@@ -236,8 +186,6 @@ func request_right_equip(new_equip: RightEquip) -> void:
 	if active_right_equip == RightEquip.NONE and _swap_phase == SwapPhase.IDLE:
 		active_right_equip = new_equip
 		_apply_right_socket_visibility(active_right_equip)
-		if _right_pivot != null:
-			_right_pivot.visible = (active_right_equip != RightEquip.NONE)
 		_swap_phase = SwapPhase.RAISING
 		_swap_t = 0.0
 	else:
@@ -250,8 +198,8 @@ func request_right_equip(new_equip: RightEquip) -> void:
 
 func set_phone_open(opened: bool) -> void:
 	_phone_open = opened
-	if opened and _left_pivot != null:
-		_left_pivot.visible = true
+	if opened:
+		_apply_left_socket_visibility(true)
 
 
 func trigger_swing(is_axe_chop: bool = false) -> void:
@@ -261,18 +209,434 @@ func trigger_swing(is_axe_chop: bool = false) -> void:
 
 
 func add_look_sway(yaw_delta: float, pitch_delta: float) -> void:
-	_sway_lag.x = clampf(_sway_lag.x + yaw_delta * 0.45, -0.038, 0.038)
-	_sway_lag.y = clampf(_sway_lag.y + pitch_delta * 0.35, -0.028, 0.028)
+	_sway_lag.x = clampf(_sway_lag.x + yaw_delta * 0.45, -0.045, 0.045)
+	_sway_lag.y = clampf(_sway_lag.y + pitch_delta * 0.35, -0.035, 0.035)
 
 
-func update_animation(delta: float, is_moving: bool, is_sprinting: bool) -> void:
+func update_animation(delta: float, is_moving: bool, is_sprinting: bool, look_pitch: float = 0.0) -> void:
 	_idle_time += delta
+	_is_moving = is_moving
+	_is_sprinting = is_sprinting
+	_look_pitch = look_pitch
+
 	if is_moving:
 		_bob_time += delta * (11.5 if is_sprinting else 7.2)
+		_walk_cycle_time += delta * (10.5 if is_sprinting else 6.8)
+	_move_blend = move_toward(_move_blend, 1.0 if is_moving else 0.0, delta * 8.0)
+	_sprint_blend = move_toward(_sprint_blend, 1.0 if (is_moving and is_sprinting) else 0.0, delta * 7.0)
 	_sway_lag = _sway_lag.lerp(Vector2.ZERO, minf(1.0, delta * 9.5))
 
-	_update_left_hand(delta, is_moving)
-	_update_right_hand(delta, is_moving, is_sprinting)
+	_update_locomotion_clip(is_moving, is_sprinting)
+
+
+func _find_first_typed(root: Node, type_name: String) -> Node:
+	if root.is_class(type_name):
+		return root
+	for ch: Node in root.get_children():
+		var found: Node = _find_first_typed(ch, type_name)
+		if found != null:
+			return found
+	return null
+
+
+func _configure_character_meshes(node: Node) -> void:
+	if node is MeshInstance3D:
+		var mi: MeshInstance3D = node as MeshInstance3D
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mi.extra_cull_margin = 2.0
+		if _is_head_mesh(mi):
+			# Visual Layer 3: tetap melempar bayangan & terlihat di cutscene MenuCamera, disembunyikan dari kamera FPS
+			mi.layers = 4
+		else:
+			# Visual Layer 2: tubuh & pakaian tampak di kamera FPS, bebas silau sorot SpotLight senter
+			mi.layers = 2
+	for ch: Node in node.get_children():
+		_configure_character_meshes(ch)
+
+
+func _is_head_mesh(mi: MeshInstance3D) -> bool:
+	var tokens: Array[String] = ["head", "cornea", "eye", "teeth", "lash", "hair", "brow", "mouth", "tongue", "face"]
+	var candidates: Array[String] = [mi.name.to_lower()]
+	if mi.mesh != null:
+		candidates.append(mi.mesh.resource_name.to_lower())
+		for s_idx: int in range(mi.mesh.get_surface_count()):
+			var mat: Material = mi.get_active_material(s_idx)
+			if mat != null:
+				candidates.append(mat.resource_name.to_lower())
+	for text_val: String in candidates:
+		for tok: String in tokens:
+			if text_val.contains(tok):
+				return true
+	# Fallback berbasis AABB untuk mesh kepala pada rig centimeter atau meter
+	if mi.mesh != null:
+		var aabb: AABB = mi.mesh.get_aabb()
+		var min_y: float = aabb.position.y
+		var max_x: float = aabb.size.x
+		if min_y > 132.0 and max_x < 40.0:
+			return true
+		if min_y > 1.32 and min_y < 2.2 and max_x < 0.40:
+			return true
+	return false
+
+
+func _normalize_bone_key(raw_name: String) -> String:
+	var lower: String = raw_name.to_lower()
+	lower = lower.replace(":", "")
+	lower = lower.replace("_", "")
+	lower = lower.replace(".", "")
+	lower = lower.replace("-", "")
+	lower = lower.replace(" ", "")
+	return lower
+
+
+func _resolve_skeleton_bones() -> void:
+	if _skeleton == null:
+		return
+
+	var finger_exclude: Array[String] = ["thumb", "index", "middle", "ring", "pinky", "little", "finger", "end", "tip"]
+
+	# Tangan Kanan (dengan dukungan manual override dari Inspector)
+	if not right_hand_bone_override.is_empty():
+		_right_hand_idx = _skeleton.find_bone(right_hand_bone_override)
+	if _right_hand_idx == -1:
+		_right_hand_idx = _find_bone_idx(
+			["mixamorig:RightHand_035", "mixamorig_RightHand_035", "mixamorig:RightHand", "mixamorig_RightHand", "RightHand", "Hand.R", "hand_r", "R_Hand"],
+			["right", "hand"],
+			finger_exclude
+		)
+
+	# Tangan Kiri (dengan dukungan manual override dari Inspector)
+	if not left_hand_bone_override.is_empty():
+		_left_hand_idx = _skeleton.find_bone(left_hand_bone_override)
+	if _left_hand_idx == -1:
+		_left_hand_idx = _find_bone_idx(
+			["mixamorig:LeftHand_011", "mixamorig_LeftHand_011", "mixamorig:LeftHand", "mixamorig_LeftHand", "LeftHand", "Hand.L", "hand_l", "L_Hand"],
+			["left", "hand"],
+			finger_exclude
+		)
+
+	detected_right_hand_bone = _skeleton.get_bone_name(_right_hand_idx) if _right_hand_idx != -1 else ""
+	detected_left_hand_bone = _skeleton.get_bone_name(_left_hand_idx) if _left_hand_idx != -1 else ""
+
+	# Rantai bahu -> lengan atas -> lengan bawah
+	_right_shoulder_idx = _find_bone_idx(
+		["mixamorig:RightShoulder_032", "mixamorig_RightShoulder_032", "RightShoulder", "Shoulder.R", "clavicle_r"],
+		["right", "shoulder"],
+		[]
+	)
+	_right_arm_idx = _find_bone_idx(
+		["mixamorig:RightArm_033", "mixamorig_RightArm_033", "RightArm", "UpperArm.R", "upper_arm.R", "upperarm_r"],
+		["right", "arm"],
+		["forearm", "lower"]
+	)
+	_right_forearm_idx = _find_bone_idx(
+		["mixamorig:RightForeArm_034", "mixamorig_RightForeArm_034", "RightForeArm", "ForeArm.R", "lower_arm.R", "forearm_r"],
+		["right", "forearm"],
+		[]
+	)
+
+	_left_shoulder_idx = _find_bone_idx(
+		["mixamorig:LeftShoulder_08", "mixamorig_LeftShoulder_08", "LeftShoulder", "Shoulder.L", "clavicle_l"],
+		["left", "shoulder"],
+		[]
+	)
+	_left_arm_idx = _find_bone_idx(
+		["mixamorig:LeftArm_09", "mixamorig_LeftArm_09", "LeftArm", "UpperArm.L", "upper_arm.L", "upperarm_l"],
+		["left", "arm"],
+		["forearm", "lower"]
+	)
+	_left_forearm_idx = _find_bone_idx(
+		["mixamorig:LeftForeArm_010", "mixamorig_LeftForeArm_010", "LeftForeArm", "ForeArm.L", "lower_arm.L", "forearm_l"],
+		["left", "forearm"],
+		[]
+	)
+
+	# Rantai kaki untuk procedural walk stride jika animasi berjalan belum ada di GLB
+	_left_upleg_idx = _find_bone_idx(
+		["mixamorig:LeftUpLeg_055", "mixamorig_LeftUpLeg_055", "LeftUpLeg", "Thigh.L"],
+		["left", "upleg"],
+		[]
+	)
+	_left_leg_idx = _find_bone_idx(
+		["mixamorig:LeftLeg_056", "mixamorig_LeftLeg_056", "LeftLeg", "Shin.L"],
+		["left", "leg"],
+		["upleg"]
+	)
+	_right_upleg_idx = _find_bone_idx(
+		["mixamorig:RightUpLeg_060", "mixamorig_RightUpLeg_060", "RightUpLeg", "Thigh.R"],
+		["right", "upleg"],
+		[]
+	)
+	_right_leg_idx = _find_bone_idx(
+		["mixamorig:RightLeg_061", "mixamorig_RightLeg_061", "RightLeg", "Shin.R"],
+		["right", "leg"],
+		["upleg"]
+	)
+
+	_collect_finger_bones("right", _right_finger_idxs)
+	_collect_finger_bones("left", _left_finger_idxs)
+
+
+func _find_bone_idx(candidates: Array[String], required_tokens: Array[String], excluded_tokens: Array[String]) -> int:
+	if _skeleton == null:
+		return -1
+
+	for cand: String in candidates:
+		var exact: int = _skeleton.find_bone(cand)
+		if exact != -1:
+			return exact
+
+	var bone_count: int = _skeleton.get_bone_count()
+	for cand: String in candidates:
+		var cand_norm: String = _normalize_bone_key(cand)
+		for idx: int in range(bone_count):
+			var bname_norm: String = _normalize_bone_key(_skeleton.get_bone_name(idx))
+			if bname_norm == cand_norm:
+				return idx
+
+	for idx: int in range(bone_count):
+		var bname_norm: String = _normalize_bone_key(_skeleton.get_bone_name(idx))
+		var ok: bool = true
+		for req: String in required_tokens:
+			if not bname_norm.contains(req):
+				ok = false
+				break
+		if not ok:
+			continue
+		for ex: String in excluded_tokens:
+			if bname_norm.contains(ex):
+				ok = false
+				break
+		if ok:
+			return idx
+	return -1
+
+
+func _collect_finger_bones(side_token: String, out_list: Array[int]) -> void:
+	out_list.clear()
+	if _skeleton == null:
+		return
+	var finger_tokens: Array[String] = ["thumb", "index", "middle", "ring", "pinky"]
+	for idx: int in range(_skeleton.get_bone_count()):
+		var bnorm: String = _normalize_bone_key(_skeleton.get_bone_name(idx))
+		if not bnorm.contains(side_token) or not bnorm.contains("hand"):
+			continue
+		if bnorm.contains("4") or bnorm.contains("end") or bnorm.contains("tip"):
+			continue
+		for ftok: String in finger_tokens:
+			if bnorm.contains(ftok):
+				out_list.append(idx)
+				break
+
+
+func _setup_character_animations() -> void:
+	if _anim_player == null:
+		return
+	var anim_list: PackedStringArray = _anim_player.get_animation_list()
+	if anim_list.is_empty():
+		return
+
+	var first_valid: StringName = &""
+	for raw_name: String in anim_list:
+		var aname: StringName = StringName(raw_name)
+		var lower: String = raw_name.to_lower()
+		var anim: Animation = _anim_player.get_animation(aname)
+		if anim != null and not lower.contains("reset"):
+			anim.loop_mode = Animation.LOOP_LINEAR
+			if first_valid == &"":
+				first_valid = aname
+		if lower.contains("idle") or lower.contains("stand") or lower.contains("mixamo"):
+			_idle_anim_name = aname
+		elif lower.contains("walk"):
+			_walk_anim_name = aname
+		elif lower.contains("run") or lower.contains("sprint"):
+			_run_anim_name = aname
+
+	if _idle_anim_name == &"":
+		_idle_anim_name = first_valid
+	if _idle_anim_name != &"":
+		_anim_player.play(_idle_anim_name)
+		_current_anim_name = _idle_anim_name
+
+
+func _update_locomotion_clip(is_moving: bool, is_sprinting: bool) -> void:
+	if _anim_player == null:
+		return
+	var desired: StringName = _idle_anim_name
+	var speed_scale: float = 1.0
+	if is_moving:
+		if is_sprinting and _run_anim_name != &"":
+			desired = _run_anim_name
+		elif _walk_anim_name != &"":
+			desired = _walk_anim_name
+			speed_scale = 1.35 if is_sprinting else 1.0
+		elif _run_anim_name != &"":
+			desired = _run_anim_name
+			speed_scale = 1.0 if is_sprinting else 0.72
+
+	if desired != &"" and desired != _current_anim_name and _anim_player.has_animation(desired):
+		_anim_player.play(desired, 0.2)
+		_current_anim_name = desired
+	_anim_player.speed_scale = speed_scale
+
+
+func _compute_skeleton_relative_scale() -> Vector3:
+	if _skeleton == null:
+		return Vector3.ONE
+	var stop_node: Node = _character_root.get_parent() if _character_root != null else null
+	var acc_scale: Vector3 = Vector3.ONE
+	var cur: Node = _skeleton
+	while cur != null and cur != stop_node:
+		if cur is Node3D:
+			var sc: Vector3 = (cur as Node3D).transform.basis.get_scale()
+			acc_scale = Vector3(acc_scale.x * sc.x, acc_scale.y * sc.y, acc_scale.z * sc.z)
+		cur = cur.get_parent()
+	return Vector3(
+		maxf(absf(acc_scale.x), 0.0001),
+		maxf(absf(acc_scale.y), 0.0001),
+		maxf(absf(acc_scale.z), 0.0001)
+	)
+
+
+func _build_hand_attachments() -> void:
+	var skel_scale: Vector3 = _compute_skeleton_relative_scale()
+	var inv_scale: Vector3 = Vector3(1.0 / skel_scale.x, 1.0 / skel_scale.y, 1.0 / skel_scale.z)
+
+	# 1. Attachment Tangan Kanan (Senter + Kapak)
+	if _skeleton != null and not detected_right_hand_bone.is_empty():
+		var r_att: BoneAttachment3D = BoneAttachment3D.new()
+		r_att.name = "RightHandAttachment"
+		r_att.bone_name = detected_right_hand_bone
+		_skeleton.add_child(r_att)
+		_right_hand_attachment = r_att
+
+		_right_hand_anchor = Node3D.new()
+		_right_hand_anchor.name = "RightHandAnchor"
+		_right_hand_anchor.scale = inv_scale
+		_right_hand_attachment.add_child(_right_hand_anchor)
+	else:
+		# Fallback aman agar game tidak error null jika skeleton tidak tersedia
+		_right_hand_attachment = Node3D.new()
+		_right_hand_attachment.name = "RightHandFallback"
+		_right_hand_attachment.position = Vector3(0.24, 1.42, -0.42)
+		add_child(_right_hand_attachment)
+		_right_hand_anchor = _right_hand_attachment
+
+	# 2. Attachment Tangan Kiri (HP)
+	if _skeleton != null and not detected_left_hand_bone.is_empty():
+		var l_att: BoneAttachment3D = BoneAttachment3D.new()
+		l_att.name = "LeftHandAttachment"
+		l_att.bone_name = detected_left_hand_bone
+		_skeleton.add_child(l_att)
+		_left_hand_attachment = l_att
+
+		_left_hand_anchor = Node3D.new()
+		_left_hand_anchor.name = "LeftHandAnchor"
+		_left_hand_anchor.scale = inv_scale
+		_left_hand_attachment.add_child(_left_hand_anchor)
+	else:
+		_left_hand_attachment = Node3D.new()
+		_left_hand_attachment.name = "LeftHandFallback"
+		_left_hand_attachment.position = Vector3(-0.24, 1.44, -0.36)
+		add_child(_left_hand_attachment)
+		_left_hand_anchor = _left_hand_attachment
+
+	# 3. Socket & Model Senter
+	_flashlight_socket = Marker3D.new()
+	_flashlight_socket.name = "FlashlightSocket"
+	_right_hand_anchor.add_child(_flashlight_socket)
+	_flashlight_model = _attach_equipment_glb(
+		_flashlight_socket,
+		FLASHLIGHT_PATH,
+		"FlashlightModel",
+		Vector3(0.0, 0.0, -11.078),
+		false
+	)
+	if _flashlight_model != null:
+		_flashlight_muzzle = Marker3D.new()
+		_flashlight_muzzle.name = "FlashlightMuzzle"
+		_flashlight_muzzle.position = Vector3(0.0, 0.0, 62.0)
+		_flashlight_model.add_child(_flashlight_muzzle)
+
+	# 4. Socket & Model Kapak
+	_axe_socket = Marker3D.new()
+	_axe_socket.name = "AxeSocket"
+	_right_hand_anchor.add_child(_axe_socket)
+	_axe_model = _attach_equipment_glb(
+		_axe_socket,
+		AXE_PATH,
+		"AxeModel",
+		Vector3(-0.16, -0.015, 0.035),
+		false
+	)
+
+	# 5. Socket & Model HP
+	_phone_socket = Marker3D.new()
+	_phone_socket.name = "PhoneSocket"
+	_left_hand_anchor.add_child(_phone_socket)
+	_phone_model = _attach_equipment_glb(
+		_phone_socket,
+		PHONE_PATH,
+		"HandphoneModel",
+		Vector3(-0.0001, 0.0, -0.0042),
+		true
+	)
+
+
+func _attach_equipment_glb(
+	socket: Node3D,
+	glb_path: String,
+	node_name: String,
+	center_offset: Vector3,
+	is_phone: bool
+) -> Node3D:
+	if not ResourceLoader.exists(glb_path):
+		return null
+	var ps: PackedScene = ResourceLoader.load(glb_path) as PackedScene
+	if ps == null:
+		return null
+	var inst: Node = ps.instantiate()
+	if not (inst is Node3D):
+		inst.queue_free()
+		return null
+	var model_n: Node3D = inst as Node3D
+	model_n.name = node_name
+	model_n.position = center_offset
+	_configure_equipment_meshes(model_n, is_phone)
+	socket.add_child(model_n)
+	return model_n
+
+
+func _configure_equipment_meshes(node: Node, is_phone: bool) -> void:
+	if node is MeshInstance3D:
+		var mi: MeshInstance3D = node as MeshInstance3D
+		# Visual Layer 2: bebas overexposure sorot senter & tidak menghalangi cahaya SpotLight3D
+		mi.layers = 2
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if is_phone and mi.mesh != null:
+			for s_idx: int in range(mi.mesh.get_surface_count()):
+				var mat: Material = mi.get_active_material(s_idx)
+				if mat is BaseMaterial3D:
+					var dup: BaseMaterial3D = (mat as BaseMaterial3D).duplicate() as BaseMaterial3D
+					if dup.albedo_color.get_luminance() > 0.35:
+						dup.albedo_color = Color(0.05, 0.08, 0.11, 1.0)
+						dup.roughness = 0.18
+						dup.metallic = 0.15
+					mi.set_surface_override_material(s_idx, dup)
+	for ch: Node in node.get_children():
+		_configure_equipment_meshes(ch, is_phone)
+
+
+func _apply_right_socket_visibility(eq: RightEquip) -> void:
+	if _flashlight_socket != null:
+		_flashlight_socket.visible = (eq == RightEquip.FLASHLIGHT)
+	if _axe_socket != null:
+		_axe_socket.visible = (eq == RightEquip.AXE)
+
+
+func _apply_left_socket_visibility(visible_flag: bool) -> void:
+	if _phone_socket != null:
+		_phone_socket.visible = visible_flag
 
 
 func _ease_out_back(t: float) -> float:
@@ -287,22 +651,8 @@ func _ease_in_cubic(t: float) -> float:
 	return x * x * x
 
 
-func _apply_right_socket_visibility(eq: RightEquip) -> void:
-	if _flashlight_socket != null:
-		_flashlight_socket.visible = (eq == RightEquip.FLASHLIGHT)
-	if _axe_socket != null:
-		_axe_socket.visible = (eq == RightEquip.AXE)
-	if _right_hand_mesh_root != null:
-		if eq == RightEquip.AXE:
-			_right_hand_mesh_root.rotation_degrees = Vector3(10.8, 157.0, -17.1)
-		else:
-			_right_hand_mesh_root.rotation_degrees = Vector3(14.8, -77.2, 80.5)
-
-
-func _update_right_hand(delta: float, is_moving: bool, is_sprinting: bool) -> void:
-	if _right_pivot == null:
-		return
-
+func _apply_procedural_skeleton_pose(delta: float) -> void:
+	# 1. Hitung progress raise/lower equipment tangan kanan
 	var raise_factor: float = 1.0 if active_right_equip != RightEquip.NONE else 0.0
 	if _swap_phase == SwapPhase.LOWERING:
 		_swap_t += delta / 0.16
@@ -312,10 +662,8 @@ func _update_right_hand(delta: float, is_moving: bool, is_sprinting: bool) -> vo
 			_apply_right_socket_visibility(active_right_equip)
 			if active_right_equip == RightEquip.NONE:
 				_swap_phase = SwapPhase.IDLE
-				_right_pivot.visible = false
-				return
+				raise_factor = 0.0
 			else:
-				_right_pivot.visible = true
 				_swap_phase = SwapPhase.RAISING
 				_swap_t = 0.0
 				raise_factor = 0.0
@@ -326,56 +674,124 @@ func _update_right_hand(delta: float, is_moving: bool, is_sprinting: bool) -> vo
 			_swap_phase = SwapPhase.IDLE
 			raise_factor = 1.0
 
-	if active_right_equip == RightEquip.NONE:
-		_right_pivot.visible = false
+	# 2. Hitung progress angkat HP di tangan kiri
+	var phone_target: float = 1.0 if _phone_open else 0.0
+	_phone_blend = move_toward(_phone_blend, phone_target, delta * 5.2)
+	var phone_weight: float = clampf(_ease_out_back(_phone_blend) if _phone_open else (1.0 - _ease_in_cubic(1.0 - _phone_blend)), 0.0, 1.08)
+	_apply_left_socket_visibility(_phone_blend > 0.02 or _phone_open)
+
+	# Saat membuka HP, turunkan kapak sepenuhnya atau turunkan sebagian senter agar tidak bertabrakan dengan UI HP 2D
+	var phone_right_suppress: float = 0.55 if active_right_equip == RightEquip.FLASHLIGHT else 1.0
+	var right_weight: float = clampf(raise_factor * (1.0 - clampf(_phone_blend, 0.0, 1.0) * phone_right_suppress), 0.0, 1.15)
+	if active_right_equip == RightEquip.NONE and _swap_phase == SwapPhase.IDLE:
+		right_weight = 0.0
+
+	if _skeleton == null:
 		return
 
-	var base_pos: Vector3 = AXE_POSE_POS if active_right_equip == RightEquip.AXE else FLASHLIGHT_POSE_POS
-	var base_rot: Vector3 = AXE_POSE_ROT if active_right_equip == RightEquip.AXE else FLASHLIGHT_POSE_ROT
-
-	var bob_x: float = cos(_bob_time * 0.5) * (0.024 if is_sprinting else 0.013) if is_moving else sin(_idle_time * 1.35) * 0.004
-	var bob_y: float = absf(sin(_bob_time * 0.5)) * (-0.022 if is_sprinting else -0.011) if is_moving else cos(_idle_time * 1.85) * 0.005
-
-	var swing_pos: Vector3 = Vector3.ZERO
-	var swing_rot: Vector3 = Vector3.ZERO
+	# 3. Swing kapak / interaksi
+	var swing_arm_deg: Vector3 = Vector3.ZERO
+	var swing_forearm_deg: Vector3 = Vector3.ZERO
+	var swing_hand_deg: Vector3 = Vector3.ZERO
 	if _swing_timer > 0.0:
 		_swing_timer = maxf(0.0, _swing_timer - delta)
 		var p: float = 1.0 - (_swing_timer / maxf(0.01, _swing_duration))
 		if _swing_is_axe:
 			if p < 0.28:
 				var k: float = p / 0.28
-				swing_pos = Vector3(0.05 * k, 0.09 * k, 0.04 * k)
-				swing_rot = Vector3(0.42 * k, -0.18 * k, -0.22 * k)
+				swing_arm_deg = Vector3(-16.0 * k, -10.0 * k, -18.0 * k)
+				swing_forearm_deg = Vector3(-12.0 * k, 8.0 * k, -10.0 * k)
+				swing_hand_deg = Vector3(8.0 * k, 0.0, -8.0 * k)
 			elif p < 0.62:
 				var k: float = (p - 0.28) / 0.34
-				swing_pos = Vector3(lerpf(0.05, -0.16, k), lerpf(0.09, -0.11, k), lerpf(0.04, -0.18, k))
-				swing_rot = Vector3(lerpf(0.42, -1.05, k), lerpf(-0.18, 0.42, k), lerpf(-0.22, 0.58, k))
+				swing_arm_deg = Vector3(lerpf(-16.0, 32.0, k), lerpf(-10.0, 18.0, k), lerpf(-18.0, 22.0, k))
+				swing_forearm_deg = Vector3(lerpf(-12.0, 14.0, k), lerpf(8.0, -24.0, k), lerpf(-10.0, 16.0, k))
+				swing_hand_deg = Vector3(lerpf(8.0, -18.0, k), 0.0, lerpf(-8.0, 12.0, k))
 			else:
 				var k: float = (p - 0.62) / 0.38
-				swing_pos = Vector3(lerpf(-0.16, 0.0, k), lerpf(-0.11, 0.0, k), lerpf(-0.18, 0.0, k))
-				swing_rot = Vector3(lerpf(-1.05, 0.0, k), lerpf(0.42, 0.0, k), lerpf(0.58, 0.0, k))
+				swing_arm_deg = Vector3(lerpf(32.0, 0.0, k), lerpf(18.0, 0.0, k), lerpf(22.0, 0.0, k))
+				swing_forearm_deg = Vector3(lerpf(14.0, 0.0, k), lerpf(-24.0, 0.0, k), lerpf(16.0, 0.0, k))
+				swing_hand_deg = Vector3(lerpf(-18.0, 0.0, k), 0.0, lerpf(12.0, 0.0, k))
 		else:
 			var kick: float = sin(p * PI)
-			swing_pos = Vector3(0.0, -0.02 * kick, -0.10 * kick)
-			swing_rot = Vector3(-0.25 * kick, 0.0, 0.0)
+			swing_arm_deg = Vector3(10.0 * kick, 0.0, -10.0 * kick)
+			swing_forearm_deg = Vector3(6.0 * kick, 0.0, -8.0 * kick)
 
-	var hide_factor: float = clampf(maxf(1.0 - raise_factor, _phone_blend), 0.0, 1.0)
-	_right_pivot.visible = (hide_factor < 0.98)
-	_right_pivot.position = base_pos + HIDDEN_RIGHT_OFFSET * hide_factor + Vector3(bob_x - _sway_lag.x, bob_y - _sway_lag.y, 0.0) + swing_pos
-	_right_pivot.rotation = base_rot + HIDDEN_RIGHT_ROT * hide_factor + Vector3(-_sway_lag.y * 2.2, -_sway_lag.x * 2.6, bob_x * -1.2) + swing_rot
+	# 4. Procedural bobbing, sway, dan kamera pitch-follow untuk tangan kanan
+	var bob_x: float = cos(_bob_time * 0.5) * (2.6 if _is_sprinting else 1.4) if _is_moving else sin(_idle_time * 1.35) * 0.45
+	var bob_y: float = absf(sin(_bob_time * 0.5)) * (-2.4 if _is_sprinting else -1.2) if _is_moving else cos(_idle_time * 1.85) * 0.55
+	var pitch_follow_deg: float = clampf(rad_to_deg(_look_pitch) * 0.68, -48.0, 48.0)
+	var sway_yaw_deg: float = rad_to_deg(_sway_lag.x) * 42.0
+	var sway_pitch_deg: float = rad_to_deg(_sway_lag.y) * 38.0
+
+	if right_weight > 0.005:
+		var is_axe: bool = (active_right_equip == RightEquip.AXE)
+		var sh_deg: Vector3 = Vector3(0.0, 0.0, 1.0) if is_axe else Vector3.ZERO
+		var arm_deg: Vector3 = Vector3(43.0, 9.0, -44.0) if is_axe else Vector3(41.0, -1.0, -63.0)
+		var forearm_deg: Vector3 = Vector3(28.0, 35.0, -29.0) if is_axe else Vector3(12.0, 48.0, -22.0)
+		var hand_deg: Vector3 = Vector3(2.0, -1.0, 1.0) if is_axe else Vector3(6.0, 1.0, 4.0)
+
+		arm_deg += Vector3(-pitch_follow_deg * 0.65 + bob_y - sway_pitch_deg, sway_yaw_deg, -pitch_follow_deg * 0.45 + bob_x)
+		forearm_deg += Vector3(-pitch_follow_deg * 0.25 + bob_y * 0.5, -sway_yaw_deg * 0.5, 0.0)
+		arm_deg += swing_arm_deg
+		forearm_deg += swing_forearm_deg
+		hand_deg += swing_hand_deg
+
+		var w_r: float = clampf(right_weight, 0.0, 1.0)
+		_blend_bone_rest_euler(_right_shoulder_idx, sh_deg, w_r)
+		_blend_bone_rest_euler(_right_arm_idx, arm_deg, w_r)
+		_blend_bone_rest_euler(_right_forearm_idx, forearm_deg, w_r)
+		_blend_bone_rest_euler(_right_hand_idx, hand_deg, w_r)
+
+		# Kepalan jari kanan saat menggenggam senter / kapak
+		var grip_curl_deg: float = 58.0 if is_axe else 52.0
+		_apply_finger_curl(_right_finger_idxs, grip_curl_deg, w_r)
+
+	# 5. Pose lengan kiri mengangkat HP saat dibuka
+	if phone_weight > 0.005:
+		var w_l: float = clampf(phone_weight, 0.0, 1.0)
+		var breathe_deg: float = sin(_idle_time * 1.6) * 0.55 + (sin(_bob_time * 0.5) * 0.85 if _is_moving else 0.0)
+		_blend_bone_rest_euler(_left_shoulder_idx, Vector3.ZERO, w_l)
+		_blend_bone_rest_euler(_left_arm_idx, Vector3(64.0 + breathe_deg - sway_pitch_deg * 0.4, -2.0 + sway_yaw_deg * 0.4, 46.0), w_l)
+		_blend_bone_rest_euler(_left_forearm_idx, Vector3(48.0, -83.0, 28.0), w_l)
+		_blend_bone_rest_euler(_left_hand_idx, Vector3(26.0, 0.0, 1.0), w_l)
+		_apply_finger_curl(_left_finger_idxs, 26.0, w_l)
+
+	# 6. Procedural walk stride ringan pada kaki jika GLB hanya punya animasi Idle (mixamo.com)
+	if _walk_anim_name == &"" and _run_anim_name == &"" and _move_blend > 0.01:
+		var stride_amp: float = lerpf(16.0, 26.0, _sprint_blend) * _move_blend
+		var phase: float = sin(_walk_cycle_time)
+		var knee_l: float = maxf(0.0, -sin(_walk_cycle_time)) * lerpf(22.0, 38.0, _sprint_blend) * _move_blend
+		var knee_r: float = maxf(0.0, sin(_walk_cycle_time)) * lerpf(22.0, 38.0, _sprint_blend) * _move_blend
+		_add_bone_pose_euler(_left_upleg_idx, Vector3(phase * stride_amp, 0.0, 0.0), _move_blend)
+		_add_bone_pose_euler(_right_upleg_idx, Vector3(-phase * stride_amp, 0.0, 0.0), _move_blend)
+		_add_bone_pose_euler(_left_leg_idx, Vector3(knee_l, 0.0, 0.0), _move_blend)
+		_add_bone_pose_euler(_right_leg_idx, Vector3(knee_r, 0.0, 0.0), _move_blend)
 
 
-func _update_left_hand(delta: float, is_moving: bool) -> void:
-	if _left_pivot == null:
+func _blend_bone_rest_euler(bone_idx: int, delta_deg: Vector3, weight: float) -> void:
+	if _skeleton == null or bone_idx < 0 or weight <= 0.001:
 		return
-	var target: float = 1.0 if _phone_open else 0.0
-	_phone_blend = move_toward(_phone_blend, target, delta * 5.2)
-	if not _phone_open and _phone_blend <= 0.01:
-		_left_pivot.visible = false
-		return
+	var rest_rot: Quaternion = _skeleton.get_bone_rest(bone_idx).basis.get_rotation_quaternion()
+	var anim_rot: Quaternion = _skeleton.get_bone_pose_rotation(bone_idx)
+	var delta_rad: Vector3 = Vector3(deg_to_rad(delta_deg.x), deg_to_rad(delta_deg.y), deg_to_rad(delta_deg.z))
+	var target_rot: Quaternion = (rest_rot * Quaternion.from_euler(delta_rad)).normalized()
+	_skeleton.set_bone_pose_rotation(bone_idx, anim_rot.slerp(target_rot, clampf(weight, 0.0, 1.0)))
 
-	var eased: float = _ease_out_back(_phone_blend) if _phone_open else (1.0 - _ease_in_cubic(1.0 - _phone_blend))
-	var hide_f: float = 1.0 - eased
-	var breathe_y: float = sin(_idle_time * 1.6) * 0.004 + (sin(_bob_time * 0.5) * 0.006 if is_moving else 0.0)
-	_left_pivot.position = PHONE_POSE_POS + HIDDEN_LEFT_OFFSET * hide_f + Vector3(-_sway_lag.x * 0.5, breathe_y - _sway_lag.y * 0.4, 0.0)
-	_left_pivot.rotation = PHONE_POSE_ROT + HIDDEN_LEFT_ROT * hide_f
+
+func _add_bone_pose_euler(bone_idx: int, delta_deg: Vector3, weight: float) -> void:
+	if _skeleton == null or bone_idx < 0 or weight <= 0.001:
+		return
+	var anim_rot: Quaternion = _skeleton.get_bone_pose_rotation(bone_idx)
+	var delta_rad: Vector3 = Vector3(deg_to_rad(delta_deg.x), deg_to_rad(delta_deg.y), deg_to_rad(delta_deg.z))
+	var target_rot: Quaternion = (anim_rot * Quaternion.from_euler(delta_rad)).normalized()
+	_skeleton.set_bone_pose_rotation(bone_idx, anim_rot.slerp(target_rot, clampf(weight, 0.0, 1.0)))
+
+
+func _apply_finger_curl(finger_idxs: Array[int], curl_deg: float, weight: float) -> void:
+	if _skeleton == null or weight <= 0.001:
+		return
+	for idx: int in finger_idxs:
+		var bnorm: String = _normalize_bone_key(_skeleton.get_bone_name(idx))
+		var amount: float = curl_deg * 0.45 if bnorm.contains("thumb") else curl_deg
+		_blend_bone_rest_euler(idx, Vector3(amount, 0.0, 0.0), weight)

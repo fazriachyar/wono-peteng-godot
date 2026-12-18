@@ -9,13 +9,14 @@ signal equipment_changed()
 const WALK_SPEED: float = 4.6
 const SPRINT_SPEED: float = 7.4
 const GRAVITY: float = 20.0
-const CAMERA_HEIGHT: float = 1.66
+const CAMERA_HEIGHT: float = 1.63
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
 @onready var flashlight: SpotLight3D = $Head/Camera3D/Flashlight
 @onready var interact_ray: RayCast3D = $Head/Camera3D/InteractRay
 
+var character_model: Node3D = null
 var equipment_rig: EquipmentRig = null
 var _flashlight_fill: OmniLight3D = null
 var _phone_open: bool = false
@@ -34,8 +35,11 @@ var _shake_strength: float = 0.0
 func _ready() -> void:
 	collision_layer = 2
 	collision_mask = 1
-	camera.near = 0.08
+	camera.near = 0.06
 	camera.far = 165.0
+	# Kecualikan Visual Layer 3 (mesh kepala & wajah standing_man) agar kamera FPS tidak terhalang,
+	# namun bayangan tubuh/kepala tetap jatuh di tanah dan tetap terlihat oleh MenuCamera saat cutscene.
+	camera.set_cull_mask_value(3, false)
 
 	# Senter jauh lebih terang agar detail tekstur batu basah di dalam gua terlihat jelas!
 	flashlight.visible = GameManager.flashlight_on
@@ -45,10 +49,10 @@ func _ready() -> void:
 	flashlight.spot_range = 42.0
 	flashlight.spot_angle = 50.0
 	flashlight.spot_attenuation = 0.68
-	# Kecualikan Visual Layer 2 (tangan & equipment FPS) agar tangan tidak pernah silau/terlalu terang!
-	flashlight.light_cull_mask = 0xFFFFFFFD
+	# Kecualikan Visual Layer 2 & 3 (tubuh pemain & equipment FPS) agar tangan/senter tidak silau atau memblokir cahaya!
+	flashlight.light_cull_mask = 0xFFFFFFF9
 
-	# Fill light lembut jarak dekat untuk menerangi dinding gua (diposisikan ke depan & kecualikan Layer 2!)
+	# Fill light lembut jarak dekat untuk menerangi dinding gua (diposisikan ke depan & kecualikan Layer 2 & 3!)
 	_flashlight_fill = OmniLight3D.new()
 	_flashlight_fill.name = "FlashlightCloseFill"
 	_flashlight_fill.position = Vector3(0.0, 0.0, -1.55)
@@ -57,11 +61,11 @@ func _ready() -> void:
 	_flashlight_fill.omni_range = 9.0
 	_flashlight_fill.omni_attenuation = 1.15
 	_flashlight_fill.shadow_enabled = false
-	_flashlight_fill.light_cull_mask = 0xFFFFFFFD
+	_flashlight_fill.light_cull_mask = 0xFFFFFFF9
 	_flashlight_fill.visible = GameManager.flashlight_on
 	camera.add_child(_flashlight_fill)
 
-	# Cahaya lembut khusus tangan (Layer 2 saja) agar tetap terbaca natural di gua gelap tanpa overexposure
+	# Cahaya lembut khusus tubuh/tangan (Layer 2 saja) agar tetap terbaca natural di gua gelap tanpa overexposure
 	var hand_soft_light: OmniLight3D = OmniLight3D.new()
 	hand_soft_light.name = "HandSoftLight"
 	hand_soft_light.position = Vector3(-0.15, 0.25, -0.20)
@@ -72,10 +76,13 @@ func _ready() -> void:
 	hand_soft_light.light_cull_mask = 2
 	camera.add_child(hand_soft_light)
 
-	equipment_rig = EquipmentRig.new()
-	equipment_rig.name = "EquipmentRig"
-	camera.add_child(equipment_rig)
-	equipment_rig.setup_rig()
+	character_model = get_node_or_null("CharacterRoot/CharacterModel") as Node3D
+	equipment_rig = get_node_or_null("EquipmentRig") as EquipmentRig
+	if equipment_rig == null:
+		equipment_rig = EquipmentRig.new()
+		equipment_rig.name = "EquipmentRig"
+		add_child(equipment_rig)
+	equipment_rig.setup_rig(character_model)
 	if GameManager.flashlight_on:
 		equipment_rig.request_right_equip(EquipmentRig.RightEquip.FLASHLIGHT)
 
@@ -247,7 +254,7 @@ func _physics_process(delta: float) -> void:
 	if input_locked:
 		velocity = Vector3.ZERO
 		if equipment_rig != null:
-			equipment_rig.update_animation(delta, false, false)
+			equipment_rig.update_animation(delta, false, false, _pitch)
 		return
 
 	if not is_on_floor():
@@ -304,13 +311,14 @@ func _physics_process(delta: float) -> void:
 		equipment_changed.emit()
 
 	if equipment_rig != null:
-		equipment_rig.update_animation(delta, is_moving, sprinting)
+		equipment_rig.update_animation(delta, is_moving, sprinting, _pitch)
 
 	# Flashlight sync & low-battery flicker (terang + close fill untuk gua!)
 	flashlight.visible = GameManager.flashlight_on
 	if _flashlight_fill != null:
 		_flashlight_fill.visible = GameManager.flashlight_on
 	if GameManager.flashlight_on:
+		_update_flashlight_transform(delta)
 		var base_energy: float = 6.8
 		var flickered: bool = GameManager.flashlight_battery < 18.0 and randf() < 0.08
 		flashlight.light_energy = base_energy * (0.28 if flickered else 1.0)
@@ -318,6 +326,23 @@ func _physics_process(delta: float) -> void:
 			_flashlight_fill.light_energy = 1.55 * (0.25 if flickered else 1.0)
 
 	_update_interact_target()
+
+
+func _update_flashlight_transform(delta: float) -> void:
+	var cam_fwd: Vector3 = -camera.global_transform.basis.z
+	var aim_point: Vector3 = camera.global_position + cam_fwd * 18.0
+	var target_pos: Vector3 = camera.global_position
+	if not _phone_open and equipment_rig != null and equipment_rig.has_flashlight_muzzle():
+		var muzzle_pos: Vector3 = equipment_rig.get_flashlight_muzzle_global_position()
+		if muzzle_pos.distance_squared_to(camera.global_position) < 2.5:
+			target_pos = muzzle_pos + cam_fwd * 0.04
+	var lerp_w: float = minf(1.0, delta * 18.0)
+	flashlight.global_position = flashlight.global_position.lerp(target_pos, lerp_w)
+	var target_basis: Basis = Transform3D(Basis.IDENTITY, flashlight.global_position).looking_at(aim_point, Vector3.UP).basis
+	flashlight.global_transform = Transform3D(
+		flashlight.global_transform.basis.orthonormalized().slerp(target_basis, lerp_w),
+		flashlight.global_position
+	)
 
 
 func _update_interact_target() -> void:

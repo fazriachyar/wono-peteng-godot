@@ -423,6 +423,7 @@ func _refresh_inventory_ui() -> void:
 			_hotbar_item_ids[slot] = ""
 			_hotbar_icons[slot].texture = null
 			_hotbar_badges[slot].text = ""
+	_update_phone_home_badges()
 
 
 func _on_hotbar_slot_pressed(slot_idx: int) -> void:
@@ -794,7 +795,7 @@ func _build_phone_panel() -> void:
 
 	var dim: ColorRect = ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.01, 0.015, 0.02, 0.56)
+	dim.color = Color(0.01, 0.015, 0.02, 0.42)
 	_phone_panel.add_child(dim)
 
 	# Bezel Smartphone Android Modern
