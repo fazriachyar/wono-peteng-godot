@@ -94,7 +94,7 @@ func _build_right_hand_rig() -> void:
 	# 2. Socket Senter sejajar lengan/telapak, ukuran diperbesar 1.5x (0.0036)
 	_flashlight_socket = Marker3D.new()
 	_flashlight_socket.name = "FlashlightSocket"
-	_flashlight_socket.position = Vector3(-0.048, 0.165, 0.082)
+	_flashlight_socket.position = Vector3(-0.020, 0.135, 0.098)
 	_right_hand_mesh_root.add_child(_flashlight_socket)
 	_attach_normalized_prop(
 		_flashlight_socket,
