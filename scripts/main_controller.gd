@@ -177,117 +177,167 @@ func _build_intro_bus() -> Node3D:
 	bus.name = "IntroBus"
 
 	var body_mat: StandardMaterial3D = StandardMaterial3D.new()
-	body_mat.albedo_color = Color(0.14, 0.30, 0.22)
-	body_mat.roughness = 0.45
-	body_mat.metallic = 0.20
+	body_mat.albedo_color = Color(0.16, 0.30, 0.22)
+	body_mat.roughness = 0.58
+	body_mat.metallic = 0.12
 
-	var stripe_mat: StandardMaterial3D = StandardMaterial3D.new()
-	stripe_mat.albedo_color = Color(0.88, 0.78, 0.56)
-	stripe_mat.roughness = 0.50
+	var roof_mat: StandardMaterial3D = StandardMaterial3D.new()
+	roof_mat.albedo_color = Color(0.84, 0.80, 0.70)
+	roof_mat.roughness = 0.72
+
+	var side_mat: StandardMaterial3D = StandardMaterial3D.new()
+	side_mat.roughness = 0.52
+	side_mat.metallic = 0.08
+	if ResourceLoader.exists("res://assets/textures/bus_indonesia_side.png"):
+		side_mat.albedo_texture = ResourceLoader.load("res://assets/textures/bus_indonesia_side.png") as Texture2D
+	else:
+		side_mat.albedo_color = Color(0.18, 0.34, 0.24)
 
 	var glass_mat: StandardMaterial3D = StandardMaterial3D.new()
-	glass_mat.albedo_color = Color(0.06, 0.09, 0.12)
-	glass_mat.roughness = 0.15
-	glass_mat.metallic = 0.45
+	glass_mat.albedo_color = Color(0.05, 0.08, 0.10)
+	glass_mat.roughness = 0.12
+	glass_mat.metallic = 0.48
+
+	var bumper_mat: StandardMaterial3D = StandardMaterial3D.new()
+	bumper_mat.albedo_color = Color(0.14, 0.15, 0.16)
+	bumper_mat.roughness = 0.78
 
 	var wheel_mat: StandardMaterial3D = StandardMaterial3D.new()
-	wheel_mat.albedo_color = Color(0.08, 0.08, 0.09)
-	wheel_mat.roughness = 0.90
+	wheel_mat.albedo_color = Color(0.07, 0.07, 0.08)
+	wheel_mat.roughness = 0.92
+
+	var rim_mat: StandardMaterial3D = StandardMaterial3D.new()
+	rim_mat.albedo_color = Color(0.62, 0.64, 0.66)
+	rim_mat.roughness = 0.45
+	rim_mat.metallic = 0.45
 
 	var head_mat: StandardMaterial3D = StandardMaterial3D.new()
 	head_mat.albedo_color = Color(1.0, 0.94, 0.74)
 	head_mat.emission_enabled = true
 	head_mat.emission = Color(1.0, 0.90, 0.62)
-	head_mat.emission_energy_multiplier = 4.2
+	head_mat.emission_energy_multiplier = 4.5
 
 	var tail_mat: StandardMaterial3D = StandardMaterial3D.new()
 	tail_mat.albedo_color = Color(0.95, 0.15, 0.10)
 	tail_mat.emission_enabled = true
 	tail_mat.emission = Color(1.0, 0.14, 0.08)
-	tail_mat.emission_energy_multiplier = 3.5
+	tail_mat.emission_energy_multiplier = 3.6
 
-	# Bodi utama bus (menghadap +X sepanjang jalan aspal)
+	# Bodi utama bus antar-desa Indonesia (menghadap +X sepanjang jalan aspal)
 	var main_box: MeshInstance3D = MeshInstance3D.new()
 	var bm: BoxMesh = BoxMesh.new()
-	bm.size = Vector3(8.6, 2.55, 2.45)
+	bm.size = Vector3(8.8, 2.55, 2.42)
 	main_box.mesh = bm
-	main_box.position = Vector3(0.0, 1.72, 0.0)
+	main_box.position = Vector3(0.0, 1.78, 0.0)
 	main_box.material_override = body_mat
 	bus.add_child(main_box)
 
-	# Garis krem samping & atap bagasi
-	var stripe_mi: MeshInstance3D = MeshInstance3D.new()
-	var sm: BoxMesh = BoxMesh.new()
-	sm.size = Vector3(8.64, 0.36, 2.48)
-	stripe_mi.mesh = sm
-	stripe_mi.position = Vector3(0.0, 1.38, 0.0)
-	stripe_mi.material_override = stripe_mat
-	bus.add_child(stripe_mi)
+	# Panel samping kiri & kanan dengan tekstur AI bis antar-desa Indonesia (tanpa distorsi!)
+	for side_sign: float in [-1.0, 1.0]:
+		var panel_mi: MeshInstance3D = MeshInstance3D.new()
+		var qm: QuadMesh = QuadMesh.new()
+		qm.size = Vector2(8.82, 2.58)
+		panel_mi.mesh = qm
+		panel_mi.position = Vector3(0.0, 1.78, side_sign * 1.225)
+		if side_sign < 0.0:
+			panel_mi.rotation_degrees.y = 180.0
+		panel_mi.material_override = side_mat
+		bus.add_child(panel_mi)
+
+	# Atap krem + rak bagasi sederhana
+	var roof_mi: MeshInstance3D = MeshInstance3D.new()
+	var rbm: BoxMesh = BoxMesh.new()
+	rbm.size = Vector3(8.7, 0.24, 2.38)
+	roof_mi.mesh = rbm
+	roof_mi.position = Vector3(0.0, 3.12, 0.0)
+	roof_mi.material_override = roof_mat
+	bus.add_child(roof_mi)
 
 	var rack_mi: MeshInstance3D = MeshInstance3D.new()
 	var rm: BoxMesh = BoxMesh.new()
-	rm.size = Vector3(6.2, 0.22, 1.95)
+	rm.size = Vector3(5.8, 0.18, 1.85)
 	rack_mi.mesh = rm
-	rack_mi.position = Vector3(-0.4, 3.08, 0.0)
-	rack_mi.material_override = wheel_mat
+	rack_mi.position = Vector3(-0.6, 3.30, 0.0)
+	rack_mi.material_override = bumper_mat
 	bus.add_child(rack_mi)
 
-	# Kaca depan & jendela samping
+	# Kaca depan, kaca belakang, bemper depan/belakang & grille sederhana
 	var wind_mi: MeshInstance3D = MeshInstance3D.new()
 	var wm: BoxMesh = BoxMesh.new()
-	wm.size = Vector3(0.12, 1.05, 2.15)
+	wm.size = Vector3(0.08, 1.15, 2.18)
 	wind_mi.mesh = wm
-	wind_mi.position = Vector3(4.28, 2.12, 0.0)
+	wind_mi.position = Vector3(4.42, 2.18, 0.0)
 	wind_mi.material_override = glass_mat
 	bus.add_child(wind_mi)
 
-	var side_win: MeshInstance3D = MeshInstance3D.new()
-	var swm: BoxMesh = BoxMesh.new()
-	swm.size = Vector3(7.1, 0.90, 2.49)
-	side_win.mesh = swm
-	side_win.position = Vector3(-0.15, 2.15, 0.0)
-	side_win.material_override = glass_mat
-	bus.add_child(side_win)
+	var back_win: MeshInstance3D = MeshInstance3D.new()
+	var bwm: BoxMesh = BoxMesh.new()
+	bwm.size = Vector3(0.08, 0.92, 2.05)
+	back_win.mesh = bwm
+	back_win.position = Vector3(-4.42, 2.20, 0.0)
+	back_win.material_override = glass_mat
+	bus.add_child(back_win)
+
+	for bx: float in [-4.48, 4.48]:
+		var bump: MeshInstance3D = MeshInstance3D.new()
+		var bbm: BoxMesh = BoxMesh.new()
+		bbm.size = Vector3(0.24, 0.34, 2.48)
+		bump.mesh = bbm
+		bump.position = Vector3(bx, 0.68, 0.0)
+		bump.material_override = bumper_mat
+		bus.add_child(bump)
 
 	# Lampu depan (+X) & lampu rem belakang (-X)
 	for lz: float in [-0.82, 0.82]:
 		var hl: MeshInstance3D = MeshInstance3D.new()
 		var hbm: BoxMesh = BoxMesh.new()
-		hbm.size = Vector3(0.10, 0.26, 0.36)
+		hbm.size = Vector3(0.10, 0.24, 0.36)
 		hl.mesh = hbm
-		hl.position = Vector3(4.32, 0.98, lz)
+		hl.position = Vector3(4.44, 1.05, lz)
 		hl.material_override = head_mat
 		bus.add_child(hl)
 
 		var tl: MeshInstance3D = MeshInstance3D.new()
 		var tbm: BoxMesh = BoxMesh.new()
-		tbm.size = Vector3(0.10, 0.24, 0.34)
+		tbm.size = Vector3(0.10, 0.22, 0.32)
 		tl.mesh = tbm
-		tl.position = Vector3(-4.32, 1.02, lz)
+		tl.position = Vector3(-4.44, 1.08, lz)
 		tl.material_override = tail_mat
 		bus.add_child(tl)
 
 	var head_glow: OmniLight3D = OmniLight3D.new()
-	head_glow.position = Vector3(5.2, 1.15, 0.0)
+	head_glow.position = Vector3(5.4, 1.15, 0.0)
 	head_glow.light_color = Color(1.0, 0.90, 0.66)
-	head_glow.light_energy = 2.6
-	head_glow.omni_range = 16.0
+	head_glow.light_energy = 2.8
+	head_glow.omni_range = 18.0
 	bus.add_child(head_glow)
 
-	# 4 Roda Bus
-	for wx: float in [-2.65, 2.65]:
-		for wz: float in [-1.18, 1.18]:
+	# 4 Roda Bus + velg
+	for wx: float in [-2.55, 2.55]:
+		for wz: float in [-1.14, 1.14]:
 			var wh: MeshInstance3D = MeshInstance3D.new()
 			var wc: CylinderMesh = CylinderMesh.new()
-			wc.top_radius = 0.52
-			wc.bottom_radius = 0.52
-			wc.height = 0.34
-			wc.radial_segments = 12
+			wc.top_radius = 0.54
+			wc.bottom_radius = 0.54
+			wc.height = 0.36
+			wc.radial_segments = 14
 			wh.mesh = wc
 			wh.rotation_degrees.x = 90.0
-			wh.position = Vector3(wx, 0.52, wz)
+			wh.position = Vector3(wx, 0.54, wz)
 			wh.material_override = wheel_mat
 			bus.add_child(wh)
+
+			var rim: MeshInstance3D = MeshInstance3D.new()
+			var rc: CylinderMesh = CylinderMesh.new()
+			rc.top_radius = 0.28
+			rc.bottom_radius = 0.28
+			rc.height = 0.38
+			rc.radial_segments = 10
+			rim.mesh = rc
+			rim.rotation_degrees.x = 90.0
+			rim.position = Vector3(wx, 0.54, wz)
+			rim.material_override = rim_mat
+			bus.add_child(rim)
 
 	return bus
 
@@ -295,55 +345,45 @@ func _build_intro_bus() -> Node3D:
 func _update_intro_cutscene(delta: float) -> void:
 	_intro_time += delta
 
-	# Fase 0 (0.0 - 2.4s): Bus berhenti di seberang jalan, kamera sinematik dari samping Bima melihat bus
-	if _intro_time < 2.4:
-		var t0: float = _intro_time / 2.4
-		var cam_pos: Vector3 = Vector3(lerpf(-2.6, -1.6, t0), TerrainBuilder.height_at(-2.0, 61.2, false) + 1.85, lerpf(61.5, 60.4, t0))
+	# Fase 0 (0.0 - 4.5s): Tempo santai & sinematik — bus berhenti di seberang jalan, kamera meluncur pelan
+	if _intro_time < 4.5:
+		var t0: float = _intro_time / 4.5
+		var smooth0: float = t0 * t0 * (3.0 - 2.0 * t0)
+		var cam_pos: Vector3 = Vector3(lerpf(-3.2, -1.5, smooth0), TerrainBuilder.height_at(-2.0, 61.5, false) + 1.82, lerpf(62.0, 60.5, smooth0))
 		menu_camera.global_position = cam_pos
 		if _intro_bus != null and is_instance_valid(_intro_bus):
-			menu_camera.look_at(_intro_bus.global_position + Vector3(0.0, 1.6, 0.0), Vector3.UP)
-	# Fase 1 (2.4 - 5.8s): Bus melaju pergi ke timur (+X), kamera mengikuti lalu menoleh ke jalur hutan utara
-	elif _intro_time < 5.8:
+			menu_camera.look_at(_intro_bus.global_position + Vector3(0.0, 1.65, 0.0), Vector3.UP)
+	# Fase 1 (4.5 - 11.5s): Bus perlahan melaju meninggalkan KM 14 (7 detik penuh), kamera mengikuti lalu menoleh ke hutan
+	elif _intro_time < 11.5:
 		if _intro_stage < 1:
 			_intro_stage = 1
 			if mobile_hud.has_method("set_cutscene_subtitle"):
-				mobile_hud.call("set_cutscene_subtitle", "Bus terakhir melaju meninggalkan jalur aspal.\nDi seberang jalan, sunyi hutan Wono Peteng menyambut...")
-		var t1: float = (_intro_time - 2.4) / 3.4
-		var eased: float = t1 * t1
+				mobile_hud.call("set_cutscene_subtitle", "Bus antar-desa perlahan melaju meninggalkan jalan aspal.\nKini hanya tersisa sunyi dan jalan setapak menuju Pos Sektor IV...")
+		var t1: float = (_intro_time - 4.5) / 7.0
+		var bus_ease: float = t1 * t1 * (2.2 - 1.2 * t1)
 		if _intro_bus != null and is_instance_valid(_intro_bus):
-			var bx: float = lerpf(2.0, 82.0, eased)
+			var bx: float = lerpf(2.0, 92.0, clampf(bus_ease, 0.0, 1.0))
 			_intro_bus.position.x = bx
 			_intro_bus.position.y = TerrainBuilder.height_at(bx, 52.0, false) + 0.06
-		var cam_pos: Vector3 = Vector3(lerpf(-1.6, 0.0, t1), TerrainBuilder.height_at(0.0, 59.5, false) + 1.72, lerpf(60.4, 59.5, t1))
+		var cam_smooth: float = t1 * t1 * (3.0 - 2.0 * t1)
+		var cam_pos: Vector3 = Vector3(lerpf(-1.5, 0.0, cam_smooth), TerrainBuilder.height_at(0.0, 59.5, false) + 1.72, lerpf(60.5, 59.5, cam_smooth))
 		menu_camera.global_position = cam_pos
-		var look_target: Vector3 = Vector3(lerpf(18.0, 0.0, clampf(t1 * 1.15, 0.0, 1.0)), TerrainBuilder.height_at(0.0, 42.0, false) + 1.8, lerpf(52.0, 34.0, t1))
+		var pan_t: float = clampf((t1 - 0.18) / 0.82, 0.0, 1.0)
+		var pan_smooth: float = pan_t * pan_t * (3.0 - 2.0 * pan_t)
+		var look_target: Vector3 = Vector3(lerpf(16.0, 0.0, pan_smooth), TerrainBuilder.height_at(0.0, 42.0, false) + 1.75, lerpf(52.0, 32.0, pan_smooth))
 		menu_camera.look_at(look_target, Vector3.UP)
-	# Fase 2 (5.8 - 11.2s): Masuk POV Bima, HP di tangan kiri naik, masuk 2 chat bertahap dari Pak Hendra!
+	# Fase 2 (11.5 - 13.5s): Masuk POV Bima, terdengar nada pesan masuk — chat dibaca saat pemain membuka HP!
 	else:
 		if _intro_stage < 2:
 			_intro_stage = 2
 			menu_camera.current = false
 			player.camera.current = true
-			if player.equipment_rig != null:
-				player.equipment_rig.set_phone_open(true)
-			AudioManager.play_sfx("res://assets/audio/sfx/sms_ringtone.ogg", -6.0, 0.0)
+			AudioManager.play_sfx("res://assets/audio/sfx/sms_ringtone.ogg", -5.0, 0.0)
 			if mobile_hud.has_method("set_cutscene_subtitle"):
-				mobile_hud.call("set_cutscene_subtitle", "")
-			if mobile_hud.has_method("show_cutscene_chat"):
-				mobile_hud.call("show_cutscene_chat", "Pak Hendra (Kepala Sektor Polhut)", [
-					"Bima, sudah turun dari bus di KM 14? Langsung seberangi jalan aspal dan jalan ke utara menuju Pos Sektor IV ya."
-				])
-		if _intro_time >= 8.2 and _intro_stage < 3:
-			_intro_stage = 3
-			AudioManager.play_sfx("res://assets/audio/sfx/sms_ringtone.ogg", -8.0, 0.04)
-			if mobile_hud.has_method("show_cutscene_chat"):
-				mobile_hud.call("show_cutscene_chat", "Pak Hendra (Kepala Sektor Polhut)", [
-					"Bima, sudah turun dari bus di KM 14? Langsung seberangi jalan aspal dan jalan ke utara menuju Pos Sektor IV ya.",
-					"Pak Darma hilang kontak 3 hari terakhir. Cek Buku Log di meja arsip pos, lalu lapor ke saya lewat Radio HT. Hati-hati."
-				])
+				mobile_hud.call("set_cutscene_subtitle", "Ponsel bergetar di saku... Ada pesan masuk dari Pak Hendra.")
 		if _intro_bus != null and is_instance_valid(_intro_bus):
-			_intro_bus.position.x += delta * 26.0
-		if _intro_time >= 11.4:
+			_intro_bus.position.x += delta * 18.0
+		if _intro_time >= 13.5:
 			_finish_intro_cutscene()
 
 
@@ -351,14 +391,12 @@ func _finish_intro_cutscene() -> void:
 	if not _intro_active:
 		return
 	_cleanup_intro_cutscene()
-	QuestManager.dialogue_logged.emit(
-		"Pak Hendra (Chat)",
-		"Bima, sudah sampai KM 14? Masuk ke Pos Sektor IV, cek Buku Log Pak Darma, lalu lapor lewat Radio HT."
-	)
+	if mobile_hud != null and mobile_hud.has_method("mark_intro_chat_unread"):
+		mobile_hud.call("mark_intro_chat_unread")
 	GameManager.push_notification(
-		"Tugas Dimulai",
-		"Seberangi jalan aspal ke utara menuju Pos Pengawasan Sektor IV. Tekan Peta/M kapan saja untuk navigasi.",
-		5.5
+		"Pesan Masuk — Pak Hendra",
+		"Buka HP [P] atau ketuk ikon HP di kanan atas untuk membaca chat tugas dari Pak Hendra.",
+		6.5
 	)
 
 

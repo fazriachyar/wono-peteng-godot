@@ -58,8 +58,8 @@ const AXE_POSE_ROT: Vector3 = Vector3(0.10, -0.14, -0.06)
 const HIDDEN_RIGHT_OFFSET: Vector3 = Vector3(0.10, -0.48, 0.18)
 const HIDDEN_RIGHT_ROT: Vector3 = Vector3(-0.68, 0.15, -0.25)
 
-const PHONE_POSE_POS: Vector3 = Vector3(-0.24, -0.22, -0.34)
-const PHONE_POSE_ROT: Vector3 = Vector3(0.04, 0.16, 0.04)
+const PHONE_POSE_POS: Vector3 = Vector3(-0.20, -0.11, -0.31)
+const PHONE_POSE_ROT: Vector3 = Vector3(0.08, 0.14, 0.02)
 const HIDDEN_LEFT_OFFSET: Vector3 = Vector3(-0.10, -0.44, 0.18)
 const HIDDEN_LEFT_ROT: Vector3 = Vector3(-0.55, -0.12, 0.20)
 
@@ -127,14 +127,14 @@ func _build_left_hand_rig() -> void:
 	# 1. Model tangan kiri = INVERT / MIRROR X dari right_hand.glb skala pria dewasa (-0.24) + double-sided material
 	_left_hand_mesh_root = _instantiate_hand_model(true)
 	_left_hand_mesh_root.name = "LeftHandMesh"
-	_left_hand_mesh_root.rotation_degrees = Vector3(-66.0, -14.0, -10.0)
+	_left_hand_mesh_root.rotation_degrees = Vector3(-48.0, -18.0, -6.0)
 	_left_pivot.add_child(_left_hand_mesh_root)
 
 	# 2. Socket HP (handphone.glb: size=(0.074, 0.160, 0.010), pas di telapak tangan kiri pria)
 	_phone_socket = Marker3D.new()
 	_phone_socket.name = "PhoneSocket"
-	_phone_socket.position = Vector3(0.030, 0.095, -0.055)
-	_phone_socket.rotation_degrees = Vector3(-14.0, 12.0, -4.0)
+	_phone_socket.position = Vector3(0.018, 0.128, -0.036)
+	_phone_socket.rotation_degrees = Vector3(12.0, 14.0, -2.0)
 	_left_pivot.add_child(_phone_socket)
 	_attach_normalized_prop(
 		_phone_socket,

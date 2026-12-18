@@ -12,6 +12,13 @@ var _cutscene_sub_label: Label = null
 var _cutscene_chat_panel: PanelContainer = null
 var _cutscene_chat_sender: Label = null
 var _cutscene_chat_vbox: VBoxContainer = null
+var _has_unread_intro_chat: bool = false
+var _splash_overlay: Control = null
+var _splash_logo: TextureRect = null
+var _splash_title_lbl: Label = null
+var _splash_sub_lbl: Label = null
+var _splash_active: bool = false
+var _splash_time: float = 0.0
 
 # Multi-touch tracking (diproses di _unhandled_input agar TIDAK PERNAH bentrok dengan tombol HUD!)
 var _joy_touch_index: int = -1
@@ -80,6 +87,7 @@ func _ready() -> void:
 	_build_pause_panel()
 	_build_ending_panel()
 	_build_cutscene_overlay()
+	_build_studio_splash()
 
 	GameManager.state_changed.connect(_on_state_changed)
 	GameManager.stats_changed.connect(_on_stats_changed)
@@ -110,7 +118,11 @@ func toggle_phone() -> void:
 		_reset_joystick()
 		_joy_touch_index = -1
 		_look_touch_index = -1
-		_show_phone_screen("home")
+		if _has_unread_intro_chat:
+			_has_unread_intro_chat = false
+			_show_phone_screen("messages")
+		else:
+			_show_phone_screen("home")
 		AudioManager.play_sfx("res://assets/audio/sfx/sms_ringtone.ogg", -14.0, 0.02)
 	_phone_panel.visible = will_open
 	if _player != null:
@@ -154,6 +166,8 @@ func toggle_quest_panel() -> void:
 
 
 func _process(delta: float) -> void:
+	if _splash_active:
+		_update_studio_splash(delta)
 	if _notif_timer > 0.0:
 		_notif_timer -= delta
 		if _notif_timer <= 0.0:
@@ -172,6 +186,11 @@ func _is_point_on_hud_button(pos: Vector2) -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _splash_active:
+		if (event is InputEventMouseButton and (event as InputEventMouseButton).pressed) or (event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed) or (event is InputEventKey and (event as InputEventKey).pressed):
+			_finish_studio_splash()
+			get_viewport().set_input_as_handled()
+		return
 	if GameManager.state != GameManager.GameState.PLAYING:
 		return
 
@@ -332,7 +351,8 @@ func _refresh_phone_messages() -> void:
 		child.queue_free()
 
 	var messages: Array[Dictionary] = [
-		{"sender": "Kantor Polhut Pusat", "text": "Bima, sesampainya di seberang jalan aspal langsung masuk ke Pos Sektor IV dan cek Buku Log Pak Darma.", "mine": false},
+		{"sender": "Pak Hendra (Kepala Sektor)", "text": "Bima, sudah turun dari bus di KM 14? Langsung seberangi jalan aspal dan jalan ke utara menuju Pos Sektor IV ya.", "mine": false},
+		{"sender": "Pak Hendra (Kepala Sektor)", "text": "Pak Darma hilang kontak 3 hari terakhir. Masuk ke pos, cek Buku Log di meja arsip, lalu kabari saya lewat Radio HT. Hati-hati.", "mine": false},
 	]
 	if QuestManager.ch1_logbook_read:
 		messages.append({"sender": "Bima", "text": "Sudah saya baca. Genset pos mati, saya cari bensin di gudang samping dulu.", "mine": true})
@@ -1309,6 +1329,22 @@ func _build_main_menu() -> void:
 	quit_btn.pressed.connect(func() -> void: get_tree().quit())
 	vb.add_child(quit_btn)
 
+	# Logo FaNa Interactive di pojok kanan bawah Main Menu (ukuran proporsional & rapi)
+	if ResourceLoader.exists("res://assets/textures/ui/fana_logo.png"):
+		var menu_logo: TextureRect = TextureRect.new()
+		menu_logo.name = "FaNaMenuLogo"
+		menu_logo.texture = ResourceLoader.load("res://assets/textures/ui/fana_logo.png") as Texture2D
+		menu_logo.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		menu_logo.offset_left = -184
+		menu_logo.offset_right = -24
+		menu_logo.offset_top = -104
+		menu_logo.offset_bottom = -18
+		menu_logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		menu_logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		menu_logo.modulate = Color(1.0, 1.0, 1.0, 0.90)
+		menu_logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_main_menu_panel.add_child(menu_logo)
+
 
 func _make_menu_button(label_text: String, primary: bool) -> Button:
 	var btn: Button = Button.new()
@@ -1530,3 +1566,102 @@ func show_cutscene_chat(sender: String, messages: Array) -> void:
 		lbl.add_theme_color_override("font_color", Color(0.95, 0.97, 0.96))
 		bubble.add_child(lbl)
 		_cutscene_chat_vbox.add_child(bubble)
+
+
+func mark_intro_chat_unread() -> void:
+	_has_unread_intro_chat = true
+
+
+func _build_studio_splash() -> void:
+	_splash_overlay = Control.new()
+	_splash_overlay.name = "FaNaStudioSplash"
+	_splash_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_splash_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_splash_overlay)
+
+	var bg: ColorRect = ColorRect.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0.0, 0.0, 0.0, 1.0)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_splash_overlay.add_child(bg)
+
+	var center_vb: VBoxContainer = VBoxContainer.new()
+	center_vb.set_anchors_preset(Control.PRESET_CENTER)
+	center_vb.offset_left = -220
+	center_vb.offset_right = 220
+	center_vb.offset_top = -125
+	center_vb.offset_bottom = 125
+	center_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	center_vb.add_theme_constant_override("separation", 12)
+	center_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_splash_overlay.add_child(center_vb)
+
+	_splash_logo = TextureRect.new()
+	_splash_logo.custom_minimum_size = Vector2(280, 150)
+	_splash_logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_splash_logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_splash_logo.pivot_offset = Vector2(140, 75)
+	_splash_logo.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	_splash_logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if ResourceLoader.exists("res://assets/textures/ui/fana_logo.png"):
+		_splash_logo.texture = ResourceLoader.load("res://assets/textures/ui/fana_logo.png") as Texture2D
+	center_vb.add_child(_splash_logo)
+
+	_splash_title_lbl = Label.new()
+	_splash_title_lbl.text = ""
+	_splash_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_splash_title_lbl.add_theme_font_size_override("font_size", 22)
+	_splash_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.96, 0.96, 1.0))
+	_splash_title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center_vb.add_child(_splash_title_lbl)
+
+	_splash_sub_lbl = Label.new()
+	_splash_sub_lbl.text = "MEMPERSEMBAHKAN"
+	_splash_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_splash_sub_lbl.add_theme_font_size_override("font_size", 12)
+	_splash_sub_lbl.add_theme_color_override("font_color", Color(0.75, 0.75, 0.75, 0.0))
+	_splash_sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center_vb.add_child(_splash_sub_lbl)
+
+	_splash_active = true
+	_splash_time = 0.0
+
+
+func _update_studio_splash(delta: float) -> void:
+	if _splash_overlay == null:
+		_splash_active = false
+		return
+	_splash_time += delta
+	var full_title: String = "F a N a   I n t e r a c t i v e"
+
+	# 0.0 - 1.0s: Logo fade-in + subtle zoom-in (ukuran tetap kecil & elegan)
+	var logo_a: float = clampf(_splash_time / 1.0, 0.0, 1.0)
+	var logo_ease: float = logo_a * logo_a * (3.0 - 2.0 * logo_a)
+	if _splash_logo != null:
+		_splash_logo.modulate.a = logo_ease
+		var sc: float = lerpf(0.90, 1.0, logo_ease)
+		_splash_logo.scale = Vector2(sc, sc)
+
+	# 0.8 - 2.3s: Animasi kemunculan teks "FaNa Interactive" huruf demi huruf
+	if _splash_title_lbl != null and _splash_time >= 0.8:
+		var tp: float = clampf((_splash_time - 0.8) / 1.5, 0.0, 1.0)
+		var chars_shown: int = int(roundf(tp * float(full_title.length())))
+		_splash_title_lbl.text = full_title.substr(0, chars_shown)
+
+	# 2.1 - 2.9s: Teks "MEMPERSEMBAHKAN" fade-in halus
+	if _splash_sub_lbl != null and _splash_time >= 2.1:
+		var sa: float = clampf((_splash_time - 2.1) / 0.8, 0.0, 1.0)
+		_splash_sub_lbl.add_theme_color_override("font_color", Color(0.78, 0.78, 0.78, sa * 0.85))
+
+	# 3.6 - 4.5s: Fade-out halus menuju Main Menu 3D
+	if _splash_time >= 3.6:
+		var out_a: float = clampf(1.0 - (_splash_time - 3.6) / 0.9, 0.0, 1.0)
+		_splash_overlay.modulate.a = out_a
+		if _splash_time >= 4.5:
+			_finish_studio_splash()
+
+
+func _finish_studio_splash() -> void:
+	_splash_active = false
+	if _splash_overlay != null:
+		_splash_overlay.visible = false
