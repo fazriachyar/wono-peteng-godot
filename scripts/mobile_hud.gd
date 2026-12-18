@@ -3,7 +3,15 @@ extends Control
 # Dual-Mode HUD + Obsidian-Amber Main Menu + Working Smartphone Messenger UI + Field-Journal Quest Panel
 # + 5-Slot Hotbar + Instant Multi-Touch Android Controls (Zero Blocking Containers)
 
+signal cutscene_skip_requested()
+
 var _player: PlayerController = null
+var _cutscene_active: bool = false
+var _cutscene_overlay: Control = null
+var _cutscene_sub_label: Label = null
+var _cutscene_chat_panel: PanelContainer = null
+var _cutscene_chat_sender: Label = null
+var _cutscene_chat_vbox: VBoxContainer = null
 
 # Multi-touch tracking (diproses di _unhandled_input agar TIDAK PERNAH bentrok dengan tombol HUD!)
 var _joy_touch_index: int = -1
@@ -71,6 +79,7 @@ func _ready() -> void:
 	_build_main_menu()
 	_build_pause_panel()
 	_build_ending_panel()
+	_build_cutscene_overlay()
 
 	GameManager.state_changed.connect(_on_state_changed)
 	GameManager.stats_changed.connect(_on_stats_changed)
@@ -88,6 +97,7 @@ func bind_player(p: PlayerController) -> void:
 	_player = p
 	_player.target_changed.connect(_on_target_changed)
 	_player.phone_toggle_requested.connect(toggle_phone)
+	_player.map_toggle_requested.connect(toggle_map_in_phone)
 	_player.equipment_changed.connect(_refresh_inventory_ui)
 
 
@@ -105,6 +115,29 @@ func toggle_phone() -> void:
 	_phone_panel.visible = will_open
 	if _player != null:
 		_player.set_phone_open(will_open)
+
+
+func toggle_map_in_phone() -> void:
+	if GameManager.state != GameManager.GameState.PLAYING or _cutscene_active:
+		return
+	if _phone_panel.visible and _phone_active_app == "map":
+		toggle_phone()
+		return
+	open_phone_to_app("map")
+
+
+func open_phone_to_app(app_id: String) -> void:
+	if GameManager.state != GameManager.GameState.PLAYING or _cutscene_active:
+		return
+	_quest_panel.visible = false
+	_reset_joystick()
+	_joy_touch_index = -1
+	_look_touch_index = -1
+	_phone_panel.visible = true
+	_show_phone_screen(app_id)
+	AudioManager.play_sfx("res://assets/audio/sfx/sms_ringtone.ogg", -15.0, 0.02)
+	if _player != null:
+		_player.set_phone_open(true)
 
 
 func toggle_quest_panel() -> void:
@@ -201,7 +234,7 @@ func _reset_joystick() -> void:
 
 func _on_state_changed(new_state: GameManager.GameState) -> void:
 	_main_menu_panel.visible = (new_state == GameManager.GameState.MAIN_MENU)
-	_gameplay_hud.visible = (new_state == GameManager.GameState.PLAYING or new_state == GameManager.GameState.PAUSED)
+	_gameplay_hud.visible = (not _cutscene_active) and (new_state == GameManager.GameState.PLAYING or new_state == GameManager.GameState.PAUSED)
 	_pause_panel.visible = (new_state == GameManager.GameState.PAUSED)
 	_ending_panel.visible = (new_state == GameManager.GameState.ENDING)
 	_touch_layer.visible = (new_state == GameManager.GameState.PLAYING) and GameManager.is_touch_mode()
@@ -472,7 +505,7 @@ func _build_gameplay_hud() -> void:
 	top_right.offset_left = -182
 	top_right.offset_right = -18
 	top_right.offset_top = 18
-	top_right.offset_bottom = 148
+	top_right.offset_bottom = 204
 	top_right.add_theme_constant_override("separation", 10)
 	top_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_gameplay_hud.add_child(top_right)
@@ -493,11 +526,16 @@ func _build_gameplay_hud() -> void:
 	top_icons_row.add_child(pause_btn)
 	_hud_buttons.append(pause_btn)
 
-	var quest_btn: Button = _make_translucent_btn("res://assets/textures/ui/btn_quest.png", "Quest 0/8", Vector2(158, 48))
+	var quest_btn: Button = _make_translucent_btn("res://assets/textures/ui/btn_quest.png", "Quest 0/8", Vector2(158, 44))
 	quest_btn.pressed.connect(toggle_quest_panel)
 	_quest_btn_label = quest_btn.get_node("HBox/BtnLabel") as Label
 	top_right.add_child(quest_btn)
 	_hud_buttons.append(quest_btn)
+
+	var map_btn: Button = _make_translucent_btn("res://assets/textures/ui/btn_phone.png", "Peta GPS [M]", Vector2(158, 44))
+	map_btn.pressed.connect(toggle_map_in_phone)
+	top_right.add_child(map_btn)
+	_hud_buttons.append(map_btn)
 
 	# 4. Center Crosshair + Interact Prompt
 	var dot: ColorRect = ColorRect.new()
@@ -1004,7 +1042,11 @@ func _populate_phone_app(app_id: String) -> void:
 			_phone_app_title.text = "PESAN MASUK - POLHUT"
 			_refresh_phone_messages()
 		"map":
-			_phone_app_title.text = "PETA GPS & KOMPAS"
+			_phone_app_title.text = "PETA GPS TAKTIS - SEKTOR IV"
+			var gps_canvas: GpsMapCanvas = GpsMapCanvas.new()
+			gps_canvas.bind_player(_player)
+			_phone_app_content.add_child(gps_canvas)
+
 			var p_pos: Vector3 = _player.global_position if _player != null else Vector3.ZERO
 			var yaw_deg: float = fposmod(rad_to_deg(_player.rotation.y) if _player != null else 0.0, 360.0)
 			var heading: String = "Utara"
@@ -1014,26 +1056,18 @@ func _populate_phone_app(app_id: String) -> void:
 				heading = "Selatan"
 			elif yaw_deg > 225.0 and yaw_deg <= 315.0:
 				heading = "Timur"
-			_add_phone_info_card("Posisi Bima Saat Ini", "Koordinat: (%.1f, %.1f)  |  Arah Hadap: %s" % [p_pos.x, p_pos.z, heading], Color(0.12, 0.28, 0.34, 0.92))
-			var landmarks: Array[Dictionary] = []
-			if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1:
-				landmarks = [
-					{"name": "Pos Pengawasan Sektor IV", "pos": Vector2(0.0, 0.0)},
-					{"name": "Jalan Raya Aspal KM 14", "pos": Vector2(0.0, 52.0)},
-					{"name": "Peti Suplai Logistik", "pos": Vector2(4.4, 47.4)},
-					{"name": "Patok Batas #1 (Barat)", "pos": Vector2(-15.0, 22.0)},
-					{"name": "Patok Batas #2 (Timur)", "pos": Vector2(16.0, 12.0)},
-					{"name": "Patok Batas #3 (Utara)", "pos": Vector2(-14.0, -24.0)},
-					{"name": "Gerbang Hutan Larangan", "pos": Vector2(0.0, -44.0)},
-				]
-			else:
-				landmarks = [
-					{"name": "Kamp Pembalak Liar", "pos": Vector2(-7.0, -12.0)},
-					{"name": "Pohon Tumbang Penghalang", "pos": Vector2(0.0, 8.0)},
-					{"name": "Lencana Pak Darma", "pos": Vector2(6.0, 24.0)},
-					{"name": "Mulut Gua Petilasan", "pos": Vector2(0.0, 40.0)},
-					{"name": "Gerbang Keluar Selatan", "pos": Vector2(0.0, -28.0)},
-				]
+
+			var obj_info: Dictionary = GpsMapCanvas.get_active_objective_target()
+			var obj_pos: Vector2 = obj_info["pos"] as Vector2
+			var obj_dist: float = Vector2(p_pos.x, p_pos.z).distance_to(obj_pos)
+			_add_phone_info_card(
+				"◆ OBJEKTIF BERIKUTNYA: %s" % str(obj_info["name"]),
+				"Jarak: %.0f m  |  Arah Hadap Bima: %s
+%s" % [obj_dist, heading, QuestManager.get_active_objective()],
+				Color(0.32, 0.24, 0.08, 0.94)
+			)
+
+			var landmarks: Array[Dictionary] = GpsMapCanvas.get_chapter_landmarks()
 			for lm: Dictionary in landmarks:
 				var lp: Vector2 = lm["pos"] as Vector2
 				var dist: float = Vector2(p_pos.x, p_pos.z).distance_to(lp)
@@ -1045,7 +1079,7 @@ func _populate_phone_app(app_id: String) -> void:
 					dir_str = (dir_str + " Barat").strip_edges()
 				if dir_str.is_empty():
 					dir_str = "Di Dekatmu"
-				_add_phone_info_card(str(lm["name"]), "Jarak: %.0f m  (%s)" % [dist, dir_str], Color(0.13, 0.16, 0.20, 0.92))
+				_add_phone_info_card(str(lm["name"]), "Jarak: %.0f m  (%s)" % [dist, dir_str], Color(0.11, 0.15, 0.19, 0.92))
 		"tasks":
 			_phone_app_title.text = "DAFTAR TUGAS POLHUT"
 			for item: Dictionary in QuestManager.get_quest_checklist():
@@ -1258,7 +1292,7 @@ func _build_main_menu() -> void:
 
 	var ch2_btn: Button = _make_menu_button("Langsung Chapter 2 (Hutan Larangan)", false)
 	ch2_btn.pressed.connect(func() -> void:
-		GameManager.start_new_game()
+		GameManager.start_new_game(false)
 		QuestManager.ch1_supply_collected = true
 		GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_2)
 	)
@@ -1380,3 +1414,119 @@ func _build_ending_panel() -> void:
 	var menu_btn: Button = _make_menu_button("Kembali ke Main Menu", false)
 	menu_btn.pressed.connect(func() -> void: GameManager.return_to_main_menu())
 	vb.add_child(menu_btn)
+
+
+func _build_cutscene_overlay() -> void:
+	_cutscene_overlay = Control.new()
+	_cutscene_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_cutscene_overlay.visible = false
+	add_child(_cutscene_overlay)
+
+	# Cinematic letterbox bar atas & bawah
+	var bar_top: ColorRect = ColorRect.new()
+	bar_top.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	bar_top.offset_bottom = 64
+	bar_top.color = Color(0.02, 0.02, 0.025, 0.92)
+	bar_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cutscene_overlay.add_child(bar_top)
+
+	var bar_bot: ColorRect = ColorRect.new()
+	bar_bot.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	bar_bot.offset_top = -96
+	bar_bot.color = Color(0.02, 0.02, 0.025, 0.92)
+	bar_bot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cutscene_overlay.add_child(bar_bot)
+
+	_cutscene_sub_label = Label.new()
+	_cutscene_sub_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_cutscene_sub_label.offset_left = 42
+	_cutscene_sub_label.offset_right = -42
+	_cutscene_sub_label.offset_top = -84
+	_cutscene_sub_label.offset_bottom = -14
+	_cutscene_sub_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_cutscene_sub_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_cutscene_sub_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_cutscene_sub_label.add_theme_font_size_override("font_size", 17)
+	_cutscene_sub_label.add_theme_color_override("font_color", Color(0.95, 0.92, 0.84))
+	_cutscene_sub_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cutscene_overlay.add_child(_cutscene_sub_label)
+
+	# Kartu Chat Masuk Pak Hendra di tengah-kanan layar saat Bima mengangkat HP
+	_cutscene_chat_panel = PanelContainer.new()
+	_cutscene_chat_panel.set_anchors_preset(Control.PRESET_CENTER)
+	_cutscene_chat_panel.offset_left = -210
+	_cutscene_chat_panel.offset_right = 210
+	_cutscene_chat_panel.offset_top = -135
+	_cutscene_chat_panel.offset_bottom = 115
+	_cutscene_chat_panel.visible = false
+	_cutscene_chat_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.05, 0.08, 0.10, 0.94), Color(0.25, 0.78, 0.56, 0.90), 16, 2))
+	_cutscene_overlay.add_child(_cutscene_chat_panel)
+
+	var cm: MarginContainer = MarginContainer.new()
+	cm.add_theme_constant_override("margin_left", 18)
+	cm.add_theme_constant_override("margin_right", 18)
+	cm.add_theme_constant_override("margin_top", 14)
+	cm.add_theme_constant_override("margin_bottom", 14)
+	_cutscene_chat_panel.add_child(cm)
+
+	var cvb: VBoxContainer = VBoxContainer.new()
+	cvb.add_theme_constant_override("separation", 10)
+	cm.add_child(cvb)
+
+	_cutscene_chat_sender = Label.new()
+	_cutscene_chat_sender.text = "PESAN MASUK - PAK HENDRA"
+	_cutscene_chat_sender.add_theme_font_size_override("font_size", 15)
+	_cutscene_chat_sender.add_theme_color_override("font_color", Color(0.36, 0.92, 0.68))
+	cvb.add_child(_cutscene_chat_sender)
+
+	_cutscene_chat_vbox = VBoxContainer.new()
+	_cutscene_chat_vbox.add_theme_constant_override("separation", 8)
+	cvb.add_child(_cutscene_chat_vbox)
+
+	var skip_btn: Button = Button.new()
+	skip_btn.text = "Lewati Cutscene >>"
+	skip_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	skip_btn.offset_left = -196
+	skip_btn.offset_right = -20
+	skip_btn.offset_top = 12
+	skip_btn.offset_bottom = 50
+	skip_btn.add_theme_font_size_override("font_size", 14)
+	skip_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.18, 0.22, 0.24, 0.88), Color(0.92, 0.72, 0.34, 0.85), 8, 1))
+	skip_btn.pressed.connect(func() -> void: cutscene_skip_requested.emit())
+	_cutscene_overlay.add_child(skip_btn)
+
+
+func set_cutscene_active(active: bool) -> void:
+	_cutscene_active = active
+	if _cutscene_overlay != null:
+		_cutscene_overlay.visible = active
+	if not active and _cutscene_chat_panel != null:
+		_cutscene_chat_panel.visible = false
+	if _gameplay_hud != null:
+		_gameplay_hud.visible = (not active) and (GameManager.state == GameManager.GameState.PLAYING)
+	if _touch_layer != null:
+		_touch_layer.visible = (not active) and (GameManager.state == GameManager.GameState.PLAYING) and GameManager.is_touch_mode()
+
+
+func set_cutscene_subtitle(text: String) -> void:
+	if _cutscene_sub_label != null:
+		_cutscene_sub_label.text = text
+
+
+func show_cutscene_chat(sender: String, messages: Array) -> void:
+	if _cutscene_chat_panel == null or _cutscene_chat_vbox == null:
+		return
+	_cutscene_chat_panel.visible = true
+	_cutscene_chat_sender.text = "💬 " + sender
+	for ch: Node in _cutscene_chat_vbox.get_children():
+		ch.queue_free()
+	for msg_item: Variant in messages:
+		var bubble: PanelContainer = PanelContainer.new()
+		bubble.add_theme_stylebox_override("panel", _make_box_style(Color(0.10, 0.20, 0.18, 0.95), Color(0.28, 0.62, 0.50, 0.65), 10, 1))
+		var lbl: Label = Label.new()
+		lbl.text = str(msg_item)
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lbl.add_theme_font_size_override("font_size", 14)
+		lbl.add_theme_color_override("font_color", Color(0.95, 0.97, 0.96))
+		bubble.add_child(lbl)
+		_cutscene_chat_vbox.add_child(bubble)

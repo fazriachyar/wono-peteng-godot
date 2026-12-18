@@ -3,6 +3,7 @@ extends CharacterBody3D
 
 signal target_changed(target: Interactable)
 signal phone_toggle_requested()
+signal map_toggle_requested()
 signal equipment_changed()
 
 const WALK_SPEED: float = 4.6
@@ -16,7 +17,9 @@ const CAMERA_HEIGHT: float = 1.66
 @onready var interact_ray: RayCast3D = $Head/Camera3D/InteractRay
 
 var equipment_rig: EquipmentRig = null
+var _flashlight_fill: OmniLight3D = null
 var _phone_open: bool = false
+var input_locked: bool = false
 
 var _pitch: float = 0.0
 var _bob_time: float = 0.0
@@ -33,8 +36,27 @@ func _ready() -> void:
 	collision_mask = 1
 	camera.near = 0.08
 	camera.far = 165.0
+
+	# Senter jauh lebih terang agar detail tekstur batu basah di dalam gua terlihat jelas!
 	flashlight.visible = GameManager.flashlight_on
 	flashlight.shadow_enabled = not GameManager.quality_low
+	flashlight.light_color = Color(1.0, 0.96, 0.88)
+	flashlight.light_energy = 6.8
+	flashlight.spot_range = 42.0
+	flashlight.spot_angle = 50.0
+	flashlight.spot_attenuation = 0.68
+
+	# Fill light lembut jarak dekat agar dinding batu gua di sekeliling pemain ikut terbaca saat senter menyala
+	_flashlight_fill = OmniLight3D.new()
+	_flashlight_fill.name = "FlashlightCloseFill"
+	_flashlight_fill.position = Vector3(0.0, -0.05, -0.35)
+	_flashlight_fill.light_color = Color(0.98, 0.93, 0.84)
+	_flashlight_fill.light_energy = 1.55
+	_flashlight_fill.omni_range = 8.5
+	_flashlight_fill.omni_attenuation = 1.15
+	_flashlight_fill.shadow_enabled = false
+	_flashlight_fill.visible = GameManager.flashlight_on
+	camera.add_child(_flashlight_fill)
 
 	equipment_rig = EquipmentRig.new()
 	equipment_rig.name = "EquipmentRig"
@@ -65,7 +87,7 @@ func set_phone_open(opened: bool) -> void:
 	_phone_open = opened
 	if equipment_rig != null:
 		equipment_rig.set_phone_open(opened)
-	if not GameManager.is_touch_mode():
+	if not GameManager.is_touch_mode() and not input_locked:
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE if opened else Input.MOUSE_MODE_CAPTURED)
 
 
@@ -74,14 +96,18 @@ func _on_horror_pulse(intensity: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if GameManager.state != GameManager.GameState.PLAYING:
+	if GameManager.state != GameManager.GameState.PLAYING or input_locked:
 		return
 
 	if event is InputEventKey:
 		var ek: InputEventKey = event
-		if ek.pressed and not ek.echo and ek.physical_keycode == KEY_P:
-			phone_toggle_requested.emit()
-			return
+		if ek.pressed and not ek.echo:
+			if ek.physical_keycode == KEY_P:
+				phone_toggle_requested.emit()
+				return
+			elif ek.physical_keycode == KEY_M:
+				map_toggle_requested.emit()
+				return
 
 	if _phone_open:
 		if event.is_action_pressed("pause"):
@@ -131,6 +157,8 @@ func set_virtual_sprint(active: bool) -> void:
 
 
 func rotate_look(yaw_delta: float, pitch_delta: float) -> void:
+	if input_locked:
+		return
 	rotate_y(yaw_delta)
 	_pitch = clampf(_pitch + pitch_delta, deg_to_rad(-78.0), deg_to_rad(78.0))
 	head.rotation.x = _pitch
@@ -144,6 +172,8 @@ func toggle_flashlight() -> void:
 		return
 	GameManager.flashlight_on = not GameManager.flashlight_on
 	flashlight.visible = GameManager.flashlight_on
+	if _flashlight_fill != null:
+		_flashlight_fill.visible = GameManager.flashlight_on
 	if equipment_rig != null:
 		equipment_rig.request_right_equip(EquipmentRig.RightEquip.FLASHLIGHT if GameManager.flashlight_on else EquipmentRig.RightEquip.NONE)
 	AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -10.0, 0.05)
@@ -160,6 +190,8 @@ func toggle_axe() -> void:
 	else:
 		GameManager.flashlight_on = false
 		flashlight.visible = false
+		if _flashlight_fill != null:
+			_flashlight_fill.visible = false
 		if equipment_rig != null:
 			equipment_rig.request_right_equip(EquipmentRig.RightEquip.AXE)
 	AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -11.0, 0.08)
@@ -167,11 +199,15 @@ func toggle_axe() -> void:
 
 
 func trigger_interact() -> void:
+	if input_locked:
+		return
 	if _current_target != null and is_instance_valid(_current_target) and _current_target.can_interact():
 		var is_chop: bool = (_current_target.action_id == "ch2_chop_tree")
 		if is_chop and equipment_rig != null:
 			GameManager.flashlight_on = false
 			flashlight.visible = false
+			if _flashlight_fill != null:
+				_flashlight_fill.visible = false
 			equipment_rig.request_right_equip(EquipmentRig.RightEquip.AXE)
 			equipment_rig.trigger_swing(true)
 			equipment_changed.emit()
@@ -194,6 +230,12 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_idle_time += delta
+	if input_locked:
+		velocity = Vector3.ZERO
+		if equipment_rig != null:
+			equipment_rig.update_animation(delta, false, false)
+		return
+
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
 	else:
@@ -250,14 +292,16 @@ func _physics_process(delta: float) -> void:
 	if equipment_rig != null:
 		equipment_rig.update_animation(delta, is_moving, sprinting)
 
-	# Flashlight sync & low-battery flicker
+	# Flashlight sync & low-battery flicker (terang + close fill untuk gua!)
 	flashlight.visible = GameManager.flashlight_on
+	if _flashlight_fill != null:
+		_flashlight_fill.visible = GameManager.flashlight_on
 	if GameManager.flashlight_on:
-		var base_energy: float = 3.2
-		if GameManager.flashlight_battery < 18.0 and randf() < 0.08:
-			flashlight.light_energy = base_energy * 0.25
-		else:
-			flashlight.light_energy = base_energy
+		var base_energy: float = 6.8
+		var flickered: bool = GameManager.flashlight_battery < 18.0 and randf() < 0.08
+		flashlight.light_energy = base_energy * (0.28 if flickered else 1.0)
+		if _flashlight_fill != null:
+			_flashlight_fill.light_energy = 1.55 * (0.25 if flickered else 1.0)
 
 	_update_interact_target()
 

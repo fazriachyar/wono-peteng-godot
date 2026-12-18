@@ -20,14 +20,21 @@ var _jumpscare_timer: float = 0.0
 var _menu_time: float = 0.0
 var _ambient_scare_timer: float = 28.0
 
+# State Cutscene Cinematic Awal (Bima turun dari bus di jalan aspal -> terima chat Pak Hendra)
+var _intro_active: bool = false
+var _intro_time: float = 0.0
+var _intro_stage: int = 0
+var _intro_bus: Node3D = null
+
+# Waypoint patroli Penunggu Gua yang mengikuti lorong labirin berkelok baru (z = 84..120)
 const CAVE_PATROL_WAYPOINTS: Array[Vector3] = [
-	Vector3(-7.0, 0.0, 95.0),
-	Vector3(-7.0, 0.0, 101.0),
-	Vector3(0.0, 0.0, 100.5),
-	Vector3(7.2, 0.0, 100.5),
-	Vector3(7.2, 0.0, 94.5),
-	Vector3(7.2, 0.0, 108.5),
-	Vector3(0.0, 0.0, 111.5),
+	Vector3(-10.5, 0.0, 91.5),
+	Vector3(0.0, 0.0, 91.5),
+	Vector3(10.5, 0.0, 91.5),
+	Vector3(10.5, 0.0, 106.5),
+	Vector3(0.0, 0.0, 106.5),
+	Vector3(-10.5, 0.0, 106.5),
+	Vector3(-0.5, 0.0, 113.5),
 ]
 
 
@@ -45,6 +52,8 @@ func _ready() -> void:
 
 	if mobile_hud.has_method("bind_player"):
 		mobile_hud.call("bind_player", player)
+	if mobile_hud.has_signal("cutscene_skip_requested"):
+		mobile_hud.connect("cutscene_skip_requested", _finish_intro_cutscene)
 
 	_rebuild_world(GameManager.ChapterId.CHAPTER_1)
 	_on_state_changed(GameManager.state)
@@ -74,6 +83,7 @@ func _setup_dynamic_sky() -> void:
 
 
 func _rebuild_world(chapter: GameManager.ChapterId) -> void:
+	_cleanup_intro_cutscene()
 	for child: Node in world_root.get_children():
 		child.queue_free()
 	_house_lights.clear()
@@ -107,6 +117,9 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 		player.teleport_to(Vector3(0.0, sy + 0.08, 59.5), 0.0)
 		AudioManager.play_music("res://assets/audio/music/music_intro_fade.ogg", -16.0)
 		AudioManager.play_ambient("res://assets/audio/sfx/leaves_wind.ogg", -16.0)
+		if GameManager.state == GameManager.GameState.PLAYING and GameManager.intro_cutscene_pending:
+			GameManager.intro_cutscene_pending = false
+			_start_intro_cutscene()
 	forest_spawner.update_player_focus(menu_camera.global_position if GameManager.state == GameManager.GameState.MAIN_MENU else player.global_position)
 
 
@@ -116,10 +129,245 @@ func _on_chapter_changed(new_chapter: GameManager.ChapterId) -> void:
 
 func _on_state_changed(new_state: GameManager.GameState) -> void:
 	var is_menu: bool = (new_state == GameManager.GameState.MAIN_MENU)
-	menu_camera.current = is_menu
-	player.camera.current = not is_menu
+	if is_menu and _intro_active:
+		_cleanup_intro_cutscene()
+	menu_camera.current = is_menu or (_intro_active and _intro_stage < 2)
+	player.camera.current = not menu_camera.current
 	if is_menu:
 		AudioManager.play_music("res://assets/audio/music/music_main_menu.ogg", -15.0)
+
+
+func _start_intro_cutscene() -> void:
+	_intro_active = true
+	_intro_time = 0.0
+	_intro_stage = 0
+	player.input_locked = true
+	menu_camera.current = true
+	player.camera.current = false
+	if not GameManager.is_touch_mode():
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+	# Spawn Bus Antar-Desa di jalan aspal tepat di seberang Bima (z = 52.0)
+	_intro_bus = _build_intro_bus()
+	var bus_y: float = TerrainBuilder.height_at(2.0, 52.0, false) + 0.06
+	_intro_bus.position = Vector3(2.0, bus_y, 52.0)
+	world_root.add_child(_intro_bus)
+
+	AudioManager.play_sfx("res://assets/audio/sfx/generator_loop.ogg", -14.0, 0.0)
+	if mobile_hud.has_method("set_cutscene_active"):
+		mobile_hud.call("set_cutscene_active", true)
+	if mobile_hud.has_method("set_cutscene_subtitle"):
+		mobile_hud.call("set_cutscene_subtitle", "13:00 WIB — Jalan Lintas Sektor IV KM 14.\nBima baru saja turun dari bus antar-desa dan berdiri di seberang jalan...")
+
+
+func _build_intro_bus() -> Node3D:
+	var bus: Node3D = Node3D.new()
+	bus.name = "IntroBus"
+
+	var body_mat: StandardMaterial3D = StandardMaterial3D.new()
+	body_mat.albedo_color = Color(0.14, 0.30, 0.22)
+	body_mat.roughness = 0.45
+	body_mat.metallic = 0.20
+
+	var stripe_mat: StandardMaterial3D = StandardMaterial3D.new()
+	stripe_mat.albedo_color = Color(0.88, 0.78, 0.56)
+	stripe_mat.roughness = 0.50
+
+	var glass_mat: StandardMaterial3D = StandardMaterial3D.new()
+	glass_mat.albedo_color = Color(0.06, 0.09, 0.12)
+	glass_mat.roughness = 0.15
+	glass_mat.metallic = 0.45
+
+	var wheel_mat: StandardMaterial3D = StandardMaterial3D.new()
+	wheel_mat.albedo_color = Color(0.08, 0.08, 0.09)
+	wheel_mat.roughness = 0.90
+
+	var head_mat: StandardMaterial3D = StandardMaterial3D.new()
+	head_mat.albedo_color = Color(1.0, 0.94, 0.74)
+	head_mat.emission_enabled = true
+	head_mat.emission = Color(1.0, 0.90, 0.62)
+	head_mat.emission_energy_multiplier = 4.2
+
+	var tail_mat: StandardMaterial3D = StandardMaterial3D.new()
+	tail_mat.albedo_color = Color(0.95, 0.15, 0.10)
+	tail_mat.emission_enabled = true
+	tail_mat.emission = Color(1.0, 0.14, 0.08)
+	tail_mat.emission_energy_multiplier = 3.5
+
+	# Bodi utama bus (menghadap +X sepanjang jalan aspal)
+	var main_box: MeshInstance3D = MeshInstance3D.new()
+	var bm: BoxMesh = BoxMesh.new()
+	bm.size = Vector3(8.6, 2.55, 2.45)
+	main_box.mesh = bm
+	main_box.position = Vector3(0.0, 1.72, 0.0)
+	main_box.material_override = body_mat
+	bus.add_child(main_box)
+
+	# Garis krem samping & atap bagasi
+	var stripe_mi: MeshInstance3D = MeshInstance3D.new()
+	var sm: BoxMesh = BoxMesh.new()
+	sm.size = Vector3(8.64, 0.36, 2.48)
+	stripe_mi.mesh = sm
+	stripe_mi.position = Vector3(0.0, 1.38, 0.0)
+	stripe_mi.material_override = stripe_mat
+	bus.add_child(stripe_mi)
+
+	var rack_mi: MeshInstance3D = MeshInstance3D.new()
+	var rm: BoxMesh = BoxMesh.new()
+	rm.size = Vector3(6.2, 0.22, 1.95)
+	rack_mi.mesh = rm
+	rack_mi.position = Vector3(-0.4, 3.08, 0.0)
+	rack_mi.material_override = wheel_mat
+	bus.add_child(rack_mi)
+
+	# Kaca depan & jendela samping
+	var wind_mi: MeshInstance3D = MeshInstance3D.new()
+	var wm: BoxMesh = BoxMesh.new()
+	wm.size = Vector3(0.12, 1.05, 2.15)
+	wind_mi.mesh = wm
+	wind_mi.position = Vector3(4.28, 2.12, 0.0)
+	wind_mi.material_override = glass_mat
+	bus.add_child(wind_mi)
+
+	var side_win: MeshInstance3D = MeshInstance3D.new()
+	var swm: BoxMesh = BoxMesh.new()
+	swm.size = Vector3(7.1, 0.90, 2.49)
+	side_win.mesh = swm
+	side_win.position = Vector3(-0.15, 2.15, 0.0)
+	side_win.material_override = glass_mat
+	bus.add_child(side_win)
+
+	# Lampu depan (+X) & lampu rem belakang (-X)
+	for lz: float in [-0.82, 0.82]:
+		var hl: MeshInstance3D = MeshInstance3D.new()
+		var hbm: BoxMesh = BoxMesh.new()
+		hbm.size = Vector3(0.10, 0.26, 0.36)
+		hl.mesh = hbm
+		hl.position = Vector3(4.32, 0.98, lz)
+		hl.material_override = head_mat
+		bus.add_child(hl)
+
+		var tl: MeshInstance3D = MeshInstance3D.new()
+		var tbm: BoxMesh = BoxMesh.new()
+		tbm.size = Vector3(0.10, 0.24, 0.34)
+		tl.mesh = tbm
+		tl.position = Vector3(-4.32, 1.02, lz)
+		tl.material_override = tail_mat
+		bus.add_child(tl)
+
+	var head_glow: OmniLight3D = OmniLight3D.new()
+	head_glow.position = Vector3(5.2, 1.15, 0.0)
+	head_glow.light_color = Color(1.0, 0.90, 0.66)
+	head_glow.light_energy = 2.6
+	head_glow.omni_range = 16.0
+	bus.add_child(head_glow)
+
+	# 4 Roda Bus
+	for wx: float in [-2.65, 2.65]:
+		for wz: float in [-1.18, 1.18]:
+			var wh: MeshInstance3D = MeshInstance3D.new()
+			var wc: CylinderMesh = CylinderMesh.new()
+			wc.top_radius = 0.52
+			wc.bottom_radius = 0.52
+			wc.height = 0.34
+			wc.radial_segments = 12
+			wh.mesh = wc
+			wh.rotation_degrees.x = 90.0
+			wh.position = Vector3(wx, 0.52, wz)
+			wh.material_override = wheel_mat
+			bus.add_child(wh)
+
+	return bus
+
+
+func _update_intro_cutscene(delta: float) -> void:
+	_intro_time += delta
+
+	# Fase 0 (0.0 - 2.4s): Bus berhenti di seberang jalan, kamera sinematik dari samping Bima melihat bus
+	if _intro_time < 2.4:
+		var t0: float = _intro_time / 2.4
+		var cam_pos: Vector3 = Vector3(lerpf(-2.6, -1.6, t0), TerrainBuilder.height_at(-2.0, 61.2, false) + 1.85, lerpf(61.5, 60.4, t0))
+		menu_camera.global_position = cam_pos
+		if _intro_bus != null and is_instance_valid(_intro_bus):
+			menu_camera.look_at(_intro_bus.global_position + Vector3(0.0, 1.6, 0.0), Vector3.UP)
+	# Fase 1 (2.4 - 5.8s): Bus melaju pergi ke timur (+X), kamera mengikuti lalu menoleh ke jalur hutan utara
+	elif _intro_time < 5.8:
+		if _intro_stage < 1:
+			_intro_stage = 1
+			if mobile_hud.has_method("set_cutscene_subtitle"):
+				mobile_hud.call("set_cutscene_subtitle", "Bus terakhir melaju meninggalkan jalur aspal.\nDi seberang jalan, sunyi hutan Wono Peteng menyambut...")
+		var t1: float = (_intro_time - 2.4) / 3.4
+		var eased: float = t1 * t1
+		if _intro_bus != null and is_instance_valid(_intro_bus):
+			var bx: float = lerpf(2.0, 82.0, eased)
+			_intro_bus.position.x = bx
+			_intro_bus.position.y = TerrainBuilder.height_at(bx, 52.0, false) + 0.06
+		var cam_pos: Vector3 = Vector3(lerpf(-1.6, 0.0, t1), TerrainBuilder.height_at(0.0, 59.5, false) + 1.72, lerpf(60.4, 59.5, t1))
+		menu_camera.global_position = cam_pos
+		var look_target: Vector3 = Vector3(lerpf(18.0, 0.0, clampf(t1 * 1.15, 0.0, 1.0)), TerrainBuilder.height_at(0.0, 42.0, false) + 1.8, lerpf(52.0, 34.0, t1))
+		menu_camera.look_at(look_target, Vector3.UP)
+	# Fase 2 (5.8 - 11.2s): Masuk POV Bima, HP di tangan kiri naik, masuk 2 chat bertahap dari Pak Hendra!
+	else:
+		if _intro_stage < 2:
+			_intro_stage = 2
+			menu_camera.current = false
+			player.camera.current = true
+			if player.equipment_rig != null:
+				player.equipment_rig.set_phone_open(true)
+			AudioManager.play_sfx("res://assets/audio/sfx/sms_ringtone.ogg", -6.0, 0.0)
+			if mobile_hud.has_method("set_cutscene_subtitle"):
+				mobile_hud.call("set_cutscene_subtitle", "")
+			if mobile_hud.has_method("show_cutscene_chat"):
+				mobile_hud.call("show_cutscene_chat", "Pak Hendra (Kepala Sektor Polhut)", [
+					"Bima, sudah turun dari bus di KM 14? Langsung seberangi jalan aspal dan jalan ke utara menuju Pos Sektor IV ya."
+				])
+		if _intro_time >= 8.2 and _intro_stage < 3:
+			_intro_stage = 3
+			AudioManager.play_sfx("res://assets/audio/sfx/sms_ringtone.ogg", -8.0, 0.04)
+			if mobile_hud.has_method("show_cutscene_chat"):
+				mobile_hud.call("show_cutscene_chat", "Pak Hendra (Kepala Sektor Polhut)", [
+					"Bima, sudah turun dari bus di KM 14? Langsung seberangi jalan aspal dan jalan ke utara menuju Pos Sektor IV ya.",
+					"Pak Darma hilang kontak 3 hari terakhir. Cek Buku Log di meja arsip pos, lalu lapor ke saya lewat Radio HT. Hati-hati."
+				])
+		if _intro_bus != null and is_instance_valid(_intro_bus):
+			_intro_bus.position.x += delta * 26.0
+		if _intro_time >= 11.4:
+			_finish_intro_cutscene()
+
+
+func _finish_intro_cutscene() -> void:
+	if not _intro_active:
+		return
+	_cleanup_intro_cutscene()
+	QuestManager.dialogue_logged.emit(
+		"Pak Hendra (Chat)",
+		"Bima, sudah sampai KM 14? Masuk ke Pos Sektor IV, cek Buku Log Pak Darma, lalu lapor lewat Radio HT."
+	)
+	GameManager.push_notification(
+		"Tugas Dimulai",
+		"Seberangi jalan aspal ke utara menuju Pos Pengawasan Sektor IV. Tekan Peta/M kapan saja untuk navigasi.",
+		5.5
+	)
+
+
+func _cleanup_intro_cutscene() -> void:
+	_intro_active = false
+	_intro_time = 0.0
+	_intro_stage = 0
+	if _intro_bus != null and is_instance_valid(_intro_bus):
+		_intro_bus.queue_free()
+	_intro_bus = null
+	if player != null:
+		player.input_locked = false
+		if player.equipment_rig != null:
+			player.equipment_rig.set_phone_open(false)
+	if mobile_hud != null and mobile_hud.has_method("set_cutscene_active"):
+		mobile_hud.call("set_cutscene_active", false)
+	if GameManager.state == GameManager.GameState.PLAYING:
+		menu_camera.current = false
+		player.camera.current = true
+		if not GameManager.is_touch_mode():
+			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
 
 func _process(delta: float) -> void:
@@ -129,6 +377,11 @@ func _process(delta: float) -> void:
 	if GameManager.state == GameManager.GameState.MAIN_MENU:
 		_animate_menu_camera()
 		forest_spawner.update_player_focus(menu_camera.global_position)
+		return
+
+	if _intro_active:
+		_update_intro_cutscene(delta)
+		forest_spawner.update_player_focus(player.global_position)
 		return
 
 	forest_spawner.update_player_focus(player.global_position)
@@ -158,7 +411,6 @@ func _process(delta: float) -> void:
 
 
 func _animate_menu_camera() -> void:
-	# Kamera 3D horor sinematik menyapu Pos Sektor IV berkabut tanpa terhalang semak
 	var sway: float = sin(_menu_time * 0.14)
 	var drift: float = cos(_menu_time * 0.08)
 	var pos: Vector3 = Vector3(6.4 + sway * 1.1, 2.35 + sin(_menu_time * 0.22) * 0.10, 15.8 + drift * 1.1)
@@ -175,7 +427,7 @@ func _update_atmosphere(_delta: float) -> void:
 
 	var in_menu: bool = (GameManager.state == GameManager.GameState.MAIN_MENU)
 	var is_ch2: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2)
-	var in_cave: bool = (not in_menu) and is_ch2 and player.global_position.z >= 80.0 and absf(player.global_position.x) < 18.0
+	var in_cave: bool = (not in_menu) and is_ch2 and player.global_position.z >= 81.5 and absf(player.global_position.x) < 17.5
 
 	var active_hour: float = 17.65 if in_menu else GameManager.hour_of_day
 	if not in_menu and is_ch2:
@@ -217,24 +469,24 @@ func _update_atmosphere(_delta: float) -> void:
 	var moon_light_col: Color = Color(0.46, 0.58, 0.78)
 	var active_light_col: Color = moon_light_col.lerp(day_light_col, day_factor).lerp(sunset_light_col, sunset_factor * 0.78)
 	sun_light.light_color = active_light_col
-	sun_light.light_energy = (0.06 if in_cave else (lerpf(0.28, 1.48, day_factor) * (0.55 if (not in_menu and is_ch2) else 1.0)))
+	sun_light.light_energy = (0.08 if in_cave else (lerpf(0.28, 1.48, day_factor) * (0.55 if (not in_menu and is_ch2) else 1.0)))
 
 	var day_amb: Color = Color(0.62, 0.70, 0.78)
 	var sunset_amb: Color = Color(0.54, 0.40, 0.36)
 	var night_amb: Color = Color(0.14, 0.19, 0.28)
-	env.ambient_light_color = Color(0.04, 0.04, 0.05) if in_cave else night_amb.lerp(day_amb, day_factor).lerp(sunset_amb, sunset_factor * 0.65)
-	env.ambient_light_energy = 0.12 if in_cave else lerpf(0.28, 0.76, day_factor)
+	env.ambient_light_color = Color(0.08, 0.09, 0.10) if in_cave else night_amb.lerp(day_amb, day_factor).lerp(sunset_amb, sunset_factor * 0.65)
+	env.ambient_light_energy = 0.24 if in_cave else lerpf(0.28, 0.76, day_factor)
 
 	var day_fog_col: Color = Color(0.64, 0.76, 0.85)
 	var sunset_fog_col: Color = Color(0.68, 0.44, 0.32)
 	var night_fog_col: Color = Color(0.05, 0.075, 0.11)
-	env.fog_light_color = Color(0.02, 0.02, 0.03) if in_cave else night_fog_col.lerp(day_fog_col, day_factor).lerp(sunset_fog_col, sunset_factor * 0.75)
+	env.fog_light_color = Color(0.03, 0.035, 0.04) if in_cave else night_fog_col.lerp(day_fog_col, day_factor).lerp(sunset_fog_col, sunset_factor * 0.75)
 
 	var base_fog: float = lerpf(0.022, 0.0072, day_factor)
 	if in_menu:
 		base_fog = 0.016
 	elif in_cave:
-		base_fog = 0.052 + GameManager.horror_tension * 0.015
+		base_fog = 0.034 + GameManager.horror_tension * 0.010
 	elif is_ch2:
 		base_fog = 0.028 + GameManager.horror_tension * 0.008
 	env.fog_density = base_fog + sin(_menu_time * 0.35) * 0.0006
@@ -253,9 +505,8 @@ func _update_ch2_guardian(delta: float) -> void:
 
 	var p_pos: Vector3 = player.global_position
 	var g_pos: Vector3 = _guardian.global_position
-	var in_cave: bool = (p_pos.z >= 79.0 and absf(p_pos.x) < 18.0)
+	var in_cave: bool = (p_pos.z >= 81.5 and absf(p_pos.x) < 17.5)
 
-	# Jika sedang dalam animasi jumpscare di depan wajah pemain
 	if _jumpscare_timer > 0.0:
 		_jumpscare_timer -= delta
 		var cam_fwd: Vector3 = -player.camera.global_transform.basis.z
@@ -267,7 +518,6 @@ func _update_ch2_guardian(delta: float) -> void:
 		_guardian.global_position = Vector3(p_pos.x, p_pos.y + 0.15, p_pos.z) + cam_fwd * 1.35 + jitter
 		_guardian.look_at(Vector3(p_pos.x, _guardian.global_position.y, p_pos.z), Vector3.UP)
 		if _jumpscare_timer <= 0.0:
-			# Mundur kembali ke lorong labirin agar pemain tidak terjebak
 			var retreat_wp: Vector3 = CAVE_PATROL_WAYPOINTS[(_guardian_wp_idx + 3) % CAVE_PATROL_WAYPOINTS.size()]
 			retreat_wp.y = TerrainBuilder.height_at(retreat_wp.x, retreat_wp.z, true) + 1.35
 			_guardian.global_position = retreat_wp
@@ -282,7 +532,6 @@ func _update_ch2_guardian(delta: float) -> void:
 				5.5
 			)
 
-		# Deteksi kecepatan langkah / lari di dalam gua untuk memicu jumpscare!
 		var horiz_speed: float = Vector2(player.velocity.x, player.velocity.z).length()
 		if horiz_speed > 5.2:
 			_cave_noise_meter += delta * 2.4
@@ -305,7 +554,6 @@ func _update_ch2_guardian(delta: float) -> void:
 	else:
 		_cave_noise_meter = maxf(0.0, _cave_noise_meter - delta * 1.2)
 
-	# Patroli Penunggu Gua menyusuri lorong-lorong labirin gua
 	var dist_now: float = g_pos.distance_to(p_pos)
 	var chase_range: float = 16.0 if (in_cave and QuestManager.ch2_final_log_found) else (10.5 if (in_cave and GameManager.flashlight_on) else 6.0)
 	if in_cave and dist_now < chase_range:

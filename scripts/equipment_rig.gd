@@ -1,13 +1,13 @@
 class_name EquipmentRig
 extends Node3D
 
-# Sistem Rigging & Animasi First-Person Equipment untuk Wono Peteng:
-# - Tangan Kanan: menggunakan model right_hand.glb (tangan kanan unggahan user) dengan 2 socket presisi:
-#     1) FlashlightSocket -> flashlight.glb (Lampu Senter)
-#     2) AxeSocket        -> axe.glb (Parang / Kapak)
-# - Tangan Kiri: menggunakan right_hand.glb yang di-invert (mirror X + double-sided material) dengan 1 socket:
-#     3) PhoneSocket      -> handphone.glb (Smartphone)
-# - State Machine Transisi Equipment 2-Fase (LOWER -> SWAP -> RAISE) + Cubic Ease + Wrist Overshoot + Chop Swing!
+# Sistem Rigging & Animasi First-Person Equipment untuk Wono Peteng (v16):
+# - Tangan Kanan: right_hand.glb diskala proporsi tangan pria dewasa (0.24) dengan 2 socket presisi:
+#     1) FlashlightSocket -> flashlight.glb (lensa diputar 180 deg Y menghadap depan -Z, digenggam pas oleh jari)
+#     2) AxeSocket        -> axe.glb (kepala kapak menghadap atas +Y, bilah tajam menghadap depan -Z)
+# - Tangan Kiri: right_hand.glb yang di-invert (mirror X -0.24 + double-sided material) dengan 1 socket:
+#     3) PhoneSocket      -> handphone.glb (Smartphone Polhut)
+# - State Machine Transisi Equipment 2-Fase (LOWER -> SWAP -> RAISE) + Cubic Ease + Chop Swing!
 
 enum RightEquip {
 	NONE,
@@ -50,17 +50,17 @@ var _bob_time: float = 0.0
 var _idle_time: float = 0.0
 var _sway_lag: Vector2 = Vector2.ZERO
 
-# Pose basis per equipment (sudah dikalibrasi dari AABB aktual di Godot 4.8)
-const FLASHLIGHT_POSE_POS: Vector3 = Vector3(0.28, -0.23, -0.46)
-const FLASHLIGHT_POSE_ROT: Vector3 = Vector3(0.06, -0.05, -0.04)
-const AXE_POSE_POS: Vector3 = Vector3(0.34, -0.27, -0.50)
-const AXE_POSE_ROT: Vector3 = Vector3(0.14, -0.18, -0.08)
-const HIDDEN_RIGHT_OFFSET: Vector3 = Vector3(0.10, -0.46, 0.16)
+# Pose basis per equipment (tangan pria dewasa, dimundurkan ke belakang agar panjang lengan natural)
+const FLASHLIGHT_POSE_POS: Vector3 = Vector3(0.30, -0.27, -0.37)
+const FLASHLIGHT_POSE_ROT: Vector3 = Vector3(0.05, -0.04, -0.03)
+const AXE_POSE_POS: Vector3 = Vector3(0.34, -0.29, -0.39)
+const AXE_POSE_ROT: Vector3 = Vector3(0.10, -0.14, -0.06)
+const HIDDEN_RIGHT_OFFSET: Vector3 = Vector3(0.10, -0.48, 0.18)
 const HIDDEN_RIGHT_ROT: Vector3 = Vector3(-0.68, 0.15, -0.25)
 
-const PHONE_POSE_POS: Vector3 = Vector3(-0.22, -0.19, -0.38)
-const PHONE_POSE_ROT: Vector3 = Vector3(0.04, 0.18, 0.04)
-const HIDDEN_LEFT_OFFSET: Vector3 = Vector3(-0.10, -0.42, 0.16)
+const PHONE_POSE_POS: Vector3 = Vector3(-0.24, -0.22, -0.34)
+const PHONE_POSE_ROT: Vector3 = Vector3(0.04, 0.16, 0.04)
+const HIDDEN_LEFT_OFFSET: Vector3 = Vector3(-0.10, -0.44, 0.18)
 const HIDDEN_LEFT_ROT: Vector3 = Vector3(-0.55, -0.12, 0.20)
 
 
@@ -78,28 +78,44 @@ func _build_right_hand_rig() -> void:
 	_right_pivot.position = FLASHLIGHT_POSE_POS + HIDDEN_RIGHT_OFFSET
 	add_child(_right_pivot)
 
-	# 1. Model tangan kanan unggahan user (tangan kanan.glb -> right_hand.glb)
+	# 1. Model tangan kanan unggahan user (right_hand.glb) skala pria dewasa 0.24
 	# AABB aktual: size=(0.884, 1.823, 0.950), center=(0.140, 0.151, -3.073)
 	_right_hand_mesh_root = _instantiate_hand_model(false)
 	_right_hand_mesh_root.name = "RightHandMesh"
-	_right_hand_mesh_root.rotation_degrees = Vector3(-72.0, 12.0, 8.0)
+	_right_hand_mesh_root.rotation_degrees = Vector3(-76.0, 10.0, 12.0)
 	_right_pivot.add_child(_right_hand_mesh_root)
 
-	# 2. Socket Senter (flashlight.glb: size=(25.15, 25.15, 100.0), center=(0, 0, 11.078), lensa di -Z)
+	# 2. Socket Senter: flashlight.glb punya lensa (Flashlight_Glass) di +Z scene-space -> putar Y 180 deg agar menghadap DEPAN (-Z)!
+	# Diposisikan tepat di dalam cekungan jari/telapak tangan kanan skala 0.24
 	_flashlight_socket = Marker3D.new()
 	_flashlight_socket.name = "FlashlightSocket"
-	_flashlight_socket.position = Vector3(-0.015, 0.035, -0.055)
-	_flashlight_socket.rotation_degrees = Vector3(-4.0, 0.0, 0.0)
+	_flashlight_socket.position = Vector3(-0.024, 0.048, -0.095)
+	_flashlight_socket.rotation_degrees = Vector3(-3.0, 0.0, 0.0)
 	_right_pivot.add_child(_flashlight_socket)
-	_attach_normalized_prop(_flashlight_socket, FLASHLIGHT_PATH, "FlashlightModel", Vector3(0.0, 0.0, -11.078), Vector3.ONE * 0.0022, Vector3.ZERO)
+	_attach_normalized_prop(
+		_flashlight_socket,
+		FLASHLIGHT_PATH,
+		"FlashlightModel",
+		Vector3(0.0, 0.0, -11.078),
+		Vector3.ONE * 0.0024,
+		Vector3(0.0, 180.0, 0.0)
+	)
 
-	# 3. Socket Parang / Kapak (axe.glb: size=(0.580, 0.036, 0.160), gagang sepanjang X, mata kapak ke Z)
+	# 3. Socket Parang / Kapak: axe.glb punya kepala kapak di -X dan mata bilah di +Z scene-space.
+	# Rotasi Euler YXZ (0, 180, -90): R_z(-90) angkat -X ke +Y (kepala ke ATAS), lalu R_y(180) balik +Z ke -Z (bilah ke DEPAN)!
 	_axe_socket = Marker3D.new()
 	_axe_socket.name = "AxeSocket"
-	_axe_socket.position = Vector3(-0.02, 0.16, -0.04)
-	_axe_socket.rotation_degrees = Vector3(8.0, 90.0, 84.0)
+	_axe_socket.position = Vector3(-0.024, 0.042, -0.088)
+	_axe_socket.rotation_degrees = Vector3(-6.0, 6.0, 4.0)
 	_right_pivot.add_child(_axe_socket)
-	_attach_normalized_prop(_axe_socket, AXE_PATH, "AxeModel", Vector3(0.0, -0.015, 0.0), Vector3.ONE * 0.92, Vector3.ZERO)
+	_attach_normalized_prop(
+		_axe_socket,
+		AXE_PATH,
+		"AxeModel",
+		Vector3(-0.14, -0.015, 0.0),
+		Vector3.ONE * 1.15,
+		Vector3(0.0, 180.0, -90.0)
+	)
 
 
 func _build_left_hand_rig() -> void:
@@ -108,19 +124,26 @@ func _build_left_hand_rig() -> void:
 	_left_pivot.position = PHONE_POSE_POS + HIDDEN_LEFT_OFFSET
 	add_child(_left_pivot)
 
-	# 1. Model tangan kiri = INVERT / MIRROR X dari right_hand.glb dengan material double-sided
+	# 1. Model tangan kiri = INVERT / MIRROR X dari right_hand.glb skala pria dewasa (-0.24) + double-sided material
 	_left_hand_mesh_root = _instantiate_hand_model(true)
 	_left_hand_mesh_root.name = "LeftHandMesh"
-	_left_hand_mesh_root.rotation_degrees = Vector3(-62.0, -16.0, -12.0)
+	_left_hand_mesh_root.rotation_degrees = Vector3(-66.0, -14.0, -10.0)
 	_left_pivot.add_child(_left_hand_mesh_root)
 
-	# 2. Socket HP (handphone.glb: size=(0.074, 0.160, 0.010), sudah dalam meter asli!)
+	# 2. Socket HP (handphone.glb: size=(0.074, 0.160, 0.010), pas di telapak tangan kiri pria)
 	_phone_socket = Marker3D.new()
 	_phone_socket.name = "PhoneSocket"
-	_phone_socket.position = Vector3(0.025, 0.075, -0.02)
-	_phone_socket.rotation_degrees = Vector3(-12.0, 12.0, -4.0)
+	_phone_socket.position = Vector3(0.030, 0.095, -0.055)
+	_phone_socket.rotation_degrees = Vector3(-14.0, 12.0, -4.0)
 	_left_pivot.add_child(_phone_socket)
-	_attach_normalized_prop(_phone_socket, PHONE_PATH, "HandphoneModel", Vector3(-0.0001, 0.0, -0.0042), Vector3.ONE * 1.12, Vector3.ZERO)
+	_attach_normalized_prop(
+		_phone_socket,
+		PHONE_PATH,
+		"HandphoneModel",
+		Vector3(-0.0001, 0.0, -0.0042),
+		Vector3.ONE * 1.20,
+		Vector3.ZERO
+	)
 
 
 func _instantiate_hand_model(mirrored_left: bool) -> Node3D:
@@ -137,8 +160,8 @@ func _instantiate_hand_model(mirrored_left: bool) -> Node3D:
 					_make_materials_double_sided(hand_n)
 				var scaler: Node3D = Node3D.new()
 				scaler.name = "HandScale"
-				# Skala ke ukuran tangan manusia realistis (~0.24m), mirror X untuk tangan kiri
-				scaler.scale = Vector3(-0.135 if mirrored_left else 0.135, 0.135, 0.135)
+				# Skala 0.24 untuk proporsi tangan pria dewasa, mirror X untuk tangan kiri
+				scaler.scale = Vector3(-0.24 if mirrored_left else 0.24, 0.24, 0.24)
 				scaler.add_child(hand_n)
 				holder.add_child(scaler)
 				return holder
@@ -192,7 +215,6 @@ func request_right_equip(new_equip: RightEquip) -> void:
 		return
 	_target_right_equip = new_equip
 	if active_right_equip == RightEquip.NONE and _swap_phase == SwapPhase.IDLE:
-		# Langsung angkat dari bawah layar
 		active_right_equip = new_equip
 		_apply_right_socket_visibility(active_right_equip)
 		if _right_pivot != null:
@@ -200,7 +222,6 @@ func request_right_equip(new_equip: RightEquip) -> void:
 		_swap_phase = SwapPhase.RAISING
 		_swap_t = 0.0
 	else:
-		# Turunkan equipment lama dulu, baru tukar & angkat equipment baru (zero pop!)
 		if _swap_phase == SwapPhase.RAISING:
 			_swap_t = 1.0 - _swap_t
 		elif _swap_phase == SwapPhase.IDLE:
@@ -252,6 +273,12 @@ func _apply_right_socket_visibility(eq: RightEquip) -> void:
 		_flashlight_socket.visible = (eq == RightEquip.FLASHLIGHT)
 	if _axe_socket != null:
 		_axe_socket.visible = (eq == RightEquip.AXE)
+	# Sesuaikan rotasi pergelangan tangan agar jari menggenggam senter & gagang kapak dengan benar
+	if _right_hand_mesh_root != null:
+		if eq == RightEquip.AXE:
+			_right_hand_mesh_root.rotation_degrees = Vector3(-84.0, 8.0, 16.0)
+		else:
+			_right_hand_mesh_root.rotation_degrees = Vector3(-76.0, 10.0, 12.0)
 
 
 func _update_right_hand(delta: float, is_moving: bool, is_sprinting: bool) -> void:
@@ -288,18 +315,15 @@ func _update_right_hand(delta: float, is_moving: bool, is_sprinting: bool) -> vo
 	var base_pos: Vector3 = AXE_POSE_POS if active_right_equip == RightEquip.AXE else FLASHLIGHT_POSE_POS
 	var base_rot: Vector3 = AXE_POSE_ROT if active_right_equip == RightEquip.AXE else FLASHLIGHT_POSE_ROT
 
-	# Walk/sprint bobbing + organic breathing
 	var bob_x: float = cos(_bob_time * 0.5) * (0.024 if is_sprinting else 0.013) if is_moving else sin(_idle_time * 1.35) * 0.004
 	var bob_y: float = absf(sin(_bob_time * 0.5)) * (-0.022 if is_sprinting else -0.011) if is_moving else cos(_idle_time * 1.85) * 0.005
 
-	# Animasi ayunan kapak diagonal atau interaksi ringan
 	var swing_pos: Vector3 = Vector3.ZERO
 	var swing_rot: Vector3 = Vector3.ZERO
 	if _swing_timer > 0.0:
 		_swing_timer = maxf(0.0, _swing_timer - delta)
 		var p: float = 1.0 - (_swing_timer / maxf(0.01, _swing_duration))
 		if _swing_is_axe:
-			# Wind-up cepat (0..0.28) -> tebasan kuat ke bawah-kiri (0.28..0.62) -> recovery halus (0.62..1.0)
 			if p < 0.28:
 				var k: float = p / 0.28
 				swing_pos = Vector3(0.05 * k, 0.09 * k, 0.04 * k)

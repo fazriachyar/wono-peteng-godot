@@ -23,6 +23,7 @@ const SAVE_PATH: String = "user://wono_peteng_save.json"
 
 var state: GameState = GameState.MAIN_MENU
 var current_chapter: ChapterId = ChapterId.CHAPTER_1
+var intro_cutscene_pending: bool = false
 
 var health: float = 100.0
 var stamina: float = 100.0
@@ -102,7 +103,6 @@ func is_touch_mode() -> bool:
 
 
 func get_night_factor() -> float:
-	# 0.0 = siang hari cerah (07:00..17:00), transisi senja 17:00..19:00, malam 19:00..05:00
 	if current_chapter == ChapterId.CHAPTER_2:
 		return 0.88 # Hutan Larangan selalu malam berkabut pekat
 	if hour_of_day >= 19.0 or hour_of_day < 5.0:
@@ -120,7 +120,7 @@ func get_formatted_clock() -> String:
 	return "DAY %d | %02d:%02d" % [current_day, h, m]
 
 
-func start_new_game() -> void:
+func start_new_game(play_intro: bool = true) -> void:
 	health = 100.0
 	stamina = 100.0
 	hunger = 100.0
@@ -130,6 +130,7 @@ func start_new_game() -> void:
 	hour_of_day = 13.00
 	horror_tension = 0.25
 	current_chapter = ChapterId.CHAPTER_1
+	intro_cutscene_pending = play_intro
 	QuestManager.reset_all()
 	set_state(GameState.PLAYING)
 	chapter_changed.emit(current_chapter)
@@ -157,6 +158,7 @@ func continue_saved_game() -> bool:
 	hour_of_day = float(data.get("hour", 13.00))
 	var ch_val: int = int(data.get("chapter", 1))
 	current_chapter = ChapterId.CHAPTER_2 if ch_val == 2 else ChapterId.CHAPTER_1
+	intro_cutscene_pending = false
 	if data.has("quest_state") and data["quest_state"] is Dictionary:
 		QuestManager.deserialize(data["quest_state"])
 	set_state(GameState.PLAYING)
@@ -190,6 +192,7 @@ func save_game() -> void:
 
 func transition_to_chapter(chapter: ChapterId) -> void:
 	current_chapter = chapter
+	intro_cutscene_pending = false
 	if chapter == ChapterId.CHAPTER_2:
 		hour_of_day = 19.20
 		horror_tension = 0.65
@@ -216,6 +219,7 @@ func set_paused(paused: bool) -> void:
 
 
 func return_to_main_menu() -> void:
+	intro_cutscene_pending = false
 	save_game()
 	set_state(GameState.MAIN_MENU)
 
