@@ -234,3 +234,28 @@ static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 	mi.add_child(body)
 
 	return mi
+
+
+static func is_on_safe_trail_or_structure(x: float, z: float, is_ch2: bool) -> bool:
+	if is_ch2:
+		# Aman di jalan setapak berliku Ch2, area gerbang keluar, dan di dalam gua (gua punya mekanik Penunggu sendiri)
+		if z >= 81.5 and absf(x) < 17.5:
+			return true
+		if Vector2(x, z + 111.0).length() <= 6.2:
+			return true
+		if z > -115.0 and z < 83.0:
+			return absf(x - ch2_trail_x(z)) <= 3.1
+		return false
+	else:
+		# Aman di jalan aspal, area spawn selatan, halaman/bangunan Pos Sektor IV, gerbang utara, dan jalan setapak utama
+		if absf(z - 52.0) <= 5.2:
+			return true
+		if z >= 55.0 and z <= 63.0 and absf(x) <= 5.0:
+			return true
+		if absf(x) <= 8.8 and z >= -10.5 and z <= 8.5:
+			return true
+		if Vector2(x, z + 78.0).length() <= 5.5:
+			return true
+		if z > -80.5 and z < 61.5 and absf(x) <= 3.6:
+			return true
+		return false

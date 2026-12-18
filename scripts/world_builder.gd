@@ -619,6 +619,13 @@ static func _spawn_rock_formation(
 	return holder
 
 
+static func create_night_stalker() -> Node3D:
+	var stalker: Node3D = _build_cave_guardian(Vector3(0.0, -50.0, 0.0))
+	stalker.name = "NightGrassStalker"
+	stalker.visible = false
+	return stalker
+
+
 static func _build_cave_guardian(start_pos: Vector3) -> Node3D:
 	# Penunggu Gua bermata merah berjubah gelap compang-camping bertekstur Gemini (guardian_cloak.png)
 	var guardian: Node3D = Node3D.new()

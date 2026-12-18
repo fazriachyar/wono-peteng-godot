@@ -17,6 +17,11 @@ var _guardian_wp_idx: int = 0
 var _cave_entered_notified: bool = false
 var _cave_noise_meter: float = 0.0
 var _jumpscare_timer: float = 0.0
+var _night_stalker: Node3D = null
+var _night_grass_timer: float = 0.0
+var _night_grass_jumpscare_timer: float = 0.0
+var _night_grass_cooldown: float = 0.0
+var _night_grass_warned: bool = false
 var _menu_time: float = 0.0
 var _ambient_scare_timer: float = 28.0
 
@@ -93,6 +98,11 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	_cave_noise_meter = 0.0
 	_jumpscare_timer = 0.0
 	_guardian_hit_cooldown = 0.0
+	_night_stalker = null
+	_night_grass_timer = 0.0
+	_night_grass_jumpscare_timer = 0.0
+	_night_grass_cooldown = 0.0
+	_night_grass_warned = false
 
 	var is_ch2: bool = (chapter == GameManager.ChapterId.CHAPTER_2)
 	TerrainBuilder.build_terrain(world_root, is_ch2)
@@ -105,6 +115,8 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 				_house_lights.append(light_item)
 	if built.has("guardian") and built["guardian"] is Node3D:
 		_guardian = built["guardian"] as Node3D
+	_night_stalker = WorldBuilder.create_night_stalker()
+	world_root.add_child(_night_stalker)
 
 	if is_ch2:
 		var sy: float = TerrainBuilder.height_at(0.0, -108.0, true)
@@ -398,6 +410,9 @@ func _process(delta: float) -> void:
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2 and _guardian != null and is_instance_valid(_guardian):
 		_update_ch2_guardian(delta)
 
+	# Jumpscare malam (> 20:00) jika keluar dari jalan setapak ke tanah rerumputan!
+	_update_night_grass_jumpscare(delta)
+
 	# Suara horor ambien berkala agar hutan selalu terasa mencekam
 	_ambient_scare_timer -= delta
 	if _ambient_scare_timer <= 0.0:
@@ -581,3 +596,59 @@ func _update_ch2_guardian(delta: float) -> void:
 
 func _exit_tree() -> void:
 	TerrainBuilder.clear_cache()
+
+
+func _update_night_grass_jumpscare(delta: float) -> void:
+	if _night_stalker == null or not is_instance_valid(_night_stalker):
+		return
+	_night_grass_cooldown = maxf(0.0, _night_grass_cooldown - delta)
+
+	var p_pos: Vector3 = player.global_position
+	# Animasi jumpscare aktif di depan wajah pemain (0.75 detik)
+	if _night_grass_jumpscare_timer > 0.0:
+		_night_grass_jumpscare_timer -= delta
+		var cam_fwd: Vector3 = -player.camera.global_transform.basis.z
+		cam_fwd.y = 0.0
+		if cam_fwd.length_squared() < 0.001:
+			cam_fwd = Vector3(0.0, 0.0, -1.0)
+		cam_fwd = cam_fwd.normalized()
+		var jitter: Vector3 = Vector3(sin(_menu_time * 58.0) * 0.07, cos(_menu_time * 52.0) * 0.05, 0.0)
+		_night_stalker.visible = true
+		_night_stalker.global_position = Vector3(p_pos.x, p_pos.y + 0.12, p_pos.z) + cam_fwd * 1.25 + jitter
+		_night_stalker.look_at(Vector3(p_pos.x, _night_stalker.global_position.y, p_pos.z), Vector3.UP)
+		if _night_grass_jumpscare_timer <= 0.0:
+			_night_stalker.visible = false
+		return
+
+	var is_after_8pm: bool = (GameManager.hour_of_day >= 20.0 or GameManager.hour_of_day < 5.0)
+	var is_ch2: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2)
+	var on_safe_path: bool = TerrainBuilder.is_on_safe_trail_or_structure(p_pos.x, p_pos.z, is_ch2)
+
+	# Di jalan setapak / jalan aspal / area pos atau sebelum jam 20:00 -> 100% AMAN (tidak ada jumpscare)
+	if (not is_after_8pm) or on_safe_path:
+		_night_grass_timer = maxf(0.0, _night_grass_timer - delta * 2.5)
+		if _night_grass_timer <= 0.05:
+			_night_grass_warned = false
+		return
+
+	# Lewat jam 20:00 dan menginjak tanah rerumputan di luar jalan setapak!
+	if _night_grass_cooldown > 0.0:
+		return
+	_night_grass_timer += delta
+	if _night_grass_timer >= 1.1 and not _night_grass_warned:
+		_night_grass_warned = true
+		AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -6.0, 0.08)
+		GameManager.push_notification(
+			"Rerumputan Malam Berbahaya!",
+			"Sudah lewat jam 20:00! Segera kembali ke jalan setapak sebelum sosok gelap menerkammu!",
+			3.5
+		)
+	if _night_grass_timer >= 2.6:
+		_night_grass_timer = 0.0
+		_night_grass_warned = false
+		_night_grass_cooldown = 10.0
+		_night_grass_jumpscare_timer = 0.75
+		GameManager.horror_tension = 1.0
+		AudioManager.play_sfx("res://assets/audio/sfx/jumpscare_stinger.wav", -1.5, 0.04)
+		AudioManager.play_voice("res://assets/audio/voices/voice_ghost_call_1.ogg", -3.0)
+		GameManager.apply_damage(22.0, "Sosok gelap di rerumputan malam menerkammu! Tetaplah di jalan setapak lewat jam 20:00.")

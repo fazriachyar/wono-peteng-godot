@@ -267,7 +267,7 @@ func _physics_process(delta: float) -> void:
 		_step_timer -= delta
 		if _step_timer <= 0.0 and is_on_floor():
 			_step_timer = 0.36 if sprinting else 0.56
-			AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", -13.0, 0.12)
+			AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", -6.5 if sprinting else -9.5, 0.10)
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, speed * 9.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, speed * 9.0 * delta)
