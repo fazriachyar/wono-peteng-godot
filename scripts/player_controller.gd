@@ -8,8 +8,10 @@ signal equipment_changed()
 
 const WALK_SPEED: float = 4.6
 const SPRINT_SPEED: float = 7.4
+const SNEAK_SPEED: float = 2.15
 const GRAVITY: float = 20.0
 const CAMERA_HEIGHT: float = 1.63
+const SNEAK_CAMERA_HEIGHT: float = 1.08
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
@@ -29,6 +31,8 @@ var _idle_time: float = 0.0
 var _step_timer: float = 0.0
 var _virtual_move: Vector2 = Vector2.ZERO
 var _virtual_sprint: bool = false
+var is_sneaking: bool = false
+var _current_cam_height: float = CAMERA_HEIGHT
 var _current_target: Interactable = null
 var _shake_strength: float = 0.0
 
@@ -174,7 +178,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey:
 		var ek2: InputEventKey = event
 		if ek2.pressed and not ek2.echo:
-			if ek2.physical_keycode == KEY_1:
+			if ek2.physical_keycode == KEY_C or ek2.physical_keycode == KEY_CTRL:
+				toggle_sneak()
+			elif ek2.physical_keycode == KEY_1:
 				toggle_flashlight()
 			elif ek2.physical_keycode == KEY_2 or ek2.physical_keycode == KEY_Q:
 				toggle_axe()
@@ -191,6 +197,26 @@ func set_virtual_move(vec: Vector2) -> void:
 
 func set_virtual_sprint(active: bool) -> void:
 	_virtual_sprint = active
+	if active:
+		is_sneaking = false
+
+
+func set_sneaking(active: bool) -> void:
+	is_sneaking = active
+	if active:
+		_virtual_sprint = false
+
+
+func toggle_sneak() -> void:
+	set_sneaking(not is_sneaking)
+
+
+func is_moving_input() -> bool:
+	if _phone_open or input_locked:
+		return false
+	if _virtual_move.length_squared() > 0.008:
+		return true
+	return Input.get_vector("move_left", "move_right", "move_forward", "move_back").length_squared() > 0.008
 
 
 func rotate_look(yaw_delta: float, pitch_delta: float) -> void:
@@ -291,11 +317,12 @@ func _physics_process(delta: float) -> void:
 	var wants_sprint: bool = (Input.is_action_pressed("sprint") or _virtual_sprint) and input_vec.length() > 0.25
 	var sprinting: bool = wants_sprint and GameManager.stamina > 4.0
 	if sprinting:
+		is_sneaking = false
 		GameManager.stamina = maxf(0.0, GameManager.stamina - delta * 22.0)
 	else:
 		GameManager.stamina = minf(100.0, GameManager.stamina + delta * 14.0)
 
-	var speed: float = SPRINT_SPEED if sprinting else WALK_SPEED
+	var speed: float = SPRINT_SPEED if sprinting else (SNEAK_SPEED if is_sneaking else WALK_SPEED)
 	var forward: Vector3 = -transform.basis.z
 	var right: Vector3 = transform.basis.x
 	var move_dir: Vector3 = (right * input_vec.x + forward * (-input_vec.y)).normalized()
@@ -304,19 +331,20 @@ func _physics_process(delta: float) -> void:
 	if is_moving:
 		velocity.x = move_dir.x * speed
 		velocity.z = move_dir.z * speed
-		_bob_time += delta * (11.5 if sprinting else 7.4)
+		_bob_time += delta * (11.5 if sprinting else (4.6 if is_sneaking else 7.4))
 		_step_timer -= delta
 		if _step_timer <= 0.0 and is_on_floor():
-			_step_timer = 0.36 if sprinting else 0.56
-			AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", -6.5 if sprinting else -9.5, 0.10)
+			_step_timer = 0.36 if sprinting else (0.82 if is_sneaking else 0.56)
+			AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", -6.5 if sprinting else (-16.5 if is_sneaking else -9.5), 0.10)
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, speed * 9.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, speed * 9.0 * delta)
 
 	move_and_slide()
 
-	# Head bob + horror shake (lebih tenang saat memegang senter menyala agar pandangan tetap nyaman)
-	var move_bob_amp: float = (0.024 if sprinting else 0.016) if GameManager.flashlight_on else (0.068 if sprinting else 0.036)
+	var target_cam_h: float = SNEAK_CAMERA_HEIGHT if is_sneaking else CAMERA_HEIGHT
+	_current_cam_height = lerpf(_current_cam_height, target_cam_h, minf(1.0, delta * 9.5))
+	var move_bob_amp: float = (0.024 if sprinting else (0.009 if is_sneaking else 0.016)) if GameManager.flashlight_on else (0.068 if sprinting else (0.018 if is_sneaking else 0.036))
 	var bob_y: float = sin(_bob_time) * move_bob_amp if is_moving else sin(_idle_time * 1.8) * 0.008
 	var shake_x: float = 0.0
 	var shake_y: float = 0.0
@@ -324,7 +352,7 @@ func _physics_process(delta: float) -> void:
 		_shake_strength = maxf(0.0, _shake_strength - delta * 0.45)
 		shake_x = randf_range(-_shake_strength, _shake_strength)
 		shake_y = randf_range(-_shake_strength, _shake_strength)
-	head.position = Vector3(shake_x, CAMERA_HEIGHT + bob_y + shake_y, 0.0)
+	head.position = Vector3(shake_x, _current_cam_height + bob_y + shake_y, 0.0)
 
 	# Sinkronisasi jika baterai senter habis otomatis di GameManager
 	if not GameManager.flashlight_on and equipment_rig != null and equipment_rig.active_right_equip == EquipmentRig.RightEquip.FLASHLIGHT:

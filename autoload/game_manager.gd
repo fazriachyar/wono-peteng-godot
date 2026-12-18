@@ -26,6 +26,8 @@ signal stats_changed(health: float, stamina: float, hunger: float, battery: floa
 signal time_changed(day: int, hour: float)
 signal notification_pushed(title: String, body: String, duration: float)
 signal horror_pulse(intensity: float)
+signal cutscene_requested(cutscene_id: String)
+signal final_decision_requested()
 
 const SAVE_PATH: String = "user://wono_peteng_save.json"
 
@@ -36,6 +38,10 @@ var ch2_loop_count: int = 0
 var ch2_loop_target: int = 3
 var ch2_locked_branch: String = ""
 var ch2_loop_seed: int = 0
+var ch2_visited_biomes: Array[int] = []
+var ch2_cave_biome: int = 0
+var ch2_returned_to_post: bool = false
+var ending_type: String = ""
 var intro_cutscene_pending: bool = false
 
 var health: float = 100.0
@@ -87,18 +93,18 @@ func _process(delta: float) -> void:
 		current_day += 1
 
 	# Lapar turun perlahan; bila lapar habis, nyawa perlahan berkurang
-	hunger = maxf(0.0, hunger - delta * 0.22)
+	hunger = maxf(0.0, hunger - delta * 0.20)
 	if hunger <= 0.5:
 		health = maxf(1.0, health - delta * 0.75)
 
 	# Baterai senter berkurang pelan agar menegangkan tetapi tidak menyiksa
 	if flashlight_on:
-		flashlight_battery = maxf(0.0, flashlight_battery - delta * 0.35)
+		flashlight_battery = maxf(0.0, flashlight_battery - delta * 0.32)
 		if flashlight_battery <= 0.0:
 			flashlight_on = false
 			push_notification("Senter Mati", "Baterai senter habis! Isi ulang di pos atau gunakan getah/suplai.", 4.0)
 	else:
-		flashlight_battery = minf(100.0, flashlight_battery + delta * 0.12)
+		flashlight_battery = minf(100.0, flashlight_battery + delta * 0.14)
 
 	_time_emit_accum += delta
 	if _time_emit_accum >= 0.5:
@@ -130,7 +136,7 @@ func get_night_factor() -> float:
 func get_formatted_clock() -> String:
 	var h: int = int(floorf(hour_of_day)) % 24
 	var m: int = int(floorf((hour_of_day - floorf(hour_of_day)) * 60.0)) % 60
-	return "DAY %d | %02d:%02d" % [current_day, h, m]
+	return "HARI %d | %02d:%02d" % [current_day, h, m]
 
 
 func start_new_game(play_intro: bool = true) -> void:
@@ -143,6 +149,8 @@ func start_new_game(play_intro: bool = true) -> void:
 	hour_of_day = 13.00
 	horror_tension = 0.25
 	current_chapter = ChapterId.CHAPTER_1
+	ch2_returned_to_post = false
+	ending_type = ""
 	reset_forest_loop_state()
 	intro_cutscene_pending = play_intro
 	QuestManager.reset_all()
@@ -182,12 +190,22 @@ func continue_saved_game() -> bool:
 		_:
 			ch2_zone = ForestZone.LOOP_FOREST
 	ch2_loop_count = int(data.get("ch2_loop_count", 0))
-	ch2_loop_target = clampi(int(data.get("ch2_loop_target", 3)), 3, 5)
+	ch2_loop_target = int(data.get("ch2_loop_target", 3))
 	ch2_locked_branch = str(data.get("ch2_locked_branch", ""))
 	ch2_loop_seed = int(data.get("ch2_loop_seed", 0))
+	ch2_visited_biomes.clear()
+	var vis_raw: Variant = data.get("ch2_visited_biomes", [])
+	if vis_raw is Array:
+		for v: Variant in vis_raw:
+			var iv: int = int(v)
+			if iv >= 1 and iv <= 3 and not ch2_visited_biomes.has(iv):
+				ch2_visited_biomes.append(iv)
+	ch2_cave_biome = int(data.get("ch2_cave_biome", 0))
+	ch2_returned_to_post = bool(data.get("ch2_returned_to_post", false))
+	ending_type = str(data.get("ending_type", ""))
 	intro_cutscene_pending = false
-	if data.has("quest_state") and data["quest_state"] is Dictionary:
-		QuestManager.deserialize(data["quest_state"])
+	if data.has("quests") and data["quests"] is Dictionary:
+		QuestManager.deserialize(data["quests"])
 	set_state(GameState.PLAYING)
 	chapter_changed.emit(current_chapter)
 	stats_changed.emit(health, stamina, hunger, flashlight_battery)
@@ -200,21 +218,26 @@ func has_save_file() -> bool:
 
 
 func save_game() -> void:
+	if state == GameState.MAIN_MENU:
+		return
 	var payload: Dictionary = {
-		"version": 1,
-		"chapter": int(current_chapter),
-		"ch2_zone": int(ch2_zone),
-		"ch2_loop_count": ch2_loop_count,
-		"ch2_loop_target": ch2_loop_target,
-		"ch2_locked_branch": ch2_locked_branch,
-		"ch2_loop_seed": ch2_loop_seed,
 		"health": health,
 		"stamina": stamina,
 		"hunger": hunger,
 		"battery": flashlight_battery,
 		"day": current_day,
 		"hour": hour_of_day,
-		"quest_state": QuestManager.serialize(),
+		"chapter": int(current_chapter),
+		"ch2_zone": int(ch2_zone),
+		"ch2_loop_count": ch2_loop_count,
+		"ch2_loop_target": ch2_loop_target,
+		"ch2_locked_branch": ch2_locked_branch,
+		"ch2_loop_seed": ch2_loop_seed,
+		"ch2_visited_biomes": ch2_visited_biomes,
+		"ch2_cave_biome": ch2_cave_biome,
+		"ch2_returned_to_post": ch2_returned_to_post,
+		"ending_type": ending_type,
+		"quests": QuestManager.serialize(),
 	}
 	var file: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file != null:
@@ -222,27 +245,38 @@ func save_game() -> void:
 		file.close()
 
 
-func transition_to_chapter(chapter: ChapterId) -> void:
-	current_chapter = chapter
-	intro_cutscene_pending = false
-	if chapter == ChapterId.CHAPTER_2:
-		reset_forest_loop_state()
-		hour_of_day = 19.20
-		horror_tension = 0.65
-		flashlight_on = true
-		flashlight_battery = maxf(flashlight_battery, 75.0)
-	chapter_changed.emit(current_chapter)
-	save_game()
-
-
 func set_state(new_state: GameState) -> void:
 	state = new_state
 	get_tree().paused = (state == GameState.PAUSED)
+	state_changed.emit(state)
 	if state == GameState.PLAYING and not is_touch_mode():
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 	else:
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
-	state_changed.emit(state)
+
+
+func transition_to_chapter(new_chapter: ChapterId) -> void:
+	current_chapter = new_chapter
+	if new_chapter == ChapterId.CHAPTER_2:
+		hour_of_day = 21.30
+		horror_tension = 0.72
+		reset_forest_loop_state()
+	chapter_changed.emit(current_chapter)
+	time_changed.emit(current_day, hour_of_day)
+	save_game()
+	if new_chapter == ChapterId.CHAPTER_2:
+		cutscene_requested.emit("enter_forest")
+
+
+func return_to_post_after_ch2() -> void:
+	ch2_returned_to_post = true
+	current_chapter = ChapterId.CHAPTER_1
+	hour_of_day = 4.45
+	horror_tension = 0.55
+	chapter_changed.emit(current_chapter)
+	time_changed.emit(current_day, hour_of_day)
+	save_game()
+	cutscene_requested.emit("return_post")
 
 
 func set_paused(paused: bool) -> void:
@@ -258,6 +292,15 @@ func return_to_main_menu() -> void:
 
 
 func trigger_ending() -> void:
+	trigger_ending_with_type("desa_sela")
+
+
+func trigger_ending_with_type(etype: String) -> void:
+	ending_type = etype
+	if etype == "bad_report":
+		AudioManager.play_voice("res://assets/audio/voices/voice_bima_ending_report.wav")
+	else:
+		AudioManager.play_voice("res://assets/audio/voices/voice_bima_ending_desa_sela.wav")
 	save_game()
 	set_state(GameState.ENDING)
 
@@ -288,9 +331,26 @@ func push_notification(title: String, body: String, duration: float = 4.5) -> vo
 func reset_forest_loop_state() -> void:
 	ch2_zone = ForestZone.LOOP_FOREST
 	ch2_loop_count = 0
-	ch2_loop_target = randi_range(3, 5)
+	ch2_loop_target = randi_range(2, 3)
 	ch2_locked_branch = ""
 	ch2_loop_seed = 0
+	ch2_visited_biomes.clear()
+	ch2_cave_biome = 0
+
+
+func return_to_forest_crossroads() -> void:
+	ch2_zone = ForestZone.LOOP_FOREST
+	ch2_loop_count = 0
+	ch2_loop_target = 1 # Setelah bioma pertama, cukup 1 loop pendek agar eksplorasi bioma berikutnya tetap seru
+	ch2_locked_branch = ""
+	ch2_loop_seed += 1
+	forest_zone_changed.emit(ch2_zone, ch2_loop_count)
+	push_notification(
+		"Kembali ke Persimpangan Hutan",
+		"Pilih jalur lain di persimpangan untuk melacak sisa petunjuk di bioma lain (%d/3 area ditemukan)." % ch2_visited_biomes.size(),
+		5.5
+	)
+	save_game()
 
 
 func get_forest_zone_name() -> String:
@@ -305,39 +365,64 @@ func get_forest_zone_name() -> String:
 			return "Hutan Larangan"
 
 
+func _pick_target_biome_from_branch(branch: String) -> ForestZone:
+	var desired: ForestZone = ForestZone.RAWA_KABUT
+	match branch:
+		"right":
+			desired = ForestZone.JURANG_AKAR
+		"straight":
+			desired = ForestZone.RAWA_KABUT
+		"left":
+			desired = ForestZone.RIMBA_PEMBALAK
+	# Jika bioma tujuan sudah pernah dikunjungi dan masih ada bioma lain yang belum dikunjungi, arahkan ke yang belum!
+	if ch2_visited_biomes.has(int(desired)) and ch2_visited_biomes.size() < 3:
+		for candidate: ForestZone in [ForestZone.RIMBA_PEMBALAK, ForestZone.JURANG_AKAR, ForestZone.RAWA_KABUT]:
+			if not ch2_visited_biomes.has(int(candidate)):
+				return candidate
+	return desired
+
+
 func choose_forest_branch(dir: String) -> void:
 	if current_chapter != ChapterId.CHAPTER_2 or ch2_zone != ForestZone.LOOP_FOREST:
 		return
 	if ch2_locked_branch.is_empty():
 		ch2_locked_branch = dir
-		ch2_loop_target = randi_range(3, 5)
+		if ch2_visited_biomes.is_empty():
+			ch2_loop_target = randi_range(2, 3)
+		else:
+			ch2_loop_target = 1
 	ch2_loop_count += 1
 	ch2_loop_seed += 1
 	horror_tension = minf(1.0, horror_tension + 0.08)
 
 	if ch2_loop_count >= ch2_loop_target:
+		ch2_zone = _pick_target_biome_from_branch(ch2_locked_branch)
+		var zone_int: int = int(ch2_zone)
+		if not ch2_visited_biomes.has(zone_int):
+			ch2_visited_biomes.append(zone_int)
+		# Gua Labirin Petilasan HANYA muncul di bioma KE-3 (terakhir yang dikunjungi!)
+		if ch2_visited_biomes.size() >= 3 and ch2_cave_biome == 0:
+			ch2_cave_biome = zone_int
+
 		var arrive_voice: String = "res://assets/audio/voices/voice_bima_arrive_rawa_kabut.wav"
-		var arrive_line: String = "Kabutnya pekat banget... tanahnya berlumpur dan berbau amis. Senter pun hampir tidak tembus ke depan."
-		match ch2_locked_branch:
-			"right":
-				ch2_zone = ForestZone.JURANG_AKAR
+		var arrive_line: String = "\"Kabutnya pekat banget... tanahnya berlumpur dan berbau amis. Senter pun hampir tidak tembus ke depan.\""
+		match ch2_zone:
+			ForestZone.JURANG_AKAR:
 				arrive_voice = "res://assets/audio/voices/voice_bima_arrive_jurang_akar.wav"
 				arrive_line = "\"Gila... akar-akar pohon raksasa ini melilit sampai menutup langit. Seperti wilayah yang tidak boleh diinjak manusia.\""
-			"straight":
-				ch2_zone = ForestZone.RAWA_KABUT
+			ForestZone.RAWA_KABUT:
 				arrive_voice = "res://assets/audio/voices/voice_bima_arrive_rawa_kabut.wav"
 				arrive_line = "\"Kabutnya pekat banget... tanahnya berlumpur dan berbau amis. Senter pun hampir tidak tembus ke depan.\""
-			"left":
-				ch2_zone = ForestZone.RIMBA_PEMBALAK
+			ForestZone.RIMBA_PEMBALAK:
 				arrive_voice = "res://assets/audio/voices/voice_bima_arrive_rimba_pembalak.wav"
 				arrive_line = "\"Ini hutan gundul bekas tebangan liar... kamp pembalak di depan kosong melompong. Apa yang membuat mereka kabur?\""
-			_:
-				ch2_zone = ForestZone.RAWA_KABUT
+
 		AudioManager.play_sfx("res://assets/audio/sfx/kentongan.ogg", -7.0, 0.05)
 		AudioManager.play_voice(arrive_voice)
 		push_notification("Memasuki %s" % get_forest_zone_name(), arrive_line, 6.5)
+		forest_zone_changed.emit(ch2_zone, ch2_loop_count)
+		cutscene_requested.emit("arrive_biome")
 	else:
-		# P.T.-style loop: Bima mulai sadar & ngomong sendiri dengan voice acting khusus!
 		horror_pulse.emit(0.45)
 		match ch2_loop_count:
 			1:
@@ -350,6 +435,6 @@ func choose_forest_branch(dir: String) -> void:
 			_:
 				AudioManager.play_voice("res://assets/audio/voices/voice_bima_pt_loop_3.wav")
 				push_notification("Bima", "\"Astaga... pertigaan tanpa tanda lagi! Hawanya makin dingin... tapi pasti ada ujungnya.\"", 6.0)
+		forest_zone_changed.emit(ch2_zone, ch2_loop_count)
 
-	forest_zone_changed.emit(ch2_zone, ch2_loop_count)
 	save_game()

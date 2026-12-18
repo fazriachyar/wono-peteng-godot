@@ -81,6 +81,15 @@ var _joy_knob: Panel
 var _interact_touch_btn: Button
 var _interact_touch_icon: TextureRect
 var _sprint_touch_btn: Button
+var _sprint_touch_icon: TextureRect
+var _sprint_touch_label: Label
+var _sprint_icon_tex: Texture2D = null
+var _sneak_icon_tex: Texture2D = null
+var _sprint_btn_holding: bool = false
+var _cutscene_fade: ColorRect
+var _decision_panel: Control
+var _ending_title_lbl: Label
+var _ending_body_lbl: Label
 
 
 func _ready() -> void:
@@ -95,9 +104,11 @@ func _ready() -> void:
 	_build_main_menu()
 	_build_pause_panel()
 	_build_ending_panel()
+	_build_decision_panel()
 	_build_cutscene_overlay()
 
 	GameManager.state_changed.connect(_on_state_changed)
+	GameManager.final_decision_requested.connect(_show_decision_panel)
 	GameManager.stats_changed.connect(_on_stats_changed)
 	GameManager.time_changed.connect(_on_time_changed)
 	GameManager.notification_pushed.connect(_on_notification)
@@ -192,6 +203,26 @@ func _process(delta: float) -> void:
 			_interact_pulse_time += delta * 3.2
 			var pulse: float = 0.94 + 0.06 * sin(_interact_pulse_time)
 			_center_interact_btn.modulate = Color(1.0, 1.0, 1.0, pulse)
+		if _sprint_touch_btn != null and _player != null:
+			var moving_now: bool = _player.is_moving_input()
+			if moving_now:
+				if _sprint_touch_icon != null and _sprint_icon_tex != null:
+					_sprint_touch_icon.texture = _sprint_icon_tex
+				if _sprint_touch_label != null:
+					_sprint_touch_label.text = "LARI"
+				if _sprint_btn_holding:
+					_sprint_touch_btn.add_theme_stylebox_override("normal", _make_glow_circle_style(Color(0.20, 0.36, 0.28, 0.78), Color(0.72, 0.98, 0.80, 0.95), Color(0.45, 0.90, 0.65, 0.45), 58, 2, 12))
+				else:
+					_sprint_touch_btn.add_theme_stylebox_override("normal", _make_box_style(Color(1, 1, 1, 0.22), Color(1, 1, 1, 0.78), 58, 2))
+			else:
+				if _sprint_touch_icon != null and _sneak_icon_tex != null:
+					_sprint_touch_icon.texture = _sneak_icon_tex
+				if _sprint_touch_label != null:
+					_sprint_touch_label.text = "SNEAK ON" if _player.is_sneaking else "SNEAK"
+				if _player.is_sneaking:
+					_sprint_touch_btn.add_theme_stylebox_override("normal", _make_glow_circle_style(Color(0.14, 0.30, 0.42, 0.82), Color(0.55, 0.86, 1.0, 0.96), Color(0.35, 0.75, 0.98, 0.48), 58, 2, 12))
+				else:
+					_sprint_touch_btn.add_theme_stylebox_override("normal", _make_box_style(Color(1, 1, 1, 0.20), Color(1, 1, 1, 0.72), 58, 2))
 
 
 func _is_point_on_hud_button(pos: Vector2) -> bool:
@@ -268,6 +299,10 @@ func _on_state_changed(new_state: GameManager.GameState) -> void:
 	_gameplay_hud.visible = (not _cutscene_active) and (new_state == GameManager.GameState.PLAYING or new_state == GameManager.GameState.PAUSED)
 	_pause_panel.visible = (new_state == GameManager.GameState.PAUSED)
 	_ending_panel.visible = (new_state == GameManager.GameState.ENDING)
+	if _ending_panel.visible:
+		_refresh_ending_text()
+	if _decision_panel != null and new_state != GameManager.GameState.PLAYING:
+		_decision_panel.visible = false
 	_touch_layer.visible = (new_state == GameManager.GameState.PLAYING) and GameManager.is_touch_mode()
 	if new_state != GameManager.GameState.PLAYING:
 		_quest_panel.visible = false
@@ -454,19 +489,21 @@ func _refresh_phone_messages() -> void:
 		child.queue_free()
 
 	var messages: Array[Dictionary] = [
-		{"sender": "Pak Hendra (Kepala Sektor)", "text": "Bima, sudah turun dari bus di KM 14? Langsung seberangi jalan aspal dan jalan ke utara menuju Pos Sektor IV ya.", "mine": false},
-		{"sender": "Pak Hendra (Kepala Sektor)", "text": "Pak Darma hilang kontak 3 hari terakhir. Masuk ke pos, cek Buku Log di meja arsip, lalu kabari saya lewat Radio HT. Hati-hati.", "mine": false},
+		{"sender": "Pak Hendra (Kepala Sektor)", "text": "Bima, sudah turun dari bus di KM 14? Langsung menuju Pos Sektor IV ya. Pak Darma mendadak cuti tanpa serah terima.", "mine": false},
+		{"sender": "Pak Hendra (Kepala Sektor)", "text": "Bereskan pos, cek Buku Log di ruang arsip, nyalakan genset, lalu lapor lewat Radio HT. Besok pagi baru patroli batas hutan.", "mine": false},
 	]
 	if QuestManager.ch1_logbook_read:
-		messages.append({"sender": "Bima", "text": "Sudah saya baca. Genset pos mati, saya cari bensin di gudang samping dulu.", "mine": true})
-	if QuestManager.ch1_genset_running:
-		messages.append({"sender": "Kantor Polhut Pusat", "text": "Bagus! Segera cek Radio HT dan ambil peti suplai logistik di pinggir jalan aspal dekat KM 14.", "mine": false})
-	if QuestManager.ch1_radio_listened:
-		messages.append({"sender": "Sinyal Darurat (Pak Darma)", "text": "...Bima... patok batas rusak... jangan masuk Hutan Larangan tanpa parang & baterai repeater...", "mine": false})
-	if QuestManager.ch2_camp_note_read:
-		messages.append({"sender": "Bima", "text": "Saya sudah di Hutan Larangan. Kamp pembalak kosong, mereka kabur ke selatan.", "mine": true})
+		messages.append({"sender": "Bima", "text": "Buku log sudah saya cek, Pak. Tapi 3 halaman terakhirnya sobek paksa. Genset juga mati.", "mine": true})
+	if QuestManager.ch1_day1_radio_done:
+		messages.append({"sender": "Bima", "text": "Sinyal radio putus-putus. Saya istirahat di kamar dulu malam ini.", "mine": true})
+	if QuestManager.ch1_supply_collected:
+		messages.append({"sender": "Bima", "text": "Pak, kurir suplai kabur katanya lihat petugas tua berdiri di depan gerbang utara! Pak Darma beneran cuti?!", "mine": true})
+	if QuestManager.ch1_road_checked:
+		messages.append({"sender": "SISTEM", "text": "Pesan gagal terkirim (NO SIGNAL). Jalan aspal keluar tertutup pohon tumbang & kabut tebal.", "mine": false})
+	if QuestManager.ch2_clue_pembalak or QuestManager.ch2_clue_jurang or QuestManager.ch2_clue_rawa:
+		messages.append({"sender": "Catatan Bima", "text": "Petunjuk Hutan Larangan terkumpul (%d/3). Waspadai langit gelap mendadak!" % QuestManager.get_ch2_clue_count(), "mine": true})
 	if QuestManager.ch2_final_log_found:
-		messages.append({"sender": "PERINGATAN SISTEM", "text": "Sinyal terputus! Segera keluar menuju gerbang selatan Hutan Larangan!", "mine": false})
+		messages.append({"sender": "Catatan Bima", "text": "Buku Log Terakhir ditemukan! Semua mengarah ke Desa Sela — segera pulang ke Pos Sektor IV!", "mine": true})
 
 	for msg: Dictionary in messages:
 		var bubble: PanelContainer = PanelContainer.new()
@@ -895,33 +932,66 @@ func _build_gameplay_hud() -> void:
 	_joy_knob.add_theme_stylebox_override("panel", _make_box_style(Color(1, 1, 1, 0.72), Color(1, 1, 1, 0.92), 30, 1))
 	_joy_base.add_child(_joy_knob)
 
-	_sprint_touch_btn = _make_circle_icon_btn("res://assets/textures/ui/btn_sprint.png", Vector2(84, 84))
+	if ResourceLoader.exists("res://assets/textures/ui/btn_sprint.png"):
+		_sprint_icon_tex = ResourceLoader.load("res://assets/textures/ui/btn_sprint.png") as Texture2D
+	if ResourceLoader.exists("res://assets/textures/ui/btn_sneak.png"):
+		_sneak_icon_tex = ResourceLoader.load("res://assets/textures/ui/btn_sneak.png") as Texture2D
+
+	# Tombol Dinamis Lari / Sneak DIPERBESAR (116x116): diam -> SNEAK toggle, berjalan/hold analog -> LARI hold
+	_sprint_touch_btn = _make_circle_icon_btn("res://assets/textures/ui/btn_sneak.png", Vector2(116, 116))
 	_sprint_touch_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_sprint_touch_btn.offset_left = -106
-	_sprint_touch_btn.offset_top = -110
+	_sprint_touch_btn.offset_left = -138
+	_sprint_touch_btn.offset_top = -142
 	_sprint_touch_btn.offset_right = -22
 	_sprint_touch_btn.offset_bottom = -26
+	_sprint_touch_icon = _sprint_touch_btn.get_node_or_null("BtnIcon") as TextureRect
+	if _sprint_touch_icon != null:
+		_sprint_touch_icon.offset_left = 20
+		_sprint_touch_icon.offset_top = 14
+		_sprint_touch_icon.offset_right = -20
+		_sprint_touch_icon.offset_bottom = -30
+	_sprint_touch_label = Label.new()
+	_sprint_touch_label.text = "SNEAK"
+	_sprint_touch_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_sprint_touch_label.offset_top = -28
+	_sprint_touch_label.offset_bottom = -8
+	_sprint_touch_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_sprint_touch_label.add_theme_font_size_override("font_size", 13)
+	_sprint_touch_label.add_theme_color_override("font_color", Color(0.96, 0.98, 0.96))
+	_sprint_touch_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sprint_touch_btn.add_child(_sprint_touch_label)
 	_sprint_touch_btn.button_down.connect(func() -> void:
-		if _player != null:
+		if _player == null:
+			return
+		if _player.is_moving_input():
+			_sprint_btn_holding = true
 			_player.set_virtual_sprint(true)
-		_sprint_touch_btn.add_theme_stylebox_override("normal", _make_glow_circle_style(Color(0.20, 0.36, 0.28, 0.70), Color(0.72, 0.98, 0.80, 0.95), Color(0.45, 0.90, 0.65, 0.45), 42, 2, 12))
+		else:
+			_sprint_btn_holding = false
+			_player.toggle_sneak()
 	)
 	_sprint_touch_btn.button_up.connect(func() -> void:
+		_sprint_btn_holding = false
 		if _player != null:
 			_player.set_virtual_sprint(false)
-		_sprint_touch_btn.add_theme_stylebox_override("normal", _make_box_style(Color(1, 1, 1, 0.20), Color(1, 1, 1, 0.72), 42, 2))
 	)
 	_touch_layer.add_child(_sprint_touch_btn)
 	_hud_buttons.append(_sprint_touch_btn)
 
-	_interact_touch_btn = _make_circle_icon_btn("res://assets/textures/ui/btn_interact.png", Vector2(84, 84))
+	# Tombol Aksi / Interaksi DIPERBESAR (108x108) di sebelah kiri tombol Lari/Sneak
+	_interact_touch_btn = _make_circle_icon_btn("res://assets/textures/ui/btn_interact.png", Vector2(108, 108))
 	_interact_touch_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_interact_touch_btn.offset_left = -204
-	_interact_touch_btn.offset_top = -110
-	_interact_touch_btn.offset_right = -120
-	_interact_touch_btn.offset_bottom = -26
-	_interact_touch_btn.modulate = Color(1.0, 1.0, 1.0, 0.58)
+	_interact_touch_btn.offset_left = -264
+	_interact_touch_btn.offset_top = -138
+	_interact_touch_btn.offset_right = -156
+	_interact_touch_btn.offset_bottom = -30
+	_interact_touch_btn.modulate = Color(1.0, 1.0, 1.0, 0.62)
 	_interact_touch_icon = _interact_touch_btn.get_node_or_null("BtnIcon") as TextureRect
+	if _interact_touch_icon != null:
+		_interact_touch_icon.offset_left = 18
+		_interact_touch_icon.offset_top = 18
+		_interact_touch_icon.offset_right = -18
+		_interact_touch_icon.offset_bottom = -18
 	_interact_touch_btn.button_down.connect(func() -> void:
 		if _player != null:
 			_player.trigger_interact()
@@ -1639,18 +1709,18 @@ func _build_ending_panel() -> void:
 	vb.add_theme_constant_override("separation", 14)
 	card.add_child(vb)
 
-	var title: Label = Label.new()
-	title.text = "CHAPTER 2 SELESAI"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 26)
-	title.add_theme_color_override("font_color", Color(0.95, 0.72, 0.32))
-	vb.add_child(title)
+	_ending_title_lbl = Label.new()
+	_ending_title_lbl.text = "CHAPTER 2 SELESAI"
+	_ending_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_ending_title_lbl.add_theme_font_size_override("font_size", 25)
+	_ending_title_lbl.add_theme_color_override("font_color", Color(0.95, 0.72, 0.32))
+	vb.add_child(_ending_title_lbl)
 
-	var body: Label = Label.new()
-	body.text = "Bima berhasil keluar dari Hutan Larangan membawa Buku Log Terakhir Pak Darma. Petunjuk di dalamnya mengarah jauh ke Desa Kosong Dukuh Sela..."
-	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(body)
+	_ending_body_lbl = Label.new()
+	_ending_body_lbl.text = "Bima berhasil keluar dari Hutan Larangan membawa Buku Log Terakhir Pak Darma..."
+	_ending_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_ending_body_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(_ending_body_lbl)
 
 	var again_btn: Button = _make_menu_button("Main Ulang dari Chapter 1", true)
 	again_btn.pressed.connect(func() -> void: GameManager.start_new_game())
@@ -1661,11 +1731,104 @@ func _build_ending_panel() -> void:
 	vb.add_child(menu_btn)
 
 
+func _refresh_ending_text() -> void:
+	if _ending_title_lbl == null or _ending_body_lbl == null:
+		return
+	if GameManager.ending_type == "bad_report":
+		_ending_title_lbl.text = "BAD ENDING — KASUS DITUTUP"
+		_ending_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.34, 0.28))
+		_ending_body_lbl.text = "Bima melaporkan semuanya ke Pak Hendra. Keesokan harinya tim evakuasi menjemputnya, namun laporan Hutan Larangan & Desa Sela ditutup rapat oleh dinas. Pos Sektor IV dikosongkan, dan Pak Darma dinyatakan hilang selamanya..."
+	else:
+		_ending_title_lbl.text = "BERSAMBUNG — MENUJU DESA SELA"
+		_ending_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.76, 0.34))
+		_ending_body_lbl.text = "Bima menolak menutup mata. Ia menyimpan Buku Log Terakhir Pak Darma, menyiapkan senter serta perbekalan, lalu bersiap melangkah menuju Desa Kosong Dukuh Sela untuk menolong Pak Darma..."
+
+
+func _build_decision_panel() -> void:
+	_decision_panel = Control.new()
+	_decision_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_decision_panel.visible = false
+	add_child(_decision_panel)
+
+	var dim: ColorRect = ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.02, 0.025, 0.03, 0.84)
+	_decision_panel.add_child(dim)
+
+	var card: PanelContainer = PanelContainer.new()
+	card.set_anchors_preset(Control.PRESET_CENTER)
+	card.offset_left = -290
+	card.offset_right = 290
+	card.offset_top = -190
+	card.offset_bottom = 190
+	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.06, 0.075, 0.09, 0.97), Color(0.92, 0.68, 0.28, 0.92), 16, 2))
+	_decision_panel.add_child(card)
+
+	var margin: MarginContainer = MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 22)
+	margin.add_theme_constant_override("margin_right", 22)
+	margin.add_theme_constant_override("margin_top", 20)
+	margin.add_theme_constant_override("margin_bottom", 20)
+	card.add_child(margin)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 14)
+	margin.add_child(vb)
+
+	var ttl: Label = Label.new()
+	ttl.text = "KEPUTUSAN AKHIR — POS SEKTOR IV"
+	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ttl.add_theme_font_size_override("font_size", 22)
+	ttl.add_theme_color_override("font_color", Color(0.96, 0.78, 0.36))
+	vb.add_child(ttl)
+
+	var desc: Label = Label.new()
+	desc.text = "Semua bukti dari Hutan Larangan ada di tanganmu. Apa yang akan Bima lakukan sekarang?"
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	desc.add_theme_font_size_override("font_size", 15)
+	vb.add_child(desc)
+
+	var btn_help: Button = _make_menu_button("Lanjut Menolong Pak Darma (Menuju Desa Sela)", true)
+	btn_help.pressed.connect(func() -> void:
+		_decision_panel.visible = false
+		GameManager.trigger_ending_with_type("desa_sela")
+	)
+	vb.add_child(btn_help)
+
+	var btn_report: Button = _make_menu_button("Laporkan Semua ke Kepala Polhut Pak Hendra (Bad Ending)", false)
+	btn_report.pressed.connect(func() -> void:
+		_decision_panel.visible = false
+		GameManager.trigger_ending_with_type("bad_report")
+	)
+	vb.add_child(btn_report)
+
+
+func _show_decision_panel() -> void:
+	if _decision_panel == null:
+		return
+	_decision_panel.visible = true
+	_reset_joystick()
+	if not GameManager.is_touch_mode():
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
+func set_cutscene_fade(alpha: float) -> void:
+	if _cutscene_fade != null:
+		_cutscene_fade.color = Color(0.0, 0.0, 0.0, clampf(alpha, 0.0, 1.0))
+
+
 func _build_cutscene_overlay() -> void:
 	_cutscene_overlay = Control.new()
 	_cutscene_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_cutscene_overlay.visible = false
 	add_child(_cutscene_overlay)
+
+	_cutscene_fade = ColorRect.new()
+	_cutscene_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_cutscene_fade.color = Color(0.0, 0.0, 0.0, 0.0)
+	_cutscene_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cutscene_overlay.add_child(_cutscene_fade)
 
 	# Cinematic letterbox bar atas & bawah
 	var bar_top: ColorRect = ColorRect.new()

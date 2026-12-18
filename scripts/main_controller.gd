@@ -10,13 +10,9 @@ extends Node3D
 
 var _sky_mat: ShaderMaterial = null
 var _house_lights: Array[OmniLight3D] = []
-var _guardian: Node3D = null
-var _guardian_phase: float = 0.0
-var _guardian_hit_cooldown: float = 0.0
-var _guardian_wp_idx: int = 0
+var _cave_hit_cooldown: float = 0.0
 var _cave_entered_notified: bool = false
 var _cave_noise_meter: float = 0.0
-var _jumpscare_timer: float = 0.0
 var _night_stalker: Node3D = null
 var _night_grass_timer: float = 0.0
 var _night_grass_jumpscare_timer: float = 0.0
@@ -26,22 +22,27 @@ var _menu_time: float = 0.0
 var _ambient_scare_timer: float = 28.0
 var _fork_trigger_cooldown: float = 0.0
 
-# State Cutscene Cinematic Awal (Bima turun dari bus di jalan aspal -> terima chat Pak Hendra)
+# Mekanik Event Kabut & Langit Tiba-Tiba Gelap Total di Hutan Larangan (wajib diam & matikan senter!)
+var _blackout_state: int = 0 # 0=idle, 1=warning, 2=active, 3=recovering
+var _blackout_timer: float = 24.0
+var _blackout_factor: float = 0.0
+var _blackout_violation: float = 0.0
+
+# State Cutscene Cinematic Awal (Bima turun dari bus) & Cutscene Cerita GTA-Style
 var _intro_active: bool = false
 var _intro_time: float = 0.0
 var _intro_stage: int = 0
 var _intro_bus: Node3D = null
 
-# Waypoint patroli Penunggu Gua yang mengikuti lorong labirin berkelok baru (z = 84..120)
-const CAVE_PATROL_WAYPOINTS: Array[Vector3] = [
-	Vector3(-10.5, 0.0, 91.5),
-	Vector3(0.0, 0.0, 91.5),
-	Vector3(10.5, 0.0, 91.5),
-	Vector3(10.5, 0.0, 106.5),
-	Vector3(0.0, 0.0, 106.5),
-	Vector3(-10.5, 0.0, 106.5),
-	Vector3(-0.5, 0.0, 113.5),
-]
+var _story_cs_active: bool = false
+var _story_cs_id: String = ""
+var _story_cs_time: float = 0.0
+var _story_cs_duration: float = 5.0
+var _story_cs_voice_played: bool = false
+var _story_cs_cam_start: Vector3 = Vector3.ZERO
+var _story_cs_cam_end: Vector3 = Vector3.ZERO
+var _story_cs_look_start: Vector3 = Vector3.ZERO
+var _story_cs_look_end: Vector3 = Vector3.ZERO
 
 
 func _ready() -> void:
@@ -56,11 +57,12 @@ func _ready() -> void:
 	GameManager.state_changed.connect(_on_state_changed)
 	GameManager.chapter_changed.connect(_on_chapter_changed)
 	GameManager.forest_zone_changed.connect(_on_forest_zone_changed)
+	GameManager.cutscene_requested.connect(_start_story_cutscene)
 
 	if mobile_hud.has_method("bind_player"):
 		mobile_hud.call("bind_player", player)
 	if mobile_hud.has_signal("cutscene_skip_requested"):
-		mobile_hud.connect("cutscene_skip_requested", _finish_intro_cutscene)
+		mobile_hud.connect("cutscene_skip_requested", _on_skip_any_cutscene)
 
 	_rebuild_world(GameManager.ChapterId.CHAPTER_1)
 	_on_state_changed(GameManager.state)
@@ -91,15 +93,17 @@ func _setup_dynamic_sky() -> void:
 
 func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	_cleanup_intro_cutscene()
+	_finish_story_cutscene()
 	for child: Node in world_root.get_children():
 		child.queue_free()
 	_house_lights.clear()
-	_guardian = null
-	_guardian_wp_idx = 0
 	_cave_entered_notified = false
 	_cave_noise_meter = 0.0
-	_jumpscare_timer = 0.0
-	_guardian_hit_cooldown = 0.0
+	_cave_hit_cooldown = 0.0
+	_blackout_state = 0
+	_blackout_timer = randf_range(22.0, 32.0)
+	_blackout_factor = 0.0
+	_blackout_violation = 0.0
 	_night_stalker = null
 	_night_grass_timer = 0.0
 	_night_grass_jumpscare_timer = 0.0
@@ -118,8 +122,7 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 		for light_item: Variant in built["house_lights"]:
 			if light_item is OmniLight3D:
 				_house_lights.append(light_item)
-	if built.has("guardian") and built["guardian"] is Node3D:
-		_guardian = built["guardian"] as Node3D
+
 	_night_stalker = WorldBuilder.create_night_stalker()
 	world_root.add_child(_night_stalker)
 
@@ -137,9 +140,13 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 				amb_path = "res://assets/audio/sfx/amb_rimba_pembalak.wav"
 		AudioManager.play_ambient(amb_path, -13.0)
 	else:
-		# Spawn awal di seberang selatan jalan aspal (z = 59.5), menghadap utara ke jalan & gang hutan
-		var sy: float = TerrainBuilder.height_at(0.0, 59.5, false)
-		player.teleport_to(Vector3(0.0, sy + 0.08, 59.5), 0.0)
+		if GameManager.ch2_returned_to_post:
+			var ry: float = TerrainBuilder.height_at(0.0, 8.2, false)
+			player.teleport_to(Vector3(0.0, ry + 0.12, 8.2), 0.0)
+		else:
+			# Spawn awal di seberang selatan jalan aspal (z = 59.5), menghadap utara ke jalan & gang hutan
+			var sy: float = TerrainBuilder.height_at(0.0, 59.5, false)
+			player.teleport_to(Vector3(0.0, sy + 0.08, 59.5), 0.0)
 		AudioManager.play_music("res://assets/audio/music/music_intro_fade.ogg", -16.0)
 		AudioManager.play_ambient("res://assets/audio/sfx/leaves_wind.ogg", -16.0)
 		if GameManager.state == GameManager.GameState.PLAYING and GameManager.intro_cutscene_pending:
@@ -161,7 +168,9 @@ func _on_state_changed(new_state: GameManager.GameState) -> void:
 	var is_menu: bool = (new_state == GameManager.GameState.MAIN_MENU)
 	if is_menu and _intro_active:
 		_cleanup_intro_cutscene()
-	menu_camera.current = is_menu or (_intro_active and _intro_stage < 2)
+	if is_menu and _story_cs_active:
+		_finish_story_cutscene()
+	menu_camera.current = is_menu or (_intro_active and _intro_stage < 2) or _story_cs_active
 	player.camera.current = not menu_camera.current
 	if is_menu:
 		AudioManager.play_music("res://assets/audio/music/music_main_menu.ogg", -15.0)
@@ -452,6 +461,11 @@ func _process(delta: float) -> void:
 		forest_spawner.update_player_focus(player.global_position)
 		return
 
+	if _story_cs_active:
+		_update_story_cutscene(delta)
+		forest_spawner.update_player_focus(player.global_position)
+		return
+
 	forest_spawner.update_player_focus(player.global_position)
 
 	if GameManager.state != GameManager.GameState.PLAYING:
@@ -479,9 +493,10 @@ func _process(delta: float) -> void:
 			GameManager.choose_forest_branch("straight")
 			return
 
-	# Patroli & mekanik jumpscare Penunggu Gua di Chapter 2
-	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2 and _guardian != null and is_instance_valid(_guardian):
-		_update_ch2_guardian(delta)
+	# Mekanik Stealth/Sneak di Gua Labirin (tanpa hantu patroli!) & Event Kabut Gelap Total di Hutan Larangan
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2:
+		_update_cave_stealth(delta)
+		_update_blackout_fog_event(delta)
 
 	# Jumpscare malam (> 20:00) jika keluar dari jalan setapak ke tanah rerumputan!
 	_update_night_grass_jumpscare(delta)
@@ -515,7 +530,8 @@ func _update_atmosphere(_delta: float) -> void:
 
 	var in_menu: bool = (GameManager.state == GameManager.GameState.MAIN_MENU)
 	var is_ch2: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2)
-	var in_cave: bool = (not in_menu) and is_ch2 and (GameManager.ch2_zone != GameManager.ForestZone.LOOP_FOREST) and player.global_position.z >= 81.5 and absf(player.global_position.x) < 17.5
+	var has_cave_here: bool = is_ch2 and (GameManager.ch2_cave_biome == int(GameManager.ch2_zone) and GameManager.ch2_cave_biome != 0)
+	var in_cave: bool = (not in_menu) and has_cave_here and player.global_position.z >= 81.5 and absf(player.global_position.x) < 17.5
 
 	var active_hour: float = 17.65 if in_menu else GameManager.hour_of_day
 	if not in_menu and is_ch2:
@@ -587,9 +603,16 @@ func _update_atmosphere(_delta: float) -> void:
 		base_fog = 0.026 + GameManager.horror_tension * 0.008
 		if GameManager.ch2_zone == GameManager.ForestZone.RAWA_KABUT:
 			base_fog += 0.008
+	var blk: float = _blackout_factor if (is_ch2 and not in_menu and not in_cave) else 0.0
+	if blk > 0.001:
+		sun_light.light_energy = lerpf(sun_light.light_energy, 0.0, blk)
+		env.ambient_light_energy = lerpf(env.ambient_light_energy, 0.015, blk)
+		env.ambient_light_color = env.ambient_light_color.lerp(Color(0.01, 0.012, 0.015), blk)
+		env.fog_light_color = env.fog_light_color.lerp(Color(0.006, 0.008, 0.010), blk)
+		base_fog = lerpf(base_fog, 0.095, blk)
 	env.fog_density = base_fog + sin(_menu_time * 0.35) * 0.0006
-	# Jaga agar kabut malam tidak menghapus detail awan, bulan, dan bintang di langit!
-	env.fog_sky_affect = 0.24 if (in_cave or (is_ch2 and GameManager.ch2_zone == GameManager.ForestZone.RAWA_KABUT)) else 0.16
+	# Jaga agar kabut malam tidak menghapus detail awan, bulan, dan bintang di langit (kecuali saat Kabut Gelap Total!)
+	env.fog_sky_affect = lerpf(0.24 if (in_cave or (is_ch2 and GameManager.ch2_zone == GameManager.ForestZone.RAWA_KABUT)) else 0.16, 1.0, blk)
 
 	var genset_mult: float = 1.65 if QuestManager.ch1_genset_running else 0.55
 	var flicker: float = 1.0 + sin(_menu_time * 13.0) * 0.05
@@ -599,85 +622,339 @@ func _update_atmosphere(_delta: float) -> void:
 			l.light_energy = (2.1 if i == 0 else 1.5) * genset_mult * flicker
 
 
-func _update_ch2_guardian(delta: float) -> void:
-	_guardian_phase += delta * (1.8 if QuestManager.ch2_final_log_found else 1.1)
-	_guardian_hit_cooldown = maxf(0.0, _guardian_hit_cooldown - delta)
+func _on_skip_any_cutscene() -> void:
+	if _intro_active:
+		_finish_intro_cutscene()
+	elif _story_cs_active:
+		_finish_story_cutscene()
 
+
+func _start_story_cutscene(cutscene_id: String) -> void:
+	if _intro_active or GameManager.state != GameManager.GameState.PLAYING:
+		return
+	_story_cs_active = true
+	_story_cs_id = cutscene_id
+	_story_cs_time = 0.0
+	_story_cs_voice_played = false
+	player.input_locked = true
+	player.set_sneaking(false)
+	menu_camera.current = true
+	player.camera.current = false
+	if not GameManager.is_touch_mode():
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	if mobile_hud.has_method("set_cutscene_active"):
+		mobile_hud.call("set_cutscene_active", true)
+	if mobile_hud.has_method("set_cutscene_fade"):
+		mobile_hud.call("set_cutscene_fade", 0.0)
+
+	var fy: float = TerrainBuilder.height_at(0.0, 0.0, false) + 0.18
 	var p_pos: Vector3 = player.global_position
-	var g_pos: Vector3 = _guardian.global_position
-	var in_cave: bool = (p_pos.z >= 81.5 and absf(p_pos.x) < 17.5)
+	var fwd: Vector3 = -player.global_transform.basis.z
+	fwd.y = 0.0
+	if fwd.length_squared() < 0.01:
+		fwd = Vector3(0.0, 0.0, -1.0)
+	fwd = fwd.normalized()
+	var side: Vector3 = player.global_transform.basis.x
+	side.y = 0.0
+	side = side.normalized()
 
-	if _jumpscare_timer > 0.0:
-		_jumpscare_timer -= delta
-		var cam_fwd: Vector3 = -player.camera.global_transform.basis.z
-		cam_fwd.y = 0.0
-		if cam_fwd.length_squared() < 0.001:
-			cam_fwd = Vector3(0.0, 0.0, 1.0)
-		cam_fwd = cam_fwd.normalized()
-		var jitter: Vector3 = Vector3(sin(_menu_time * 55.0) * 0.06, cos(_menu_time * 48.0) * 0.05, 0.0)
-		_guardian.global_position = Vector3(p_pos.x, p_pos.y + 0.15, p_pos.z) + cam_fwd * 1.35 + jitter
-		_guardian.look_at(Vector3(p_pos.x, _guardian.global_position.y, p_pos.z), Vector3.UP)
-		if _jumpscare_timer <= 0.0:
-			var retreat_wp: Vector3 = CAVE_PATROL_WAYPOINTS[(_guardian_wp_idx + 3) % CAVE_PATROL_WAYPOINTS.size()]
-			retreat_wp.y = TerrainBuilder.height_at(retreat_wp.x, retreat_wp.z, true) + 1.35
-			_guardian.global_position = retreat_wp
+	var subtitle: String = ""
+	_story_cs_duration = 5.2
+
+	match cutscene_id:
+		"arrive_post":
+			_story_cs_duration = 5.5
+			_story_cs_cam_start = Vector3(3.8, fy + 2.2, 11.5)
+			_story_cs_cam_end = Vector3(-2.6, fy + 2.4, 8.2)
+			_story_cs_look_start = Vector3(0.0, fy + 1.9, 1.0)
+			_story_cs_look_end = Vector3(0.0, fy + 2.1, 0.5)
+			subtitle = "HARI 1 — POS PENGAWASAN SEKTOR IV.\nSuasana pos terasa sepi dan dingin. Pak Darma pergi tanpa serah terima..."
+		"read_logbook":
+			_story_cs_duration = 5.5
+			_story_cs_cam_start = Vector3(-2.1, fy + 1.75, 2.0)
+			_story_cs_cam_end = Vector3(-2.75, fy + 1.28, 2.55)
+			_story_cs_look_start = Vector3(-3.05, fy + 0.90, 3.05)
+			_story_cs_look_end = Vector3(-3.05, fy + 0.88, 3.05)
+			subtitle = "Bima membalik halaman Buku Log Pak Darma...\nTiga halaman terakhir sobek paksa. Listrik pos mati — cek gudang bensin."
+		"start_genset":
+			_story_cs_duration = 5.2
+			var gy: float = TerrainBuilder.height_at(0.0, -7.8, false)
+			_story_cs_cam_start = Vector3(2.8, gy + 1.6, -5.8)
+			_story_cs_cam_end = Vector3(-2.4, gy + 2.5, -10.8)
+			_story_cs_look_start = Vector3(0.0, gy + 0.85, -7.8)
+			_story_cs_look_end = Vector3(0.0, fy + 2.2, -2.5)
+			subtitle = "Genset menderu hidup! Lampu-lampu Pos Sektor IV kembali menyala di tengah senja."
+		"day1_radio":
+			_story_cs_duration = 7.5
+			_story_cs_cam_start = Vector3(-0.15, fy + 1.55, 1.85)
+			_story_cs_cam_end = Vector3(-0.85, fy + 1.32, 2.15)
+			_story_cs_look_start = Vector3(-1.08, fy + 0.96, 2.45)
+			_story_cs_look_end = Vector3(-1.08, fy + 0.98, 2.45)
+			subtitle = "Bima: \"Lapor Pak Hendra, genset sudah nyala, tapi 3 halaman buku log sobek...\"\nSinyal terputus. Suara kentongan jauh terdengar dari Gerbang Utara — istirahat di kamar dulu."
+		"sleep_to_day2":
+			_story_cs_duration = 7.8
+			_story_cs_cam_start = Vector3(3.45, fy + 0.82, -0.78)
+			_story_cs_cam_end = Vector3(2.45, fy + 1.62, -0.20)
+			_story_cs_look_start = Vector3(3.45, fy + 2.6, 0.5)
+			_story_cs_look_end = Vector3(1.4, fy + 1.4, 0.8)
+			subtitle = "Malam Hari 1 berlalu dengan gelisah..."
+		"day2_patok":
+			_story_cs_duration = 6.2
+			_story_cs_cam_start = p_pos + Vector3(0.0, 1.55, 0.0) - fwd * 2.4 + side * 1.4
+			_story_cs_cam_end = p_pos + Vector3(0.0, 1.85, 0.0) - fwd * 3.0 - side * 1.2
+			_story_cs_look_start = p_pos + Vector3(0.0, 1.15, 0.0) + fwd * 2.0
+			_story_cs_look_end = p_pos + Vector3(0.0, 1.35, 0.0) + fwd * 5.0
+			subtitle = "Bima: \"Bekas cakaran di patok terlalu dalam, dan sobekan kain ini jelas seragam Polhut...\"\nSaatnya cek paket suplai di pinggir jalan aspal."
+		"day2_supply":
+			_story_cs_duration = 6.8
+			var sup_y: float = TerrainBuilder.height_at(4.4, 47.4, false)
+			_story_cs_cam_start = Vector3(2.2, sup_y + 1.55, 49.6)
+			_story_cs_cam_end = Vector3(5.6, sup_y + 1.95, 45.2)
+			_story_cs_look_start = Vector3(4.4, sup_y + 0.5, 47.4)
+			_story_cs_look_end = Vector3(0.0, sup_y + 2.2, 10.0)
+			subtitle = "Nota Kurir: \"Ada petugas tua berseragam Polhut berdiri diam di depan gerbang utara menatap mobil saya...\"\nHari mulai gelap — kembali ke pos!"
+		"day2_radio_night":
+			_story_cs_duration = 7.2
+			_story_cs_cam_start = Vector3(-0.2, fy + 1.55, 1.7)
+			_story_cs_cam_end = Vector3(-0.92, fy + 1.25, 2.18)
+			_story_cs_look_start = Vector3(-1.08, fy + 0.96, 2.45)
+			_story_cs_look_end = Vector3(-1.08, fy + 0.96, 2.45)
+			subtitle = "Radio HT menyala sendiri! Suara Pak Darma terputus-putus datang dari arah dalam hutan...\nSinyal ke kantor pusat mati total. Istirahat sebentar di kamar."
+		"sleep_to_day3":
+			_story_cs_duration = 7.8
+			_story_cs_cam_start = Vector3(3.45, fy + 0.82, -0.78)
+			_story_cs_cam_end = Vector3(2.45, fy + 1.62, -0.20)
+			_story_cs_look_start = Vector3(3.45, fy + 2.6, 0.5)
+			_story_cs_look_end = Vector3(1.4, fy + 1.4, 0.8)
+			subtitle = "Malam Hari 2 penuh suara langkah di luar jendela..."
+		"day3_road_blocked":
+			_story_cs_duration = 6.5
+			var by: float = TerrainBuilder.height_at(14.5, 52.0, false)
+			_story_cs_cam_start = Vector3(9.5, by + 1.7, 54.5)
+			_story_cs_cam_end = Vector3(11.5, by + 2.4, 48.5)
+			_story_cs_look_start = Vector3(14.5, by + 0.8, 52.0)
+			_story_cs_look_end = Vector3(22.0, by + 1.6, 52.0)
+			subtitle = "Bima: \"Jalan aspal keluar tertutup pohon tumbang & kabut tebal! Sinyal HP nol bar!\"\nCari catatan tersembunyi Pak Darma di laci nakas kamar tidur."
+		"day3_torn_pages":
+			_story_cs_duration = 7.0
+			_story_cs_cam_start = Vector3(2.8, fy + 1.55, 2.0)
+			_story_cs_cam_end = Vector3(3.35, fy + 1.15, 2.45)
+			_story_cs_look_start = Vector3(3.78, fy + 0.70, 2.98)
+			_story_cs_look_end = Vector3(3.78, fy + 0.72, 2.98)
+			subtitle = "Tiga halaman sobekan Buku Log ditemukan! Pak Darma tidak cuti — ia membawa Pemancar Darurat ke Hutan Larangan!\nGerbang Utara terbuka di tengah malam..."
+		"enter_forest":
+			_story_cs_duration = 8.5
+			var fy2: float = TerrainBuilder.height_at(0.0, -108.0, true)
+			_story_cs_cam_start = Vector3(-4.2, fy2 + 2.8, -116.5)
+			_story_cs_cam_end = Vector3(2.8, fy2 + 2.1, -101.0)
+			_story_cs_look_start = Vector3(0.0, fy2 + 1.6, -108.0)
+			_story_cs_look_end = Vector3(0.0, fy2 + 2.4, -76.0)
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_world2_forest.ogg")
+			subtitle = "CHAPTER 2 — HUTAN LARANGAN.\nKabut tebal langsung menelan Gerbang Selatan. Bima melangkah masuk mencari petunjuk Pak Darma..."
+		"arrive_biome":
+			_story_cs_duration = 6.0
+			var by2: float = TerrainBuilder.height_at(0.0, -105.0, true)
+			_story_cs_cam_start = Vector3(-3.8, by2 + 2.6, -111.5)
+			_story_cs_cam_end = Vector3(3.6, by2 + 2.2, -98.0)
+			_story_cs_look_start = Vector3(0.0, by2 + 1.8, -88.0)
+			_story_cs_look_end = Vector3(0.0, by2 + 2.8, -58.0)
+			subtitle = "MEMASUKI %s.\nKabut tersibak... waspadai langit gelap mendadak dan kumpulkan petunjuk di area ini." % GameManager.get_forest_zone_name().to_upper()
+		"clue_pembalak", "clue_jurang", "clue_rawa":
+			_story_cs_duration = 5.5
+			_story_cs_cam_start = p_pos + Vector3(0.0, 1.5, 0.0) - fwd * 2.2 + side * 1.4
+			_story_cs_cam_end = p_pos + Vector3(0.0, 1.8, 0.0) - fwd * 2.5 - side * 1.2
+			_story_cs_look_start = p_pos + Vector3(0.0, 1.0, 0.0) + fwd * 1.2
+			_story_cs_look_end = p_pos + Vector3(0.0, 1.1, 0.0) + fwd * 1.2
+			subtitle = "PETUNJUK DITEMUKAN (%d/3)!\nPeriksa jurnal & lanjutkan penelusuran ke bioma lain atau Gua Labirin di area terakhir." % QuestManager.get_ch2_clue_count()
+		"clue_final_log":
+			_story_cs_duration = 7.0
+			var cy: float = TerrainBuilder.height_at(0.0, 117.5, true)
+			_story_cs_cam_start = Vector3(-2.6, cy + 1.9, 114.2)
+			_story_cs_cam_end = Vector3(2.4, cy + 2.3, 113.8)
+			_story_cs_look_start = Vector3(0.0, cy + 1.3, 117.5)
+			_story_cs_look_end = Vector3(0.0, cy + 1.4, 117.5)
+			subtitle = "BUKU LOG TERAKHIR PAK DARMA DITEMUKAN!\nSemua bukti mengarah ke Desa Kosong Dukuh Sela — mengendap keluar dari gua & pulang ke Pos Sektor IV!"
+		"return_post":
+			_story_cs_duration = 7.2
+			_story_cs_cam_start = Vector3(-3.4, fy + 2.1, 13.0)
+			_story_cs_cam_end = Vector3(2.8, fy + 2.0, 9.2)
+			_story_cs_look_start = Vector3(0.0, fy + 1.7, 2.0)
+			_story_cs_look_end = Vector3(0.0, fy + 1.8, 1.0)
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_return_post.wav")
+			subtitle = "KEMBALI KE POS SEKTOR IV (CAMP POLHUT).\nSemua bukti sudah di tangan Bima. Gunakan Radio HT untuk menentukan keputusan akhir..."
+		_:
+			_finish_story_cutscene()
+			return
+
+	if mobile_hud.has_method("set_cutscene_subtitle"):
+		mobile_hud.call("set_cutscene_subtitle", subtitle)
+
+
+func _update_story_cutscene(delta: float) -> void:
+	_story_cs_time += delta
+	var t: float = clampf(_story_cs_time / maxf(0.1, _story_cs_duration), 0.0, 1.0)
+	var ease_t: float = t * t * (3.0 - 2.0 * t)
+
+	if _story_cs_id == "sleep_to_day2" or _story_cs_id == "sleep_to_day3":
+		# Animasi tidur & bangun tidur ala GTA San Andreas: fade ke hitam -> buka mata dari bantal -> bangkit berdiri!
+		var fade_a: float = 0.0
+		if _story_cs_time < 1.8:
+			fade_a = clampf(_story_cs_time / 1.5, 0.0, 1.0)
+		elif _story_cs_time < 3.2:
+			fade_a = 1.0
+			if not _story_cs_voice_played:
+				_story_cs_voice_played = true
+				var fy: float = TerrainBuilder.height_at(0.0, 0.0, false) + 0.18
+				player.teleport_to(Vector3(2.30, fy + 0.08, -0.25), -PI * 0.5)
+				if _story_cs_id == "sleep_to_day2":
+					AudioManager.play_voice("res://assets/audio/voices/voice_bima_day2_wake.wav")
+					if mobile_hud.has_method("set_cutscene_subtitle"):
+						mobile_hud.call("set_cutscene_subtitle", "HARI 2 — 07:30 WIB. Bima terbangun di kamar pos.\nHawa dingin masuk dari teras — saatnya patroli 3 Patok Batas Hutan.")
+				else:
+					AudioManager.play_voice("res://assets/audio/voices/voice_bima_day3_wake.wav")
+					if mobile_hud.has_method("set_cutscene_subtitle"):
+						mobile_hud.call("set_cutscene_subtitle", "HARI 3 — 08:15 WIB. Bima terbangun gelisah.\nSaatnya cek jalan aspal selatan mencari sinyal HP atau akses keluar.")
+		elif _story_cs_time < 4.6:
+			fade_a = clampf(1.0 - (_story_cs_time - 3.2) / 1.4, 0.0, 1.0)
+		else:
+			fade_a = 0.0
+		if mobile_hud.has_method("set_cutscene_fade"):
+			mobile_hud.call("set_cutscene_fade", fade_a)
+		var wake_t: float = clampf((_story_cs_time - 3.2) / maxf(0.1, _story_cs_duration - 3.2), 0.0, 1.0)
+		var wake_ease: float = wake_t * wake_t * (3.0 - 2.0 * wake_t)
+		menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, wake_ease)
+		menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, wake_ease), Vector3.UP)
+	else:
+		menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, ease_t)
+		menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, ease_t), Vector3.UP)
+
+	if _story_cs_time >= _story_cs_duration:
+		_finish_story_cutscene()
+
+
+func _finish_story_cutscene() -> void:
+	if not _story_cs_active:
+		return
+	var finished_id: String = _story_cs_id
+	_story_cs_active = false
+	_story_cs_id = ""
+	_story_cs_time = 0.0
+	if mobile_hud.has_method("set_cutscene_fade"):
+		mobile_hud.call("set_cutscene_fade", 0.0)
+	if mobile_hud.has_method("set_cutscene_active"):
+		mobile_hud.call("set_cutscene_active", false)
+	if player != null:
+		player.input_locked = false
+	if GameManager.state == GameManager.GameState.PLAYING:
+		menu_camera.current = false
+		player.camera.current = true
+		if not GameManager.is_touch_mode():
+			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	if finished_id == "sleep_to_day2" or finished_id == "sleep_to_day3":
+		if not _story_cs_voice_played:
+			var fy: float = TerrainBuilder.height_at(0.0, 0.0, false) + 0.18
+			player.teleport_to(Vector3(2.30, fy + 0.08, -0.25), -PI * 0.5)
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_day2_wake.wav" if finished_id == "sleep_to_day2" else "res://assets/audio/voices/voice_bima_day3_wake.wav")
+
+
+func _trigger_instant_jumpscare(damage: float, reason: String) -> void:
+	_night_grass_jumpscare_timer = 0.72
+	GameManager.horror_tension = 1.0
+	AudioManager.play_sfx("res://assets/audio/sfx/jumpscare_stinger.wav", -1.5, 0.04)
+	AudioManager.play_voice("res://assets/audio/voices/voice_ghost_call_1.ogg", -3.0)
+	GameManager.apply_damage(damage, reason)
+
+
+func _update_cave_stealth(delta: float) -> void:
+	_cave_hit_cooldown = maxf(0.0, _cave_hit_cooldown - delta)
+	var has_cave_here: bool = (GameManager.ch2_cave_biome == int(GameManager.ch2_zone) and GameManager.ch2_cave_biome != 0)
+	if not has_cave_here:
+		_cave_noise_meter = 0.0
 		return
 
+	var p_pos: Vector3 = player.global_position
+	var in_cave: bool = (p_pos.z >= 81.5 and absf(p_pos.x) < 17.5)
+	if not in_cave:
+		_cave_noise_meter = maxf(0.0, _cave_noise_meter - delta * 1.4)
+		return
+
+	if not _cave_entered_notified:
+		_cave_entered_notified = true
+		AudioManager.play_voice("res://assets/audio/voices/voice_bima_cave_whisper.wav")
+		GameManager.push_notification(
+			"Gua Labirin Petilasan",
+			"WAJIB SNEAK (mengendap-endap)! Berjalan biasa atau berlari di dalam gua akan langsung memicu jumpscare!",
+			6.5
+		)
+
+	# Hantu patroli DIHAPUS — jumpscare murni dipicu bila player berjalan/berlari TANPA Sneak di dalam gua!
+	var horiz_speed: float = Vector2(player.velocity.x, player.velocity.z).length()
+	if horiz_speed > 0.45 and not player.is_sneaking:
+		var rate: float = 3.2 if horiz_speed > 5.0 else 1.65
+		_cave_noise_meter += delta * rate
+	else:
+		_cave_noise_meter = maxf(0.0, _cave_noise_meter - delta * 1.4)
+
+	if _cave_noise_meter >= 1.0 and _cave_hit_cooldown <= 0.0:
+		_cave_noise_meter = 0.0
+		_cave_hit_cooldown = 5.5
+		_trigger_instant_jumpscare(28.0, "Langkahmu terdengar di Gua Labirin! Aktifkan SNEAK saat bergerak di dalam gua!")
+
+
+func _update_blackout_fog_event(delta: float) -> void:
+	var has_cave_here: bool = (GameManager.ch2_cave_biome == int(GameManager.ch2_zone) and GameManager.ch2_cave_biome != 0)
+	var in_cave: bool = has_cave_here and player.global_position.z >= 81.5 and absf(player.global_position.x) < 17.5
 	if in_cave:
-		if not _cave_entered_notified:
-			_cave_entered_notified = true
-			AudioManager.play_voice("res://assets/audio/voices/voice_bima_cave_whisper.wav")
-			GameManager.push_notification(
-				"Gua Labirin Petilasan",
-				"Melangkahlah pelan di dalam gua! Berjalan terlalu cepat atau berlari akan memicu Penunggu Gua.",
-				6.0
-			)
+		_blackout_state = 0
+		_blackout_factor = maxf(0.0, _blackout_factor - delta * 1.5)
+		return
 
-		var horiz_speed: float = Vector2(player.velocity.x, player.velocity.z).length()
-		if horiz_speed > 5.2:
-			_cave_noise_meter += delta * 2.4
-		elif horiz_speed > 4.1:
-			_cave_noise_meter += delta * 0.45
-		else:
-			_cave_noise_meter = maxf(0.0, _cave_noise_meter - delta * 0.90)
-
-		var dist: float = g_pos.distance_to(p_pos)
-		if (_cave_noise_meter >= 1.0 or dist < 2.35) and _guardian_hit_cooldown <= 0.0:
-			var reason: String = "Langkahmu terlalu cepat! Penunggu Gua menerkammu!" if _cave_noise_meter >= 1.0 else "Penunggu Gua bermata merah menerkammu!"
-			_cave_noise_meter = 0.0
-			_guardian_hit_cooldown = 5.0
-			_jumpscare_timer = 0.65
-			GameManager.horror_tension = 1.0
-			AudioManager.play_sfx("res://assets/audio/sfx/jumpscare_stinger.wav", -2.0, 0.04)
-			AudioManager.play_sfx("res://assets/audio/voices/voice_ghost_call_1.ogg", -4.0, 0.06)
-			GameManager.apply_damage(28.0, reason)
-			return
-	else:
-		_cave_noise_meter = maxf(0.0, _cave_noise_meter - delta * 1.2)
-
-	var dist_now: float = g_pos.distance_to(p_pos)
-	var chase_range: float = 16.0 if (in_cave and QuestManager.ch2_final_log_found) else (10.5 if (in_cave and GameManager.flashlight_on) else 6.0)
-	if in_cave and dist_now < chase_range:
-		var move_dir: Vector3 = p_pos - g_pos
-		move_dir.y = 0.0
-		if move_dir.length_squared() > 0.01:
-			var speed: float = 3.1 if QuestManager.ch2_final_log_found else 2.2
-			var next_pos: Vector3 = g_pos + move_dir.normalized() * speed * delta
-			next_pos.y = TerrainBuilder.height_at(next_pos.x, next_pos.z, true) + 1.35 + sin(_guardian_phase * 2.2) * 0.08
-			_guardian.global_position = next_pos
-			_guardian.look_at(Vector3(p_pos.x, next_pos.y, p_pos.z), Vector3.UP)
-	else:
-		var target_wp: Vector3 = CAVE_PATROL_WAYPOINTS[_guardian_wp_idx]
-		target_wp.y = TerrainBuilder.height_at(target_wp.x, target_wp.z, true) + 1.35 + sin(_guardian_phase * 1.8) * 0.08
-		var to_wp: Vector3 = target_wp - g_pos
-		to_wp.y = 0.0
-		if to_wp.length() < 1.2:
-			_guardian_wp_idx = (_guardian_wp_idx + 1) % CAVE_PATROL_WAYPOINTS.size()
-		else:
-			var step_pos: Vector3 = g_pos + to_wp.normalized() * 2.1 * delta
-			step_pos.y = target_wp.y
-			_guardian.global_position = step_pos
-			_guardian.look_at(Vector3(target_wp.x, step_pos.y, target_wp.z), Vector3.UP)
+	match _blackout_state:
+		0: # Idle menunggu event berikutnya
+			_blackout_factor = maxf(0.0, _blackout_factor - delta * 0.8)
+			_blackout_timer -= delta
+			if _blackout_timer <= 0.0:
+				_blackout_state = 1
+				_blackout_timer = 3.2
+				_blackout_violation = 0.0
+				AudioManager.play_sfx("res://assets/audio/sfx/leaves_wind.ogg", -6.0, 0.06)
+				AudioManager.play_voice("res://assets/audio/voices/voice_bima_blackout_fog.wav")
+				GameManager.horror_pulse.emit(0.55)
+				GameManager.push_notification(
+					"KABUT & LANGIT GELAP TOTAL!",
+					"MATIKAN SENTER & DIAM DI TEMPAT sekarang juga sebelum sesuatu menemukanmu!",
+					4.5
+				)
+		1: # Warning 3.2 detik: langit & kabut cepat menghitam
+			_blackout_factor = minf(1.0, _blackout_factor + delta * 0.42)
+			_blackout_timer -= delta
+			if _blackout_timer <= 0.0:
+				_blackout_state = 2
+				_blackout_timer = 6.2
+				_blackout_violation = 0.0
+		2: # Active Blackout: langit & kabut gelap pekat! Senter menyala atau bergerak -> JUMPSCARE!
+			_blackout_factor = 1.0
+			_blackout_timer -= delta
+			var horiz_speed: float = Vector2(player.velocity.x, player.velocity.z).length()
+			if GameManager.flashlight_on or horiz_speed > 0.65:
+				_blackout_violation += delta
+				if _blackout_violation >= 0.45:
+					_blackout_state = 3
+					_blackout_timer = 2.5
+					var msg: String = "Sentermu menyala saat langit gelap total! Sosok gelap langsung menerkammu!" if GameManager.flashlight_on else "Kamu bergerak di tengah kabut gelap total! Sosok gelap langsung menerkammu!"
+					_trigger_instant_jumpscare(28.0, msg)
+			else:
+				_blackout_violation = maxf(0.0, _blackout_violation - delta)
+			if _blackout_timer <= 0.0:
+				_blackout_state = 3
+				_blackout_timer = 2.5
+				GameManager.push_notification("Kabut Gelap Mereda", "Langit perlahan terang kembali... kamu berhasil bertahan.", 4.0)
+		3: # Recovery
+			_blackout_factor = maxf(0.0, _blackout_factor - delta * 0.55)
+			_blackout_timer -= delta
+			if _blackout_timer <= 0.0:
+				_blackout_state = 0
+				_blackout_timer = randf_range(40.0, 58.0)
 
 
 func _exit_tree() -> void:

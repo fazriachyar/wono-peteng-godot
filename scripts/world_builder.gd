@@ -180,6 +180,35 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	)
 	_spawn_local_light(parent, "SupplyBeacon", Vector3(4.4, sup_y + 1.35, 47.4), Color(1.0, 0.68, 0.24), 1.6, 10.0)
 
+	# Interaksi Ranjang Kamar Tidur (Tidur ganti hari + cutscene bangun tidur) & Laci Nakas (Halaman Sobekan Hari 3)
+	_spawn_invisible_interactable(
+		parent, "BedSleepObj", "Tidur / Istirahat di Ranjang", "sleep_bed",
+		Vector3(3.45, fy + 0.72, -0.25), Vector3(1.5, 0.9, 2.1), false, false
+	)
+	_spawn_invisible_interactable(
+		parent, "TornPagesObj", "Periksa Laci Nakas (Catatan Tersembunyi)", "read_torn_pages",
+		Vector3(3.78, fy + 0.74, 2.98), Vector3(0.95, 0.95, 0.95), false, false
+	)
+
+	# Blokade jalan aspal keluar (Hari 3: jalan tertutup pohon tumbang & kabut pekat)
+	var blk_y: float = TerrainBuilder.height_at(14.5, 52.0, false)
+	var blk_log: MeshInstance3D = MeshInstance3D.new()
+	blk_log.name = "RoadBlockFallenTree"
+	var blk_cyl: CylinderMesh = CylinderMesh.new()
+	blk_cyl.top_radius = 0.42
+	blk_cyl.bottom_radius = 0.58
+	blk_cyl.height = 7.2
+	blk_cyl.radial_segments = 10
+	blk_log.mesh = blk_cyl
+	blk_log.position = Vector3(14.5, blk_y + 0.50, 52.0)
+	blk_log.rotation_degrees = Vector3(90.0, 12.0, 0.0)
+	blk_log.material_override = aged_wood_mat
+	parent.add_child(blk_log)
+	_spawn_invisible_interactable(
+		parent, "RoadBlockedObj", "Cek Akses Jalan Keluar & Sinyal HP", "check_road_blocked",
+		Vector3(13.8, blk_y + 1.0, 52.0), Vector3(2.8, 2.2, 6.5), false, false
+	)
+
 	# f) 3 Patok Batas Hutan Sektor IV (tersebar lebih luas sesuai map World 1 masif)
 	var patok_coords: Array[Vector2] = [
 		Vector2(-26.0, 26.0),
@@ -328,18 +357,17 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 	var loop_idx: int = GameManager.ch2_loop_count
 	var is_loop_forest: bool = (zone == GameManager.ForestZone.LOOP_FOREST)
 
-	# 1. Gerbang Batas Selatan (HANYA muncul saat pertama kali masuk dari World 1 [loop 0],
-	#    ATAU sebagai gerbang keluar di zona tujuan; DIHILANGKAN total pada perulangan P.T.!)
+	# 1. Gerbang Batas Selatan (loop 0 atau gerbang kembali/pulang di zona bioma; HILANG di loop P.T. >= 1)
 	var exit_y: float = TerrainBuilder.height_at(0.0, -114.0, true)
 	if (is_loop_forest and loop_idx == 0) or (not is_loop_forest):
 		_build_forbidden_gate(parent, Vector3(0.0, exit_y, -114.0), gate_wood_mat, roof_mat, rock_mat, false)
+		var exit_label: String = "Pulang ke Pos Sektor IV (Camp Polhut)" if QuestManager.ch2_final_log_found else ("Kembali ke Persimpangan Hutan Larangan" if not is_loop_forest else "Gerbang Batas Hutan Larangan")
 		_spawn_invisible_interactable(
-			parent, "ExitGate", "Keluar dari Hutan Larangan", "ch2_exit_gate",
+			parent, "ExitGate", exit_label, "ch2_exit_gate",
 			Vector3(0.0, exit_y + 1.3, -113.4), Vector3(4.4, 2.6, 1.2), false, false
 		)
 		_spawn_local_light(parent, "ExitLantern", Vector3(0.0, exit_y + 3.6, -113.4), Color(0.95, 0.68, 0.28), 1.9, 13.0)
 	else:
-		# Perulangan P.T. (loop >= 1): tanpa gerbang belakang, hanya rimba pekat & batu berlumut penutup jalur
 		for bi: int in range(5):
 			var bx: float = -4.8 + float(bi) * 2.4
 			var by: float = TerrainBuilder.height_at(bx, -115.0, true)
@@ -351,94 +379,78 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 				rock_mat, true
 			)
 
-	# 2. Catatan Pembalak Liar (muncul di loop 0 atau di Camp Pembalak jika belum dibaca)
-	if not QuestManager.ch2_camp_note_read:
-		var note_z: float = -52.0 if zone != GameManager.ForestZone.RIMBA_PEMBALAK else -6.0
-		var note_x: float = (TerrainBuilder.ch2_trail_x(note_z) + 2.1) if zone != GameManager.ForestZone.RIMBA_PEMBALAK else (TerrainBuilder.ch2_trail_x(-6.0) + 6.8)
-		var note_y: float = TerrainBuilder.height_at(note_x, note_z, true)
-		var stump_mi: MeshInstance3D = MeshInstance3D.new()
-		stump_mi.name = "MossyNoteStump"
-		var stump_cyl: CylinderMesh = CylinderMesh.new()
-		stump_cyl.top_radius = 0.48
-		stump_cyl.bottom_radius = 0.64
-		stump_cyl.height = 0.85
-		stump_cyl.radial_segments = 10
-		stump_mi.mesh = stump_cyl
-		stump_mi.position = Vector3(note_x, note_y + 0.40, note_z)
-		stump_mi.material_override = bark_mat
-		parent.add_child(stump_mi)
-		_spawn_interactable(
-			parent, "CampNoteObj", "Baca Catatan Pembalak Liar", "ch2_camp_note",
-			Vector3(note_x, note_y + 0.92, note_z), Vector3(0.5, 0.16, 0.4),
-			Color(0.86, 0.80, 0.64), "res://assets/models/darma_logbook.glb", true, false
-		)
-		_spawn_local_light(parent, "NoteFaintGlow", Vector3(note_x, note_y + 1.5, note_z), Color(0.95, 0.62, 0.25), 0.95, 7.5)
-
-	# 3. Pohon Tumbang Penghalang Jalur (hanya di zona tujuan jika belum ditebas, agar P.T. loop mengalir mulus)
-	if (not is_loop_forest) and QuestManager.ch2_tree_chops < 3:
-		var log_x: float = TerrainBuilder.ch2_trail_x(-10.0)
-		var log_y: float = TerrainBuilder.height_at(log_x, -10.0, true)
-		var fallen_obj: Interactable = Interactable.new()
-		fallen_obj.name = "FallenTreeObj"
-		fallen_obj.prompt_label = "Tebas Pohon Tumbang (%d/3)" % QuestManager.ch2_tree_chops
-		fallen_obj.action_id = "ch2_chop_tree"
-		fallen_obj.interact_radius = 4.2
-		fallen_obj.position = Vector3(log_x, log_y + 0.68, -10.0)
-		var log_mi: MeshInstance3D = MeshInstance3D.new()
-		var log_cyl: CylinderMesh = CylinderMesh.new()
-		log_cyl.top_radius = 0.54
-		log_cyl.bottom_radius = 0.72
-		log_cyl.height = 7.4
-		log_cyl.radial_segments = 10
-		log_mi.mesh = log_cyl
-		log_mi.rotation_degrees = Vector3(0.0, 8.0, 90.0)
-		log_mi.material_override = bark_mat
-		fallen_obj.add_child(log_mi)
-		var log_cs: CollisionShape3D = CollisionShape3D.new()
-		var log_box: BoxShape3D = BoxShape3D.new()
-		log_box.size = Vector3(7.4, 1.5, 1.35)
-		log_cs.shape = log_box
-		fallen_obj.add_child(log_cs)
-		parent.add_child(fallen_obj)
-
-	# 4. Cabang sesuai zona aktif
+	# 2. Cabang sesuai zona aktif
 	if is_loop_forest:
 		_build_pt_loop_forest_props(parent, loop_idx, rock_mat, bark_mat)
 		return result
 
 	if zone == GameManager.ForestZone.JURANG_AKAR:
 		_build_jurang_akar_props(parent)
+		# Petunjuk Bioma Jurang Akar: Lencana & Catatan Peringatan Pak Darma di pangkal akar raksasa
+		if not QuestManager.ch2_clue_jurang:
+			var badge_x: float = TerrainBuilder.ch2_trail_x(18.0) - 2.3
+			var badge_y: float = TerrainBuilder.height_at(badge_x, 18.0, true)
+			_spawn_interactable(
+				parent, "DarmaBadgeObj", "Ambil Lencana & Catatan Peringatan Pak Darma", "ch2_clue_jurang",
+				Vector3(badge_x, badge_y + 0.35, 18.0), Vector3(0.55, 0.30, 0.55),
+				Color(0.94, 0.78, 0.22), "res://assets/models/darma_logbook.glb", true, true
+			)
+			_spawn_local_light(parent, "BadgeGlow", Vector3(badge_x, badge_y + 1.1, 18.0), Color(1.0, 0.82, 0.30), 1.35, 9.0)
 	elif zone == GameManager.ForestZone.RAWA_KABUT:
 		_build_rawa_kabut_props(parent, gate_wood_mat, bark_mat)
+		# Petunjuk Bioma Rawa Kabut: Tas Lapangan & Repeater HT Pak Darma
+		if not QuestManager.ch2_clue_rawa:
+			var rep_x: float = TerrainBuilder.ch2_trail_x(24.0) + 2.6
+			var rep_y: float = TerrainBuilder.height_at(rep_x, 24.0, true)
+			_spawn_interactable(
+				parent, "RepeaterObj", "Periksa Tas Lapangan & Repeater HT Pak Darma", "ch2_clue_rawa",
+				Vector3(rep_x, rep_y + 0.65, 24.0), Vector3(0.75, 1.1, 0.65),
+				Color(0.28, 0.34, 0.30), "res://assets/models/radio_ht.glb", true, false
+			)
+			_spawn_local_light(parent, "RepeaterLight", Vector3(rep_x, rep_y + 1.7, 24.0), Color(0.22, 0.85, 0.42), 1.45, 10.0)
 	elif zone == GameManager.ForestZone.RIMBA_PEMBALAK:
 		_build_rimba_pembalak_props(parent, bark_mat, gate_wood_mat)
+		# Petunjuk Bioma Rimba Pembalak (Hutan Gundul): Catatan & Rekaman Kamp Pembalak
+		if not QuestManager.ch2_clue_pembalak:
+			var note_z: float = -6.0
+			var note_x: float = TerrainBuilder.ch2_trail_x(note_z) + 6.8
+			var note_y: float = TerrainBuilder.height_at(note_x, note_z, true)
+			var stump_mi: MeshInstance3D = MeshInstance3D.new()
+			stump_mi.name = "MossyNoteStump"
+			var stump_cyl: CylinderMesh = CylinderMesh.new()
+			stump_cyl.top_radius = 0.48
+			stump_cyl.bottom_radius = 0.64
+			stump_cyl.height = 0.85
+			stump_cyl.radial_segments = 10
+			stump_mi.mesh = stump_cyl
+			stump_mi.position = Vector3(note_x, note_y + 0.40, note_z)
+			stump_mi.material_override = bark_mat
+			parent.add_child(stump_mi)
+			_spawn_interactable(
+				parent, "CampNoteObj", "Baca Catatan & Rekaman Kamp Pembalak", "ch2_clue_pembalak",
+				Vector3(note_x, note_y + 0.92, note_z), Vector3(0.55, 0.22, 0.45),
+				Color(0.86, 0.80, 0.64), "res://assets/models/darma_logbook.glb", true, false
+			)
+			_spawn_local_light(parent, "NoteFaintGlow", Vector3(note_x, note_y + 1.6, note_z), Color(0.95, 0.62, 0.25), 1.25, 8.5)
 
-	# 5. Lencana Pak Darma & Repeater HT di zona tujuan sebelum Gua Petilasan
-	if not QuestManager.ch2_badge_found:
-		var badge_x: float = TerrainBuilder.ch2_trail_x(28.0) - 2.3
-		var badge_y: float = TerrainBuilder.height_at(badge_x, 28.0, true)
-		_spawn_interactable(
-			parent, "DarmaBadgeObj", "Ambil Lencana Polhut Pak Darma", "ch2_badge",
-			Vector3(badge_x, badge_y + 0.35, 28.0), Vector3(0.45, 0.25, 0.45),
-			Color(0.94, 0.78, 0.22), "", true, true
-		)
-		_spawn_local_light(parent, "BadgeGlow", Vector3(badge_x, badge_y + 0.9, 28.0), Color(1.0, 0.82, 0.3), 1.1, 8.0)
-
-	var rep_x: float = TerrainBuilder.ch2_trail_x(64.0) + 2.8
-	var rep_y: float = TerrainBuilder.height_at(rep_x, 64.0, true)
-	_spawn_interactable(
-		parent, "RepeaterObj", "Nyalakan Repeater HT Darurat", "ch2_repeater",
-		Vector3(rep_x, rep_y + 0.75, 64.0), Vector3(0.75, 1.3, 0.65),
-		Color(0.28, 0.34, 0.30), "res://assets/models/radio_ht.glb", true, false
-	)
-	_spawn_local_light(parent, "RepeaterLight", Vector3(rep_x, rep_y + 1.8, 64.0), Color(0.22, 0.85, 0.42), 1.4, 10.0)
-
-	# 6. Gua Petilasan Labirin Batu Organik (z = 80..120) + Penunggu Gua
-	var cave_y: float = TerrainBuilder.height_at(0.0, 96.0, true)
-	_build_cave_labyrinth(parent, cave_y, cave_mat)
-	var guardian: Node3D = _build_cave_guardian(Vector3(0.0, cave_y + 1.35, 101.0))
-	parent.add_child(guardian)
-	result["guardian"] = guardian
+	# 3. Gua Labirin Petilasan DINAMIS — HANYA muncul di bioma KE-3 (terakhir yang dikunjungi)!
+	#    TANPA hantu patroli berkeliaran; jumpscare dipicu murni jika bergerak tanpa Sneak di dalam gua!
+	var has_cave_here: bool = (GameManager.ch2_cave_biome == int(zone) and GameManager.ch2_cave_biome != 0)
+	if has_cave_here:
+		var cave_y: float = TerrainBuilder.height_at(0.0, 96.0, true)
+		_build_cave_labyrinth(parent, cave_y, cave_mat)
+	else:
+		# Bioma ke-1 & ke-2: ujung utara ditutup tebing batu alami + penanda kembali ke persimpangan
+		for ci: int in range(7):
+			var cx: float = -12.0 + float(ci) * 4.0
+			var cy: float = TerrainBuilder.height_at(cx, 82.0, true)
+			_spawn_rock_formation(
+				parent, "NorthDeadEndCliff_%d" % ci,
+				Vector3(cx, cy + 3.2, 82.0 + float(ci % 2) * 1.4),
+				Vector3(5.2, 7.6 + float(ci % 3) * 1.4, 4.4),
+				Vector3(0.0, float(ci) * 0.45, 0.0),
+				rock_mat, true
+			)
 	return result
 
 
@@ -505,8 +517,49 @@ static func _build_pt_loop_forest_props(parent: Node3D, loop_idx: int, rock_mat:
 		fork_root.add_child(st_mi)
 
 
+static func _spawn_connected_root_tube(
+	parent: Node3D,
+	prefix: String,
+	points: Array[Vector3],
+	radius_base: float,
+	radius_mid: float,
+	mat: Material
+) -> void:
+	var count: int = points.size()
+	if count < 2:
+		return
+	for i: int in range(count - 1):
+		var p0: Vector3 = points[i]
+		var p1: Vector3 = points[i + 1]
+		var diff: Vector3 = p1 - p0
+		var seg_len: float = diff.length()
+		if seg_len < 0.05:
+			continue
+		var t0: float = float(i) / float(count - 1)
+		var t1: float = float(i + 1) / float(count - 1)
+		var r0: float = lerpf(radius_base, radius_mid, sin(t0 * PI))
+		var r1: float = lerpf(radius_base, radius_mid, sin(t1 * PI))
+		var mi: MeshInstance3D = MeshInstance3D.new()
+		mi.name = "%s_%d" % [prefix, i]
+		var cyl: CylinderMesh = CylinderMesh.new()
+		cyl.bottom_radius = r0
+		cyl.top_radius = r1
+		# Tambah overlap 18% agar sambungan antar segmen akar benar-benar menyatu mulus tanpa celah!
+		cyl.height = seg_len * 1.18
+		cyl.radial_segments = 9
+		mi.mesh = cyl
+		mi.material_override = mat
+		var mid: Vector3 = (p0 + p1) * 0.5
+		var dir: Vector3 = diff / seg_len
+		var up_ref: Vector3 = Vector3.FORWARD if absf(dir.dot(Vector3.UP)) > 0.96 else Vector3.UP
+		var side_x: Vector3 = up_ref.cross(dir).normalized()
+		var side_z: Vector3 = dir.cross(side_x).normalized()
+		mi.transform = Transform3D(Basis(side_x, dir, side_z), mid)
+		parent.add_child(mi)
+
+
 static func _build_jurang_akar_props(parent: Node3D) -> void:
-	# Bioma 1 (Kanan): Jurang Akar Keramat — tebing batu vulkanik gelap + akar-akar raksasa melengkung di atas jalur
+	# Bioma Jurang Akar Keramat — tebing batu gelap + jaringan akar raksasa MENANCAP DI TANAH & MENJALAR MENYAMBUNG!
 	var root_node: Node3D = Node3D.new()
 	root_node.name = "JurangAkarKeramat"
 	parent.add_child(root_node)
@@ -514,7 +567,7 @@ static func _build_jurang_akar_props(parent: Node3D) -> void:
 	var cliff_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/cliff_rock_dark.png", Color(0.76, 0.78, 0.76), 0.92, 0.22)
 	var sacred_root_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/sacred_root_bark.png", Color(0.84, 0.78, 0.70), 0.90, 0.38)
 
-	# Dinding tebing jurang tinggi di kiri & kanan jalur
+	# 1) Dinding tebing jurang tinggi di kiri & kanan jalur
 	for i: int in range(14):
 		var cz: float = -88.0 + float(i) * 12.2
 		var tx: float = TerrainBuilder.ch2_trail_x(cz)
@@ -529,36 +582,47 @@ static func _build_jurang_akar_props(parent: Node3D) -> void:
 				cliff_mat, true
 			)
 
-	# Akar-akar raksasa melengkung melintasi jalur seperti gerbang keramat hidup
-	for a_idx: int in range(9):
-		var az: float = -76.0 + float(a_idx) * 17.5
+	# 2) Lengkungan akar raksasa yang menancap dalam di kedua sisi tebing & menyambung penuh melengkung di atas jalur
+	for a_idx: int in range(8):
+		var az: float = -74.0 + float(a_idx) * 18.5
 		var tx: float = TerrainBuilder.ch2_trail_x(az)
-		var ty: float = TerrainBuilder.height_at(tx, az, true)
-		var arch_holder: Node3D = Node3D.new()
-		arch_holder.name = "SacredRootArch_%d" % a_idx
-		arch_holder.position = Vector3(tx, ty, az)
-		arch_holder.rotation.y = float(a_idx % 3 - 1) * 0.24
-		root_node.add_child(arch_holder)
+		var span_x: float = 9.8 + float(a_idx % 3) * 1.4
+		var arch_h: float = 5.4 + float(a_idx % 2) * 1.1
+		var skew_z: float = float((a_idx % 3) - 1) * 2.2
+		var arch_pts: Array[Vector3] = []
+		for step: int in range(11):
+			var frac: float = float(step) / 10.0
+			var px: float = lerpf(tx - span_x, tx + span_x, frac)
+			var pz: float = az + lerpf(-skew_z, skew_z, frac) + sin(frac * TAU) * 0.75
+			var gy: float = TerrainBuilder.height_at(px, pz, true)
+			# Pangkal kiri & kanan menancap -1.4m ke dalam tanah, tengah melengkung tinggi di atas jalur!
+			var lift: float = sin(frac * PI) * arch_h - (1.0 - sin(frac * PI)) * 1.4
+			arch_pts.append(Vector3(px, gy + lift, pz))
+		_spawn_connected_root_tube(root_node, "ConnectedRootArch_%d" % a_idx, arch_pts, 0.92, 0.44, sacred_root_mat)
 
-		for seg: int in range(7):
-			var frac: float = float(seg) / 6.0
-			var ang: float = frac * PI
-			var rx: float = cos(ang) * 6.8
-			var ry: float = sin(ang) * 5.2 + 0.4
-			var r_mi: MeshInstance3D = MeshInstance3D.new()
-			var r_cyl: CylinderMesh = CylinderMesh.new()
-			r_cyl.top_radius = 0.46 + (1.0 - sin(ang)) * 0.34
-			r_cyl.bottom_radius = 0.54 + (1.0 - sin(ang)) * 0.40
-			r_cyl.height = 3.2
-			r_cyl.radial_segments = 8
-			r_mi.mesh = r_cyl
-			r_mi.position = Vector3(rx, ry, sin(frac * TAU) * 0.45)
-			r_mi.rotation.z = ang - PI * 0.5
-			r_mi.material_override = sacred_root_mat
-			arch_holder.add_child(r_mi)
+		# Akar cabang penguat menancap dari bahu lengkungan ke tanah di sisi kiri & kanan
+		for side_s: float in [-1.0, 1.0]:
+			var shoulder_idx: int = 2 if side_s < 0.0 else 8
+			var sh_p: Vector3 = arch_pts[shoulder_idx]
+			var foot_x: float = sh_p.x + side_s * 2.8
+			var foot_z: float = sh_p.z + 2.4 * side_s
+			var foot_y: float = TerrainBuilder.height_at(foot_x, foot_z, true) - 1.1
+			var mid_p: Vector3 = (sh_p + Vector3(foot_x, foot_y, foot_z)) * 0.5 + Vector3(side_s * 0.6, 0.7, 0.4)
+			_spawn_connected_root_tube(root_node, "RootButtress_%d_%s" % [a_idx, "R" if side_s > 0.0 else "L"], [sh_p, mid_p, Vector3(foot_x, foot_y, foot_z)], 0.54, 0.36, sacred_root_mat)
 
 		if a_idx % 2 == 0:
-			_spawn_local_light(arch_holder, "RootAura_%d" % a_idx, Vector3(0.0, 3.6, 0.0), Color(0.92, 0.36, 0.16), 1.0, 12.0)
+			var ty: float = TerrainBuilder.height_at(tx, az, true)
+			_spawn_local_light(root_node, "RootMistGlow_%d" % a_idx, Vector3(tx, ty + 2.8, az), Color(0.55, 0.82, 0.62), 0.75, 13.0)
+
+	# 3) Jaringan akar raksasa MENJALAR DI PERMUKAAN TANAH menyambung sepanjang pinggir jurang kiri & kanan
+	for side_g: float in [-1.0, 1.0]:
+		var creep_pts: Array[Vector3] = []
+		for step_g: int in range(18):
+			var gz: float = -86.0 + float(step_g) * 9.5
+			var gx: float = TerrainBuilder.ch2_trail_x(gz) + side_g * (4.6 + sin(float(step_g) * 0.9) * 1.8)
+			var gy: float = TerrainBuilder.height_at(gx, gz, true) + 0.12 + sin(float(step_g) * 1.4) * 0.22
+			creep_pts.append(Vector3(gx, gy, gz))
+		_spawn_connected_root_tube(root_node, "GroundCreepRoot_%s" % ("R" if side_g > 0.0 else "L"), creep_pts, 0.52, 0.42, sacred_root_mat)
 
 
 static func _build_rawa_kabut_props(parent: Node3D, wood_mat: Material, bark_mat: Material) -> void:

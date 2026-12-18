@@ -4,20 +4,29 @@ signal quest_updated()
 signal inventory_updated()
 signal dialogue_logged(speaker: String, text: String)
 
-# Chapter 1 flags (alur cerita terstruktur & berurutan ketat)
+# Chapter 1 flags — Alur Cerita 3 Hari di Pos Sektor IV
+# Hari 1: Serah Terima yang Janggal
 var ch1_arrived_post: bool = false
 var ch1_logbook_read: bool = false
 var ch1_fuel_collected: bool = false
 var ch1_genset_running: bool = false
-var ch1_radio_listened: bool = false
-var ch1_supply_collected: bool = false # Berisi Parang & Baterai Repeater
-var ch1_patok_checked: Array[bool] = [false, false, false]
+var ch1_day1_radio_done: bool = false
+var ch1_day1_slept: bool = false
 
-# Chapter 2 flags (Hutan Larangan & Gua Petilasan)
-var ch2_camp_note_read: bool = false
-var ch2_tree_chops: int = 0
-var ch2_badge_found: bool = false
-var ch2_repeater_powered: bool = false
+# Hari 2: Gangguan & Jejak di Sekitar Pos
+var ch1_patok_checked: Array[bool] = [false, false, false]
+var ch1_supply_collected: bool = false
+var ch1_day2_radio_done: bool = false
+var ch1_day2_slept: bool = false
+
+# Hari 3: Terjebak & Titik Tanpa Kembali
+var ch1_road_checked: bool = false
+var ch1_torn_pages_found: bool = false
+
+# Chapter 2 flags — Investigasi Murni Petunjuk Hutan Larangan (Tanpa Tebang Kayu!)
+var ch2_clue_pembalak: bool = false
+var ch2_clue_jurang: bool = false
+var ch2_clue_rawa: bool = false
 var ch2_final_log_found: bool = false
 var ch2_escaped: bool = false
 
@@ -40,14 +49,18 @@ func reset_all() -> void:
 	ch1_logbook_read = false
 	ch1_fuel_collected = false
 	ch1_genset_running = false
-	ch1_radio_listened = false
-	ch1_supply_collected = false
+	ch1_day1_radio_done = false
+	ch1_day1_slept = false
 	ch1_patok_checked = [false, false, false]
+	ch1_supply_collected = false
+	ch1_day2_radio_done = false
+	ch1_day2_slept = false
+	ch1_road_checked = false
+	ch1_torn_pages_found = false
 
-	ch2_camp_note_read = false
-	ch2_tree_chops = 0
-	ch2_badge_found = false
-	ch2_repeater_powered = false
+	ch2_clue_pembalak = false
+	ch2_clue_jurang = false
+	ch2_clue_rawa = false
 	ch2_final_log_found = false
 	ch2_escaped = false
 
@@ -61,7 +74,7 @@ func reset_all() -> void:
 	}
 	selected_consumable = ""
 	journal_entries = [
-		"[POS SEKTOR IV] Bima ditugaskan menggantikan Pak Darma yang hilang kontak sejak 3 hari lalu."
+		"[HARI 1 - POS SEKTOR IV] Bima ditugaskan menggantikan Pak Darma yang mendadak cuti tanpa serah terima."
 	]
 	quest_updated.emit()
 	inventory_updated.emit()
@@ -75,75 +88,113 @@ func get_patok_count() -> int:
 	return c
 
 
+func get_ch2_clue_count() -> int:
+	var c: int = 0
+	if ch2_clue_pembalak:
+		c += 1
+	if ch2_clue_jurang:
+		c += 1
+	if ch2_clue_rawa:
+		c += 1
+	return c
+
+
 func is_ch1_gate_unlocked() -> bool:
-	return ch1_genset_running and ch1_radio_listened and ch1_supply_collected and get_patok_count() >= 3
+	return ch1_torn_pages_found
 
 
 func get_chapter_title() -> String:
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1:
-		return "Chapter 1 - Pos Sektor IV"
-	return "Chapter 2 - %s" % GameManager.get_forest_zone_name()
+		if GameManager.ch2_returned_to_post:
+			return "Penutup — Pos Sektor IV"
+		return "Hari %d — Pos Sektor IV" % GameManager.current_day
+	return "Hutan Larangan — %s" % GameManager.get_forest_zone_name()
 
 
 func get_active_objective() -> String:
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1:
+		if GameManager.ch2_returned_to_post:
+			return "Gunakan Radio HT di meja jaga untuk menentukan keputusan akhir: Lapor ke Pak Hendra atau Lanjut ke Desa Sela."
+		# Hari 1
 		if not ch1_arrived_post:
-			return "Jalan menyusuri setapak menuju Pos Pengawasan Sektor IV."
+			return "[Hari 1] Susuri jalan setapak menuju Pos Pengawasan Sektor IV."
 		if not ch1_logbook_read:
-			return "Masuk ke Pos Sektor IV dan periksa Buku Log Pak Darma di meja arsip."
+			return "[Hari 1] Masuk ke Ruang Arsip dan periksa Buku Log Pak Darma."
 		if not ch1_fuel_collected:
-			return "Ambil Jeriken Bahan Bakar di gudang samping pos."
+			return "[Hari 1] Ambil Jeriken Bensin di gudang samping pos."
 		if not ch1_genset_running:
-			return "Nyalakan Genset di belakang pos agar listrik & radio aktif."
-		if not ch1_radio_listened:
-			return "Aktifkan Radio HT di dalam pos untuk menerima transmisi."
-		if not ch1_supply_collected:
-			return "Ambil Kardus Paket Suplai (Parang & Baterai Repeater) di pinggir jalan aspal."
+			return "[Hari 1] Nyalakan Genset di belakang pos agar listrik & radio menyala."
+		if not ch1_day1_radio_done:
+			return "[Hari 1] Lapor ke Pak Hendra lewat Radio HT di meja jaga."
+		if not ch1_day1_slept:
+			return "[Hari 1] Hari sudah gelap. Istirahat & tidur di ranjang kamar tidur pos."
+		# Hari 2
 		if get_patok_count() < 3:
-			return "Inspeksi Patok Batas Hutan yang rusak (%d/3)." % get_patok_count()
-		return "Menuju Gerbang Utara untuk memasuki Hutan Larangan (Chapter 2)."
+			return "[Hari 2] Patroli dan periksa 3 Patok Batas Hutan di sekitar pos (%d/3)." % get_patok_count()
+		if not ch1_supply_collected:
+			return "[Hari 2] Ambil Kardus Paket Suplai di pinggir jalan aspal & baca nota kurir."
+		if not ch1_day2_radio_done:
+			return "[Hari 2] Radio HT di meja jaga menyala sendiri! Segera periksa."
+		if not ch1_day2_slept:
+			return "[Hari 2] Kembali ke kamar tidur untuk beristirahat sebelum esok hari."
+		# Hari 3
+		if not ch1_road_checked:
+			return "[Hari 3] Pergi ke jalan aspal selatan untuk mengecek akses keluar & sinyal HP."
+		if not ch1_torn_pages_found:
+			return "[Hari 3] Jalan keluar buntu! Periksa laci Nakas di kamar tidur mencari catatan tersembunyi Pak Darma."
+		return "[Hari 3] Gerbang Utara terbuka! Masuk ke Hutan Larangan mencari Pak Darma & pemancar darurat."
 	else:
 		if GameManager.ch2_zone == GameManager.ForestZone.LOOP_FOREST:
 			if GameManager.ch2_loop_count == 0:
-				return "Susuri jalur Hutan Larangan menuju persimpangan di ujung jalan. (Peta GPS: NO SIGNAL)"
-			return "Jalur terasa berulang... terus melangkah dan pilih arah di persimpangan tanpa tanda."
-		if not ch2_camp_note_read and GameManager.ch2_zone == GameManager.ForestZone.RIMBA_PEMBALAK:
-			return "Periksa Camp Pembalak kosong dan baca Catatan Pembalak Liar."
-		if ch2_tree_chops < 3:
-			return "Tebas Pohon Tumbang penghalang jalur gua dengan Parang (%d/3)." % ch2_tree_chops
-		if not ch2_badge_found:
-			return "Ikuti sinyal SOS di jalur tebing dan temukan Lencana Pak Darma."
-		if not ch2_repeater_powered:
-			return "Pasang Baterai pada Repeater HT Darurat di dekat pendekatan gua."
-		if not ch2_final_log_found:
-			return "Masuk ke Gua Labirin Petilasan (jalan pelan!), hindari Penunggu Gua, dan ambil Buku Log Terakhir."
-		return "Kembali ke Gerbang Keluar Hutan Larangan dengan selamat!"
+				return "Susuri jalur Hutan Larangan menuju persimpangan tanpa tanda. (Petunjuk: %d/3)" % get_ch2_clue_count()
+			return "Jalur terasa berulang... terus melangkah dan pilih cabang di persimpangan."
+		match GameManager.ch2_zone:
+			GameManager.ForestZone.RIMBA_PEMBALAK:
+				if not ch2_clue_pembalak:
+					return "Cari & baca Catatan Kamp Pembalak di area Hutan Gundul."
+			GameManager.ForestZone.JURANG_AKAR:
+				if not ch2_clue_jurang:
+					return "Temukan Lencana & Catatan Peringatan Pak Darma di pangkal akar raksasa."
+			GameManager.ForestZone.RAWA_KABUT:
+				if not ch2_clue_rawa:
+					return "Periksa Tas Lapangan & Repeater HT Pak Darma di pinggir Rawa Kabut."
+		if GameManager.ch2_cave_biome == int(GameManager.ch2_zone) and GameManager.ch2_cave_biome != 0:
+			if not ch2_final_log_found:
+				return "Masuk ke Gua Labirin Petilasan (WAJIB SNEAK / mengendap-endap!) dan ambil Buku Log Terakhir."
+			return "Keluar pelan dari gua dan pulang ke Pos Sektor IV lewat Gerbang Selatan!"
+		return "Petunjuk area ini sudah ditemukan (%d/3). Kembali ke Gerbang Selatan untuk mencari jalur bioma lain." % get_ch2_clue_count()
 
 
 func get_quest_checklist() -> Array[Dictionary]:
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1:
+		if GameManager.ch2_returned_to_post:
+			return [
+				{"text": "Kembali ke Pos Sektor IV dengan Buku Log Terakhir", "done": true},
+				{"text": "Tentukan Keputusan Akhir di Radio HT (Lapor Pak Hendra / Ke Desa Sela)", "done": false},
+			]
 		return [
-			{"text": "Tiba di Pos Sektor IV", "done": ch1_arrived_post},
-			{"text": "Baca Buku Log Pak Darma", "done": ch1_logbook_read},
-			{"text": "Ambil Jeriken Bahan Bakar", "done": ch1_fuel_collected},
-			{"text": "Nyalakan Genset Pos", "done": ch1_genset_running},
-			{"text": "Dengarkan Transmisi Radio HT", "done": ch1_radio_listened},
-			{"text": "Ambil Kardus Paket Suplai di Pinggir Jalan Aspal", "done": ch1_supply_collected},
-			{"text": "Inspeksi Patok Batas (%d/3)" % get_patok_count(), "done": get_patok_count() >= 3},
-			{"text": "Masuk Gerbang Hutan Larangan", "done": false},
+			{"text": "[H1] Tiba di Pos Sektor IV", "done": ch1_arrived_post},
+			{"text": "[H1] Periksa Buku Log Pak Darma di Ruang Arsip", "done": ch1_logbook_read},
+			{"text": "[H1] Ambil Jeriken Bensin & Nyalakan Genset", "done": ch1_genset_running},
+			{"text": "[H1] Lapor ke Pak Hendra via Radio HT", "done": ch1_day1_radio_done},
+			{"text": "[H1] Tidur di Kamar Tidur Pos", "done": ch1_day1_slept},
+			{"text": "[H2] Patroli 3 Patok Batas Hutan (%d/3)" % get_patok_count(), "done": get_patok_count() >= 3},
+			{"text": "[H2] Ambil Paket Suplai & Baca Nota Kurir", "done": ch1_supply_collected},
+			{"text": "[H2] Cek Transmisi Misterius Radio HT & Tidur", "done": ch1_day2_slept},
+			{"text": "[H3] Cek Jalan Aspal Keluar & Sinyal HP", "done": ch1_road_checked},
+			{"text": "[H3] Temukan Halaman Sobekan Log di Nakas Kamar", "done": ch1_torn_pages_found},
+			{"text": "[H3] Masuk Gerbang Hutan Larangan", "done": false},
 		]
 	return [
-		{"text": "Temukan Catatan Pembalak Liar di Jalur Hutan", "done": ch2_camp_note_read},
-		{"text": "Tebas Pohon Tumbang (%d/3)" % ch2_tree_chops, "done": ch2_tree_chops >= 3},
-		{"text": "Temukan Lencana Pak Darma", "done": ch2_badge_found},
-		{"text": "Nyalakan Repeater HT Dekat Gua", "done": ch2_repeater_powered},
-		{"text": "Ambil Buku Log Terakhir di Altar Gua Labirin", "done": ch2_final_log_found},
-		{"text": "Keluar dari Hutan Larangan", "done": ch2_escaped},
+		{"text": "Petunjuk 1: Catatan Kamp Pembalak (Hutan Gundul)", "done": ch2_clue_pembalak},
+		{"text": "Petunjuk 2: Lencana & Peringatan Pak Darma (Jurang Akar)", "done": ch2_clue_jurang},
+		{"text": "Petunjuk 3: Tas Lapangan & Repeater HT (Rawa Kabut)", "done": ch2_clue_rawa},
+		{"text": "Petunjuk Terakhir: Buku Log di Gua Labirin (Bioma Terakhir)", "done": ch2_final_log_found},
+		{"text": "Pulang ke Pos Sektor IV (Camp Polhut)", "done": ch2_escaped},
 	]
 
 
 func get_visible_quest_checklist() -> Array[Dictionary]:
-	# Tampilkan hanya riwayat quest yang sudah selesai + 1 quest aktif saat ini agar alur tidak lompat!
 	var all_items: Array[Dictionary] = get_quest_checklist()
 	var visible: Array[Dictionary] = []
 	for item: Dictionary in all_items:
@@ -234,28 +285,36 @@ func use_selected_consumable() -> bool:
 
 func handle_story_action(action_id: String) -> bool:
 	match action_id:
+		# === HARI 1 ===
 		"arrive_post":
 			if ch1_arrived_post:
 				return false
 			ch1_arrived_post = true
-			_add_log("Bima", "Pos Sektor IV tampak sepi dan dingin. Lebih baik cek buku log Pak Darma di dalam.")
+			_add_log("Bima (Hari 1)", "Pos Sektor IV tampak sepi dan dingin. Lebih baik cek buku log Pak Darma di ruang arsip.")
 			AudioManager.play_voice("res://assets/audio/voices/voice_bima_intro.ogg")
+			GameManager.cutscene_requested.emit("arrive_post")
+
 		"read_logbook":
 			if not ch1_arrived_post:
 				ch1_arrived_post = true
+			if ch1_logbook_read:
+				GameManager.push_notification("Buku Log Pak Darma", "Tiga halaman terakhir sobek paksa. Lanjutkan tugas aktifmu.", 4.0)
+				return false
 			ch1_logbook_read = true
-			_add_log("Arsip Pak Darma", "Catatan terakhir menyebut suara kentongan dan kabut pekat datang dari Gerbang Utara setiap senja.")
+			_add_log("Arsip Pak Darma", "Catatan harian mendadak terhenti — 3 halaman terakhir buku log sobek paksa.")
 			AudioManager.play_voice("res://assets/audio/voices/voice_bima_clue_logbook.ogg")
-			GameManager.push_notification("Buku Log Dibaca", "Genset di belakang pos mati. Cari jeriken bensin di gudang samping.", 5.0)
+			GameManager.cutscene_requested.emit("read_logbook")
+
 		"pickup_fuel":
 			if ch1_fuel_collected:
 				return false
 			if not ch1_logbook_read:
-				GameManager.push_notification("Belum Waktunya", "Periksa Buku Log Pak Darma di dalam pos terlebih dahulu.", 4.0)
+				GameManager.push_notification("Belum Waktunya", "Periksa Buku Log Pak Darma di ruang arsip terlebih dahulu.", 4.0)
 				return false
 			ch1_fuel_collected = true
 			AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg")
 			GameManager.push_notification("Jeriken Bensin Diambil", "Bawa ke Genset di belakang pos untuk menyalakan listrik.", 4.5)
+
 		"start_genset":
 			if ch1_genset_running:
 				return false
@@ -263,118 +322,199 @@ func handle_story_action(action_id: String) -> bool:
 				GameManager.push_notification("Genset Kosong", "Ambil Jeriken Bahan Bakar di gudang samping pos terlebih dahulu.", 4.0)
 				return false
 			ch1_genset_running = true
+			GameManager.hour_of_day = maxf(GameManager.hour_of_day, 18.25)
 			AudioManager.play_sfx("res://assets/audio/sfx/generator_loop.ogg", -10.0, 0.0)
 			AudioManager.play_voice("res://assets/audio/voices/voice_bima_power_genset.ogg")
-			_add_log("Bima", "Genset menyala! Lampu pos hidup, sekarang coba cek Radio HT di dalam.")
-			GameManager.push_notification("Genset Aktif", "Listrik pos kembali menyala. Periksa Radio HT di meja jaga!", 5.0)
+			_add_log("Bima (Hari 1)", "Genset menyala! Lampu pos hidup, sekarang lapor ke Pak Hendra lewat Radio HT.")
+			GameManager.cutscene_requested.emit("start_genset")
+
 		"use_radio":
+			# Jika Bima baru pulang dari Hutan Larangan -> Tentukan Keputusan Akhir!
+			if GameManager.ch2_returned_to_post:
+				GameManager.final_decision_requested.emit()
+				return true
 			if not ch1_genset_running:
 				GameManager.push_notification("Radio Mati", "Nyalakan Genset di belakang pos dulu agar pemancar aktif.", 4.0)
 				return false
-			ch1_radio_listened = true
-			AudioManager.play_voice("res://assets/audio/voices/voice_darma_radio_distress.ogg")
-			_add_log("Radio HT (Pak Darma)", "...Bima... jangan masuk Hutan Larangan tanpa parang dan repeater... kabutnya hidup...")
-			GameManager.push_notification("Transmisi Darurat!", "Ambil Kardus Paket Suplai di pinggir jalan aspal terlebih dahulu.", 5.5)
-		"pickup_road_supply":
-			if ch1_supply_collected:
+			# Hari 1: Lapor Pak Hendra
+			if not ch1_day1_radio_done:
+				ch1_day1_radio_done = true
+				GameManager.hour_of_day = maxf(GameManager.hour_of_day, 20.30)
+				AudioManager.play_sfx("res://assets/audio/sfx/kentongan.ogg", -9.0, 0.05)
+				AudioManager.play_voice("res://assets/audio/voices/voice_bima_day1_radio.wav")
+				_add_log("Radio HT (Hari 1)", "Lapor ke Pak Hendra terputus-putus. Suara kentongan terdengar dari utara — istirahat di kamar dulu.")
+				GameManager.cutscene_requested.emit("day1_radio")
+			# Hari 2 Malam: Radio HT menyala sendiri menangkap suara Pak Darma!
+			elif ch1_day1_slept and ch1_supply_collected and not ch1_day2_radio_done:
+				ch1_day2_radio_done = true
+				GameManager.hour_of_day = maxf(GameManager.hour_of_day, 21.15)
+				AudioManager.play_voice("res://assets/audio/voices/voice_bima_day2_radio_night.wav")
+				_add_log("Radio HT (Hari 2)", "Radio menyala sendiri menangkap suara Pak Darma dari dalam hutan! Sinyal kantor pusat mati total.")
+				GameManager.cutscene_requested.emit("day2_radio_night")
+			else:
+				GameManager.push_notification("Radio HT", "Hanya suara desis statis... selesaikan tugas aktif saat ini dulu.", 3.5)
 				return false
-			if not ch1_radio_listened:
-				GameManager.push_notification("Paket Belum Diperintahkan", "Selesaikan tugas aktif di pos (dengarkan Radio HT) terlebih dahulu.", 4.5)
+
+		"sleep_bed":
+			# Tidur Hari 1 -> Bangun Pagi Hari 2
+			if ch1_day1_radio_done and not ch1_day1_slept:
+				ch1_day1_slept = true
+				GameManager.current_day = 2
+				GameManager.hour_of_day = 7.30
+				GameManager.heal_and_feed(35.0, 20.0, 100.0, 35.0)
+				GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
+				_add_log("Hari 2 — Pagi", "Bangun di Pos Sektor IV. Hawa dingin masuk dari teras — saatnya patroli 3 Patok Batas Hutan.")
+				GameManager.cutscene_requested.emit("sleep_to_day2")
+			# Tidur Hari 2 -> Bangun Pagi Hari 3
+			elif ch1_day2_radio_done and not ch1_day2_slept:
+				ch1_day2_slept = true
+				GameManager.current_day = 3
+				GameManager.hour_of_day = 8.15
+				GameManager.heal_and_feed(35.0, 20.0, 100.0, 35.0)
+				GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
+				_add_log("Hari 3 — Pagi", "Terbangun gelisah. Harus ke jalan aspal selatan mengecek akses keluar dan mencari sinyal HP.")
+				GameManager.cutscene_requested.emit("sleep_to_day3")
+			else:
+				GameManager.push_notification("Belum Waktunya Tidur", "Selesaikan tugas aktifmu hari ini terlebih dahulu sebelum beristirahat.", 4.0)
 				return false
-			ch1_supply_collected = true
-			add_consumable("herb", 2)
-			add_consumable("bamboo_water", 1)
-			AudioManager.play_sfx("res://assets/audio/sfx/door_creak.ogg")
-			_add_log("Paket Suplai Jalan Aspal", "Mendapatkan Parang Lapangan, Baterai Repeater HT, dan bekal herbal.")
-			GameManager.push_notification("Paket Suplai Diambil!", "Dapat Parang + Baterai Repeater. Sekarang cek 3 Patok Batas Hutan.", 5.0)
+
+		# === HARI 2 ===
 		"patok_0", "patok_1", "patok_2":
-			if not ch1_supply_collected:
-				GameManager.push_notification("Belum Siap Patroli", "Ambil Kardus Paket Suplai di pinggir jalan aspal dulu sebelum memeriksa patok.", 4.5)
+			if not ch1_day1_slept:
+				GameManager.push_notification("Belum Waktunya Patroli", "Selesaikan tugas Hari 1 dan istirahat di kamar tidur dulu.", 4.0)
 				return false
 			var idx: int = int(action_id.split("_")[1])
 			if ch1_patok_checked[idx]:
 				return false
 			ch1_patok_checked[idx] = true
 			AudioManager.play_sfx("res://assets/audio/sfx/kentongan.ogg", -8.0)
-			GameManager.horror_tension = minf(1.0, GameManager.horror_tension + 0.15)
-			if get_patok_count() == 2:
-				AudioManager.play_voice("res://assets/audio/voices/voice_ghost_call_1.ogg", -6.0)
-			GameManager.push_notification(
-				"Patok Batas #%d Diperiksa" % (idx + 1),
-				"Tanda cakaran dan lumut hitam ditemukan. (%d/3 selesai)" % get_patok_count(),
-				4.5
-			)
+			GameManager.horror_tension = minf(1.0, GameManager.horror_tension + 0.12)
+			if get_patok_count() >= 3:
+				GameManager.hour_of_day = maxf(GameManager.hour_of_day, 15.30)
+				AudioManager.play_voice("res://assets/audio/voices/voice_bima_day2_patok.wav")
+				_add_log("Patroli Hari 2", "Ketiga patok batas penuh cakaran dalam dan sobekan kain seragam Polhut!")
+				GameManager.cutscene_requested.emit("day2_patok")
+			else:
+				GameManager.push_notification(
+					"Patok Batas #%d Diperiksa" % (idx + 1),
+					"Ditemukan bekas cakaran dalam & lumut hitam. (%d/3 selesai)" % get_patok_count(),
+					4.5
+				)
+
+		"pickup_road_supply":
+			if ch1_supply_collected:
+				return false
+			if get_patok_count() < 3:
+				GameManager.push_notification("Paket Belum Tiba", "Selesaikan patroli 3 Patok Batas Hutan terlebih dahulu.", 4.5)
+				return false
+			ch1_supply_collected = true
+			GameManager.hour_of_day = maxf(GameManager.hour_of_day, 19.30)
+			add_consumable("herb", 2)
+			add_consumable("bamboo_water", 2)
+			AudioManager.play_sfx("res://assets/audio/sfx/door_creak.ogg")
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_day2_supply.wav")
+			_add_log("Nota Kurir (Hari 2)", "Kurir kabur ketakutan melihat petugas tua berseragam Polhut berdiri diam di depan Gerbang Utara.")
+			GameManager.cutscene_requested.emit("day2_supply")
+
+		# === HARI 3 ===
+		"check_road_blocked":
+			if not ch1_day2_slept:
+				GameManager.push_notification("Jalan Aspal", "Belum ada alasan meninggalkan pos. Selesaikan tugas harimu dulu.", 4.0)
+				return false
+			if ch1_road_checked:
+				GameManager.push_notification("Jalan Tertutup", "Pohon tumbang & kabut tebal menutup jalan keluar. Cari catatan tersembunyi di kamar!", 4.5)
+				return false
+			ch1_road_checked = true
+			GameManager.hour_of_day = maxf(GameManager.hour_of_day, 16.45)
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_day3_road_blocked.wav")
+			_add_log("Hari 3 — Terjebak", "Jalan aspal keluar tertutup pohon tumbang dan kabut pekat. Sinyal HP nol bar!")
+			GameManager.cutscene_requested.emit("day3_road_blocked")
+
+		"read_torn_pages":
+			if not ch1_road_checked:
+				GameManager.push_notification("Nakas Kamar", "Laci nakas terlihat rapat. Coba cek akses jalan keluar di jalan aspal dulu.", 4.0)
+				return false
+			if ch1_torn_pages_found:
+				return false
+			ch1_torn_pages_found = true
+			GameManager.hour_of_day = 20.15
+			GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
+			AudioManager.play_sfx("res://assets/audio/sfx/kentongan.ogg", -6.0, 0.04)
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_day3_torn_pages.wav")
+			_add_log("Sobekan Log Pak Darma", "Pak Darma tidak pernah cuti! Ia masuk Hutan Larangan membawa Pemancar Darurat untuk melacak pembalak hilang.")
+			GameManager.cutscene_requested.emit("day3_torn_pages")
+
 		"enter_chapter_2":
+			if GameManager.ch2_returned_to_post:
+				GameManager.push_notification("Tugas di Pos", "Kamu sudah membawa bukti dari Hutan Larangan. Tentukan keputusan akhir di Radio HT pos!", 5.0)
+				return false
 			if not is_ch1_gate_unlocked():
 				GameManager.push_notification(
 					"Gerbang Hutan Larangan Terkunci",
-					"Selesaikan tugas aktif saat ini terlebih dahulu: " + get_active_objective(),
+					"Selesaikan alur tugas di pos terlebih dahulu: " + get_active_objective(),
 					5.0
 				)
 				return false
 			AudioManager.play_sfx("res://assets/audio/sfx/door_creak.ogg")
-			AudioManager.play_voice("res://assets/audio/voices/voice_bima_world2_forest.ogg")
-			_add_log("Chapter 2", "Memasuki Hutan Larangan untuk melacak sinyal SOS Pak Darma.")
+			_add_log("Hutan Larangan", "Memasuki Hutan Larangan untuk mencari petunjuk & Pemancar Darurat Pak Darma.")
 			GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_2)
 			quest_updated.emit()
 			return true
-		"ch2_camp_note":
-			ch2_camp_note_read = true
+
+		# === CHAPTER 2 — MURNI PETUNJUK (TANPA TEBANG KAYU) ===
+		"ch2_clue_pembalak":
+			if ch2_clue_pembalak:
+				return false
+			ch2_clue_pembalak = true
 			AudioManager.play_voice("res://assets/audio/voices/voice_bima_self_talk_1.ogg")
-			_add_log("Catatan Pembalak", "Kami kabur melihat petugas tua berjalan lurus ke arah gua tanpa suara langkah.")
-			GameManager.push_notification("Catatan Pembalak", "Lanjutkan menyusuri jalur berliku menuju pohon tumbang!", 5.0)
-		"ch2_chop_tree":
-			ch2_camp_note_read = true
-			if ch2_tree_chops >= 3:
+			_add_log("Catatan Kamp Pembalak", "Para pembalak menebang pohon batas keramat, lalu diteror tiap kali langit tiba-tiba gelap pekat & kabut turun.")
+			GameManager.cutscene_requested.emit("clue_pembalak")
+
+		"ch2_clue_jurang":
+			if ch2_clue_jurang:
 				return false
-			ch2_tree_chops += 1
-			AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -3.0)
-			if ch2_tree_chops < 3:
-				GameManager.push_notification("Menebas Pohon Tumbang", "Tebasan %d/3 - terus tebas untuk membuka jalan!" % ch2_tree_chops, 2.5)
-			else:
-				GameManager.push_notification("Jalur Gua Terbuka!", "Pohon tumbang berhasil disingkirkan. Ikuti sinyal SOS di jalur tebing.", 4.5)
-		"ch2_badge":
-			if ch2_tree_chops < 3:
-				GameManager.push_notification("Belum Waktunya", "Tebas Pohon Tumbang penghalang jalur terlebih dahulu.", 4.0)
-				return false
-			if ch2_badge_found:
-				return false
-			ch2_badge_found = true
+			ch2_clue_jurang = true
 			AudioManager.play_voice("res://assets/audio/voices/voice_darma_tape.ogg")
-			_add_log("Lencana Pak Darma", "Lencana Polhut ditemukan berlumur lumpur. Sinyal terkuat berasal dari mulut gua.")
-			GameManager.push_notification("Lencana Pak Darma Ditemukan", "Nyalakan Repeater HT di dekat mulut gua!", 5.0)
-		"ch2_repeater":
-			if not ch2_badge_found:
-				GameManager.push_notification("Belum Waktunya", "Temukan Lencana Polhut Pak Darma di jalur tebing terlebih dahulu.", 4.0)
+			_add_log("Lencana & Peringatan Pak Darma", "Peringatan Pak Darma: Matikan senter & diam saat langit mendadak gelap; mengendap-endaplah di dalam gua!")
+			GameManager.cutscene_requested.emit("clue_jurang")
+
+		"ch2_clue_rawa":
+			if ch2_clue_rawa:
 				return false
-			if ch2_repeater_powered:
-				return false
-			ch2_repeater_powered = true
-			AudioManager.play_sfx("res://assets/audio/sfx/sms_ringtone.ogg", -4.0)
-			AudioManager.play_voice("res://assets/audio/voices/voice_ghost_call_2.ogg", -5.0)
-			_add_log("Repeater HT Aktif", "Sinyal darurat terhubung. Sekarang masuk ke Gua Labirin dan ambil Buku Log Terakhir.")
-			GameManager.push_notification("Repeater Menyala!", "Jalan pelan di dalam gua agar Penunggu Gua tidak menerkammu!", 5.5)
+			ch2_clue_rawa = true
+			AudioManager.play_sfx("res://assets/audio/sfx/sms_ringtone.ogg", -5.0)
+			AudioManager.play_voice("res://assets/audio/voices/voice_darma_radio_distress.ogg")
+			_add_log("Tas Lapangan & Repeater Pak Darma", "Rekaman terakhir menyebut Pak Darma berlari ke Gua Labirin Petilasan membawa Buku Log Terakhir.")
+			GameManager.cutscene_requested.emit("clue_rawa")
+
 		"ch2_final_log":
-			if not ch2_repeater_powered:
-				GameManager.push_notification("Belum Waktunya", "Nyalakan Repeater HT Darurat di dekat mulut gua terlebih dahulu.", 4.5)
-				return false
 			if ch2_final_log_found:
 				return false
 			ch2_final_log_found = true
-			AudioManager.play_sfx("res://assets/audio/sfx/jumpscare_stinger.wav", -6.0, 0.0)
-			AudioManager.play_voice("res://assets/audio/voices/voice_bima_fear_reaction.ogg")
-			_add_log("Buku Log Terakhir", "Pak Darma menuju Desa Kosong Dukuh Sela. Kabut batas mulai melebar - segera kembali ke gerbang keluar!")
-			GameManager.horror_pulse.emit(0.9)
-			GameManager.push_notification("Buku Log Terakhir Diambil!", "Keluar pelan dari gua lalu kembali ke Gerbang Selatan!", 6.0)
+			AudioManager.play_sfx("res://assets/audio/sfx/kentongan.ogg", -6.0, 0.03)
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_clue_final.wav")
+			_add_log("Buku Log Terakhir", "Semua jejak mengarah ke Desa Kosong Dukuh Sela! Pulang ke Pos Sektor IV sekarang untuk memutuskan langkah akhir.")
+			GameManager.horror_pulse.emit(0.7)
+			GameManager.cutscene_requested.emit("clue_final_log")
+
 		"ch2_exit_gate":
-			if not ch2_final_log_found:
-				GameManager.push_notification("Belum Selesai", "Ambil Buku Log Terakhir Pak Darma di dalam gua terlebih dahulu!", 4.0)
+			if ch2_final_log_found:
+				ch2_escaped = true
+				_add_log("Pulang ke Pos Sektor IV", "Bima berhasil keluar dari Hutan Larangan membawa semua petunjuk menuju Camp Polhut.")
+				quest_updated.emit()
+				GameManager.return_to_post_after_ch2()
+				return true
+			if GameManager.ch2_zone == GameManager.ForestZone.LOOP_FOREST:
+				GameManager.push_notification("Gerbang Tertutup Kabut", "Jalan pulang tertutup kabut tebal. Susuri jalur ke depan untuk mencari petunjuk Pak Darma!", 4.5)
 				return false
-			ch2_escaped = true
-			_add_log("Selamat!", "Bima berhasil keluar dari Hutan Larangan membawa Buku Log Pak Darma.")
+			# Jika baru selesai di bioma ke-1 atau ke-2 -> kembali ke persimpangan untuk mencari bioma lain!
+			if GameManager.ch2_cave_biome == int(GameManager.ch2_zone) and GameManager.ch2_cave_biome != 0:
+				GameManager.push_notification("Gua Labirin di Depan!", "Ambil Buku Log Terakhir di dalam Gua Labirin Petilasan sebelum pulang ke Pos!", 5.0)
+				return false
+			GameManager.return_to_forest_crossroads()
 			quest_updated.emit()
-			GameManager.trigger_ending()
 			return true
+
 		_:
 			return false
 
@@ -385,7 +525,7 @@ func handle_story_action(action_id: String) -> bool:
 
 func _add_log(speaker: String, text: String) -> void:
 	journal_entries.append("[%s] %s" % [speaker, text])
-	if journal_entries.size() > 12:
+	if journal_entries.size() > 16:
 		journal_entries.pop_front()
 	dialogue_logged.emit(speaker, text)
 
@@ -396,13 +536,17 @@ func serialize() -> Dictionary:
 		"ch1_logbook_read": ch1_logbook_read,
 		"ch1_fuel_collected": ch1_fuel_collected,
 		"ch1_genset_running": ch1_genset_running,
-		"ch1_radio_listened": ch1_radio_listened,
-		"ch1_supply_collected": ch1_supply_collected,
+		"ch1_day1_radio_done": ch1_day1_radio_done,
+		"ch1_day1_slept": ch1_day1_slept,
 		"ch1_patok_checked": ch1_patok_checked,
-		"ch2_camp_note_read": ch2_camp_note_read,
-		"ch2_tree_chops": ch2_tree_chops,
-		"ch2_badge_found": ch2_badge_found,
-		"ch2_repeater_powered": ch2_repeater_powered,
+		"ch1_supply_collected": ch1_supply_collected,
+		"ch1_day2_radio_done": ch1_day2_radio_done,
+		"ch1_day2_slept": ch1_day2_slept,
+		"ch1_road_checked": ch1_road_checked,
+		"ch1_torn_pages_found": ch1_torn_pages_found,
+		"ch2_clue_pembalak": ch2_clue_pembalak,
+		"ch2_clue_jurang": ch2_clue_jurang,
+		"ch2_clue_rawa": ch2_clue_rawa,
 		"ch2_final_log_found": ch2_final_log_found,
 		"ch2_escaped": ch2_escaped,
 		"consumables": consumables,
@@ -416,15 +560,19 @@ func deserialize(data: Dictionary) -> void:
 	ch1_logbook_read = bool(data.get("ch1_logbook_read", false))
 	ch1_fuel_collected = bool(data.get("ch1_fuel_collected", false))
 	ch1_genset_running = bool(data.get("ch1_genset_running", false))
-	ch1_radio_listened = bool(data.get("ch1_radio_listened", false))
-	ch1_supply_collected = bool(data.get("ch1_supply_collected", false))
+	ch1_day1_radio_done = bool(data.get("ch1_day1_radio_done", false))
+	ch1_day1_slept = bool(data.get("ch1_day1_slept", false))
 	var patoks: Variant = data.get("ch1_patok_checked", [false, false, false])
 	if patoks is Array and patoks.size() == 3:
 		ch1_patok_checked = [bool(patoks[0]), bool(patoks[1]), bool(patoks[2])]
-	ch2_camp_note_read = bool(data.get("ch2_camp_note_read", false))
-	ch2_tree_chops = int(data.get("ch2_tree_chops", 0))
-	ch2_badge_found = bool(data.get("ch2_badge_found", false))
-	ch2_repeater_powered = bool(data.get("ch2_repeater_powered", false))
+	ch1_supply_collected = bool(data.get("ch1_supply_collected", false))
+	ch1_day2_radio_done = bool(data.get("ch1_day2_radio_done", false))
+	ch1_day2_slept = bool(data.get("ch1_day2_slept", false))
+	ch1_road_checked = bool(data.get("ch1_road_checked", false))
+	ch1_torn_pages_found = bool(data.get("ch1_torn_pages_found", false))
+	ch2_clue_pembalak = bool(data.get("ch2_clue_pembalak", false))
+	ch2_clue_jurang = bool(data.get("ch2_clue_jurang", false))
+	ch2_clue_rawa = bool(data.get("ch2_clue_rawa", false))
 	ch2_final_log_found = bool(data.get("ch2_final_log_found", false))
 	ch2_escaped = bool(data.get("ch2_escaped", false))
 	if data.has("consumables") and data["consumables"] is Dictionary:

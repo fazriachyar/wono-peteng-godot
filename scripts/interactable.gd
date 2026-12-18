@@ -27,8 +27,6 @@ func can_interact() -> bool:
 
 
 func get_prompt() -> String:
-	if action_id == "ch2_chop_tree":
-		return "Tebas Pohon Tumbang (%d/3)" % QuestManager.ch2_tree_chops
 	return prompt_label
 
 
@@ -38,9 +36,9 @@ func get_interact_context() -> String:
 	if not consumable_id.is_empty():
 		return "pickup"
 	match action_id:
-		"read_logbook", "ch2_camp_note", "ch2_final_log":
+		"read_logbook", "read_torn_pages", "ch2_clue_pembalak", "ch2_final_log":
 			return "read"
-		"use_radio", "ch2_repeater":
+		"use_radio", "ch2_clue_rawa":
 			return "radio"
 		"pickup_fuel":
 			return "fuel"
@@ -48,12 +46,10 @@ func get_interact_context() -> String:
 			return "power"
 		"pickup_road_supply":
 			return "box"
-		"patok_0", "patok_1", "patok_2", "ch2_badge":
+		"patok_0", "patok_1", "patok_2", "ch2_clue_jurang", "check_road_blocked", "sleep_bed":
 			return "inspect"
 		"enter_chapter_2", "ch2_exit_gate":
 			return "gate"
-		"ch2_chop_tree":
-			return "chop"
 		_:
 			var lower: String = prompt_label.to_lower()
 			if lower.contains("pintu"):
@@ -97,13 +93,6 @@ func interact() -> void:
 	if not action_id.is_empty():
 		var success: bool = QuestManager.handle_story_action(action_id)
 		if success:
-			if action_id == "ch2_chop_tree":
-				if QuestManager.ch2_tree_chops >= 3:
-					used = true
-					visible = false
-					collision_layer = 0
-					queue_free()
-				return
 			if one_shot:
 				used = true
 			if disappear_on_use:
