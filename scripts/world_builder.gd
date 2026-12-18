@@ -96,40 +96,46 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	_spawn_box(parent, "Ceiling", Vector3(0.0, fy + 3.36, 0.15), Vector3(9.1, 0.16, 11.1), aged_wood_mat, true)
 	_build_pitched_roof(parent, Vector3(0.0, fy + 3.44, 0.15), 10.6, 12.2, 2.35, roof_mat, wood_mat)
 
+	# === MATERIAL KHUSUS PERABOTAN & DAPUR (TEKSTUR GEMINI IMAGE + NORMAL MAP) ===
+	var table_wood_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/furniture_table_wood.png", Color(0.96, 0.93, 0.89), 0.72, 0.85)
+	var chair_rattan_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/furniture_chair_wood.png", Color(0.96, 0.94, 0.90), 0.78, 1.55)
+	var kitchen_tile_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/kitchen_counter_tile.png", Color(0.95, 0.93, 0.89), 0.56, 1.30)
+	var kitchen_cab_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/kitchen_cabinet_wood.png", Color(0.94, 0.92, 0.88), 0.84, 0.90)
+
 	# === PERABOTAN & DETAIL SETIAP RUANGAN (TATA LETAK RAPI, JALUR TENGAH 100% TERBUKA!) ===
-	_spawn_box(parent, "DutyDeskTop", Vector3(-1.08, fy + 0.76, 2.55), Vector3(0.76, 0.07, 1.48), wood_mat, true)
+	# 1) Meja & Kursi Jaga (dengan 4 kaki utuh + tekstur kayu jati & rotan Gemini)
+	_spawn_box(parent, "DutyDeskTop", Vector3(-1.08, fy + 0.76, 2.55), Vector3(0.76, 0.07, 1.48), table_wood_mat, true)
+	_spawn_box(parent, "DutyDeskApron", Vector3(-1.08, fy + 0.67, 2.55), Vector3(0.68, 0.11, 1.38), table_wood_mat, false)
 	for lx: float in [-1.40, -0.76]:
 		for lz: float in [1.88, 3.22]:
-			_spawn_box(parent, "DutyLeg_%d_%d" % [int(lx * 100), int(lz * 100)], Vector3(lx, fy + 0.38, lz), Vector3(0.07, 0.76, 0.07), aged_wood_mat, false)
-	_spawn_box(parent, "DutyChairSeat", Vector3(-0.56, fy + 0.44, 2.55), Vector3(0.44, 0.06, 0.44), wood_mat, false)
-	_spawn_box(parent, "DutyChairBack", Vector3(-0.37, fy + 0.72, 2.55), Vector3(0.06, 0.52, 0.44), aged_wood_mat, false)
+			_spawn_box(parent, "DutyLeg_%d_%d" % [int(lx * 100), int(lz * 100)], Vector3(lx, fy + 0.38, lz), Vector3(0.065, 0.76, 0.065), table_wood_mat, false)
+	_spawn_wooden_chair(parent, "DutyChair", Vector3(-0.52, fy, 2.55), -PI * 0.5, chair_rattan_mat, table_wood_mat)
 	_spawn_box(parent, "HallNoticeBoard", Vector3(1.46, fy + 1.75, 2.65), Vector3(0.06, 0.95, 1.35), aged_wood_mat, false)
 
-	_spawn_box(parent, "ArchiveDeskTop", Vector3(-3.05, fy + 0.76, 3.05), Vector3(1.55, 0.07, 0.82), wood_mat, true)
+	# 2) Ruang Arsip: Meja Arsip, Kursi Berkaki 4, & Lemari Arsip Rapi Menempel Dinding Kiri (tanpa papan board & tanpa tembus tembok!)
+	_spawn_box(parent, "ArchiveDeskTop", Vector3(-3.05, fy + 0.76, 3.05), Vector3(1.55, 0.07, 0.82), table_wood_mat, true)
+	_spawn_box(parent, "ArchiveDeskApron", Vector3(-3.05, fy + 0.67, 3.05), Vector3(1.44, 0.11, 0.72), table_wood_mat, false)
 	for ax: float in [-3.76, -2.34]:
 		for az: float in [2.70, 3.40]:
-			_spawn_box(parent, "ArchiveLeg_%d_%d" % [int(ax * 100), int(az * 100)], Vector3(ax, fy + 0.38, az), Vector3(0.07, 0.76, 0.07), aged_wood_mat, false)
-	_spawn_box(parent, "ArchiveChairSeat", Vector3(-3.05, fy + 0.44, 2.40), Vector3(0.44, 0.06, 0.44), wood_mat, false)
-	_spawn_box(parent, "ArchiveChairBack", Vector3(-3.05, fy + 0.72, 2.21), Vector3(0.44, 0.52, 0.06), aged_wood_mat, false)
-	_try_spawn_glb(parent, "res://assets/models/archive_bookshelf.glb", Vector3(-3.88, fy, -0.55), Vector3.ONE, PI * 0.5)
-	_spawn_box(parent, "MapBoard", Vector3(-3.00, fy + 1.85, -1.46), Vector3(1.6, 1.1, 0.06), aged_wood_mat, false)
+			_spawn_box(parent, "ArchiveLeg_%d_%d" % [int(ax * 100), int(az * 100)], Vector3(ax, fy + 0.38, az), Vector3(0.065, 0.76, 0.065), table_wood_mat, false)
+	_spawn_wooden_chair(parent, "ArchiveChair", Vector3(-3.05, fy, 2.38), 0.0, chair_rattan_mat, table_wood_mat)
+	# Lemari arsip: dimensi lokal 0.376m (X) x 2.05m (Y) x 1.10m (Z), muka buku di -X -> rot_y = PI menghadap +X ke dalam ruang arsip!
+	# WallLeft inner face di x = -4.28; pusat di x = -4.04 -> sisi belakang di -4.228 (aman 5.2cm dari tembok, nol clipping!)
+	_try_spawn_glb(parent, "res://assets/models/archive_bookshelf.glb", Vector3(-4.04, fy, -0.75), Vector3.ONE, PI)
+	_spawn_invisible_collider(parent, "ArchiveBookshelfCollider", Vector3(-4.04, fy + 1.025, -0.75), Vector3(0.38, 2.05, 1.10))
 
+	# 3) Kamar Tidur Kanan
 	var mattress_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/fabric_canvas.png", Color(0.78, 0.75, 0.68), 0.94, 0.85)
 	var pillow_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/fabric_canvas.png", Color(0.92, 0.90, 0.85), 0.92, 1.10)
-	_spawn_box(parent, "BedFrame", Vector3(3.45, fy + 0.24, -0.25), Vector3(1.42, 0.32, 2.15), wood_mat, true)
+	_spawn_box(parent, "BedFrame", Vector3(3.45, fy + 0.24, -0.25), Vector3(1.42, 0.32, 2.15), table_wood_mat, true)
 	_spawn_box(parent, "BedMattress", Vector3(3.45, fy + 0.48, -0.25), Vector3(1.34, 0.22, 2.05), mattress_mat, true)
 	_spawn_box(parent, "BedPillow", Vector3(3.45, fy + 0.64, -1.02), Vector3(0.88, 0.14, 0.40), pillow_mat, false)
-	_spawn_box(parent, "BedHeadboard", Vector3(3.45, fy + 0.68, -1.36), Vector3(1.46, 1.25, 0.12), aged_wood_mat, true)
-	_spawn_box(parent, "Nightstand", Vector3(3.78, fy + 0.34, 2.98), Vector3(0.76, 0.68, 0.70), wood_mat, true)
-	_spawn_box(parent, "Wardrobe", Vector3(2.55, fy + 1.02, 3.30), Vector3(1.12, 2.04, 0.56), aged_wood_mat, true)
+	_spawn_box(parent, "BedHeadboard", Vector3(3.45, fy + 0.68, -1.36), Vector3(1.46, 1.25, 0.12), table_wood_mat, true)
+	_spawn_box(parent, "Nightstand", Vector3(3.78, fy + 0.34, 2.98), Vector3(0.76, 0.68, 0.70), table_wood_mat, true)
+	_spawn_box(parent, "Wardrobe", Vector3(2.55, fy + 1.02, 3.30), Vector3(1.12, 2.04, 0.56), kitchen_cab_mat, true)
 
-	_spawn_box(parent, "KitchenCounterL", Vector3(-2.85, fy + 0.45, -4.60), Vector3(2.35, 0.90, 0.82), concrete_mat, true)
-	_spawn_box(parent, "KitchenCounterR", Vector3(2.85, fy + 0.45, -4.60), Vector3(2.35, 0.90, 0.82), wood_mat, true)
-	_spawn_box(parent, "StoveTop", Vector3(-2.55, fy + 0.95, -4.60), Vector3(0.82, 0.10, 0.52), roof_mat, false)
-	_spawn_box(parent, "DiningTableTop", Vector3(-3.25, fy + 0.74, -2.50), Vector3(1.18, 0.07, 0.76), wood_mat, true)
-	for dx_t: float in [-3.76, -2.74]:
-		for dz_t: float in [-2.82, -2.18]:
-			_spawn_box(parent, "DiningLeg_%d_%d" % [int(dx_t * 100), int(dz_t * 100)], Vector3(dx_t, fy + 0.37, dz_t), Vector3(0.07, 0.74, 0.07), aged_wood_mat, false)
+	# 4) Dapur Belakang Penuh Detail (Keramik Meja, Kompor Gas 2 Tungku Gemini, Tabung Gas, Wastafel, Rak Dinding & Meja Makan)
+	_build_detailed_kitchen(parent, fy, kitchen_tile_mat, kitchen_cab_mat, table_wood_mat, chair_rattan_mat)
 
 	# Gubuk / Gudang Samping Kanan
 	var shed_y: float = TerrainBuilder.height_at(6.2, -1.8, false)
@@ -932,6 +938,231 @@ static func _triplanar_mat(tex_path: String, tint: Color, roughness: float, uv_s
 		mat.normal_scale = 0.88
 		mat.normal_texture = ResourceLoader.load(normal_path) as Texture2D
 	return mat
+
+
+static func _spawn_invisible_collider(parent: Node3D, node_name: String, pos: Vector3, size: Vector3) -> void:
+	var body: StaticBody3D = StaticBody3D.new()
+	body.name = node_name
+	body.position = pos
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var cs: CollisionShape3D = CollisionShape3D.new()
+	var shape: BoxShape3D = BoxShape3D.new()
+	shape.size = size
+	cs.shape = shape
+	body.add_child(cs)
+	parent.add_child(body)
+
+
+static func _spawn_wooden_chair(
+	parent: Node3D,
+	prefix: String,
+	floor_pos: Vector3,
+	yaw_rad: float,
+	seat_mat: Material,
+	frame_mat: Material
+) -> Node3D:
+	# Kursi kayu jati + anyaman rotan dengan 4 kaki menapak lantai, palang penguat, dudukan, dan sandaran utuh
+	var root: Node3D = Node3D.new()
+	root.name = prefix
+	root.position = floor_pos
+	root.rotation.y = yaw_rad
+	parent.add_child(root)
+
+	# 4 Kaki kursi menyentuh lantai (y = 0.0..0.44)
+	for lx: float in [-0.185, 0.185]:
+		for lz: float in [-0.185, 0.185]:
+			_spawn_box(root, "%s_Leg_%d_%d" % [prefix, int(lx * 100), int(lz * 100)], Vector3(lx, 0.22, lz), Vector3(0.048, 0.44, 0.048), frame_mat, false)
+
+	# Palang penguat bawah (stretchers) & rangka dudukan (apron)
+	_spawn_box(root, prefix + "_StretcherL", Vector3(-0.185, 0.14, 0.0), Vector3(0.032, 0.035, 0.34), frame_mat, false)
+	_spawn_box(root, prefix + "_StretcherR", Vector3(0.185, 0.14, 0.0), Vector3(0.032, 0.035, 0.34), frame_mat, false)
+	_spawn_box(root, prefix + "_StretcherB", Vector3(0.0, 0.14, -0.185), Vector3(0.34, 0.035, 0.032), frame_mat, false)
+	_spawn_box(root, prefix + "_Apron", Vector3(0.0, 0.40, 0.0), Vector3(0.38, 0.055, 0.38), frame_mat, false)
+
+	# Dudukan kursi (kayu + anyaman rotan)
+	_spawn_box(root, prefix + "_Seat", Vector3(0.0, 0.45, 0.0), Vector3(0.45, 0.046, 0.45), seat_mat, true)
+
+	# Tiang sandaran belakang (di sisi -Z agar kursi menghadap +Z)
+	_spawn_box(root, prefix + "_BackPostL", Vector3(-0.185, 0.72, -0.195), Vector3(0.046, 0.54, 0.046), frame_mat, false)
+	_spawn_box(root, prefix + "_BackPostR", Vector3(0.185, 0.72, -0.195), Vector3(0.046, 0.54, 0.046), frame_mat, false)
+	_spawn_box(root, prefix + "_BackTopRail", Vector3(0.0, 0.96, -0.195), Vector3(0.42, 0.065, 0.048), frame_mat, false)
+	_spawn_box(root, prefix + "_BackPanel", Vector3(0.0, 0.74, -0.195), Vector3(0.34, 0.34, 0.032), seat_mat, false)
+	return root
+
+
+static func _build_detailed_kitchen(
+	parent: Node3D,
+	fy: float,
+	kitchen_tile_mat: Material,
+	kitchen_cab_mat: Material,
+	table_wood_mat: Material,
+	chair_rattan_mat: Material
+) -> void:
+	# Material logam dapur: bodi kompor, stainless wastafel/teko, besi tungku, dan tabung gas melon 3kg
+	var stove_chassis_mat: StandardMaterial3D = StandardMaterial3D.new()
+	stove_chassis_mat.albedo_color = Color(0.24, 0.26, 0.28)
+	stove_chassis_mat.metallic = 0.55
+	stove_chassis_mat.roughness = 0.42
+
+	var stove_top_mat: StandardMaterial3D = StandardMaterial3D.new()
+	stove_top_mat.albedo_color = Color(1.0, 1.0, 1.0)
+	stove_top_mat.metallic = 0.42
+	stove_top_mat.roughness = 0.36
+	if ResourceLoader.exists("res://assets/textures/kitchen_stove_top.png"):
+		stove_top_mat.albedo_texture = ResourceLoader.load("res://assets/textures/kitchen_stove_top.png") as Texture2D
+	if ResourceLoader.exists("res://assets/textures/kitchen_stove_top_normal.png"):
+		stove_top_mat.normal_enabled = true
+		stove_top_mat.normal_scale = 0.95
+		stove_top_mat.normal_texture = ResourceLoader.load("res://assets/textures/kitchen_stove_top_normal.png") as Texture2D
+
+	var cast_iron_mat: StandardMaterial3D = StandardMaterial3D.new()
+	cast_iron_mat.albedo_color = Color(0.11, 0.11, 0.12)
+	cast_iron_mat.metallic = 0.65
+	cast_iron_mat.roughness = 0.62
+
+	var steel_mat: StandardMaterial3D = StandardMaterial3D.new()
+	steel_mat.albedo_color = Color(0.76, 0.79, 0.81)
+	steel_mat.metallic = 0.78
+	steel_mat.roughness = 0.26
+
+	var lpg_green_mat: StandardMaterial3D = StandardMaterial3D.new()
+	lpg_green_mat.albedo_color = Color(0.42, 0.66, 0.38)
+	lpg_green_mat.metallic = 0.26
+	lpg_green_mat.roughness = 0.46
+
+	var ceramic_mat: StandardMaterial3D = StandardMaterial3D.new()
+	ceramic_mat.albedo_color = Color(0.88, 0.85, 0.78)
+	ceramic_mat.roughness = 0.34
+
+	# 1) Meja Dapur Kiri (Kabinet kayu + Top meja keramik Gemini + Backsplash keramik)
+	_spawn_box(parent, "KitchenCounterLBase", Vector3(-2.85, fy + 0.42, -4.60), Vector3(2.32, 0.84, 0.78), kitchen_cab_mat, true)
+	_spawn_box(parent, "KitchenCounterLTop", Vector3(-2.85, fy + 0.87, -4.58), Vector3(2.40, 0.06, 0.86), kitchen_tile_mat, true)
+	_spawn_box(parent, "KitchenBacksplashL", Vector3(-2.85, fy + 1.24, -5.04), Vector3(2.38, 0.68, 0.05), kitchen_tile_mat, false)
+
+	# 2) Kompor Gas 2 Tungku Detail (Tekstur Gemini 1-to-1 + 3D Tungku, Knob Putar & Teko Aluminium)
+	var stove_pos: Vector3 = Vector3(-2.55, fy + 0.90, -4.56)
+	_spawn_box(parent, "StoveChassis", stove_pos + Vector3(0.0, 0.055, 0.0), Vector3(0.84, 0.11, 0.48), stove_chassis_mat, false)
+	var stove_plate: MeshInstance3D = MeshInstance3D.new()
+	stove_plate.name = "StoveBurnerPlate"
+	stove_plate.position = stove_pos + Vector3(0.0, 0.112, 0.0)
+	var pm: PlaneMesh = PlaneMesh.new()
+	pm.size = Vector2(0.82, 0.46)
+	stove_plate.mesh = pm
+	stove_plate.material_override = stove_top_mat
+	parent.add_child(stove_plate)
+
+	# 3D Cincin tungku & knob depan kompor
+	for bx: float in [-0.21, 0.21]:
+		var grate: MeshInstance3D = MeshInstance3D.new()
+		grate.name = "StoveBurnerRing_%d" % int(bx * 100)
+		grate.position = stove_pos + Vector3(bx, 0.122, -0.01)
+		var cy: CylinderMesh = CylinderMesh.new()
+		cy.top_radius = 0.095
+		cy.bottom_radius = 0.105
+		cy.height = 0.022
+		cy.radial_segments = 16
+		grate.mesh = cy
+		grate.material_override = cast_iron_mat
+		parent.add_child(grate)
+
+		var knob: MeshInstance3D = MeshInstance3D.new()
+		knob.name = "StoveKnob_%d" % int(bx * 100)
+		knob.position = stove_pos + Vector3(bx, 0.055, 0.248)
+		knob.rotation_degrees.x = 90.0
+		var km: CylinderMesh = CylinderMesh.new()
+		km.top_radius = 0.024
+		km.bottom_radius = 0.028
+		km.height = 0.026
+		km.radial_segments = 12
+		knob.mesh = km
+		knob.material_override = cast_iron_mat
+		parent.add_child(knob)
+
+	# Teko / Panci aluminium di atas tungku kiri
+	var kettle: MeshInstance3D = MeshInstance3D.new()
+	kettle.name = "KitchenKettle"
+	kettle.position = stove_pos + Vector3(-0.21, 0.21, -0.01)
+	var ket_m: CylinderMesh = CylinderMesh.new()
+	ket_m.top_radius = 0.088
+	ket_m.bottom_radius = 0.105
+	ket_m.height = 0.16
+	ket_m.radial_segments = 16
+	kettle.mesh = ket_m
+	kettle.material_override = steel_mat
+	parent.add_child(kettle)
+	_spawn_box(parent, "KitchenKettleHandle", stove_pos + Vector3(-0.21, 0.305, -0.01), Vector3(0.14, 0.022, 0.024), cast_iron_mat, false)
+
+	# Tabung Gas LPG 3kg hijau khas Indonesia di samping kiri kompor
+	var lpg: MeshInstance3D = MeshInstance3D.new()
+	lpg.name = "LpgCylinder"
+	lpg.position = Vector3(-1.42, fy + 0.22, -4.65)
+	var lpg_m: CylinderMesh = CylinderMesh.new()
+	lpg_m.top_radius = 0.135
+	lpg_m.bottom_radius = 0.135
+	lpg_m.height = 0.42
+	lpg_m.radial_segments = 16
+	lpg.mesh = lpg_m
+	lpg.material_override = lpg_green_mat
+	parent.add_child(lpg)
+	var lpg_collar: MeshInstance3D = MeshInstance3D.new()
+	lpg_collar.name = "LpgCollar"
+	lpg_collar.position = Vector3(-1.42, fy + 0.45, -4.65)
+	var col_m: CylinderMesh = CylinderMesh.new()
+	col_m.top_radius = 0.085
+	col_m.bottom_radius = 0.095
+	col_m.height = 0.07
+	col_m.radial_segments = 14
+	lpg_collar.mesh = col_m
+	lpg_collar.material_override = lpg_green_mat
+	parent.add_child(lpg_collar)
+
+	# 3) Meja Dapur Kanan + Wastafel Stainless + Keran Air + Backsplash
+	_spawn_box(parent, "KitchenCounterRBase", Vector3(2.85, fy + 0.42, -4.60), Vector3(2.32, 0.84, 0.78), kitchen_cab_mat, true)
+	_spawn_box(parent, "KitchenCounterRTop", Vector3(2.85, fy + 0.87, -4.58), Vector3(2.40, 0.06, 0.86), kitchen_tile_mat, true)
+	_spawn_box(parent, "KitchenBacksplashR", Vector3(2.85, fy + 1.24, -5.04), Vector3(2.38, 0.68, 0.05), kitchen_tile_mat, false)
+	_spawn_box(parent, "KitchenSinkRim", Vector3(2.65, fy + 0.905, -4.58), Vector3(0.70, 0.025, 0.50), steel_mat, false)
+	_spawn_box(parent, "KitchenSinkBasin", Vector3(2.65, fy + 0.908, -4.58), Vector3(0.58, 0.028, 0.38), cast_iron_mat, false)
+	_spawn_box(parent, "KitchenFaucetStem", Vector3(2.65, fy + 1.04, -4.84), Vector3(0.032, 0.24, 0.032), steel_mat, false)
+	_spawn_box(parent, "KitchenFaucetSpout", Vector3(2.65, fy + 1.15, -4.74), Vector3(0.032, 0.032, 0.20), steel_mat, false)
+
+	# 4) Rak Dinding Dapur dengan Gelas, Piring & Stoples Bumbu
+	_spawn_box(parent, "KitchenShelfL", Vector3(-2.85, fy + 1.66, -4.90), Vector3(1.85, 0.055, 0.28), table_wood_mat, false)
+	_spawn_box(parent, "KitchenShelfR", Vector3(2.85, fy + 1.66, -4.90), Vector3(1.85, 0.055, 0.28), table_wood_mat, false)
+	for sx: float in [-3.45, -3.18, -2.90, 2.35, 2.68]:
+		var jar: MeshInstance3D = MeshInstance3D.new()
+		jar.name = "KitchenJar_%d" % int(sx * 100)
+		jar.position = Vector3(sx, fy + 1.76, -4.88)
+		var jm: CylinderMesh = CylinderMesh.new()
+		jm.top_radius = 0.055
+		jm.bottom_radius = 0.055
+		jm.height = 0.14
+		jm.radial_segments = 12
+		jar.mesh = jm
+		jar.material_override = ceramic_mat
+		parent.add_child(jar)
+	# Tumpukan piring di rak kanan
+	for p_i: int in range(3):
+		var plate: MeshInstance3D = MeshInstance3D.new()
+		plate.name = "KitchenPlate_%d" % p_i
+		plate.position = Vector3(3.25, fy + 1.70 + float(p_i) * 0.022, -4.88)
+		var plm: CylinderMesh = CylinderMesh.new()
+		plm.top_radius = 0.12
+		plm.bottom_radius = 0.09
+		plm.height = 0.018
+		plm.radial_segments = 14
+		plate.mesh = plm
+		plate.material_override = ceramic_mat
+		parent.add_child(plate)
+
+	# 5) Meja Makan Dapur + 2 Kursi Kayu Berkaki 4 (Tekstur Gemini)
+	_spawn_box(parent, "DiningTableTop", Vector3(-3.25, fy + 0.74, -2.50), Vector3(1.18, 0.07, 0.76), table_wood_mat, true)
+	_spawn_box(parent, "DiningTableApron", Vector3(-3.25, fy + 0.65, -2.50), Vector3(1.08, 0.10, 0.66), table_wood_mat, false)
+	for dx_t: float in [-3.76, -2.74]:
+		for dz_t: float in [-2.82, -2.18]:
+			_spawn_box(parent, "DiningLeg_%d_%d" % [int(dx_t * 100), int(dz_t * 100)], Vector3(dx_t, fy + 0.37, dz_t), Vector3(0.065, 0.74, 0.065), table_wood_mat, false)
+	_spawn_wooden_chair(parent, "DiningChair1", Vector3(-3.25, fy, -3.12), 0.0, chair_rattan_mat, table_wood_mat)
+	_spawn_wooden_chair(parent, "DiningChair2", Vector3(-2.32, fy, -2.50), -PI * 0.5, chair_rattan_mat, table_wood_mat)
 
 
 static func _spawn_box(

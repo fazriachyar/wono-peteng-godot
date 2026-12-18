@@ -19,6 +19,10 @@ func get_prompt() -> String:
 	return "Tutup " + prompt_label if is_open else "Buka " + prompt_label
 
 
+func get_interact_context() -> String:
+	return "door_close" if is_open else "door_open"
+
+
 func interact() -> void:
 	var pivot: Node3D = get_node_or_null(pivot_node_path) as Node3D
 	if pivot == null:

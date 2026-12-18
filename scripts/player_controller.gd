@@ -236,8 +236,12 @@ func trigger_interact() -> void:
 			equipment_changed.emit()
 		elif equipment_rig != null:
 			equipment_rig.trigger_swing(false)
+		var prev_target: Interactable = _current_target
 		_current_target.interact()
 		_update_interact_target()
+		# Jika masih menatap objek yang sama (misal pintu dibuka/tutup atau tebasan 1/3->2/3), paksa refresh ikon & label HUD!
+		if _current_target == prev_target and _current_target != null and is_instance_valid(_current_target):
+			target_changed.emit(_current_target)
 
 
 func teleport_to(pos: Vector3, yaw_rad: float = 0.0) -> void:

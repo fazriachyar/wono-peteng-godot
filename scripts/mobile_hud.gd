@@ -37,14 +37,25 @@ var _hunger_bar: ProgressBar
 var _clock_label: Label
 var _objective_label: Label
 var _quest_btn_label: Label
+var _crosshair_dot: Panel
+var _center_interact_wrap: Control
+var _center_interact_btn: Button
+var _center_interact_icon: TextureRect
 var _prompt_panel: PanelContainer
+var _prompt_key_badge: PanelContainer
+var _prompt_key_label: Label
 var _prompt_label: Label
+var _center_interact_tween: Tween = null
+var _active_interact_ctx: String = "default"
+var _interact_pulse_time: float = 0.0
+var _interact_icon_textures: Dictionary = {}
 var _notif_panel: PanelContainer
 var _notif_title: Label
 var _notif_body: Label
 var _notif_timer: float = 0.0
 
 # 5-Slot Hotbar
+var _hotbar_slot_btns: Array[Button] = []
 var _hotbar_icons: Array[TextureRect] = []
 var _hotbar_badges: Array[Label] = []
 var _hotbar_item_ids: Array[String] = ["flashlight", "", "", "", ""]
@@ -67,6 +78,8 @@ var _phone_call_status: Label
 var _joy_base: Panel
 var _joy_knob: Panel
 var _interact_touch_btn: Button
+var _interact_touch_icon: TextureRect
+var _sprint_touch_btn: Button
 
 
 func _ready() -> void:
@@ -74,6 +87,7 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+	_load_interact_icons()
 	_build_gameplay_hud()
 	_build_quest_panel()
 	_build_phone_panel()
@@ -163,9 +177,17 @@ func _process(delta: float) -> void:
 		_notif_timer -= delta
 		if _notif_timer <= 0.0:
 			_notif_panel.visible = false
-	if GameManager.state == GameManager.GameState.PLAYING and _hotbar_badges.size() > 0:
-		_hotbar_badges[0].text = "ON" if GameManager.flashlight_on else "OFF"
-		_hotbar_badges[0].add_theme_color_override("font_color", Color(1.0, 0.86, 0.35) if GameManager.flashlight_on else Color(0.75, 0.78, 0.80))
+	if GameManager.state == GameManager.GameState.PLAYING:
+		if _hotbar_badges.size() > 0:
+			_hotbar_badges[0].text = "ON" if GameManager.flashlight_on else "OFF"
+			_hotbar_badges[0].add_theme_color_override("font_color", Color(1.0, 0.86, 0.35) if GameManager.flashlight_on else Color(0.72, 0.76, 0.80))
+			if _hotbar_slot_btns.size() > 0:
+				var s0_border: Color = Color(0.98, 0.82, 0.24, 0.96) if GameManager.flashlight_on else Color(1.0, 1.0, 1.0, 0.28)
+				_hotbar_slot_btns[0].add_theme_stylebox_override("normal", _make_box_style(Color(0.11, 0.13, 0.15, 0.82), s0_border, 8, 2 if GameManager.flashlight_on else 1))
+		if _center_interact_wrap != null and _center_interact_wrap.visible and _center_interact_btn != null:
+			_interact_pulse_time += delta * 3.2
+			var pulse: float = 0.94 + 0.06 * sin(_interact_pulse_time)
+			_center_interact_btn.modulate = Color(1.0, 1.0, 1.0, pulse)
 
 
 func _is_point_on_hud_button(pos: Vector2) -> bool:
@@ -276,15 +298,102 @@ func _on_time_changed(_day: int, _hour: float) -> void:
 			_populate_phone_app("map")
 
 
+func _load_interact_icons() -> void:
+	var paths: Dictionary = {
+		"default": "res://assets/textures/ui/btn_interact.png",
+		"door_open": "res://assets/textures/ui/btn_interact_door_open.png",
+		"door_close": "res://assets/textures/ui/btn_interact_door_close.png",
+		"read": "res://assets/textures/ui/btn_interact_read.png",
+		"radio": "res://assets/textures/ui/btn_interact_radio.png",
+		"fuel": "res://assets/textures/ui/btn_interact_fuel.png",
+		"power": "res://assets/textures/ui/btn_interact_power.png",
+		"box": "res://assets/textures/ui/btn_interact_box.png",
+		"inspect": "res://assets/textures/ui/btn_interact_inspect.png",
+		"gate": "res://assets/textures/ui/btn_interact_gate.png",
+		"chop": "res://assets/textures/ui/btn_interact_chop.png",
+		"pickup": "res://assets/textures/ui/btn_interact_pickup.png",
+	}
+	_interact_icon_textures.clear()
+	for ctx_key: String in paths.keys():
+		var p: String = str(paths[ctx_key])
+		if ResourceLoader.exists(p):
+			_interact_icon_textures[ctx_key] = ResourceLoader.load(p) as Texture2D
+
+
+func _get_interact_icon(ctx: String) -> Texture2D:
+	if _interact_icon_textures.has(ctx):
+		return _interact_icon_textures[ctx] as Texture2D
+	return _interact_icon_textures.get("default", null) as Texture2D
+
+
+func _get_context_accent(ctx: String) -> Color:
+	match ctx:
+		"door_open", "door_close", "gate":
+			return Color(1.0, 0.82, 0.46, 0.96)
+		"read", "inspect":
+			return Color(0.96, 0.90, 0.72, 0.96)
+		"radio", "power":
+			return Color(1.0, 0.74, 0.30, 0.96)
+		"chop":
+			return Color(1.0, 0.58, 0.36, 0.96)
+		"pickup", "fuel", "box":
+			return Color(0.68, 0.94, 0.70, 0.96)
+		_:
+			return Color(1.0, 0.86, 0.58, 0.96)
+
+
+func _make_glow_circle_style(bg: Color, border: Color, glow: Color, rad: int, border_w: int, shadow_sz: int) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = _make_box_style(bg, border, rad, border_w)
+	sb.shadow_color = glow
+	sb.shadow_size = shadow_sz
+	sb.shadow_offset = Vector2.ZERO
+	return sb
+
+
 func _on_target_changed(target: Interactable) -> void:
 	if target != null and is_instance_valid(target) and target.can_interact():
-		_prompt_panel.visible = true
-		var key_hint: String = "Ketuk" if GameManager.is_touch_mode() else "[E]"
-		_prompt_label.text = "%s %s" % [key_hint, target.get_prompt()]
-		_interact_touch_btn.modulate = Color(1.0, 0.92, 0.65, 0.98)
+		var ctx: String = target.get_interact_context()
+		var icon_tex: Texture2D = _get_interact_icon(ctx)
+		var accent: Color = _get_context_accent(ctx)
+		var glow_col: Color = Color(accent.r, accent.g, accent.b, 0.52)
+
+		_active_interact_ctx = ctx
+		_crosshair_dot.visible = false
+		_center_interact_wrap.visible = true
+		_center_interact_icon.texture = icon_tex
+
+		# Gaya lingkaran menyala besar di tengah layar seperti referensi UI
+		_center_interact_btn.add_theme_stylebox_override("normal", _make_glow_circle_style(Color(0.08, 0.07, 0.06, 0.62), Color(1.0, 0.97, 0.90, 0.95), glow_col, 52, 3, 20))
+		_center_interact_btn.add_theme_stylebox_override("hover", _make_glow_circle_style(Color(0.14, 0.12, 0.09, 0.74), Color(1.0, 0.98, 0.92, 1.0), Color(accent.r, accent.g, accent.b, 0.72), 52, 3, 26))
+		_center_interact_btn.add_theme_stylebox_override("pressed", _make_glow_circle_style(Color(0.24, 0.20, 0.14, 0.86), accent, Color(accent.r, accent.g, accent.b, 0.85), 52, 4, 14))
+
+		# Label pill rapi di bawah tombol tengah
+		_prompt_key_badge.visible = not GameManager.is_touch_mode()
+		_prompt_key_label.text = "E"
+		_prompt_label.text = target.get_prompt()
+		_prompt_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.06, 0.06, 0.07, 0.78), Color(accent.r, accent.g, accent.b, 0.65), 18, 1))
+
+		# Animasi pop-in halus setiap kali target/konteks berubah
+		_center_interact_wrap.pivot_offset = _center_interact_wrap.size * 0.5
+		if _center_interact_tween != null and _center_interact_tween.is_valid():
+			_center_interact_tween.kill()
+		_center_interact_wrap.scale = Vector2(0.84, 0.84)
+		_center_interact_tween = create_tween()
+		_center_interact_tween.tween_property(_center_interact_wrap, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+		# Sinkronkan tombol interaksi touch kanan-bawah dengan ikon kontekstual yang sama
+		if _interact_touch_icon != null:
+			_interact_touch_icon.texture = icon_tex
+		_interact_touch_btn.modulate = Color(1.0, 1.0, 1.0, 1.0)
+		_interact_touch_btn.add_theme_stylebox_override("normal", _make_glow_circle_style(Color(0.14, 0.12, 0.09, 0.58), accent, Color(accent.r, accent.g, accent.b, 0.42), 42, 2, 12))
 	else:
-		_prompt_panel.visible = false
-		_interact_touch_btn.modulate = Color(1.0, 1.0, 1.0, 0.45)
+		_active_interact_ctx = "default"
+		_crosshair_dot.visible = true
+		_center_interact_wrap.visible = false
+		if _interact_touch_icon != null:
+			_interact_touch_icon.texture = _get_interact_icon("default")
+		_interact_touch_btn.modulate = Color(1.0, 1.0, 1.0, 0.58)
+		_interact_touch_btn.add_theme_stylebox_override("normal", _make_box_style(Color(1, 1, 1, 0.18), Color(1, 1, 1, 0.65), 42, 2))
 
 
 func _on_notification(title: String, body: String, duration: float) -> void:
@@ -297,7 +406,7 @@ func _on_notification(title: String, body: String, duration: float) -> void:
 func _refresh_quest_ui() -> void:
 	_clock_label.text = "%s  |  %s" % [GameManager.get_formatted_clock(), QuestManager.get_chapter_title()]
 	_objective_label.text = "Objektif: " + QuestManager.get_active_objective()
-	_quest_btn_label.text = "Quest " + QuestManager.get_completed_ratio()
+	_quest_btn_label.text = "Quest (%s)" % QuestManager.get_completed_ratio()
 
 	for child: Node in _quest_list_vbox.get_children():
 		child.queue_free()
@@ -404,10 +513,15 @@ func _refresh_inventory_ui() -> void:
 		var axe_on: bool = (_player != null and _player.is_axe_equipped())
 		_hotbar_badges[1].text = "AKTIF" if axe_on else "KAPAK"
 		_hotbar_badges[1].add_theme_color_override("font_color", Color(1.0, 0.84, 0.36) if axe_on else Color(0.82, 0.84, 0.86))
+		if _hotbar_slot_btns.size() > 1:
+			var s1_border: Color = Color(0.98, 0.82, 0.24, 0.96) if axe_on else Color(1.0, 1.0, 1.0, 0.28)
+			_hotbar_slot_btns[1].add_theme_stylebox_override("normal", _make_box_style(Color(0.11, 0.13, 0.15, 0.82), s1_border, 8, 2 if axe_on else 1))
 	else:
 		_hotbar_item_ids[1] = ""
 		_hotbar_icons[1].texture = null
 		_hotbar_badges[1].text = ""
+		if _hotbar_slot_btns.size() > 1:
+			_hotbar_slot_btns[1].add_theme_stylebox_override("normal", _make_box_style(Color(0.11, 0.13, 0.15, 0.72), Color(1.0, 1.0, 1.0, 0.24), 8, 1))
 
 	var owned: Array[String] = QuestManager.get_owned_consumable_list()
 	for slot: int in range(2, 5):
@@ -501,7 +615,10 @@ func _build_gameplay_hud() -> void:
 	_objective_label = Label.new()
 	_objective_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_objective_label.add_theme_font_size_override("font_size", 13)
-	_objective_label.add_theme_color_override("font_color", Color(0.95, 0.92, 0.82))
+	_objective_label.add_theme_color_override("font_color", Color(0.97, 0.94, 0.85))
+	_objective_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.82))
+	_objective_label.add_theme_constant_override("shadow_offset_x", 1)
+	_objective_label.add_theme_constant_override("shadow_offset_y", 1)
 	_objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_objective_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_center.add_child(_objective_label)
@@ -533,43 +650,120 @@ func _build_gameplay_hud() -> void:
 	top_icons_row.add_child(pause_btn)
 	_hud_buttons.append(pause_btn)
 
-	var quest_btn: Button = _make_translucent_btn("res://assets/textures/ui/btn_quest.png", "Quest 0/8", Vector2(158, 44))
+	var quest_btn: Button = _make_translucent_btn("res://assets/textures/ui/btn_quest.png", "Quest (0/8)", Vector2(168, 44))
 	quest_btn.pressed.connect(toggle_quest_panel)
 	_quest_btn_label = quest_btn.get_node("HBox/BtnLabel") as Label
 	top_right.add_child(quest_btn)
 	_hud_buttons.append(quest_btn)
 
-	var map_btn: Button = _make_translucent_btn("res://assets/textures/ui/btn_phone.png", "Peta GPS [M]", Vector2(158, 44))
+	var map_icon_path: String = "res://assets/textures/ui/btn_map_pin.png" if ResourceLoader.exists("res://assets/textures/ui/btn_map_pin.png") else "res://assets/textures/ui/btn_phone.png"
+	var map_btn: Button = _make_translucent_btn(map_icon_path, "Peta (GPS: ON)", Vector2(168, 44))
 	map_btn.pressed.connect(toggle_map_in_phone)
 	top_right.add_child(map_btn)
 	_hud_buttons.append(map_btn)
 
-	# 4. Center Crosshair + Interact Prompt
-	var dot: ColorRect = ColorRect.new()
-	dot.color = Color(1, 1, 1, 0.78)
-	dot.set_anchors_preset(Control.PRESET_CENTER)
-	dot.offset_left = -3
-	dot.offset_top = -3
-	dot.offset_right = 3
-	dot.offset_bottom = 3
-	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_gameplay_hud.add_child(dot)
+	# 4. Center Crosshair + Enlarged Contextual Interact Button & Prompt Pill (tengah layar)
+	_crosshair_dot = Panel.new()
+	_crosshair_dot.set_anchors_preset(Control.PRESET_CENTER)
+	_crosshair_dot.offset_left = -4
+	_crosshair_dot.offset_top = -4
+	_crosshair_dot.offset_right = 4
+	_crosshair_dot.offset_bottom = 4
+	_crosshair_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_crosshair_dot.add_theme_stylebox_override("panel", _make_box_style(Color(1, 1, 1, 0.88), Color(0, 0, 0, 0.55), 4, 1))
+	_gameplay_hud.add_child(_crosshair_dot)
+
+	_center_interact_wrap = Control.new()
+	_center_interact_wrap.set_anchors_preset(Control.PRESET_CENTER)
+	_center_interact_wrap.offset_left = -190
+	_center_interact_wrap.offset_top = -76
+	_center_interact_wrap.offset_right = 190
+	_center_interact_wrap.offset_bottom = 104
+	_center_interact_wrap.visible = false
+	_center_interact_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_gameplay_hud.add_child(_center_interact_wrap)
+
+	var center_vb: VBoxContainer = VBoxContainer.new()
+	center_vb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	center_vb.add_theme_constant_override("separation", 12)
+	center_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_center_interact_wrap.add_child(center_vb)
+
+	var btn_holder: CenterContainer = CenterContainer.new()
+	btn_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center_vb.add_child(btn_holder)
+
+	_center_interact_btn = Button.new()
+	_center_interact_btn.custom_minimum_size = Vector2(104, 104)
+	_center_interact_btn.focus_mode = Control.FOCUS_NONE
+	_center_interact_btn.add_theme_stylebox_override("normal", _make_glow_circle_style(Color(0.08, 0.07, 0.06, 0.62), Color(1.0, 0.97, 0.90, 0.95), Color(1.0, 0.82, 0.46, 0.52), 52, 3, 20))
+	_center_interact_btn.button_down.connect(func() -> void:
+		if _player != null:
+			_player.trigger_interact()
+	)
+	btn_holder.add_child(_center_interact_btn)
+	_hud_buttons.append(_center_interact_btn)
+
+	_center_interact_icon = TextureRect.new()
+	_center_interact_icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_center_interact_icon.offset_left = 22
+	_center_interact_icon.offset_top = 22
+	_center_interact_icon.offset_right = -22
+	_center_interact_icon.offset_bottom = -22
+	_center_interact_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_center_interact_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_center_interact_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_center_interact_icon.texture = _get_interact_icon("default")
+	_center_interact_btn.add_child(_center_interact_icon)
+
+	var pill_holder: CenterContainer = CenterContainer.new()
+	pill_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center_vb.add_child(pill_holder)
 
 	_prompt_panel = PanelContainer.new()
-	_prompt_panel.set_anchors_preset(Control.PRESET_CENTER)
-	_prompt_panel.offset_left = -190
-	_prompt_panel.offset_right = 190
-	_prompt_panel.offset_top = 28
-	_prompt_panel.offset_bottom = 68
-	_prompt_panel.visible = false
 	_prompt_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_prompt_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.06, 0.07, 0.08, 0.82), Color(0.92, 0.70, 0.32, 0.78), 10))
-	_gameplay_hud.add_child(_prompt_panel)
+	var pill_sb: StyleBoxFlat = _make_box_style(Color(0.06, 0.06, 0.07, 0.78), Color(1.0, 0.86, 0.55, 0.68), 18, 1)
+	pill_sb.content_margin_left = 14
+	pill_sb.content_margin_right = 16
+	pill_sb.content_margin_top = 6
+	pill_sb.content_margin_bottom = 6
+	_prompt_panel.add_theme_stylebox_override("panel", pill_sb)
+	pill_holder.add_child(_prompt_panel)
+
+	var prompt_hb: HBoxContainer = HBoxContainer.new()
+	prompt_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	prompt_hb.add_theme_constant_override("separation", 10)
+	prompt_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_prompt_panel.add_child(prompt_hb)
+
+	_prompt_key_badge = PanelContainer.new()
+	_prompt_key_badge.custom_minimum_size = Vector2(26, 26)
+	_prompt_key_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var key_sb: StyleBoxFlat = _make_box_style(Color(0.95, 0.95, 0.94, 0.96), Color(1.0, 1.0, 1.0, 1.0), 6, 1)
+	key_sb.content_margin_left = 6
+	key_sb.content_margin_right = 6
+	key_sb.content_margin_top = 1
+	key_sb.content_margin_bottom = 1
+	_prompt_key_badge.add_theme_stylebox_override("panel", key_sb)
+	prompt_hb.add_child(_prompt_key_badge)
+
+	_prompt_key_label = Label.new()
+	_prompt_key_label.text = "E"
+	_prompt_key_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_prompt_key_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_prompt_key_label.add_theme_font_size_override("font_size", 14)
+	_prompt_key_label.add_theme_color_override("font_color", Color(0.08, 0.09, 0.11, 1.0))
+	_prompt_key_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_prompt_key_badge.add_child(_prompt_key_label)
+
 	_prompt_label = Label.new()
 	_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_prompt_label.add_theme_font_size_override("font_size", 15)
+	_prompt_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_prompt_label.add_theme_font_size_override("font_size", 16)
+	_prompt_label.add_theme_color_override("font_color", Color(0.98, 0.97, 0.94, 1.0))
 	_prompt_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_prompt_panel.add_child(_prompt_label)
+	prompt_hb.add_child(_prompt_label)
 
 	# 5. Notification Toast
 	_notif_panel = PanelContainer.new()
@@ -614,16 +808,20 @@ func _build_gameplay_hud() -> void:
 	hotbar_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hotbar_bg.add_child(hotbar_row)
 
+	_hotbar_slot_btns.clear()
 	_hotbar_icons.clear()
 	_hotbar_badges.clear()
 	for slot_idx: int in range(5):
 		var slot_btn: Button = Button.new()
 		slot_btn.custom_minimum_size = Vector2(66, 60)
-		var border_col: Color = Color(0.92, 0.72, 0.34, 0.85) if slot_idx == 0 else Color(1, 1, 1, 0.28)
-		slot_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.14, 0.16, 0.18, 0.75), border_col, 8, 1))
-		slot_btn.add_theme_stylebox_override("pressed", _make_box_style(Color(0.28, 0.30, 0.32, 0.90), Color(1, 1, 1, 0.85), 8, 2))
+		slot_btn.focus_mode = Control.FOCUS_NONE
+		var border_col: Color = Color(0.98, 0.82, 0.24, 0.95) if slot_idx == 0 else Color(1, 1, 1, 0.28)
+		slot_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.11, 0.13, 0.15, 0.80), border_col, 8, 2 if slot_idx == 0 else 1))
+		slot_btn.add_theme_stylebox_override("hover", _make_box_style(Color(0.18, 0.20, 0.22, 0.88), Color(1, 1, 1, 0.65), 8, 1))
+		slot_btn.add_theme_stylebox_override("pressed", _make_box_style(Color(0.28, 0.30, 0.32, 0.92), Color(1, 1, 1, 0.90), 8, 2))
 		slot_btn.button_down.connect(_on_hotbar_slot_pressed.bind(slot_idx))
 		hotbar_row.add_child(slot_btn)
+		_hotbar_slot_btns.append(slot_btn)
 		_hud_buttons.append(slot_btn)
 
 		var num_lbl: Label = Label.new()
@@ -672,36 +870,49 @@ func _build_gameplay_hud() -> void:
 	_joy_base.add_theme_stylebox_override("panel", _make_box_style(Color(1, 1, 1, 0.14), Color(1, 1, 1, 0.55), 78, 2))
 	_touch_layer.add_child(_joy_base)
 
+	for dir_info: Array in [["^", Vector2(68, 6)], ["v", Vector2(68, 128)], ["<", Vector2(10, 66)], [">", Vector2(130, 66)]]:
+		var dir_lbl: Label = Label.new()
+		dir_lbl.text = str(dir_info[0])
+		dir_lbl.position = dir_info[1] as Vector2
+		dir_lbl.add_theme_font_size_override("font_size", 14)
+		dir_lbl.add_theme_color_override("font_color", Color(1, 1, 1, 0.58))
+		dir_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_joy_base.add_child(dir_lbl)
+
 	_joy_knob = Panel.new()
 	_joy_knob.size = Vector2(60, 60)
 	_joy_knob.position = Vector2(48, 48)
 	_joy_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_joy_knob.add_theme_stylebox_override("panel", _make_box_style(Color(1, 1, 1, 0.72), Color(1, 1, 1, 0.9), 30, 1))
+	_joy_knob.add_theme_stylebox_override("panel", _make_box_style(Color(1, 1, 1, 0.72), Color(1, 1, 1, 0.92), 30, 1))
 	_joy_base.add_child(_joy_knob)
 
-	var sprint_btn: Button = _make_circle_icon_btn("res://assets/textures/ui/btn_sprint.png", Vector2(82, 82))
-	sprint_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	sprint_btn.offset_left = -104
-	sprint_btn.offset_top = -108
-	sprint_btn.offset_right = -22
-	sprint_btn.offset_bottom = -26
-	sprint_btn.button_down.connect(func() -> void:
+	_sprint_touch_btn = _make_circle_icon_btn("res://assets/textures/ui/btn_sprint.png", Vector2(84, 84))
+	_sprint_touch_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_sprint_touch_btn.offset_left = -106
+	_sprint_touch_btn.offset_top = -110
+	_sprint_touch_btn.offset_right = -22
+	_sprint_touch_btn.offset_bottom = -26
+	_sprint_touch_btn.button_down.connect(func() -> void:
 		if _player != null:
 			_player.set_virtual_sprint(true)
+		_sprint_touch_btn.add_theme_stylebox_override("normal", _make_glow_circle_style(Color(0.20, 0.36, 0.28, 0.70), Color(0.72, 0.98, 0.80, 0.95), Color(0.45, 0.90, 0.65, 0.45), 42, 2, 12))
 	)
-	sprint_btn.button_up.connect(func() -> void:
+	_sprint_touch_btn.button_up.connect(func() -> void:
 		if _player != null:
 			_player.set_virtual_sprint(false)
+		_sprint_touch_btn.add_theme_stylebox_override("normal", _make_box_style(Color(1, 1, 1, 0.20), Color(1, 1, 1, 0.72), 42, 2))
 	)
-	_touch_layer.add_child(sprint_btn)
-	_hud_buttons.append(sprint_btn)
+	_touch_layer.add_child(_sprint_touch_btn)
+	_hud_buttons.append(_sprint_touch_btn)
 
-	_interact_touch_btn = _make_circle_icon_btn("res://assets/textures/ui/btn_interact.png", Vector2(82, 82))
+	_interact_touch_btn = _make_circle_icon_btn("res://assets/textures/ui/btn_interact.png", Vector2(84, 84))
 	_interact_touch_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_interact_touch_btn.offset_left = -200
-	_interact_touch_btn.offset_top = -108
-	_interact_touch_btn.offset_right = -118
+	_interact_touch_btn.offset_left = -204
+	_interact_touch_btn.offset_top = -110
+	_interact_touch_btn.offset_right = -120
 	_interact_touch_btn.offset_bottom = -26
+	_interact_touch_btn.modulate = Color(1.0, 1.0, 1.0, 0.58)
+	_interact_touch_icon = _interact_touch_btn.get_node_or_null("BtnIcon") as TextureRect
 	_interact_touch_btn.button_down.connect(func() -> void:
 		if _player != null:
 			_player.trigger_interact()
@@ -769,11 +980,14 @@ func _make_translucent_btn(icon_path: String, text_val: String, min_size: Vector
 func _make_circle_icon_btn(icon_path: String, sz: Vector2) -> Button:
 	var btn: Button = Button.new()
 	btn.custom_minimum_size = sz
+	btn.focus_mode = Control.FOCUS_NONE
 	var rad: int = int(sz.x * 0.5)
-	btn.add_theme_stylebox_override("normal", _make_box_style(Color(1, 1, 1, 0.22), Color(1, 1, 1, 0.72), rad, 2))
-	btn.add_theme_stylebox_override("pressed", _make_box_style(Color(1, 1, 1, 0.48), Color(1, 1, 1, 0.95), rad, 2))
+	btn.add_theme_stylebox_override("normal", _make_box_style(Color(1, 1, 1, 0.20), Color(1, 1, 1, 0.72), rad, 2))
+	btn.add_theme_stylebox_override("hover", _make_box_style(Color(1, 1, 1, 0.34), Color(1, 1, 1, 0.90), rad, 2))
+	btn.add_theme_stylebox_override("pressed", _make_box_style(Color(1, 1, 1, 0.48), Color(1, 1, 1, 0.98), rad, 2))
 	if ResourceLoader.exists(icon_path):
 		var tr: TextureRect = TextureRect.new()
+		tr.name = "BtnIcon"
 		tr.texture = ResourceLoader.load(icon_path) as Texture2D
 		tr.set_anchors_preset(Control.PRESET_FULL_RECT)
 		tr.offset_left = 12
