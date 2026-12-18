@@ -58,8 +58,8 @@ var _sway_lag: Vector2 = Vector2.ZERO
 # Pose basis per equipment (skala tangan 0.35, terverifikasi proyeksi kamera FPS 75 deg 16:9)
 const FLASHLIGHT_POSE_POS: Vector3 = Vector3(0.35, -0.25, -0.44)
 const FLASHLIGHT_POSE_ROT: Vector3 = Vector3(0.035, -0.052, 0.0)
-const AXE_POSE_POS: Vector3 = Vector3(0.35, -0.32, -0.52)
-const AXE_POSE_ROT: Vector3 = Vector3(0.070, -0.105, 0.0)
+const AXE_POSE_POS: Vector3 = Vector3(0.30, -0.28, -0.48)
+const AXE_POSE_ROT: Vector3 = Vector3.ZERO
 const HIDDEN_RIGHT_OFFSET: Vector3 = Vector3(0.10, -0.58, 0.18)
 const HIDDEN_RIGHT_ROT: Vector3 = Vector3(-0.68, 0.15, -0.25)
 
@@ -106,18 +106,19 @@ func _build_right_hand_rig() -> void:
 		false
 	)
 
-	# 3. Socket Parang / Kapak di rongga genggaman jari
+	# 3. Socket Parang / Kapak (sesuai referensi: lengan tegak dari bawah, gagang miring kiri-atas, bilah tajam menghadap atas-depan)
 	_axe_socket = Marker3D.new()
 	_axe_socket.name = "AxeSocket"
-	_axe_socket.position = Vector3(-0.056, 0.161, 0.082)
+	_axe_socket.position = Vector3(-0.056, 0.168, 0.082)
+	_axe_socket.rotation_degrees = Vector3(0.0, 0.0, 42.0)
 	_right_hand_mesh_root.add_child(_axe_socket)
 	_attach_normalized_prop(
 		_axe_socket,
 		AXE_PATH,
 		"AxeModel",
-		Vector3(-0.16, -0.015, 0.0),
-		Vector3.ONE * 1.15,
-		Vector3(90.0, 0.0, 0.0),
+		Vector3(-0.14, -0.015, 0.0),
+		Vector3.ONE * 1.35,
+		Vector3(-75.0, 180.0, 0.0),
 		false
 	)
 
@@ -293,7 +294,7 @@ func _apply_right_socket_visibility(eq: RightEquip) -> void:
 		_axe_socket.visible = (eq == RightEquip.AXE)
 	if _right_hand_mesh_root != null:
 		if eq == RightEquip.AXE:
-			_right_hand_mesh_root.rotation_degrees = Vector3(-13.0, 113.0, -82.0)
+			_right_hand_mesh_root.rotation_degrees = Vector3(10.8, 157.0, -17.1)
 		else:
 			_right_hand_mesh_root.rotation_degrees = Vector3(14.8, -77.2, 80.5)
 
