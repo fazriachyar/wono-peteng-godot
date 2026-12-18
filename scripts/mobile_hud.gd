@@ -1292,8 +1292,7 @@ func _populate_phone_app(app_id: String) -> void:
 			var obj_dist: float = Vector2(p_pos.x, p_pos.z).distance_to(obj_pos)
 			_add_phone_info_card(
 				"◆ OBJEKTIF BERIKUTNYA: %s" % str(obj_info["name"]),
-				"Jarak: %.0f m  |  Arah Hadap Bima: %s
-%s" % [obj_dist, heading, QuestManager.get_active_objective()],
+				"Jarak: %.0f m  |  Arah Hadap Bima: %s\n%s" % [obj_dist, heading, QuestManager.get_active_objective()],
 				Color(0.32, 0.24, 0.08, 0.94)
 			)
 

@@ -172,7 +172,15 @@ func continue_saved_game() -> bool:
 	hour_of_day = float(data.get("hour", 13.00))
 	var ch_val: int = int(data.get("chapter", 1))
 	current_chapter = ChapterId.CHAPTER_2 if ch_val == 2 else ChapterId.CHAPTER_1
-	ch2_zone = clampi(int(data.get("ch2_zone", 0)), 0, 3) as ForestZone
+	match clampi(int(data.get("ch2_zone", 0)), 0, 3):
+		1:
+			ch2_zone = ForestZone.JURANG_AKAR
+		2:
+			ch2_zone = ForestZone.RAWA_KABUT
+		3:
+			ch2_zone = ForestZone.RIMBA_PEMBALAK
+		_:
+			ch2_zone = ForestZone.LOOP_FOREST
 	ch2_loop_count = int(data.get("ch2_loop_count", 0))
 	ch2_loop_target = clampi(int(data.get("ch2_loop_target", 3)), 3, 5)
 	ch2_locked_branch = str(data.get("ch2_locked_branch", ""))
@@ -326,14 +334,14 @@ func choose_forest_branch(dir: String) -> void:
 		match ch2_loop_count:
 			1:
 				AudioManager.play_voice("res://assets/audio/voices/voice_bima_self_talk_1.ogg")
-				push_notification("Bima", ""Tunggu... bukannya tadi aku baru lewat jalan setapak ini? Gerbang belakang juga menghilang..."", 5.5)
+				push_notification("Bima", "\"Tunggu... bukannya tadi aku baru lewat jalan setapak ini? Gerbang belakang juga menghilang...\"", 5.5)
 			2:
 				AudioManager.play_sfx("res://assets/audio/sfx/distant_night_bird.ogg", -8.0, 0.08)
 				AudioManager.play_voice("res://assets/audio/voices/voice_ghost_call_1.ogg", -6.0)
-				push_notification("Bima", ""Hutan ini muter-muter terus... GPS di HP juga mati total. Ada sesuatu yang membelokkan langkahku."", 5.5)
+				push_notification("Bima", "\"Hutan ini muter-muter terus... GPS di HP juga mati total. Ada sesuatu yang membelokkan langkahku.\"", 5.5)
 			_:
 				AudioManager.play_voice("res://assets/audio/voices/voice_bima_fear_reaction.ogg")
-				push_notification("Bima", ""Astaga... pertigaan lagi! Tapi hawanya makin dingin... sebentar lagi pasti ada ujungnya."", 5.5)
+				push_notification("Bima", "\"Astaga... pertigaan lagi! Tapi hawanya makin dingin... sebentar lagi pasti ada ujungnya.\"", 5.5)
 
 	forest_zone_changed.emit(ch2_zone, ch2_loop_count)
 	save_game()
