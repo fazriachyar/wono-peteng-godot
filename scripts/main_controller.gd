@@ -669,6 +669,81 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_start = Vector3(0.0, fy + 1.9, 1.0)
 			_story_cs_look_end = Vector3(0.0, fy + 2.1, 0.5)
 			subtitle = "HARI 1 — POS PENGAWASAN SEKTOR IV.\nSuasana pos terasa sepi dan dingin. Pak Darma pergi tanpa serah terima..."
+		"day1_unpack":
+			_story_cs_duration = 6.2
+			_story_cs_cam_start = Vector3(1.15, fy + 1.68, 0.15)
+			_story_cs_cam_end = Vector3(2.65, fy + 1.32, 0.45)
+			_story_cs_look_start = Vector3(2.35, fy + 0.42, -0.95)
+			_story_cs_look_end = Vector3(2.35, fy + 0.35, -0.95)
+			subtitle = "Bima menaruh ransel dinas di kamar tidur Pos Sektor IV.
+Senter, kapak, dan peta siap — saatnya memeriksa Buku Log Pak Darma di ruang arsip."
+		"day1_clear_logs":
+			_story_cs_duration = 5.8
+			_story_cs_cam_start = p_pos + Vector3(0.0, 1.55, 0.0) - fwd * 2.5 + side * 1.5
+			_story_cs_cam_end = p_pos + Vector3(0.0, 1.95, 0.0) - fwd * 3.1 - side * 1.3
+			_story_cs_look_start = p_pos + Vector3(0.0, 1.05, 0.0) + fwd * 1.4
+			_story_cs_look_end = Vector3(0.0, fy + 1.8, 0.0)
+			subtitle = "Bima: "Halaman pos akhirnya bersih dari batang kayu tumbang..."
+Angin sore mulai menusuk — seduh kopi hangat dulu di dapur."
+		"day1_coffee":
+			_story_cs_duration = 5.6
+			_story_cs_cam_start = Vector3(-1.35, fy + 1.58, -3.25)
+			_story_cs_cam_end = Vector3(-2.15, fy + 1.32, -3.65)
+			_story_cs_look_start = Vector3(-2.55, fy + 1.06, -4.56)
+			_story_cs_look_end = Vector3(-2.55, fy + 1.08, -4.56)
+			subtitle = "Uap kopi panas mengepul di dapur pos. Stamina Bima pulih.
+Hari mulai gelap — segera ambil jeriken bensin dan nyalakan genset!"
+		"day1_lock_door":
+			_story_cs_duration = 5.4
+			_story_cs_cam_start = Vector3(1.15, fy + 1.52, 2.85)
+			_story_cs_cam_end = Vector3(-0.75, fy + 1.42, 3.15)
+			_story_cs_look_start = Vector3(0.0, fy + 1.15, 4.35)
+			_story_cs_look_end = Vector3(0.0, fy + 1.18, 4.35)
+			subtitle = "Grendel pintu depan terkunci rapat.
+Saatnya melapor tugas Hari 1 ke Pak Hendra lewat Radio HT."
+		"day2_door_open":
+			_story_cs_duration = 6.8
+			_story_cs_cam_start = Vector3(0.95, fy + 0.92, 3.10)
+			_story_cs_cam_end = Vector3(-0.85, fy + 1.55, 5.50)
+			_story_cs_look_start = Vector3(0.0, fy + 0.22, 4.95)
+			_story_cs_look_end = Vector3(0.0, fy + 1.55, 14.5)
+			subtitle = "HARI 2 — Pintu depan terbuka sendiri padahal semalam sudah dikunci rapat!
+Ada jejak sepatu berlumpur di teras... seduh kopi dulu lalu patroli patok batas."
+		"day2_antenna":
+			_story_cs_duration = 7.4
+			var ant_y: float = TerrainBuilder.height_at(4.85, 2.2, false)
+			var gy_north: float = TerrainBuilder.height_at(0.0, -78.0, false)
+			_story_cs_cam_start = Vector3(6.8, ant_y + 1.85, 3.8)
+			_story_cs_cam_end = Vector3(4.6, ant_y + 3.10, -2.5)
+			_story_cs_look_start = Vector3(4.85, ant_y + 1.55, 2.2)
+			_story_cs_look_end = Vector3(0.0, gy_north + 2.4, -78.0)
+			subtitle = "Kabel antena radio tertarik lepas seperti sengaja ditarik!
+Dari kejauhan di dekat Gerbang Utara, sesosok siluet berseragam Polhut berdiri diam lalu menghilang ke kabut..."
+		"day3_genset_sabotaged":
+			_story_cs_duration = 6.4
+			var gys: float = TerrainBuilder.height_at(0.0, -7.8, false)
+			_story_cs_cam_start = Vector3(2.3, gys + 1.35, -6.1)
+			_story_cs_cam_end = Vector3(-2.1, gys + 1.55, -9.2)
+			_story_cs_look_start = Vector3(0.0, gys + 0.72, -7.8)
+			_story_cs_look_end = Vector3(0.0, gys + 0.78, -7.8)
+			subtitle = "HARI 3 — Selang bensin genset robek dengan bekas cakaran tajam!
+Ini sabotase. Segera cek akses jalan aspal keluar dan sinyal HP!"
+		"day3_supplies_packed":
+			_story_cs_duration = 6.2
+			_story_cs_cam_start = Vector3(1.25, fy + 1.58, -3.25)
+			_story_cs_cam_end = Vector3(2.10, fy + 1.30, -3.65)
+			_story_cs_look_start = Vector3(2.40, fy + 1.02, -4.55)
+			_story_cs_look_end = Vector3(2.40, fy + 1.04, -4.55)
+			subtitle = "Baterai senter cadangan dan ransum darurat sudah masuk tas.
+Sekarang periksa laci nakas kamar tidur untuk mencari catatan tersembunyi Pak Darma!"
+		"day3_radio_last":
+			_story_cs_duration = 7.4
+			_story_cs_cam_start = Vector3(-0.18, fy + 1.48, 1.75)
+			_story_cs_cam_end = Vector3(-1.35, fy + 1.68, 2.15)
+			_story_cs_look_start = Vector3(-1.08, fy + 0.96, 2.45)
+			_story_cs_look_end = Vector3(0.0, fy + 1.95, -24.0)
+			subtitle = "Bima: "Pak Hendra! Akses jalan tertutup, genset disabotase! Saya masuk ke Hutan Larangan cari Pak Darma!"
+Radio hanya berdesis statis. Gerbang Utara terbuka di tengah malam..."
 		"read_logbook":
 			_story_cs_duration = 5.5
 			_story_cs_cam_start = Vector3(-2.1, fy + 1.75, 2.0)

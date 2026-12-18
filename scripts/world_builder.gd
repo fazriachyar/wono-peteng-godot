@@ -209,6 +209,116 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 		Vector3(13.8, blk_y + 1.0, 52.0), Vector3(2.8, 2.2, 6.5), false, false
 	)
 
+	# e2) Aktivitas Harian Pos Sektor IV (Hari 1 - Hari 3):
+	# 1. Ransel Polhut di kamar tidur (taruh & cek perlengkapan Hari 1)
+	var pack_mat: StandardMaterial3D = StandardMaterial3D.new()
+	pack_mat.albedo_color = Color(0.20, 0.27, 0.18)
+	pack_mat.roughness = 0.88
+	var strap_mat: StandardMaterial3D = StandardMaterial3D.new()
+	strap_mat.albedo_color = Color(0.14, 0.12, 0.10)
+	strap_mat.roughness = 0.82
+	_spawn_box(parent, "PolhutBackpackBody", Vector3(2.35, fy + 0.28, -0.95), Vector3(0.42, 0.52, 0.26), pack_mat, false)
+	_spawn_box(parent, "PolhutBackpackPocket", Vector3(2.35, fy + 0.22, -0.79), Vector3(0.32, 0.24, 0.08), strap_mat, false)
+	_spawn_invisible_interactable(
+		parent, "UnpackBackpackObj", "Taruh Ransel & Cek Perlengkapan di Kamar", "day1_unpack",
+		Vector3(2.35, fy + 0.40, -0.95), Vector3(0.95, 0.95, 0.95), true, false
+	)
+
+	# 2. Dapur: Masak air & seduh kopi di kompor gas + Kemas logistik darurat Hari 3
+	_spawn_invisible_interactable(
+		parent, "KitchenCoffeeObj", "Masak Air & Seduh Kopi Hangat", "brew_coffee",
+		Vector3(-2.55, fy + 1.05, -4.56), Vector3(1.05, 0.90, 0.90), false, false
+	)
+	var ration_mat: StandardMaterial3D = StandardMaterial3D.new()
+	ration_mat.albedo_color = Color(0.58, 0.44, 0.24)
+	ration_mat.roughness = 0.85
+	_spawn_box(parent, "EmergencyRationBox", Vector3(2.40, fy + 1.02, -4.55), Vector3(0.36, 0.22, 0.28), ration_mat, false)
+	_spawn_invisible_interactable(
+		parent, "KitchenEmergencyObj", "Kemas Logistik Darurat (Baterai & Air)", "pack_emergency_supplies",
+		Vector3(2.40, fy + 1.04, -4.55), Vector3(1.05, 0.90, 0.90), true, false
+	)
+
+	# 3. Pintu Depan Pos (Kunci malam Hari 1 & cek jejak lumpur pagi Hari 2)
+	_spawn_invisible_interactable(
+		parent, "FrontDoorLockObj", "Periksa / Kunci Pintu Depan Pos", "front_door_check",
+		Vector3(0.0, fy + 1.15, 4.35), Vector3(1.55, 1.85, 0.95), false, false
+	)
+	var mud_mat: StandardMaterial3D = StandardMaterial3D.new()
+	mud_mat.albedo_color = Color(0.14, 0.10, 0.07)
+	mud_mat.roughness = 0.96
+	var mud_steps: Array[Vector3] = [
+		Vector3(-0.18, fy + 0.015, 4.65),
+		Vector3(0.16, fy + 0.015, 4.95),
+		Vector3(-0.12, fy + 0.015, 5.25),
+		Vector3(0.14, fy + 0.015, 3.85),
+	]
+	for m_i: int in range(mud_steps.size()):
+		_spawn_box(parent, "PorchMudPrint_%d" % m_i, mud_steps[m_i], Vector3(0.16, 0.012, 0.30), mud_mat, false)
+
+	# 4. Antena & Kotak Kabel Radio di luar sisi kanan pos (Hari 2)
+	var ant_y: float = TerrainBuilder.height_at(4.85, 2.2, false)
+	var metal_ant_mat: StandardMaterial3D = StandardMaterial3D.new()
+	metal_ant_mat.albedo_color = Color(0.46, 0.49, 0.52)
+	metal_ant_mat.metallic = 0.72
+	metal_ant_mat.roughness = 0.38
+	var ant_pole: MeshInstance3D = MeshInstance3D.new()
+	ant_pole.name = "RadioAntennaMast"
+	var ant_cyl: CylinderMesh = CylinderMesh.new()
+	ant_cyl.top_radius = 0.032
+	ant_cyl.bottom_radius = 0.048
+	ant_cyl.height = 5.6
+	ant_cyl.radial_segments = 8
+	ant_pole.mesh = ant_cyl
+	ant_pole.position = Vector3(4.85, ant_y + 2.8, 2.2)
+	ant_pole.material_override = metal_ant_mat
+	parent.add_child(ant_pole)
+	for cross_i: int in range(3):
+		_spawn_box(
+			parent, "RadioAntennaCross_%d" % cross_i,
+			Vector3(4.85, ant_y + 4.45 + float(cross_i) * 0.42, 2.2),
+			Vector3(1.15 - float(cross_i) * 0.22, 0.032, 0.032),
+			metal_ant_mat, false
+		)
+	_spawn_box(parent, "RadioAntennaJunctionBox", Vector3(4.78, ant_y + 1.35, 2.2), Vector3(0.26, 0.34, 0.22), metal_ant_mat, true)
+	_spawn_local_light(parent, "AntennaLedLight", Vector3(4.95, ant_y + 1.42, 2.2), Color(0.95, 0.22, 0.14), 0.7, 3.2)
+	_spawn_invisible_interactable(
+		parent, "RadioAntennaObj", "Periksa Antena & Kabel Radio Luar", "check_antenna",
+		Vector3(4.85, ant_y + 1.30, 2.2), Vector3(1.25, 2.2, 1.25), false, false
+	)
+
+	# 5. Kayu Tumbang Halaman Pos (3 batang — Hari 1 dibersihkan pakai kapak)
+	var yard_logs: Array[Vector2] = [
+		Vector2(-3.8, 12.5),
+		Vector2(4.6, 16.0),
+		Vector2(-6.5, -1.5),
+	]
+	var yard_angles: Array[float] = [24.0, -32.0, 68.0]
+	for yl_i: int in range(yard_logs.size()):
+		var lp: Vector2 = yard_logs[yl_i]
+		var ly: float = TerrainBuilder.height_at(lp.x, lp.y, false)
+		_spawn_fallen_chop_log(
+			parent, "YardLog_%d" % yl_i,
+			"Potong Kayu Tumbang Halaman #%d (Kapak)" % (yl_i + 1),
+			"clear_yard_log_%d" % yl_i,
+			Vector3(lp.x, ly, lp.y), yard_angles[yl_i], aged_wood_mat
+		)
+
+	# 6. Kayu Tumbang Jalur Patroli Patok (2 batang — Hari 2 dibersihkan pakai kapak)
+	var patrol_logs: Array[Vector2] = [
+		Vector2(-15.5, 19.5),
+		Vector2(16.5, 8.5),
+	]
+	var patrol_angles: Array[float] = [-18.0, 42.0]
+	for pl_i: int in range(patrol_logs.size()):
+		var pp: Vector2 = patrol_logs[pl_i]
+		var ply: float = TerrainBuilder.height_at(pp.x, pp.y, false)
+		_spawn_fallen_chop_log(
+			parent, "PatrolLog_%d" % pl_i,
+			"Potong Kayu Tumbang Jalur Patroli #%d (Kapak)" % (pl_i + 1),
+			"clear_patrol_log_%d" % pl_i,
+			Vector3(pp.x, ply, pp.y), patrol_angles[pl_i], aged_wood_mat
+		)
+
 	# f) 3 Patok Batas Hutan Sektor IV (tersebar lebih luas sesuai map World 1 masif)
 	var patok_coords: Array[Vector2] = [
 		Vector2(-26.0, 26.0),
@@ -1873,6 +1983,59 @@ static func _spawn_invisible_interactable(
 	var cs: CollisionShape3D = CollisionShape3D.new()
 	var shape: BoxShape3D = BoxShape3D.new()
 	shape.size = box_size
+	cs.shape = shape
+	obj.add_child(cs)
+	parent.add_child(obj)
+	return obj
+
+
+static func _spawn_fallen_chop_log(
+	parent: Node3D,
+	node_name: String,
+	prompt: String,
+	action: String,
+	pos: Vector3,
+	rot_y_deg: float,
+	bark_mat: Material
+) -> Interactable:
+	var obj: Interactable = Interactable.new()
+	obj.name = node_name
+	obj.prompt_label = prompt
+	obj.action_id = action
+	obj.one_shot = true
+	obj.disappear_on_use = true
+	obj.interact_radius = 4.2
+	obj.position = pos + Vector3(0.0, 0.28, 0.0)
+	obj.rotation_degrees = Vector3(0.0, rot_y_deg, 0.0)
+
+	var trunk: MeshInstance3D = MeshInstance3D.new()
+	trunk.name = "LogTrunk"
+	var cyl: CylinderMesh = CylinderMesh.new()
+	cyl.top_radius = 0.22
+	cyl.bottom_radius = 0.29
+	cyl.height = 3.1
+	cyl.radial_segments = 10
+	trunk.mesh = cyl
+	trunk.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+	trunk.material_override = bark_mat
+	obj.add_child(trunk)
+
+	var branch: MeshInstance3D = MeshInstance3D.new()
+	branch.name = "LogBranchStub"
+	var bcyl: CylinderMesh = CylinderMesh.new()
+	bcyl.top_radius = 0.07
+	bcyl.bottom_radius = 0.12
+	bcyl.height = 0.95
+	bcyl.radial_segments = 7
+	branch.mesh = bcyl
+	branch.position = Vector3(0.45, 0.22, 0.25)
+	branch.rotation_degrees = Vector3(36.0, 22.0, -30.0)
+	branch.material_override = bark_mat
+	obj.add_child(branch)
+
+	var cs: CollisionShape3D = CollisionShape3D.new()
+	var shape: BoxShape3D = BoxShape3D.new()
+	shape.size = Vector3(3.15, 0.65, 0.72)
 	cs.shape = shape
 	obj.add_child(cs)
 	parent.add_child(obj)

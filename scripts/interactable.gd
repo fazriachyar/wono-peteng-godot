@@ -44,9 +44,19 @@ func get_interact_context() -> String:
 			return "fuel"
 		"start_genset":
 			return "power"
-		"pickup_road_supply":
+		"pickup_road_supply", "day1_unpack", "pack_emergency_supplies":
 			return "box"
-		"patok_0", "patok_1", "patok_2", "ch2_clue_jurang", "check_road_blocked", "sleep_bed":
+		"brew_coffee":
+			return "coffee"
+		"front_door_check":
+			return "lock"
+		"sleep_bed":
+			return "bed"
+		"check_antenna":
+			return "antenna"
+		"clear_yard_log_0", "clear_yard_log_1", "clear_yard_log_2", "clear_patrol_log_0", "clear_patrol_log_1":
+			return "chop"
+		"patok_0", "patok_1", "patok_2", "ch2_clue_jurang", "check_road_blocked":
 			return "inspect"
 		"enter_chapter_2", "ch2_exit_gate":
 			return "gate"

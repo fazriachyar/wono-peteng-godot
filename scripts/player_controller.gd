@@ -117,7 +117,7 @@ func _on_chapter_changed(_new_chapter: GameManager.ChapterId) -> void:
 
 
 func has_axe() -> bool:
-	return QuestManager.ch1_supply_collected or GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2
+	return true
 
 
 func is_axe_equipped() -> bool:
@@ -265,7 +265,7 @@ func trigger_interact() -> void:
 	if input_locked:
 		return
 	if _current_target != null and is_instance_valid(_current_target) and _current_target.can_interact():
-		var is_chop: bool = (_current_target.action_id == "ch2_chop_tree")
+		var is_chop: bool = _current_target.action_id.begins_with("clear_yard_log_") or _current_target.action_id.begins_with("clear_patrol_log_")
 		if is_chop and equipment_rig != null:
 			GameManager.flashlight_on = false
 			flashlight.visible = false

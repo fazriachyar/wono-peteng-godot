@@ -351,6 +351,10 @@ func _load_interact_icons() -> void:
 		"gate": "res://assets/textures/ui/btn_interact_gate.png",
 		"chop": "res://assets/textures/ui/btn_interact_chop.png",
 		"pickup": "res://assets/textures/ui/btn_interact_pickup.png",
+		"coffee": "res://assets/textures/ui/btn_interact_coffee.png",
+		"lock": "res://assets/textures/ui/btn_interact_lock.png",
+		"bed": "res://assets/textures/ui/btn_interact_bed.png",
+		"antenna": "res://assets/textures/ui/btn_interact_antenna.png",
 	}
 	_interact_icon_textures.clear()
 	for ctx_key: String in paths.keys():
