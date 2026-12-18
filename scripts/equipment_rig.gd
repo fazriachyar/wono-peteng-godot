@@ -1,11 +1,13 @@
 class_name EquipmentRig
 extends Node3D
 
-# Sistem Rigging & Animasi First-Person Equipment untuk Wono Peteng (v21):
-# - Skala tangan pria dewasa diperbesar ke 0.35 (kanan & kiri) agar proporsional dan gagah.
-# - Tangan Kanan: right_hand_grip.glb baru dengan tekukan sendi MCP+PIP rigid tanpa distorsi/peregangan jari.
-#     1) Senter & kapak dipasang tepat di rongga telapak/genggaman (-0.056, 0.161, 0.082)
-#     2) Semua mesh equipment di Visual Layer 2 agar TIDAK kena overexposure SpotLight/Fill senter
+# Sistem Rigging & Animasi First-Person Equipment untuk Wono Peteng (v22):
+# - Skala tangan pria dewasa 0.35 (kanan & kiri).
+# - Tangan Kanan + Senter (sesuai referensi genggaman senter taktis):
+#     1) Lengan masuk natural dari kanan-bawah ke depan (-Z)
+#     2) Ibu jari bertumpu di ATAS laras senter, 4 jari melengkung menopang BAWAH laras senter
+#     3) Ukuran senter diperbesar 1.5x (0.0036) agar kokoh & gagah
+#     4) Semua mesh equipment di Visual Layer 2 agar TIDAK kena overexposure SpotLight/Fill senter
 # - Tangan Kiri: right_hand.glb mirror-X (-0.35) menopang HP tepat di tengah telapak, layar 3D gelap natural,
 #   serta tangan kanan otomatis turun saat HP dibuka agar tidak mengganggu tampilan UI HP 2D.
 
@@ -54,8 +56,8 @@ var _idle_time: float = 0.0
 var _sway_lag: Vector2 = Vector2.ZERO
 
 # Pose basis per equipment (skala tangan 0.35, terverifikasi proyeksi kamera FPS 75 deg 16:9)
-const FLASHLIGHT_POSE_POS: Vector3 = Vector3(0.30, -0.28, -0.48)
-const FLASHLIGHT_POSE_ROT: Vector3 = Vector3(0.052, -0.070, 0.0)
+const FLASHLIGHT_POSE_POS: Vector3 = Vector3(0.35, -0.25, -0.44)
+const FLASHLIGHT_POSE_ROT: Vector3 = Vector3(0.035, -0.052, 0.0)
 const AXE_POSE_POS: Vector3 = Vector3(0.35, -0.32, -0.52)
 const AXE_POSE_ROT: Vector3 = Vector3(0.070, -0.105, 0.0)
 const HIDDEN_RIGHT_OFFSET: Vector3 = Vector3(0.10, -0.58, 0.18)
@@ -85,25 +87,26 @@ func _build_right_hand_rig() -> void:
 	var grip_path: String = RIGHT_HAND_GRIP_PATH if ResourceLoader.exists(RIGHT_HAND_GRIP_PATH) else RIGHT_HAND_OPEN_PATH
 	_right_hand_mesh_root = _instantiate_hand_model(grip_path, false)
 	_right_hand_mesh_root.name = "RightHandMesh"
-	_right_hand_mesh_root.rotation_degrees = Vector3(-14.0, -76.0, 14.0)
+	# Orientasi genggaman senter natural: ibu jari di ATAS laras, 4 jari melingkar di BAWAH laras, lengan dari kanan-bawah
+	_right_hand_mesh_root.rotation_degrees = Vector3(14.8, -77.2, 80.5)
 	_right_pivot.add_child(_right_hand_mesh_root)
 
-	# 2. Socket Senter tepat di rongga genggaman jari (-0.056, 0.161, 0.082)
+	# 2. Socket Senter sejajar lengan/telapak, ukuran diperbesar 1.5x (0.0036)
 	_flashlight_socket = Marker3D.new()
 	_flashlight_socket.name = "FlashlightSocket"
-	_flashlight_socket.position = Vector3(-0.056, 0.161, 0.082)
+	_flashlight_socket.position = Vector3(-0.048, 0.165, 0.082)
 	_right_hand_mesh_root.add_child(_flashlight_socket)
 	_attach_normalized_prop(
 		_flashlight_socket,
 		FLASHLIGHT_PATH,
 		"FlashlightModel",
 		Vector3(0.0, 0.0, -11.078),
-		Vector3.ONE * 0.0024,
-		Vector3(0.0, -90.0, 0.0),
+		Vector3.ONE * 0.0036,
+		Vector3(-83.5, -87.5, -2.6),
 		false
 	)
 
-	# 3. Socket Parang / Kapak di rongga genggaman jari yang sama
+	# 3. Socket Parang / Kapak di rongga genggaman jari
 	_axe_socket = Marker3D.new()
 	_axe_socket.name = "AxeSocket"
 	_axe_socket.position = Vector3(-0.056, 0.161, 0.082)
@@ -292,7 +295,7 @@ func _apply_right_socket_visibility(eq: RightEquip) -> void:
 		if eq == RightEquip.AXE:
 			_right_hand_mesh_root.rotation_degrees = Vector3(-13.0, 113.0, -82.0)
 		else:
-			_right_hand_mesh_root.rotation_degrees = Vector3(-14.0, -76.0, 14.0)
+			_right_hand_mesh_root.rotation_degrees = Vector3(14.8, -77.2, 80.5)
 
 
 func _update_right_hand(delta: float, is_moving: bool, is_sprinting: bool) -> void:
