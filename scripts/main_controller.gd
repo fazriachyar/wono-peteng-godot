@@ -58,6 +58,7 @@ func _ready() -> void:
 	GameManager.chapter_changed.connect(_on_chapter_changed)
 	GameManager.forest_zone_changed.connect(_on_forest_zone_changed)
 	GameManager.cutscene_requested.connect(_start_story_cutscene)
+	QuestManager.quest_updated.connect(_sync_ch1_day_props)
 
 	if mobile_hud.has_method("bind_player"):
 		mobile_hud.call("bind_player", player)
@@ -152,6 +153,7 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 		if GameManager.state == GameManager.GameState.PLAYING and GameManager.intro_cutscene_pending:
 			GameManager.intro_cutscene_pending = false
 			_start_intro_cutscene()
+	_sync_ch1_day_props()
 	forest_spawner.update_player_focus(menu_camera.global_position if GameManager.state == GameManager.GameState.MAIN_MENU else player.global_position)
 
 
@@ -297,13 +299,22 @@ func _build_intro_bus() -> Node3D:
 	wind_mi.material_override = glass_mat
 	bus.add_child(wind_mi)
 
-	var back_win: MeshInstance3D = MeshInstance3D.new()
-	var bwm: BoxMesh = BoxMesh.new()
-	bwm.size = Vector3(0.08, 0.92, 2.05)
-	back_win.mesh = bwm
-	back_win.position = Vector3(-4.42, 2.20, 0.0)
-	back_win.material_override = glass_mat
-	bus.add_child(back_win)
+	# Panel belakang bis dengan tekstur Gemini AI selaras bodi samping (menghadap -X)
+	var back_mat: StandardMaterial3D = StandardMaterial3D.new()
+	back_mat.roughness = 0.52
+	back_mat.metallic = 0.08
+	if ResourceLoader.exists("res://assets/textures/bus_indonesia_back.png"):
+		back_mat.albedo_texture = ResourceLoader.load("res://assets/textures/bus_indonesia_back.png") as Texture2D
+	else:
+		back_mat.albedo_color = Color(0.18, 0.34, 0.24)
+	var back_panel: MeshInstance3D = MeshInstance3D.new()
+	var bqm: QuadMesh = QuadMesh.new()
+	bqm.size = Vector2(2.44, 2.58)
+	back_panel.mesh = bqm
+	back_panel.position = Vector3(-4.415, 1.78, 0.0)
+	back_panel.rotation_degrees.y = -90.0
+	back_panel.material_override = back_mat
+	bus.add_child(back_panel)
 
 	for bx: float in [-4.48, 4.48]:
 		var bump: MeshInstance3D = MeshInstance3D.new()
@@ -692,6 +703,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			subtitle = "Uap kopi panas mengepul di dapur pos. Stamina Bima pulih.\nHari mulai gelap — segera ambil jeriken bensin dan nyalakan genset!"
 		"day1_lock_door":
 			_story_cs_duration = 5.4
+			_set_main_door_locked_closed()
 			_story_cs_cam_start = Vector3(1.15, fy + 1.52, 2.85)
 			_story_cs_cam_end = Vector3(-0.75, fy + 1.42, 3.15)
 			_story_cs_look_start = Vector3(0.0, fy + 1.15, 4.35)
@@ -872,7 +884,9 @@ func _update_story_cutscene(delta: float) -> void:
 				_story_cs_voice_played = true
 				var fy: float = TerrainBuilder.height_at(0.0, 0.0, false) + 0.18
 				player.teleport_to(Vector3(2.30, fy + 0.08, -0.25), -PI * 0.5)
+				_sync_ch1_day_props()
 				if _story_cs_id == "sleep_to_day2":
+					_set_main_door_ajar_day2()
 					AudioManager.play_voice("res://assets/audio/voices/voice_bima_day2_wake.wav")
 					if mobile_hud.has_method("set_cutscene_subtitle"):
 						mobile_hud.call("set_cutscene_subtitle", "HARI 2 — 07:30 WIB. Bima terbangun di kamar pos.\nHawa dingin masuk dari teras — saatnya patroli 3 Patok Batas Hutan.")
@@ -920,6 +934,9 @@ func _finish_story_cutscene() -> void:
 		if not _story_cs_voice_played:
 			var fy: float = TerrainBuilder.height_at(0.0, 0.0, false) + 0.18
 			player.teleport_to(Vector3(2.30, fy + 0.08, -0.25), -PI * 0.5)
+			_sync_ch1_day_props()
+			if finished_id == "sleep_to_day2":
+				_set_main_door_ajar_day2()
 			AudioManager.play_voice("res://assets/audio/voices/voice_bima_day2_wake.wav" if finished_id == "sleep_to_day2" else "res://assets/audio/voices/voice_bima_day3_wake.wav")
 
 
@@ -1081,3 +1098,46 @@ func _update_night_grass_jumpscare(delta: float) -> void:
 		AudioManager.play_sfx("res://assets/audio/sfx/jumpscare_stinger.wav", -1.5, 0.04)
 		AudioManager.play_voice("res://assets/audio/voices/voice_ghost_call_1.ogg", -3.0)
 		GameManager.apply_damage(22.0, "Sosok gelap di rerumputan malam menerkammu! Tetaplah di jalan setapak lewat jam 20:00.")
+
+
+func _find_main_door() -> DoorInteractable:
+	if world_root == null:
+		return null
+	var door_node: Node = world_root.find_child("MainDoor", true, false)
+	return door_node as DoorInteractable
+
+
+func _set_main_door_locked_closed() -> void:
+	var door: DoorInteractable = _find_main_door()
+	if door != null:
+		door.set_door_state(false, false)
+
+
+func _set_main_door_ajar_day2() -> void:
+	var door: DoorInteractable = _find_main_door()
+	if door != null:
+		door.set_door_ajar(-38.0, true)
+
+
+func _sync_ch1_day_props() -> void:
+	if world_root == null or GameManager.current_chapter != GameManager.ChapterId.CHAPTER_1:
+		return
+	var day: int = GameManager.current_day
+	var mud_group: Node3D = world_root.get_node_or_null("Day2MudPrints") as Node3D
+	if mud_group != null:
+		mud_group.visible = (day >= 2)
+	var plog_group: Node3D = world_root.get_node_or_null("Day2PatrolLogs") as Node3D
+	if plog_group != null:
+		plog_group.visible = (day >= 2)
+		for c: Node in plog_group.get_children():
+			if c is Interactable:
+				var it: Interactable = c as Interactable
+				it.collision_layer = 4 if (day >= 2 and not it.used) else 0
+	var rb_group: Node3D = world_root.get_node_or_null("Day3RoadBlock") as Node3D
+	if rb_group != null:
+		rb_group.visible = (day >= 3)
+		for c: Node in rb_group.get_children():
+			if c is Interactable:
+				var it: Interactable = c as Interactable
+				it.visible = (day >= 3)
+				it.collision_layer = 4 if (day >= 3) else 0

@@ -47,6 +47,9 @@ func _ready() -> void:
 	# Kecualikan Visual Layer 3 (mesh kepala & wajah standing_man) agar kamera FPS tidak terhalang,
 	# namun bayangan tubuh/kepala tetap jatuh di tanah dan tetap terlihat oleh MenuCamera saat cutscene.
 	camera.set_cull_mask_value(3, false)
+	# Layer 1 (World/Dinding) + Layer 3 (Interactable) agar raycast TIDAK tembus dinding!
+	interact_ray.collision_mask = 5
+	call_deferred("_apply_polhut_uniform")
 
 	# Sorotan senter natural & terfokus (hotspot tajam + spill lembut di pinggiran, tidak terlalu menyebar!)
 	flashlight.visible = GameManager.flashlight_on
@@ -405,13 +408,65 @@ func _update_flashlight_transform(delta: float) -> void:
 	)
 
 
+func _apply_polhut_uniform() -> void:
+	if character_model == null:
+		return
+	var outfit_path: String = "res://assets/textures/bima_polhut_outfit.png"
+	if not ResourceLoader.exists(outfit_path):
+		return
+	var outfit_tex: Texture2D = ResourceLoader.load(outfit_path) as Texture2D
+	if outfit_tex == null:
+		return
+	var stack: Array[Node] = [character_model]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		if cur is MeshInstance3D:
+			var mi: MeshInstance3D = cur as MeshInstance3D
+			var mesh: Mesh = mi.mesh
+			if mesh != null:
+				for s_i: int in range(mesh.get_surface_count()):
+					var mat: Material = mi.get_active_material(s_i)
+					if mat is BaseMaterial3D:
+						var mname: String = mat.resource_name.to_lower()
+						if mname.contains("outfit"):
+							var dup: BaseMaterial3D = mat.duplicate() as BaseMaterial3D
+							dup.albedo_texture = outfit_tex
+							mi.set_surface_override_material(s_i, dup)
+		for child: Node in cur.get_children():
+			stack.append(child)
+
+
+func _has_line_of_sight(item: Interactable) -> bool:
+	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	if space_state == null:
+		return true
+	var from_pos: Vector3 = camera.global_position
+	var to_pos: Vector3 = item.global_position
+	var dist: float = from_pos.distance_to(to_pos)
+	if dist < 0.25:
+		return true
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from_pos, to_pos)
+	query.collision_mask = 1 # Hanya Layer 1 (World / Dinding / Pintu Tertutup)
+	query.exclude = [get_rid(), item.get_rid()]
+	var hit: Dictionary = space_state.intersect_ray(query)
+	if hit.is_empty():
+		return true
+	var hit_pos: Vector3 = hit.get("position", to_pos)
+	# Jika mengenai dinding/penghalang sebelum mencapai objek (toleransi 0.35m untuk meja/rak), tolak interaksi!
+	if from_pos.distance_to(hit_pos) < dist - 0.35:
+		return false
+	return true
+
+
 func _update_interact_target() -> void:
 	var best: Interactable = null
 	interact_ray.force_raycast_update()
 	if interact_ray.is_colliding():
 		var col: Object = interact_ray.get_collider()
-		if col is Interactable and (col as Interactable).can_interact():
-			best = col as Interactable
+		if col is Interactable:
+			var cand: Interactable = col as Interactable
+			if cand.can_interact() and _has_line_of_sight(cand):
+				best = cand
 
 	if best == null:
 		var cam_pos: Vector3 = camera.global_position
@@ -425,10 +480,12 @@ func _update_interact_target() -> void:
 				continue
 			var to_item: Vector3 = item.global_position - cam_pos
 			var dist: float = to_item.length()
-			if dist > item.interact_radius:
+			if dist > minf(item.interact_radius, 3.6):
 				continue
 			var dot: float = cam_fwd.dot(to_item.normalized())
-			if dot < 0.35 and dist > 1.8:
+			if dot < 0.45 and dist > 1.65:
+				continue
+			if not _has_line_of_sight(item):
 				continue
 			var score: float = dist - dot * 1.2
 			if score < best_score:

@@ -1465,15 +1465,16 @@ func _build_quest_panel() -> void:
 
 	var dim: ColorRect = ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.02, 0.02, 0.03, 0.65)
+	dim.color = Color(0.02, 0.02, 0.03, 0.68)
 	_quest_panel.add_child(dim)
 
+	# Responsif untuk semua rasio layar Android agar tidak pernah keluar layar!
 	var card: Control = Control.new()
-	card.set_anchors_preset(Control.PRESET_CENTER)
-	card.offset_left = -290
-	card.offset_right = 290
-	card.offset_top = -220
-	card.offset_bottom = 220
+	card.anchor_left = 0.10
+	card.anchor_right = 0.90
+	card.anchor_top = 0.07
+	card.anchor_bottom = 0.93
+	card.clip_contents = true
 	_quest_panel.add_child(card)
 
 	var bg: TextureRect = TextureRect.new()
@@ -1486,33 +1487,58 @@ func _build_quest_panel() -> void:
 		bg.modulate = Color(0.86, 0.80, 0.68)
 	card.add_child(bg)
 
+	var scrim: ColorRect = ColorRect.new()
+	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scrim.color = Color(0.05, 0.035, 0.02, 0.56)
+	card.add_child(scrim)
+
 	var margin: MarginContainer = MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 36)
-	margin.add_theme_constant_override("margin_right", 36)
-	margin.add_theme_constant_override("margin_top", 28)
-	margin.add_theme_constant_override("margin_bottom", 24)
+	margin.add_theme_constant_override("margin_left", 28)
+	margin.add_theme_constant_override("margin_right", 28)
+	margin.add_theme_constant_override("margin_top", 20)
+	margin.add_theme_constant_override("margin_bottom", 18)
 	card.add_child(margin)
 
 	var vb: VBoxContainer = VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vb.add_theme_constant_override("separation", 10)
 	margin.add_child(vb)
 
-	var scrim: ColorRect = ColorRect.new()
-	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	scrim.color = Color(0.05, 0.035, 0.02, 0.52)
-	card.add_child(scrim)
-	card.move_child(scrim, 1)
+	# Header tetap di atas (pinned) dengan tombol X Tutup yang selalu bisa diklik di Android!
+	var hdr_row: HBoxContainer = HBoxContainer.new()
+	hdr_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_child(hdr_row)
 
 	var title: Label = Label.new()
 	title.text = "BUKU CATATAN TUGAS POLHUT"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_size_override("font_size", 20)
 	title.add_theme_color_override("font_color", Color(1.0, 0.88, 0.58))
-	vb.add_child(title)
+	hdr_row.add_child(title)
+
+	var top_close_btn: Button = Button.new()
+	top_close_btn.text = "  X Tutup  "
+	top_close_btn.custom_minimum_size = Vector2(104, 38)
+	top_close_btn.add_theme_font_size_override("font_size", 15)
+	top_close_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.42, 0.14, 0.10, 0.94), Color(0.86, 0.42, 0.30), 8))
+	top_close_btn.pressed.connect(toggle_quest_panel)
+	hdr_row.add_child(top_close_btn)
+
+	# Daftar misi di dalam ScrollContainer agar belasan/puluhan misi bisa di-scroll mulus tanpa overlap!
+	var quest_scroll: ScrollContainer = ScrollContainer.new()
+	quest_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	quest_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	quest_scroll.size_flags_stretch_ratio = 1.45
+	quest_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	quest_scroll.clip_contents = true
+	vb.add_child(quest_scroll)
 
 	_quest_list_vbox = VBoxContainer.new()
+	_quest_list_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_quest_list_vbox.add_theme_constant_override("separation", 6)
-	vb.add_child(_quest_list_vbox)
+	quest_scroll.add_child(_quest_list_vbox)
 
 	var log_hdr: Label = Label.new()
 	log_hdr.text = "Catatan Lapangan:"
@@ -1521,12 +1547,16 @@ func _build_quest_panel() -> void:
 	vb.add_child(log_hdr)
 
 	_journal_text = RichTextLabel.new()
+	_journal_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_journal_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_journal_text.size_flags_stretch_ratio = 0.85
+	_journal_text.scroll_active = true
 	_journal_text.add_theme_color_override("default_color", Color(0.94, 0.89, 0.80))
 	vb.add_child(_journal_text)
 
 	var close_btn: Button = Button.new()
 	close_btn.text = "Tutup Catatan"
+	close_btn.custom_minimum_size = Vector2(0, 40)
 	close_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.24, 0.16, 0.10, 0.92), Color(0.45, 0.30, 0.16), 8))
 	close_btn.pressed.connect(toggle_quest_panel)
 	vb.add_child(close_btn)

@@ -10,7 +10,7 @@ var _tween: Tween = null
 
 func _ready() -> void:
 	super._ready()
-	interact_radius = 3.5
+	interact_radius = 3.2
 	# Layer 1 (solid wall) + Layer 3 (interactable) saat tertutup; Layer 3 saja saat terbuka agar pemain bebas lewat!
 	collision_layer = 5
 
@@ -23,15 +23,38 @@ func get_interact_context() -> String:
 	return "door_close" if is_open else "door_open"
 
 
-func interact() -> void:
+func set_door_state(open: bool, instant: bool = false) -> void:
 	var pivot: Node3D = get_node_or_null(pivot_node_path) as Node3D
 	if pivot == null:
 		return
-	is_open = not is_open
+	is_open = open
 	collision_layer = 4 if is_open else 5
-	AudioManager.play_sfx("res://assets/audio/sfx/door_creak.ogg", -6.0, 0.08)
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
-	_tween = create_tween()
 	var target_rad: float = deg_to_rad(open_angle_deg) if is_open else 0.0
-	_tween.tween_property(pivot, "rotation:y", target_rad, 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	if instant:
+		pivot.rotation.y = target_rad
+	else:
+		_tween = create_tween()
+		_tween.tween_property(pivot, "rotation:y", target_rad, 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+
+func set_door_ajar(angle_deg: float, instant: bool = true) -> void:
+	var pivot: Node3D = get_node_or_null(pivot_node_path) as Node3D
+	if pivot == null:
+		return
+	is_open = true
+	collision_layer = 4
+	if _tween != null and _tween.is_valid():
+		_tween.kill()
+	var target_rad: float = deg_to_rad(angle_deg)
+	if instant:
+		pivot.rotation.y = target_rad
+	else:
+		_tween = create_tween()
+		_tween.tween_property(pivot, "rotation:y", target_rad, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+
+func interact() -> void:
+	AudioManager.play_sfx("res://assets/audio/sfx/door_creak.ogg", -6.0, 0.08)
+	set_door_state(not is_open, false)

@@ -190,7 +190,11 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 		Vector3(3.78, fy + 0.74, 2.98), Vector3(0.95, 0.95, 0.95), false, false
 	)
 
-	# Blokade jalan aspal keluar (Hari 3: jalan tertutup pohon tumbang & kabut pekat)
+	# Blokade jalan aspal keluar (KHUSUS HARI 3 — tersembunyi di Hari 1 & 2 agar bus tidak menembus pohon tumbang!)
+	var day3_road_group: Node3D = Node3D.new()
+	day3_road_group.name = "Day3RoadBlock"
+	day3_road_group.visible = (GameManager.current_day >= 3)
+	parent.add_child(day3_road_group)
 	var blk_y: float = TerrainBuilder.height_at(14.5, 52.0, false)
 	var blk_log: MeshInstance3D = MeshInstance3D.new()
 	blk_log.name = "RoadBlockFallenTree"
@@ -203,11 +207,13 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	blk_log.position = Vector3(14.5, blk_y + 0.50, 52.0)
 	blk_log.rotation_degrees = Vector3(90.0, 12.0, 0.0)
 	blk_log.material_override = aged_wood_mat
-	parent.add_child(blk_log)
-	_spawn_invisible_interactable(
-		parent, "RoadBlockedObj", "Cek Akses Jalan Keluar & Sinyal HP", "check_road_blocked",
+	day3_road_group.add_child(blk_log)
+	var rb_inter: Interactable = _spawn_invisible_interactable(
+		day3_road_group, "RoadBlockedObj", "Cek Akses Jalan Keluar & Sinyal HP", "check_road_blocked",
 		Vector3(13.8, blk_y + 1.0, 52.0), Vector3(2.8, 2.2, 6.5), false, false
 	)
+	rb_inter.visible = (GameManager.current_day >= 3)
+	rb_inter.collision_layer = 4 if GameManager.current_day >= 3 else 0
 
 	# e2) Aktivitas Harian Pos Sektor IV (Hari 1 - Hari 3):
 	# 1. Ransel Polhut di kamar tidur (taruh & cek perlengkapan Hari 1)
@@ -252,8 +258,12 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 		Vector3(-0.12, fy + 0.015, 5.25),
 		Vector3(0.14, fy + 0.015, 3.85),
 	]
+	var day2_mud_group: Node3D = Node3D.new()
+	day2_mud_group.name = "Day2MudPrints"
+	day2_mud_group.visible = (GameManager.current_day >= 2)
+	parent.add_child(day2_mud_group)
 	for m_i: int in range(mud_steps.size()):
-		_spawn_box(parent, "PorchMudPrint_%d" % m_i, mud_steps[m_i], Vector3(0.16, 0.012, 0.30), mud_mat, false)
+		_spawn_box(day2_mud_group, "PorchMudPrint_%d" % m_i, mud_steps[m_i], Vector3(0.16, 0.012, 0.30), mud_mat, false)
 
 	# 4. Antena & Kotak Kabel Radio di luar sisi kanan pos (Hari 2)
 	var ant_y: float = TerrainBuilder.height_at(4.85, 2.2, false)
@@ -309,15 +319,20 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 		Vector2(16.5, 8.5),
 	]
 	var patrol_angles: Array[float] = [-18.0, 42.0]
+	var day2_plog_group: Node3D = Node3D.new()
+	day2_plog_group.name = "Day2PatrolLogs"
+	day2_plog_group.visible = (GameManager.current_day >= 2)
+	parent.add_child(day2_plog_group)
 	for pl_i: int in range(patrol_logs.size()):
 		var pp: Vector2 = patrol_logs[pl_i]
 		var ply: float = TerrainBuilder.height_at(pp.x, pp.y, false)
-		_spawn_fallen_chop_log(
-			parent, "PatrolLog_%d" % pl_i,
+		var pl_node: Interactable = _spawn_fallen_chop_log(
+			day2_plog_group, "PatrolLog_%d" % pl_i,
 			"Potong Kayu Tumbang Jalur Patroli #%d (Kapak)" % (pl_i + 1),
 			"clear_patrol_log_%d" % pl_i,
 			Vector3(pp.x, ply, pp.y), patrol_angles[pl_i], aged_wood_mat
 		)
+		pl_node.collision_layer = 4 if GameManager.current_day >= 2 else 0
 
 	# f) 3 Patok Batas Hutan Sektor IV (tersebar lebih luas sesuai map World 1 masif)
 	var patok_coords: Array[Vector2] = [

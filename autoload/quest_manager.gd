@@ -350,6 +350,102 @@ func use_selected_consumable() -> bool:
 	return true
 
 
+
+func is_action_available(action_id: String) -> bool:
+	if action_id.is_empty():
+		return true
+	var is_ch2: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2)
+	if is_ch2:
+		match action_id:
+			"ch2_clue_pembalak":
+				return not ch2_clue_pembalak
+			"ch2_clue_jurang":
+				return not ch2_clue_jurang
+			"ch2_clue_rawa":
+				return not ch2_clue_rawa
+			"ch2_final_log":
+				return not ch2_final_log_found
+			"ch2_exit_gate":
+				return ch2_final_log_found
+			_:
+				return false
+
+	# Chapter 1 (Pos Sektor IV) — cegah semua aksi yang belum waktunya atau sudah selesai agar tidak pernah overlap!
+	if GameManager.ch2_returned_to_post:
+		return action_id == "use_radio"
+
+	var day: int = GameManager.current_day
+	match action_id:
+		"day1_unpack":
+			return day == 1 and ch1_arrived_post and not ch1_day1_unpacked
+		"read_logbook":
+			return day == 1 and ch1_day1_unpacked and not ch1_logbook_read
+		"clear_yard_log_0":
+			return day == 1 and ch1_logbook_read and not ch1_yard_logs_cleared[0]
+		"clear_yard_log_1":
+			return day == 1 and ch1_logbook_read and not ch1_yard_logs_cleared[1]
+		"clear_yard_log_2":
+			return day == 1 and ch1_logbook_read and not ch1_yard_logs_cleared[2]
+		"brew_coffee":
+			if day == 1:
+				return get_yard_log_count() >= 3 and not ch1_day1_coffee_done
+			if day == 2:
+				return ch1_day2_door_inspected and not ch1_day2_coffee_done
+			return false
+		"pickup_fuel":
+			return day == 1 and ch1_day1_coffee_done and not ch1_fuel_collected
+		"start_genset":
+			if day == 1:
+				return ch1_fuel_collected and not ch1_genset_running
+			if day >= 3:
+				return not ch1_day3_genset_checked
+			return false
+		"front_door_check":
+			if day == 1:
+				return ch1_genset_running and not ch1_day1_door_locked
+			if day == 2:
+				return not ch1_day2_door_inspected
+			return false
+		"use_radio":
+			if day == 1:
+				return ch1_day1_door_locked and not ch1_day1_radio_done
+			if day == 2:
+				return ch1_supply_collected and not ch1_day2_radio_done
+			if day >= 3:
+				return ch1_torn_pages_found and not ch1_day3_radio_done
+			return false
+		"sleep_bed":
+			if day == 1:
+				return ch1_day1_radio_done and not ch1_day1_slept
+			if day == 2:
+				return ch1_day2_radio_done and not ch1_day2_slept
+			return false
+		"patok_0":
+			return day == 2 and ch1_day2_coffee_done and not ch1_patok_checked[0]
+		"patok_1":
+			return day == 2 and ch1_day2_coffee_done and not ch1_patok_checked[1]
+		"patok_2":
+			return day == 2 and ch1_day2_coffee_done and not ch1_patok_checked[2]
+		"clear_patrol_log_0":
+			return day == 2 and ch1_day2_coffee_done and not ch1_patrol_logs_cleared[0]
+		"clear_patrol_log_1":
+			return day == 2 and ch1_day2_coffee_done and not ch1_patrol_logs_cleared[1]
+		"check_antenna":
+			return day == 2 and get_patok_count() >= 3 and get_patrol_log_count() >= 2 and not ch1_day2_antenna_checked
+		"pickup_road_supply":
+			return day == 2 and ch1_day2_antenna_checked and not ch1_supply_collected
+		"check_road_blocked":
+			return day >= 3 and ch1_day3_genset_checked and not ch1_road_checked
+		"pack_emergency_supplies":
+			return day >= 3 and ch1_road_checked and not ch1_day3_supplies_packed
+		"read_torn_pages":
+			return day >= 3 and ch1_day3_supplies_packed and not ch1_torn_pages_found
+		"enter_chapter_2":
+			return day >= 3 and ch1_day3_radio_done
+		_:
+			return true
+
+
 func handle_story_action(action_id: String) -> bool:
 	match action_id:
 		# === HARI 1 ===

@@ -23,10 +23,18 @@ func _ready() -> void:
 func can_interact() -> bool:
 	if one_shot and used:
 		return false
-	return visible
+	if not visible:
+		return false
+	if not action_id.is_empty() and not QuestManager.is_action_available(action_id):
+		return false
+	return true
 
 
 func get_prompt() -> String:
+	if action_id == "front_door_check":
+		return "Kunci Pintu Depan Pos" if GameManager.current_day == 1 else "Periksa Pintu Terbuka & Jejak Lumpur"
+	if action_id == "start_genset":
+		return "Periksa Genset Rusak (Sabotase)" if GameManager.current_day >= 3 else "Nyalakan Genset Pos"
 	return prompt_label
 
 
