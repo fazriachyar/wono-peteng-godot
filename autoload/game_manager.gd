@@ -88,9 +88,13 @@ func _process(delta: float) -> void:
 	# Siklus waktu perlahan: 1 jam in-game ~= 55 detik nyata
 	var time_speed: float = 0.018 if current_chapter == ChapterId.CHAPTER_1 else 0.012
 	hour_of_day += delta * time_speed
-	if hour_of_day >= 24.0:
-		hour_of_day -= 24.0
-		current_day += 1
+	if current_chapter == ChapterId.CHAPTER_1:
+		# Di Chapter 1, pergantian hari HANYA terjadi saat Bima tidur di ranjang agar quest tidak pernah deadlock lewat tengah malam!
+		if hour_of_day >= 23.90:
+			hour_of_day = 23.90
+	else:
+		if hour_of_day >= 24.0:
+			hour_of_day -= 24.0
 
 	# Lapar turun perlahan; bila lapar habis, nyawa perlahan berkurang
 	hunger = maxf(0.0, hunger - delta * 0.20)

@@ -20,6 +20,7 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	var wall_inner_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/house_wall_int.png", Color(0.92, 0.90, 0.85), 0.88, 0.42)
 	var wood_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/wood_teak.png", Color(0.86, 0.78, 0.68), 0.84, 0.52)
 	var aged_wood_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/house_wood_beam.png", Color(0.92, 0.88, 0.82), 0.86, 0.45)
+	var forest_bark_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/mossy_bark.png", Color(0.86, 0.84, 0.80), 0.94, 0.48)
 	var door_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/village_door_wood.png", Color(0.76, 0.62, 0.48), 0.82, 0.55)
 	var floor_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/heritage_tile.png", Color(0.90, 0.88, 0.84), 0.76, 0.55)
 	var roof_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/house_roof_tile.png", Color(0.96, 0.94, 0.90), 0.86, 0.42)
@@ -195,6 +196,7 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	day3_road_group.name = "Day3RoadBlock"
 	day3_road_group.visible = (GameManager.current_day >= 3)
 	parent.add_child(day3_road_group)
+	result["day3_road_group"] = day3_road_group
 	var blk_y: float = TerrainBuilder.height_at(14.5, 52.0, false)
 	var blk_log: MeshInstance3D = MeshInstance3D.new()
 	blk_log.name = "RoadBlockFallenTree"
@@ -206,7 +208,7 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	blk_log.mesh = blk_cyl
 	blk_log.position = Vector3(14.5, blk_y + 0.50, 52.0)
 	blk_log.rotation_degrees = Vector3(90.0, 12.0, 0.0)
-	blk_log.material_override = aged_wood_mat
+	blk_log.material_override = forest_bark_mat
 	day3_road_group.add_child(blk_log)
 	var rb_inter: Interactable = _spawn_invisible_interactable(
 		day3_road_group, "RoadBlockedObj", "Cek Akses Jalan Keluar & Sinyal HP", "check_road_blocked",
@@ -247,7 +249,7 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	# 3. Pintu Depan Pos (Kunci malam Hari 1 & cek jejak lumpur pagi Hari 2)
 	_spawn_invisible_interactable(
 		parent, "FrontDoorLockObj", "Periksa / Kunci Pintu Depan Pos", "front_door_check",
-		Vector3(0.0, fy + 1.15, 4.35), Vector3(1.55, 1.85, 0.95), false, false
+		Vector3(0.0, fy + 1.15, 3.80), Vector3(1.55, 1.85, 1.10), false, false
 	)
 	var mud_mat: StandardMaterial3D = StandardMaterial3D.new()
 	mud_mat.albedo_color = Color(0.14, 0.10, 0.07)
@@ -262,6 +264,7 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	day2_mud_group.name = "Day2MudPrints"
 	day2_mud_group.visible = (GameManager.current_day >= 2)
 	parent.add_child(day2_mud_group)
+	result["day2_mud_group"] = day2_mud_group
 	for m_i: int in range(mud_steps.size()):
 		_spawn_box(day2_mud_group, "PorchMudPrint_%d" % m_i, mud_steps[m_i], Vector3(0.16, 0.012, 0.30), mud_mat, false)
 
@@ -310,7 +313,7 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 			parent, "YardLog_%d" % yl_i,
 			"Potong Kayu Tumbang Halaman #%d (Kapak)" % (yl_i + 1),
 			"clear_yard_log_%d" % yl_i,
-			Vector3(lp.x, ly, lp.y), yard_angles[yl_i], aged_wood_mat
+			Vector3(lp.x, ly, lp.y), yard_angles[yl_i], forest_bark_mat
 		)
 
 	# 6. Kayu Tumbang Jalur Patroli Patok (2 batang — Hari 2 dibersihkan pakai kapak)
@@ -323,6 +326,7 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	day2_plog_group.name = "Day2PatrolLogs"
 	day2_plog_group.visible = (GameManager.current_day >= 2)
 	parent.add_child(day2_plog_group)
+	result["day2_plog_group"] = day2_plog_group
 	for pl_i: int in range(patrol_logs.size()):
 		var pp: Vector2 = patrol_logs[pl_i]
 		var ply: float = TerrainBuilder.height_at(pp.x, pp.y, false)
@@ -330,7 +334,7 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 			day2_plog_group, "PatrolLog_%d" % pl_i,
 			"Potong Kayu Tumbang Jalur Patroli #%d (Kapak)" % (pl_i + 1),
 			"clear_patrol_log_%d" % pl_i,
-			Vector3(pp.x, ply, pp.y), patrol_angles[pl_i], aged_wood_mat
+			Vector3(pp.x, ply, pp.y), patrol_angles[pl_i], forest_bark_mat
 		)
 		pl_node.collision_layer = 4 if GameManager.current_day >= 2 else 0
 

@@ -441,7 +441,7 @@ func _has_line_of_sight(item: Interactable) -> bool:
 	if space_state == null:
 		return true
 	var from_pos: Vector3 = camera.global_position
-	var to_pos: Vector3 = item.global_position
+	var to_pos: Vector3 = item.global_position + Vector3(0.0, 0.35, 0.0)
 	var dist: float = from_pos.distance_to(to_pos)
 	if dist < 0.25:
 		return true

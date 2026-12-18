@@ -10,6 +10,10 @@ extends Node3D
 
 var _sky_mat: ShaderMaterial = null
 var _house_lights: Array[OmniLight3D] = []
+var _day2_mud_group: Node3D = null
+var _day2_plog_group: Node3D = null
+var _day3_road_group: Node3D = null
+var _last_synced_day: int = -1
 var _cave_hit_cooldown: float = 0.0
 var _cave_entered_notified: bool = false
 var _cave_noise_meter: float = 0.0
@@ -59,6 +63,7 @@ func _ready() -> void:
 	GameManager.forest_zone_changed.connect(_on_forest_zone_changed)
 	GameManager.cutscene_requested.connect(_start_story_cutscene)
 	QuestManager.quest_updated.connect(_sync_ch1_day_props)
+	GameManager.time_changed.connect(_on_day_or_time_changed)
 
 	if mobile_hud.has_method("bind_player"):
 		mobile_hud.call("bind_player", player)
@@ -96,8 +101,13 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	_cleanup_intro_cutscene()
 	_finish_story_cutscene()
 	for child: Node in world_root.get_children():
+		world_root.remove_child(child)
 		child.queue_free()
 	_house_lights.clear()
+	_day2_mud_group = null
+	_day2_plog_group = null
+	_day3_road_group = null
+	_last_synced_day = -1
 	_cave_entered_notified = false
 	_cave_noise_meter = 0.0
 	_cave_hit_cooldown = 0.0
@@ -119,6 +129,9 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	var built: Dictionary = WorldBuilder.build_chapter_2(world_root) if is_ch2 else WorldBuilder.build_chapter_1(world_root)
 	if forest_spawner != null and forest_spawner.has_method("populate_forest"):
 		forest_spawner.populate_forest(is_ch2)
+	_day2_mud_group = built.get("day2_mud_group", null) as Node3D
+	_day2_plog_group = built.get("day2_plog_group", null) as Node3D
+	_day3_road_group = built.get("day3_road_group", null) as Node3D
 	if built.has("house_lights") and built["house_lights"] is Array:
 		for light_item: Variant in built["house_lights"]:
 			if light_item is OmniLight3D:
@@ -720,10 +733,11 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_duration = 7.4
 			var ant_y: float = TerrainBuilder.height_at(4.85, 2.2, false)
 			var gy_north: float = TerrainBuilder.height_at(0.0, -78.0, false)
-			_story_cs_cam_start = Vector3(6.8, ant_y + 1.85, 3.8)
-			_story_cs_cam_end = Vector3(4.6, ant_y + 3.10, -2.5)
+			# Kamera meluncur keluar ke sisi kanan & naik melewati atap pos agar pandangan ke Gerbang Utara 100% bebas halangan rumah!
+			_story_cs_cam_start = Vector3(7.4, ant_y + 1.90, 3.6)
+			_story_cs_cam_end = Vector3(7.8, ant_y + 4.85, -8.8)
 			_story_cs_look_start = Vector3(4.85, ant_y + 1.55, 2.2)
-			_story_cs_look_end = Vector3(0.0, gy_north + 2.4, -78.0)
+			_story_cs_look_end = Vector3(0.0, gy_north + 2.5, -78.0)
 			subtitle = "Kabel antena radio tertarik lepas seperti sengaja ditarik!\nDari kejauhan di dekat Gerbang Utara, sesosok siluet berseragam Polhut berdiri diam lalu menghilang ke kabut..."
 		"day3_genset_sabotaged":
 			_story_cs_duration = 6.4
@@ -1123,21 +1137,33 @@ func _sync_ch1_day_props() -> void:
 	if world_root == null or GameManager.current_chapter != GameManager.ChapterId.CHAPTER_1:
 		return
 	var day: int = GameManager.current_day
-	var mud_group: Node3D = world_root.get_node_or_null("Day2MudPrints") as Node3D
+	_last_synced_day = day
+
+	var mud_group: Node3D = _day2_mud_group if is_instance_valid(_day2_mud_group) else world_root.get_node_or_null("Day2MudPrints") as Node3D
 	if mud_group != null:
 		mud_group.visible = (day >= 2)
-	var plog_group: Node3D = world_root.get_node_or_null("Day2PatrolLogs") as Node3D
+
+	var plog_group: Node3D = _day2_plog_group if is_instance_valid(_day2_plog_group) else world_root.get_node_or_null("Day2PatrolLogs") as Node3D
 	if plog_group != null:
 		plog_group.visible = (day >= 2)
 		for c: Node in plog_group.get_children():
 			if c is Interactable:
 				var it: Interactable = c as Interactable
-				it.collision_layer = 4 if (day >= 2 and not it.used) else 0
-	var rb_group: Node3D = world_root.get_node_or_null("Day3RoadBlock") as Node3D
+				var active_log: bool = (day >= 2 and not it.used)
+				it.visible = active_log
+				it.collision_layer = 4 if active_log else 0
+
+	var rb_group: Node3D = _day3_road_group if is_instance_valid(_day3_road_group) else world_root.get_node_or_null("Day3RoadBlock") as Node3D
 	if rb_group != null:
 		rb_group.visible = (day >= 3)
 		for c: Node in rb_group.get_children():
+			if c is Node3D:
+				(c as Node3D).visible = (day >= 3)
 			if c is Interactable:
 				var it: Interactable = c as Interactable
-				it.visible = (day >= 3)
 				it.collision_layer = 4 if (day >= 3) else 0
+
+
+func _on_day_or_time_changed(day: int, _hour: float) -> void:
+	if day != _last_synced_day:
+		_sync_ch1_day_props()
