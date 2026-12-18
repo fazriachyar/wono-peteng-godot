@@ -30,7 +30,7 @@ const PHONE_PATH: String = "res://assets/models/equipment/handphone.glb"
 @export_group("Flashlight Grip Offset")
 @export var flashlight_offset_pos: Vector3 = Vector3(0.032, 0.084, 0.054)
 @export var flashlight_offset_rot_deg: Vector3 = Vector3(-54.6, 83.2, 0.0)
-@export var flashlight_offset_scale: Vector3 = Vector3(0.0024, 0.0024, 0.0024)
+@export var flashlight_offset_scale: Vector3 = Vector3(0.00285, 0.00285, 0.00285)
 @export_range(0.0, 1.5, 0.05) var flashlight_steady_compensation: float = 1.0
 
 @export_group("Axe Grip Offset")
@@ -569,7 +569,7 @@ func _build_hand_attachments() -> void:
 		_axe_socket,
 		AXE_PATH,
 		"AxeModel",
-		Vector3(-0.16, -0.015, 0.035),
+		Vector3(-0.055, -0.015, 0.035),
 		false
 	)
 

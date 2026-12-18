@@ -48,10 +48,10 @@ func _ready() -> void:
 	flashlight.visible = GameManager.flashlight_on
 	flashlight.shadow_enabled = not GameManager.quality_low
 	flashlight.light_color = Color(1.0, 0.96, 0.89)
-	flashlight.light_energy = 5.4
-	flashlight.spot_range = 34.0
-	flashlight.spot_angle = 26.0
-	flashlight.spot_attenuation = 1.65
+	flashlight.light_energy = 7.2
+	flashlight.spot_range = 40.0
+	flashlight.spot_angle = 28.0
+	flashlight.spot_attenuation = 1.05
 	# Kecualikan Visual Layer 2 & 3 (tubuh pemain & equipment FPS) agar tangan/senter tidak silau atau memblokir cahaya!
 	flashlight.light_cull_mask = 0xFFFFFFF9
 
@@ -59,10 +59,10 @@ func _ready() -> void:
 	_flashlight_spill = SpotLight3D.new()
 	_flashlight_spill.name = "FlashlightOuterSpill"
 	_flashlight_spill.light_color = Color(0.98, 0.93, 0.84)
-	_flashlight_spill.light_energy = 1.15
-	_flashlight_spill.spot_range = 15.0
-	_flashlight_spill.spot_angle = 44.0
-	_flashlight_spill.spot_attenuation = 2.50
+	_flashlight_spill.light_energy = 1.85
+	_flashlight_spill.spot_range = 20.0
+	_flashlight_spill.spot_angle = 46.0
+	_flashlight_spill.spot_attenuation = 1.75
 	_flashlight_spill.shadow_enabled = false
 	_flashlight_spill.light_cull_mask = 0xFFFFFFF9
 	_flashlight_spill.visible = GameManager.flashlight_on
@@ -73,9 +73,9 @@ func _ready() -> void:
 	_flashlight_fill.name = "FlashlightCloseFill"
 	_flashlight_fill.position = Vector3(0.0, 0.0, -1.10)
 	_flashlight_fill.light_color = Color(0.96, 0.91, 0.82)
-	_flashlight_fill.light_energy = 0.28
-	_flashlight_fill.omni_range = 3.2
-	_flashlight_fill.omni_attenuation = 1.85
+	_flashlight_fill.light_energy = 0.45
+	_flashlight_fill.omni_range = 4.2
+	_flashlight_fill.omni_attenuation = 1.60
 	_flashlight_fill.shadow_enabled = false
 	_flashlight_fill.light_cull_mask = 0xFFFFFFF9
 	_flashlight_fill.visible = GameManager.flashlight_on
@@ -341,13 +341,13 @@ func _physics_process(delta: float) -> void:
 	if _flashlight_spill != null:
 		_flashlight_spill.visible = GameManager.flashlight_on
 	if GameManager.flashlight_on:
-		var base_energy: float = 5.4
+		var base_energy: float = 7.2
 		var flickered: bool = GameManager.flashlight_battery < 18.0 and randf() < 0.08
 		flashlight.light_energy = base_energy * (0.28 if flickered else 1.0)
 		if _flashlight_spill != null:
-			_flashlight_spill.light_energy = 1.15 * (0.25 if flickered else 1.0)
+			_flashlight_spill.light_energy = 1.85 * (0.25 if flickered else 1.0)
 		if _flashlight_fill != null:
-			_flashlight_fill.light_energy = 0.28 * (0.25 if flickered else 1.0)
+			_flashlight_fill.light_energy = 0.45 * (0.25 if flickered else 1.0)
 
 	_update_interact_target()
 
