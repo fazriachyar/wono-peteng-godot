@@ -33,6 +33,8 @@ var _shake_strength: float = 0.0
 
 
 func _ready() -> void:
+	# Jalankan _process setelah EquipmentRig (priority 10) agar posisi SpotLight3D sinkron dengan bone tangan di frame yang sama
+	process_priority = 20
 	collision_layer = 2
 	collision_mask = 1
 	camera.near = 0.06
@@ -254,7 +256,7 @@ func _physics_process(delta: float) -> void:
 	if input_locked:
 		velocity = Vector3.ZERO
 		if equipment_rig != null:
-			equipment_rig.update_animation(delta, false, false, _pitch)
+			equipment_rig.update_animation(delta, false, false, _pitch, 0.0)
 		return
 
 	if not is_on_floor():
@@ -295,8 +297,9 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 
-	# Head bob + horror shake
-	var bob_y: float = sin(_bob_time) * (0.068 if sprinting else 0.036) if is_moving else sin(_idle_time * 1.8) * 0.008
+	# Head bob + horror shake (lebih tenang saat memegang senter menyala agar pandangan tetap nyaman)
+	var move_bob_amp: float = (0.024 if sprinting else 0.016) if GameManager.flashlight_on else (0.068 if sprinting else 0.036)
+	var bob_y: float = sin(_bob_time) * move_bob_amp if is_moving else sin(_idle_time * 1.8) * 0.008
 	var shake_x: float = 0.0
 	var shake_y: float = 0.0
 	if _shake_strength > 0.001:
@@ -311,14 +314,13 @@ func _physics_process(delta: float) -> void:
 		equipment_changed.emit()
 
 	if equipment_rig != null:
-		equipment_rig.update_animation(delta, is_moving, sprinting, _pitch)
+		equipment_rig.update_animation(delta, is_moving, sprinting, _pitch, bob_y)
 
 	# Flashlight sync & low-battery flicker (terang + close fill untuk gua!)
 	flashlight.visible = GameManager.flashlight_on
 	if _flashlight_fill != null:
 		_flashlight_fill.visible = GameManager.flashlight_on
 	if GameManager.flashlight_on:
-		_update_flashlight_transform(delta)
 		var base_energy: float = 6.8
 		var flickered: bool = GameManager.flashlight_battery < 18.0 and randf() < 0.08
 		flashlight.light_energy = base_energy * (0.28 if flickered else 1.0)
@@ -328,15 +330,23 @@ func _physics_process(delta: float) -> void:
 	_update_interact_target()
 
 
+func _process(delta: float) -> void:
+	if GameManager.state != GameManager.GameState.PLAYING or not GameManager.flashlight_on:
+		return
+	_update_flashlight_transform(delta)
+
+
 func _update_flashlight_transform(delta: float) -> void:
 	var cam_fwd: Vector3 = -camera.global_transform.basis.z
-	var aim_point: Vector3 = camera.global_position + cam_fwd * 18.0
-	var target_pos: Vector3 = camera.global_position
+	var steady_eye_y: float = global_position.y + CAMERA_HEIGHT
+	var aim_origin: Vector3 = Vector3(camera.global_position.x, lerpf(steady_eye_y, camera.global_position.y, 0.25), camera.global_position.z)
+	var aim_point: Vector3 = aim_origin + cam_fwd * 18.0
+	var target_pos: Vector3 = aim_origin
 	if not _phone_open and equipment_rig != null and equipment_rig.has_flashlight_muzzle():
 		var muzzle_pos: Vector3 = equipment_rig.get_flashlight_muzzle_global_position()
 		if muzzle_pos.distance_squared_to(camera.global_position) < 2.5:
-			target_pos = muzzle_pos + cam_fwd * 0.04
-	var lerp_w: float = minf(1.0, delta * 18.0)
+			target_pos = Vector3(muzzle_pos.x, lerpf(steady_eye_y - 0.16, muzzle_pos.y, 0.25), muzzle_pos.z) + cam_fwd * 0.04
+	var lerp_w: float = minf(1.0, delta * 20.0)
 	flashlight.global_position = flashlight.global_position.lerp(target_pos, lerp_w)
 	var target_basis: Basis = Transform3D(Basis.IDENTITY, flashlight.global_position).looking_at(aim_point, Vector3.UP).basis
 	flashlight.global_transform = Transform3D(

@@ -31,6 +31,7 @@ const PHONE_PATH: String = "res://assets/models/equipment/handphone.glb"
 @export var flashlight_offset_pos: Vector3 = Vector3(0.005, 0.082, 0.036)
 @export var flashlight_offset_rot_deg: Vector3 = Vector3(-90.0, 0.0, 0.0)
 @export var flashlight_offset_scale: Vector3 = Vector3(0.0028, 0.0028, 0.0028)
+@export_range(0.0, 1.5, 0.05) var flashlight_steady_compensation: float = 1.0
 
 @export_group("Axe Grip Offset")
 @export var axe_offset_pos: Vector3 = Vector3(0.015, 0.082, 0.036)
@@ -38,9 +39,9 @@ const PHONE_PATH: String = "res://assets/models/equipment/handphone.glb"
 @export var axe_offset_scale: Vector3 = Vector3(1.12, 1.12, 1.12)
 
 @export_group("Handphone Grip Offset")
-@export var phone_offset_pos: Vector3 = Vector3(0.0, 0.082, 0.022)
-@export var phone_offset_rot_deg: Vector3 = Vector3(0.0, 0.0, 0.0)
-@export var phone_offset_scale: Vector3 = Vector3(1.05, 1.05, 1.05)
+@export var phone_offset_pos: Vector3 = Vector3(0.006, 0.112, 0.028)
+@export var phone_offset_rot_deg: Vector3 = Vector3(10.0, 0.0, 0.0)
+@export var phone_offset_scale: Vector3 = Vector3(0.95, 0.95, 0.95)
 
 var active_right_equip: RightEquip = RightEquip.NONE
 var detected_right_hand_bone: String = ""
@@ -93,6 +94,7 @@ var _phone_blend: float = 0.0
 var _move_blend: float = 0.0
 var _sprint_blend: float = 0.0
 var _look_pitch: float = 0.0
+var _head_bob_y: float = 0.0
 var _is_moving: bool = false
 var _is_sprinting: bool = false
 
@@ -213,11 +215,12 @@ func add_look_sway(yaw_delta: float, pitch_delta: float) -> void:
 	_sway_lag.y = clampf(_sway_lag.y + pitch_delta * 0.35, -0.035, 0.035)
 
 
-func update_animation(delta: float, is_moving: bool, is_sprinting: bool, look_pitch: float = 0.0) -> void:
+func update_animation(delta: float, is_moving: bool, is_sprinting: bool, look_pitch: float = 0.0, head_bob_y: float = 0.0) -> void:
 	_idle_time += delta
 	_is_moving = is_moving
 	_is_sprinting = is_sprinting
 	_look_pitch = look_pitch
+	_head_bob_y = head_bob_y if delta <= 0.0 else lerpf(_head_bob_y, head_bob_y, minf(1.0, delta * 24.0))
 
 	if is_moving:
 		_bob_time += delta * (11.5 if is_sprinting else 7.2)
@@ -421,10 +424,10 @@ func _collect_finger_bones(side_token: String, out_list: Array[int]) -> void:
 		var bnorm: String = _normalize_bone_key(_skeleton.get_bone_name(idx))
 		if not bnorm.contains(side_token) or not bnorm.contains("hand"):
 			continue
-		if bnorm.contains("4") or bnorm.contains("end") or bnorm.contains("tip"):
-			continue
 		for ftok: String in finger_tokens:
 			if bnorm.contains(ftok):
+				if bnorm.contains(ftok + "4") or bnorm.contains("end") or bnorm.contains("tip"):
+					break
 				out_list.append(idx)
 				break
 
@@ -731,8 +734,16 @@ func _apply_procedural_skeleton_pose(delta: float) -> void:
 		var forearm_deg: Vector3 = Vector3(28.0, 35.0, -29.0) if is_axe else Vector3(12.0, 48.0, -22.0)
 		var hand_deg: Vector3 = Vector3(2.0, -1.0, 1.0) if is_axe else Vector3(6.0, 1.0, 4.0)
 
-		arm_deg += Vector3(-pitch_follow_deg * 0.65 + bob_y - sway_pitch_deg, sway_yaw_deg, -pitch_follow_deg * 0.45 + bob_x)
-		forearm_deg += Vector3(-pitch_follow_deg * 0.25 + bob_y * 0.5, -sway_yaw_deg * 0.5, 0.0)
+		if is_axe:
+			arm_deg += Vector3(-pitch_follow_deg * 0.65 + bob_y - sway_pitch_deg, sway_yaw_deg, -pitch_follow_deg * 0.45 + bob_x)
+			forearm_deg += Vector3(-pitch_follow_deg * 0.25 + bob_y * 0.5, -sway_yaw_deg * 0.5, 0.0)
+		else:
+			# Senter tetap steady saat berjalan/berlari: hanya breathing mikro + kompensasi bob kamera
+			var breath_x: float = sin(_idle_time * 1.45) * 0.22
+			var breath_z: float = cos(_idle_time * 1.10) * 0.12
+			var bob_comp_deg: float = clampf(-_head_bob_y * 420.0 * flashlight_steady_compensation, -14.0, 14.0)
+			arm_deg += Vector3(-pitch_follow_deg * 0.65 + breath_x - sway_pitch_deg * 0.35 + bob_comp_deg, sway_yaw_deg * 0.35, -pitch_follow_deg * 0.45 + breath_z)
+			forearm_deg += Vector3(-pitch_follow_deg * 0.25 + breath_x * 0.4, -sway_yaw_deg * 0.2, 0.0)
 		arm_deg += swing_arm_deg
 		forearm_deg += swing_forearm_deg
 		hand_deg += swing_hand_deg
@@ -755,7 +766,7 @@ func _apply_procedural_skeleton_pose(delta: float) -> void:
 		_blend_bone_rest_euler(_left_arm_idx, Vector3(64.0 + breathe_deg - sway_pitch_deg * 0.4, -2.0 + sway_yaw_deg * 0.4, 46.0), w_l)
 		_blend_bone_rest_euler(_left_forearm_idx, Vector3(48.0, -83.0, 28.0), w_l)
 		_blend_bone_rest_euler(_left_hand_idx, Vector3(26.0, 0.0, 1.0), w_l)
-		_apply_finger_curl(_left_finger_idxs, 26.0, w_l)
+		_apply_left_phone_finger_pose(w_l)
 
 	# 6. Procedural walk stride ringan pada kaki jika GLB hanya punya animasi Idle (mixamo.com)
 	if _walk_anim_name == &"" and _run_anim_name == &"" and _move_blend > 0.01:
@@ -795,3 +806,36 @@ func _apply_finger_curl(finger_idxs: Array[int], curl_deg: float, weight: float)
 		var bnorm: String = _normalize_bone_key(_skeleton.get_bone_name(idx))
 		var amount: float = curl_deg * 0.45 if bnorm.contains("thumb") else curl_deg
 		_blend_bone_rest_euler(idx, Vector3(amount, 0.0, 0.0), weight)
+
+
+func _apply_left_phone_finger_pose(weight: float) -> void:
+	if _skeleton == null or weight <= 0.001:
+		return
+	for idx: int in _left_finger_idxs:
+		var bnorm: String = _normalize_bone_key(_skeleton.get_bone_name(idx))
+		var rot_deg: Vector3 = Vector3.ZERO
+		if bnorm.contains("thumb1"):
+			rot_deg = Vector3(-8.0, 0.0, -14.0)
+		elif bnorm.contains("thumb2"):
+			rot_deg = Vector3(6.0, 0.0, -4.0)
+		elif bnorm.contains("thumb3"):
+			rot_deg = Vector3(10.0, 0.0, 0.0)
+		elif bnorm.contains("index1") or bnorm.contains("middle1"):
+			rot_deg = Vector3(4.0, 0.0, 0.0)
+		elif bnorm.contains("index2") or bnorm.contains("middle2"):
+			rot_deg = Vector3(5.0, 0.0, 0.0)
+		elif bnorm.contains("index3") or bnorm.contains("middle3"):
+			rot_deg = Vector3(4.0, 0.0, 0.0)
+		elif bnorm.contains("ring1"):
+			rot_deg = Vector3(5.0, 0.0, 0.0)
+		elif bnorm.contains("ring2"):
+			rot_deg = Vector3(6.0, 0.0, 0.0)
+		elif bnorm.contains("ring3"):
+			rot_deg = Vector3(4.0, 0.0, 0.0)
+		elif bnorm.contains("pinky1"):
+			rot_deg = Vector3(6.0, 0.0, 4.0)
+		elif bnorm.contains("pinky2"):
+			rot_deg = Vector3(7.0, 0.0, 0.0)
+		elif bnorm.contains("pinky3"):
+			rot_deg = Vector3(5.0, 0.0, 0.0)
+		_blend_bone_rest_euler(idx, rot_deg, weight)
