@@ -1,12 +1,13 @@
 class_name EquipmentRig
 extends Node3D
 
-# Sistem Rigging & Animasi First-Person Equipment untuk Wono Peteng (v19):
+# Sistem Rigging & Animasi First-Person Equipment untuk Wono Peteng (v20):
 # - Tangan Kanan: right_hand_grip.glb (jari melengkung menggenggam erat laras senter & gagang kapak)
-#     1) FlashlightSocket & AxeSocket dipasang langsung di rongga genggaman jari (-0.02, 0.112, 0.078)
-#     2) Semua mesh equipment diletakkan di Visual Layer 2 agar TIDAK kena overexposure SpotLight/Fill senter!
-# - Tangan Kiri: right_hand.glb yang di-mirror X (-0.24) + double-sided material untuk menggenggam HP tegak.
-# - State Machine Transisi Equipment 2-Fase (LOWER -> SWAP -> RAISE) + Cubic Ease + Chop Swing!
+#     1) Orientasi anatomis terverifikasi proyeksi kamera FPS: lengan masuk natural dari pojok kanan-bawah
+#     2) Lensa senter (-X/ibu jari) mengarah lurus ke depan (-Z); bilah kapak mengarah ke depan & kepala ke atas
+#     3) Semua mesh equipment di Visual Layer 2 agar TIDAK kena overexposure SpotLight/Fill senter
+# - Tangan Kiri: right_hand.glb mirror-X (-0.24) menopang HP tepat di tengah telapak, layar 3D gelap natural,
+#   serta tangan kanan otomatis turun saat HP dibuka agar tidak mengganggu tampilan UI HP 2D.
 
 enum RightEquip {
 	NONE,
@@ -50,17 +51,17 @@ var _bob_time: float = 0.0
 var _idle_time: float = 0.0
 var _sway_lag: Vector2 = Vector2.ZERO
 
-# Pose basis per equipment (tangan pria dewasa, dimundurkan natural)
-const FLASHLIGHT_POSE_POS: Vector3 = Vector3(0.28, -0.24, -0.40)
-const FLASHLIGHT_POSE_ROT: Vector3 = Vector3(0.04, -0.04, -0.02)
-const AXE_POSE_POS: Vector3 = Vector3(0.32, -0.26, -0.42)
-const AXE_POSE_ROT: Vector3 = Vector3(0.08, -0.10, -0.04)
-const HIDDEN_RIGHT_OFFSET: Vector3 = Vector3(0.10, -0.48, 0.18)
+# Pose basis per equipment (terverifikasi proyeksi kamera FPS 75 deg 16:9)
+const FLASHLIGHT_POSE_POS: Vector3 = Vector3(0.30, -0.23, -0.44)
+const FLASHLIGHT_POSE_ROT: Vector3 = Vector3(0.052, -0.070, 0.0)
+const AXE_POSE_POS: Vector3 = Vector3(0.34, -0.28, -0.48)
+const AXE_POSE_ROT: Vector3 = Vector3(0.070, -0.105, 0.0)
+const HIDDEN_RIGHT_OFFSET: Vector3 = Vector3(0.10, -0.52, 0.18)
 const HIDDEN_RIGHT_ROT: Vector3 = Vector3(-0.68, 0.15, -0.25)
 
-const PHONE_POSE_POS: Vector3 = Vector3(-0.20, -0.11, -0.31)
-const PHONE_POSE_ROT: Vector3 = Vector3(0.08, 0.14, 0.02)
-const HIDDEN_LEFT_OFFSET: Vector3 = Vector3(-0.10, -0.44, 0.18)
+const PHONE_POSE_POS: Vector3 = Vector3(-0.34, -0.20, -0.42)
+const PHONE_POSE_ROT: Vector3 = Vector3(0.105, 0.244, 0.0)
+const HIDDEN_LEFT_OFFSET: Vector3 = Vector3(-0.10, -0.46, 0.18)
 const HIDDEN_LEFT_ROT: Vector3 = Vector3(-0.55, -0.12, 0.20)
 
 
@@ -82,14 +83,14 @@ func _build_right_hand_rig() -> void:
 	var grip_path: String = RIGHT_HAND_GRIP_PATH if ResourceLoader.exists(RIGHT_HAND_GRIP_PATH) else RIGHT_HAND_OPEN_PATH
 	_right_hand_mesh_root = _instantiate_hand_model(grip_path, false)
 	_right_hand_mesh_root.name = "RightHandMesh"
-	_right_hand_mesh_root.rotation_degrees = Vector3(55.0, 90.0, 0.0)
+	_right_hand_mesh_root.rotation_degrees = Vector3(-10.0, -74.0, 12.0)
 	_right_pivot.add_child(_right_hand_mesh_root)
 
-	# 2. Socket Senter dipasang LANGSUNG di dalam rongga genggaman jari (-0.02, 0.112, 0.078)
-	# Senter sejajar sumbu +X tangan (sisi ibu jari = lensa depan), lalu rotasi tangan (55, 90, 0) arahkan +X ke -Z (DEPAN)!
+	# 2. Socket Senter tepat di rongga genggaman jari (-0.030, 0.102, 0.072)
+	# Lensa (+Z flashlight.glb) diputar (0, -90, 0) ke sumbu -X tangan (sisi ibu jari) -> menghadap DEPAN (-Z)!
 	_flashlight_socket = Marker3D.new()
 	_flashlight_socket.name = "FlashlightSocket"
-	_flashlight_socket.position = Vector3(-0.020, 0.112, 0.078)
+	_flashlight_socket.position = Vector3(-0.030, 0.102, 0.072)
 	_right_hand_mesh_root.add_child(_flashlight_socket)
 	_attach_normalized_prop(
 		_flashlight_socket,
@@ -97,22 +98,24 @@ func _build_right_hand_rig() -> void:
 		"FlashlightModel",
 		Vector3(0.0, 0.0, -11.078),
 		Vector3.ONE * 0.0020,
-		Vector3(0.0, 90.0, 0.0)
+		Vector3(0.0, -90.0, 0.0),
+		false
 	)
 
-	# 3. Socket Parang / Kapak dipasang di rongga genggaman jari yang sama!
-	# Kepala kapak (-X) diputar ke +X (sisi ibu jari -> ATAS saat rotasi tangan (0, -90, 90)) dan bilah (+Z) ke +Y (DEPAN)!
+	# 3. Socket Parang / Kapak di rongga genggaman jari yang sama
+	# Kepala kapak (-X) mengarah ke sisi ibu jari -> ATAS (+Y), bilah tajam menghadap DEPAN (-Z)!
 	_axe_socket = Marker3D.new()
 	_axe_socket.name = "AxeSocket"
-	_axe_socket.position = Vector3(-0.020, 0.112, 0.078)
+	_axe_socket.position = Vector3(-0.030, 0.102, 0.072)
 	_right_hand_mesh_root.add_child(_axe_socket)
 	_attach_normalized_prop(
 		_axe_socket,
 		AXE_PATH,
 		"AxeModel",
-		Vector3(-0.14, -0.015, 0.0),
+		Vector3(-0.16, -0.015, 0.0),
 		Vector3.ONE * 1.05,
-		Vector3(-90.0, 180.0, 0.0)
+		Vector3(90.0, 0.0, 0.0),
+		false
 	)
 
 
@@ -122,25 +125,26 @@ func _build_left_hand_rig() -> void:
 	_left_pivot.position = PHONE_POSE_POS + HIDDEN_LEFT_OFFSET
 	add_child(_left_pivot)
 
-	# 1. Tangan kiri = INVERT / MIRROR X dari right_hand.glb (terbuka menopang HP tegak)
+	# 1. Tangan kiri = mirror X dari right_hand.glb, masuk natural dari pojok kiri-bawah
 	_left_hand_mesh_root = _instantiate_hand_model(RIGHT_HAND_OPEN_PATH, true)
 	_left_hand_mesh_root.name = "LeftHandMesh"
-	_left_hand_mesh_root.rotation_degrees = Vector3(-48.0, -18.0, -6.0)
+	_left_hand_mesh_root.rotation_degrees = Vector3(-28.0, 24.0, -14.0)
 	_left_pivot.add_child(_left_hand_mesh_root)
 
-	# 2. Socket HP (handphone.glb tegak & mantap di telapak tangan kiri)
+	# 2. Socket HP dipasang sebagai child tangan kiri agar tepat menempel di tengah telapak & jari menopang belakang HP
 	_phone_socket = Marker3D.new()
 	_phone_socket.name = "PhoneSocket"
-	_phone_socket.position = Vector3(0.018, 0.128, -0.036)
-	_phone_socket.rotation_degrees = Vector3(12.0, 14.0, -2.0)
-	_left_pivot.add_child(_phone_socket)
+	_phone_socket.position = Vector3(0.028, 0.112, 0.088)
+	_phone_socket.rotation_degrees = Vector3(26.0, -14.0, 10.0)
+	_left_hand_mesh_root.add_child(_phone_socket)
 	_attach_normalized_prop(
 		_phone_socket,
 		PHONE_PATH,
 		"HandphoneModel",
 		Vector3(-0.0001, 0.0, -0.0042),
-		Vector3.ONE * 1.20,
-		Vector3.ZERO
+		Vector3.ONE * 1.08,
+		Vector3.ZERO,
+		true
 	)
 
 
@@ -153,7 +157,7 @@ func _instantiate_hand_model(glb_path: String, mirrored_left: bool) -> Node3D:
 			if inst is Node3D:
 				var hand_n: Node3D = inst as Node3D
 				hand_n.position = Vector3(-0.140, -0.151, 3.073)
-				_configure_viewmodel_meshes(hand_n, true, mirrored_left)
+				_configure_viewmodel_meshes(hand_n, true, mirrored_left, false)
 				var scaler: Node3D = Node3D.new()
 				scaler.name = "HandScale"
 				scaler.scale = Vector3(-0.24 if mirrored_left else 0.24, 0.24, 0.24)
@@ -164,7 +168,7 @@ func _instantiate_hand_model(glb_path: String, mirrored_left: bool) -> Node3D:
 	return holder
 
 
-func _configure_viewmodel_meshes(node: Node, is_skin: bool, double_sided: bool) -> void:
+func _configure_viewmodel_meshes(node: Node, is_skin: bool, double_sided: bool, is_phone: bool) -> void:
 	if node is MeshInstance3D:
 		var mi: MeshInstance3D = node as MeshInstance3D
 		# Visual Layer 2 khusus FPS viewmodel -> tidak pernah silau oleh sorot SpotLight/Fill senter!
@@ -183,9 +187,15 @@ func _configure_viewmodel_meshes(node: Node, is_skin: bool, double_sided: bool) 
 						dup.roughness = maxf(dup.roughness, 0.82)
 						dup.metallic = 0.0
 						dup.metallic_specular = 0.18
+					elif is_phone:
+						# Gelapkan permukaan layar abu-abu pucat menjadi kaca gelap smartphone yang realistis
+						if dup.albedo_color.get_luminance() > 0.35:
+							dup.albedo_color = Color(0.05, 0.08, 0.11, 1.0)
+							dup.roughness = 0.18
+							dup.metallic = 0.15
 					mi.set_surface_override_material(s_idx, dup)
 	for ch: Node in node.get_children():
-		_configure_viewmodel_meshes(ch, is_skin, double_sided)
+		_configure_viewmodel_meshes(ch, is_skin, double_sided, is_phone)
 
 
 func _attach_normalized_prop(
@@ -194,7 +204,8 @@ func _attach_normalized_prop(
 	node_name: String,
 	center_offset: Vector3,
 	prop_scale: Vector3,
-	rot_deg: Vector3
+	rot_deg: Vector3,
+	is_phone: bool
 ) -> void:
 	if not ResourceLoader.exists(glb_path):
 		return
@@ -211,7 +222,7 @@ func _attach_normalized_prop(
 	wrap.rotation_degrees = rot_deg
 	var model_n: Node3D = inst as Node3D
 	model_n.position = center_offset
-	_configure_viewmodel_meshes(model_n, false, false)
+	_configure_viewmodel_meshes(model_n, false, false, is_phone)
 	wrap.add_child(model_n)
 	socket.add_child(wrap)
 
@@ -258,8 +269,8 @@ func update_animation(delta: float, is_moving: bool, is_sprinting: bool) -> void
 		_bob_time += delta * (11.5 if is_sprinting else 7.2)
 	_sway_lag = _sway_lag.lerp(Vector2.ZERO, minf(1.0, delta * 9.5))
 
-	_update_right_hand(delta, is_moving, is_sprinting)
 	_update_left_hand(delta, is_moving)
+	_update_right_hand(delta, is_moving, is_sprinting)
 
 
 func _ease_out_back(t: float) -> float:
@@ -281,11 +292,11 @@ func _apply_right_socket_visibility(eq: RightEquip) -> void:
 		_axe_socket.visible = (eq == RightEquip.AXE)
 	if _right_hand_mesh_root != null:
 		if eq == RightEquip.AXE:
-			# +X (kepala kapak) -> +Y (ATAS), +Y (bilah) -> -Z (DEPAN), +Z (jari) -> -X (KIRI)
-			_right_hand_mesh_root.rotation_degrees = Vector3(0.0, -90.0, 90.0)
+			# Lengan masuk dari pojok kanan-bawah, kepala kapak ke ATAS (+Y), bilah tajam ke DEPAN (-Z)
+			_right_hand_mesh_root.rotation_degrees = Vector3(-13.0, 113.0, -82.0)
 		else:
-			# +X (lensa senter) -> -Z (DEPAN), +Y (punggung tangan) -> kanan-atas, +Z (jari melengkung) -> melingkar di bawah-dalam
-			_right_hand_mesh_root.rotation_degrees = Vector3(55.0, 90.0, 0.0)
+			# Lengan masuk dari pojok kanan-bawah, lensa senter (-X) lurus ke DEPAN (-Z), jari menggenggam rapat
+			_right_hand_mesh_root.rotation_degrees = Vector3(-10.0, -74.0, 12.0)
 
 
 func _update_right_hand(delta: float, is_moving: bool, is_sprinting: bool) -> void:
@@ -348,7 +359,9 @@ func _update_right_hand(delta: float, is_moving: bool, is_sprinting: bool) -> vo
 			swing_pos = Vector3(0.0, -0.02 * kick, -0.10 * kick)
 			swing_rot = Vector3(-0.25 * kick, 0.0, 0.0)
 
-	var hide_factor: float = 1.0 - raise_factor
+	# Turunkan tangan kanan secara halus saat HP terbuka agar tidak mengganggu layar UI HP 2D
+	var hide_factor: float = clampf(maxf(1.0 - raise_factor, _phone_blend), 0.0, 1.0)
+	_right_pivot.visible = (hide_factor < 0.98)
 	_right_pivot.position = base_pos + HIDDEN_RIGHT_OFFSET * hide_factor + Vector3(bob_x - _sway_lag.x, bob_y - _sway_lag.y, 0.0) + swing_pos
 	_right_pivot.rotation = base_rot + HIDDEN_RIGHT_ROT * hide_factor + Vector3(-_sway_lag.y * 2.2, -_sway_lag.x * 2.6, bob_x * -1.2) + swing_rot
 
