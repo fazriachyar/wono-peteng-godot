@@ -1,3 +1,4 @@
+@tool
 class_name EquipmentRig
 extends Node3D
 
@@ -19,10 +20,26 @@ enum SwapPhase {
 	RAISING,
 }
 
+enum EditorPreviewMode {
+	OFF,
+	FLASHLIGHT,
+	AXE,
+	HANDPHONE,
+}
+
 const FLASHLIGHT_PATH: String = "res://assets/models/equipment/flashlight.glb"
 const AXE_PATH: String = "res://assets/models/equipment/axe.glb"
 const PHONE_PATH: String = "res://assets/models/equipment/handphone.glb"
 
+@export_group("Editor Preview (Tanpa Run Game)")
+@export var editor_preview_mode: EditorPreviewMode = EditorPreviewMode.OFF:
+	set(value):
+		editor_preview_mode = value
+		if Engine.is_editor_hint() and is_inside_tree():
+			_apply_editor_preview_state()
+@export_range(-45.0, 45.0, 1.0) var editor_preview_pitch_deg: float = 0.0
+
+@export_group("Rig References")
 @export var character_model_path: NodePath = NodePath("../CharacterRoot/CharacterModel")
 @export var right_hand_bone_override: String = ""
 @export var left_hand_bone_override: String = ""
@@ -37,6 +54,7 @@ const PHONE_PATH: String = "res://assets/models/equipment/handphone.glb"
 @export var axe_offset_pos: Vector3 = Vector3(0.015, 0.082, 0.036)
 @export var axe_offset_rot_deg: Vector3 = Vector3(-90.0, 180.0, 0.0)
 @export var axe_offset_scale: Vector3 = Vector3(1.12, 1.12, 1.12)
+@export var axe_model_offset: Vector3 = Vector3(-0.055, -0.015, 0.035)
 
 @export_group("Handphone Grip Offset")
 @export var phone_offset_pos: Vector3 = Vector3(0.014, 0.126, 0.035)
@@ -110,6 +128,59 @@ var _sway_lag: Vector2 = Vector2.ZERO
 func _ready() -> void:
 	# Pastikan procedural pose override dijalankan tepat setelah AnimationPlayer update di frame yang sama
 	process_priority = 10
+	if Engine.is_editor_hint() and editor_preview_mode != EditorPreviewMode.OFF:
+		call_deferred("_apply_editor_preview_state")
+
+
+func _exit_tree() -> void:
+	if Engine.is_editor_hint():
+		if _right_hand_attachment != null and is_instance_valid(_right_hand_attachment):
+			_right_hand_attachment.queue_free()
+		_right_hand_attachment = null
+		if _left_hand_attachment != null and is_instance_valid(_left_hand_attachment):
+			_left_hand_attachment.queue_free()
+		_left_hand_attachment = null
+		if _skeleton != null and is_instance_valid(_skeleton):
+			_skeleton.reset_bone_poses()
+		_is_setup = false
+
+
+func _apply_editor_preview_state() -> void:
+	if not Engine.is_editor_hint():
+		return
+	if editor_preview_mode == EditorPreviewMode.OFF:
+		active_right_equip = RightEquip.NONE
+		_target_right_equip = RightEquip.NONE
+		_swap_phase = SwapPhase.IDLE
+		_phone_open = false
+		_phone_blend = 0.0
+		_apply_right_socket_visibility(RightEquip.NONE)
+		_apply_left_socket_visibility(false)
+		if _skeleton != null and is_instance_valid(_skeleton):
+			_skeleton.reset_bone_poses()
+		return
+	if not _is_setup:
+		setup_rig(null)
+	match editor_preview_mode:
+		EditorPreviewMode.FLASHLIGHT:
+			active_right_equip = RightEquip.FLASHLIGHT
+			_target_right_equip = RightEquip.FLASHLIGHT
+			_phone_open = false
+			_phone_blend = 0.0
+		EditorPreviewMode.AXE:
+			active_right_equip = RightEquip.AXE
+			_target_right_equip = RightEquip.AXE
+			_phone_open = false
+			_phone_blend = 0.0
+		EditorPreviewMode.HANDPHONE:
+			active_right_equip = RightEquip.NONE
+			_target_right_equip = RightEquip.NONE
+			_phone_open = true
+			_phone_blend = 1.0
+	_swap_phase = SwapPhase.IDLE
+	_apply_right_socket_visibility(active_right_equip)
+	_apply_left_socket_visibility(_phone_open)
+	sync_item_offsets()
 
 
 func setup_rig(character_root: Node3D = null) -> void:
@@ -136,6 +207,23 @@ func setup_rig(character_root: Node3D = null) -> void:
 
 
 func _process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		if editor_preview_mode == EditorPreviewMode.OFF:
+			return
+		if not _is_setup:
+			_apply_editor_preview_state()
+		if not _is_setup:
+			return
+		if _skeleton != null and is_instance_valid(_skeleton):
+			_skeleton.reset_bone_poses()
+		_look_pitch = deg_to_rad(editor_preview_pitch_deg)
+		_head_bob_y = 0.0
+		_idle_time = 0.0
+		_is_moving = false
+		_is_sprinting = false
+		sync_item_offsets()
+		_apply_procedural_skeleton_pose(0.0)
+		return
 	if not _is_setup:
 		return
 	sync_item_offsets()
@@ -151,6 +239,8 @@ func sync_item_offsets() -> void:
 		_axe_socket.position = axe_offset_pos
 		_axe_socket.rotation_degrees = axe_offset_rot_deg
 		_axe_socket.scale = axe_offset_scale
+	if _axe_model != null:
+		_axe_model.position = axe_model_offset
 	if _phone_socket != null:
 		_phone_socket.position = phone_offset_pos
 		_phone_socket.rotation_degrees = phone_offset_rot_deg
@@ -243,6 +333,8 @@ func _find_first_typed(root: Node, type_name: String) -> Node:
 
 
 func _configure_character_meshes(node: Node) -> void:
+	if Engine.is_editor_hint():
+		return
 	if node is MeshInstance3D:
 		var mi: MeshInstance3D = node as MeshInstance3D
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -433,7 +525,7 @@ func _collect_finger_bones(side_token: String, out_list: Array[int]) -> void:
 
 
 func _setup_character_animations() -> void:
-	if _anim_player == null:
+	if Engine.is_editor_hint() or _anim_player == null:
 		return
 	var anim_list: PackedStringArray = _anim_player.get_animation_list()
 	if anim_list.is_empty():
@@ -569,7 +661,7 @@ func _build_hand_attachments() -> void:
 		_axe_socket,
 		AXE_PATH,
 		"AxeModel",
-		Vector3(-0.055, -0.015, 0.035),
+		axe_model_offset,
 		false
 	)
 
