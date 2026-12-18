@@ -626,10 +626,11 @@ func _update_ch2_guardian(delta: float) -> void:
 	if in_cave:
 		if not _cave_entered_notified:
 			_cave_entered_notified = true
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_cave_whisper.wav")
 			GameManager.push_notification(
 				"Gua Labirin Petilasan",
 				"Melangkahlah pelan di dalam gua! Berjalan terlalu cepat atau berlari akan memicu Penunggu Gua.",
-				5.5
+				6.0
 			)
 
 		var horiz_speed: float = Vector2(player.velocity.x, player.velocity.z).length()

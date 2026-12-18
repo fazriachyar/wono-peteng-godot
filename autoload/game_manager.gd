@@ -316,32 +316,40 @@ func choose_forest_branch(dir: String) -> void:
 	horror_tension = minf(1.0, horror_tension + 0.08)
 
 	if ch2_loop_count >= ch2_loop_target:
+		var arrive_voice: String = "res://assets/audio/voices/voice_bima_arrive_rawa_kabut.wav"
+		var arrive_line: String = "Kabutnya pekat banget... tanahnya berlumpur dan berbau amis. Senter pun hampir tidak tembus ke depan."
 		match ch2_locked_branch:
 			"right":
 				ch2_zone = ForestZone.JURANG_AKAR
+				arrive_voice = "res://assets/audio/voices/voice_bima_arrive_jurang_akar.wav"
+				arrive_line = "\"Gila... akar-akar pohon raksasa ini melilit sampai menutup langit. Seperti wilayah yang tidak boleh diinjak manusia.\""
 			"straight":
 				ch2_zone = ForestZone.RAWA_KABUT
+				arrive_voice = "res://assets/audio/voices/voice_bima_arrive_rawa_kabut.wav"
+				arrive_line = "\"Kabutnya pekat banget... tanahnya berlumpur dan berbau amis. Senter pun hampir tidak tembus ke depan.\""
 			"left":
 				ch2_zone = ForestZone.RIMBA_PEMBALAK
+				arrive_voice = "res://assets/audio/voices/voice_bima_arrive_rimba_pembalak.wav"
+				arrive_line = "\"Ini hutan gundul bekas tebangan liar... kamp pembalak di depan kosong melompong. Apa yang membuat mereka kabur?\""
 			_:
 				ch2_zone = ForestZone.RAWA_KABUT
 		AudioManager.play_sfx("res://assets/audio/sfx/kentongan.ogg", -7.0, 0.05)
-		AudioManager.play_voice("res://assets/audio/voices/voice_bima_fear_reaction.ogg")
-		push_notification("Memasuki %s" % get_forest_zone_name(), "Kabut mulai tersibak... jalan berulang tadi akhirnya membawamu ke sini.", 5.5)
+		AudioManager.play_voice(arrive_voice)
+		push_notification("Memasuki %s" % get_forest_zone_name(), arrive_line, 6.5)
 	else:
-		# P.T.-style loop: Bima mulai sadar & ngomong sendiri!
+		# P.T.-style loop: Bima mulai sadar & ngomong sendiri dengan voice acting khusus!
 		horror_pulse.emit(0.45)
 		match ch2_loop_count:
 			1:
-				AudioManager.play_voice("res://assets/audio/voices/voice_bima_self_talk_1.ogg")
-				push_notification("Bima", "\"Tunggu... bukannya tadi aku baru lewat jalan setapak ini? Gerbang belakang juga menghilang...\"", 5.5)
+				AudioManager.play_voice("res://assets/audio/voices/voice_bima_pt_loop_1.wav")
+				push_notification("Bima", "\"Tunggu... bukannya tadi aku baru saja lewat jalan setapak ini? Gerbang belakang juga menghilang...\"", 6.0)
 			2:
 				AudioManager.play_sfx("res://assets/audio/sfx/distant_night_bird.ogg", -8.0, 0.08)
-				AudioManager.play_voice("res://assets/audio/voices/voice_ghost_call_1.ogg", -6.0)
-				push_notification("Bima", "\"Hutan ini muter-muter terus... GPS di HP juga mati total. Ada sesuatu yang membelokkan langkahku.\"", 5.5)
+				AudioManager.play_voice("res://assets/audio/voices/voice_bima_pt_loop_2.wav")
+				push_notification("Bima", "\"Muter-muter lagi... GPS di HP juga mati total. Ada sesuatu di hutan ini yang membelokkan langkahku.\"", 6.0)
 			_:
-				AudioManager.play_voice("res://assets/audio/voices/voice_bima_fear_reaction.ogg")
-				push_notification("Bima", "\"Astaga... pertigaan lagi! Tapi hawanya makin dingin... sebentar lagi pasti ada ujungnya.\"", 5.5)
+				AudioManager.play_voice("res://assets/audio/voices/voice_bima_pt_loop_3.wav")
+				push_notification("Bima", "\"Astaga... pertigaan tanpa tanda lagi! Hawanya makin dingin... tapi pasti ada ujungnya.\"", 6.0)
 
 	forest_zone_changed.emit(ch2_zone, ch2_loop_count)
 	save_game()

@@ -124,15 +124,8 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	_try_spawn_glb(parent, "res://assets/models/archive_bookshelf.glb", Vector3(-4.04, fy, -0.75), Vector3.ONE, PI)
 	_spawn_invisible_collider(parent, "ArchiveBookshelfCollider", Vector3(-4.04, fy + 1.025, -0.75), Vector3(0.38, 2.05, 1.10))
 
-	# 3) Kamar Tidur Kanan
-	var mattress_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/fabric_canvas.png", Color(0.78, 0.75, 0.68), 0.94, 0.85)
-	var pillow_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/fabric_canvas.png", Color(0.92, 0.90, 0.85), 0.92, 1.10)
-	_spawn_box(parent, "BedFrame", Vector3(3.45, fy + 0.24, -0.25), Vector3(1.42, 0.32, 2.15), table_wood_mat, true)
-	_spawn_box(parent, "BedMattress", Vector3(3.45, fy + 0.48, -0.25), Vector3(1.34, 0.22, 2.05), mattress_mat, true)
-	_spawn_box(parent, "BedPillow", Vector3(3.45, fy + 0.64, -1.02), Vector3(0.88, 0.14, 0.40), pillow_mat, false)
-	_spawn_box(parent, "BedHeadboard", Vector3(3.45, fy + 0.68, -1.36), Vector3(1.46, 1.25, 0.12), table_wood_mat, true)
-	_spawn_box(parent, "Nightstand", Vector3(3.78, fy + 0.34, 2.98), Vector3(0.76, 0.68, 0.70), table_wood_mat, true)
-	_spawn_box(parent, "Wardrobe", Vector3(2.55, fy + 1.02, 3.30), Vector3(1.12, 2.04, 0.56), kitchen_cab_mat, true)
+	# 3) Kamar Tidur Kanan Penuh Detail (Tekstur Gemini: Kasur Kapuk, Selimut Kotak, Bantal & Guling, Lemari Jati, Nakas & Lampu Meja, Tikar Pandan)
+	_build_detailed_bedroom(parent, fy, table_wood_mat, kitchen_cab_mat, house_lights)
 
 	# 4) Dapur Belakang Penuh Detail (Keramik Meja, Kompor Gas 2 Tungku Gemini, Tabung Gas, Wastafel, Rak Dinding & Meja Makan)
 	_build_detailed_kitchen(parent, fy, kitchen_tile_mat, kitchen_cab_mat, table_wood_mat, chair_rattan_mat)
@@ -1346,6 +1339,167 @@ static func _spawn_wooden_chair(
 	_spawn_box(root, prefix + "_BackTopRail", Vector3(0.0, 0.96, -0.195), Vector3(0.42, 0.065, 0.048), frame_mat, false)
 	_spawn_box(root, prefix + "_BackPanel", Vector3(0.0, 0.74, -0.195), Vector3(0.34, 0.34, 0.032), seat_mat, false)
 	return root
+
+
+static func _build_detailed_bedroom(
+	parent: Node3D,
+	fy: float,
+	table_wood_mat: Material,
+	kitchen_cab_mat: Material,
+	house_lights: Array[OmniLight3D]
+) -> void:
+	var mattress_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/bedroom_mattress.png", Color(0.96, 0.94, 0.90), 0.92, 0.72)
+	var blanket_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/bedroom_blanket.png", Color(0.96, 0.94, 0.90), 0.90, 0.85)
+	var pillow_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/bedroom_pillow.png", Color(0.97, 0.95, 0.92), 0.90, 1.05)
+
+	var wardrobe_front_mat: StandardMaterial3D = StandardMaterial3D.new()
+	wardrobe_front_mat.albedo_color = Color(0.96, 0.94, 0.90)
+	wardrobe_front_mat.roughness = 0.74
+	if ResourceLoader.exists("res://assets/textures/bedroom_wardrobe_front.png"):
+		wardrobe_front_mat.albedo_texture = ResourceLoader.load("res://assets/textures/bedroom_wardrobe_front.png") as Texture2D
+	if ResourceLoader.exists("res://assets/textures/bedroom_wardrobe_front_normal.png"):
+		wardrobe_front_mat.normal_enabled = true
+		wardrobe_front_mat.normal_scale = 0.95
+		wardrobe_front_mat.normal_texture = ResourceLoader.load("res://assets/textures/bedroom_wardrobe_front_normal.png") as Texture2D
+
+	var nightstand_front_mat: StandardMaterial3D = StandardMaterial3D.new()
+	nightstand_front_mat.albedo_color = Color(0.96, 0.94, 0.90)
+	nightstand_front_mat.roughness = 0.74
+	if ResourceLoader.exists("res://assets/textures/bedroom_nightstand_front.png"):
+		nightstand_front_mat.albedo_texture = ResourceLoader.load("res://assets/textures/bedroom_nightstand_front.png") as Texture2D
+	if ResourceLoader.exists("res://assets/textures/bedroom_nightstand_front_normal.png"):
+		nightstand_front_mat.normal_enabled = true
+		nightstand_front_mat.normal_scale = 0.95
+		nightstand_front_mat.normal_texture = ResourceLoader.load("res://assets/textures/bedroom_nightstand_front_normal.png") as Texture2D
+
+	var rug_mat: StandardMaterial3D = StandardMaterial3D.new()
+	rug_mat.albedo_color = Color(0.96, 0.94, 0.90)
+	rug_mat.roughness = 0.92
+	if ResourceLoader.exists("res://assets/textures/bedroom_rug.png"):
+		rug_mat.albedo_texture = ResourceLoader.load("res://assets/textures/bedroom_rug.png") as Texture2D
+	if ResourceLoader.exists("res://assets/textures/bedroom_rug_normal.png"):
+		rug_mat.normal_enabled = true
+		rug_mat.normal_scale = 0.90
+		rug_mat.normal_texture = ResourceLoader.load("res://assets/textures/bedroom_rug_normal.png") as Texture2D
+
+	var lamp_shade_mat: StandardMaterial3D = StandardMaterial3D.new()
+	lamp_shade_mat.albedo_color = Color(0.95, 0.86, 0.68)
+	lamp_shade_mat.roughness = 0.85
+	lamp_shade_mat.emission_enabled = true
+	lamp_shade_mat.emission = Color(0.96, 0.72, 0.36)
+	lamp_shade_mat.emission_energy_multiplier = 0.55
+
+	var brass_mat: StandardMaterial3D = StandardMaterial3D.new()
+	brass_mat.albedo_color = Color(0.58, 0.45, 0.24)
+	brass_mat.metallic = 0.65
+	brass_mat.roughness = 0.42
+
+	# 1) Ranjang Kayu Jati + 4 Kaki + Headboard Berpanel + Kasur Kapuk + Selimut Kotak + Bantal & Guling
+	for bx: float in [2.80, 4.10]:
+		for bz: float in [-1.28, 0.78]:
+			_spawn_box(parent, "BedLeg_%d_%d" % [int(bx * 100), int(bz * 100)], Vector3(bx, fy + 0.14, bz), Vector3(0.08, 0.28, 0.08), table_wood_mat, false)
+	_spawn_box(parent, "BedFrame", Vector3(3.45, fy + 0.30, -0.25), Vector3(1.44, 0.16, 2.16), table_wood_mat, true)
+	_spawn_box(parent, "BedFootboard", Vector3(3.45, fy + 0.38, 0.82), Vector3(1.46, 0.52, 0.08), table_wood_mat, false)
+	_spawn_box(parent, "BedHeadboard", Vector3(3.45, fy + 0.68, -1.36), Vector3(1.46, 1.24, 0.10), table_wood_mat, true)
+	_spawn_box(parent, "BedHeadboardCap", Vector3(3.45, fy + 1.32, -1.36), Vector3(1.54, 0.07, 0.14), table_wood_mat, false)
+	_spawn_box(parent, "BedMattress", Vector3(3.45, fy + 0.49, -0.25), Vector3(1.34, 0.22, 2.04), mattress_mat, true)
+
+	# Selimut tenun kotak-kotak terlipat rapi menutup separuh bawah kasur
+	_spawn_box(parent, "BedBlanketTop", Vector3(3.45, fy + 0.618, 0.19), Vector3(1.38, 0.042, 1.16), blanket_mat, false)
+	_spawn_box(parent, "BedBlanketSideL", Vector3(2.76, fy + 0.51, 0.19), Vector3(0.035, 0.21, 1.16), blanket_mat, false)
+	_spawn_box(parent, "BedBlanketSideR", Vector3(4.14, fy + 0.51, 0.19), Vector3(0.035, 0.21, 1.16), blanket_mat, false)
+	_spawn_box(parent, "BedBlanketFold", Vector3(3.45, fy + 0.642, -0.35), Vector3(1.38, 0.035, 0.14), blanket_mat, false)
+
+	# Bantal kepala & guling khas kamar Indonesia
+	_spawn_box(parent, "BedPillow", Vector3(3.38, fy + 0.66, -1.00), Vector3(0.76, 0.14, 0.40), pillow_mat, false)
+	var bolster: MeshInstance3D = MeshInstance3D.new()
+	bolster.name = "BedBolster"
+	bolster.position = Vector3(3.84, fy + 0.69, -0.24)
+	bolster.rotation_degrees.x = 90.0
+	var bm: CylinderMesh = CylinderMesh.new()
+	bm.top_radius = 0.105
+	bm.bottom_radius = 0.105
+	bm.height = 0.86
+	bm.radial_segments = 14
+	bolster.mesh = bm
+	bolster.material_override = pillow_mat
+	parent.add_child(bolster)
+
+	# 2) Lemari Pakaian Kayu Jati 2 Pintu (menghadap -Z ke dalam kamar)
+	_spawn_box(parent, "Wardrobe", Vector3(2.55, fy + 1.00, 3.30), Vector3(1.12, 1.96, 0.56), kitchen_cab_mat, true)
+	_spawn_box(parent, "WardrobePlinth", Vector3(2.55, fy + 0.05, 3.30), Vector3(1.16, 0.10, 0.60), table_wood_mat, false)
+	_spawn_box(parent, "WardrobeCrown", Vector3(2.55, fy + 2.02, 3.30), Vector3(1.20, 0.08, 0.62), table_wood_mat, false)
+	var w_front: MeshInstance3D = MeshInstance3D.new()
+	w_front.name = "WardrobeFrontPanel"
+	w_front.position = Vector3(2.55, fy + 1.02, 3.016)
+	w_front.rotation_degrees.y = 180.0
+	var wq: QuadMesh = QuadMesh.new()
+	wq.size = Vector2(1.06, 1.84)
+	w_front.mesh = wq
+	w_front.material_override = wardrobe_front_mat
+	parent.add_child(w_front)
+
+	# 3) Nakas 2 Laci + Lampu Meja Kamar Hangat (menghadap -Z ke dalam kamar)
+	_spawn_box(parent, "Nightstand", Vector3(3.78, fy + 0.32, 2.98), Vector3(0.76, 0.64, 0.66), table_wood_mat, true)
+	_spawn_box(parent, "NightstandTop", Vector3(3.78, fy + 0.665, 2.98), Vector3(0.82, 0.05, 0.72), table_wood_mat, false)
+	var n_front: MeshInstance3D = MeshInstance3D.new()
+	n_front.name = "NightstandFrontPanel"
+	n_front.position = Vector3(3.78, fy + 0.32, 2.646)
+	n_front.rotation_degrees.y = 180.0
+	var nq: QuadMesh = QuadMesh.new()
+	nq.size = Vector2(0.70, 0.56)
+	n_front.mesh = nq
+	n_front.material_override = nightstand_front_mat
+	parent.add_child(n_front)
+
+	# Lampu meja antik di atas nakas
+	var lamp_base: MeshInstance3D = MeshInstance3D.new()
+	lamp_base.name = "BedroomLampBase"
+	lamp_base.position = Vector3(3.78, fy + 0.715, 2.98)
+	var lbm: CylinderMesh = CylinderMesh.new()
+	lbm.top_radius = 0.065
+	lbm.bottom_radius = 0.085
+	lbm.height = 0.05
+	lbm.radial_segments = 14
+	lamp_base.mesh = lbm
+	lamp_base.material_override = table_wood_mat
+	parent.add_child(lamp_base)
+
+	var lamp_stem: MeshInstance3D = MeshInstance3D.new()
+	lamp_stem.name = "BedroomLampStem"
+	lamp_stem.position = Vector3(3.78, fy + 0.82, 2.98)
+	var lsm: CylinderMesh = CylinderMesh.new()
+	lsm.top_radius = 0.014
+	lsm.bottom_radius = 0.018
+	lsm.height = 0.18
+	lsm.radial_segments = 10
+	lamp_stem.mesh = lsm
+	lamp_stem.material_override = brass_mat
+	parent.add_child(lamp_stem)
+
+	var lamp_shade: MeshInstance3D = MeshInstance3D.new()
+	lamp_shade.name = "BedroomLampShade"
+	lamp_shade.position = Vector3(3.78, fy + 0.96, 2.98)
+	var lshm: CylinderMesh = CylinderMesh.new()
+	lshm.top_radius = 0.085
+	lshm.bottom_radius = 0.155
+	lshm.height = 0.19
+	lshm.radial_segments = 16
+	lamp_shade.mesh = lshm
+	lamp_shade.material_override = lamp_shade_mat
+	parent.add_child(lamp_shade)
+
+	house_lights.append(_spawn_local_light(parent, "BedroomLampLight", Vector3(3.78, fy + 1.15, 2.85), Color(1.0, 0.78, 0.46), 1.2, 8.0))
+
+	# 4) Tikar Pandan Anyaman di Lantai Samping Ranjang
+	var rug: MeshInstance3D = MeshInstance3D.new()
+	rug.name = "BedroomRug"
+	rug.position = Vector3(2.12, fy + 0.014, 0.25)
+	var rpm: PlaneMesh = PlaneMesh.new()
+	rpm.size = Vector2(1.45, 2.10)
+	rug.mesh = rpm
+	rug.material_override = rug_mat
+	parent.add_child(rug)
 
 
 static func _build_detailed_kitchen(
