@@ -45,18 +45,32 @@ func _ready() -> void:
 	flashlight.spot_range = 42.0
 	flashlight.spot_angle = 50.0
 	flashlight.spot_attenuation = 0.68
+	# Kecualikan Visual Layer 2 (tangan & equipment FPS) agar tangan tidak pernah silau/terlalu terang!
+	flashlight.light_cull_mask = 0xFFFFFFFD
 
-	# Fill light lembut jarak dekat agar dinding batu gua di sekeliling pemain ikut terbaca saat senter menyala
+	# Fill light lembut jarak dekat untuk menerangi dinding gua (diposisikan ke depan & kecualikan Layer 2!)
 	_flashlight_fill = OmniLight3D.new()
 	_flashlight_fill.name = "FlashlightCloseFill"
-	_flashlight_fill.position = Vector3(0.0, -0.05, -0.35)
+	_flashlight_fill.position = Vector3(0.0, 0.0, -1.55)
 	_flashlight_fill.light_color = Color(0.98, 0.93, 0.84)
-	_flashlight_fill.light_energy = 1.55
-	_flashlight_fill.omni_range = 8.5
+	_flashlight_fill.light_energy = 1.45
+	_flashlight_fill.omni_range = 9.0
 	_flashlight_fill.omni_attenuation = 1.15
 	_flashlight_fill.shadow_enabled = false
+	_flashlight_fill.light_cull_mask = 0xFFFFFFFD
 	_flashlight_fill.visible = GameManager.flashlight_on
 	camera.add_child(_flashlight_fill)
+
+	# Cahaya lembut khusus tangan (Layer 2 saja) agar tetap terbaca natural di gua gelap tanpa overexposure
+	var hand_soft_light: OmniLight3D = OmniLight3D.new()
+	hand_soft_light.name = "HandSoftLight"
+	hand_soft_light.position = Vector3(-0.15, 0.25, -0.20)
+	hand_soft_light.light_color = Color(0.94, 0.88, 0.80)
+	hand_soft_light.light_energy = 0.22
+	hand_soft_light.omni_range = 1.8
+	hand_soft_light.shadow_enabled = false
+	hand_soft_light.light_cull_mask = 2
+	camera.add_child(hand_soft_light)
 
 	equipment_rig = EquipmentRig.new()
 	equipment_rig.name = "EquipmentRig"
