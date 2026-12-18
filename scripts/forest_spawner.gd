@@ -176,7 +176,7 @@ func populate_forest(is_ch2: bool) -> void:
 	_tree_cells.clear()
 
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 202602 if is_ch2 else 202601
+	rng.seed = (202602 + TerrainBuilder.ch2_variant * 131 + TerrainBuilder.ch2_biome * 977) if is_ch2 else 202601
 
 	var half_extent: float = 122.0 if is_ch2 else 104.0
 	var is_mobile: bool = GameManager.quality_low
@@ -277,7 +277,7 @@ func populate_forest(is_ch2: bool) -> void:
 
 				var needs_col: bool = false
 				if is_ch2:
-					needs_col = absf(wx - TerrainBuilder.ch2_trail_x(wz)) < 26.0 and wz > -114.0 and wz < 84.0
+					needs_col = (absf(wx - TerrainBuilder.ch2_trail_x(wz)) < 26.0 and wz > -114.0 and wz < 84.0) or (TerrainBuilder.ch2_biome == 0 and TerrainBuilder.ch2_fork_trail_dist(wx, wz) < 18.0)
 				else:
 					needs_col = absf(wx) < 52.0 and wz > -86.0 and wz < 68.0
 				if needs_col:
@@ -486,9 +486,19 @@ func _dist_point_to_segment_2d(p: Vector2, a: Vector2, b: Vector2) -> float:
 func _is_excluded_for_grass(x: float, z: float, is_ch2: bool) -> bool:
 	if is_ch2:
 		var trail_d: float = absf(x - TerrainBuilder.ch2_trail_x(z))
-		if z > -115.0 and z < 83.0 and trail_d < 1.15:
+		if TerrainBuilder.ch2_biome == 0:
+			if z > -115.0 and z < 60.0 and trail_d < 1.2:
+				return true
+			if TerrainBuilder.ch2_fork_trail_dist(x, z) < 1.35:
+				return true
+		else:
+			if z > -115.0 and z < 83.0 and trail_d < 1.15:
+				return true
+			if z > 76.0 and absf(x) < 20.5:
+				return true
+		if TerrainBuilder.ch2_biome == 2 and z > -50.0 and z < 56.0 and absf(x) < 15.0:
 			return true
-		if z > 76.0 and absf(x) < 20.5:
+		if TerrainBuilder.ch2_biome == 3 and z > -45.0 and z < 48.0 and absf(x) < 28.0:
 			return true
 		if absf(x) > 106.0 or z < -118.0 or z > 122.0:
 			return true
@@ -512,12 +522,27 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 	if is_ch2:
 		var trail_d: float = absf(x - TerrainBuilder.ch2_trail_x(z))
 		# Jalur World 2 sengaja sempit & penuh pohon menghimpit kiri-kanan!
-		if z > -115.0 and z < 83.0 and trail_d < 2.05:
-			return true
+		if TerrainBuilder.ch2_biome == 0:
+			if z > -115.0 and z < 60.0 and trail_d < 2.1:
+				return true
+			if TerrainBuilder.ch2_fork_trail_dist(x, z) < 2.45:
+				return true
+			if Vector2(x, z - 58.0).length() < 4.2:
+				return true
+		else:
+			if z > -115.0 and z < 83.0 and trail_d < 2.05:
+				return true
+			if z > 75.0 and absf(x) < 21.5:
+				return true
 		# Area gerbang keluar & spawn selatan
 		if z < -104.0 and z > -118.0 and absf(x) < 6.0:
 			return true
-		# Ruang kecil bebas pohon tepat di titik 4 objek cerita jalur
+		# Bioma khusus: Rawa Kabut (koridor rawa terbuka) & Rimba Pembalak (hutan gundul + camp kosong)
+		if TerrainBuilder.ch2_biome == 2 and z > -48.0 and z < 58.0 and absf(x) < 16.5:
+			return true
+		if TerrainBuilder.ch2_biome == 3 and z > -48.0 and z < 56.0 and absf(x) < 34.0:
+			return true
+		# Ruang kecil bebas pohon tepat di titik objek cerita jalur
 		if Vector2(x - (TerrainBuilder.ch2_trail_x(-52.0) + 2.1), z + 52.0).length() < 3.4:
 			return true
 		if Vector2(x - TerrainBuilder.ch2_trail_x(-10.0), z + 10.0).length() < 4.4:
@@ -525,9 +550,6 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 		if Vector2(x - (TerrainBuilder.ch2_trail_x(28.0) - 2.3), z - 28.0).length() < 3.2:
 			return true
 		if Vector2(x - (TerrainBuilder.ch2_trail_x(64.0) + 2.8), z - 64.0).length() < 3.5:
-			return true
-		# Seluruh area Gua Labirin Petilasan bebas pohon
-		if z > 75.0 and absf(x) < 21.5:
 			return true
 		if absf(x) > 108.0 or z < -118.0 or z > 124.0:
 			return true

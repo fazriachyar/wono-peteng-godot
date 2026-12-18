@@ -37,6 +37,7 @@ var _hunger_bar: ProgressBar
 var _clock_label: Label
 var _objective_label: Label
 var _quest_btn_label: Label
+var _map_btn_label: Label
 var _crosshair_dot: Panel
 var _center_interact_wrap: Control
 var _center_interact_btn: Button
@@ -154,7 +155,10 @@ func open_phone_to_app(app_id: String) -> void:
 	_look_touch_index = -1
 	_phone_panel.visible = true
 	_show_phone_screen(app_id)
-	AudioManager.play_sfx("res://assets/audio/sfx/sms_ringtone.ogg", -15.0, 0.02)
+	if app_id == "map" and GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2:
+		AudioManager.play_sfx("res://assets/audio/sfx/sfx_crt_static.wav", -9.0, 0.03)
+	else:
+		AudioManager.play_sfx("res://assets/audio/sfx/sms_ringtone.ogg", -15.0, 0.02)
 	if _player != null:
 		_player.set_phone_open(true)
 
@@ -407,6 +411,10 @@ func _refresh_quest_ui() -> void:
 	_clock_label.text = "%s  |  %s" % [GameManager.get_formatted_clock(), QuestManager.get_chapter_title()]
 	_objective_label.text = "Objektif: " + QuestManager.get_active_objective()
 	_quest_btn_label.text = "Quest (%s)" % QuestManager.get_completed_ratio()
+	if _map_btn_label != null:
+		var ch2_err: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2)
+		_map_btn_label.text = "Peta (NO SIGNAL)" if ch2_err else "Peta (GPS: ON)"
+		_map_btn_label.add_theme_color_override("font_color", Color(1.0, 0.56, 0.48) if ch2_err else Color(0.98, 0.98, 0.98))
 
 	for child: Node in _quest_list_vbox.get_children():
 		child.queue_free()
@@ -659,6 +667,7 @@ func _build_gameplay_hud() -> void:
 	var map_icon_path: String = "res://assets/textures/ui/btn_map_pin.png" if ResourceLoader.exists("res://assets/textures/ui/btn_map_pin.png") else "res://assets/textures/ui/btn_phone.png"
 	var map_btn: Button = _make_translucent_btn(map_icon_path, "Peta (GPS: ON)", Vector2(168, 44))
 	map_btn.pressed.connect(toggle_map_in_phone)
+	_map_btn_label = map_btn.get_node("HBox/BtnLabel") as Label
 	top_right.add_child(map_btn)
 	_hud_buttons.append(map_btn)
 

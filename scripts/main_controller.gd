@@ -24,6 +24,7 @@ var _night_grass_cooldown: float = 0.0
 var _night_grass_warned: bool = false
 var _menu_time: float = 0.0
 var _ambient_scare_timer: float = 28.0
+var _fork_trigger_cooldown: float = 0.0
 
 # State Cutscene Cinematic Awal (Bima turun dari bus di jalan aspal -> terima chat Pak Hendra)
 var _intro_active: bool = false
@@ -54,6 +55,7 @@ func _ready() -> void:
 
 	GameManager.state_changed.connect(_on_state_changed)
 	GameManager.chapter_changed.connect(_on_chapter_changed)
+	GameManager.forest_zone_changed.connect(_on_forest_zone_changed)
 
 	if mobile_hud.has_method("bind_player"):
 		mobile_hud.call("bind_player", player)
@@ -105,6 +107,9 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	_night_grass_warned = false
 
 	var is_ch2: bool = (chapter == GameManager.ChapterId.CHAPTER_2)
+	_fork_trigger_cooldown = 2.0
+	TerrainBuilder.ch2_variant = GameManager.ch2_loop_seed if is_ch2 else 0
+	TerrainBuilder.ch2_biome = int(GameManager.ch2_zone) if is_ch2 else 0
 	TerrainBuilder.build_terrain(world_root, is_ch2)
 	var built: Dictionary = WorldBuilder.build_chapter_2(world_root) if is_ch2 else WorldBuilder.build_chapter_1(world_root)
 	if forest_spawner != null and forest_spawner.has_method("populate_forest"):
@@ -121,8 +126,16 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	if is_ch2:
 		var sy: float = TerrainBuilder.height_at(0.0, -108.0, true)
 		player.teleport_to(Vector3(0.0, sy + 0.35, -108.0), PI)
-		AudioManager.play_music("res://assets/audio/music/music_forbidden_forest.ogg", -14.0)
-		AudioManager.play_ambient("res://assets/audio/sfx/night_crickets.ogg", -15.0)
+		AudioManager.play_music("res://assets/audio/music/music_forbidden_forest.ogg", -14.5)
+		var amb_path: String = "res://assets/audio/sfx/amb_pt_loop.wav"
+		match GameManager.ch2_zone:
+			GameManager.ForestZone.JURANG_AKAR:
+				amb_path = "res://assets/audio/sfx/amb_jurang_akar.wav"
+			GameManager.ForestZone.RAWA_KABUT:
+				amb_path = "res://assets/audio/sfx/amb_rawa_kabut.wav"
+			GameManager.ForestZone.RIMBA_PEMBALAK:
+				amb_path = "res://assets/audio/sfx/amb_rimba_pembalak.wav"
+		AudioManager.play_ambient(amb_path, -13.0)
 	else:
 		# Spawn awal di seberang selatan jalan aspal (z = 59.5), menghadap utara ke jalan & gang hutan
 		var sy: float = TerrainBuilder.height_at(0.0, 59.5, false)
@@ -137,6 +150,11 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 
 func _on_chapter_changed(new_chapter: GameManager.ChapterId) -> void:
 	_rebuild_world(new_chapter)
+
+
+func _on_forest_zone_changed(_zone: GameManager.ForestZone, _loop_count: int) -> void:
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2:
+		_rebuild_world(GameManager.ChapterId.CHAPTER_2)
 
 
 func _on_state_changed(new_state: GameManager.GameState) -> void:
@@ -444,6 +462,23 @@ func _process(delta: float) -> void:
 		if Vector2(player.global_position.x, player.global_position.z).length() < 9.5:
 			QuestManager.handle_story_action("arrive_post")
 
+	# Deteksi perempatan tanpa tanda di Hutan Larangan P.T. (menghadap +Z: Kiri = +X, Lurus = +Z, Kanan = -X)
+	_fork_trigger_cooldown = maxf(0.0, _fork_trigger_cooldown - delta)
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2 and GameManager.ch2_zone == GameManager.ForestZone.LOOP_FOREST and _fork_trigger_cooldown <= 0.0:
+		var pp: Vector3 = player.global_position
+		if pp.x > 21.0 and pp.z > 71.0:
+			_fork_trigger_cooldown = 2.5
+			GameManager.choose_forest_branch("left")
+			return
+		elif pp.x < -21.0 and pp.z > 71.0:
+			_fork_trigger_cooldown = 2.5
+			GameManager.choose_forest_branch("right")
+			return
+		elif absf(pp.x) < 9.5 and pp.z > 81.0:
+			_fork_trigger_cooldown = 2.5
+			GameManager.choose_forest_branch("straight")
+			return
+
 	# Patroli & mekanik jumpscare Penunggu Gua di Chapter 2
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2 and _guardian != null and is_instance_valid(_guardian):
 		_update_ch2_guardian(delta)
@@ -480,7 +515,7 @@ func _update_atmosphere(_delta: float) -> void:
 
 	var in_menu: bool = (GameManager.state == GameManager.GameState.MAIN_MENU)
 	var is_ch2: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2)
-	var in_cave: bool = (not in_menu) and is_ch2 and player.global_position.z >= 81.5 and absf(player.global_position.x) < 17.5
+	var in_cave: bool = (not in_menu) and is_ch2 and (GameManager.ch2_zone != GameManager.ForestZone.LOOP_FOREST) and player.global_position.z >= 81.5 and absf(player.global_position.x) < 17.5
 
 	var active_hour: float = 17.65 if in_menu else GameManager.hour_of_day
 	if not in_menu and is_ch2:
@@ -533,6 +568,14 @@ func _update_atmosphere(_delta: float) -> void:
 	var day_fog_col: Color = Color(0.64, 0.76, 0.85)
 	var sunset_fog_col: Color = Color(0.68, 0.44, 0.32)
 	var night_fog_col: Color = Color(0.05, 0.075, 0.11)
+	if is_ch2 and not in_menu:
+		match GameManager.ch2_zone:
+			GameManager.ForestZone.JURANG_AKAR:
+				night_fog_col = Color(0.055, 0.06, 0.095)
+			GameManager.ForestZone.RAWA_KABUT:
+				night_fog_col = Color(0.065, 0.105, 0.10)
+			GameManager.ForestZone.RIMBA_PEMBALAK:
+				night_fog_col = Color(0.075, 0.07, 0.065)
 	env.fog_light_color = Color(0.03, 0.035, 0.04) if in_cave else night_fog_col.lerp(day_fog_col, day_factor).lerp(sunset_fog_col, sunset_factor * 0.75)
 
 	var base_fog: float = lerpf(0.022, 0.0072, day_factor)
@@ -541,8 +584,12 @@ func _update_atmosphere(_delta: float) -> void:
 	elif in_cave:
 		base_fog = 0.034 + GameManager.horror_tension * 0.010
 	elif is_ch2:
-		base_fog = 0.028 + GameManager.horror_tension * 0.008
+		base_fog = 0.026 + GameManager.horror_tension * 0.008
+		if GameManager.ch2_zone == GameManager.ForestZone.RAWA_KABUT:
+			base_fog += 0.008
 	env.fog_density = base_fog + sin(_menu_time * 0.35) * 0.0006
+	# Jaga agar kabut malam tidak menghapus detail awan, bulan, dan bintang di langit!
+	env.fog_sky_affect = 0.24 if (in_cave or (is_ch2 and GameManager.ch2_zone == GameManager.ForestZone.RAWA_KABUT)) else 0.16
 
 	var genset_mult: float = 1.65 if QuestManager.ch1_genset_running else 0.55
 	var flicker: float = 1.0 + sin(_menu_time * 13.0) * 0.05
@@ -601,7 +648,7 @@ func _update_ch2_guardian(delta: float) -> void:
 			_jumpscare_timer = 0.65
 			GameManager.horror_tension = 1.0
 			AudioManager.play_sfx("res://assets/audio/sfx/jumpscare_stinger.wav", -2.0, 0.04)
-			AudioManager.play_sfx("res://assets/audio/sfx/voice_ghost_call_1.ogg", -4.0, 0.06)
+			AudioManager.play_sfx("res://assets/audio/voices/voice_ghost_call_1.ogg", -4.0, 0.06)
 			GameManager.apply_damage(28.0, reason)
 			return
 	else:

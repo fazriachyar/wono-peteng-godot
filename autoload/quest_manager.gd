@@ -82,7 +82,7 @@ func is_ch1_gate_unlocked() -> bool:
 func get_chapter_title() -> String:
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1:
 		return "Chapter 1 - Pos Sektor IV"
-	return "Chapter 2 - Hutan Larangan"
+	return "Chapter 2 - %s" % GameManager.get_forest_zone_name()
 
 
 func get_active_objective() -> String:
@@ -103,8 +103,12 @@ func get_active_objective() -> String:
 			return "Inspeksi Patok Batas Hutan yang rusak (%d/3)." % get_patok_count()
 		return "Menuju Gerbang Utara untuk memasuki Hutan Larangan (Chapter 2)."
 	else:
-		if not ch2_camp_note_read:
-			return "Susuri jalur hutan berliku dan temukan Catatan Pembalak Liar di tunggul pohon."
+		if GameManager.ch2_zone == GameManager.ForestZone.LOOP_FOREST:
+			if GameManager.ch2_loop_count == 0:
+				return "Susuri jalur Hutan Larangan menuju persimpangan di ujung jalan. (Peta GPS: NO SIGNAL)"
+			return "Jalur terasa berulang... terus melangkah dan pilih arah di persimpangan tanpa tanda."
+		if not ch2_camp_note_read and GameManager.ch2_zone == GameManager.ForestZone.RIMBA_PEMBALAK:
+			return "Periksa Camp Pembalak kosong dan baca Catatan Pembalak Liar."
 		if ch2_tree_chops < 3:
 			return "Tebas Pohon Tumbang penghalang jalur gua dengan Parang (%d/3)." % ch2_tree_chops
 		if not ch2_badge_found:
@@ -320,9 +324,7 @@ func handle_story_action(action_id: String) -> bool:
 			_add_log("Catatan Pembalak", "Kami kabur melihat petugas tua berjalan lurus ke arah gua tanpa suara langkah.")
 			GameManager.push_notification("Catatan Pembalak", "Lanjutkan menyusuri jalur berliku menuju pohon tumbang!", 5.0)
 		"ch2_chop_tree":
-			if not ch2_camp_note_read:
-				GameManager.push_notification("Belum Waktunya", "Temukan dan baca Catatan Pembalak Liar di jalur hutan terlebih dahulu.", 4.0)
-				return false
+			ch2_camp_note_read = true
 			if ch2_tree_chops >= 3:
 				return false
 			ch2_tree_chops += 1

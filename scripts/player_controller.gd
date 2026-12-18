@@ -19,6 +19,7 @@ const CAMERA_HEIGHT: float = 1.63
 var character_model: Node3D = null
 var equipment_rig: EquipmentRig = null
 var _flashlight_fill: OmniLight3D = null
+var _flashlight_spill: SpotLight3D = null
 var _phone_open: bool = false
 var input_locked: bool = false
 
@@ -43,25 +44,38 @@ func _ready() -> void:
 	# namun bayangan tubuh/kepala tetap jatuh di tanah dan tetap terlihat oleh MenuCamera saat cutscene.
 	camera.set_cull_mask_value(3, false)
 
-	# Senter jauh lebih terang agar detail tekstur batu basah di dalam gua terlihat jelas!
+	# Sorotan senter natural & terfokus (hotspot tajam + spill lembut di pinggiran, tidak terlalu menyebar!)
 	flashlight.visible = GameManager.flashlight_on
 	flashlight.shadow_enabled = not GameManager.quality_low
-	flashlight.light_color = Color(1.0, 0.96, 0.88)
-	flashlight.light_energy = 6.8
-	flashlight.spot_range = 42.0
-	flashlight.spot_angle = 50.0
-	flashlight.spot_attenuation = 0.68
+	flashlight.light_color = Color(1.0, 0.96, 0.89)
+	flashlight.light_energy = 5.4
+	flashlight.spot_range = 34.0
+	flashlight.spot_angle = 26.0
+	flashlight.spot_attenuation = 1.65
 	# Kecualikan Visual Layer 2 & 3 (tubuh pemain & equipment FPS) agar tangan/senter tidak silau atau memblokir cahaya!
 	flashlight.light_cull_mask = 0xFFFFFFF9
 
-	# Fill light lembut jarak dekat untuk menerangi dinding gua (diposisikan ke depan & kecualikan Layer 2 & 3!)
+	# Outer lens spill lembut (mengikuti rotasi flashlight secara otomatis sebagai child)
+	_flashlight_spill = SpotLight3D.new()
+	_flashlight_spill.name = "FlashlightOuterSpill"
+	_flashlight_spill.light_color = Color(0.98, 0.93, 0.84)
+	_flashlight_spill.light_energy = 1.15
+	_flashlight_spill.spot_range = 15.0
+	_flashlight_spill.spot_angle = 44.0
+	_flashlight_spill.spot_attenuation = 2.50
+	_flashlight_spill.shadow_enabled = false
+	_flashlight_spill.light_cull_mask = 0xFFFFFFF9
+	_flashlight_spill.visible = GameManager.flashlight_on
+	flashlight.add_child(_flashlight_spill)
+
+	# Bounce light sangat tipis di jarak sangat dekat agar siluet di dekat pemain tetap natural tanpa menerangi seluruh ruangan
 	_flashlight_fill = OmniLight3D.new()
 	_flashlight_fill.name = "FlashlightCloseFill"
-	_flashlight_fill.position = Vector3(0.0, 0.0, -1.55)
-	_flashlight_fill.light_color = Color(0.98, 0.93, 0.84)
-	_flashlight_fill.light_energy = 1.45
-	_flashlight_fill.omni_range = 9.0
-	_flashlight_fill.omni_attenuation = 1.15
+	_flashlight_fill.position = Vector3(0.0, 0.0, -1.10)
+	_flashlight_fill.light_color = Color(0.96, 0.91, 0.82)
+	_flashlight_fill.light_energy = 0.28
+	_flashlight_fill.omni_range = 3.2
+	_flashlight_fill.omni_attenuation = 1.85
 	_flashlight_fill.shadow_enabled = false
 	_flashlight_fill.light_cull_mask = 0xFFFFFFF9
 	_flashlight_fill.visible = GameManager.flashlight_on
@@ -324,12 +338,16 @@ func _physics_process(delta: float) -> void:
 	flashlight.visible = GameManager.flashlight_on
 	if _flashlight_fill != null:
 		_flashlight_fill.visible = GameManager.flashlight_on
+	if _flashlight_spill != null:
+		_flashlight_spill.visible = GameManager.flashlight_on
 	if GameManager.flashlight_on:
-		var base_energy: float = 6.8
+		var base_energy: float = 5.4
 		var flickered: bool = GameManager.flashlight_battery < 18.0 and randf() < 0.08
 		flashlight.light_energy = base_energy * (0.28 if flickered else 1.0)
+		if _flashlight_spill != null:
+			_flashlight_spill.light_energy = 1.15 * (0.25 if flickered else 1.0)
 		if _flashlight_fill != null:
-			_flashlight_fill.light_energy = 1.55 * (0.25 if flickered else 1.0)
+			_flashlight_fill.light_energy = 0.28 * (0.25 if flickered else 1.0)
 
 	_update_interact_target()
 

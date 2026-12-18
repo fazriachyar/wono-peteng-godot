@@ -12,8 +12,16 @@ enum ChapterId {
 	CHAPTER_2 = 2,
 }
 
+enum ForestZone {
+	LOOP_FOREST = 0,
+	JURANG_AKAR = 1,
+	RAWA_KABUT = 2,
+	RIMBA_PEMBALAK = 3,
+}
+
 signal state_changed(new_state: GameState)
 signal chapter_changed(new_chapter: ChapterId)
+signal forest_zone_changed(zone: ForestZone, loop_count: int)
 signal stats_changed(health: float, stamina: float, hunger: float, battery: float)
 signal time_changed(day: int, hour: float)
 signal notification_pushed(title: String, body: String, duration: float)
@@ -23,6 +31,11 @@ const SAVE_PATH: String = "user://wono_peteng_save.json"
 
 var state: GameState = GameState.MAIN_MENU
 var current_chapter: ChapterId = ChapterId.CHAPTER_1
+var ch2_zone: ForestZone = ForestZone.LOOP_FOREST
+var ch2_loop_count: int = 0
+var ch2_loop_target: int = 3
+var ch2_locked_branch: String = ""
+var ch2_loop_seed: int = 0
 var intro_cutscene_pending: bool = false
 
 var health: float = 100.0
@@ -130,6 +143,7 @@ func start_new_game(play_intro: bool = true) -> void:
 	hour_of_day = 13.00
 	horror_tension = 0.25
 	current_chapter = ChapterId.CHAPTER_1
+	reset_forest_loop_state()
 	intro_cutscene_pending = play_intro
 	QuestManager.reset_all()
 	set_state(GameState.PLAYING)
@@ -158,6 +172,11 @@ func continue_saved_game() -> bool:
 	hour_of_day = float(data.get("hour", 13.00))
 	var ch_val: int = int(data.get("chapter", 1))
 	current_chapter = ChapterId.CHAPTER_2 if ch_val == 2 else ChapterId.CHAPTER_1
+	ch2_zone = clampi(int(data.get("ch2_zone", 0)), 0, 3) as ForestZone
+	ch2_loop_count = int(data.get("ch2_loop_count", 0))
+	ch2_loop_target = clampi(int(data.get("ch2_loop_target", 3)), 3, 5)
+	ch2_locked_branch = str(data.get("ch2_locked_branch", ""))
+	ch2_loop_seed = int(data.get("ch2_loop_seed", 0))
 	intro_cutscene_pending = false
 	if data.has("quest_state") and data["quest_state"] is Dictionary:
 		QuestManager.deserialize(data["quest_state"])
@@ -176,6 +195,11 @@ func save_game() -> void:
 	var payload: Dictionary = {
 		"version": 1,
 		"chapter": int(current_chapter),
+		"ch2_zone": int(ch2_zone),
+		"ch2_loop_count": ch2_loop_count,
+		"ch2_loop_target": ch2_loop_target,
+		"ch2_locked_branch": ch2_locked_branch,
+		"ch2_loop_seed": ch2_loop_seed,
 		"health": health,
 		"stamina": stamina,
 		"hunger": hunger,
@@ -194,6 +218,7 @@ func transition_to_chapter(chapter: ChapterId) -> void:
 	current_chapter = chapter
 	intro_cutscene_pending = false
 	if chapter == ChapterId.CHAPTER_2:
+		reset_forest_loop_state()
 		hour_of_day = 19.20
 		horror_tension = 0.65
 		flashlight_on = true
@@ -250,3 +275,65 @@ func heal_and_feed(hp_add: float, hunger_add: float, stamina_add: float, battery
 
 func push_notification(title: String, body: String, duration: float = 4.5) -> void:
 	notification_pushed.emit(title, body, duration)
+
+
+func reset_forest_loop_state() -> void:
+	ch2_zone = ForestZone.LOOP_FOREST
+	ch2_loop_count = 0
+	ch2_loop_target = randi_range(3, 5)
+	ch2_locked_branch = ""
+	ch2_loop_seed = 0
+
+
+func get_forest_zone_name() -> String:
+	match ch2_zone:
+		ForestZone.JURANG_AKAR:
+			return "Jurang Akar Keramat"
+		ForestZone.RAWA_KABUT:
+			return "Rawa Lembah Kabut"
+		ForestZone.RIMBA_PEMBALAK:
+			return "Rimba Pembalak"
+		_:
+			return "Hutan Larangan"
+
+
+func choose_forest_branch(dir: String) -> void:
+	if current_chapter != ChapterId.CHAPTER_2 or ch2_zone != ForestZone.LOOP_FOREST:
+		return
+	if ch2_locked_branch.is_empty():
+		ch2_locked_branch = dir
+		ch2_loop_target = randi_range(3, 5)
+	ch2_loop_count += 1
+	ch2_loop_seed += 1
+	horror_tension = minf(1.0, horror_tension + 0.08)
+
+	if ch2_loop_count >= ch2_loop_target:
+		match ch2_locked_branch:
+			"right":
+				ch2_zone = ForestZone.JURANG_AKAR
+			"straight":
+				ch2_zone = ForestZone.RAWA_KABUT
+			"left":
+				ch2_zone = ForestZone.RIMBA_PEMBALAK
+			_:
+				ch2_zone = ForestZone.RAWA_KABUT
+		AudioManager.play_sfx("res://assets/audio/sfx/kentongan.ogg", -7.0, 0.05)
+		AudioManager.play_voice("res://assets/audio/voices/voice_bima_fear_reaction.ogg")
+		push_notification("Memasuki %s" % get_forest_zone_name(), "Kabut mulai tersibak... jalan berulang tadi akhirnya membawamu ke sini.", 5.5)
+	else:
+		# P.T.-style loop: Bima mulai sadar & ngomong sendiri!
+		horror_pulse.emit(0.45)
+		match ch2_loop_count:
+			1:
+				AudioManager.play_voice("res://assets/audio/voices/voice_bima_self_talk_1.ogg")
+				push_notification("Bima", ""Tunggu... bukannya tadi aku baru lewat jalan setapak ini? Gerbang belakang juga menghilang..."", 5.5)
+			2:
+				AudioManager.play_sfx("res://assets/audio/sfx/distant_night_bird.ogg", -8.0, 0.08)
+				AudioManager.play_voice("res://assets/audio/voices/voice_ghost_call_1.ogg", -6.0)
+				push_notification("Bima", ""Hutan ini muter-muter terus... GPS di HP juga mati total. Ada sesuatu yang membelokkan langkahku."", 5.5)
+			_:
+				AudioManager.play_voice("res://assets/audio/voices/voice_bima_fear_reaction.ogg")
+				push_notification("Bima", ""Astaga... pertigaan lagi! Tapi hawanya makin dingin... sebentar lagi pasti ada ujungnya."", 5.5)
+
+	forest_zone_changed.emit(ch2_zone, ch2_loop_count)
+	save_game()

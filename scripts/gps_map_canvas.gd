@@ -7,6 +7,7 @@ extends Control
 
 var _player: PlayerController = null
 var _pulse_time: float = 0.0
+var _crt_overlay: ColorRect = null
 
 
 func bind_player(p: PlayerController) -> void:
@@ -17,6 +18,55 @@ func _ready() -> void:
 	custom_minimum_size = Vector2(260.0, 250.0)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_crt_overlay = ColorRect.new()
+	_crt_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_crt_overlay.offset_left = 10.0
+	_crt_overlay.offset_top = 10.0
+	_crt_overlay.offset_right = -10.0
+	_crt_overlay.offset_bottom = -34.0
+	_crt_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_crt_overlay.visible = false
+	if ResourceLoader.exists("res://shaders/crt_static.gdshader"):
+		var mat: ShaderMaterial = ShaderMaterial.new()
+		mat.shader = ResourceLoader.load("res://shaders/crt_static.gdshader") as Shader
+		mat.set_shader_parameter("glitch_intensity", 0.90)
+		_crt_overlay.material = mat
+	else:
+		_crt_overlay.color = Color(0.15, 0.16, 0.16, 0.96)
+	var err_box: CenterContainer = CenterContainer.new()
+	err_box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	err_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_crt_overlay.add_child(err_box)
+	var err_panel: PanelContainer = PanelContainer.new()
+	err_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var esb: StyleBoxFlat = StyleBoxFlat.new()
+	esb.bg_color = Color(0.04, 0.03, 0.04, 0.84)
+	esb.border_color = Color(0.95, 0.28, 0.24, 0.90)
+	esb.set_border_width_all(1)
+	esb.set_corner_radius_all(6)
+	esb.content_margin_left = 12
+	esb.content_margin_right = 12
+	esb.content_margin_top = 8
+	esb.content_margin_bottom = 8
+	err_panel.add_theme_stylebox_override("panel", esb)
+	err_box.add_child(err_panel)
+	var err_vb: VBoxContainer = VBoxContainer.new()
+	err_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	err_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	err_panel.add_child(err_vb)
+	var err_t1: Label = Label.new()
+	err_t1.text = "NO SIGNAL"
+	err_t1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	err_t1.add_theme_font_size_override("font_size", 18)
+	err_t1.add_theme_color_override("font_color", Color(1.0, 0.34, 0.28))
+	err_vb.add_child(err_t1)
+	var err_t2: Label = Label.new()
+	err_t2.text = "GPS ERROR — HUTAN LARANGAN"
+	err_t2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	err_t2.add_theme_font_size_override("font_size", 11)
+	err_t2.add_theme_color_override("font_color", Color(0.92, 0.84, 0.72))
+	err_vb.add_child(err_t2)
+	add_child(_crt_overlay)
 
 
 func _process(delta: float) -> void:
@@ -104,7 +154,19 @@ func _draw() -> void:
 	# 1. Background peta taktis gelap + border
 	draw_rect(rect, Color(0.04, 0.065, 0.075, 0.96), true)
 	draw_rect(map_rect, Color(0.055, 0.095, 0.095, 1.0), true)
-	draw_rect(map_rect, Color(0.24, 0.48, 0.44, 0.72), false, 1.5)
+	draw_rect(map_rect, Color(0.68, 0.24, 0.20, 0.85) if is_ch2 else Color(0.24, 0.48, 0.44, 0.72), false, 1.5)
+
+	if _crt_overlay != null:
+		_crt_overlay.visible = is_ch2
+
+	# Khusus di Hutan Larangan (Chapter 2): GPS error total — visual TV CRT kresek-kresek kehilangan sinyal!
+	if is_ch2:
+		var blink: bool = fmod(_pulse_time, 1.1) < 0.72
+		if font != null:
+			var legend_y: float = size.y - 8.0
+			var err_txt: String = "NO SIGNAL // GPS TERPUTUS DI HUTAN LARANGAN" if blink else "MENCARI SATELIT... [SINYAL ERROR]"
+			draw_string(font, Vector2(pad, legend_y), err_txt, HORIZONTAL_ALIGNMENT_CENTER, size.x - pad * 2.0, 11, Color(1.0, 0.42, 0.36) if blink else Color(0.95, 0.72, 0.42))
+		return
 
 	# 2. Grid topografi taktis
 	var grid_col: Color = Color(0.16, 0.30, 0.28, 0.32)
