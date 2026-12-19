@@ -38,6 +38,8 @@ var _intro_active: bool = false
 var _intro_time: float = 0.0
 var _intro_stage: int = 0
 var _intro_bus: Node3D = null
+var _intro_bima: Node3D = null
+var _intro_bima_anim: AnimationPlayer = null
 
 var _story_cs_active: bool = false
 var _story_cs_id: String = ""
@@ -222,6 +224,18 @@ func _start_intro_cutscene() -> void:
 	var bus_y: float = TerrainBuilder.height_at(2.0, 52.0, false) + 0.06
 	_intro_bus.position = Vector3(2.0, bus_y, 52.0)
 	world_root.add_child(_intro_bus)
+	if ResourceLoader.exists("res://assets/models/standing_man.glb"):
+		var bima_packed: PackedScene = ResourceLoader.load("res://assets/models/standing_man.glb") as PackedScene
+		if bima_packed != null:
+			_intro_bima = bima_packed.instantiate() as Node3D
+			if _intro_bima != null:
+				_intro_bima.name = "IntroBimaActor"
+				var b0y: float = TerrainBuilder.height_at(0.0, 55.6, false)
+				_intro_bima.position = Vector3(0.0, b0y, 55.6)
+				_intro_bima.rotation.y = PI
+				world_root.add_child(_intro_bima)
+				_intro_bima_anim = WorldBuilder._find_animation_player(_intro_bima)
+				WorldBuilder.play_npc_animation(_intro_bima_anim, "idle")
 
 	AudioManager.play_sfx("res://assets/audio/sfx/generator_loop.ogg", -14.0, 0.0)
 	if mobile_hud.has_method("set_cutscene_active"):
@@ -412,45 +426,55 @@ func _build_intro_bus() -> Node3D:
 func _update_intro_cutscene(delta: float) -> void:
 	_intro_time += delta
 
-	# Fase 0 (0.0 - 4.5s): Tempo santai & sinematik — bus berhenti di seberang jalan, kamera meluncur pelan
-	if _intro_time < 4.5:
-		var t0: float = _intro_time / 4.5
+	# Fase 0 (0.0 - 3.6s): Bus berhenti di depan Halte Desa Sektor IV; Bima baru turun dari pintu bus
+	if _intro_time < 3.6:
+		var t0: float = _intro_time / 3.6
 		var smooth0: float = t0 * t0 * (3.0 - 2.0 * t0)
-		var cam_pos: Vector3 = Vector3(lerpf(-3.2, -1.5, smooth0), TerrainBuilder.height_at(-2.0, 61.5, false) + 1.82, lerpf(62.0, 60.5, smooth0))
+		var cam_pos: Vector3 = Vector3(lerpf(-4.2, -2.6, smooth0), TerrainBuilder.height_at(-3.0, 58.2, false) + 1.85, lerpf(60.5, 58.2, smooth0))
 		menu_camera.global_position = cam_pos
-		if _intro_bus != null and is_instance_valid(_intro_bus):
+		if _intro_bima != null and is_instance_valid(_intro_bima):
+			menu_camera.look_at(_intro_bima.global_position + Vector3(0.0, 1.35, 0.0), Vector3.UP)
+		elif _intro_bus != null and is_instance_valid(_intro_bus):
 			menu_camera.look_at(_intro_bus.global_position + Vector3(0.0, 1.65, 0.0), Vector3.UP)
-	# Fase 1 (4.5 - 11.5s): Bus perlahan melaju meninggalkan KM 14 (7 detik penuh), kamera mengikuti lalu menoleh ke hutan
-	elif _intro_time < 11.5:
+	# Fase 1 (3.6 - 9.8s): Bus melaju pergi & Bima berjalan menyeberangi jalan aspal menuju pinggir jalan utara (dekat paket)
+	elif _intro_time < 9.8:
 		if _intro_stage < 1:
 			_intro_stage = 1
+			if _intro_bima_anim != null:
+				WorldBuilder.play_npc_animation(_intro_bima_anim, "walking")
 			if mobile_hud.has_method("set_cutscene_subtitle"):
-				mobile_hud.call("set_cutscene_subtitle", "Bus antar-desa perlahan melaju meninggalkan jalan aspal.\nKini hanya tersisa sunyi dan jalan setapak menuju Pos Sektor IV...")
-		var t1: float = (_intro_time - 4.5) / 7.0
+				mobile_hud.call("set_cutscene_subtitle", "Bus antar-desa melaju meninggalkan Halte Sektor IV.\nBima menyeberangi jalan aspal menuju sisi hutan...")
+		var t1: float = (_intro_time - 3.6) / 6.2
 		var bus_ease: float = t1 * t1 * (2.2 - 1.2 * t1)
 		if _intro_bus != null and is_instance_valid(_intro_bus):
 			var bx: float = lerpf(2.0, 92.0, clampf(bus_ease, 0.0, 1.0))
 			_intro_bus.position.x = bx
 			_intro_bus.position.y = TerrainBuilder.height_at(bx, 52.0, false) + 0.06
+		var walk_z: float = lerpf(55.6, 46.8, clampf(t1, 0.0, 1.0))
+		var walk_y: float = TerrainBuilder.height_at(0.0, walk_z, false)
+		if _intro_bima != null and is_instance_valid(_intro_bima):
+			_intro_bima.position = Vector3(0.0, walk_y, walk_z)
+			_intro_bima.rotation.y = PI
 		var cam_smooth: float = t1 * t1 * (3.0 - 2.0 * t1)
-		var cam_pos: Vector3 = Vector3(lerpf(-1.5, 0.0, cam_smooth), TerrainBuilder.height_at(0.0, 59.5, false) + 1.72, lerpf(60.5, 59.5, cam_smooth))
+		var cam_pos: Vector3 = Vector3(lerpf(-2.6, -2.2, cam_smooth), walk_y + 1.88, lerpf(58.2, 50.8, cam_smooth))
 		menu_camera.global_position = cam_pos
-		var pan_t: float = clampf((t1 - 0.18) / 0.82, 0.0, 1.0)
-		var pan_smooth: float = pan_t * pan_t * (3.0 - 2.0 * pan_t)
-		var look_target: Vector3 = Vector3(lerpf(16.0, 0.0, pan_smooth), TerrainBuilder.height_at(0.0, 42.0, false) + 1.75, lerpf(52.0, 32.0, pan_smooth))
-		menu_camera.look_at(look_target, Vector3.UP)
-	# Fase 2 (11.5 - 13.5s): Masuk POV Bima, terdengar nada pesan masuk — chat dibaca saat pemain membuka HP!
+		menu_camera.look_at(Vector3(0.0, walk_y + 1.25, walk_z - 1.4), Vector3.UP)
+	# Fase 2 (9.8 - 11.8s): Bima sampai di pinggir jalan utara (dekat paket), serahkan kontrol ke pemain!
 	else:
 		if _intro_stage < 2:
 			_intro_stage = 2
+			if _intro_bima_anim != null:
+				WorldBuilder.play_npc_animation(_intro_bima_anim, "idle")
+			var handoff_y: float = TerrainBuilder.height_at(0.0, 46.8, false)
+			player.teleport_to(Vector3(0.0, handoff_y + 0.08, 46.8), 0.0)
 			menu_camera.current = false
 			player.camera.current = true
 			AudioManager.play_sfx("res://assets/audio/sfx/sms_ringtone.ogg", -5.0, 0.0)
 			if mobile_hud.has_method("set_cutscene_subtitle"):
-				mobile_hud.call("set_cutscene_subtitle", "Ponsel bergetar di saku... Ada pesan masuk dari Pak Hendra.")
+				mobile_hud.call("set_cutscene_subtitle", "Ponsel bergetar di saku... Ada pesan masuk dari Pak Hendra. Berjalanlah ke Pos Sektor IV.")
 		if _intro_bus != null and is_instance_valid(_intro_bus):
 			_intro_bus.position.x += delta * 18.0
-		if _intro_time >= 13.5:
+		if _intro_time >= 11.8:
 			_finish_intro_cutscene()
 
 
@@ -473,6 +497,10 @@ func _cleanup_intro_cutscene() -> void:
 	_intro_stage = 0
 	if _intro_bus != null and is_instance_valid(_intro_bus):
 		_intro_bus.queue_free()
+	if _intro_bima != null and is_instance_valid(_intro_bima):
+		_intro_bima.queue_free()
+	_intro_bima = null
+	_intro_bima_anim = null
 	_intro_bus = null
 	if player != null:
 		player.input_locked = false

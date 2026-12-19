@@ -362,6 +362,7 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	)
 	_spawn_local_light(parent, "GateLantern", Vector3(0.0, gate_y + 3.85, -77.3), Color(0.96, 0.34, 0.14), 2.5, 14.0)
 
+	_build_bus_stop_shelter(parent)
 	return result
 
 
@@ -2417,3 +2418,46 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 
 	result["npcs"] = npcs
 	return result
+
+
+static func _build_bus_stop_shelter(parent: Node3D) -> void:
+	# Halte Desa / Bus Stop di seberang selatan jalan aspal (z = 58.6), menghadap utara ke jalan & pos
+	var shelter: Node3D = Node3D.new()
+	shelter.name = "HalteDesaBusStop"
+	var hx: float = -2.2
+	var hz: float = 58.6
+	shelter.position = Vector3(hx, TerrainBuilder.height_at(hx, hz, false), hz)
+	parent.add_child(shelter)
+
+	var metal_mat: StandardMaterial3D = _make_mat("res://assets/textures/rusted_metal.png", "res://assets/textures/rusted_metal_normal.png", Color(0.24, 0.34, 0.28), 0.72, 0.45, Vector3(2.0, 2.0, 1.0))
+	var wood_mat: StandardMaterial3D = _make_mat("res://assets/textures/village_wood_aged.png", "", Color(0.68, 0.56, 0.44), 0.88, 0.0, Vector3(2.0, 1.5, 1.0))
+	var conc_mat: StandardMaterial3D = _make_mat("res://assets/textures/weathered_wall.png", "res://assets/textures/weathered_wall_normal.png", Color(0.62, 0.62, 0.58), 0.94, 0.0, Vector3(2.5, 1.0, 1.0))
+	var sign_mat: StandardMaterial3D = StandardMaterial3D.new()
+	sign_mat.albedo_color = Color(0.95, 0.95, 0.92)
+	sign_mat.roughness = 0.65
+	if ResourceLoader.exists("res://assets/textures/bus_stop_sign.png"):
+		sign_mat.albedo_texture = ResourceLoader.load("res://assets/textures/bus_stop_sign.png") as Texture2D
+
+	# Lantai beton halte
+	_spawn_box(shelter, "BasePad", Vector3(0.0, 0.08, 0.0), Vector3(4.6, 0.16, 2.4), conc_mat, true)
+	# 4 tiang besi hijau tua
+	for px: float in [-2.05, 2.05]:
+		for pz: float in [-0.95, 0.95]:
+			_spawn_box(shelter, "Post_%.1f_%.1f" % [px, pz], Vector3(px, 1.38, pz), Vector3(0.12, 2.6, 0.12), metal_mat, true)
+	# Dinding belakang halte
+	_spawn_box(shelter, "BackWall", Vector3(0.0, 1.30, 0.95), Vector3(4.1, 2.25, 0.10), metal_mat, true)
+	# Bangku kayu tunggu penumpang
+	_spawn_box(shelter, "BenchSeat", Vector3(0.0, 0.56, 0.48), Vector3(3.4, 0.09, 0.52), wood_mat, true)
+	_spawn_box(shelter, "BenchLegL", Vector3(-1.35, 0.34, 0.48), Vector3(0.12, 0.40, 0.42), metal_mat, false)
+	_spawn_box(shelter, "BenchLegR", Vector3(1.35, 0.34, 0.48), Vector3(0.12, 0.40, 0.42), metal_mat, false)
+	# Atap seng miring
+	var roof: MeshInstance3D = _spawn_box(shelter, "Roof", Vector3(0.0, 2.74, -0.05), Vector3(4.9, 0.12, 2.85), metal_mat, false)
+	roof.rotation_degrees.x = -7.0
+	# Papan nama HALTE DESA SEKTOR IV - WONO PETENG
+	_spawn_box(shelter, "SignBoardFrame", Vector3(0.0, 3.06, -1.32), Vector3(2.55, 1.05, 0.10), metal_mat, false)
+	_spawn_box(shelter, "SignFront", Vector3(0.0, 3.06, -1.38), Vector3(2.42, 0.94, 0.02), sign_mat, false)
+	# Tiang rambu bis kecil di samping kanan halte
+	_spawn_box(shelter, "BusPole", Vector3(2.75, 1.45, -0.75), Vector3(0.09, 2.9, 0.09), metal_mat, true)
+	_spawn_box(shelter, "PoleSignFront", Vector3(2.75, 2.68, -0.82), Vector3(0.95, 0.52, 0.04), sign_mat, false)
+	# Lampu halte redup hangat
+	_spawn_local_light(shelter, "HalteLight", Vector3(0.0, 2.48, -0.15), Color(1.0, 0.80, 0.48), 1.35, 10.5)
