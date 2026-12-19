@@ -1279,8 +1279,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -4.0, 0.04)
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch2_dark_fog_eyes.ogg", -1.0)
 			GameManager.horror_pulse.emit(0.90)
-			subtitle = "KABUT HITAM TURUN — LANGIT GELAP TOTAL!
-Bima (panik): \"Tunggu... kenapa langitnya mendadak gelap?! Ya Tuhan... banyak sekali mata merah menatap dari balik pohon!\""
+			subtitle = "KABUT HITAM TURUN — LANGIT GELAP TOTAL!\nBima (panik): \"Tunggu... kenapa langitnya mendadak gelap?! Ya Tuhan... banyak sekali mata merah menatap dari balik pohon!\""
 		"ch3_sari_found":
 			_story_cs_duration = 60.0
 			var sy3_s: float = TerrainBuilder.height_at(-50.8, -14.2, false)

@@ -124,6 +124,11 @@ var _qte_active: bool = false
 var _qte_time_left: float = 0.0
 var _qte_duration: float = 2.8
 var _qte_feedback_timer: float = 0.0
+var _loading_overlay: Control
+var _loading_bar: ProgressBar
+var _loading_status_lbl: Label
+var _is_preloading: bool = false
+var _preloaded_assets: Array[Resource] = []
 var _decision_panel: Control
 var _ending_title_lbl: Label
 var _ending_body_lbl: Label
@@ -147,6 +152,7 @@ func _ready() -> void:
 	_build_decision_panel()
 	_build_cutscene_overlay()
 	_build_qte_overlay()
+	_build_loading_overlay()
 
 	GameManager.state_changed.connect(_on_state_changed)
 	GameManager.final_decision_requested.connect(_show_decision_panel)
@@ -1769,11 +1775,11 @@ func _build_main_menu() -> void:
 	vb.add_child(spacer)
 
 	var start_btn: Button = _make_menu_button("Mulai Tugas Baru", true)
-	start_btn.pressed.connect(func() -> void: GameManager.start_new_game())
+	start_btn.pressed.connect(func() -> void: _preload_and_run(func() -> void: GameManager.start_new_game()))
 	vb.add_child(start_btn)
 
 	_continue_btn = _make_menu_button("Lanjutkan Save", false)
-	_continue_btn.pressed.connect(func() -> void: GameManager.continue_saved_game())
+	_continue_btn.pressed.connect(func() -> void: _preload_and_run(func() -> void: GameManager.continue_saved_game()))
 	vb.add_child(_continue_btn)
 
 	var debug_box: PanelContainer = PanelContainer.new()
@@ -1810,10 +1816,12 @@ func _build_main_menu() -> void:
 		var ch_enum_1: GameManager.ChapterId = ch_entry_1[1] as GameManager.ChapterId
 		var dbg_btn_1: Button = _make_debug_chapter_button(ch_lbl_1)
 		dbg_btn_1.pressed.connect(func() -> void:
-			GameManager.start_new_game(false)
-			if int(ch_enum_1) >= 2:
-				QuestManager.ch1_supply_collected = true
-				GameManager.transition_to_chapter(ch_enum_1)
+			_preload_and_run(func() -> void:
+				GameManager.start_new_game(false)
+				if int(ch_enum_1) >= 2:
+					QuestManager.ch1_supply_collected = true
+					GameManager.transition_to_chapter(ch_enum_1)
+			)
 		)
 		debug_row.add_child(dbg_btn_1)
 
@@ -1831,21 +1839,23 @@ func _build_main_menu() -> void:
 		var ch_enum_2: GameManager.ChapterId = ch_entry_2[1] as GameManager.ChapterId
 		var dbg_btn_2: Button = _make_debug_chapter_button(ch_lbl_2)
 		dbg_btn_2.pressed.connect(func() -> void:
-			GameManager.start_new_game(false)
-			QuestManager.ch1_supply_collected = true
-			# Seed story flags secara konsisten agar tidak ada plot hole saat skip chapter
-			var ch_idx: int = int(ch_enum_2)
-			if ch_idx >= 4:
-				GameManager.ch3_choice = "save_villagers"
-			if ch_idx >= 5:
-				GameManager.ch4_ally_saved = true
-			if ch_idx >= 6:
-				GameManager.ch5_archive_1966_found = true
-				GameManager.ch5_hendra_fate = "saved"
-			if ch_idx >= 7:
-				GameManager.ch6_patok_broken = 2
-				GameManager.ch6_patok_reinforced = 1
-			GameManager.transition_to_chapter(ch_enum_2)
+			_preload_and_run(func() -> void:
+				GameManager.start_new_game(false)
+				QuestManager.ch1_supply_collected = true
+				# Seed story flags secara konsisten agar tidak ada plot hole saat skip chapter
+				var ch_idx: int = int(ch_enum_2)
+				if ch_idx >= 4:
+					GameManager.ch3_choice = "save_villagers"
+				if ch_idx >= 5:
+					GameManager.ch4_ally_saved = true
+				if ch_idx >= 6:
+					GameManager.ch5_archive_1966_found = true
+					GameManager.ch5_hendra_fate = "saved"
+				if ch_idx >= 7:
+					GameManager.ch6_patok_broken = 2
+					GameManager.ch6_patok_reinforced = 1
+				GameManager.transition_to_chapter(ch_enum_2)
+			)
 		)
 		debug_row_2.add_child(dbg_btn_2)
 
@@ -2975,3 +2985,115 @@ func _on_qte_btn_pressed() -> void:
 		return
 	hide_qte_prompt()
 	qte_tapped.emit()
+
+
+func _build_loading_overlay() -> void:
+	_loading_overlay = Control.new()
+	_loading_overlay.name = "AssetPreloadOverlay"
+	_loading_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_loading_overlay.visible = false
+	add_child(_loading_overlay)
+
+	var bg: ColorRect = ColorRect.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0.03, 0.04, 0.05, 0.96)
+	_loading_overlay.add_child(bg)
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_loading_overlay.add_child(center)
+
+	var card: PanelContainer = PanelContainer.new()
+	card.custom_minimum_size = Vector2(460, 168)
+	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.07, 0.08, 0.09, 0.96), Color(0.92, 0.72, 0.34, 0.85), 12, 2))
+	center.add_child(card)
+
+	var margin: MarginContainer = MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 24)
+	margin.add_theme_constant_override("margin_right", 24)
+	margin.add_theme_constant_override("margin_top", 20)
+	margin.add_theme_constant_override("margin_bottom", 20)
+	card.add_child(margin)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 12)
+	margin.add_child(vb)
+
+	var title: Label = Label.new()
+	title.text = "WONO PETENG — MEMUAT ASET 3D"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 19)
+	title.add_theme_color_override("font_color", Color(0.98, 0.86, 0.56))
+	vb.add_child(title)
+
+	_loading_bar = ProgressBar.new()
+	_loading_bar.min_value = 0.0
+	_loading_bar.max_value = 100.0
+	_loading_bar.value = 0.0
+	_loading_bar.custom_minimum_size = Vector2(380, 18)
+	vb.add_child(_loading_bar)
+
+	_loading_status_lbl = Label.new()
+	_loading_status_lbl.text = "Menyiapkan model tangan, peralatan & karakter..."
+	_loading_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_loading_status_lbl.add_theme_font_size_override("font_size", 13)
+	_loading_status_lbl.add_theme_color_override("font_color", Color(0.84, 0.86, 0.88))
+	vb.add_child(_loading_status_lbl)
+
+
+func _preload_and_run(on_done: Callable) -> void:
+	if _is_preloading:
+		return
+	if not _preloaded_assets.is_empty():
+		on_done.call()
+		return
+	_is_preloading = true
+	if _loading_overlay != null:
+		_loading_overlay.visible = true
+		_loading_bar.value = 0.0
+		_loading_status_lbl.text = "Menyiapkan aset model 3D & tekstur tangan..."
+
+	var paths: Array[String] = [
+		"res://assets/models/standing_man.glb",
+		"res://assets/models/standing_man_0.jpg",
+		"res://assets/models/standing_man_1.png",
+		"res://assets/models/standing_man_2.jpg",
+		"res://assets/models/standing_man_3.png",
+		"res://assets/models/standing_man_4.jpg",
+		"res://assets/models/standing_man_5.png",
+		"res://assets/models/standing_man_6.jpg",
+		"res://assets/models/standing_man_7.jpg",
+		"res://assets/models/standing_man_8.jpg",
+		"res://assets/models/standing_man_9.png",
+		"res://assets/models/standing_man_10.jpg",
+		"res://assets/models/standing_man_cutscene.glb",
+		"res://assets/models/equipment/flashlight.glb",
+		"res://assets/models/equipment/axe.glb",
+		"res://assets/models/equipment/handphone.glb",
+		"res://assets/models/npcs/npc_pak_hendra.glb",
+		"res://assets/models/npcs/npc_sari.glb",
+		"res://assets/models/npcs/npc_jaka.glb",
+		"res://assets/models/npcs/npc_pak_darma.glb",
+	]
+	var total: int = paths.size()
+	for i: int in range(total):
+		var p: String = paths[i]
+		if _loading_status_lbl != null:
+			_loading_status_lbl.text = "Memuat (%d/%d): %s" % [i + 1, total, p.get_file()]
+		if _loading_bar != null:
+			_loading_bar.value = (float(i) / float(total)) * 100.0
+		await get_tree().process_frame
+		if ResourceLoader.exists(p):
+			var res: Resource = ResourceLoader.load(p)
+			if res != null:
+				_preloaded_assets.append(res)
+
+	if _loading_bar != null:
+		_loading_bar.value = 100.0
+	if _loading_status_lbl != null:
+		_loading_status_lbl.text = "Siap! Memasuki Pos Sektor IV..."
+	await get_tree().process_frame
+	if _loading_overlay != null:
+		_loading_overlay.visible = false
+	_is_preloading = false
+	on_done.call()

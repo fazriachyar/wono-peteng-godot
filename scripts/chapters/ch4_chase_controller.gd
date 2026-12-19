@@ -172,7 +172,7 @@ func step(delta: float) -> void:
 			_qte_active = false
 			_ghost_target_dist = maxf(2.4, _ghost_target_dist - 2.2)
 			_cam_shake = 0.55
-			GameManager.apply_damage(16.0)
+			GameManager.apply_damage(16.0, "Terjangan Hantu Marah")
 			AudioManager.play_sfx("res://assets/audio/sfx/ch7_boss_roar.ogg", -2.5, 0.05)
 			qte_ended.emit(false, "TERLAMBAT! Hantu mendekat — terus lari!")
 
@@ -322,12 +322,23 @@ func _spawn_angry_ghost() -> void:
 
 func _spawn_track_obstacles() -> void:
 	var bark_mat: StandardMaterial3D = WorldBuilder._triplanar_mat("res://assets/textures/tree_bark.png", Color(0.46, 0.36, 0.28), 0.92, 0.45)
-	var rust_mat: StandardMaterial3D = ChapterHelpers.make_material("res://assets/textures/ch4_rusty_rail.png", Color(0.55, 0.32, 0.24), 0.84, 0.35)
-	var stone_mat: StandardMaterial3D = ChapterHelpers.make_material("res://assets/textures/ch4_tunnel_stone.png", Color(0.42, 0.42, 0.40), 0.94, 0.40)
+	var rust_mat: StandardMaterial3D = ChapterHelpers.make_material("res://assets/textures/ch4_rusty_rail.png", "res://assets/textures/rusted_metal.png", Color(0.55, 0.32, 0.24), 0.84)
+	var stone_mat: StandardMaterial3D = ChapterHelpers.make_material("res://assets/textures/ch4_tunnel_stone.png", "res://assets/textures/weathered_wall.png", Color(0.42, 0.42, 0.40), 0.94)
 
 	# 1. Kayu Tumbang Kiri (z = 55.0) -> hindar ke kanan
 	var y1: float = TerrainBuilder.height_at(-1.2, 55.0, false)
-	ChapterHelpers.spawn_cylinder(_chase_root, "ChaseObs_LogLeft", Vector3(-1.35, y1 + 0.55, 55.0), 0.48, 4.6, bark_mat, false, Vector3(0.0, 12.0, 90.0))
+	var log_mi: MeshInstance3D = MeshInstance3D.new()
+	log_mi.name = "ChaseObs_LogLeft"
+	var log_cyl: CylinderMesh = CylinderMesh.new()
+	log_cyl.top_radius = 0.42
+	log_cyl.bottom_radius = 0.52
+	log_cyl.height = 4.6
+	log_cyl.radial_segments = 10
+	log_mi.mesh = log_cyl
+	log_mi.position = Vector3(-1.35, y1 + 0.55, 55.0)
+	log_mi.rotation_degrees = Vector3(0.0, 12.0, 90.0)
+	log_mi.material_override = bark_mat
+	_chase_root.add_child(log_mi)
 
 	# 2. Gerbong Karat Kanan (z = 38.5) -> hindar ke kiri
 	var y2: float = TerrainBuilder.height_at(1.5, 38.5, false)

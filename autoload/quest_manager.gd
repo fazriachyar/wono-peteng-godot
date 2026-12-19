@@ -724,7 +724,7 @@ func get_active_objective_data() -> Dictionary:
 			return _make_obj(
 				"start_genset",
 				"Genset Belakang Pos",
-				"[Hari 1] Nyalakan Genset di belakang pos agar listrik & radio aktif.
+				"[Hari 1] Nyalakan Genset di belakang pos agar listrik & radio aktif.",
 				"Bawa jeriken bensin ke unit genset di belakang pos untuk menghidupkan lampu ruangan dan pemancar Radio HT.",
 				"Halaman belakang pos",
 				"",
