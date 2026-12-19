@@ -218,13 +218,23 @@ func get_wait_prompt_label() -> String:
 
 
 func get_chapter_title() -> String:
-	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3:
-		return "Chapter 3 — Dukuh Sela"
-	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1:
-		if GameManager.ch2_returned_to_post:
-			return "Menuju Dukuh Sela — Pos Sektor IV"
-		return "Hari %d — Pos Sektor IV" % GameManager.current_day
-	return "Hutan Larangan — %s" % GameManager.get_forest_zone_name()
+	match GameManager.current_chapter:
+		GameManager.ChapterId.CHAPTER_3:
+			return "Chapter 3 — Dukuh Sela"
+		GameManager.ChapterId.CHAPTER_4:
+			return "Chapter 4 — Jalur Pelarian"
+		GameManager.ChapterId.CHAPTER_5:
+			return "Chapter 5 — Pos Lama & Arsip 1966"
+		GameManager.ChapterId.CHAPTER_6:
+			return "Chapter 6 — Lingkar Tiga Patok"
+		GameManager.ChapterId.CHAPTER_7:
+			return "Chapter 7 — Jantung Wono Peteng"
+		GameManager.ChapterId.CHAPTER_1:
+			if GameManager.ch2_returned_to_post:
+				return "Menuju Dukuh Sela — Pos Sektor IV"
+			return "Hari %d — Pos Sektor IV" % GameManager.current_day
+		_:
+			return "Hutan Larangan — %s" % GameManager.get_forest_zone_name()
 
 
 func _make_obj(
@@ -253,6 +263,57 @@ func _make_obj(
 
 # Single Source of Truth untuk HUD atas-tengah, Panel Quest, HP Tasks/Map, & NpcMarker 3D!
 func get_active_objective_data() -> Dictionary:
+	# === CHAPTER 4-7: FONDASI MODULAR ===
+	match GameManager.current_chapter:
+		GameManager.ChapterId.CHAPTER_4:
+			var ch4_short: String = "[Ch 4] Susuri jalur pelarian menuju Jurang Sungai (stub Fase 1)."
+			var ch4_detail: String = "Gerbang Segel Utara retak dan Gerbang Selatan ambruk. Ikuti jalur pelarian yang gelap untuk melanjutkan pelacakan."
+			if GameManager.ch3_choice == "save_villagers":
+				ch4_short = "[Ch 4] Kawal Sari & Jaka keluar lewat jalur belakang (stub Fase 1)."
+				ch4_detail = "Kamu memilih membantu Sari dan Jaka kabur lewat jalur belakang Dukuh Sela. Pastikan mereka aman di titik singgah."
+			elif GameManager.ch3_choice == "chase_hendra":
+				ch4_short = "[Ch 4] Kejar Pak Hendra & rebut berkas arsip lama (stub Fase 1)."
+				ch4_detail = "Kamu memilih mengejar Pak Hendra di jalur pelarian demi merebut berkas arsip yang disembunyikannya."
+			return _make_obj(
+				"ch4_hub_stub",
+				"Titik Singgah Jalur Pelarian",
+				ch4_short,
+				ch4_detail,
+				"Jalur Pelarian (Hub Chapter 4)",
+				"ch4_ally",
+				Vector2(0.0, 0.0)
+			)
+		GameManager.ChapterId.CHAPTER_5:
+			return _make_obj(
+				"ch5_hub_stub",
+				"Pos Lama & Arsip 1966",
+				"[Ch 5] Selidiki Pos Lama & cari Arsip 1966 (stub Fase 1).",
+				"Bangunan Pos Lama menyimpan dokumen rahasia tahun 1966 mengenai asal-usul perjanjian Wono Peteng.",
+				"Bangunan Pos Lama (Hub Chapter 5)",
+				"",
+				Vector2(0.0, -4.4)
+			)
+		GameManager.ChapterId.CHAPTER_6:
+			return _make_obj(
+				"ch6_hub_stub",
+				"Lingkar Tiga Patok",
+				"[Ch 6] Periksa keseimbangan 3 patok keramat (%d patah / %d kuat)." % [GameManager.ch6_patok_broken, GameManager.ch6_patok_reinforced],
+				"Lingkar Tiga Patok menentukan apakah segel Wono Peteng akan runtuh atau dipertahankan.",
+				"Lingkar Tiga Patok (Hub Chapter 6)",
+				"",
+				Vector2(0.0, -3.5)
+			)
+		GameManager.ChapterId.CHAPTER_7:
+			return _make_obj(
+				"ch7_hub_stub",
+				"Jantung Wono Peteng",
+				"[Ch 7] Hadapi Altar Jantung Wono Peteng untuk penutup cerita.",
+				"Semua pilihan dari Chapter 3 sampai Chapter 6 bermuara di gerbang purba Jantung Wono Peteng.",
+				"Altar Jantung Wono Peteng (Hub Chapter 7)",
+				"",
+				Vector2(0.0, -6.5)
+			)
+
 	# === CHAPTER 3: DESA KOSONG DUKUH SELA (5 BABAK INVESTIGASI) ===
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3:
 		if not is_ch3_clues_done():
@@ -312,8 +373,8 @@ func get_active_objective_data() -> Dictionary:
 		return _make_obj(
 			"ch3_confront_hendra",
 			"Pak Hendra (Gerbang Selatan)",
-			"[Dukuh Sela] Pak Hendra tiba di Gerbang Selatan! Temui dia untuk Keputusan Akhir.",
-			"Konfrontasi dengan Pak Darma selesai. Pak Hendra telah tiba di Gerbang Selatan — temui dia untuk menentukan nasib Dukuh Sela dan Hutan Larangan.",
+			"[Dukuh Sela] Pak Hendra tiba di Gerbang Selatan! Hadapi dia sekarang.",
+			"Konfrontasi dengan Pak Darma selesai. Pak Hendra telah tiba di Gerbang Selatan — hadapi dia sebelum segel makin tak terkendali.",
 			"Gerbang Selatan Dukuh Sela (+Z)",
 			"pak_hendra_ch3",
 			Vector2(0.0, 64.0)
@@ -324,9 +385,9 @@ func get_active_objective_data() -> Dictionary:
 		if GameManager.ch2_returned_to_post:
 			return _make_obj(
 				"ch2_return_decision",
-				"Radio HT (Keputusan Akhir)",
-				"Gunakan Radio HT di meja jaga untuk keputusan akhir: Lapor Pak Hendra atau Ke Desa Sela.",
-				"Semua bukti dari Hutan Larangan dan Buku Log Terakhir sudah berada di tanganmu. Operasikan Radio HT di meja jaga Pos Sektor IV untuk memilih langkah akhir.",
+				"Radio HT (Menuju Dukuh Sela)",
+				"Gunakan Radio HT di meja jaga (lapor Pak Hendra atau langsung berangkat ke Dukuh Sela).",
+				"Semua bukti dari Hutan Larangan dan Buku Log Terakhir sudah berada di tanganmu. Operasikan Radio HT di meja jaga Pos Sektor IV — lapor dulu ke Pak Hendra atau langsung berangkat menuju Dukuh Sela.",
 				"Meja Jaga Pos Sektor IV",
 				"",
 				Vector2(-1.08, 2.45)
@@ -716,19 +777,39 @@ func get_active_objective() -> String:
 
 
 func get_quest_checklist() -> Array[Dictionary]:
+	match GameManager.current_chapter:
+		GameManager.ChapterId.CHAPTER_4:
+			return [
+				{"text": "Cabang dari Dukuh Sela: %s" % ("Selamatkan Sari & Jaka" if GameManager.ch3_choice == "save_villagers" else ("Kejar Pak Hendra" if GameManager.ch3_choice == "chase_hendra" else "Belum dipilih")), "done": not GameManager.ch3_choice.is_empty()},
+				{"text": "Selamatkan sekutu di Jalur Pelarian (stub Fase 1)", "done": GameManager.ch4_ally_saved},
+			]
+		GameManager.ChapterId.CHAPTER_5:
+			return [
+				{"text": "Temukan Arsip Tahun 1966 di Pos Lama (stub Fase 1)", "done": GameManager.ch5_archive_1966_found},
+				{"text": "Tentukan nasib Pak Hendra (stub Fase 1)", "done": not GameManager.ch5_hendra_fate.is_empty()},
+			]
+		GameManager.ChapterId.CHAPTER_6:
+			return [
+				{"text": "Patok dipatahkan: %d/3" % GameManager.ch6_patok_broken, "done": GameManager.ch6_patok_broken >= 3},
+				{"text": "Patok diperkuat: %d/3" % GameManager.ch6_patok_reinforced, "done": GameManager.ch6_patok_reinforced >= 3},
+			]
+		GameManager.ChapterId.CHAPTER_7:
+			return [
+				{"text": "Masuki Altar Jantung Wono Peteng & tentukan akhir cerita (stub Fase 1)", "done": false},
+			]
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3:
 		return [
 			{"text": "Babak 1: Kumpulkan petunjuk awal di desa kosong (%d/3)" % get_ch3_clue_count(), "done": is_ch3_clues_done()},
 			{"text": "Babak 2: Temukan Sari yang bersembunyi di Langgar Tua Barat", "done": ch3_talked_sari},
 			{"text": "Babak 3: Temukan Jaka yang terluka di dekat Gudang Timur", "done": ch3_talked_jaka},
 			{"text": "Babak 4: Hadapi Pak Darma di Gerbang Segel Utara", "done": ch3_confronted_darma},
-			{"text": "Babak 5: Temui Pak Hendra & Tentukan Keputusan Akhir", "done": false},
+			{"text": "Babak 5: Hadapi Pak Hendra di Gerbang Selatan Dukuh Sela", "done": not GameManager.ch3_choice.is_empty()},
 		]
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1:
 		if GameManager.ch2_returned_to_post:
 			return [
 				{"text": "Kembali ke Pos Sektor IV dengan Buku Log Terakhir", "done": true},
-				{"text": "Tentukan Keputusan Akhir di Radio HT (Lapor Pak Hendra / Ke Desa Sela)", "done": false},
+				{"text": "Operasikan Radio HT & berangkat menuju Desa Kosong Dukuh Sela", "done": false},
 			]
 		return [
 			{"text": "[H1] Temui Pak Hendra di depan Pos (Briefing Tugas)", "done": ch1_hendra_briefed},
@@ -852,6 +933,8 @@ func use_selected_consumable() -> bool:
 func is_action_available(action_id: String) -> bool:
 	if action_id.is_empty():
 		return true
+	if int(GameManager.current_chapter) >= 4:
+		return true
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3:
 		match action_id:
 			"ch3_kentongan":
@@ -869,7 +952,9 @@ func is_action_available(action_id: String) -> bool:
 			"ch3_confront_darma":
 				return ch3_talked_sari and ch3_talked_jaka and not ch3_confronted_darma
 			"ch3_confront_hendra":
-				return ch3_confronted_darma
+				return ch3_confronted_darma and GameManager.ch3_choice.is_empty()
+			"ch3_choose_save_villagers", "ch3_choose_chase_hendra":
+				return ch3_confronted_darma and GameManager.ch3_choice.is_empty()
 			_:
 				return false
 	var is_ch2: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2)
@@ -890,7 +975,7 @@ func is_action_available(action_id: String) -> bool:
 
 	# Chapter 1 (Pos Sektor IV) — strict gating agar tidak overlap
 	if GameManager.ch2_returned_to_post:
-		return action_id == "use_radio"
+		return action_id == "use_radio" or action_id == "ch2_post_report_hendra"
 
 	var day: int = GameManager.current_day
 	match action_id:
@@ -1459,10 +1544,62 @@ func handle_story_action(action_id: String) -> bool:
 			_add_log("Pak Darma (Gerbang Segel)", "Maafkan aku, Bima... aku cuma ingin pulang setelah 15 tahun menjaga segel. Pak Hendra sudah tiba di Gerbang Selatan!")
 			GameManager.cutscene_requested.emit("ch3_darma_confront")
 
-		"ch3_confront_hendra":
+		"ch2_post_report_hendra":
 			AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -4.0, 0.02)
+			AudioManager.play_sfx("res://assets/audio/sfx/crt_static.ogg", -7.0, 0.04)
+			AudioManager.play_voice(
+				"res://assets/audio/voices/voice_hendra_post_ch2_suspicious.ogg",
+				-1.5,
+				"res://assets/audio/voices/voice_hendra_ch3.ogg"
+			)
+			_add_log("Radio HT — Pak Hendra", "\"Jangan dekati Dukuh Sela, Bima! Serahkan buku log itu dan tunggu... *krrzzzt*\" Sinyal mendadak diputus. Bima tetap memutuskan berangkat ke Dukuh Sela.")
+			GameManager.cutscene_requested.emit("ch2_post_radio_report")
+			quest_updated.emit()
+			GameManager.save_game()
+			return true
+
+		"ch3_confront_hendra":
+			if not ch3_confronted_darma or not GameManager.ch3_choice.is_empty():
+				return false
+			AudioManager.play_sfx("res://assets/audio/sfx/seal_ritual_drone.ogg", -3.0, 0.0)
 			AudioManager.play_voice("res://assets/audio/voices/voice_hendra_ch3.ogg")
-			GameManager.final_decision_requested.emit()
+			GameManager.horror_pulse.emit(0.90)
+			_add_log("Gerbang Segel Retak", "Konflik Pak Darma dan Pak Hendra memecahkan Gerbang Segel Utara! Kabut hitam meledak, Pak Darma terseret ke balik gerbang, dan Gerbang Selatan ambruk.")
+			GameManager.cutscene_requested.emit("ch3_cliffhanger")
+			quest_updated.emit()
+			GameManager.save_game()
+			return true
+
+		"ch3_choose_save_villagers":
+			if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_3:
+				return false
+			GameManager.ch3_choice = "save_villagers"
+			var cliff_v_save: String = AudioManager.resolve_audio_path(
+				"res://assets/audio/voices/voice_ch3_cliffhanger.ogg",
+				"res://assets/audio/voices/voice_darma_ch3_confront.ogg"
+			)
+			if not cliff_v_save.is_empty():
+				AudioManager.play_voice(cliff_v_save)
+			_add_log("Pilihan Akhir Dukuh Sela", "Bima memilih membantu Sari & Jaka kabur lewat jalur belakang menuju Chapter 4!")
+			quest_updated.emit()
+			GameManager.save_game()
+			GameManager.cutscene_requested.emit("ch3_cliffhanger_outro")
+			return true
+
+		"ch3_choose_chase_hendra":
+			if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_3:
+				return false
+			GameManager.ch3_choice = "chase_hendra"
+			var cliff_v_chase: String = AudioManager.resolve_audio_path(
+				"res://assets/audio/voices/voice_ch3_cliffhanger.ogg",
+				"res://assets/audio/voices/voice_darma_ch3_confront.ogg"
+			)
+			if not cliff_v_chase.is_empty():
+				AudioManager.play_voice(cliff_v_chase)
+			_add_log("Pilihan Akhir Dukuh Sela", "Bima memilih mengejar Pak Hendra untuk merebut berkas arsip menuju Chapter 4!")
+			quest_updated.emit()
+			GameManager.save_game()
+			GameManager.cutscene_requested.emit("ch3_cliffhanger_outro")
 			return true
 
 		_:

@@ -53,6 +53,7 @@ var _story_cs_id: String = ""
 var _story_cs_time: float = 0.0
 var _story_cs_duration: float = 5.0
 var _story_cs_voice_played: bool = false
+var _story_cs_beat: int = 0
 var _story_cs_cam_start: Vector3 = Vector3.ZERO
 var _story_cs_cam_end: Vector3 = Vector3.ZERO
 var _story_cs_look_start: Vector3 = Vector3.ZERO
@@ -140,18 +141,14 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 
 	var is_ch2: bool = (chapter == GameManager.ChapterId.CHAPTER_2)
 	var is_ch3: bool = (chapter == GameManager.ChapterId.CHAPTER_3)
+	var is_ch4_plus: bool = (int(chapter) >= 4)
 	_fork_trigger_cooldown = 2.0
 	TerrainBuilder.ch2_variant = GameManager.ch2_loop_seed if is_ch2 else 0
 	TerrainBuilder.ch2_biome = int(GameManager.ch2_zone) if is_ch2 else 0
 	TerrainBuilder.is_ch3_village = is_ch3
+	TerrainBuilder.active_chapter = int(chapter)
 	TerrainBuilder.build_terrain(world_root, is_ch2)
-	var built: Dictionary
-	if is_ch3:
-		built = WorldBuilder.build_chapter_3(world_root)
-	elif is_ch2:
-		built = WorldBuilder.build_chapter_2(world_root)
-	else:
-		built = WorldBuilder.build_chapter_1(world_root)
+	var built: Dictionary = WorldBuilder.build_chapter(chapter, world_root)
 	if forest_spawner != null and forest_spawner.has_method("populate_forest"):
 		forest_spawner.populate_forest(is_ch2)
 	_day2_mud_group = built.get("day2_mud_group", null) as Node3D
@@ -183,6 +180,22 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 		AudioManager.play_music("res://assets/audio/music/music_ch3_village.ogg", -14.5)
 		AudioManager.play_ambient("res://assets/audio/sfx/amb_old_wood_creak.ogg", -14.0)
 		_sync_ch3_npcs()
+	elif is_ch4_plus:
+		var sy4: float = TerrainBuilder.height_at(0.0, 8.0, false)
+		player.teleport_to(Vector3(0.0, sy4 + 0.15, 8.0), 0.0)
+		match chapter:
+			GameManager.ChapterId.CHAPTER_4:
+				AudioManager.play_music("res://assets/audio/music/music_ch4_escape.ogg", -14.0, "res://assets/audio/music/music_ch2_forest.ogg")
+				AudioManager.play_ambient("res://assets/audio/sfx/amb_swamp_night.ogg", -13.5)
+			GameManager.ChapterId.CHAPTER_5:
+				AudioManager.play_music("res://assets/audio/music/music_ch5_archive.ogg", -14.5, "res://assets/audio/music/music_ch3_village.ogg")
+				AudioManager.play_ambient("res://assets/audio/sfx/amb_old_wood_creak.ogg", -14.0)
+			GameManager.ChapterId.CHAPTER_6:
+				AudioManager.play_music("res://assets/audio/music/music_ch6_patok.ogg", -13.5, "res://assets/audio/music/music_ch2_forest.ogg")
+				AudioManager.play_ambient("res://assets/audio/sfx/amb_forest_crickets.ogg", -13.5)
+			_:
+				AudioManager.play_music("res://assets/audio/music/music_ch7_heart.ogg", -13.0, "res://assets/audio/music/music_ch3_village.ogg")
+				AudioManager.play_ambient("res://assets/audio/sfx/seal_ritual_drone.ogg", -14.0)
 	elif is_ch2:
 		var sy: float = TerrainBuilder.height_at(0.0, -108.0, true)
 		player.teleport_to(Vector3(0.0, sy + 0.35, -108.0), PI)
@@ -627,6 +640,7 @@ func _update_atmosphere(_delta: float) -> void:
 	var in_menu: bool = (GameManager.state == GameManager.GameState.MAIN_MENU)
 	var is_ch2: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2)
 	var is_ch3: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3)
+	var is_ch4_plus: bool = (int(GameManager.current_chapter) >= 4)
 	var has_cave_here: bool = is_ch2 and (GameManager.ch2_cave_biome == int(GameManager.ch2_zone) and GameManager.ch2_cave_biome != 0)
 	var in_cave: bool = (not in_menu) and has_cave_here and player.global_position.z >= 81.5 and absf(player.global_position.x) < 17.5
 
@@ -726,6 +740,14 @@ func _update_atmosphere(_delta: float) -> void:
 			if is_instance_valid(vl):
 				var lf: float = 0.72 + 0.28 * sin(_menu_time * (5.2 + float(li) * 2.1)) * sin(_menu_time * 1.9 + float(li))
 				vl.light_energy = (1.35 if li < 2 else 1.25) * lf
+	elif is_ch4_plus and not in_menu:
+		sun_light.light_color = Color(0.36, 0.44, 0.64)
+		sun_light.light_energy = 0.18
+		env.ambient_light_color = Color(0.06, 0.08, 0.12)
+		env.ambient_light_energy = 0.16
+		env.fog_light_color = Color(0.035, 0.05, 0.075)
+		env.fog_density = 0.022 + GameManager.horror_tension * 0.008 + sin(_menu_time * 0.30) * 0.0008
+		env.fog_sky_affect = 0.28
 	else:
 		var genset_mult: float = 1.65 if QuestManager.ch1_genset_running else 0.55
 		var flicker: float = 1.0 + sin(_menu_time * 13.0) * 0.05
@@ -749,6 +771,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 	_story_cs_id = cutscene_id
 	_story_cs_time = 0.0
 	_story_cs_voice_played = false
+	_story_cs_beat = 0
 	player.input_locked = true
 	player.set_sneaking(false)
 	menu_camera.current = true
@@ -1018,6 +1041,31 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_start = Vector3(0.0, dy_s + 1.55, -70.5)
 			_story_cs_look_end = Vector3(0.0, dy_s + 2.25, -74.0)
 			subtitle = "Pak Darma: \"Maafkan aku, Bima... aku cuma ingin pulang setelah 15 tahun.\"\nSuara HT & langkah tegas terdengar dari Gerbang Selatan — Pak Hendra sudah tiba!"
+		"ch2_post_radio_report":
+			_story_cs_duration = 6.5
+			_story_cs_cam_start = Vector3(-0.20, fy + 1.48, 1.72)
+			_story_cs_cam_end = Vector3(-1.15, fy + 1.38, 2.08)
+			_story_cs_look_start = Vector3(-1.08, fy + 0.96, 2.45)
+			_story_cs_look_end = Vector3(-1.08, fy + 0.98, 2.45)
+			subtitle = "Pak Hendra (Radio HT - statis): \"...Bima? Jangan sekali-kali masuk ke Dukuh Sela! Serahkan buku log itu dan tunggu... *krrzzzt*\""
+		"ch3_cliffhanger":
+			_story_cs_duration = 10.5
+			var hy_cf: float = TerrainBuilder.height_at(0.0, 64.0, false)
+			_story_cs_cam_start = Vector3(-2.8, hy_cf + 1.72, 60.2)
+			_story_cs_cam_end = Vector3(2.4, hy_cf + 1.85, 60.8)
+			_story_cs_look_start = Vector3(0.0, hy_cf + 1.55, 64.0)
+			_story_cs_look_end = Vector3(0.0, hy_cf + 1.50, 64.0)
+			subtitle = "Pak Darma & Pak Hendra beradu mulut di depan gerbang!\nPak Hendra menuduh Pak Darma membocorkan rahasia pos — tekanan segel langsung memuncak..."
+		"ch3_cliffhanger_outro":
+			_story_cs_duration = 5.0
+			_story_cs_cam_start = menu_camera.global_position if menu_camera.current else player.camera.global_position
+			_story_cs_cam_end = _story_cs_cam_start
+			_story_cs_look_start = player.global_position + Vector3(0.0, 1.4, -2.5)
+			_story_cs_look_end = _story_cs_look_start
+			if GameManager.ch3_choice == "save_villagers":
+				subtitle = "Bima memutar badan ke arah Sari dan Jaka: \"Ikut aku lewat jalur belakang!\"\nKabut hitam menelan Dukuh Sela di belakang mereka..."
+			else:
+				subtitle = "Bima menerobos kabut mengejar bayangan Pak Hendra: \"Serahkan berkas arsip itu!\"\nLangkah kaki menghilang menuju jalur pelarian gelap..."
 		_:
 			_finish_story_cutscene()
 			return
@@ -1040,6 +1088,60 @@ func _update_story_cutscene(delta: float) -> void:
 			WorldBuilder.play_npc_animation(h_anim_p, "pointing")
 			if mobile_hud.has_method("set_cutscene_subtitle"):
 				mobile_hud.call("set_cutscene_subtitle", "Pak Hendra: \"Ingat satu hal — kalau kabut gelap sudah turun, jangan pernah melangkah keluar dari jalur setapak. Saya tinggal dulu, jaga pos baik-baik.\"")
+	elif _story_cs_id == "ch2_post_radio_report":
+		menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, ease_t)
+		menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, ease_t), Vector3.UP)
+		if _story_cs_time >= 3.2 and _story_cs_beat < 1:
+			_story_cs_beat = 1
+			AudioManager.play_sfx("res://assets/audio/sfx/crt_static.ogg", -6.0, 0.04)
+			if mobile_hud.has_method("set_cutscene_subtitle"):
+				mobile_hud.call("set_cutscene_subtitle", "Sinyal terputus total. Jawaban Pak Hendra terlalu mencurigakan...\nBima mengambil Buku Log Terakhir dan tetap berangkat ke Dukuh Sela!")
+	elif _story_cs_id == "ch3_cliffhanger":
+		if _story_cs_time < 3.5:
+			var bt0: float = clampf(_story_cs_time / 3.5, 0.0, 1.0)
+			menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, bt0)
+			menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, bt0), Vector3.UP)
+		elif _story_cs_time < 7.0:
+			if _story_cs_beat < 1:
+				_story_cs_beat = 1
+				var yn_cf: float = TerrainBuilder.height_at(0.0, -74.0, false)
+				AudioManager.play_sfx_3d(
+					"res://assets/audio/sfx/jumpscare_stinger_short.ogg",
+					Vector3(0.0, yn_cf + 2.5, -74.0), -2.0, 95.0
+				)
+				GameManager.horror_pulse.emit(0.95)
+				if _ch3_npcs.has("darma") and _ch3_npcs["darma"] is Dictionary:
+					var d_nd: Node3D = _ch3_npcs["darma"].get("node", null) as Node3D
+					if is_instance_valid(d_nd):
+						d_nd.visible = false
+				if mobile_hud.has_method("set_cutscene_subtitle"):
+					mobile_hud.call("set_cutscene_subtitle", "KRAK!! Gerbang Segel Utara RETAK — kabut hitam meledak keluar!\nPak Darma terseret hilang ke balik gerbang...")
+			var yn_c: float = TerrainBuilder.height_at(0.0, -74.0, false)
+			var bt1: float = clampf((_story_cs_time - 3.5) / 3.5, 0.0, 1.0)
+			var shake_x: float = sin(_story_cs_time * 38.0) * 0.14 * (1.0 - bt1 * 0.5)
+			menu_camera.global_position = Vector3(-4.2 + bt1 * 8.4 + shake_x, yn_c + 2.4, -62.5)
+			menu_camera.look_at(Vector3(0.0, yn_c + 2.2, -74.0), Vector3.UP)
+		else:
+			if _story_cs_beat < 2:
+				_story_cs_beat = 2
+				var ys_cf: float = TerrainBuilder.height_at(0.0, 72.0, false)
+				AudioManager.play_sfx_3d(
+					"res://assets/audio/sfx/wood_chop.ogg",
+					Vector3(0.0, ys_cf + 2.0, 72.0), -1.5, 45.0
+				)
+				AudioManager.play_sfx("res://assets/audio/sfx/ghost_footstep_rush.ogg", -4.5, 0.04)
+				_collapse_ch3_south_gate()
+				if mobile_hud.has_method("set_cutscene_subtitle"):
+					mobile_hud.call("set_cutscene_subtitle", "BRAKK!! Gerbang Selatan Dukuh Sela AMBRUK menutup jalan pulang!\nSari & Jaka terjebak di satu sisi — Pak Hendra melarikan diri membawa berkas arsip...")
+			var ys_c: float = TerrainBuilder.height_at(0.0, 72.0, false)
+			var bt2: float = clampf((_story_cs_time - 7.0) / 3.5, 0.0, 1.0)
+			var shake_s: float = sin(_story_cs_time * 42.0) * 0.16 * (1.0 - bt2)
+			menu_camera.global_position = Vector3(3.4 - bt2 * 1.4 + shake_s, ys_c + 2.1, 61.5)
+			menu_camera.look_at(Vector3(0.0, ys_c + 1.5, 72.0), Vector3.UP)
+	elif _story_cs_id == "ch3_cliffhanger_outro":
+		var out_fade: float = clampf((_story_cs_time - 2.6) / 2.2, 0.0, 1.0)
+		if mobile_hud.has_method("set_cutscene_fade"):
+			mobile_hud.call("set_cutscene_fade", out_fade)
 	elif _story_cs_id == "wait_time_transition":
 		var w_fade: float = 0.0
 		if _story_cs_time < 1.3:
@@ -1104,6 +1206,7 @@ func _finish_story_cutscene() -> void:
 	_story_cs_active = false
 	_story_cs_id = ""
 	_story_cs_time = 0.0
+	_story_cs_beat = 0
 	if mobile_hud.has_method("set_cutscene_fade"):
 		mobile_hud.call("set_cutscene_fade", 0.0)
 	if mobile_hud.has_method("set_cutscene_active"):
@@ -1122,6 +1225,17 @@ func _finish_story_cutscene() -> void:
 		_sync_ch3_npcs()
 	elif finished_id == "ch3_sari_found" or finished_id == "ch3_jaka_found":
 		_sync_ch3_npcs()
+	elif finished_id == "ch2_post_radio_report":
+		GameManager.call_deferred("transition_to_chapter", GameManager.ChapterId.CHAPTER_3)
+	elif finished_id == "ch3_cliffhanger":
+		if _ch3_npcs.has("darma") and _ch3_npcs["darma"] is Dictionary:
+			var d_hide: Node3D = _ch3_npcs["darma"].get("node", null) as Node3D
+			if is_instance_valid(d_hide):
+				d_hide.visible = false
+		_collapse_ch3_south_gate()
+		GameManager.final_decision_requested.emit()
+	elif finished_id == "ch3_cliffhanger_outro":
+		GameManager.call_deferred("transition_to_chapter", GameManager.ChapterId.CHAPTER_4)
 	elif finished_id == "wait_time_transition":
 		GameManager.hour_of_day = maxf(GameManager.hour_of_day, _wait_target_hour)
 		GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
@@ -1318,6 +1432,21 @@ func _set_main_door_ajar_day2() -> void:
 	var door: DoorInteractable = _find_main_door()
 	if door != null:
 		door.set_door_ajar(-38.0, true)
+
+
+func _collapse_ch3_south_gate() -> void:
+	if world_root == null:
+		return
+	var gate_s: Node3D = world_root.get_node_or_null("GerbangSelatanDesa") as Node3D
+	if gate_s == null:
+		return
+	var beam: Node3D = gate_s.get_node_or_null("CrossBeam") as Node3D
+	if beam != null:
+		beam.position = Vector3(0.4, 0.55, -0.3)
+		beam.rotation_degrees = Vector3(8.0, 12.0, -18.0)
+	var pil_r: Node3D = gate_s.get_node_or_null("PillarR") as Node3D
+	if pil_r != null:
+		pil_r.rotation_degrees = Vector3(6.0, 0.0, -16.0)
 
 
 func _sync_ch3_npcs() -> void:

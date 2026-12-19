@@ -593,7 +593,7 @@ func _refresh_inventory_ui() -> void:
 		_hotbar_icons[0].texture = ResourceLoader.load(str(icon_map["flashlight"])) as Texture2D
 	_hotbar_badges[0].text = "ON" if GameManager.flashlight_on else "OFF"
 
-	var axe_unlocked: bool = (_player != null and _player.has_axe()) or QuestManager.ch1_supply_collected or GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2
+	var axe_unlocked: bool = (_player != null and _player.has_axe()) or QuestManager.ch1_supply_collected or int(GameManager.current_chapter) >= 2
 	if axe_unlocked:
 		_hotbar_item_ids[1] = "axe"
 		if ResourceLoader.exists(str(icon_map["axe"])):
@@ -1776,6 +1776,26 @@ func _build_main_menu() -> void:
 	)
 	debug_row.add_child(dbg_ch3)
 
+	var debug_row_2: HBoxContainer = HBoxContainer.new()
+	debug_row_2.add_theme_constant_override("separation", 6)
+	debug_vb.add_child(debug_row_2)
+
+	for ch_entry: Array in [
+		["Ch 4", GameManager.ChapterId.CHAPTER_4],
+		["Ch 5", GameManager.ChapterId.CHAPTER_5],
+		["Ch 6", GameManager.ChapterId.CHAPTER_6],
+		["Ch 7", GameManager.ChapterId.CHAPTER_7],
+	]:
+		var ch_lbl: String = str(ch_entry[0])
+		var ch_enum: GameManager.ChapterId = ch_entry[1] as GameManager.ChapterId
+		var dbg_btn: Button = _make_debug_chapter_button(ch_lbl)
+		dbg_btn.pressed.connect(func() -> void:
+			GameManager.start_new_game(false)
+			QuestManager.ch1_supply_collected = true
+			GameManager.transition_to_chapter(ch_enum)
+		)
+		debug_row_2.add_child(dbg_btn)
+
 	var touch_toggle: Button = _make_menu_button("Mode Kontrol: %s" % ("Sentuh Android" if GameManager.is_touch_mode() else "Keyboard & Mouse"), false)
 	touch_toggle.pressed.connect(func() -> void:
 		GameManager.force_touch_controls = not GameManager.force_touch_controls
@@ -2005,6 +2025,8 @@ func _build_decision_panel() -> void:
 	btn_help.pressed.connect(func() -> void:
 		_decision_panel.visible = false
 		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3:
+			QuestManager.handle_story_action("ch3_choose_save_villagers")
+		elif int(GameManager.current_chapter) >= 7:
 			GameManager.trigger_ending_with_type("break_pact")
 		else:
 			GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_3)
@@ -2019,10 +2041,16 @@ func _build_decision_panel() -> void:
 	btn_keeper.name = "BtnReplaceKeeper"
 	vb.add_child(btn_keeper)
 
-	var btn_report: Button = _make_menu_button("Patuhi Pak Hendra & Tutup Kasus (Bad Ending)", false)
+	var btn_report: Button = _make_menu_button("Lapor Dulu ke Pak Hendra lewat Radio HT", false)
+	btn_report.name = "BtnSecondaryDecision"
 	btn_report.pressed.connect(func() -> void:
 		_decision_panel.visible = false
-		GameManager.trigger_ending_with_type("bad_report")
+		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3:
+			QuestManager.handle_story_action("ch3_choose_chase_hendra")
+		elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch2_returned_to_post:
+			QuestManager.handle_story_action("ch2_post_report_hendra")
+		else:
+			GameManager.trigger_ending_with_type("bad_report")
 	)
 	vb.add_child(btn_report)
 
@@ -2031,22 +2059,42 @@ func _show_decision_panel() -> void:
 	if _decision_panel == null:
 		return
 	var is_ch3: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3)
+	var is_ch7: bool = (int(GameManager.current_chapter) >= 7)
 	var ttl: Label = _decision_panel.find_child("DecisionTitle", true, false) as Label
 	if ttl != null:
-		ttl.text = "KEPUTUSAN AKHIR — DUKUH SELA" if is_ch3 else "KEPUTUSAN AKHIR — POS SEKTOR IV"
+		if is_ch3:
+			ttl.text = "KONSEKUENSI — GERBANG SEGEL RETAK"
+		elif is_ch7:
+			ttl.text = "KEPUTUSAN AKHIR — JANTUNG WONO PETENG"
+		else:
+			ttl.text = "RADIO HT — POS SEKTOR IV"
 	var desc: Label = _decision_panel.find_child("DecisionDesc", true, false) as Label
 	if desc != null:
-		desc.text = (
-			"Kebenaran siklus 15 tahun Dukuh Sela terbuka. Di hadapan Pak Hendra, tentukan akhir cerita ini:"
-			if is_ch3 else
-			"Semua bukti dari Hutan Larangan ada di tanganmu. Apa yang akan Bima lakukan sekarang?"
-		)
+		if is_ch3:
+			desc.text = "Gerbang Segel Utara retak, Pak Darma terseret kabut hitam, dan Gerbang Selatan ambruk! Tidak ada waktu untuk keduanya — pilih langkah Bima:"
+		elif is_ch7:
+			desc.text = "Semua rahasia Wono Peteng telah terbuka. Tentukan akhir cerita ini:"
+		else:
+			desc.text = "Semua bukti dari Hutan Larangan ada di tanganmu. Pilih langkah Bima sebelum menuju Dukuh Sela:"
 	var keeper_btn: Button = _decision_panel.find_child("BtnReplaceKeeper", true, false) as Button
 	if keeper_btn != null:
-		keeper_btn.visible = is_ch3
+		keeper_btn.visible = is_ch7
 	var primary_btn: Button = _decision_panel.find_child("BtnPrimaryDecision", true, false) as Button
 	if primary_btn != null:
-		primary_btn.text = "Hancurkan Segel & Selamatkan Warga (True Ending)" if is_ch3 else "Lanjut ke Desa Kosong Dukuh Sela (Chapter 3)"
+		if is_ch3:
+			primary_btn.text = "Bantu Sari & Jaka kabur lewat jalur belakang"
+		elif is_ch7:
+			primary_btn.text = "Hancurkan Segel & Selamatkan Warga (True Ending)"
+		else:
+			primary_btn.text = "Langsung Berangkat ke Desa Kosong Dukuh Sela (Chapter 3)"
+	var secondary_btn: Button = _decision_panel.find_child("BtnSecondaryDecision", true, false) as Button
+	if secondary_btn != null:
+		if is_ch3:
+			secondary_btn.text = "Kejar Pak Hendra untuk merebut berkas arsip"
+		elif is_ch7:
+			secondary_btn.text = "Patuhi Pak Hendra & Tutup Kasus (Bad Ending)"
+		else:
+			secondary_btn.text = "Lapor Dulu ke Pak Hendra lewat Radio HT"
 	_decision_panel.visible = true
 	_reset_joystick()
 	if not GameManager.is_touch_mode():

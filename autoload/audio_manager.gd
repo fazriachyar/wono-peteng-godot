@@ -57,7 +57,17 @@ func preload_common_sfx() -> void:
 		_load_stream(sfx_path)
 
 
+func resolve_audio_path(preferred: String, fallback: String = "") -> String:
+	if not preferred.is_empty() and (_stream_cache.has(preferred) or ResourceLoader.exists(preferred)):
+		return preferred
+	if not fallback.is_empty() and (_stream_cache.has(fallback) or ResourceLoader.exists(fallback)):
+		return fallback
+	return ""
+
+
 func _load_stream(path: String) -> AudioStream:
+	if path.is_empty():
+		return null
 	if _stream_cache.has(path):
 		return _stream_cache[path] as AudioStream
 	if not ResourceLoader.exists(path):
@@ -74,37 +84,55 @@ func _ensure_loop(stream: AudioStream) -> void:
 		(stream as AudioStreamOggVorbis).loop = true
 
 
-func play_music(path: String, volume_db: float = -14.0) -> void:
-	if _current_music_path == path and _music_player.playing:
+func _ensure_one_shot_stream(stream: AudioStream) -> AudioStream:
+	if stream is AudioStreamOggVorbis and (stream as AudioStreamOggVorbis).loop:
+		var dup: AudioStreamOggVorbis = (stream as AudioStreamOggVorbis).duplicate() as AudioStreamOggVorbis
+		if dup != null:
+			dup.loop = false
+			return dup
+	return stream
+
+
+func play_music(path: String, volume_db: float = -14.0, fallback_path: String = "") -> void:
+	var resolved: String = resolve_audio_path(path, fallback_path)
+	if resolved.is_empty():
+		return
+	if _current_music_path == resolved and _music_player.playing:
 		_music_player.volume_db = volume_db
 		return
-	var stream: AudioStream = _load_stream(path)
+	var stream: AudioStream = _load_stream(resolved)
 	if stream == null:
 		return
 	_ensure_loop(stream)
-	_current_music_path = path
+	_current_music_path = resolved
 	_music_player.stream = stream
 	_music_player.volume_db = volume_db
 	_music_player.play()
 
 
-func play_ambient(path: String, volume_db: float = -16.0) -> void:
-	if _current_ambient_path == path and _ambient_player.playing:
+func play_ambient(path: String, volume_db: float = -16.0, fallback_path: String = "") -> void:
+	var resolved: String = resolve_audio_path(path, fallback_path)
+	if resolved.is_empty():
+		return
+	if _current_ambient_path == resolved and _ambient_player.playing:
 		_ambient_player.volume_db = volume_db
 		return
-	var stream: AudioStream = _load_stream(path)
+	var stream: AudioStream = _load_stream(resolved)
 	if stream == null:
 		return
 	_ensure_loop(stream)
-	_current_ambient_path = path
+	_current_ambient_path = resolved
 	_ambient_player.stream = stream
 	_ambient_player.volume_db = volume_db
 	_ambient_player.play()
 
 
-func play_voice(path: String, volume_db: float = -1.5) -> void:
+func play_voice(path: String, volume_db: float = -1.5, fallback_path: String = "") -> void:
 	_voice_queue.clear()
-	var stream: AudioStream = _load_stream(path)
+	var resolved: String = resolve_audio_path(path, fallback_path)
+	if resolved.is_empty():
+		return
+	var stream: AudioStream = _load_stream(resolved)
 	if stream == null:
 		return
 	if stream is AudioStreamOggVorbis:
@@ -149,13 +177,40 @@ func stop_voice() -> void:
 	_voice_player.stop()
 
 
-func play_sfx(path: String, volume_db: float = -6.0, pitch_jitter: float = 0.06) -> void:
-	var stream: AudioStream = _load_stream(path)
+func play_sfx(path: String, volume_db: float = -6.0, pitch_jitter: float = 0.06, fallback_path: String = "") -> void:
+	var resolved: String = resolve_audio_path(path, fallback_path)
+	if resolved.is_empty():
+		return
+	var stream: AudioStream = _load_stream(resolved)
 	if stream == null:
 		return
+	stream = _ensure_one_shot_stream(stream)
 	var player: AudioStreamPlayer = _sfx_players[_sfx_index]
 	_sfx_index = (_sfx_index + 1) % SFX_POOL_SIZE
 	player.stream = stream
 	player.volume_db = volume_db
 	player.pitch_scale = 1.0 + randf_range(-pitch_jitter, pitch_jitter)
 	player.play()
+
+
+func play_sfx_3d(path: String, world_pos: Vector3, volume_db: float = -4.0, max_distance: float = 28.0, fallback_path: String = "") -> void:
+	var resolved: String = resolve_audio_path(path, fallback_path)
+	if resolved.is_empty():
+		return
+	var stream: AudioStream = _load_stream(resolved)
+	if stream == null:
+		return
+	stream = _ensure_one_shot_stream(stream)
+	var p3d: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+	p3d.stream = stream
+	p3d.volume_db = volume_db
+	p3d.max_distance = maxf(1.0, max_distance)
+	p3d.unit_size = clampf(max_distance * 0.25, 2.0, 10.0)
+	p3d.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	p3d.finished.connect(p3d.queue_free)
+	var host: Node = get_tree().current_scene
+	if host == null:
+		host = self
+	host.add_child(p3d)
+	p3d.global_position = world_pos
+	p3d.play()

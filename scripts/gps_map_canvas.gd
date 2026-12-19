@@ -88,6 +88,11 @@ static func get_active_objective_target() -> Dictionary:
 
 
 static func get_chapter_landmarks() -> Array[Dictionary]:
+	if int(GameManager.current_chapter) >= 4:
+		var hub_name: String = QuestManager.get_chapter_title()
+		return [
+			{"name": hub_name, "pos": Vector2(0.0, 0.0)},
+		]
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3:
 		return [
 			{"name": "Gerbang Selatan & Gardu", "pos": Vector2(0.0, 68.0)},
@@ -119,6 +124,10 @@ static func get_chapter_landmarks() -> Array[Dictionary]:
 
 
 func _world_to_map(wx: float, wz: float, map_rect: Rect2, is_ch2: bool) -> Vector2:
+	if int(GameManager.current_chapter) >= 4:
+		var nx4: float = clampf((wx + 65.0) / 130.0, 0.03, 0.97)
+		var nz4: float = clampf((wz + 65.0) / 130.0, 0.03, 0.97)
+		return Vector2(map_rect.position.x + nx4 * map_rect.size.x, map_rect.position.y + nz4 * map_rect.size.y)
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3:
 		# Chapter 3 Dukuh Sela: x in [-92..+92], z in [-92..+84] (Utara = -Z di atas peta)
 		var nx3: float = clampf((wx + 92.0) / 184.0, 0.03, 0.97)
@@ -192,6 +201,10 @@ func _draw() -> void:
 			draw_line(_world_to_map(sg[0].x, sg[0].y, map_rect, false), _world_to_map(sg[1].x, sg[1].y, map_rect, false), r_col, 2.6)
 		var b_pos: Vector2 = _world_to_map(-2.0, 4.0, map_rect, false)
 		draw_rect(Rect2(b_pos - Vector2(8.0, 6.0), Vector2(16.0, 12.0)), Color(0.46, 0.36, 0.24, 0.90), true)
+	elif int(GameManager.current_chapter) >= 4:
+		var hub_pt: Vector2 = _world_to_map(0.0, 0.0, map_rect, false)
+		draw_circle(hub_pt, 18.0, Color(0.22, 0.34, 0.28, 0.55))
+		draw_arc(hub_pt, 18.0, 0.0, TAU, 24, Color(0.82, 0.66, 0.36, 0.85), 1.4)
 	elif not is_ch2:
 		# Jalan Raya Aspal KM 14 (z = 52)
 		var r_left: Vector2 = _world_to_map(-62.0, 52.0, map_rect, false)

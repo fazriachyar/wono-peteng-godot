@@ -7,6 +7,30 @@ extends RefCounted
 # Gua Petilasan Labirin batu organik, dan Penunggu Gua berjubah gelap bermata merah).
 
 
+static func build_chapter(chapter: GameManager.ChapterId, parent: Node3D) -> Dictionary:
+	match chapter:
+		GameManager.ChapterId.CHAPTER_1:
+			return build_chapter_1(parent)
+		GameManager.ChapterId.CHAPTER_2:
+			return build_chapter_2(parent)
+		GameManager.ChapterId.CHAPTER_3:
+			return build_chapter_3(parent)
+		GameManager.ChapterId.CHAPTER_4:
+			Ch4Builder.build(parent)
+			return {"house_lights": [], "guardian": null}
+		GameManager.ChapterId.CHAPTER_5:
+			Ch5Builder.build(parent)
+			return {"house_lights": [], "guardian": null}
+		GameManager.ChapterId.CHAPTER_6:
+			Ch6Builder.build(parent)
+			return {"house_lights": [], "guardian": null}
+		GameManager.ChapterId.CHAPTER_7:
+			Ch7Builder.build(parent)
+			return {"house_lights": [], "guardian": null}
+		_:
+			return build_chapter_1(parent)
+
+
 static func build_chapter_1(parent: Node3D) -> Dictionary:
 	var house_lights: Array[OmniLight3D] = []
 	var result: Dictionary = {"house_lights": house_lights, "guardian": null}
@@ -2922,7 +2946,7 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 		parent, "NPC_PakHendra", "res://assets/models/npcs/npc_pak_hendra.glb",
 		hendra_pos, 180.0,
 		"pointing",
-		"Hadapi Pak Hendra (Keputusan Akhir)", "ch3_confront_hendra", 1.0, "pak_hendra_ch3"
+		"Hadapi Pak Hendra", "ch3_confront_hendra", 1.0, "pak_hendra_ch3"
 	)
 
 	# Awal desa kosong: sembunyikan semua NPC yang belum masuk babaknya

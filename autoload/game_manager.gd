@@ -11,6 +11,10 @@ enum ChapterId {
 	CHAPTER_1 = 1,
 	CHAPTER_2 = 2,
 	CHAPTER_3 = 3,
+	CHAPTER_4 = 4,
+	CHAPTER_5 = 5,
+	CHAPTER_6 = 6,
+	CHAPTER_7 = 7,
 }
 
 enum ForestZone {
@@ -46,6 +50,14 @@ var ch2_cave_biome: int = 0
 var ch2_returned_to_post: bool = false
 var ending_type: String = ""
 var intro_cutscene_pending: bool = false
+
+# Flag keputusan lintas-chapter (disimpan & dimuat di JSON save file)
+var ch3_choice: String = "" # "save_villagers" atau "chase_hendra"
+var ch4_ally_saved: bool = false
+var ch5_hendra_fate: String = "" # "redeemed" atau "abandoned"
+var ch5_archive_1966_found: bool = false
+var ch6_patok_broken: int = 0 # 0..3
+var ch6_patok_reinforced: int = 0 # 0..3
 
 var health: float = 100.0
 var stamina: float = 100.0
@@ -166,6 +178,12 @@ func start_new_game(play_intro: bool = true) -> void:
 	current_chapter = ChapterId.CHAPTER_1
 	ch2_returned_to_post = false
 	ending_type = ""
+	ch3_choice = ""
+	ch4_ally_saved = false
+	ch5_hendra_fate = ""
+	ch5_archive_1966_found = false
+	ch6_patok_broken = 0
+	ch6_patok_reinforced = 0
 	reset_forest_loop_state()
 	intro_cutscene_pending = play_intro
 	QuestManager.reset_all()
@@ -193,13 +211,22 @@ func continue_saved_game() -> bool:
 	flashlight_battery = float(data.get("battery", 100.0))
 	current_day = int(data.get("day", 1))
 	hour_of_day = float(data.get("hour", 13.00))
-	var ch_val: int = int(data.get("chapter", 1))
-	if ch_val == 3:
-		current_chapter = ChapterId.CHAPTER_3
-	elif ch_val == 2:
-		current_chapter = ChapterId.CHAPTER_2
-	else:
-		current_chapter = ChapterId.CHAPTER_1
+	var ch_val: int = clampi(int(data.get("chapter", 1)), 1, 7)
+	match ch_val:
+		2:
+			current_chapter = ChapterId.CHAPTER_2
+		3:
+			current_chapter = ChapterId.CHAPTER_3
+		4:
+			current_chapter = ChapterId.CHAPTER_4
+		5:
+			current_chapter = ChapterId.CHAPTER_5
+		6:
+			current_chapter = ChapterId.CHAPTER_6
+		7:
+			current_chapter = ChapterId.CHAPTER_7
+		_:
+			current_chapter = ChapterId.CHAPTER_1
 	match clampi(int(data.get("ch2_zone", 0)), 0, 3):
 		1:
 			ch2_zone = ForestZone.JURANG_AKAR
@@ -223,9 +250,16 @@ func continue_saved_game() -> bool:
 	ch2_cave_biome = int(data.get("ch2_cave_biome", 0))
 	ch2_returned_to_post = bool(data.get("ch2_returned_to_post", false))
 	ending_type = str(data.get("ending_type", ""))
+	ch3_choice = str(data.get("ch3_choice", ""))
+	ch4_ally_saved = bool(data.get("ch4_ally_saved", false))
+	ch5_hendra_fate = str(data.get("ch5_hendra_fate", ""))
+	ch5_archive_1966_found = bool(data.get("ch5_archive_1966_found", false))
+	ch6_patok_broken = clampi(int(data.get("ch6_patok_broken", 0)), 0, 3)
+	ch6_patok_reinforced = clampi(int(data.get("ch6_patok_reinforced", 0)), 0, 3)
 	intro_cutscene_pending = false
 	if data.has("quests") and data["quests"] is Dictionary:
 		QuestManager.deserialize(data["quests"])
+	QuestManager.quest_updated.emit()
 	set_state(GameState.PLAYING)
 	chapter_changed.emit(current_chapter)
 	stats_changed.emit(health, stamina, hunger, flashlight_battery)
@@ -257,6 +291,12 @@ func save_game() -> void:
 		"ch2_cave_biome": ch2_cave_biome,
 		"ch2_returned_to_post": ch2_returned_to_post,
 		"ending_type": ending_type,
+		"ch3_choice": ch3_choice,
+		"ch4_ally_saved": ch4_ally_saved,
+		"ch5_hendra_fate": ch5_hendra_fate,
+		"ch5_archive_1966_found": ch5_archive_1966_found,
+		"ch6_patok_broken": clampi(ch6_patok_broken, 0, 3),
+		"ch6_patok_reinforced": clampi(ch6_patok_reinforced, 0, 3),
 		"quests": QuestManager.serialize(),
 	}
 	var file: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -277,20 +317,50 @@ func set_state(new_state: GameState) -> void:
 
 func transition_to_chapter(new_chapter: ChapterId) -> void:
 	current_chapter = new_chapter
-	if new_chapter == ChapterId.CHAPTER_2:
-		hour_of_day = 21.30
-		horror_tension = 0.72
-		reset_forest_loop_state()
-	elif new_chapter == ChapterId.CHAPTER_3:
-		hour_of_day = 22.15
-		horror_tension = 0.72
+	if int(new_chapter) >= 3:
+		ch2_returned_to_post = false
+	match new_chapter:
+		ChapterId.CHAPTER_2:
+			hour_of_day = 21.30
+			horror_tension = 0.72
+			reset_forest_loop_state()
+		ChapterId.CHAPTER_3:
+			hour_of_day = 22.15
+			horror_tension = 0.72
+		ChapterId.CHAPTER_4:
+			hour_of_day = 23.10
+			horror_tension = 0.78
+		ChapterId.CHAPTER_5:
+			hour_of_day = 1.15
+			horror_tension = 0.80
+		ChapterId.CHAPTER_6:
+			hour_of_day = 2.40
+			horror_tension = 0.85
+		ChapterId.CHAPTER_7:
+			hour_of_day = 3.50
+			horror_tension = 0.92
 	chapter_changed.emit(current_chapter)
 	time_changed.emit(current_day, hour_of_day)
+	QuestManager.quest_updated.emit()
 	save_game()
-	if new_chapter == ChapterId.CHAPTER_2:
-		cutscene_requested.emit("enter_forest")
-	elif new_chapter == ChapterId.CHAPTER_3:
-		push_notification("Chapter 3 — Dukuh Sela", "Desa Kosong Dukuh Sela gelap dan sunyi. Nyalakan senter & selidiki rumah-rumah kosong untuk menemukan 3 petunjuk awal!", 6.5)
+	match new_chapter:
+		ChapterId.CHAPTER_2:
+			cutscene_requested.emit("enter_forest")
+		ChapterId.CHAPTER_3:
+			push_notification("Chapter 3 — Dukuh Sela", "Desa Kosong Dukuh Sela gelap dan sunyi. Nyalakan senter & selidiki rumah-rumah kosong untuk menemukan 3 petunjuk awal!", 6.5)
+		ChapterId.CHAPTER_4:
+			var ch4_msg: String = "Jalur pelarian gelap membentang di depan."
+			if ch3_choice == "save_villagers":
+				ch4_msg = "Kamu memilih menyelamatkan Sari & Jaka lewat jalur belakang menuju Jurang Sungai."
+			elif ch3_choice == "chase_hendra":
+				ch4_msg = "Kamu memilih mengejar Pak Hendra untuk merebut berkas arsip di jalur pelarian."
+			push_notification("Chapter 4 — Jalur Pelarian", ch4_msg, 6.5)
+		ChapterId.CHAPTER_5:
+			push_notification("Chapter 5 — Pos Lama & Arsip 1966", "Selidiki bangunan Pos Lama yang tersembunyi untuk mengungkap arsip tahun 1966.", 6.5)
+		ChapterId.CHAPTER_6:
+			push_notification("Chapter 6 — Lingkar Tiga Patok", "Tiga patok keramat menentukan keseimbangan segel hutan. Melangkahlah dengan hati-hati.", 6.5)
+		ChapterId.CHAPTER_7:
+			push_notification("Chapter 7 — Jantung Wono Peteng", "Semua jejak dan keputusanmu bermuara di sini. Hadapi kebenaran terakhir.", 6.5)
 
 
 func return_to_post_after_ch2() -> void:
@@ -321,6 +391,14 @@ func trigger_ending() -> void:
 
 
 func trigger_ending_with_type(etype: String) -> void:
+	# Instant ending pasca-Chapter 2 (bad_report) dan ending di Chapter 3 dinonaktifkan — arahkan ke alur 7 Chapter!
+	if current_chapter == ChapterId.CHAPTER_1 and ch2_returned_to_post:
+		push_notification("Laporan Mencurigakan", "Sinyal Pak Hendra terputus statis. Bima tetap harus berangkat ke Dukuh Sela!", 5.0)
+		transition_to_chapter(ChapterId.CHAPTER_3)
+		return
+	if current_chapter == ChapterId.CHAPTER_3:
+		push_notification("Konflik Belum Berakhir", "Gerbang Segel Utara retak — cerita berlanjut ke Chapter 4!", 4.5)
+		return
 	ending_type = etype
 	if etype == "bad_report":
 		AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -5.0, 0.03)

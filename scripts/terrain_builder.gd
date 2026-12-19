@@ -13,6 +13,7 @@ extends RefCounted
 static var ch2_variant: int = 0
 static var ch2_biome: int = 0
 static var is_ch3_village: bool = false
+static var active_chapter: int = 1
 
 static var _noise_hills: FastNoiseLite
 static var _noise_micro: FastNoiseLite
@@ -218,6 +219,13 @@ static func height_at(x: float, z: float, is_ch2: bool) -> float:
 				+ smoothstep(76.0, 108.0, z) * 13.0
 			)
 			return gentle_wave * flat_mul * mix_f(0.25, 1.0, road_flat_v) + valley_rim * (0.45 + 0.55 * village_core)
+		if active_chapter >= 4:
+			# Chapter 4-7 modular hub: pelataran tengah datar radius 24m dikelilingi bukit & lembah hutan
+			var hub_dist: float = Vector2(x, z).length()
+			var hub_flat: float = smoothstep(14.0, 24.0, hub_dist)
+			var gentle_ch4: float = _noise_hills.get_noise_2d(x * 0.75, z * 0.75) * 2.8 + _noise_micro.get_noise_2d(x, z) * 0.35
+			var rim_ch4: float = smoothstep(64.0, 106.0, maxf(absf(x), absf(z))) * 14.0
+			return hub_flat * (gentle_ch4 + rim_ch4)
 		# Chapter 1 Masif (220x220m): Pos Sektor IV datar di (0, 0), jalan aspal di z = 52,
 		# gerbang Hutan Larangan jauh di utara (z = -78), dikelilingi lembah & perbukitan luas
 		var dx: float = maxf(absf(x) - 7.2, 0.0)
@@ -298,6 +306,10 @@ static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 					trail_w = maxf(trail_w, (1.0 - smoothstep(3.5, 6.8, well_d)) * 0.82)
 					var gate_d: float = Vector2(x, z + 74.0).length()
 					trail_w = maxf(trail_w, (1.0 - smoothstep(4.5, 9.5, gate_d)) * 0.86)
+				elif active_chapter >= 4:
+					var hub_d: float = Vector2(x, z).length()
+					dist_from_trail = hub_d
+					trail_w = (1.0 - smoothstep(6.0, 14.5, hub_d)) * 0.82
 				else:
 					if z > -80.0 and z < 63.0:
 						trail_w = 1.0 - smoothstep(1.6, 3.2, absf(x))
@@ -316,7 +328,7 @@ static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 			moss_w *= (1.0 - trail_w * 0.85)
 
 			var road_w: float = 0.0
-			if not is_ch2 and not is_ch3_village:
+			if not is_ch2 and not is_ch3_village and active_chapter < 4:
 				road_w = 1.0 - smoothstep(3.4, 4.4, absf(z - 52.0))
 
 			# Area terbuka lebih terang; kedalaman hutan & dalam gua lebih teduh alami
@@ -427,7 +439,7 @@ static func is_on_safe_trail_or_structure(x: float, z: float, is_ch2: bool) -> b
 			return absf(x - ch2_trail_x(z)) <= 3.2
 		return false
 	else:
-		if is_ch3_village:
+		if is_ch3_village or active_chapter >= 4:
 			return true
 		# Aman di jalan aspal, area spawn selatan, halaman/bangunan Pos Sektor IV, gerbang utara, dan jalan setapak utama
 		if absf(z - 52.0) <= 5.2:

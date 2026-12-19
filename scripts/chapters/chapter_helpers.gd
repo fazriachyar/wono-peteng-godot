@@ -1,0 +1,257 @@
+class_name ChapterHelpers
+extends RefCounted
+
+# Helper bersama untuk builder modular Chapter 4-7:
+# - Loader tekstur aman dengan fallback agar tidak error sebelum aset baru tersedia
+# - Builder geometri dasar (box, dinding, pintu engsel, lampu lokal, interactable, papan info)
+# - Helper pemasangan NpcMarker 3D ('?') di atas NPC
+
+
+static func load_tex_fallback(preferred: String, fallback: String = "") -> Texture2D:
+	if not preferred.is_empty() and ResourceLoader.exists(preferred):
+		return ResourceLoader.load(preferred) as Texture2D
+	if not fallback.is_empty() and ResourceLoader.exists(fallback):
+		return ResourceLoader.load(fallback) as Texture2D
+	return null
+
+
+static func make_material(
+	albedo_preferred: String,
+	albedo_fallback: String,
+	tint: Color = Color.WHITE,
+	roughness: float = 0.88,
+	metallic: float = 0.0,
+	uv_scale: Vector3 = Vector3.ONE,
+	triplanar: bool = false,
+	normal_preferred: String = "",
+	normal_fallback: String = ""
+) -> StandardMaterial3D:
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = tint
+	mat.roughness = roughness
+	mat.metallic = metallic
+	mat.uv1_scale = uv_scale
+	mat.uv1_triplanar = triplanar
+	var tex: Texture2D = load_tex_fallback(albedo_preferred, albedo_fallback)
+	if tex != null:
+		mat.albedo_texture = tex
+	var nrm: Texture2D = load_tex_fallback(normal_preferred, normal_fallback)
+	if nrm != null:
+		mat.normal_enabled = true
+		mat.normal_scale = 0.85
+		mat.normal_texture = nrm
+	return mat
+
+
+static func spawn_box(
+	parent: Node3D,
+	node_name: String,
+	pos: Vector3,
+	size: Vector3,
+	mat: Material,
+	with_collision: bool = true
+) -> MeshInstance3D:
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.name = node_name
+	mi.position = pos
+	var bm: BoxMesh = BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = mat
+	parent.add_child(mi)
+
+	if with_collision:
+		var body: StaticBody3D = StaticBody3D.new()
+		body.collision_layer = 1
+		body.collision_mask = 0
+		var cs: CollisionShape3D = CollisionShape3D.new()
+		var shape: BoxShape3D = BoxShape3D.new()
+		shape.size = size
+		cs.shape = shape
+		body.add_child(cs)
+		mi.add_child(body)
+	return mi
+
+
+static func spawn_wall(
+	parent: Node3D,
+	node_name: String,
+	pos: Vector3,
+	width: float,
+	height: float,
+	thickness: float,
+	yaw_deg: float,
+	mat: Material,
+	with_collision: bool = true
+) -> MeshInstance3D:
+	var wall: MeshInstance3D = spawn_box(parent, node_name, pos, Vector3(width, height, thickness), mat, with_collision)
+	wall.rotation_degrees.y = yaw_deg
+	return wall
+
+
+static func spawn_hinged_door(
+	parent: Node3D,
+	node_name: String,
+	label: String,
+	hinge_pos: Vector3,
+	width: float,
+	height: float,
+	base_yaw: float,
+	open_deg: float,
+	door_mat: Material,
+	frame_mat: Material
+) -> DoorInteractable:
+	var frame_root: Node3D = Node3D.new()
+	frame_root.name = node_name + "_Frame"
+	frame_root.position = hinge_pos
+	frame_root.rotation.y = base_yaw
+	parent.add_child(frame_root)
+
+	var pivot: Node3D = Node3D.new()
+	pivot.name = "Pivot"
+	frame_root.add_child(pivot)
+
+	var door: DoorInteractable = DoorInteractable.new()
+	door.name = node_name
+	door.prompt_label = label
+	door.open_angle_deg = open_deg
+	door.position = Vector3(width * 0.5, height * 0.5, 0.0)
+	pivot.add_child(door)
+	door.pivot_node_path = door.get_path_to(pivot)
+
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	var bm: BoxMesh = BoxMesh.new()
+	bm.size = Vector3(width - 0.06, height - 0.04, 0.08)
+	mi.mesh = bm
+	mi.material_override = door_mat
+	door.add_child(mi)
+
+	var knob_mat: StandardMaterial3D = StandardMaterial3D.new()
+	knob_mat.albedo_color = Color(0.84, 0.68, 0.28)
+	knob_mat.metallic = 0.7
+	knob_mat.roughness = 0.3
+	var knob: MeshInstance3D = MeshInstance3D.new()
+	var ks: SphereMesh = SphereMesh.new()
+	ks.radius = 0.05
+	ks.height = 0.1
+	knob.mesh = ks
+	knob.position = Vector3(width * 0.38, -0.05, 0.06)
+	knob.material_override = knob_mat
+	door.add_child(knob)
+
+	var cs: CollisionShape3D = CollisionShape3D.new()
+	var shape: BoxShape3D = BoxShape3D.new()
+	shape.size = Vector3(width, height, 0.22)
+	cs.shape = shape
+	door.add_child(cs)
+
+	spawn_box(frame_root, "JambL", Vector3(-0.04, height * 0.5, 0.0), Vector3(0.08, height, 0.28), frame_mat, false)
+	spawn_box(frame_root, "JambR", Vector3(width + 0.04, height * 0.5, 0.0), Vector3(0.08, height, 0.28), frame_mat, false)
+	return door
+
+
+static func spawn_local_light(
+	parent: Node3D,
+	node_name: String,
+	pos: Vector3,
+	color: Color,
+	energy: float = 1.4,
+	omni_range: float = 14.0
+) -> OmniLight3D:
+	var light: OmniLight3D = OmniLight3D.new()
+	light.name = node_name
+	light.position = pos
+	light.light_color = color
+	light.light_energy = energy
+	light.omni_range = omni_range
+	light.shadow_enabled = false
+	light.distance_fade_enabled = true
+	light.distance_fade_begin = 28.0
+	light.distance_fade_length = 12.0
+	parent.add_child(light)
+	return light
+
+
+static func spawn_interactable(
+	parent: Node3D,
+	node_name: String,
+	prompt: String,
+	action_id: String,
+	pos: Vector3,
+	box_size: Vector3,
+	mat: Material = null,
+	one_shot: bool = false,
+	disappear: bool = false
+) -> Interactable:
+	var obj: Interactable = Interactable.new()
+	obj.name = node_name
+	obj.prompt_label = prompt
+	obj.action_id = action_id
+	obj.one_shot = one_shot
+	obj.disappear_on_use = disappear
+	obj.interact_radius = maxf(3.4, box_size.length() * 0.85)
+	obj.position = pos
+
+	if mat != null:
+		var mi: MeshInstance3D = MeshInstance3D.new()
+		var bm: BoxMesh = BoxMesh.new()
+		bm.size = box_size
+		mi.mesh = bm
+		mi.material_override = mat
+		obj.add_child(mi)
+
+	var cs: CollisionShape3D = CollisionShape3D.new()
+	var shape: BoxShape3D = BoxShape3D.new()
+	shape.size = box_size * 1.25
+	cs.shape = shape
+	obj.add_child(cs)
+	parent.add_child(obj)
+	return obj
+
+
+static func attach_npc_marker(npc_holder: Node3D, npc_id: String, height: float = 2.18) -> NpcMarker:
+	var marker: NpcMarker = NpcMarker.new()
+	marker.name = "QuestMarker"
+	marker.npc_id = npc_id
+	marker.base_height = height
+	npc_holder.add_child(marker)
+	return marker
+
+
+static func spawn_info_sign(
+	parent: Node3D,
+	node_name: String,
+	pos: Vector3,
+	title: String,
+	subtitle: String,
+	wood_mat: Material
+) -> Node3D:
+	var root: Node3D = Node3D.new()
+	root.name = node_name
+	root.position = pos
+	parent.add_child(root)
+
+	spawn_box(root, "PostL", Vector3(-1.35, 1.15, 0.0), Vector3(0.16, 2.3, 0.16), wood_mat, true)
+	spawn_box(root, "PostR", Vector3(1.35, 1.15, 0.0), Vector3(0.16, 2.3, 0.16), wood_mat, true)
+	spawn_box(root, "Board", Vector3(0.0, 1.85, 0.0), Vector3(3.15, 1.05, 0.10), wood_mat, false)
+
+	var t_lbl: Label3D = Label3D.new()
+	t_lbl.text = title
+	t_lbl.font_size = 38
+	t_lbl.pixel_size = 0.0055
+	t_lbl.modulate = Color(1.0, 0.84, 0.42)
+	t_lbl.outline_size = 10
+	t_lbl.position = Vector3(0.0, 2.02, 0.07)
+	root.add_child(t_lbl)
+
+	var s_lbl: Label3D = Label3D.new()
+	s_lbl.text = subtitle
+	s_lbl.font_size = 24
+	s_lbl.pixel_size = 0.0050
+	s_lbl.modulate = Color(0.90, 0.90, 0.84)
+	s_lbl.outline_size = 8
+	s_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	s_lbl.width = 520.0
+	s_lbl.position = Vector3(0.0, 1.66, 0.07)
+	root.add_child(s_lbl)
+	return root
