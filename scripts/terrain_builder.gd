@@ -12,6 +12,7 @@ extends RefCounted
 
 static var ch2_variant: int = 0
 static var ch2_biome: int = 0
+static var is_ch3_village: bool = false
 
 static var _noise_hills: FastNoiseLite
 static var _noise_micro: FastNoiseLite
@@ -113,6 +114,30 @@ static func ch2_fork_trail_dist(x: float, z: float) -> float:
 	return minf(d_straight, minf(minf(d_left_1, d_left_2), minf(d_right_1, d_right_2)))
 
 
+static func ch3_road_dist(x: float, z: float) -> float:
+	# Jaringan jalan tanah bercabang & gang sempit Desa Kosong Dukuh Sela (~180x180m)
+	var p: Vector2 = Vector2(x, z)
+	# Jalan utama Utara-Selatan (Gerbang Selatan -> Balai Desa -> Sumur Tua -> Gerbang Segel Utara)
+	var d: float = _dist_seg_2d(p, Vector2(0.0, 74.0), Vector2(0.0, -76.0))
+	# Cabang Barat (ke Langgar & Dusun Barat)
+	d = minf(d, _dist_seg_2d(p, Vector2(0.0, 24.0), Vector2(-48.0, 18.0)))
+	d = minf(d, _dist_seg_2d(p, Vector2(-48.0, 18.0), Vector2(-52.0, -16.0)))
+	d = minf(d, _dist_seg_2d(p, Vector2(-52.0, -16.0), Vector2(-38.0, -42.0)))
+	# Cabang Timur (ke Warung/Gudang & Kebun Timur)
+	d = minf(d, _dist_seg_2d(p, Vector2(0.0, 16.0), Vector2(48.0, 10.0)))
+	d = minf(d, _dist_seg_2d(p, Vector2(48.0, 10.0), Vector2(50.0, -24.0)))
+	d = minf(d, _dist_seg_2d(p, Vector2(50.0, -24.0), Vector2(42.0, -48.0)))
+	# Gang penghubung utara (Langgar <-> Sumur <-> Gudang)
+	d = minf(d, _dist_seg_2d(p, Vector2(-46.0, -12.0), Vector2(-18.0, -30.0)))
+	d = minf(d, _dist_seg_2d(p, Vector2(-18.0, -30.0), Vector2(0.0, -34.0)))
+	d = minf(d, _dist_seg_2d(p, Vector2(0.0, -34.0), Vector2(20.0, -30.0)))
+	d = minf(d, _dist_seg_2d(p, Vector2(20.0, -30.0), Vector2(48.0, -22.0)))
+	# Gang selatan-barat & selatan-timur ke rumah warga
+	d = minf(d, _dist_seg_2d(p, Vector2(0.0, 42.0), Vector2(-22.0, 42.0)))
+	d = minf(d, _dist_seg_2d(p, Vector2(0.0, 38.0), Vector2(22.0, 38.0)))
+	return d
+
+
 static func height_at(x: float, z: float, is_ch2: bool) -> float:
 	_ensure_noise()
 	if is_ch2:
@@ -158,6 +183,41 @@ static func height_at(x: float, z: float, is_ch2: bool) -> float:
 		var border_h: float = maxf(maxf(side_cliff, back_cliff), maxf(front_mountain, far_north_cliff))
 		return hills + biome_offset + border_h * (1.0 - cave_flat * 0.96)
 	else:
+		if is_ch3_village:
+			# Chapter 3 — Desa Kosong Dukuh Sela (~220x220m, lembah desa landai dikelilingi bukit hutan)
+			var village_core: float = smoothstep(66.0, 92.0, maxf(absf(x), absf(z)))
+			var gentle_wave: float = _noise_hills.get_noise_2d(x * 0.72, z * 0.72) * 0.85 + _noise_micro.get_noise_2d(x, z) * 0.22
+			# Datarkan alun-alun Balai Desa, Langgar, Gudang, Sumur, Gardu Ronda, Gerbang Selatan & Utara
+			var flat_mul: float = 1.0
+			var pads: Array[Vector3] = [
+				Vector3(-2.0, 4.0, 12.0),
+				Vector3(-46.0, -12.0, 9.5),
+				Vector3(48.0, -22.0, 9.5),
+				Vector3(0.0, -34.0, 7.5),
+				Vector3(-7.5, 60.5, 7.5),
+				Vector3(0.0, 70.0, 9.0),
+				Vector3(0.0, -74.0, 11.0),
+				Vector3(-20.0, 42.0, 7.5),
+				Vector3(22.0, 38.0, 7.5),
+				Vector3(-26.0, 16.0, 7.5),
+				Vector3(-56.0, 26.0, 7.0),
+				Vector3(26.0, 18.0, 7.5),
+				Vector3(56.0, 22.0, 7.5),
+				Vector3(-42.0, -40.0, 7.5),
+				Vector3(-20.0, -28.0, 7.0),
+				Vector3(24.0, -32.0, 7.5),
+				Vector3(52.0, -48.0, 7.0),
+			]
+			for pad: Vector3 in pads:
+				var pd: float = Vector2(x - pad.x, z - pad.y).length()
+				flat_mul *= smoothstep(pad.z * 0.55, pad.z, pd)
+			var road_flat_v: float = smoothstep(2.0, 5.2, ch3_road_dist(x, z))
+			var valley_rim: float = (
+				smoothstep(74.0, 108.0, absf(x)) * 14.5
+				+ smoothstep(-82.0, -108.0, z) * 15.5
+				+ smoothstep(76.0, 108.0, z) * 13.0
+			)
+			return gentle_wave * flat_mul * mix_f(0.25, 1.0, road_flat_v) + valley_rim * (0.45 + 0.55 * village_core)
 		# Chapter 1 Masif (220x220m): Pos Sektor IV datar di (0, 0), jalan aspal di z = 52,
 		# gerbang Hutan Larangan jauh di utara (z = -78), dikelilingi lembah & perbukitan luas
 		var dx: float = maxf(absf(x) - 7.2, 0.0)
@@ -227,22 +287,36 @@ static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 						var camp_d: float = Vector2(x - (ch2_trail_x(-6.0) + 9.5), z + 6.0).length()
 						trail_w = maxf(trail_w, (1.0 - smoothstep(5.0, 11.5, camp_d)) * 0.82)
 			else:
-				if z > -80.0 and z < 63.0:
-					trail_w = 1.0 - smoothstep(1.6, 3.2, absf(x))
-				var yard_dist: float = Vector2(x, z - 2.0).length()
-				trail_w = maxf(trail_w, (1.0 - smoothstep(4.5, 8.2, yard_dist)) * 0.72)
-				if z > 55.2 and z < 61.5 and absf(x) < 4.5:
-					trail_w = maxf(trail_w, 0.78)
+				if is_ch3_village:
+					var rd3: float = ch3_road_dist(x, z)
+					dist_from_trail = rd3
+					trail_w = (1.0 - smoothstep(1.3, 3.1, rd3)) * 0.90
+					# Pelataran Balai Desa, Sumur Tua & Gerbang Segel Utara
+					var balai_d: float = Vector2(x + 2.0, z - 4.0).length()
+					trail_w = maxf(trail_w, (1.0 - smoothstep(5.5, 10.5, balai_d)) * 0.80)
+					var well_d: float = Vector2(x, z + 34.0).length()
+					trail_w = maxf(trail_w, (1.0 - smoothstep(3.5, 6.8, well_d)) * 0.82)
+					var gate_d: float = Vector2(x, z + 74.0).length()
+					trail_w = maxf(trail_w, (1.0 - smoothstep(4.5, 9.5, gate_d)) * 0.86)
+				else:
+					if z > -80.0 and z < 63.0:
+						trail_w = 1.0 - smoothstep(1.6, 3.2, absf(x))
+					var yard_dist: float = Vector2(x, z - 2.0).length()
+					trail_w = maxf(trail_w, (1.0 - smoothstep(4.5, 8.2, yard_dist)) * 0.72)
+					if z > 55.2 and z < 61.5 and absf(x) < 4.5:
+						trail_w = maxf(trail_w, 0.78)
 
 			var moss_val: float = 0.5 + 0.5 * _noise_moss.get_noise_2d(x, z)
 			var damp_val: float = 0.5 + 0.5 * _noise_damp.get_noise_2d(x, z)
 			var moss_w: float = clampf(smoothstep(0.36, 0.74, moss_val) * 0.78 + smoothstep(0.45, 0.80, damp_val) * 0.35, 0.0, 1.0)
 			if is_ch2 and ch2_biome == 2:
 				moss_w = clampf(moss_w + 0.35, 0.0, 1.0)
+			elif not is_ch2 and is_ch3_village:
+				moss_w = clampf(moss_w + 0.24, 0.0, 1.0)
 			moss_w *= (1.0 - trail_w * 0.85)
 
 			var road_w: float = 0.0
-			if not is_ch2:
+			if not is_ch2 and not is_ch3_village:
 				road_w = 1.0 - smoothstep(3.4, 4.4, absf(z - 52.0))
 
 			# Area terbuka lebih terang; kedalaman hutan & dalam gua lebih teduh alami
@@ -353,6 +427,8 @@ static func is_on_safe_trail_or_structure(x: float, z: float, is_ch2: bool) -> b
 			return absf(x - ch2_trail_x(z)) <= 3.2
 		return false
 	else:
+		if is_ch3_village:
+			return true
 		# Aman di jalan aspal, area spawn selatan, halaman/bangunan Pos Sektor IV, gerbang utara, dan jalan setapak utama
 		if absf(z - 52.0) <= 5.2:
 			return true

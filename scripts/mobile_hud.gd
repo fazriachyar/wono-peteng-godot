@@ -1985,6 +1985,7 @@ func _build_decision_panel() -> void:
 	margin.add_child(vb)
 
 	var ttl: Label = Label.new()
+	ttl.name = "DecisionTitle"
 	ttl.text = "KEPUTUSAN AKHIR — POS SEKTOR IV"
 	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ttl.add_theme_font_size_override("font_size", 22)
@@ -1992,6 +1993,7 @@ func _build_decision_panel() -> void:
 	vb.add_child(ttl)
 
 	var desc: Label = Label.new()
+	desc.name = "DecisionDesc"
 	desc.text = "Semua bukti dari Hutan Larangan ada di tanganmu. Apa yang akan Bima lakukan sekarang?"
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -2029,12 +2031,22 @@ func _show_decision_panel() -> void:
 	if _decision_panel == null:
 		return
 	var is_ch3: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3)
+	var ttl: Label = _decision_panel.find_child("DecisionTitle", true, false) as Label
+	if ttl != null:
+		ttl.text = "KEPUTUSAN AKHIR — DUKUH SELA" if is_ch3 else "KEPUTUSAN AKHIR — POS SEKTOR IV"
+	var desc: Label = _decision_panel.find_child("DecisionDesc", true, false) as Label
+	if desc != null:
+		desc.text = (
+			"Kebenaran siklus 15 tahun Dukuh Sela terbuka. Di hadapan Pak Hendra, tentukan akhir cerita ini:"
+			if is_ch3 else
+			"Semua bukti dari Hutan Larangan ada di tanganmu. Apa yang akan Bima lakukan sekarang?"
+		)
 	var keeper_btn: Button = _decision_panel.find_child("BtnReplaceKeeper", true, false) as Button
 	if keeper_btn != null:
 		keeper_btn.visible = is_ch3
 	var primary_btn: Button = _decision_panel.find_child("BtnPrimaryDecision", true, false) as Button
 	if primary_btn != null:
-		primary_btn.text = "Memutus Perjanjian & Selamatkan Warga (True Ending)" if is_ch3 else "Lanjut ke Desa Kosong Dukuh Sela (Chapter 3)"
+		primary_btn.text = "Hancurkan Segel & Selamatkan Warga (True Ending)" if is_ch3 else "Lanjut ke Desa Kosong Dukuh Sela (Chapter 3)"
 	_decision_panel.visible = true
 	_reset_joystick()
 	if not GameManager.is_touch_mode():

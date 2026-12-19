@@ -46,7 +46,7 @@ func get_interact_context() -> String:
 	if not consumable_id.is_empty():
 		return "pickup"
 	match action_id:
-		"read_logbook", "read_torn_pages", "ch2_clue_pembalak", "ch2_final_log":
+		"read_logbook", "read_torn_pages", "ch2_clue_pembalak", "ch2_final_log", "ch3_clue_daftar", "ch3_clue_pesan":
 			return "read"
 		"use_radio", "ch2_clue_rawa":
 			return "radio"
@@ -70,7 +70,7 @@ func get_interact_context() -> String:
 			return "inspect"
 		"enter_chapter_2", "ch2_exit_gate":
 			return "gate"
-		"ch3_talk_sari", "ch3_talk_jaka", "ch3_confront_darma", "ch3_confront_hendra", "ch1_talk_hendra":
+		"ch3_talk_sari", "ch3_talk_jaka", "ch3_confront_darma", "ch3_confront_hendra", "ch1_talk_hendra", "ch3_clue_sesajen", "ch3_kentongan":
 			return "inspect"
 		_:
 			var lower: String = prompt_label.to_lower()

@@ -503,6 +503,20 @@ func _is_excluded_for_grass(x: float, z: float, is_ch2: bool) -> bool:
 		if absf(x) > 106.0 or z < -118.0 or z > 122.0:
 			return true
 	else:
+		if TerrainBuilder.is_ch3_village:
+			if TerrainBuilder.ch3_road_dist(x, z) < 1.85:
+				return true
+			var g_pads: Array[Vector3] = [
+				Vector3(-2.0, 4.0, 6.2), Vector3(-46.0, -12.0, 4.8), Vector3(48.0, -22.0, 4.8),
+				Vector3(0.0, -34.0, 2.8), Vector3(-7.5, 60.5, 3.2), Vector3(-20.0, 42.0, 4.4),
+				Vector3(22.0, 38.0, 4.6), Vector3(-26.0, 16.0, 4.6), Vector3(-56.0, 26.0, 4.0),
+				Vector3(26.0, 18.0, 4.4), Vector3(56.0, 22.0, 4.6), Vector3(-42.0, -40.0, 4.6),
+				Vector3(-20.0, -28.0, 4.0), Vector3(24.0, -32.0, 4.4), Vector3(52.0, -48.0, 4.0),
+			]
+			for gp: Vector3 in g_pads:
+				if Vector2(x - gp.x, z - gp.y).length() < gp.z:
+					return true
+			return false
 		if z > -80.0 and z < 63.0 and absf(x) < 1.9:
 			return true
 		if absf(x) < 7.8 and absf(z) < 8.6:
@@ -554,6 +568,23 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 		if absf(x) > 108.0 or z < -118.0 or z > 124.0:
 			return true
 	else:
+		if TerrainBuilder.is_ch3_village:
+			if TerrainBuilder.ch3_road_dist(x, z) < 3.6:
+				return true
+			var t_pads: Array[Vector3] = [
+				Vector3(-2.0, 4.0, 12.2), Vector3(-46.0, -12.0, 9.6), Vector3(48.0, -22.0, 9.8),
+				Vector3(0.0, -34.0, 7.2), Vector3(-7.5, 60.5, 7.4), Vector3(0.0, 70.0, 9.2),
+				Vector3(0.0, -74.0, 11.2), Vector3(-20.0, 42.0, 7.6), Vector3(22.0, 38.0, 7.8),
+				Vector3(-26.0, 16.0, 7.6), Vector3(-56.0, 26.0, 7.0), Vector3(26.0, 18.0, 7.6),
+				Vector3(56.0, 22.0, 7.6), Vector3(-42.0, -40.0, 7.8), Vector3(-20.0, -28.0, 7.0),
+				Vector3(24.0, -32.0, 7.6), Vector3(52.0, -48.0, 7.0),
+			]
+			for tp: Vector3 in t_pads:
+				if Vector2(x - tp.x, z - tp.y).length() < tp.z:
+					return true
+			if absf(x) > 102.0 or z < -102.0 or z > 98.0:
+				return true
+			return false
 		if z > -80.0 and z < 63.0 and absf(x) < 3.1:
 			return true
 		if absf(x) < 9.6 and absf(z) < 10.6:

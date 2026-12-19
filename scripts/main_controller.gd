@@ -10,6 +10,7 @@ extends Node3D
 
 var _sky_mat: ShaderMaterial = null
 var _house_lights: Array[OmniLight3D] = []
+var _ch3_lanterns: Array[OmniLight3D] = []
 var _day2_mud_group: Node3D = null
 var _day2_plog_group: Node3D = null
 var _day3_road_group: Node3D = null
@@ -115,6 +116,7 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 		world_root.remove_child(child)
 		child.queue_free()
 	_house_lights.clear()
+	_ch3_lanterns.clear()
 	_day2_mud_group = null
 	_day2_plog_group = null
 	_day3_road_group = null
@@ -141,6 +143,7 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	_fork_trigger_cooldown = 2.0
 	TerrainBuilder.ch2_variant = GameManager.ch2_loop_seed if is_ch2 else 0
 	TerrainBuilder.ch2_biome = int(GameManager.ch2_zone) if is_ch2 else 0
+	TerrainBuilder.is_ch3_village = is_ch3
 	TerrainBuilder.build_terrain(world_root, is_ch2)
 	var built: Dictionary
 	if is_ch3:
@@ -166,13 +169,17 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 		for light_item: Variant in built["house_lights"]:
 			if light_item is OmniLight3D:
 				_house_lights.append(light_item)
+	if built.has("village_lanterns") and built["village_lanterns"] is Array:
+		for l_item: Variant in built["village_lanterns"]:
+			if l_item is OmniLight3D:
+				_ch3_lanterns.append(l_item)
 
 	_night_stalker = WorldBuilder.create_night_stalker()
 	world_root.add_child(_night_stalker)
 
 	if is_ch3:
-		var sy3: float = TerrainBuilder.height_at(0.0, 12.0, false)
-		player.teleport_to(Vector3(0.0, sy3 + 0.15, 12.0), 0.0)
+		var sy3: float = TerrainBuilder.height_at(0.0, 68.0, false)
+		player.teleport_to(Vector3(0.0, sy3 + 0.15, 68.0), 0.0)
 		AudioManager.play_music("res://assets/audio/music/music_ch3_village.ogg", -14.5)
 		AudioManager.play_ambient("res://assets/audio/sfx/amb_old_wood_creak.ogg", -14.0)
 		_sync_ch3_npcs()
@@ -619,6 +626,7 @@ func _update_atmosphere(_delta: float) -> void:
 
 	var in_menu: bool = (GameManager.state == GameManager.GameState.MAIN_MENU)
 	var is_ch2: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2)
+	var is_ch3: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3)
 	var has_cave_here: bool = is_ch2 and (GameManager.ch2_cave_biome == int(GameManager.ch2_zone) and GameManager.ch2_cave_biome != 0)
 	var in_cave: bool = (not in_menu) and has_cave_here and player.global_position.z >= 81.5 and absf(player.global_position.x) < 17.5
 
@@ -703,12 +711,28 @@ func _update_atmosphere(_delta: float) -> void:
 	# Jaga agar kabut malam tidak menghapus detail awan, bulan, dan bintang di langit (kecuali saat Kabut Gelap Total!)
 	env.fog_sky_affect = lerpf(0.24 if (in_cave or (is_ch2 and GameManager.ch2_zone == GameManager.ForestZone.RAWA_KABUT)) else 0.16, 1.0, blk)
 
-	var genset_mult: float = 1.65 if QuestManager.ch1_genset_running else 0.55
-	var flicker: float = 1.0 + sin(_menu_time * 13.0) * 0.05
-	for i: int in range(_house_lights.size()):
-		var l: OmniLight3D = _house_lights[i]
-		if is_instance_valid(l):
-			l.light_energy = (2.1 if i == 0 else 1.5) * genset_mult * flicker
+	if is_ch3 and not in_menu:
+		# Atmosfer Desa Kosong Dukuh Sela: gelap pekat, kabut lembap rendah, minim cahaya (andalkan senter Bima!)
+		sun_light.light_color = Color(0.38, 0.48, 0.68)
+		sun_light.light_energy = 0.16
+		env.ambient_light_color = Color(0.06, 0.08, 0.11)
+		env.ambient_light_energy = 0.15
+		env.fog_light_color = Color(0.04, 0.055, 0.07)
+		var near_seal: float = clampf((-player.global_position.z - 42.0) / 30.0, 0.0, 1.0)
+		env.fog_density = 0.024 + GameManager.horror_tension * 0.008 + near_seal * 0.010 + sin(_menu_time * 0.32) * 0.0008
+		env.fog_sky_affect = 0.26
+		for li: int in range(_ch3_lanterns.size()):
+			var vl: OmniLight3D = _ch3_lanterns[li]
+			if is_instance_valid(vl):
+				var lf: float = 0.72 + 0.28 * sin(_menu_time * (5.2 + float(li) * 2.1)) * sin(_menu_time * 1.9 + float(li))
+				vl.light_energy = (1.35 if li < 2 else 1.25) * lf
+	else:
+		var genset_mult: float = 1.65 if QuestManager.ch1_genset_running else 0.55
+		var flicker: float = 1.0 + sin(_menu_time * 13.0) * 0.05
+		for i: int in range(_house_lights.size()):
+			var l: OmniLight3D = _house_lights[i]
+			if is_instance_valid(l):
+				l.light_energy = (2.1 if i == 0 else 1.5) * genset_mult * flicker
 
 
 func _on_skip_any_cutscene() -> void:
@@ -970,6 +994,30 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_end = Vector3(0.0, fy + 1.8, 1.0)
 			AudioManager.play_voice("res://assets/audio/voices/voice_bima_enter_forest.ogg")
 			subtitle = "KEMBALI KE POS SEKTOR IV (CAMP POLHUT).\nSemua bukti sudah di tangan Bima. Gunakan Radio HT untuk menentukan keputusan akhir..."
+		"ch3_sari_found":
+			_story_cs_duration = 6.6
+			var sy_s: float = TerrainBuilder.height_at(-50.8, -14.2, false)
+			_story_cs_cam_start = Vector3(-47.6, sy_s + 1.55, -12.4)
+			_story_cs_cam_end = Vector3(-48.4, sy_s + 1.48, -15.8)
+			_story_cs_look_start = Vector3(-50.8, sy_s + 1.28, -14.2)
+			_story_cs_look_end = Vector3(-50.8, sy_s + 1.32, -14.2)
+			subtitle = "Sari: \"Warga tidak semuanya pergi... hutan menuntut penjaga pengganti tiap 15 tahun!\"\nCari Jaka yang terluka di dekat Warung/Gudang Kayu di timur desa."
+		"ch3_jaka_found":
+			_story_cs_duration = 6.8
+			var jy_s: float = TerrainBuilder.height_at(52.8, -26.5, false)
+			_story_cs_cam_start = Vector3(49.5, jy_s + 1.52, -24.2)
+			_story_cs_cam_end = Vector3(50.2, jy_s + 1.45, -28.0)
+			_story_cs_look_start = Vector3(52.8, jy_s + 1.28, -26.5)
+			_story_cs_look_end = Vector3(52.8, jy_s + 1.32, -26.5)
+			subtitle = "Jaka: \"Tim penyegel Pak Hendra menuju Dukuh Sela! Pak Darma berjaga di Gerbang Segel Utara!\"\nSegera menuju Gerbang Segel Utara yang berkabut pekat."
+		"ch3_darma_confront":
+			_story_cs_duration = 7.8
+			var dy_s: float = TerrainBuilder.height_at(0.0, -70.5, false)
+			_story_cs_cam_start = Vector3(-2.6, dy_s + 1.68, -66.5)
+			_story_cs_cam_end = Vector3(2.4, dy_s + 1.78, -65.8)
+			_story_cs_look_start = Vector3(0.0, dy_s + 1.55, -70.5)
+			_story_cs_look_end = Vector3(0.0, dy_s + 2.25, -74.0)
+			subtitle = "Pak Darma: \"Maafkan aku, Bima... aku cuma ingin pulang setelah 15 tahun.\"\nSuara HT & langkah tegas terdengar dari Gerbang Selatan — Pak Hendra sudah tiba!"
 		_:
 			_finish_story_cutscene()
 			return
@@ -1069,6 +1117,11 @@ func _finish_story_cutscene() -> void:
 			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 	if finished_id == "ch1_hendra_welcome":
 		_sync_ch1_day_props()
+	elif finished_id == "ch3_darma_confront":
+		AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -4.0, 0.02)
+		_sync_ch3_npcs()
+	elif finished_id == "ch3_sari_found" or finished_id == "ch3_jaka_found":
+		_sync_ch3_npcs()
 	elif finished_id == "wait_time_transition":
 		GameManager.hour_of_day = maxf(GameManager.hour_of_day, _wait_target_hour)
 		GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
@@ -1270,21 +1323,50 @@ func _set_main_door_ajar_day2() -> void:
 func _sync_ch3_npcs() -> void:
 	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_3 or _ch3_npcs.is_empty():
 		return
+	var show_sari: bool = QuestManager.is_ch3_clues_done()
+	var show_jaka: bool = QuestManager.ch3_talked_sari
+	var show_darma: bool = QuestManager.ch3_talked_jaka
+	var show_hendra: bool = QuestManager.ch3_confronted_darma
+
 	if _ch3_npcs.has("sari") and _ch3_npcs["sari"] is Dictionary:
-		var s_anim: AnimationPlayer = _ch3_npcs["sari"].get("anim", null) as AnimationPlayer
-		WorldBuilder.play_npc_animation(s_anim, "talking" if QuestManager.ch3_talked_sari else "nervously_look_around")
+		var s_node: Node3D = _ch3_npcs["sari"].get("node", null) as Node3D
+		var s_int: Interactable = _ch3_npcs["sari"].get("interact", null) as Interactable
+		if is_instance_valid(s_node):
+			s_node.visible = show_sari
+		if is_instance_valid(s_int):
+			s_int.collision_layer = 4 if (show_sari and not QuestManager.ch3_talked_sari) else 0
+		if show_sari:
+			var s_anim: AnimationPlayer = _ch3_npcs["sari"].get("anim", null) as AnimationPlayer
+			WorldBuilder.play_npc_animation(s_anim, "talking" if QuestManager.ch3_talked_sari else "crouching_idle")
 	if _ch3_npcs.has("jaka") and _ch3_npcs["jaka"] is Dictionary:
-		var j_anim: AnimationPlayer = _ch3_npcs["jaka"].get("anim", null) as AnimationPlayer
-		WorldBuilder.play_npc_animation(j_anim, "standing_arguing" if QuestManager.ch3_talked_jaka else "injured_idle")
+		var j_node: Node3D = _ch3_npcs["jaka"].get("node", null) as Node3D
+		var j_int: Interactable = _ch3_npcs["jaka"].get("interact", null) as Interactable
+		if is_instance_valid(j_node):
+			j_node.visible = show_jaka
+		if is_instance_valid(j_int):
+			j_int.collision_layer = 4 if (show_jaka and not QuestManager.ch3_talked_jaka) else 0
+		if show_jaka:
+			var j_anim: AnimationPlayer = _ch3_npcs["jaka"].get("anim", null) as AnimationPlayer
+			WorldBuilder.play_npc_animation(j_anim, "standing_arguing" if QuestManager.ch3_talked_jaka else "injured_idle")
 	if _ch3_npcs.has("darma") and _ch3_npcs["darma"] is Dictionary:
-		var d_anim: AnimationPlayer = _ch3_npcs["darma"].get("anim", null) as AnimationPlayer
-		WorldBuilder.play_npc_animation(d_anim, "yelling" if QuestManager.ch3_confronted_darma else "idle")
+		var d_node: Node3D = _ch3_npcs["darma"].get("node", null) as Node3D
+		var d_int: Interactable = _ch3_npcs["darma"].get("interact", null) as Interactable
+		if is_instance_valid(d_node):
+			d_node.visible = show_darma
+		if is_instance_valid(d_int):
+			d_int.collision_layer = 4 if (show_darma and not QuestManager.ch3_confronted_darma) else 0
+		if show_darma:
+			var d_anim: AnimationPlayer = _ch3_npcs["darma"].get("anim", null) as AnimationPlayer
+			WorldBuilder.play_npc_animation(d_anim, "yelling" if QuestManager.ch3_confronted_darma else "idle")
 	if _ch3_npcs.has("hendra") and _ch3_npcs["hendra"] is Dictionary:
 		var h_node: Node3D = _ch3_npcs["hendra"].get("node", null) as Node3D
+		var h_int: Interactable = _ch3_npcs["hendra"].get("interact", null) as Interactable
 		if is_instance_valid(h_node):
-			h_node.visible = QuestManager.ch3_confronted_darma
-		var h_anim: AnimationPlayer = _ch3_npcs["hendra"].get("anim", null) as AnimationPlayer
-		if QuestManager.ch3_confronted_darma:
+			h_node.visible = show_hendra
+		if is_instance_valid(h_int):
+			h_int.collision_layer = 4 if show_hendra else 0
+		if show_hendra:
+			var h_anim: AnimationPlayer = _ch3_npcs["hendra"].get("anim", null) as AnimationPlayer
 			WorldBuilder.play_npc_animation(h_anim, "pointing")
 
 

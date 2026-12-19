@@ -88,6 +88,15 @@ static func get_active_objective_target() -> Dictionary:
 
 
 static func get_chapter_landmarks() -> Array[Dictionary]:
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3:
+		return [
+			{"name": "Gerbang Selatan & Gardu", "pos": Vector2(0.0, 68.0)},
+			{"name": "Balai Desa Tua", "pos": Vector2(-2.0, 4.0)},
+			{"name": "Langgar Tua (Barat)", "pos": Vector2(-46.0, -12.0)},
+			{"name": "Warung/Gudang (Timur)", "pos": Vector2(48.0, -22.0)},
+			{"name": "Sumur Tua Berlumut", "pos": Vector2(0.0, -34.0)},
+			{"name": "Gerbang Segel Utara", "pos": Vector2(0.0, -74.0)},
+		]
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1:
 		return [
 			{"name": "Pos Sektor IV", "pos": Vector2(0.0, 0.0)},
@@ -110,6 +119,11 @@ static func get_chapter_landmarks() -> Array[Dictionary]:
 
 
 func _world_to_map(wx: float, wz: float, map_rect: Rect2, is_ch2: bool) -> Vector2:
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3:
+		# Chapter 3 Dukuh Sela: x in [-92..+92], z in [-92..+84] (Utara = -Z di atas peta)
+		var nx3: float = clampf((wx + 92.0) / 184.0, 0.03, 0.97)
+		var nz3: float = clampf((wz + 92.0) / 176.0, 0.03, 0.97)
+		return Vector2(map_rect.position.x + nx3 * map_rect.size.x, map_rect.position.y + nz3 * map_rect.size.y)
 	if not is_ch2:
 		# Chapter 1: x in [-65..+65], z in [-92..+72] (Utara = -Z di atas peta)
 		var nx: float = clampf((wx + 65.0) / 130.0, 0.03, 0.97)
@@ -155,8 +169,30 @@ func _draw() -> void:
 		var y_pos: float = map_rect.position.y + map_rect.size.y * (float(gy) / 6.0)
 		draw_line(Vector2(map_rect.position.x, y_pos), Vector2(map_rect.end.x, y_pos), grid_col, 1.0)
 
-	# 3. Geografi utama (Jalan aspal / Setapak / Jalur berliku / Gua)
-	if not is_ch2:
+	# 3. Geografi utama (Jalan aspal / Jaringan desa / Jalur berliku / Gua)
+	var is_ch3: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3)
+	if is_ch3:
+		var r_col: Color = Color(0.56, 0.46, 0.32, 0.85)
+		var segs: Array = [
+			[Vector2(0.0, 74.0), Vector2(0.0, -76.0)],
+			[Vector2(0.0, 24.0), Vector2(-48.0, 18.0)],
+			[Vector2(-48.0, 18.0), Vector2(-52.0, -16.0)],
+			[Vector2(-52.0, -16.0), Vector2(-38.0, -42.0)],
+			[Vector2(0.0, 16.0), Vector2(48.0, 10.0)],
+			[Vector2(48.0, 10.0), Vector2(50.0, -24.0)],
+			[Vector2(50.0, -24.0), Vector2(42.0, -48.0)],
+			[Vector2(-46.0, -12.0), Vector2(-18.0, -30.0)],
+			[Vector2(-18.0, -30.0), Vector2(0.0, -34.0)],
+			[Vector2(0.0, -34.0), Vector2(20.0, -30.0)],
+			[Vector2(20.0, -30.0), Vector2(48.0, -22.0)],
+			[Vector2(0.0, 42.0), Vector2(-22.0, 42.0)],
+			[Vector2(0.0, 38.0), Vector2(22.0, 38.0)],
+		]
+		for sg: Array in segs:
+			draw_line(_world_to_map(sg[0].x, sg[0].y, map_rect, false), _world_to_map(sg[1].x, sg[1].y, map_rect, false), r_col, 2.6)
+		var b_pos: Vector2 = _world_to_map(-2.0, 4.0, map_rect, false)
+		draw_rect(Rect2(b_pos - Vector2(8.0, 6.0), Vector2(16.0, 12.0)), Color(0.46, 0.36, 0.24, 0.90), true)
+	elif not is_ch2:
 		# Jalan Raya Aspal KM 14 (z = 52)
 		var r_left: Vector2 = _world_to_map(-62.0, 52.0, map_rect, false)
 		var r_right: Vector2 = _world_to_map(62.0, 52.0, map_rect, false)

@@ -49,7 +49,11 @@ var ch2_clue_rawa: bool = false
 var ch2_final_log_found: bool = false
 var ch2_escaped: bool = false
 
-# === CHAPTER 3: Desa Kosong Dukuh Sela (NPC Rigged Mixamo) ===
+# === CHAPTER 3: Desa Kosong Dukuh Sela (Investigasi 5 Babak + NPC Rigged Mixamo) ===
+var ch3_clue_daftar: bool = false
+var ch3_clue_pesan: bool = false
+var ch3_clue_sesajen: bool = false
+var ch3_kentongan_rung: bool = false
 var ch3_talked_sari: bool = false
 var ch3_talked_jaka: bool = false
 var ch3_confronted_darma: bool = false
@@ -109,6 +113,10 @@ func reset_all() -> void:
 	ch2_clue_rawa = false
 	ch2_final_log_found = false
 	ch2_escaped = false
+	ch3_clue_daftar = false
+	ch3_clue_pesan = false
+	ch3_clue_sesajen = false
+	ch3_kentongan_rung = false
 	ch3_talked_sari = false
 	ch3_talked_jaka = false
 	ch3_confronted_darma = false
@@ -173,6 +181,21 @@ func is_ch1_gate_unlocked() -> bool:
 	return ch1_day3_radio_done
 
 
+func get_ch3_clue_count() -> int:
+	var c: int = 0
+	if ch3_clue_daftar:
+		c += 1
+	if ch3_clue_pesan:
+		c += 1
+	if ch3_clue_sesajen:
+		c += 1
+	return c
+
+
+func is_ch3_clues_done() -> bool:
+	return get_ch3_clue_count() >= 3
+
+
 func is_patok_claw_event_active() -> bool:
 	return GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.current_day >= 2 and ch1_day2_door_inspected
 
@@ -230,46 +253,70 @@ func _make_obj(
 
 # Single Source of Truth untuk HUD atas-tengah, Panel Quest, HP Tasks/Map, & NpcMarker 3D!
 func get_active_objective_data() -> Dictionary:
-	# === CHAPTER 3: DESA KOSONG DUKUH SELA ===
+	# === CHAPTER 3: DESA KOSONG DUKUH SELA (5 BABAK INVESTIGASI) ===
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3:
+		if not is_ch3_clues_done():
+			var next_title: String = "Balai Desa Tua"
+			var next_pos: Vector2 = Vector2(-2.0, 4.0)
+			var next_loc: String = "Balai Desa (tengah desa)"
+			var next_detail: String = "Desa ini benar-benar sunyi dan terbengkalai. Periksa Buku Daftar Warga Hilang di meja Balai Desa Tua, pesan terakhir di Rumah Warga Selatan-Barat, dan jejak sesajen di Sumur Tua."
+			if ch3_clue_daftar and not ch3_clue_pesan:
+				next_title = "Rumah Selatan-Barat"
+				next_pos = Vector2(-17.2, 41.2)
+				next_loc = "Teras Rumah Warga Selatan-Barat"
+				next_detail = "Buku daftar warga terhenti mendadak. Selidiki pesan & foto terakhir warga di teras Rumah Selatan-Barat."
+			elif ch3_clue_daftar and ch3_clue_pesan and not ch3_clue_sesajen:
+				next_title = "Sumur Tua Berlumut"
+				next_pos = Vector2(0.0, -32.2)
+				next_loc = "Sumur Tua (utara Balai Desa)"
+				next_detail = "Satu petunjuk lagi — periksa jejak sesajen tua di tepi Sumur Berlumut di utara Balai Desa."
+			return _make_obj(
+				"ch3_clues",
+				next_title,
+				"[Dukuh Sela] Selidiki desa kosong & temukan petunjuk awal (%d/3)." % get_ch3_clue_count(),
+				next_detail,
+				next_loc,
+				"",
+				next_pos
+			)
 		if not ch3_talked_sari:
 			return _make_obj(
 				"ch3_talk_sari",
-				"Sari (Dukuh Sela)",
-				"[Dukuh Sela] Temui & bicara dengan Sari di dekat Balai Desa.",
-				"Desa ini terasa sudah lama ditinggalkan. Dekati Sari yang berjaga di dekat Balai Desa untuk menanyakan apa yang terjadi pada warga Dukuh Sela.",
-				"Dekat Balai Desa (tengah)",
+				"Sari (Langgar Tua Barat)",
+				"[Dukuh Sela] Suara tangisan dari barat! Temukan Sari yang bersembunyi di Langgar Tua.",
+				"Setelah 3 petunjuk terkumpul, terdengar bisikan dan tangisan samar dari barat desa. Dekati Langgar/Mushola Tua terbengkalai untuk menemukan Sari yang bersembunyi sendirian.",
+				"Belakang serambi Langgar Tua (Barat)",
 				"sari",
-				Vector2(-2.8, 3.6)
+				Vector2(-50.8, -14.2)
 			)
 		if not ch3_talked_jaka:
 			return _make_obj(
 				"ch3_talk_jaka",
-				"Jaka (Pembalak Terluka)",
-				"[Dukuh Sela] Temui Jaka yang terluka di dekat tumpukan kayu timur.",
-				"Menurut Sari, hutan menuntut penjaga pengganti tiap 15 tahun. Cari Jaka yang terluka di sisi timur desa untuk mengetahui rencana tim Pak Hendra.",
-				"Sisi timur dekat tumpukan kayu",
+				"Jaka (Gudang Kayu Timur)",
+				"[Dukuh Sela] Susuri sisi timur desa — temukan Jaka yang terluka di dekat Gudang Kayu.",
+				"Sari mengungkap rahasia penjaga pengganti 15 tahun. Susuri jalan tanah menuju Warung/Gudang Kayu Tua di timur desa untuk menemukan Jaka yang terluka.",
+				"Dekat Warung/Gudang Kayu (Timur)",
 				"jaka",
-				Vector2(6.0, 7.2)
+				Vector2(52.8, -26.5)
 			)
 		if not ch3_confronted_darma:
 			return _make_obj(
 				"ch3_confront_darma",
-				"Pak Darma (Gerbang Utara)",
-				"[Dukuh Sela] Hadapi Pak Darma di depan Gerbang Segel Utara.",
-				"Jaka mengungkap bahwa tim penyegel Pak Hendra sedang mendekat. Hadapi Pak Darma di Gerbang Segel Utara untuk membongkar kebenaran di balik laporan cuti palsu.",
-				"Gerbang Segel Utara",
+				"Pak Darma (Gerbang Segel Utara)",
+				"[Dukuh Sela] Menuju Gerbang Segel Utara! Hadapi Pak Darma di tengah kabut.",
+				"Jaka membongkar motif tim penyegel Pak Hendra. Berjalanlah ke Gerbang Segel Utara yang berkabut pekat untuk menghadapi Pak Darma.",
+				"Gerbang Segel Utara (-Z)",
 				"pak_darma",
-				Vector2(0.0, -15.5)
+				Vector2(0.0, -70.5)
 			)
 		return _make_obj(
 			"ch3_confront_hendra",
 			"Pak Hendra (Gerbang Selatan)",
-			"[Dukuh Sela] Pak Hendra tiba di Gerbang Selatan! Tentukan nasib Dukuh Sela.",
-			"Konfrontasi dengan Pak Darma berakhir. Pak Hendra telah tiba di Gerbang Selatan — temui dia untuk membuat keputusan akhir bagi Dukuh Sela dan Hutan Larangan.",
-			"Gerbang Selatan Dukuh Sela",
+			"[Dukuh Sela] Pak Hendra tiba di Gerbang Selatan! Temui dia untuk Keputusan Akhir.",
+			"Konfrontasi dengan Pak Darma selesai. Pak Hendra telah tiba di Gerbang Selatan — temui dia untuk menentukan nasib Dukuh Sela dan Hutan Larangan.",
+			"Gerbang Selatan Dukuh Sela (+Z)",
 			"pak_hendra_ch3",
-			Vector2(0.0, 15.8)
+			Vector2(0.0, 64.0)
 		)
 
 	# === CHAPTER 1: POS PENGAWASAN SEKTOR IV ===
@@ -671,10 +718,11 @@ func get_active_objective() -> String:
 func get_quest_checklist() -> Array[Dictionary]:
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3:
 		return [
-			{"text": "Bicara dengan Sari (penyintas Dukuh Sela)", "done": ch3_talked_sari},
-			{"text": "Bicara dengan Jaka (pembalak yang terluka)", "done": ch3_talked_jaka},
-			{"text": "Hadapi Pak Darma di Gerbang Segel Utara", "done": ch3_confronted_darma},
-			{"text": "Tentukan Keputusan Akhir bersama Pak Hendra", "done": false},
+			{"text": "Babak 1: Kumpulkan petunjuk awal di desa kosong (%d/3)" % get_ch3_clue_count(), "done": is_ch3_clues_done()},
+			{"text": "Babak 2: Temukan Sari yang bersembunyi di Langgar Tua Barat", "done": ch3_talked_sari},
+			{"text": "Babak 3: Temukan Jaka yang terluka di dekat Gudang Timur", "done": ch3_talked_jaka},
+			{"text": "Babak 4: Hadapi Pak Darma di Gerbang Segel Utara", "done": ch3_confronted_darma},
+			{"text": "Babak 5: Temui Pak Hendra & Tentukan Keputusan Akhir", "done": false},
 		]
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1:
 		if GameManager.ch2_returned_to_post:
@@ -806,8 +854,16 @@ func is_action_available(action_id: String) -> bool:
 		return true
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3:
 		match action_id:
+			"ch3_kentongan":
+				return true
+			"ch3_clue_daftar":
+				return not ch3_clue_daftar
+			"ch3_clue_pesan":
+				return not ch3_clue_pesan
+			"ch3_clue_sesajen":
+				return not ch3_clue_sesajen
 			"ch3_talk_sari":
-				return not ch3_talked_sari
+				return is_ch3_clues_done() and not ch3_talked_sari
 			"ch3_talk_jaka":
 				return ch3_talked_sari and not ch3_talked_jaka
 			"ch3_confront_darma":
@@ -1326,35 +1382,85 @@ func handle_story_action(action_id: String) -> bool:
 			quest_updated.emit()
 			return true
 
-		# === CHAPTER 3: Desa Kosong Dukuh Sela ===
+		# === CHAPTER 3: Desa Kosong Dukuh Sela (5 Babak Investigasi) ===
+		"ch3_kentongan":
+			ch3_kentongan_rung = true
+			AudioManager.play_sfx("res://assets/audio/sfx/kentongan.ogg", -4.0, 0.04)
+			AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -8.0, 0.06)
+			GameManager.horror_pulse.emit(0.35)
+			GameManager.push_notification("Kentongan Gardu Ronda", "Suara kentongan tua menggema di desa kosong... sesuatu berbisik dari balik kabut.", 4.5)
+
+		"ch3_clue_daftar":
+			if ch3_clue_daftar:
+				return false
+			ch3_clue_daftar = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
+			_add_log("Balai Desa Tua", "Buku daftar warga berhenti di tanggal 14: 18 nama dicoret dengan tinta merah — 'tidak mengungsi, diambil'.")
+			if is_ch3_clues_done():
+				AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -4.0, 0.04)
+				AudioManager.play_sfx("res://assets/audio/sfx/ghost_knock_door.ogg", -6.0, 0.04)
+				GameManager.horror_pulse.emit(0.55)
+				GameManager.push_notification("Suara dari Barat!", "Terdengar tangisan & bisikan samar dari arah Langgar Tua di barat desa! Seseorang bersembunyi di sana...", 7.0)
+			else:
+				GameManager.push_notification("Petunjuk Dukuh Sela (%d/3)" % get_ch3_clue_count(), "Buku daftar warga: 18 nama dicoret tinta merah. Cari petunjuk lainnya!", 5.0)
+
+		"ch3_clue_pesan":
+			if ch3_clue_pesan:
+				return false
+			ch3_clue_pesan = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -4.0, 0.04)
+			_add_log("Rumah Selatan-Barat", "Pesan terakhir warga: 'Kalau pintu diketuk 3 kali setelah kentongan, lari ke Langgar — jangan ke Gerbang Utara!'")
+			if is_ch3_clues_done():
+				AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -4.0, 0.04)
+				AudioManager.play_sfx("res://assets/audio/sfx/ghost_knock_door.ogg", -6.0, 0.04)
+				GameManager.horror_pulse.emit(0.55)
+				GameManager.push_notification("Suara dari Barat!", "Terdengar tangisan & bisikan samar dari arah Langgar Tua di barat desa! Seseorang bersembunyi di sana...", 7.0)
+			else:
+				GameManager.push_notification("Petunjuk Dukuh Sela (%d/3)" % get_ch3_clue_count(), "Pesan terakhir ditemukan! Warga sempat bersembunyi di Langgar Tua.", 5.0)
+
+		"ch3_clue_sesajen":
+			if ch3_clue_sesajen:
+				return false
+			ch3_clue_sesajen = true
+			AudioManager.play_sfx("res://assets/audio/sfx/ghost_scratch_wood.ogg", -6.0, 0.05)
+			_add_log("Sumur Tua Berlumut", "Jejak sesajen tua masih berbau kemenyan dingin — di sampingnya tergores angka '15 TAHUN'.")
+			if is_ch3_clues_done():
+				AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -4.0, 0.04)
+				AudioManager.play_sfx("res://assets/audio/sfx/ghost_knock_door.ogg", -6.0, 0.04)
+				GameManager.horror_pulse.emit(0.55)
+				GameManager.push_notification("Suara dari Barat!", "Terdengar tangisan & bisikan samar dari arah Langgar Tua di barat desa! Seseorang bersembunyi di sana...", 7.0)
+			else:
+				GameManager.push_notification("Petunjuk Dukuh Sela (%d/3)" % get_ch3_clue_count(), "Jejak sesajen '15 TAHUN' ditemukan di tepi sumur!", 5.0)
+
 		"ch3_talk_sari":
-			if ch3_talked_sari:
+			if not is_ch3_clues_done() or ch3_talked_sari:
 				return false
 			ch3_talked_sari = true
 			AudioManager.play_voice("res://assets/audio/voices/voice_sari_ch3.ogg")
-			_add_log("Sari (Dukuh Sela)", "Wono Peteng meminta penjaga pengganti setiap 15 tahun. Pak Darma sengaja memancingmu ke sini!")
-			GameManager.push_notification("Sari — Rahasia 15 Tahun", "\"Pak Darma tidak hilang... dia mencari pengganti agar bisa keluar dari hutan ini!\" Temui Jaka di timur.", 7.0)
+			_add_log("Sari (Langgar Tua)", "Warga tidak semuanya pergi — Wono Peteng meminta penjaga pengganti tiap 15 tahun. Pak Darma sengaja memancingmu ke sini! Cari Jaka di dekat Gudang Kayu Timur.")
+			GameManager.cutscene_requested.emit("ch3_sari_found")
 
 		"ch3_talk_jaka":
-			if ch3_talked_jaka:
+			if not ch3_talked_sari or ch3_talked_jaka:
 				return false
 			ch3_talked_jaka = true
 			AudioManager.play_voice("res://assets/audio/voices/voice_jaka_ch3.ogg")
-			_add_log("Jaka (Pembalak)", "Tim penyegel Pak Hendra sedang menuju Dukuh Sela! Mereka mau mengunci semua saksi di dalam desa.")
-			GameManager.push_notification("Jaka — Bahaya dari Selatan", "\"Pak Hendra bukan mau menyelamatkan kita! Dia menyuruh timnya menyegel desa ini!\" Hadapi Pak Darma di utara.", 7.0)
+			_add_log("Jaka (Gudang Timur)", "Laporan cuti Pak Darma palsu — tim penyegel Pak Hendra menuju Dukuh Sela untuk menutup semua saksi! Pak Darma menunggumu di Gerbang Segel Utara.")
+			GameManager.cutscene_requested.emit("ch3_jaka_found")
 
 		"ch3_confront_darma":
-			if ch3_confronted_darma:
+			if not ch3_talked_jaka or ch3_confronted_darma:
 				return false
 			ch3_confronted_darma = true
 			ch3_hendra_arrived = true
 			AudioManager.play_sfx("res://assets/audio/sfx/seal_ritual_drone.ogg", -5.0, 0.0)
 			AudioManager.play_voice("res://assets/audio/voices/voice_darma_ch3_confront.ogg")
 			GameManager.horror_pulse.emit(0.65)
-			_add_log("Pak Darma", "Maafkan aku, Bima... aku cuma ingin pulang. Tapi sekarang Pak Hendra sudah datang menutup gerbang.")
-			GameManager.push_notification("Pak Hendra Tiba!", "Suara tegas terdengar dari Gerbang Selatan! Temui Pak Hendra untuk keputusan terakhir.", 7.0)
+			_add_log("Pak Darma (Gerbang Segel)", "Maafkan aku, Bima... aku cuma ingin pulang setelah 15 tahun menjaga segel. Pak Hendra sudah tiba di Gerbang Selatan!")
+			GameManager.cutscene_requested.emit("ch3_darma_confront")
 
 		"ch3_confront_hendra":
+			AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -4.0, 0.02)
 			AudioManager.play_voice("res://assets/audio/voices/voice_hendra_ch3.ogg")
 			GameManager.final_decision_requested.emit()
 			return true
@@ -1409,6 +1515,10 @@ func serialize() -> Dictionary:
 		"ch2_clue_rawa": ch2_clue_rawa,
 		"ch2_final_log_found": ch2_final_log_found,
 		"ch2_escaped": ch2_escaped,
+		"ch3_clue_daftar": ch3_clue_daftar,
+		"ch3_clue_pesan": ch3_clue_pesan,
+		"ch3_clue_sesajen": ch3_clue_sesajen,
+		"ch3_kentongan_rung": ch3_kentongan_rung,
 		"ch3_talked_sari": ch3_talked_sari,
 		"ch3_talked_jaka": ch3_talked_jaka,
 		"ch3_confronted_darma": ch3_confronted_darma,
@@ -1460,6 +1570,10 @@ func deserialize(data: Dictionary) -> void:
 	ch2_final_log_found = bool(data.get("ch2_final_log_found", false))
 	ch2_escaped = bool(data.get("ch2_escaped", false))
 	ch3_talked_sari = bool(data.get("ch3_talked_sari", false))
+	ch3_clue_daftar = bool(data.get("ch3_clue_daftar", ch3_talked_sari))
+	ch3_clue_pesan = bool(data.get("ch3_clue_pesan", ch3_talked_sari))
+	ch3_clue_sesajen = bool(data.get("ch3_clue_sesajen", ch3_talked_sari))
+	ch3_kentongan_rung = bool(data.get("ch3_kentongan_rung", false))
 	ch3_talked_jaka = bool(data.get("ch3_talked_jaka", false))
 	ch3_confronted_darma = bool(data.get("ch3_confronted_darma", false))
 	ch3_hendra_arrived = bool(data.get("ch3_hendra_arrived", false))

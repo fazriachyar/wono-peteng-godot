@@ -282,15 +282,15 @@ func transition_to_chapter(new_chapter: ChapterId) -> void:
 		horror_tension = 0.72
 		reset_forest_loop_state()
 	elif new_chapter == ChapterId.CHAPTER_3:
-		hour_of_day = 5.15
-		horror_tension = 0.68
+		hour_of_day = 22.15
+		horror_tension = 0.72
 	chapter_changed.emit(current_chapter)
 	time_changed.emit(current_day, hour_of_day)
 	save_game()
 	if new_chapter == ChapterId.CHAPTER_2:
 		cutscene_requested.emit("enter_forest")
 	elif new_chapter == ChapterId.CHAPTER_3:
-		push_notification("Chapter 3 — Dukuh Sela", "Kabut fajar menyelimuti Desa Kosong Dukuh Sela. Cari warga penyintas!", 5.0)
+		push_notification("Chapter 3 — Dukuh Sela", "Desa Kosong Dukuh Sela gelap dan sunyi. Nyalakan senter & selidiki rumah-rumah kosong untuk menemukan 3 petunjuk awal!", 6.5)
 
 
 func return_to_post_after_ch2() -> void:
@@ -323,7 +323,11 @@ func trigger_ending() -> void:
 func trigger_ending_with_type(etype: String) -> void:
 	ending_type = etype
 	if etype == "bad_report":
+		AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -5.0, 0.03)
 		AudioManager.play_voice("res://assets/audio/voices/voice_bima_ending_report.ogg")
+	elif etype == "replace_keeper":
+		AudioManager.play_sfx("res://assets/audio/sfx/seal_ritual_drone.ogg", -4.0, 0.0)
+		AudioManager.play_voice("res://assets/audio/voices/voice_bima_ending_desa_sela.ogg")
 	else:
 		AudioManager.play_voice("res://assets/audio/voices/voice_bima_ending_desa_sela.ogg")
 	save_game()
