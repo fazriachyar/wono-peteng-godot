@@ -2453,11 +2453,30 @@ static func _build_bus_stop_shelter(parent: Node3D) -> void:
 	# Atap seng miring
 	var roof: MeshInstance3D = _spawn_box(shelter, "Roof", Vector3(0.0, 2.74, -0.05), Vector3(4.9, 0.12, 2.85), metal_mat, false)
 	roof.rotation_degrees.x = -7.0
-	# Papan nama HALTE DESA SEKTOR IV - WONO PETENG
-	_spawn_box(shelter, "SignBoardFrame", Vector3(0.0, 3.06, -1.32), Vector3(2.55, 1.05, 0.10), metal_mat, false)
-	_spawn_box(shelter, "SignFront", Vector3(0.0, 3.06, -1.38), Vector3(2.42, 0.94, 0.02), sign_mat, false)
+	# Papan nama HALTE DESA SEKTOR IV - WONO PETENG (pakai QuadMesh agar UV 0..1 utuh tanpa terpotong!)
+	_spawn_box(shelter, "SignBoardFrame", Vector3(0.0, 3.24, -1.32), Vector3(3.15, 1.72, 0.10), metal_mat, false)
+	for side_idx: int in range(2):
+		var q_mi: MeshInstance3D = MeshInstance3D.new()
+		q_mi.name = "SignFront_%d" % side_idx
+		var qm: QuadMesh = QuadMesh.new()
+		qm.size = Vector2(2.96, 1.62)
+		q_mi.mesh = qm
+		q_mi.position = Vector3(0.0, 3.24, -1.38 if side_idx == 0 else -1.26)
+		q_mi.rotation_degrees.y = 180.0 if side_idx == 0 else 0.0
+		q_mi.material_override = sign_mat
+		shelter.add_child(q_mi)
 	# Tiang rambu bis kecil di samping kanan halte
 	_spawn_box(shelter, "BusPole", Vector3(2.75, 1.45, -0.75), Vector3(0.09, 2.9, 0.09), metal_mat, true)
-	_spawn_box(shelter, "PoleSignFront", Vector3(2.75, 2.68, -0.82), Vector3(0.95, 0.52, 0.04), sign_mat, false)
+	_spawn_box(shelter, "PoleSignFrame", Vector3(2.75, 2.68, -0.75), Vector3(1.16, 0.68, 0.06), metal_mat, false)
+	for p_side: int in range(2):
+		var pq_mi: MeshInstance3D = MeshInstance3D.new()
+		pq_mi.name = "PoleSignFront_%d" % p_side
+		var pqm: QuadMesh = QuadMesh.new()
+		pqm.size = Vector2(1.08, 0.60)
+		pq_mi.mesh = pqm
+		pq_mi.position = Vector3(2.75, 2.68, -0.79 if p_side == 0 else -0.71)
+		pq_mi.rotation_degrees.y = 180.0 if p_side == 0 else 0.0
+		pq_mi.material_override = sign_mat
+		shelter.add_child(pq_mi)
 	# Lampu halte redup hangat
 	_spawn_local_light(shelter, "HalteLight", Vector3(0.0, 2.48, -0.15), Color(1.0, 0.80, 0.48), 1.35, 10.5)
