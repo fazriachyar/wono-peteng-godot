@@ -224,8 +224,8 @@ func _start_intro_cutscene() -> void:
 	var bus_y: float = TerrainBuilder.height_at(2.0, 52.0, false) + 0.06
 	_intro_bus.position = Vector3(2.0, bus_y, 52.0)
 	world_root.add_child(_intro_bus)
-	if ResourceLoader.exists("res://assets/models/standing_man.glb"):
-		var bima_packed: PackedScene = ResourceLoader.load("res://assets/models/standing_man.glb") as PackedScene
+	if ResourceLoader.exists("res://assets/models/standing_man_cutscene.glb"):
+		var bima_packed: PackedScene = ResourceLoader.load("res://assets/models/standing_man_cutscene.glb") as PackedScene
 		if bima_packed != null:
 			_intro_bima = bima_packed.instantiate() as Node3D
 			if _intro_bima != null:
