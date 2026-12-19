@@ -2058,6 +2058,7 @@ func handle_story_action(action_id: String) -> bool:
 				GameManager.horror_pulse.emit(0.85)
 				_add_log("Gerbang Pendopo Terbuka!", "Ketiga patok telah ditentukan! Pak Darma yang dirasuki kabut muncul mengejar — lari ke Gerbang Utara menuju Jantung Wono Peteng!")
 				GameManager.push_notification("PAK DARMA MENGEJAR!", "Gerbang Pendopo Utara terbuka! Lari ke utara menuju Chapter 7 sekarang!", 6.0)
+				GameManager.cutscene_requested.emit("ch6_pursuit_awakening")
 			quest_updated.emit()
 			return true
 
@@ -2084,6 +2085,7 @@ func handle_story_action(action_id: String) -> bool:
 			if is_ch7_lanterns_done():
 				_add_log("Lentera Penanda Arah", "Ketiga lentera menyala selaras! Rune Altar Segel berpendar — naik ke Pendopo dan tentukan akhir Wono Peteng.")
 				GameManager.push_notification("Altar Segel Terbuka!", "Ketiga Lentera Penanda Arah menyala. Tebas / aktifkan Altar Segel di Pendopo untuk Keputusan Final!", 6.0)
+				GameManager.cutscene_requested.emit("ch7_altar_awakening")
 			else:
 				GameManager.push_notification("Lentera Menyala (%d/3)" % get_ch7_lantern_count(), "Cahaya lentera memancing Sang Penunggu! Sorot senter untuk menyilaukannya atau sembunyi di balik akar.", 4.5)
 

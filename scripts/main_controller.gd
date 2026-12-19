@@ -589,6 +589,7 @@ func _cleanup_intro_cutscene() -> void:
 			player.equipment_rig.set_phone_open(false)
 	if mobile_hud != null and mobile_hud.has_method("set_cutscene_active"):
 		mobile_hud.call("set_cutscene_active", false)
+	menu_camera.fov = 70.0
 	if GameManager.state == GameManager.GameState.PLAYING:
 		menu_camera.current = false
 		player.camera.current = true
@@ -1216,9 +1217,43 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_start = Vector3(-8.2, fy5_k + 1.35, 6.2)
 			_story_cs_look_end = Vector3(-8.2, fy5_k + 1.35, 6.2)
 			subtitle = "Pak Hendra menyerahkan Kunci Pendopo Petilasan: \"Waktumu hampir habis, Bima! Tentukan sekarang...\""
+		"ch6_pursuit_awakening":
+			_story_cs_duration = 6.0
+			var y6_p: float = TerrainBuilder.height_at(0.0, -56.0, false)
+			_story_cs_cam_start = Vector3(-6.0, y6_p + 2.4, -38.0)
+			_story_cs_cam_end = Vector3(5.2, y6_p + 2.1, -46.0)
+			_story_cs_look_start = Vector3(0.0, y6_p + 1.5, -54.0)
+			_story_cs_look_end = Vector3(0.0, y6_p + 2.0, -68.0)
+			GameManager.horror_pulse.emit(0.85)
+			AudioManager.play_sfx("res://assets/audio/sfx/ch6_patok_break.ogg", -4.5, 0.04)
+			subtitle = "Sosok Pak Darma muncul dari kabut rawa! Ketiga Petilasan telah diputuskan — LARI ke Gerbang Beringin Utara (Z = -68)!"
+		"ch7_altar_awakening":
+			_story_cs_duration = 6.2
+			var y7_a: float = TerrainBuilder.height_at(0.0, 0.0, false)
+			_story_cs_cam_start = Vector3(-9.5, y7_a + 3.2, 11.5)
+			_story_cs_cam_end = Vector3(7.5, y7_a + 2.6, 8.5)
+			_story_cs_look_start = Vector3(0.0, y7_a + 1.8, 0.0)
+			_story_cs_look_end = Vector3(0.0, y7_a + 1.4, -1.5)
+			AudioManager.play_sfx("res://assets/audio/sfx/seal_ritual_drone.ogg", -5.0, 0.02)
+			subtitle = "Ketiga Lentera Purba menyala! Cahaya membelah kabut — Altar Segel Beringin kini terbuka di tengah arena!"
 		_:
 			_finish_story_cutscene()
 			return
+
+	# Jaminan voice line untuk setiap cutscene cerita (tanpa overlap bila voice sudah aktif)
+	var cs_voice_map: Dictionary = {
+		"ch1_hendra_welcome": "res://assets/audio/voices/voice_hendra_ch1_welcome.ogg",
+		"ch2_post_radio_report": "res://assets/audio/voices/voice_hendra_post_ch2_suspicious.ogg",
+		"ch3_cliffhanger": "res://assets/audio/voices/voice_ch3_cliffhanger.ogg",
+		"ch4_car_archive": "res://assets/audio/voices/voice_ch4_tape_1996.ogg",
+		"ch4_ally_rescue": "res://assets/audio/voices/voice_ch4_ally_rescue.ogg",
+		"ch5_hendra_confess": "res://assets/audio/voices/voice_ch5_hendra_confess.ogg",
+		"ch5_hendra_key_handoff": "res://assets/audio/voices/voice_ch5_hendra_decision.ogg",
+		"ch6_pursuit_awakening": "res://assets/audio/voices/voice_ch6_pursuit_start.ogg",
+		"ch7_altar_awakening": "res://assets/audio/voices/voice_ch7_altar_open.ogg",
+	}
+	if cs_voice_map.has(cs_id) and not AudioManager.is_voice_playing():
+		AudioManager.play_voice(str(cs_voice_map[cs_id]), -1.5)
 
 	if mobile_hud.has_method("set_cutscene_subtitle"):
 		mobile_hud.call("set_cutscene_subtitle", subtitle)
@@ -1344,6 +1379,7 @@ func _update_story_cutscene(delta: float) -> void:
 	else:
 		menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, ease_t)
 		menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, ease_t), Vector3.UP)
+		menu_camera.fov = lerpf(64.0, 56.0, ease_t)
 
 	if _story_cs_time >= _story_cs_duration:
 		_finish_story_cutscene()

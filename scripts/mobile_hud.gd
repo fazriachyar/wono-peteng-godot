@@ -1746,56 +1746,62 @@ func _build_main_menu() -> void:
 	debug_margin.add_child(debug_vb)
 
 	var debug_lbl: Label = Label.new()
-	debug_lbl.text = "DEBUG MODE: LOMPAT CHAPTER"
+	debug_lbl.text = "DEBUG MODE: SKIP CHAPTER (CH 1 - CH 7)"
 	debug_lbl.add_theme_font_size_override("font_size", 11)
 	debug_lbl.add_theme_color_override("font_color", Color(0.92, 0.72, 0.38))
 	debug_vb.add_child(debug_lbl)
 
 	var debug_row: HBoxContainer = HBoxContainer.new()
-	debug_row.add_theme_constant_override("separation", 8)
+	debug_row.add_theme_constant_override("separation", 6)
 	debug_vb.add_child(debug_row)
 
-	var dbg_ch1: Button = _make_debug_chapter_button("Ch 1 (Pos)")
-	dbg_ch1.pressed.connect(func() -> void:
-		GameManager.start_new_game(false)
-	)
-	debug_row.add_child(dbg_ch1)
-
-	var dbg_ch2: Button = _make_debug_chapter_button("Ch 2 (Hutan)")
-	dbg_ch2.pressed.connect(func() -> void:
-		GameManager.start_new_game(false)
-		QuestManager.ch1_supply_collected = true
-		GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_2)
-	)
-	debug_row.add_child(dbg_ch2)
-
-	var dbg_ch3: Button = _make_debug_chapter_button("Ch 3 (Desa)")
-	dbg_ch3.pressed.connect(func() -> void:
-		GameManager.start_new_game(false)
-		QuestManager.ch1_supply_collected = true
-		GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_3)
-	)
-	debug_row.add_child(dbg_ch3)
+	for ch_entry_1: Array in [
+		["Ch 1 (Pos)", GameManager.ChapterId.CHAPTER_1],
+		["Ch 2 (Hutan)", GameManager.ChapterId.CHAPTER_2],
+		["Ch 3 (Desa)", GameManager.ChapterId.CHAPTER_3],
+	]:
+		var ch_lbl_1: String = str(ch_entry_1[0])
+		var ch_enum_1: GameManager.ChapterId = ch_entry_1[1] as GameManager.ChapterId
+		var dbg_btn_1: Button = _make_debug_chapter_button(ch_lbl_1)
+		dbg_btn_1.pressed.connect(func() -> void:
+			GameManager.start_new_game(false)
+			if int(ch_enum_1) >= 2:
+				QuestManager.ch1_supply_collected = true
+				GameManager.transition_to_chapter(ch_enum_1)
+		)
+		debug_row.add_child(dbg_btn_1)
 
 	var debug_row_2: HBoxContainer = HBoxContainer.new()
 	debug_row_2.add_theme_constant_override("separation", 6)
 	debug_vb.add_child(debug_row_2)
 
-	for ch_entry: Array in [
-		["Ch 4", GameManager.ChapterId.CHAPTER_4],
-		["Ch 5", GameManager.ChapterId.CHAPTER_5],
-		["Ch 6", GameManager.ChapterId.CHAPTER_6],
-		["Ch 7", GameManager.ChapterId.CHAPTER_7],
+	for ch_entry_2: Array in [
+		["Ch 4 (Depo)", GameManager.ChapterId.CHAPTER_4],
+		["Ch 5 (Pos Induk)", GameManager.ChapterId.CHAPTER_5],
+		["Ch 6 (Rawa)", GameManager.ChapterId.CHAPTER_6],
+		["Ch 7 (Inti)", GameManager.ChapterId.CHAPTER_7],
 	]:
-		var ch_lbl: String = str(ch_entry[0])
-		var ch_enum: GameManager.ChapterId = ch_entry[1] as GameManager.ChapterId
-		var dbg_btn: Button = _make_debug_chapter_button(ch_lbl)
-		dbg_btn.pressed.connect(func() -> void:
+		var ch_lbl_2: String = str(ch_entry_2[0])
+		var ch_enum_2: GameManager.ChapterId = ch_entry_2[1] as GameManager.ChapterId
+		var dbg_btn_2: Button = _make_debug_chapter_button(ch_lbl_2)
+		dbg_btn_2.pressed.connect(func() -> void:
 			GameManager.start_new_game(false)
 			QuestManager.ch1_supply_collected = true
-			GameManager.transition_to_chapter(ch_enum)
+			# Seed story flags secara konsisten agar tidak ada plot hole saat skip chapter
+			var ch_idx: int = int(ch_enum_2)
+			if ch_idx >= 4:
+				GameManager.ch3_choice = "save_villagers"
+			if ch_idx >= 5:
+				GameManager.ch4_ally_saved = true
+			if ch_idx >= 6:
+				GameManager.ch5_archive_1966_found = true
+				GameManager.ch5_hendra_fate = "saved"
+			if ch_idx >= 7:
+				GameManager.ch6_patok_broken = 2
+				GameManager.ch6_patok_reinforced = 1
+			GameManager.transition_to_chapter(ch_enum_2)
 		)
-		debug_row_2.add_child(dbg_btn)
+		debug_row_2.add_child(dbg_btn_2)
 
 	var touch_toggle: Button = _make_menu_button("Mode Kontrol: %s" % ("Sentuh Android" if GameManager.is_touch_mode() else "Keyboard & Mouse"), false)
 	touch_toggle.pressed.connect(func() -> void:

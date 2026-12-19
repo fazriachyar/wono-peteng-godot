@@ -172,6 +172,10 @@ func _on_voice_finished() -> void:
 		_play_next_queued_voice()
 
 
+func is_voice_playing() -> bool:
+	return _voice_player != null and _voice_player.playing
+
+
 func stop_voice() -> void:
 	_voice_queue.clear()
 	_voice_player.stop()
