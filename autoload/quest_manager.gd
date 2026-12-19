@@ -40,6 +40,12 @@ var ch2_clue_rawa: bool = false
 var ch2_final_log_found: bool = false
 var ch2_escaped: bool = false
 
+# === CHAPTER 3: Desa Kosong Dukuh Sela (NPC Rigged Mixamo) ===
+var ch3_talked_sari: bool = false
+var ch3_talked_jaka: bool = false
+var ch3_confronted_darma: bool = false
+var ch3_hendra_arrived: bool = false
+
 # Inventory consumable & key items
 var consumables: Dictionary = {
 	"berry": 0,
@@ -86,6 +92,10 @@ func reset_all() -> void:
 	ch2_clue_rawa = false
 	ch2_final_log_found = false
 	ch2_escaped = false
+	ch3_talked_sari = false
+	ch3_talked_jaka = false
+	ch3_confronted_darma = false
+	ch3_hendra_arrived = false
 
 	consumables = {
 		"berry": 0,
@@ -147,14 +157,24 @@ func is_ch1_gate_unlocked() -> bool:
 
 
 func get_chapter_title() -> String:
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3:
+		return "Chapter 3 — Dukuh Sela"
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1:
 		if GameManager.ch2_returned_to_post:
-			return "Penutup — Pos Sektor IV"
+			return "Menuju Dukuh Sela — Pos Sektor IV"
 		return "Hari %d — Pos Sektor IV" % GameManager.current_day
 	return "Hutan Larangan — %s" % GameManager.get_forest_zone_name()
 
 
 func get_active_objective() -> String:
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3:
+		if not ch3_talked_sari:
+			return "[Dukuh Sela] Temui & bicara dengan Sari di dekat Balai Desa."
+		if not ch3_talked_jaka:
+			return "[Dukuh Sela] Temui Jaka yang terluka di dekat tumpukan kayu timur."
+		if not ch3_confronted_darma:
+			return "[Dukuh Sela] Hadapi Pak Darma di depan Gerbang Segel Utara."
+		return "[Dukuh Sela] Pak Hendra tiba di Gerbang Selatan! Tentukan nasib Dukuh Sela."
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1:
 		if GameManager.ch2_returned_to_post:
 			return "Gunakan Radio HT di meja jaga untuk keputusan akhir: Lapor Pak Hendra atau Lanjut ke Desa Sela."
@@ -229,6 +249,13 @@ func get_active_objective() -> String:
 
 
 func get_quest_checklist() -> Array[Dictionary]:
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3:
+		return [
+			{"text": "Bicara dengan Sari (penyintas Dukuh Sela)", "done": ch3_talked_sari},
+			{"text": "Bicara dengan Jaka (pembalak yang terluka)", "done": ch3_talked_jaka},
+			{"text": "Hadapi Pak Darma di Gerbang Segel Utara", "done": ch3_confronted_darma},
+			{"text": "Tentukan Keputusan Akhir bersama Pak Hendra", "done": false},
+		]
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1:
 		if GameManager.ch2_returned_to_post:
 			return [
@@ -354,6 +381,18 @@ func use_selected_consumable() -> bool:
 func is_action_available(action_id: String) -> bool:
 	if action_id.is_empty():
 		return true
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3:
+		match action_id:
+			"ch3_talk_sari":
+				return not ch3_talked_sari
+			"ch3_talk_jaka":
+				return ch3_talked_sari and not ch3_talked_jaka
+			"ch3_confront_darma":
+				return ch3_talked_sari and ch3_talked_jaka and not ch3_confronted_darma
+			"ch3_confront_hendra":
+				return ch3_confronted_darma
+			_:
+				return false
 	var is_ch2: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2)
 	if is_ch2:
 		match action_id:
@@ -813,6 +852,37 @@ func handle_story_action(action_id: String) -> bool:
 			quest_updated.emit()
 			return true
 
+		# === CHAPTER 3: Desa Kosong Dukuh Sela ===
+		"ch3_talk_sari":
+			if ch3_talked_sari:
+				return false
+			ch3_talked_sari = true
+			AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -9.0)
+			_add_log("Sari (Dukuh Sela)", "Wono Peteng meminta penjaga pengganti setiap 15 tahun. Pak Darma sengaja memancingmu ke sini!")
+			GameManager.push_notification("Sari — Rahasia 15 Tahun", "\"Pak Darma tidak hilang... dia mencari pengganti agar bisa keluar dari hutan ini!\" Temui Jaka di timur.", 7.0)
+
+		"ch3_talk_jaka":
+			if ch3_talked_jaka:
+				return false
+			ch3_talked_jaka = true
+			AudioManager.play_sfx("res://assets/audio/sfx/kentongan.ogg", -8.0, 0.04)
+			_add_log("Jaka (Pembalak)", "Tim penyegel Pak Hendra sedang menuju Dukuh Sela! Mereka mau mengunci semua saksi di dalam desa.")
+			GameManager.push_notification("Jaka — Bahaya dari Selatan", "\"Pak Hendra bukan mau menyelamatkan kita! Dia menyuruh timnya menyegel desa ini!\" Hadapi Pak Darma di utara.", 7.0)
+
+		"ch3_confront_darma":
+			if ch3_confronted_darma:
+				return false
+			ch3_confronted_darma = true
+			ch3_hendra_arrived = true
+			AudioManager.play_sfx("res://assets/audio/sfx/kentongan.ogg", -4.0, 0.02)
+			GameManager.horror_pulse.emit(0.65)
+			_add_log("Pak Darma", "Maafkan aku, Bima... aku cuma ingin pulang. Tapi sekarang Pak Hendra sudah datang menutup gerbang.")
+			GameManager.push_notification("Pak Hendra Tiba!", "Suara tegas terdengar dari Gerbang Selatan! Temui Pak Hendra untuk keputusan terakhir.", 7.0)
+
+		"ch3_confront_hendra":
+			GameManager.final_decision_requested.emit()
+			return true
+
 		_:
 			return false
 
@@ -858,6 +928,10 @@ func serialize() -> Dictionary:
 		"ch2_clue_rawa": ch2_clue_rawa,
 		"ch2_final_log_found": ch2_final_log_found,
 		"ch2_escaped": ch2_escaped,
+		"ch3_talked_sari": ch3_talked_sari,
+		"ch3_talked_jaka": ch3_talked_jaka,
+		"ch3_confronted_darma": ch3_confronted_darma,
+		"ch3_hendra_arrived": ch3_hendra_arrived,
 		"consumables": consumables,
 		"selected_consumable": selected_consumable,
 		"journal_entries": journal_entries,
@@ -899,6 +973,10 @@ func deserialize(data: Dictionary) -> void:
 	ch2_clue_rawa = bool(data.get("ch2_clue_rawa", false))
 	ch2_final_log_found = bool(data.get("ch2_final_log_found", false))
 	ch2_escaped = bool(data.get("ch2_escaped", false))
+	ch3_talked_sari = bool(data.get("ch3_talked_sari", false))
+	ch3_talked_jaka = bool(data.get("ch3_talked_jaka", false))
+	ch3_confronted_darma = bool(data.get("ch3_confronted_darma", false))
+	ch3_hendra_arrived = bool(data.get("ch3_hendra_arrived", false))
 	if data.has("consumables") and data["consumables"] is Dictionary:
 		consumables = data["consumables"]
 	selected_consumable = str(data.get("selected_consumable", "berry"))

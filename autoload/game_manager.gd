@@ -10,6 +10,7 @@ enum GameState {
 enum ChapterId {
 	CHAPTER_1 = 1,
 	CHAPTER_2 = 2,
+	CHAPTER_3 = 3,
 }
 
 enum ForestZone {
@@ -183,7 +184,12 @@ func continue_saved_game() -> bool:
 	current_day = int(data.get("day", 1))
 	hour_of_day = float(data.get("hour", 13.00))
 	var ch_val: int = int(data.get("chapter", 1))
-	current_chapter = ChapterId.CHAPTER_2 if ch_val == 2 else ChapterId.CHAPTER_1
+	if ch_val == 3:
+		current_chapter = ChapterId.CHAPTER_3
+	elif ch_val == 2:
+		current_chapter = ChapterId.CHAPTER_2
+	else:
+		current_chapter = ChapterId.CHAPTER_1
 	match clampi(int(data.get("ch2_zone", 0)), 0, 3):
 		1:
 			ch2_zone = ForestZone.JURANG_AKAR
@@ -265,11 +271,16 @@ func transition_to_chapter(new_chapter: ChapterId) -> void:
 		hour_of_day = 21.30
 		horror_tension = 0.72
 		reset_forest_loop_state()
+	elif new_chapter == ChapterId.CHAPTER_3:
+		hour_of_day = 5.15
+		horror_tension = 0.68
 	chapter_changed.emit(current_chapter)
 	time_changed.emit(current_day, hour_of_day)
 	save_game()
 	if new_chapter == ChapterId.CHAPTER_2:
 		cutscene_requested.emit("enter_forest")
+	elif new_chapter == ChapterId.CHAPTER_3:
+		push_notification("Chapter 3 — Dukuh Sela", "Kabut fajar menyelimuti Desa Kosong Dukuh Sela. Cari warga penyintas!", 5.0)
 
 
 func return_to_post_after_ch2() -> void:

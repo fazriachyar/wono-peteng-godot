@@ -13,6 +13,7 @@ var _house_lights: Array[OmniLight3D] = []
 var _day2_mud_group: Node3D = null
 var _day2_plog_group: Node3D = null
 var _day3_road_group: Node3D = null
+var _ch3_npcs: Dictionary = {}
 var _last_synced_day: int = -1
 var _cave_hit_cooldown: float = 0.0
 var _cave_entered_notified: bool = false
@@ -107,6 +108,7 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	_day2_mud_group = null
 	_day2_plog_group = null
 	_day3_road_group = null
+	_ch3_npcs = {}
 	_last_synced_day = -1
 	_cave_entered_notified = false
 	_cave_noise_meter = 0.0
@@ -122,16 +124,24 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	_night_grass_warned = false
 
 	var is_ch2: bool = (chapter == GameManager.ChapterId.CHAPTER_2)
+	var is_ch3: bool = (chapter == GameManager.ChapterId.CHAPTER_3)
 	_fork_trigger_cooldown = 2.0
 	TerrainBuilder.ch2_variant = GameManager.ch2_loop_seed if is_ch2 else 0
 	TerrainBuilder.ch2_biome = int(GameManager.ch2_zone) if is_ch2 else 0
 	TerrainBuilder.build_terrain(world_root, is_ch2)
-	var built: Dictionary = WorldBuilder.build_chapter_2(world_root) if is_ch2 else WorldBuilder.build_chapter_1(world_root)
+	var built: Dictionary
+	if is_ch3:
+		built = WorldBuilder.build_chapter_3(world_root)
+	elif is_ch2:
+		built = WorldBuilder.build_chapter_2(world_root)
+	else:
+		built = WorldBuilder.build_chapter_1(world_root)
 	if forest_spawner != null and forest_spawner.has_method("populate_forest"):
 		forest_spawner.populate_forest(is_ch2)
 	_day2_mud_group = built.get("day2_mud_group", null) as Node3D
 	_day2_plog_group = built.get("day2_plog_group", null) as Node3D
 	_day3_road_group = built.get("day3_road_group", null) as Node3D
+	_ch3_npcs = built.get("npcs", {}) if built.has("npcs") and built["npcs"] is Dictionary else {}
 	if built.has("house_lights") and built["house_lights"] is Array:
 		for light_item: Variant in built["house_lights"]:
 			if light_item is OmniLight3D:
@@ -140,7 +150,13 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	_night_stalker = WorldBuilder.create_night_stalker()
 	world_root.add_child(_night_stalker)
 
-	if is_ch2:
+	if is_ch3:
+		var sy3: float = TerrainBuilder.height_at(0.0, 12.0, false)
+		player.teleport_to(Vector3(0.0, sy3 + 0.15, 12.0), 0.0)
+		AudioManager.play_music("res://assets/audio/music/music_forbidden_forest.ogg", -15.5)
+		AudioManager.play_ambient("res://assets/audio/sfx/leaves_wind.ogg", -14.0)
+		_sync_ch3_npcs()
+	elif is_ch2:
 		var sy: float = TerrainBuilder.height_at(0.0, -108.0, true)
 		player.teleport_to(Vector3(0.0, sy + 0.35, -108.0), PI)
 		AudioManager.play_music("res://assets/audio/music/music_forbidden_forest.ogg", -14.5)
@@ -1133,7 +1149,29 @@ func _set_main_door_ajar_day2() -> void:
 		door.set_door_ajar(-38.0, true)
 
 
+func _sync_ch3_npcs() -> void:
+	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_3 or _ch3_npcs.is_empty():
+		return
+	if _ch3_npcs.has("sari") and _ch3_npcs["sari"] is Dictionary:
+		var s_anim: AnimationPlayer = _ch3_npcs["sari"].get("anim", null) as AnimationPlayer
+		WorldBuilder.play_npc_animation(s_anim, "talking" if QuestManager.ch3_talked_sari else "nervously_look_around")
+	if _ch3_npcs.has("jaka") and _ch3_npcs["jaka"] is Dictionary:
+		var j_anim: AnimationPlayer = _ch3_npcs["jaka"].get("anim", null) as AnimationPlayer
+		WorldBuilder.play_npc_animation(j_anim, "standing_arguing" if QuestManager.ch3_talked_jaka else "injured_idle")
+	if _ch3_npcs.has("darma") and _ch3_npcs["darma"] is Dictionary:
+		var d_anim: AnimationPlayer = _ch3_npcs["darma"].get("anim", null) as AnimationPlayer
+		WorldBuilder.play_npc_animation(d_anim, "yelling" if QuestManager.ch3_confronted_darma else "idle")
+	if _ch3_npcs.has("hendra") and _ch3_npcs["hendra"] is Dictionary:
+		var h_node: Node3D = _ch3_npcs["hendra"].get("node", null) as Node3D
+		if is_instance_valid(h_node):
+			h_node.visible = QuestManager.ch3_confronted_darma
+		var h_anim: AnimationPlayer = _ch3_npcs["hendra"].get("anim", null) as AnimationPlayer
+		if QuestManager.ch3_confronted_darma:
+			WorldBuilder.play_npc_animation(h_anim, "pointing")
+
+
 func _sync_ch1_day_props() -> void:
+	_sync_ch3_npcs()
 	if world_root == null or GameManager.current_chapter != GameManager.ChapterId.CHAPTER_1:
 		return
 	var day: int = GameManager.current_day

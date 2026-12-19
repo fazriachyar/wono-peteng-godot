@@ -784,31 +784,59 @@ static func _build_rawa_kabut_props(parent: Node3D, wood_mat: Material, bark_mat
 	water_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	swamp_root.add_child(water_mi)
 
-	# Jembatan papan kayu lapuk menyusuri jalur rawa (z = -46..54)
+	# Jembatan papan kayu lapuk menyusuri jalur rawa (z = -46..54) dengan tanjakan landai mulus di kedua ujung
 	var step_z: float = 3.2
-	var idx: int = 0
-	var z_cur: float = -46.0
-	while z_cur <= 54.0:
+	var deck_thickness: float = 0.12
+	var z_start: float = -46.0
+	var z_end: float = 54.0
+	var ramp_len: float = 4.2
+	var bridge_pts: Array[Vector3] = []
+
+	# Titik awal ramp masuk (menempel rata di tanah agar Bima tidak tersangkut bibir jembatan)
+	var start_ramp_x: float = TerrainBuilder.ch2_trail_x(z_start - ramp_len)
+	var start_ramp_y: float = TerrainBuilder.height_at(start_ramp_x, z_start - ramp_len, true) - 0.10
+	bridge_pts.append(Vector3(start_ramp_x, start_ramp_y, z_start - ramp_len))
+
+	var z_cur: float = z_start
+	while z_cur <= z_end:
 		var cx: float = TerrainBuilder.ch2_trail_x(z_cur)
-		var nx: float = TerrainBuilder.ch2_trail_x(z_cur + step_z)
-		var yaw: float = atan2(nx - cx, step_z)
-		var py: float = maxf(TerrainBuilder.height_at(cx, z_cur, true) + 0.12, -0.10)
+		var gy: float = TerrainBuilder.height_at(cx, z_cur, true)
+		# Posisi permukaan atas papan rata-rata 0.04m di atas tanah atau minimal -0.18m (tetap di atas air rawa -0.34m)
+		var top_y: float = maxf(gy + 0.04, -0.18)
+		bridge_pts.append(Vector3(cx, top_y, z_cur))
+		z_cur += step_z
+
+	# Titik akhir ramp turun (kembali rata ke tanah)
+	var end_ramp_x: float = TerrainBuilder.ch2_trail_x(z_end + ramp_len)
+	var end_ramp_y: float = TerrainBuilder.height_at(end_ramp_x, z_end + ramp_len, true) - 0.10
+	bridge_pts.append(Vector3(end_ramp_x, end_ramp_y, z_end + ramp_len))
+
+	for idx: int in range(bridge_pts.size() - 1):
+		var p0: Vector3 = bridge_pts[idx]
+		var p1: Vector3 = bridge_pts[idx + 1]
+		var mid: Vector3 = (p0 + p1) * 0.5
+		var diff: Vector3 = p1 - p0
+		var horiz_len: float = Vector2(diff.x, diff.z).length()
+		var seg_len: float = diff.length()
+		var yaw: float = atan2(diff.x, diff.z)
+		# Pitch tepat mengikuti kemiringan segmen (negatif di +Z lokal menaikkan ujung depan)
+		var pitch: float = -atan2(diff.y, maxf(horiz_len, 0.01))
 
 		var plank_holder: Node3D = Node3D.new()
 		plank_holder.name = "SwampBridge_%d" % idx
-		plank_holder.position = Vector3(cx, py, z_cur)
-		plank_holder.rotation.y = yaw
+		plank_holder.position = mid + Vector3(0.0, -deck_thickness * 0.5, 0.0)
+		plank_holder.rotation = Vector3(pitch, yaw, 0.0)
 		swamp_root.add_child(plank_holder)
 
-		_spawn_box(plank_holder, "Deck", Vector3(0.0, 0.0, 0.0), Vector3(2.45, 0.14, step_z + 0.25), wood_mat, true)
-		if idx % 3 == 0:
-			for sx: float in [-1.12, 1.12]:
-				_spawn_box(plank_holder, "Post_%s" % ("L" if sx < 0.0 else "R"), Vector3(sx, 0.15, 0.0), Vector3(0.16, 1.5, 0.16), bark_mat, false)
-		if idx % 6 == 2:
-			_spawn_local_light(plank_holder, "SwampLantern", Vector3(1.15, 1.15, 0.0), Color(0.45, 0.86, 0.68), 0.95, 11.5)
+		# Lebar 2.75m dan overlap 0.35m agar tidak ada celah atau sudut tajam penghalang langkah
+		_spawn_box(plank_holder, "Deck", Vector3.ZERO, Vector3(2.75, deck_thickness, seg_len + 0.35), wood_mat, true)
 
-		z_cur += step_z
-		idx += 1
+		# Tiang pancang bawah + pagar samping hanya di bagian tengah (bukan di ramp masuk/keluar)
+		if idx > 0 and idx < bridge_pts.size() - 2 and idx % 3 == 0:
+			for sx: float in [-1.25, 1.25]:
+				_spawn_box(plank_holder, "Post_%s" % ("L" if sx < 0.0 else "R"), Vector3(sx, 0.05, 0.0), Vector3(0.15, 1.65, 0.15), bark_mat, false)
+		if idx > 0 and idx < bridge_pts.size() - 2 and idx % 6 == 2:
+			_spawn_local_light(plank_holder, "SwampLantern", Vector3(1.25, 1.10, 0.0), Color(0.45, 0.86, 0.68), 0.95, 11.5)
 
 	# Pohon-pohon mati (snag) mencuat dari air rawa di kiri & kanan jembatan
 	for s_i: int in range(18):
@@ -2150,3 +2178,242 @@ static func _spawn_cardboard_parcel(
 	obj.add_child(cs)
 	parent.add_child(obj)
 	return obj
+
+
+# ==============================================================================
+# CHAPTER 3: DESA KOSONG DUKUH SELA (4 NPC RIGGED MIXAMO GLB)
+# ==============================================================================
+
+
+static func _make_mat(albedo_path: String, normal_path: String, tint: Color, rough: float, metal: float, uv_scale: Vector3) -> StandardMaterial3D:
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = tint
+	mat.roughness = rough
+	mat.metallic = metal
+	mat.uv1_scale = uv_scale
+	if not albedo_path.is_empty() and ResourceLoader.exists(albedo_path):
+		mat.albedo_texture = ResourceLoader.load(albedo_path) as Texture2D
+	if not normal_path.is_empty() and ResourceLoader.exists(normal_path):
+		mat.normal_enabled = true
+		mat.normal_scale = 0.75
+		mat.normal_texture = ResourceLoader.load(normal_path) as Texture2D
+	return mat
+
+
+static func _spawn_animated_npc(
+	parent: Node3D,
+	node_name: String,
+	glb_path: String,
+	pos: Vector3,
+	yaw_deg: float,
+	default_anim: String,
+	prompt_text: String,
+	action_id: String,
+	scale_factor: float = 1.0
+) -> Dictionary:
+	var holder: Node3D = Node3D.new()
+	holder.name = node_name
+	holder.position = pos
+	holder.rotation_degrees.y = yaw_deg
+	parent.add_child(holder)
+
+	var anim_player: AnimationPlayer = null
+	if ResourceLoader.exists(glb_path):
+		var packed: PackedScene = ResourceLoader.load(glb_path) as PackedScene
+		if packed != null:
+			var model: Node3D = packed.instantiate() as Node3D
+			if model != null:
+				model.name = "Model"
+				model.scale = Vector3.ONE * scale_factor
+				holder.add_child(model)
+				anim_player = _find_animation_player(model)
+				if anim_player != null:
+					play_npc_animation(anim_player, default_anim)
+
+	var interactable: Interactable = Interactable.new()
+	interactable.name = node_name + "_Interact"
+	interactable.prompt_label = prompt_text
+	interactable.action_id = action_id
+	interactable.one_shot = (action_id != "ch3_confront_hendra")
+	interactable.disappear_on_use = false
+	interactable.interact_radius = 3.8
+	holder.add_child(interactable)
+
+	var cs: CollisionShape3D = CollisionShape3D.new()
+	var cap: CapsuleShape3D = CapsuleShape3D.new()
+	cap.radius = 0.55
+	cap.height = 1.85
+	cs.shape = cap
+	cs.position = Vector3(0.0, 0.95, 0.0)
+	interactable.add_child(cs)
+
+	return {
+		"node": holder,
+		"anim": anim_player,
+		"interact": interactable,
+	}
+
+
+static func _find_animation_player(root: Node) -> AnimationPlayer:
+	if root is AnimationPlayer:
+		return root as AnimationPlayer
+	for c: Node in root.get_children():
+		var found: AnimationPlayer = _find_animation_player(c)
+		if found != null:
+			return found
+	return null
+
+
+static func play_npc_animation(anim_player: AnimationPlayer, preferred: String) -> void:
+	if anim_player == null:
+		return
+	var anim_list: PackedStringArray = anim_player.get_animation_list()
+	if anim_list.is_empty():
+		return
+	var chosen: String = ""
+	for a: String in anim_list:
+		if a.to_lower() == preferred.to_lower():
+			chosen = a
+			break
+	if chosen.is_empty():
+		for a: String in anim_list:
+			if a.to_lower().contains(preferred.to_lower()):
+				chosen = a
+				break
+	if chosen.is_empty():
+		chosen = anim_list[0]
+	var anim_res: Animation = anim_player.get_animation(chosen)
+	if anim_res != null:
+		anim_res.loop_mode = Animation.LOOP_LINEAR
+	if anim_player.current_animation != chosen:
+		anim_player.play(chosen, 0.25)
+
+
+static func _build_village_house(parent: Node3D, node_name: String, pos: Vector3, yaw_deg: float, wood_mat: Material, plaster_mat: Material, roof_mat: Material) -> void:
+	var h: Node3D = Node3D.new()
+	h.name = node_name
+	h.position = pos
+	h.rotation_degrees.y = yaw_deg
+	parent.add_child(h)
+
+	# Pondasi & lantai kayu
+	_spawn_box(h, "Foundation", Vector3(0.0, 0.25, 0.0), Vector3(6.6, 0.5, 5.4), plaster_mat, true)
+	# Dinding sederhana solid
+	_spawn_box(h, "Walls", Vector3(0.0, 1.9, 0.0), Vector3(6.2, 2.8, 5.0), wood_mat, true)
+	# Pintu kayu gelap & bingkai jendela
+	var dark_mat: StandardMaterial3D = StandardMaterial3D.new()
+	dark_mat.albedo_color = Color(0.10, 0.08, 0.07)
+	dark_mat.roughness = 0.90
+	_spawn_box(h, "DoorFrame", Vector3(0.0, 1.45, 2.52), Vector3(1.15, 2.1, 0.12), dark_mat, false)
+	_spawn_box(h, "WindowL", Vector3(-1.85, 1.75, 2.52), Vector3(0.95, 0.95, 0.10), dark_mat, false)
+	_spawn_box(h, "WindowR", Vector3(1.85, 1.75, 2.52), Vector3(0.95, 0.95, 0.10), dark_mat, false)
+	# Atap limas miring
+	var roof_l: MeshInstance3D = _spawn_box(h, "RoofL", Vector3(0.0, 3.95, -1.5), Vector3(7.2, 0.22, 3.9), roof_mat, false)
+	roof_l.rotation_degrees.x = -26.0
+	var roof_r: MeshInstance3D = _spawn_box(h, "RoofR", Vector3(0.0, 3.95, 1.5), Vector3(7.2, 0.22, 3.9), roof_mat, false)
+	roof_r.rotation_degrees.x = 26.0
+	# Lentera redup di teras rumah
+	_spawn_local_light(h, "HouseLantern", Vector3(0.0, 2.5, 3.1), Color(1.0, 0.72, 0.36), 1.35, 11.0)
+
+
+static func build_chapter_3(parent: Node3D) -> Dictionary:
+	var result: Dictionary = {
+		"house_lights": [],
+		"npcs": {},
+	}
+
+	var wood_mat: StandardMaterial3D = _make_mat("res://assets/textures/village_wood_aged.png", "", Color(0.76, 0.70, 0.62), 0.90, 0.0, Vector3(2.5, 2.0, 1.0))
+	var bark_mat: StandardMaterial3D = _make_mat("res://assets/textures/mossy_bark.png", "res://assets/textures/mossy_bark_normal.png", Color(0.62, 0.56, 0.48), 0.94, 0.0, Vector3(2.0, 2.0, 1.0))
+	var plaster_mat: StandardMaterial3D = _make_mat("res://assets/textures/village_house_wall.png", "", Color(0.78, 0.76, 0.72), 0.92, 0.0, Vector3(2.5, 1.8, 1.0))
+	var roof_mat: StandardMaterial3D = _make_mat("res://assets/textures/house_roof_tile.png", "res://assets/textures/house_roof_tile_normal.png", Color(0.72, 0.42, 0.34), 0.88, 0.0, Vector3(4.0, 3.0, 1.0))
+
+	# 1) Balai Desa Kosong Dukuh Sela (pendopo terbuka dengan 4 tiang & lampu minyak)
+	var balai: Node3D = Node3D.new()
+	balai.name = "BalaiDesaDukuhSela"
+	balai.position = Vector3(0.0, TerrainBuilder.height_at(0.0, 2.0, false), 2.0)
+	parent.add_child(balai)
+	_spawn_box(balai, "Floor", Vector3(0.0, 0.12, 0.0), Vector3(8.5, 0.28, 7.5), plaster_mat, true)
+	for px: float in [-3.7, 3.7]:
+		for pz: float in [-3.2, 3.2]:
+			_spawn_box(balai, "Pillar_%.0f_%.0f" % [px, pz], Vector3(px, 1.9, pz), Vector3(0.32, 3.4, 0.32), bark_mat, true)
+	var broof_l: MeshInstance3D = _spawn_box(balai, "BalaiRoofL", Vector3(0.0, 4.1, -2.0), Vector3(9.6, 0.24, 5.2), roof_mat, false)
+	broof_l.rotation_degrees.x = -24.0
+	var broof_r: MeshInstance3D = _spawn_box(balai, "BalaiRoofR", Vector3(0.0, 4.1, 2.0), Vector3(9.6, 0.24, 5.2), roof_mat, false)
+	broof_r.rotation_degrees.x = 24.0
+	var balai_light: OmniLight3D = _spawn_local_light(balai, "BalaiLantern", Vector3(0.0, 3.0, 0.0), Color(1.0, 0.78, 0.42), 2.4, 18.0)
+	result["house_lights"].append(balai_light)
+
+	# 2) Tiga rumah kayu warga Dukuh Sela mengelilingi pelataran
+	_build_village_house(parent, "RumahWargaBarat", Vector3(-11.5, TerrainBuilder.height_at(-11.5, 0.0, false), 0.0), 90.0, wood_mat, plaster_mat, roof_mat)
+	_build_village_house(parent, "RumahWargaTimur", Vector3(11.5, TerrainBuilder.height_at(11.5, 3.0, false), 3.0), -90.0, wood_mat, plaster_mat, roof_mat)
+	_build_village_house(parent, "RumahWargaUtaraBarat", Vector3(-9.5, TerrainBuilder.height_at(-9.5, -13.0, false), -13.0), 25.0, wood_mat, plaster_mat, roof_mat)
+
+	# Tumpukan kayu pembalakan di timur (lokasi Jaka)
+	var log_pile: Node3D = Node3D.new()
+	log_pile.name = "TumpukanKayuJaka"
+	log_pile.position = Vector3(8.2, TerrainBuilder.height_at(8.2, 8.5, false), 8.5)
+	parent.add_child(log_pile)
+	for li: int in range(3):
+		var l_cyl: MeshInstance3D = _spawn_box(log_pile, "Log_%d" % li, Vector3(0.0, 0.22 + float(li) * 0.22, float(li) * 0.35), Vector3(2.8, 0.38, 0.38), bark_mat, true)
+		l_cyl.rotation_degrees.y = 14.0 + float(li) * 5.0
+
+	# 3) Gerbang Segel Utara (lokasi Pak Darma)
+	var gate_n: Node3D = Node3D.new()
+	gate_n.name = "GerbangSegelUtara"
+	gate_n.position = Vector3(0.0, TerrainBuilder.height_at(0.0, -18.5, false), -18.5)
+	parent.add_child(gate_n)
+	_spawn_box(gate_n, "PillarL", Vector3(-2.6, 2.2, 0.0), Vector3(0.55, 4.4, 0.55), bark_mat, true)
+	_spawn_box(gate_n, "PillarR", Vector3(2.6, 2.2, 0.0), Vector3(0.55, 4.4, 0.55), bark_mat, true)
+	_spawn_box(gate_n, "CrossBeam", Vector3(0.0, 4.15, 0.0), Vector3(6.2, 0.48, 0.60), wood_mat, false)
+	_spawn_local_light(gate_n, "SealLantern", Vector3(0.0, 3.6, 0.4), Color(0.95, 0.34, 0.26), 1.9, 15.0)
+
+	# 4) Gerbang Selatan Desa (lokasi masuk Bima & kedatangan Pak Hendra)
+	var gate_s: Node3D = Node3D.new()
+	gate_s.name = "GerbangSelatanDesa"
+	gate_s.position = Vector3(0.0, TerrainBuilder.height_at(0.0, 19.5, false), 19.5)
+	parent.add_child(gate_s)
+	_spawn_box(gate_s, "PillarL", Vector3(-2.8, 2.0, 0.0), Vector3(0.48, 4.0, 0.48), bark_mat, true)
+	_spawn_box(gate_s, "PillarR", Vector3(2.8, 2.0, 0.0), Vector3(0.48, 4.0, 0.48), bark_mat, true)
+	_spawn_box(gate_s, "CrossBeam", Vector3(0.0, 3.85, 0.0), Vector3(6.4, 0.42, 0.52), wood_mat, false)
+	_spawn_local_light(gate_s, "SouthLantern", Vector3(0.0, 3.3, -0.4), Color(1.0, 0.72, 0.35), 1.5, 14.0)
+
+	# 5) Spawn Keempat NPC Rigged Mixamo (GLB) dengan animasi masing-masing!
+	var npcs: Dictionary = {}
+
+	var sari_pos: Vector3 = Vector3(-2.8, TerrainBuilder.height_at(-2.8, 3.6, false), 3.6)
+	npcs["sari"] = _spawn_animated_npc(
+		parent, "NPC_Sari", "res://assets/models/npcs/npc_sari.glb",
+		sari_pos, 35.0,
+		"talking" if QuestManager.ch3_talked_sari else "nervously_look_around",
+		"Bicara dengan Sari", "ch3_talk_sari", 0.96
+	)
+
+	var jaka_pos: Vector3 = Vector3(6.0, TerrainBuilder.height_at(6.0, 7.2, false), 7.2)
+	npcs["jaka"] = _spawn_animated_npc(
+		parent, "NPC_Jaka", "res://assets/models/npcs/npc_jaka.glb",
+		jaka_pos, -125.0,
+		"standing_arguing" if QuestManager.ch3_talked_jaka else "injured_idle",
+		"Bicara dengan Jaka", "ch3_talk_jaka", 0.98
+	)
+
+	var darma_pos: Vector3 = Vector3(0.0, TerrainBuilder.height_at(0.0, -15.5, false), -15.5)
+	npcs["darma"] = _spawn_animated_npc(
+		parent, "NPC_PakDarma", "res://assets/models/npcs/npc_pak_darma.glb",
+		darma_pos, 0.0,
+		"yelling" if QuestManager.ch3_confronted_darma else "idle",
+		"Hadapi Pak Darma", "ch3_confront_darma", 1.0
+	)
+
+	var hendra_pos: Vector3 = Vector3(0.0, TerrainBuilder.height_at(0.0, 15.8, false), 15.8)
+	npcs["hendra"] = _spawn_animated_npc(
+		parent, "NPC_PakHendra", "res://assets/models/npcs/npc_pak_hendra.glb",
+		hendra_pos, 180.0,
+		"pointing",
+		"Hadapi Pak Hendra (Keputusan Akhir)", "ch3_confront_hendra", 1.0
+	)
+	var hendra_node: Node3D = npcs["hendra"].get("node", null) as Node3D
+	if hendra_node != null:
+		hendra_node.visible = QuestManager.ch3_confronted_darma
+
+	result["npcs"] = npcs
+	return result

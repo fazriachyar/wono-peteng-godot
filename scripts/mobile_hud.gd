@@ -1768,14 +1768,23 @@ func _build_ending_panel() -> void:
 func _refresh_ending_text() -> void:
 	if _ending_title_lbl == null or _ending_body_lbl == null:
 		return
-	if GameManager.ending_type == "bad_report":
-		_ending_title_lbl.text = "BAD ENDING — KASUS DITUTUP"
-		_ending_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.34, 0.28))
-		_ending_body_lbl.text = "Bima melaporkan semuanya ke Pak Hendra. Keesokan harinya tim evakuasi menjemputnya, namun laporan Hutan Larangan & Desa Sela ditutup rapat oleh dinas. Pos Sektor IV dikosongkan, dan Pak Darma dinyatakan hilang selamanya..."
-	else:
-		_ending_title_lbl.text = "BERSAMBUNG — MENUJU DESA SELA"
-		_ending_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.76, 0.34))
-		_ending_body_lbl.text = "Bima menolak menutup mata. Ia menyimpan Buku Log Terakhir Pak Darma, menyiapkan senter serta perbekalan, lalu bersiap melangkah menuju Desa Kosong Dukuh Sela untuk menolong Pak Darma..."
+	match GameManager.ending_type:
+		"break_pact":
+			_ending_title_lbl.text = "TRUE ENDING — MEMUTUS PERJANJIAN"
+			_ending_title_lbl.add_theme_color_override("font_color", Color(0.46, 0.94, 0.62))
+			_ending_body_lbl.text = "Bima menolak menyerahkan Buku Log dan membongkar rahasia siklus 15 tahun di hadapan tim Pak Hendra. Bersama Sari dan Jaka, ia membakar surat perjanjian lama di depan Gerbang Segel Utara. Untuk pertama kalinya, kabut Dukuh Sela perlahan menghilang."
+		"replace_keeper":
+			_ending_title_lbl.text = "DARK ENDING — TUMBAL PENGGANTI"
+			_ending_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.66, 0.24))
+			_ending_body_lbl.text = "Bima memilih mengunci Pak Darma di balik Gerbang Segel demi menyelamatkan diri. Pak Hendra memberinya promosi dan jabatan baru... namun di setiap malam hujan, suara kentongan tiga ketuk kembali terdengar dari dalam kamar Bima."
+		"bad_report":
+			_ending_title_lbl.text = "BAD ENDING — LINGKARAN TERULANG"
+			_ending_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.34, 0.28))
+			_ending_body_lbl.text = "Bima menandatangani laporan palsu Pak Hendra. Kasus Hutan Larangan & Dukuh Sela ditutup rapat oleh dinas, sementara Sari, Jaka, dan Pak Darma tertinggal selamanya di balik kabut..."
+		_:
+			_ending_title_lbl.text = "BERSAMBUNG — MENUJU DESA SELA"
+			_ending_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.76, 0.34))
+			_ending_body_lbl.text = "Bima menolak menutup mata. Ia menyimpan Buku Log Terakhir Pak Darma, menyiapkan senter serta perbekalan, lalu bersiap melangkah menuju Desa Kosong Dukuh Sela..."
 
 
 func _build_decision_panel() -> void:
@@ -1823,14 +1832,26 @@ func _build_decision_panel() -> void:
 	desc.add_theme_font_size_override("font_size", 15)
 	vb.add_child(desc)
 
-	var btn_help: Button = _make_menu_button("Lanjut Menolong Pak Darma (Menuju Desa Sela)", true)
+	var btn_help: Button = _make_menu_button("Lanjut ke Desa Kosong Dukuh Sela (Chapter 3)", true)
+	btn_help.name = "BtnPrimaryDecision"
 	btn_help.pressed.connect(func() -> void:
 		_decision_panel.visible = false
-		GameManager.trigger_ending_with_type("desa_sela")
+		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3:
+			GameManager.trigger_ending_with_type("break_pact")
+		else:
+			GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_3)
 	)
 	vb.add_child(btn_help)
 
-	var btn_report: Button = _make_menu_button("Laporkan Semua ke Kepala Polhut Pak Hendra (Bad Ending)", false)
+	var btn_keeper: Button = _make_menu_button("Segel Pak Darma (Tumbal Pengganti — Dark Ending)", false)
+	btn_keeper.pressed.connect(func() -> void:
+		_decision_panel.visible = false
+		GameManager.trigger_ending_with_type("replace_keeper")
+	)
+	btn_keeper.name = "BtnReplaceKeeper"
+	vb.add_child(btn_keeper)
+
+	var btn_report: Button = _make_menu_button("Patuhi Pak Hendra & Tutup Kasus (Bad Ending)", false)
 	btn_report.pressed.connect(func() -> void:
 		_decision_panel.visible = false
 		GameManager.trigger_ending_with_type("bad_report")
@@ -1841,6 +1862,13 @@ func _build_decision_panel() -> void:
 func _show_decision_panel() -> void:
 	if _decision_panel == null:
 		return
+	var is_ch3: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3)
+	var keeper_btn: Button = _decision_panel.find_child("BtnReplaceKeeper", true, false) as Button
+	if keeper_btn != null:
+		keeper_btn.visible = is_ch3
+	var primary_btn: Button = _decision_panel.find_child("BtnPrimaryDecision", true, false) as Button
+	if primary_btn != null:
+		primary_btn.text = "Memutus Perjanjian & Selamatkan Warga (True Ending)" if is_ch3 else "Lanjut ke Desa Kosong Dukuh Sela (Chapter 3)"
 	_decision_panel.visible = true
 	_reset_joystick()
 	if not GameManager.is_touch_mode():

@@ -68,6 +68,8 @@ func get_interact_context() -> String:
 			return "inspect"
 		"enter_chapter_2", "ch2_exit_gate":
 			return "gate"
+		"ch3_talk_sari", "ch3_talk_jaka", "ch3_confront_darma", "ch3_confront_hendra":
+			return "inspect"
 		_:
 			var lower: String = prompt_label.to_lower()
 			if lower.contains("pintu"):
