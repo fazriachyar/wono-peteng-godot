@@ -102,6 +102,7 @@ var _cutscene_fade: ColorRect
 var _decision_panel: Control
 var _ending_title_lbl: Label
 var _ending_body_lbl: Label
+var _ending_summary_lbl: Label
 
 
 func _ready() -> void:
@@ -1913,34 +1914,71 @@ func _build_ending_panel() -> void:
 
 	var dim: ColorRect = ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.02, 0.025, 0.03, 0.86)
+	dim.color = Color(0.02, 0.025, 0.03, 0.88)
 	_ending_panel.add_child(dim)
 
 	var card: PanelContainer = PanelContainer.new()
 	card.set_anchors_preset(Control.PRESET_CENTER)
-	card.offset_left = -260
-	card.offset_right = 260
-	card.offset_top = -170
-	card.offset_bottom = 170
-	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.06, 0.07, 0.08, 0.96), Color(0.92, 0.66, 0.28, 0.9), 14, 2))
+	card.offset_left = -310
+	card.offset_right = 310
+	card.offset_top = -245
+	card.offset_bottom = 245
+	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.06, 0.07, 0.085, 0.97), Color(0.92, 0.66, 0.28, 0.92), 16, 2))
 	_ending_panel.add_child(card)
 
+	var margin: MarginContainer = MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 22)
+	margin.add_theme_constant_override("margin_right", 22)
+	margin.add_theme_constant_override("margin_top", 18)
+	margin.add_theme_constant_override("margin_bottom", 18)
+	card.add_child(margin)
+
 	var vb: VBoxContainer = VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 14)
-	card.add_child(vb)
+	vb.add_theme_constant_override("separation", 12)
+	margin.add_child(vb)
 
 	_ending_title_lbl = Label.new()
-	_ending_title_lbl.text = "CHAPTER 2 SELESAI"
+	_ending_title_lbl.text = "WONO PETENG — AKHIR CERITA"
 	_ending_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_ending_title_lbl.add_theme_font_size_override("font_size", 25)
+	_ending_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_ending_title_lbl.add_theme_font_size_override("font_size", 22)
 	_ending_title_lbl.add_theme_color_override("font_color", Color(0.95, 0.72, 0.32))
 	vb.add_child(_ending_title_lbl)
 
+	var sc: ScrollContainer = ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vb.add_child(sc)
+
+	var content_vb: VBoxContainer = VBoxContainer.new()
+	content_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content_vb.add_theme_constant_override("separation", 12)
+	sc.add_child(content_vb)
+
 	_ending_body_lbl = Label.new()
-	_ending_body_lbl.text = "Bima berhasil keluar dari Hutan Larangan membawa Buku Log Terakhir Pak Darma..."
+	_ending_body_lbl.text = ""
 	_ending_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_ending_body_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(_ending_body_lbl)
+	_ending_body_lbl.add_theme_font_size_override("font_size", 15)
+	content_vb.add_child(_ending_body_lbl)
+
+	var sum_panel: PanelContainer = PanelContainer.new()
+	sum_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.04, 0.05, 0.065, 0.92), Color(0.45, 0.50, 0.58, 0.55), 10, 1))
+	content_vb.add_child(sum_panel)
+
+	var sum_margin: MarginContainer = MarginContainer.new()
+	sum_margin.add_theme_constant_override("margin_left", 14)
+	sum_margin.add_theme_constant_override("margin_right", 14)
+	sum_margin.add_theme_constant_override("margin_top", 10)
+	sum_margin.add_theme_constant_override("margin_bottom", 10)
+	sum_panel.add_child(sum_margin)
+
+	_ending_summary_lbl = Label.new()
+	_ending_summary_lbl.text = ""
+	_ending_summary_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_ending_summary_lbl.add_theme_font_size_override("font_size", 13)
+	_ending_summary_lbl.add_theme_color_override("font_color", Color(0.82, 0.86, 0.92))
+	sum_margin.add_child(_ending_summary_lbl)
 
 	var again_btn: Button = _make_menu_button("Main Ulang dari Chapter 1", true)
 	again_btn.pressed.connect(func() -> void: GameManager.start_new_game())
@@ -1951,6 +1989,16 @@ func _build_ending_panel() -> void:
 	vb.add_child(menu_btn)
 
 
+func _build_decision_recap_text() -> String:
+	var ch3_str: String = "Menyelamatkan Sari & Jaka" if GameManager.ch3_choice == "save_villagers" else ("Mengejar Pak Hendra (Arsip)" if GameManager.ch3_choice == "chase_hendra" else "Belum ditentukan")
+	var ch4_str: String = "Sekutu berhasil dibebaskan" if GameManager.ch4_ally_saved else "Sekutu tidak terselamatkan"
+	var ch5_arch: String = "Ditemukan" if GameManager.ch5_archive_1966_found else "Belum ditemukan"
+	var ch5_hendra: String = "Ikut menebus kesalahan" if GameManager.ch5_hendra_fate == "redeemed" else ("Ditinggalkan di ruang radio" if GameManager.ch5_hendra_fate == "abandoned" else "Tidak diketahui")
+	return "RINGKASAN JEJAK KEPUTUSAN (CHAPTER 3-6):\n• Ch 3 Dukuh Sela: %s\n• Ch 4 Stasiun Loko: %s\n• Ch 5 Pos Induk: Berkas 1966 (%s) | Pak Hendra (%s)\n• Ch 6 Rawa Paku Bumi: %d Patok Dipatahkan, %d Patok Diperkuat" % [
+		ch3_str, ch4_str, ch5_arch, ch5_hendra, GameManager.ch6_patok_broken, GameManager.ch6_patok_reinforced
+	]
+
+
 func _refresh_ending_text() -> void:
 	if _ending_title_lbl == null or _ending_body_lbl == null:
 		return
@@ -1958,19 +2006,29 @@ func _refresh_ending_text() -> void:
 		"break_pact":
 			_ending_title_lbl.text = "TRUE ENDING — MEMUTUS PERJANJIAN"
 			_ending_title_lbl.add_theme_color_override("font_color", Color(0.46, 0.94, 0.62))
-			_ending_body_lbl.text = "Bima menolak menyerahkan Buku Log dan membongkar rahasia siklus 15 tahun di hadapan tim Pak Hendra. Bersama Sari dan Jaka, ia membakar surat perjanjian lama di depan Gerbang Segel Utara. Untuk pertama kalinya, kabut Dukuh Sela perlahan menghilang."
+			_ending_body_lbl.text = "Dengan Paku Bumi yang sudah patah dan Berkas Perjanjian 1966 di tangan, Bima menebas pusat segel di Pendopo Inti bersama Pak Darma yang sadar di detik terakhir. Sinar fajar perlahan menyibak kabut Wono Peteng. Dukuh Sela terbebas dari kutukan 15 tahun — kini Bima dan para penyintas membawa bukti 18 nama warga yang dicoret ke dunia nyata."
 		"replace_keeper":
-			_ending_title_lbl.text = "DARK ENDING — TUMBAL PENGGANTI"
-			_ending_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.66, 0.24))
-			_ending_body_lbl.text = "Bima memilih mengunci Pak Darma di balik Gerbang Segel demi menyelamatkan diri. Pak Hendra memberinya promosi dan jabatan baru... namun di setiap malam hujan, suara kentongan tiga ketuk kembali terdengar dari dalam kamar Bima."
+			_ending_title_lbl.text = "SACRIFICE ENDING — PENJAGA BARU 15 TAHUN"
+			_ending_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.72, 0.28))
+			_ending_body_lbl.text = "Bima mengambil alih sumpah Pak Darma di depan Altar Segel agar kabut tidak tumpah ke desa-desa di luar hutan. Pak Darma, Sari, dan Jaka berhasil keluar melihat matahari terbit. Lima belas tahun kemudian, di meja Radio HT Pos Sektor IV, Bima duduk sendirian menatap jalan aspal... menunggu petugas Polhut baru turun dari bus."
+		"cover_up":
+			_ending_title_lbl.text = "DARK ENDING — BUNGKAM & TUTUP ARSIP"
+			_ending_title_lbl.add_theme_color_override("font_color", Color(0.94, 0.48, 0.24))
+			_ending_body_lbl.text = "Bima memilih menguatkan kembali segel lama dan mengubur Berkas 1966 serta nasib 18 warga Dukuh Sela. Hutan Larangan kembali tenang untuk sementara. Beberapa bulan kemudian, Bima diangkat menjadi Kepala Sektor baru — dan mulai menandatangani surat penugasan untuk petugas muda berikutnya."
+		"wono_peteng_rises":
+			_ending_title_lbl.text = "BAD ENDING — WONO PETENG BANGKIT"
+			_ending_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.28, 0.26))
+			_ending_body_lbl.text = "Tanpa persiapan dan bukti lengkap, upaya menghancurkan Altar Segel justru memecah kurungan Sang Penunggu. Bima tumbang di bawah beringin raksasa saat kabut hitam meluap keluar melewati Rawa Paku Bumi, Pos Sektor IV, hingga menelan Halte Desa di pinggir jalan raya..."
 		"bad_report":
 			_ending_title_lbl.text = "BAD ENDING — LINGKARAN TERULANG"
 			_ending_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.34, 0.28))
 			_ending_body_lbl.text = "Bima menandatangani laporan palsu Pak Hendra. Kasus Hutan Larangan & Dukuh Sela ditutup rapat oleh dinas, sementara Sari, Jaka, dan Pak Darma tertinggal selamanya di balik kabut..."
 		_:
-			_ending_title_lbl.text = "BERSAMBUNG — MENUJU DESA SELA"
+			_ending_title_lbl.text = "WONO PETENG — SELESAI"
 			_ending_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.76, 0.34))
-			_ending_body_lbl.text = "Bima menolak menutup mata. Ia menyimpan Buku Log Terakhir Pak Darma, menyiapkan senter serta perbekalan, lalu bersiap melangkah menuju Desa Kosong Dukuh Sela..."
+			_ending_body_lbl.text = "Perjalanan Bima menembus kabut Wono Peteng telah mencapai akhirnya."
+	if _ending_summary_lbl != null:
+		_ending_summary_lbl.text = _build_decision_recap_text()
 
 
 func _build_decision_panel() -> void:
@@ -1986,10 +2044,10 @@ func _build_decision_panel() -> void:
 
 	var card: PanelContainer = PanelContainer.new()
 	card.set_anchors_preset(Control.PRESET_CENTER)
-	card.offset_left = -290
-	card.offset_right = 290
-	card.offset_top = -190
-	card.offset_bottom = 190
+	card.offset_left = -300
+	card.offset_right = 300
+	card.offset_top = -220
+	card.offset_bottom = 220
 	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.06, 0.075, 0.09, 0.97), Color(0.92, 0.68, 0.28, 0.92), 16, 2))
 	_decision_panel.add_child(card)
 
@@ -2001,14 +2059,14 @@ func _build_decision_panel() -> void:
 	card.add_child(margin)
 
 	var vb: VBoxContainer = VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 14)
+	vb.add_theme_constant_override("separation", 12)
 	margin.add_child(vb)
 
 	var ttl: Label = Label.new()
 	ttl.name = "DecisionTitle"
 	ttl.text = "KEPUTUSAN AKHIR — POS SEKTOR IV"
 	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ttl.add_theme_font_size_override("font_size", 22)
+	ttl.add_theme_font_size_override("font_size", 21)
 	ttl.add_theme_color_override("font_color", Color(0.96, 0.78, 0.36))
 	vb.add_child(ttl)
 
@@ -2017,7 +2075,7 @@ func _build_decision_panel() -> void:
 	desc.text = "Semua bukti dari Hutan Larangan ada di tanganmu. Apa yang akan Bima lakukan sekarang?"
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	desc.add_theme_font_size_override("font_size", 15)
+	desc.add_theme_font_size_override("font_size", 14)
 	vb.add_child(desc)
 
 	var btn_help: Button = _make_menu_button("Lanjut ke Desa Kosong Dukuh Sela (Chapter 3)", true)
@@ -2029,13 +2087,16 @@ func _build_decision_panel() -> void:
 		elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5:
 			QuestManager.handle_story_action("ch5_choose_redeem_hendra")
 		elif int(GameManager.current_chapter) >= 7:
-			GameManager.trigger_ending_with_type("break_pact")
+			if GameManager.is_ch7_true_ending_unlocked():
+				GameManager.trigger_ending_with_type("break_pact")
+			else:
+				GameManager.trigger_ending_with_type("wono_peteng_rises")
 		else:
 			GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_3)
 	)
 	vb.add_child(btn_help)
 
-	var btn_keeper: Button = _make_menu_button("Segel Pak Darma (Tumbal Pengganti — Dark Ending)", false)
+	var btn_keeper: Button = _make_menu_button("Ambil Alih Sumpah Penjaga 15 Tahun (Sacrifice Ending)", false)
 	btn_keeper.pressed.connect(func() -> void:
 		_decision_panel.visible = false
 		GameManager.trigger_ending_with_type("replace_keeper")
@@ -2053,8 +2114,10 @@ func _build_decision_panel() -> void:
 			QuestManager.handle_story_action("ch5_choose_abandon_hendra")
 		elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch2_returned_to_post:
 			QuestManager.handle_story_action("ch2_post_report_hendra")
+		elif int(GameManager.current_chapter) >= 7:
+			GameManager.trigger_ending_with_type("cover_up")
 		else:
-			GameManager.trigger_ending_with_type("bad_report")
+			GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_3)
 	)
 	vb.add_child(btn_report)
 
@@ -2072,7 +2135,7 @@ func _show_decision_panel() -> void:
 		elif is_ch5:
 			ttl.text = "NASIB PAK HENDRA — POS INDUK"
 		elif is_ch7:
-			ttl.text = "KEPUTUSAN AKHIR — JANTUNG WONO PETENG"
+			ttl.text = "ALTAR SEGEL — KEPUTUSAN FINAL"
 		else:
 			ttl.text = "RADIO HT — POS SEKTOR IV"
 	var desc: Label = _decision_panel.find_child("DecisionDesc", true, false) as Label
@@ -2082,12 +2145,15 @@ func _show_decision_panel() -> void:
 		elif is_ch5:
 			desc.text = "Listrik padam dan entitas menembus halaman parkir! Pak Hendra menyerahkan Kunci Pendopo Petilasan — tentukan nasibnya:"
 		elif is_ch7:
-			desc.text = "Semua rahasia Wono Peteng telah terbuka. Tentukan akhir cerita ini:"
+			var status_true: String = "SYARAT TERPENUHI" if GameManager.is_ch7_true_ending_unlocked() else "SYARAT KURANG (butuh >=2 Patok dipatahkan + Berkas 1966)"
+			desc.text = "Ketiga Lentera Penanda Arah telah selaras. Status Memutus Perjanjian: %s.\nTentukan nasib Wono Peteng di depan Altar Segel:" % status_true
 		else:
 			desc.text = "Semua bukti dari Hutan Larangan ada di tanganmu. Pilih langkah Bima sebelum menuju Dukuh Sela:"
 	var keeper_btn: Button = _decision_panel.find_child("BtnReplaceKeeper", true, false) as Button
 	if keeper_btn != null:
 		keeper_btn.visible = is_ch7
+		if is_ch7:
+			keeper_btn.text = "Ambil Alih Sumpah Penjaga 15 Tahun (Sacrifice Ending)"
 	var primary_btn: Button = _decision_panel.find_child("BtnPrimaryDecision", true, false) as Button
 	if primary_btn != null:
 		if is_ch3:
@@ -2095,18 +2161,25 @@ func _show_decision_panel() -> void:
 		elif is_ch5:
 			primary_btn.text = "Bawa Pak Hendra ikut menebus kesalahannya"
 		elif is_ch7:
-			primary_btn.text = "Hancurkan Segel & Selamatkan Warga (True Ending)"
+			if GameManager.is_ch7_true_ending_unlocked():
+				primary_btn.text = "Tebas & Putus Perjanjian 1966 (True Ending)"
+			else:
+				primary_btn.text = "Paksa Hancurkan Altar Segel (Risiko Fatal!)"
 		else:
 			primary_btn.text = "Langsung Berangkat ke Desa Kosong Dukuh Sela (Chapter 3)"
 	var secondary_btn: Button = _decision_panel.find_child("BtnSecondaryDecision", true, false) as Button
 	if secondary_btn != null:
 		if is_ch3:
+			secondary_btn.visible = true
 			secondary_btn.text = "Kejar Pak Hendra untuk merebut berkas arsip"
 		elif is_ch5:
+			secondary_btn.visible = true
 			secondary_btn.text = "Tinggalkan Pak Hendra di ruang radio untuk memancing entitas"
 		elif is_ch7:
-			secondary_btn.text = "Patuhi Pak Hendra & Tutup Kasus (Bad Ending)"
+			secondary_btn.visible = GameManager.is_ch7_coverup_ending_unlocked()
+			secondary_btn.text = "Perkuat Segel & Bungkam Arsip 18 Warga (Dark Ending)"
 		else:
+			secondary_btn.visible = true
 			secondary_btn.text = "Lapor Dulu ke Pak Hendra lewat Radio HT"
 	_decision_panel.visible = true
 	_reset_joystick()
