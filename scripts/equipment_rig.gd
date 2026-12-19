@@ -77,6 +77,7 @@ var _walk_anim_name: StringName = &""
 var _run_anim_name: StringName = &""
 var _current_anim_name: StringName = &""
 var _is_setup: bool = false
+var _prewarm_active: bool = false
 
 # Indeks bone Mixamo / humanoid yang terdeteksi otomatis
 var _right_shoulder_idx: int = -1
@@ -230,7 +231,33 @@ func _process(delta: float) -> void:
 	_apply_procedural_skeleton_pose(delta)
 
 
+func begin_prewarm() -> void:
+	if Engine.is_editor_hint() or not _is_setup:
+		return
+	_prewarm_active = true
+	if _flashlight_socket != null:
+		_flashlight_socket.visible = true
+		_flashlight_socket.scale = Vector3(0.0005, 0.0005, 0.0005)
+	if _axe_socket != null:
+		_axe_socket.visible = true
+		_axe_socket.scale = Vector3(0.0005, 0.0005, 0.0005)
+	if _phone_socket != null:
+		_phone_socket.visible = true
+		_phone_socket.scale = Vector3(0.0005, 0.0005, 0.0005)
+
+
+func end_prewarm() -> void:
+	if not _prewarm_active:
+		return
+	_prewarm_active = false
+	sync_item_offsets()
+	_apply_right_socket_visibility(active_right_equip)
+	_apply_left_socket_visibility(_phone_open)
+
+
 func sync_item_offsets() -> void:
+	if _prewarm_active:
+		return
 	if _flashlight_socket != null:
 		_flashlight_socket.position = flashlight_offset_pos
 		_flashlight_socket.rotation_degrees = flashlight_offset_rot_deg
@@ -272,6 +299,8 @@ func get_flashlight_muzzle_global_position() -> Vector3:
 
 
 func request_right_equip(new_equip: RightEquip) -> void:
+	if _prewarm_active:
+		end_prewarm()
 	if new_equip == _target_right_equip and (_swap_phase != SwapPhase.IDLE or active_right_equip == new_equip):
 		return
 	_target_right_equip = new_equip
@@ -289,6 +318,8 @@ func request_right_equip(new_equip: RightEquip) -> void:
 
 
 func set_phone_open(opened: bool) -> void:
+	if _prewarm_active:
+		end_prewarm()
 	_phone_open = opened
 	if opened:
 		_apply_left_socket_visibility(true)

@@ -35,6 +35,7 @@ var is_sneaking: bool = false
 var _current_cam_height: float = CAMERA_HEIGHT
 var _current_target: Interactable = null
 var _shake_strength: float = 0.0
+var _prewarming: bool = false
 
 
 func _ready() -> void:
@@ -111,6 +112,60 @@ func _ready() -> void:
 
 	GameManager.horror_pulse.connect(_on_horror_pulse)
 	GameManager.chapter_changed.connect(_on_chapter_changed)
+	GameManager.graphics_settings_changed.connect(_on_graphics_settings_changed)
+	_apply_flashlight_state()
+	call_deferred("_prewarm_equipment_shaders")
+
+
+func _on_graphics_settings_changed() -> void:
+	_apply_flashlight_state()
+
+
+func _apply_flashlight_state() -> void:
+	if _prewarming:
+		return
+	var on: bool = GameManager.flashlight_on
+	var single_light: bool = GameManager.gfx_low_fx
+	flashlight.visible = on
+	flashlight.shadow_enabled = GameManager.gfx_shadows_enabled and not GameManager.quality_low
+	flashlight.spot_angle = 34.0 if single_light else 28.0
+	if _flashlight_spill != null:
+		_flashlight_spill.visible = on and not single_light
+	if _flashlight_fill != null:
+		_flashlight_fill.visible = on and not single_light
+
+
+func _prewarm_equipment_shaders() -> void:
+	if not is_inside_tree():
+		return
+	_prewarming = true
+	if equipment_rig != null:
+		equipment_rig.begin_prewarm()
+	# Pre-warm SpotLight3D (dan spill/fill jika bukan mode Hemat) agar GLES3 mengompilasi shader saat Main Menu
+	flashlight.visible = true
+	flashlight.light_energy = 0.001
+	if not GameManager.gfx_low_fx:
+		if _flashlight_spill != null:
+			_flashlight_spill.visible = true
+			_flashlight_spill.light_energy = 0.001
+		if _flashlight_fill != null:
+			_flashlight_fill.visible = true
+			_flashlight_fill.light_energy = 0.001
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	_prewarming = false
+	if equipment_rig != null:
+		equipment_rig.end_prewarm()
+	flashlight.light_energy = 7.8 if GameManager.gfx_low_fx else 7.2
+	if _flashlight_spill != null:
+		_flashlight_spill.light_energy = 1.85
+	if _flashlight_fill != null:
+		_flashlight_fill.light_energy = 0.45
+	_apply_flashlight_state()
 
 
 func _on_chapter_changed(_new_chapter: GameManager.ChapterId) -> void:
@@ -237,9 +292,7 @@ func toggle_flashlight() -> void:
 		GameManager.push_notification("Baterai Habis", "Gunakan Getah Pinus atau isi ulang energi.", 3.0)
 		return
 	GameManager.flashlight_on = not GameManager.flashlight_on
-	flashlight.visible = GameManager.flashlight_on
-	if _flashlight_fill != null:
-		_flashlight_fill.visible = GameManager.flashlight_on
+	_apply_flashlight_state()
 	if equipment_rig != null:
 		equipment_rig.request_right_equip(EquipmentRig.RightEquip.FLASHLIGHT if GameManager.flashlight_on else EquipmentRig.RightEquip.NONE)
 	AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -10.0, 0.05)
@@ -255,9 +308,7 @@ func toggle_axe() -> void:
 			equipment_rig.request_right_equip(EquipmentRig.RightEquip.NONE)
 	else:
 		GameManager.flashlight_on = false
-		flashlight.visible = false
-		if _flashlight_fill != null:
-			_flashlight_fill.visible = false
+		_apply_flashlight_state()
 		if equipment_rig != null:
 			equipment_rig.request_right_equip(EquipmentRig.RightEquip.AXE)
 	AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -11.0, 0.08)
@@ -271,9 +322,7 @@ func trigger_interact() -> void:
 		var is_chop: bool = _current_target.action_id.begins_with("clear_yard_log_") or _current_target.action_id.begins_with("clear_patrol_log_")
 		if is_chop and equipment_rig != null:
 			GameManager.flashlight_on = false
-			flashlight.visible = false
-			if _flashlight_fill != null:
-				_flashlight_fill.visible = false
+			_apply_flashlight_state()
 			equipment_rig.request_right_equip(EquipmentRig.RightEquip.AXE)
 			equipment_rig.trigger_swing(true)
 			equipment_changed.emit()
@@ -365,20 +414,17 @@ func _physics_process(delta: float) -> void:
 	if equipment_rig != null:
 		equipment_rig.update_animation(delta, is_moving, sprinting, _pitch, bob_y)
 
-	# Flashlight sync & low-battery flicker (terang + close fill untuk gua!)
-	flashlight.visible = GameManager.flashlight_on
-	if _flashlight_fill != null:
-		_flashlight_fill.visible = GameManager.flashlight_on
-	if _flashlight_spill != null:
-		_flashlight_spill.visible = GameManager.flashlight_on
-	if GameManager.flashlight_on:
-		var base_energy: float = 7.2
+	# Flashlight sync & low-battery flicker (mode Hemat: 1 SpotLight3D saja agar ringan di Android GLES3)
+	_apply_flashlight_state()
+	if GameManager.flashlight_on and not _prewarming:
+		var base_energy: float = 7.8 if GameManager.gfx_low_fx else 7.2
 		var flickered: bool = GameManager.flashlight_battery < 18.0 and randf() < 0.08
 		flashlight.light_energy = base_energy * (0.28 if flickered else 1.0)
-		if _flashlight_spill != null:
-			_flashlight_spill.light_energy = 1.85 * (0.25 if flickered else 1.0)
-		if _flashlight_fill != null:
-			_flashlight_fill.light_energy = 0.45 * (0.25 if flickered else 1.0)
+		if not GameManager.gfx_low_fx:
+			if _flashlight_spill != null:
+				_flashlight_spill.light_energy = 1.85 * (0.25 if flickered else 1.0)
+			if _flashlight_fill != null:
+				_flashlight_fill.light_energy = 0.45 * (0.25 if flickered else 1.0)
 
 	_update_interact_target()
 

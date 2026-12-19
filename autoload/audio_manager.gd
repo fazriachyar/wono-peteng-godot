@@ -9,6 +9,10 @@ var _current_music_path: String = ""
 var _stream_cache: Dictionary = {}
 
 const SFX_POOL_SIZE: int = 6
+const PRELOAD_SFX_PATHS: Array[String] = [
+	"res://assets/audio/sfx/branch_snap.ogg",
+	"res://assets/audio/sfx/footsteps_horror.ogg",
+]
 
 
 func _ready() -> void:
@@ -30,6 +34,13 @@ func _ready() -> void:
 		p.volume_db = -6.0
 		add_child(p)
 		_sfx_players.append(p)
+
+	call_deferred("preload_common_sfx")
+
+
+func preload_common_sfx() -> void:
+	for sfx_path: String in PRELOAD_SFX_PATHS:
+		_load_stream(sfx_path)
 
 
 func _load_stream(path: String) -> AudioStream:
