@@ -47,6 +47,11 @@ var _cave_hit_cooldown: float = 0.0
 var _cave_entered_notified: bool = false
 var _cave_noise_meter: float = 0.0
 var _night_stalker: Node3D = null
+var _night_stalker_anim: AnimationPlayer = null
+var _night_stalker_light: OmniLight3D = null
+var _jumpscare_lock_timer: float = 0.0
+var _jumpscare_anim_toggle: bool = false
+var _player_default_fov: float = 72.0
 var _night_grass_timer: float = 0.0
 var _night_grass_jumpscare_timer: float = 0.0
 var _night_grass_cooldown: float = 0.0
@@ -59,6 +64,8 @@ var _fork_trigger_cooldown: float = 0.0
 var _blackout_state: int = 0
 var _ch2_dark_fog_cs_played: bool = false
 var _ch2_red_eyes_root: Node3D = null
+var _ch2_fog_monster_base_pos: Vector3 = Vector3.ZERO
+var _ch2_fog_monster_fwd: Vector3 = Vector3.ZERO
 var _ch3_sari_orig_pos: Vector3 = Vector3.ZERO
 var _ch3_sari_orig_rot_y: float = 0.0 # 0=idle, 1=warning, 2=active, 3=recovering
 var _blackout_timer: float = 24.0
@@ -199,10 +206,15 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	_blackout_factor = 0.0
 	_blackout_violation = 0.0
 	_night_stalker = null
+	_night_stalker_anim = null
+	_night_stalker_light = null
+	_jumpscare_lock_timer = 0.0
 	_night_grass_timer = 0.0
 	_night_grass_jumpscare_timer = 0.0
 	_night_grass_cooldown = 0.0
 	_night_grass_warned = false
+	if player != null and player.camera != null:
+		player.camera.fov = _player_default_fov
 
 	var is_ch2: bool = (chapter == GameManager.ChapterId.CHAPTER_2)
 	var is_ch3: bool = (chapter == GameManager.ChapterId.CHAPTER_3)
@@ -240,6 +252,8 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 
 	_night_stalker = WorldBuilder.create_night_stalker()
 	world_root.add_child(_night_stalker)
+	_night_stalker_anim = WorldBuilder._find_animation_player(_night_stalker)
+	_night_stalker_light = _night_stalker.get_node_or_null("JumpscareFaceLight") as OmniLight3D
 
 	if is_ch3:
 		var sy3: float = TerrainBuilder.height_at(0.0, 68.0, false)
@@ -336,8 +350,14 @@ func _on_forest_zone_changed(_zone: GameManager.ForestZone, _loop_count: int) ->
 		_rebuild_world(GameManager.ChapterId.CHAPTER_2)
 
 
+func _should_bima_wear_backpack() -> bool:
+	return GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.current_day == 1 and not QuestManager.ch1_day1_unpacked
+
+
 func _on_state_changed(new_state: GameManager.GameState) -> void:
 	var is_menu: bool = (new_state == GameManager.GameState.MAIN_MENU)
+	if new_state != GameManager.GameState.PLAYING:
+		_stop_monster_jumpscare()
 	if is_menu and _intro_active:
 		_cleanup_intro_cutscene()
 	if is_menu and _story_cs_active:
@@ -394,6 +414,7 @@ func _start_intro_cutscene() -> void:
 				_intro_bima.position = Vector3(-2.0, b0y, 57.6)
 				_intro_bima.rotation.y = PI
 				world_root.add_child(_intro_bima)
+				WorldBuilder.attach_backpack_to_character(_intro_bima, false)
 				_intro_bima_anim = WorldBuilder._find_animation_player(_intro_bima)
 				WorldBuilder.play_npc_animation(_intro_bima_anim, "talking")
 
@@ -1309,7 +1330,17 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 		"ch2_dark_fog_eyes":
 			_story_cs_duration = 31.0
 			_blackout_factor = 1.0
+			_cleanup_story_cs_extras()
 			_spawn_ch2_red_eyes(p_pos, fwd)
+			var df_pos: Vector3 = p_pos + fwd * 8.5 + side * 1.4
+			df_pos.y = TerrainBuilder.height_at(df_pos.x, df_pos.z, true)
+			_ch2_fog_monster_base_pos = df_pos
+			_ch2_fog_monster_fwd = fwd
+			var df_yaw: float = atan2(p_pos.x - df_pos.x, p_pos.z - df_pos.z)
+			var m_df: Dictionary = WorldBuilder.spawn_creepy_monster(world_root, "Ch2DarkFogMonster", df_pos, df_yaw, "mutant_idle", 1.28)
+			_cs_monster_node = m_df.get("node", null) as Node3D
+			_cs_monster_anim = m_df.get("anim", null) as AnimationPlayer
+			_attach_cs_monster_rim_light(_cs_monster_node)
 			_story_cs_cam_start = p_pos + Vector3(0.0, 1.68, 0.0) - fwd * 1.1 + side * 0.45
 			_story_cs_cam_end = p_pos + Vector3(0.0, 1.55, 0.0) - fwd * 0.4 - side * 0.65
 			_story_cs_look_start = p_pos + fwd * 12.0 + Vector3(0.0, 1.9, 0.0) - side * 3.5
@@ -1912,11 +1943,24 @@ func _update_story_cutscene(delta: float) -> void:
 			for eye_pair: Node in _ch2_red_eyes_root.get_children():
 				if eye_pair is Node3D:
 					(eye_pair as Node3D).scale.y = blink_s
+		if _cs_monster_node != null and is_instance_valid(_cs_monster_node):
+			var stalk_in: float = clampf(_story_cs_time / 14.0, 0.0, 1.0)
+			var retreat_t: float = clampf((_story_cs_time - 20.5) / 10.0, 0.0, 1.0)
+			var m_shift: float = (stalk_in * 2.1) - (retreat_t * 1.4)
+			var mp_df: Vector3 = _ch2_fog_monster_base_pos - _ch2_fog_monster_fwd * m_shift
+			mp_df.y = TerrainBuilder.height_at(mp_df.x, mp_df.z, true)
+			_cs_monster_node.global_position = mp_df
+			_cs_monster_node.rotation.y = atan2(player.global_position.x - mp_df.x, player.global_position.z - mp_df.z)
 		if _story_cs_time >= 12.2 and _story_cs_beat < 1:
 			_story_cs_beat = 1
 			GameManager.set_flashlight(false)
 			if player != null and player.flashlight != null:
 				player.flashlight.visible = false
+			if _cs_monster_anim != null and is_instance_valid(_cs_monster_anim):
+				WorldBuilder.play_npc_animation(_cs_monster_anim, "scream")
+				_cs_monster_anim.seek(0.0, true)
+				_cs_monster_anim.speed_scale = 1.15
+			AudioManager.play_sfx("res://assets/audio/sfx/ch4_hunter_growl.ogg", -5.0, 0.04)
 			AudioManager.play_sfx("res://assets/audio/sfx/flashlight_click.ogg", -3.0, 0.02)
 			AudioManager.play_sfx("res://assets/audio/sfx/jumpscare_stinger_short.ogg", -6.0, 0.03)
 			GameManager.horror_pulse.emit(0.95)
@@ -2030,6 +2074,7 @@ func _finish_story_cutscene() -> void:
 		_sync_ch3_npcs()
 	elif finished_id == "ch2_dark_fog_eyes":
 		_clear_ch2_red_eyes()
+		_cleanup_story_cs_extras()
 		_blackout_state = 3
 		_blackout_timer = 3.0
 		GameManager.push_notification(
@@ -2091,11 +2136,71 @@ func _finish_story_cutscene() -> void:
 			AudioManager.play_sfx("res://assets/audio/sfx/ghost_knock_door.ogg" if finished_id == "sleep_to_day2" else "res://assets/audio/sfx/amb_indoor_silence.ogg", -7.0, 0.03)
 
 
-func _trigger_instant_jumpscare(damage: float, reason: String) -> void:
-	_night_grass_jumpscare_timer = 0.72
+func _start_monster_jumpscare(duration: float = 1.15, lock_duration: float = 0.60) -> void:
+	if _night_grass_jumpscare_timer <= 0.0 and player != null and player.camera != null:
+		_player_default_fov = player.camera.fov
+	_night_grass_jumpscare_timer = duration
+	_jumpscare_lock_timer = maxf(_jumpscare_lock_timer, lock_duration)
+	if player != null:
+		player.input_locked = true
+		player.set_virtual_move(Vector2.ZERO)
 	GameManager.horror_tension = 1.0
+	GameManager.horror_pulse.emit(1.0)
+	_jumpscare_anim_toggle = not _jumpscare_anim_toggle
+	var anim_pick: String = "scream" if _jumpscare_anim_toggle else "attack"
+	if _night_stalker_anim != null and is_instance_valid(_night_stalker_anim):
+		WorldBuilder.play_npc_animation(_night_stalker_anim, anim_pick)
+		_night_stalker_anim.seek(0.0, true)
+		_night_stalker_anim.speed_scale = 1.35
+	_position_jumpscare_stalker(0.016)
+
+
+func _position_jumpscare_stalker(delta: float) -> void:
+	if _night_stalker == null or not is_instance_valid(_night_stalker) or player == null or player.camera == null:
+		return
+	var cam_pos: Vector3 = player.camera.global_position
+	var cam_fwd: Vector3 = -player.camera.global_transform.basis.z
+	cam_fwd.y = 0.0
+	if cam_fwd.length_squared() < 0.001:
+		cam_fwd = Vector3(0.0, 0.0, -1.0)
+	cam_fwd = cam_fwd.normalized()
+	var cam_right: Vector3 = player.camera.global_transform.basis.x
+	cam_right.y = 0.0
+	if cam_right.length_squared() < 0.001:
+		cam_right = Vector3(1.0, 0.0, 0.0)
+	cam_right = cam_right.normalized()
+	var jitter: Vector3 = cam_right * (sin(_menu_time * 62.0) * 0.055) + Vector3(0.0, cos(_menu_time * 54.0) * 0.04, 0.0)
+	var m_pos: Vector3 = cam_pos + cam_fwd * 1.15 + jitter
+	m_pos.y = cam_pos.y - 1.62
+	var to_cam: Vector3 = cam_pos - m_pos
+	_night_stalker.global_position = m_pos
+	_night_stalker.rotation = Vector3(0.0, atan2(to_cam.x, to_cam.z), 0.0)
+	_night_stalker.visible = true
+	if _night_stalker_light != null and is_instance_valid(_night_stalker_light):
+		_night_stalker_light.visible = true
+		_night_stalker_light.light_energy = 2.6 + sin(_menu_time * 38.0) * 0.5
+	player.camera.fov = lerpf(player.camera.fov, 58.0, clampf(delta * 14.0, 0.0, 1.0))
+
+
+func _stop_monster_jumpscare() -> void:
+	_night_grass_jumpscare_timer = 0.0
+	if _night_stalker != null and is_instance_valid(_night_stalker):
+		_night_stalker.visible = false
+	if _night_stalker_light != null and is_instance_valid(_night_stalker_light):
+		_night_stalker_light.visible = false
+	if _jumpscare_lock_timer > 0.0:
+		_jumpscare_lock_timer = 0.0
+		if player != null and not _intro_active and not _story_cs_active and (_ch4_chase == null or not _ch4_chase.active):
+			player.input_locked = false
+	if player != null and player.camera != null:
+		player.camera.fov = _player_default_fov
+
+
+func _trigger_instant_jumpscare(damage: float, reason: String) -> void:
+	_start_monster_jumpscare(1.15, 0.60)
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2:
 		AudioManager.play_sfx("res://assets/audio/sfx/jumpscare_guardian_ch2.ogg", -1.5, 0.03)
+		AudioManager.play_sfx("res://assets/audio/sfx/ch7_boss_roar.ogg", -2.5, 0.04)
 	else:
 		AudioManager.play_sfx("res://assets/audio/sfx/jumpscare_stinger_short.ogg", -1.5, 0.04)
 		AudioManager.play_sfx("res://assets/audio/sfx/ghost_footstep_rush.ogg", -4.0, 0.04)
@@ -2206,28 +2311,26 @@ func _exit_tree() -> void:
 
 
 func _update_night_grass_jumpscare(delta: float) -> void:
+	if _jumpscare_lock_timer > 0.0:
+		_jumpscare_lock_timer = maxf(0.0, _jumpscare_lock_timer - delta)
+		if _jumpscare_lock_timer <= 0.0 and player != null and not _intro_active and not _story_cs_active and (_ch4_chase == null or not _ch4_chase.active):
+			player.input_locked = false
 	if _night_stalker == null or not is_instance_valid(_night_stalker):
 		return
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_4:
 		_night_stalker.visible = false
+		if _night_stalker_light != null and is_instance_valid(_night_stalker_light):
+			_night_stalker_light.visible = false
 		return
 	_night_grass_cooldown = maxf(0.0, _night_grass_cooldown - delta)
 
 	var p_pos: Vector3 = player.global_position
-	# Animasi jumpscare aktif di depan wajah pemain (0.75 detik)
+	# Animasi jumpscare creepy_monster.glb aktif di depan wajah pemain (1.15 detik)
 	if _night_grass_jumpscare_timer > 0.0:
 		_night_grass_jumpscare_timer -= delta
-		var cam_fwd: Vector3 = -player.camera.global_transform.basis.z
-		cam_fwd.y = 0.0
-		if cam_fwd.length_squared() < 0.001:
-			cam_fwd = Vector3(0.0, 0.0, -1.0)
-		cam_fwd = cam_fwd.normalized()
-		var jitter: Vector3 = Vector3(sin(_menu_time * 58.0) * 0.07, cos(_menu_time * 52.0) * 0.05, 0.0)
-		_night_stalker.visible = true
-		_night_stalker.global_position = Vector3(p_pos.x, p_pos.y + 0.12, p_pos.z) + cam_fwd * 1.25 + jitter
-		_night_stalker.look_at(Vector3(p_pos.x, _night_stalker.global_position.y, p_pos.z), Vector3.UP)
+		_position_jumpscare_stalker(delta)
 		if _night_grass_jumpscare_timer <= 0.0:
-			_night_stalker.visible = false
+			_stop_monster_jumpscare()
 		return
 
 	var is_after_8pm: bool = (GameManager.hour_of_day >= 20.0 or GameManager.hour_of_day < 5.0)
@@ -2257,9 +2360,9 @@ func _update_night_grass_jumpscare(delta: float) -> void:
 		_night_grass_timer = 0.0
 		_night_grass_warned = false
 		_night_grass_cooldown = 10.0
-		_night_grass_jumpscare_timer = 0.75
-		GameManager.horror_tension = 1.0
+		_start_monster_jumpscare(1.15, 0.60)
 		AudioManager.play_sfx("res://assets/audio/sfx/jumpscare_stinger_short.ogg", -1.5, 0.04)
+		AudioManager.play_sfx("res://assets/audio/sfx/ch7_boss_roar.ogg", -2.5, 0.04)
 		AudioManager.play_sfx("res://assets/audio/sfx/ghost_footstep_rush.ogg", -4.0, 0.04)
 		GameManager.apply_damage(22.0, "Sosok gelap di rerumputan malam menerkammu! Tetaplah di jalan setapak lewat jam 20:00.")
 
@@ -2533,6 +2636,8 @@ func _sync_ch7_props() -> void:
 
 
 func _sync_ch1_day_props() -> void:
+	if player != null and player.equipment_rig != null:
+		player.equipment_rig.set_backpack_worn(_should_bima_wear_backpack())
 	_sync_ch3_npcs()
 	_sync_ch4_props(false)
 	_sync_ch5_props()
@@ -2676,8 +2781,8 @@ func _spawn_ch2_red_eyes(origin: Vector3, fwd: Vector3) -> void:
 		var pair: Node3D = Node3D.new()
 		pair.name = "RedEyePair_%d" % i
 		pair.position = Vector3(ex, ey, ez)
-		pair.look_at(origin + Vector3(0.0, 1.5, 0.0), Vector3.UP)
 		_ch2_red_eyes_root.add_child(pair)
+		pair.look_at(origin + Vector3(0.0, 1.5, 0.0), Vector3.UP)
 		for sx: float in [-0.085, 0.085]:
 			var mi: MeshInstance3D = MeshInstance3D.new()
 			mi.mesh = eye_mesh
@@ -2785,6 +2890,8 @@ func _spawn_story_bima(pos: Vector3, rot_y: float, anim_name: String) -> void:
 	_story_bima.position = pos
 	_story_bima.rotation.y = rot_y
 	world_root.add_child(_story_bima)
+	if _should_bima_wear_backpack():
+		WorldBuilder.attach_backpack_to_character(_story_bima, false)
 	_story_bima_anim = WorldBuilder._find_animation_player(_story_bima)
 	WorldBuilder.play_npc_animation(_story_bima_anim, anim_name)
 

@@ -107,6 +107,8 @@ var _flashlight_model: Node3D = null
 var _axe_model: Node3D = null
 var _phone_model: Node3D = null
 var _flashlight_muzzle: Marker3D = null
+var _worn_backpack_model: Node3D = null
+var _backpack_worn: bool = false
 
 var _phone_open: bool = false
 var _phone_blend: float = 0.0
@@ -707,6 +709,18 @@ func _build_hand_attachments() -> void:
 		Vector3(-0.0001, 0.0, -0.0042),
 		true
 	)
+
+	# 6. Ransel Polhut di punggung Bima (terpasang di Spine2 Layer 2, aktif sebelum ditaruh di kamar Hari 1)
+	if not Engine.is_editor_hint() and _character_root != null:
+		_worn_backpack_model = WorldBuilder.attach_backpack_to_character(_character_root, true)
+		if _worn_backpack_model != null and is_instance_valid(_worn_backpack_model):
+			_worn_backpack_model.visible = _backpack_worn
+
+
+func set_backpack_worn(worn: bool) -> void:
+	_backpack_worn = worn
+	if _worn_backpack_model != null and is_instance_valid(_worn_backpack_model):
+		_worn_backpack_model.visible = worn
 
 
 func _attach_equipment_glb(

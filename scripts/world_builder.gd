@@ -189,8 +189,8 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	)
 	_spawn_interactable(
 		parent, "FuelObj", "Ambil Jeriken Bahan Bakar", "pickup_fuel",
-		Vector3(6.2, shed_y + 0.48, -1.8), Vector3(0.48, 0.64, 0.36),
-		Color(0.78, 0.18, 0.14), "", true, true
+		Vector3(6.2, shed_y + 0.26, -1.8), Vector3(0.42, 0.52, 0.24),
+		Color(0.78, 0.18, 0.14), "res://assets/models/fuel_jerrycan.glb", true, true
 	)
 	var gen_y: float = TerrainBuilder.height_at(0.0, -7.8, false)
 	var genset_node: Interactable = _spawn_interactable(
@@ -312,33 +312,17 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 		rb_inter.collision_layer = 4 if GameManager.current_day >= 6 else 0
 
 	# e2) Aktivitas Harian Pos Sektor IV (Hari 1 - Hari 3):
-	# 1. Ransel Polhut di kamar tidur (tersembunyi di awal; baru muncul setelah ditaruh di Hari 1)
-	var pack_mat: StandardMaterial3D = StandardMaterial3D.new()
-	pack_mat.albedo_color = Color(0.95, 0.95, 0.92)
-	pack_mat.roughness = 0.88
-	pack_mat.uv1_triplanar = true
-	pack_mat.uv1_scale = Vector3(1.8, 1.8, 1.8)
-	if ResourceLoader.exists("res://assets/textures/bima_backpack.png"):
-		pack_mat.albedo_texture = ResourceLoader.load("res://assets/textures/bima_backpack.png") as Texture2D
-	else:
-		pack_mat.albedo_color = Color(0.20, 0.27, 0.18)
-	if ResourceLoader.exists("res://assets/textures/bima_backpack_normal.png"):
-		pack_mat.normal_enabled = true
-		pack_mat.normal_scale = 0.85
-		pack_mat.normal_texture = ResourceLoader.load("res://assets/textures/bima_backpack_normal.png") as Texture2D
-	var strap_mat: StandardMaterial3D = StandardMaterial3D.new()
-	strap_mat.albedo_color = Color(0.16, 0.13, 0.10)
-	strap_mat.roughness = 0.82
+	# 1. Ransel Polhut di kamar tidur (model Blender bima_backpack.glb; tersembunyi di awal hingga ditaruh di Hari 1)
 	var bag_vis: Node3D = Node3D.new()
 	bag_vis.name = "BimaBackpackVisual"
 	bag_vis.visible = (GameManager.current_day >= 2 or QuestManager.ch1_day1_unpacked)
 	parent.add_child(bag_vis)
-	_spawn_box(bag_vis, "PolhutBackpackBody", Vector3(2.35, fy + 0.26, -0.95), Vector3(0.38, 0.48, 0.24), pack_mat, false)
-	_spawn_box(bag_vis, "PolhutBackpackFlap", Vector3(2.35, fy + 0.50, -0.93), Vector3(0.40, 0.08, 0.27), pack_mat, false)
-	_spawn_box(bag_vis, "PolhutBackpackPocket", Vector3(2.35, fy + 0.19, -0.80), Vector3(0.28, 0.22, 0.08), pack_mat, false)
-	_spawn_box(bag_vis, "PolhutBackpackStrapL", Vector3(2.24, fy + 0.26, -1.08), Vector3(0.055, 0.44, 0.03), strap_mat, false)
-	_spawn_box(bag_vis, "PolhutBackpackStrapR", Vector3(2.46, fy + 0.26, -1.08), Vector3(0.055, 0.44, 0.03), strap_mat, false)
-	_spawn_box(bag_vis, "PolhutBackpackHandle", Vector3(2.35, fy + 0.56, -0.95), Vector3(0.14, 0.035, 0.04), strap_mat, false)
+	var loaded_bag: bool = _try_spawn_glb(bag_vis, "res://assets/models/bima_backpack.glb", Vector3(2.35, fy + 0.01, -0.95), Vector3.ONE, 162.0)
+	if not loaded_bag:
+		var pack_mat: StandardMaterial3D = StandardMaterial3D.new()
+		pack_mat.albedo_color = Color(0.20, 0.27, 0.18)
+		pack_mat.roughness = 0.88
+		_spawn_box(bag_vis, "PolhutBackpackBody", Vector3(2.35, fy + 0.26, -0.95), Vector3(0.35, 0.46, 0.20), pack_mat, false)
 	_spawn_invisible_interactable(
 		parent, "UnpackBackpackObj", "Taruh Ransel & Cek Perlengkapan di Kamar", "day1_unpack",
 		Vector3(2.35, fy + 0.40, -0.95), Vector3(0.95, 0.95, 0.95), true, false
@@ -1442,13 +1426,104 @@ static func spawn_creepy_monster(parent: Node3D, node_name: String, pos: Vector3
 
 
 static func create_night_stalker() -> Node3D:
-	var m_res: Dictionary = spawn_creepy_monster(null, "NightGrassStalker", Vector3(0.0, -50.0, 0.0), 0.0, "scream", 1.10)
+	var m_res: Dictionary = spawn_creepy_monster(null, "NightGrassStalker", Vector3(0.0, -50.0, 0.0), 0.0, "scream", 1.12)
 	var stalker: Node3D = m_res.get("node", null) as Node3D
 	if stalker == null or stalker.get_child_count() == 0:
 		stalker = _build_cave_guardian(Vector3(0.0, -50.0, 0.0))
 		stalker.name = "NightGrassStalker"
+	var face_light: OmniLight3D = OmniLight3D.new()
+	face_light.name = "JumpscareFaceLight"
+	face_light.position = Vector3(0.0, 1.68, 0.78)
+	face_light.light_color = Color(0.95, 0.25, 0.18)
+	face_light.light_energy = 2.6
+	face_light.omni_range = 4.5
+	face_light.shadow_enabled = false
+	face_light.visible = false
+	stalker.add_child(face_light)
 	stalker.visible = false
 	return stalker
+
+
+static func _find_skeleton(root: Node) -> Skeleton3D:
+	if root is Skeleton3D:
+		return root as Skeleton3D
+	for c: Node in root.get_children():
+		var found: Skeleton3D = _find_skeleton(c)
+		if found != null:
+			return found
+	return null
+
+
+static func attach_backpack_to_character(character_root: Node3D, fps_body_layer: bool = false) -> Node3D:
+	if character_root == null or not is_instance_valid(character_root):
+		return null
+	var glb_path: String = "res://assets/models/bima_backpack.glb"
+	if not ResourceLoader.exists(glb_path):
+		return null
+	var packed: PackedScene = ResourceLoader.load(glb_path) as PackedScene
+	if packed == null:
+		return null
+	var skel: Skeleton3D = _find_skeleton(character_root)
+	if skel == null:
+		return null
+
+	var spine_name: String = ""
+	for preferred: String in ["spine2", "spine1", "spine"]:
+		for bi: int in range(skel.get_bone_count()):
+			var bname: String = skel.get_bone_name(bi)
+			if bname.to_lower().contains(preferred):
+				spine_name = bname
+				break
+		if not spine_name.is_empty():
+			break
+	if spine_name.is_empty():
+		return null
+
+	var acc_scale: Vector3 = Vector3.ONE
+	var walk: Node = skel
+	while walk != null and walk != character_root:
+		if walk is Node3D:
+			var n3: Node3D = walk as Node3D
+			acc_scale *= n3.scale
+		walk = walk.get_parent()
+	var inv_scale: Vector3 = Vector3(
+		1.0 / maxf(absf(acc_scale.x), 0.0001),
+		1.0 / maxf(absf(acc_scale.y), 0.0001),
+		1.0 / maxf(absf(acc_scale.z), 0.0001)
+	)
+
+	var old_att: Node = skel.get_node_or_null("BackpackBoneAttachment")
+	if old_att != null:
+		old_att.queue_free()
+
+	var att: BoneAttachment3D = BoneAttachment3D.new()
+	att.name = "BackpackBoneAttachment"
+	att.bone_name = spine_name
+	skel.add_child(att)
+
+	var norm_node: Node3D = Node3D.new()
+	norm_node.name = "BackpackScaleNormalizer"
+	norm_node.scale = inv_scale
+	att.add_child(norm_node)
+
+	var bag_inst: Node3D = packed.instantiate() as Node3D
+	if bag_inst == null:
+		return null
+	bag_inst.name = "WornBackpackModel"
+	bag_inst.position = Vector3(0.0, -0.22, -0.16)
+	bag_inst.rotation_degrees = Vector3(6.0, 0.0, 0.0)
+	bag_inst.scale = Vector3(0.92, 0.92, 0.92)
+	norm_node.add_child(bag_inst)
+
+	if fps_body_layer:
+		var stack: Array[Node] = [bag_inst]
+		while not stack.is_empty():
+			var cur: Node = stack.pop_back()
+			if cur is MeshInstance3D:
+				(cur as MeshInstance3D).layers = 2
+			for ch: Node in cur.get_children():
+				stack.append(ch)
+	return bag_inst
 
 
 static func _build_cave_guardian(start_pos: Vector3) -> Node3D:
