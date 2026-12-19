@@ -72,6 +72,11 @@ var ch5_pendopo_key_received: bool = false
 var ch5_battery_taken: bool = false
 var ch5_medkit_taken: bool = false
 
+# === CHAPTER 6: Rawa Paku Bumi & Tiga Petilasan ===
+var ch6_patok_states: Array[String] = ["", "", ""]
+var ch6_pending_patok_idx: int = -1
+var ch6_pursuit_started: bool = false
+
 # === CHAPTER 7: Jantung Wono Peteng (Klimaks Final & 4 Ending) ===
 var ch7_lanterns_lit: Array[bool] = [false, false, false]
 var ch7_darma_talked: bool = false
@@ -149,6 +154,9 @@ func reset_all() -> void:
 	ch5_pendopo_key_received = false
 	ch5_battery_taken = false
 	ch5_medkit_taken = false
+	ch6_patok_states = ["", "", ""]
+	ch6_pending_patok_idx = -1
+	ch6_pursuit_started = false
 	ch7_lanterns_lit = [false, false, false]
 	ch7_darma_talked = false
 	ch7_ally_talked = false
@@ -176,6 +184,18 @@ func get_yard_log_count() -> int:
 		if done:
 			c += 1
 	return c
+
+
+func get_ch6_patok_done_count() -> int:
+	var c6: int = 0
+	for st: String in ch6_patok_states:
+		if not st.is_empty():
+			c6 += 1
+	return c6
+
+
+func is_ch6_patoks_done() -> bool:
+	return get_ch6_patok_done_count() >= 3
 
 
 func get_ch7_lantern_count() -> int:
@@ -270,7 +290,7 @@ func get_chapter_title() -> String:
 		GameManager.ChapterId.CHAPTER_5:
 			return "Chapter 5 — Pos Induk Kehutanan"
 		GameManager.ChapterId.CHAPTER_6:
-			return "Chapter 6 — Lingkar Tiga Patok"
+			return "Chapter 6 — Rawa Paku Bumi"
 		GameManager.ChapterId.CHAPTER_7:
 			return "Chapter 7 — Jantung Wono Peteng"
 		GameManager.ChapterId.CHAPTER_1:
@@ -412,14 +432,31 @@ func get_active_objective_data() -> Dictionary:
 				Vector2(0.0, -46.0)
 			)
 		GameManager.ChapterId.CHAPTER_6:
+			if not is_ch6_patoks_done():
+				var p_pos6: Array[Vector2] = [Vector2(-42.0, 10.0), Vector2(0.0, -8.0), Vector2(42.0, 10.0)]
+				var p_names6: Array[String] = ["Petilasan Barat (Beringin Tua)", "Petilasan Tengah (Sumur Darah)", "Petilasan Timur (Batu Altar)"]
+				var p_idx6: int = 0
+				for i6: int in range(3):
+					if ch6_patok_states[i6].is_empty():
+						p_idx6 = i6
+						break
+				return _make_obj(
+					"ch6_patoks",
+					p_names6[p_idx6],
+					"[Rawa Paku Bumi] Proses 3 Patok Petilasan (%d/3 — Patah: %d | Kuat: %d)." % [get_ch6_patok_done_count(), GameManager.ch6_patok_broken, GameManager.ch6_patok_reinforced],
+					"Susuri jembatan papan rawa menuju 3 Petilasan Kuno (Barat, Tengah, Timur). Di tiap patok, tentukan apakah akan mematahkannya dengan kapak atau memperkuatnya.",
+					p_names6[p_idx6],
+					"",
+					p_pos6[p_idx6]
+				)
 			return _make_obj(
-				"ch6_hub_stub",
-				"Lingkar Tiga Patok",
-				"[Ch 6] Periksa keseimbangan 3 patok keramat (%d patah / %d kuat)." % [GameManager.ch6_patok_broken, GameManager.ch6_patok_reinforced],
-				"Lingkar Tiga Patok menentukan apakah segel Wono Peteng akan runtuh atau dipertahankan.",
-				"Lingkar Tiga Patok (Hub Chapter 6)",
+				"ch6_exit_pendopo",
+				"Gerbang Pendopo Inti (Utara)",
+				"[Rawa Paku Bumi] LARI! Pak Darma mengejar — tembus Gerbang Pendopo Inti di Utara!",
+				"Ketiga patok telah ditentukan nasibnya dan Gerbang Utara terbuka! Hindari Pak Darma yang dirasuki kabut dan lari masuk ke Jantung Wono Peteng.",
+				"Gerbang Pendopo Inti (-Z)",
 				"",
-				Vector2(0.0, -3.5)
+				Vector2(0.0, -64.0)
 			)
 		GameManager.ChapterId.CHAPTER_7:
 			if not is_ch7_lanterns_done():
@@ -932,8 +969,10 @@ func get_quest_checklist() -> Array[Dictionary]:
 			]
 		GameManager.ChapterId.CHAPTER_6:
 			return [
-				{"text": "Patok dipatahkan: %d/3" % GameManager.ch6_patok_broken, "done": GameManager.ch6_patok_broken >= 3},
-				{"text": "Patok diperkuat: %d/3" % GameManager.ch6_patok_reinforced, "done": GameManager.ch6_patok_reinforced >= 3},
+				{"text": "Babak 1: Petilasan Barat — Pohon Beringin Tua (%s)" % ("Selesai" if not ch6_patok_states[0].is_empty() else "Belum"), "done": not ch6_patok_states[0].is_empty()},
+				{"text": "Babak 2: Petilasan Tengah — Sumur Darah Kering (%s)" % ("Selesai" if not ch6_patok_states[1].is_empty() else "Belum"), "done": not ch6_patok_states[1].is_empty()},
+				{"text": "Babak 3: Petilasan Timur — Batu Altar Timur (%s)" % ("Selesai" if not ch6_patok_states[2].is_empty() else "Belum"), "done": not ch6_patok_states[2].is_empty()},
+				{"text": "Babak 4: Lolos dari Pak Darma & Masuki Gerbang Pendopo Inti (Ch 7)", "done": false},
 			]
 		GameManager.ChapterId.CHAPTER_7:
 			return [
@@ -1126,8 +1165,18 @@ func is_action_available(action_id: String) -> bool:
 				return GameManager.ch5_hendra_fate == "redeemed" and not ch7_hendra_talked
 			_:
 				return false
-	if int(GameManager.current_chapter) >= 6:
-		return true
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_6:
+		match action_id:
+			"ch6_patok_1":
+				return ch6_patok_states[0].is_empty()
+			"ch6_patok_2":
+				return ch6_patok_states[1].is_empty()
+			"ch6_patok_3":
+				return ch6_patok_states[2].is_empty()
+			"ch6_exit_pendopo":
+				return is_ch6_patoks_done()
+			_:
+				return false
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3:
 		match action_id:
 			"ch3_kentongan":
@@ -1965,6 +2014,65 @@ func handle_story_action(action_id: String) -> bool:
 			quest_updated.emit()
 			return true
 
+		# === CHAPTER 6: Rawa Paku Bumi & Tiga Petilasan ===
+		"ch6_patok_1", "ch6_patok_2", "ch6_patok_3":
+			if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_6:
+				return false
+			var p_idx6: int = int(action_id.substr(action_id.length() - 1)) - 1
+			if p_idx6 < 0 or p_idx6 > 2 or not ch6_patok_states[p_idx6].is_empty():
+				return false
+			ch6_pending_patok_idx = p_idx6
+			var echo_pos6: Array[Vector3] = [Vector3(-42.0, 2.0, 10.0), Vector3(0.0, 2.0, -8.0), Vector3(42.0, 2.0, 10.0)]
+			AudioManager.play_sfx_3d(
+				"res://assets/audio/voices/voice_ch6_darma_echo.ogg",
+				echo_pos6[p_idx6], -1.5, 36.0,
+				"res://assets/audio/voices/voice_darma_ch3_confront.ogg"
+			)
+			GameManager.final_decision_requested.emit()
+			return true
+
+		"ch6_choose_break_patok", "ch6_choose_reinforce_patok":
+			if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_6:
+				return false
+			var idx6: int = ch6_pending_patok_idx
+			if idx6 < 0 or idx6 > 2 or not ch6_patok_states[idx6].is_empty():
+				return false
+			ch6_pending_patok_idx = -1
+			var p_label6: Array[String] = ["Petilasan Barat (Beringin Tua)", "Petilasan Tengah (Sumur Darah)", "Petilasan Timur (Batu Altar)"]
+			if action_id == "ch6_choose_break_patok":
+				ch6_patok_states[idx6] = "broken"
+				GameManager.ch6_patok_broken += 1
+				AudioManager.play_sfx("res://assets/audio/sfx/ch6_patok_break.ogg", -2.5, 0.04, "res://assets/audio/sfx/wood_chop.ogg")
+				GameManager.horror_pulse.emit(0.68)
+				_add_log(p_label6[idx6], "Bima mematahkan Patok Paku Bumi dengan kapak! Kabut meraung — sosok di rawa bergerak makin agresif.")
+				GameManager.push_notification("Patok Dipatahkan (%d/3)" % get_ch6_patok_done_count(), "Segel melemah! Hati-hati, entitas rawa makin cepat memburu!", 4.5)
+			else:
+				ch6_patok_states[idx6] = "reinforced"
+				GameManager.ch6_patok_reinforced += 1
+				AudioManager.play_sfx("res://assets/audio/sfx/seal_ritual_drone.ogg", -5.0, 0.02)
+				GameManager.horror_tension = maxf(0.0, GameManager.horror_tension - 0.25)
+				_add_log(p_label6[idx6], "Bima memperkuat ikatan Patok Paku Bumi dengan sesajen. Kabut mereda sesaat.")
+				GameManager.push_notification("Patok Diperkuat (%d/3)" % get_ch6_patok_done_count(), "Ikatan lama diperkuat — kabut di sekitar rawa sedikit mereda.", 4.5)
+			if is_ch6_patoks_done():
+				ch6_pursuit_started = true
+				GameManager.horror_pulse.emit(0.85)
+				_add_log("Gerbang Pendopo Terbuka!", "Ketiga patok telah ditentukan! Pak Darma yang dirasuki kabut muncul mengejar — lari ke Gerbang Utara menuju Jantung Wono Peteng!")
+				GameManager.push_notification("PAK DARMA MENGEJAR!", "Gerbang Pendopo Utara terbuka! Lari ke utara menuju Chapter 7 sekarang!", 6.0)
+			quest_updated.emit()
+			return true
+
+		"ch6_exit_pendopo":
+			if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_6:
+				return false
+			if not is_ch6_patoks_done():
+				GameManager.push_notification("Gerbang Pendopo Tersegel", "Selesaikan %d Patok Petilasan lagi sebelum masuk ke Jantung Wono Peteng!" % (3 - get_ch6_patok_done_count()), 4.5)
+				return false
+			AudioManager.play_sfx("res://assets/audio/sfx/seal_ritual_drone.ogg", -3.0, 0.0)
+			_add_log("Jantung Wono Peteng", "Bima berhasil lolos dari kejaran Pak Darma dan menembus Gerbang Pendopo Inti (Chapter 7).")
+			GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_7)
+			quest_updated.emit()
+			return true
+
 		# === CHAPTER 7: Jantung Wono Peteng (Klimaks Final & 4 Ending) ===
 		"ch7_lantern_1", "ch7_lantern_2", "ch7_lantern_3":
 			var l_idx: int = int(action_id.substr(action_id.length() - 1)) - 1
@@ -2087,6 +2195,8 @@ func serialize() -> Dictionary:
 		"ch5_pendopo_key_received": ch5_pendopo_key_received,
 		"ch5_battery_taken": ch5_battery_taken,
 		"ch5_medkit_taken": ch5_medkit_taken,
+		"ch6_patok_states": ch6_patok_states,
+		"ch6_pursuit_started": ch6_pursuit_started,
 		"ch7_lanterns_lit": ch7_lanterns_lit,
 		"ch7_darma_talked": ch7_darma_talked,
 		"ch7_ally_talked": ch7_ally_talked,
@@ -2154,6 +2264,12 @@ func deserialize(data: Dictionary) -> void:
 	ch5_pendopo_key_received = bool(data.get("ch5_pendopo_key_received", false))
 	ch5_battery_taken = bool(data.get("ch5_battery_taken", false))
 	ch5_medkit_taken = bool(data.get("ch5_medkit_taken", false))
+	var patoks6: Variant = data.get("ch6_patok_states", ["", "", ""])
+	if patoks6 is Array and patoks6.size() == 3:
+		ch6_patok_states = [str(patoks6[0]), str(patoks6[1]), str(patoks6[2])]
+	else:
+		ch6_patok_states = ["", "", ""]
+	ch6_pursuit_started = bool(data.get("ch6_pursuit_started", false))
 	var lanterns7: Variant = data.get("ch7_lanterns_lit", [false, false, false])
 	if lanterns7 is Array and lanterns7.size() == 3:
 		ch7_lanterns_lit = [bool(lanterns7[0]), bool(lanterns7[1]), bool(lanterns7[2])]

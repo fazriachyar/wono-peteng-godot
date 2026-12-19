@@ -116,10 +116,13 @@ static func get_chapter_landmarks() -> Array[Dictionary]:
 			{"name": "Lentera Tenggara", "pos": Vector2(22.0, 13.0)},
 			{"name": "Lentera Utara", "pos": Vector2(0.0, -25.0)},
 		]
-	if int(GameManager.current_chapter) >= 6:
-		var hub_name: String = QuestManager.get_chapter_title()
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_6:
 		return [
-			{"name": hub_name, "pos": Vector2(0.0, 0.0)},
+			{"name": "Gerbang Selatan", "pos": Vector2(0.0, 56.0)},
+			{"name": "Petilasan Barat (Beringin)", "pos": Vector2(-42.0, 10.0)},
+			{"name": "Petilasan Tengah (Sumur)", "pos": Vector2(0.0, -8.0)},
+			{"name": "Petilasan Timur (Altar)", "pos": Vector2(42.0, 10.0)},
+			{"name": "Gerbang Pendopo Inti", "pos": Vector2(0.0, -64.0)},
 		]
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3:
 		return [
@@ -270,10 +273,27 @@ func _draw() -> void:
 		for lp_i: int in range(l_pts.size()):
 			var lit: bool = QuestManager.ch7_lanterns_lit[lp_i]
 			draw_circle(_world_to_map(l_pts[lp_i].x, l_pts[lp_i].y, map_rect, false), 4.5, lit_col if lit else unlit_col)
-	elif int(GameManager.current_chapter) >= 6:
-		var hub_pt: Vector2 = _world_to_map(0.0, 0.0, map_rect, false)
-		draw_circle(hub_pt, 18.0, Color(0.22, 0.34, 0.28, 0.55))
-		draw_arc(hub_pt, 18.0, 0.0, TAU, 24, Color(0.82, 0.66, 0.36, 0.85), 1.4)
+	elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_6:
+		var p6_s: Vector2 = _world_to_map(0.0, 56.0, map_rect, false)
+		var p6_j: Vector2 = _world_to_map(0.0, 24.0, map_rect, false)
+		var p6_c: Vector2 = _world_to_map(0.0, -8.0, map_rect, false)
+		var p6_w: Vector2 = _world_to_map(-42.0, 10.0, map_rect, false)
+		var p6_e: Vector2 = _world_to_map(42.0, 10.0, map_rect, false)
+		var p6_n: Vector2 = _world_to_map(0.0, -64.0, map_rect, false)
+		var bw_col: Color = Color(0.56, 0.44, 0.30, 0.90)
+		draw_line(p6_s, p6_n, bw_col, 2.4)
+		draw_line(p6_j, p6_w, bw_col, 2.0)
+		draw_line(p6_j, p6_e, bw_col, 2.0)
+		var patok_map_pts: Array[Vector2] = [p6_w, p6_c, p6_e]
+		for pi6: int in range(3):
+			var st6: String = QuestManager.ch6_patok_states[pi6]
+			var col6: Color = Color(0.95, 0.52, 0.24, 0.92)
+			if st6 == "broken":
+				col6 = Color(0.96, 0.24, 0.22, 0.95)
+			elif st6 == "reinforced":
+				col6 = Color(0.42, 0.92, 0.58, 0.95)
+			draw_circle(patok_map_pts[pi6], 5.0, col6)
+		draw_circle(p6_n, 5.5, Color(0.98, 0.80, 0.34, 0.95) if QuestManager.is_ch6_patoks_done() else Color(0.50, 0.28, 0.26, 0.88))
 	elif not is_ch2:
 		# Jalan Raya Aspal KM 14 (z = 52)
 		var r_left: Vector2 = _world_to_map(-62.0, 52.0, map_rect, false)

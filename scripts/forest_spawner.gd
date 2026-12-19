@@ -541,8 +541,13 @@ func _is_excluded_for_grass(x: float, z: float, is_ch2: bool) -> bool:
 			if absf(x) < 5.0 and z > 30.0 and z < 46.0:
 				return true
 			return absf(x) > 74.0 or absf(z) > 74.0
-		if TerrainBuilder.active_chapter >= 6:
-			return Vector2(x, z).length() < 14.0
+		if TerrainBuilder.active_chapter == 6:
+			for pt6g: Vector2 in [Vector2(0.0, 56.0), Vector2(-42.0, 10.0), Vector2(0.0, -8.0), Vector2(42.0, 10.0), Vector2(0.0, -64.0)]:
+				if Vector2(x, z).distance_to(pt6g) < 11.5:
+					return true
+			if absf(x) < 4.2 and z > -66.0 and z < 58.0:
+				return true
+			return absf(x) > 92.0 or absf(z) > 92.0
 		if z > -80.0 and z < 63.0 and absf(x) < 1.9:
 			return true
 		if absf(x) < 7.8 and absf(z) < 8.6:
@@ -641,12 +646,17 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 			if absf(x) < 7.0 and z > 30.0 and z < 52.0:
 				return true
 			return absf(x) > 74.0 or absf(z) > 74.0
-		if TerrainBuilder.active_chapter >= 6:
-			if Vector2(x, z).length() < 20.0:
+		if TerrainBuilder.active_chapter == 6:
+			for pt6t: Vector2 in [Vector2(0.0, 56.0), Vector2(-42.0, 10.0), Vector2(0.0, -8.0), Vector2(42.0, 10.0), Vector2(0.0, -64.0)]:
+				if Vector2(x, z).distance_to(pt6t) < 13.5:
+					return true
+			if absf(x) < 5.2 and z > -66.0 and z < 58.0:
 				return true
-			if absf(x) > 102.0 or absf(z) > 102.0:
-				return true
-			return false
+			if z > 7.0 and z < 28.0 and absf(x) < 44.0:
+				var expected_z: float = lerpf(24.0, 12.0, clampf(absf(x) / 36.0, 0.0, 1.0))
+				if absf(z - expected_z) < 4.5:
+					return true
+			return absf(x) > 96.0 or absf(z) > 96.0
 		if z > -80.0 and z < 63.0 and absf(x) < 3.1:
 			return true
 		if absf(x) < 9.6 and absf(z) < 10.6:

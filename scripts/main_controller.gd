@@ -19,6 +19,8 @@ var _ch4_refs: Dictionary = {}
 var _ch4_lorry_tween: Tween = null
 var _ch5_refs: Dictionary = {}
 var _ch5_blackout_sfx_timer: float = 0.0
+var _ch6_refs: Dictionary = {}
+var _ch6_pursuit_triggered: bool = false
 var _ch7_refs: Dictionary = {}
 var _ch1_hendra: Dictionary = {}
 var _genset_obj: Node3D = null
@@ -129,6 +131,8 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	_ch3_npcs = {}
 	_ch4_refs = {}
 	_ch5_refs = {}
+	_ch6_refs = {}
+	_ch6_pursuit_triggered = false
 	_ch7_refs = {}
 	_ch5_blackout_sfx_timer = 0.0
 	if _ch4_lorry_tween != null and _ch4_lorry_tween.is_valid():
@@ -223,11 +227,17 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 			AudioManager.play_music("res://assets/audio/music/music_ch7_climax.ogg", -13.0, "res://assets/audio/music/music_ch3_village.ogg")
 			AudioManager.play_ambient("res://assets/audio/sfx/amb_swamp_night.ogg", -13.5)
 			_sync_ch7_props()
-		else:
-			var sy4: float = TerrainBuilder.height_at(0.0, 8.0, false)
-			player.teleport_to(Vector3(0.0, sy4 + 0.15, 8.0), 0.0)
-			AudioManager.play_music("res://assets/audio/music/music_ch6_patok.ogg", -13.5, "res://assets/audio/music/music_ch2_forest.ogg")
-			AudioManager.play_ambient("res://assets/audio/sfx/amb_forest_crickets.ogg", -13.5)
+		elif chapter == GameManager.ChapterId.CHAPTER_6:
+			var sy6: float = TerrainBuilder.height_at(0.0, 56.0, false)
+			player.teleport_to(Vector3(0.0, sy6 + 0.15, 56.0), 0.0)
+			if world_root.has_meta("ch6_refs"):
+				_ch6_refs = world_root.get_meta("ch6_refs") as Dictionary
+			var stalker6: Ch6DarmaStalker = _ch6_refs.get("stalker", null) as Ch6DarmaStalker
+			if is_instance_valid(stalker6):
+				stalker6.bind_player(player)
+			AudioManager.play_music("res://assets/audio/music/music_ch6_swamp.ogg", -13.5, "res://assets/audio/music/music_ch2_forest.ogg")
+			AudioManager.play_ambient("res://assets/audio/sfx/amb_swamp_night.ogg", -13.0)
+			_sync_ch6_props()
 	elif is_ch2:
 		var sy: float = TerrainBuilder.height_at(0.0, -108.0, true)
 		player.teleport_to(Vector3(0.0, sy + 0.35, -108.0), PI)
@@ -793,6 +803,15 @@ func _update_atmosphere(_delta: float) -> void:
 			env.fog_light_color = Color(0.025, 0.03, 0.045) if bo else Color(0.045, 0.06, 0.08)
 			env.fog_density = 0.026 if bo else 0.020
 			env.fog_sky_affect = 0.30
+		elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_6:
+			# Rawa Paku Bumi: kabut merah-kelabu pekat
+			sun_light.light_color = Color(0.46, 0.30, 0.32)
+			sun_light.light_energy = 0.16
+			env.ambient_light_color = Color(0.08, 0.055, 0.06)
+			env.ambient_light_energy = 0.16
+			env.fog_light_color = Color(0.085, 0.042, 0.042)
+			env.fog_density = 0.030 + GameManager.horror_tension * 0.008 + sin(_menu_time * 0.28) * 0.0008
+			env.fog_sky_affect = 0.35
 		elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_7:
 			var dawn7: bool = (GameManager.state == GameManager.GameState.ENDING and GameManager.ending_type == "break_pact")
 			if dawn7:
@@ -1748,6 +1767,54 @@ func _sync_ch5_props() -> void:
 			WorldBuilder.play_npc_animation(h_anim, anim_name)
 
 
+func _sync_ch6_props() -> void:
+	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_6 or _ch6_refs.is_empty():
+		return
+	var pillars6: Array = _ch6_refs.get("patok_pillars", []) as Array
+	var lights6: Array = _ch6_refs.get("patok_lights", []) as Array
+	var mats6: Array = _ch6_refs.get("patok_flame_mats", []) as Array
+	for i: int in range(3):
+		var st: String = QuestManager.ch6_patok_states[i]
+		if i < pillars6.size() and pillars6[i] is Node3D:
+			var ph: Node3D = pillars6[i] as Node3D
+			ph.rotation_degrees.z = 52.0 if st == "broken" else 0.0
+		if i < lights6.size() and lights6[i] is OmniLight3D:
+			var ol6: OmniLight3D = lights6[i] as OmniLight3D
+			if st == "broken":
+				ol6.light_color = Color(0.95, 0.16, 0.14)
+				ol6.light_energy = 0.45
+			elif st == "reinforced":
+				ol6.light_color = Color(0.45, 0.94, 0.62)
+				ol6.light_energy = 1.90
+			else:
+				ol6.light_color = Color(1.0, 0.52, 0.24)
+				ol6.light_energy = 1.45
+		if i < mats6.size() and mats6[i] is StandardMaterial3D:
+			var fm6: StandardMaterial3D = mats6[i] as StandardMaterial3D
+			if st == "broken":
+				fm6.emission = Color(0.90, 0.14, 0.12)
+				fm6.emission_energy_multiplier = 0.9
+			elif st == "reinforced":
+				fm6.emission = Color(0.45, 0.95, 0.62)
+				fm6.emission_energy_multiplier = 3.4
+	var done6: bool = QuestManager.is_ch6_patoks_done()
+	var gate_seal: MeshInstance3D = _ch6_refs.get("gate_seal", null) as MeshInstance3D
+	if is_instance_valid(gate_seal):
+		gate_seal.visible = not done6
+		for c: Node in gate_seal.get_children():
+			if c is StaticBody3D:
+				(c as StaticBody3D).collision_layer = 0 if done6 else 1
+	var gate_l: OmniLight3D = _ch6_refs.get("gate_light", null) as OmniLight3D
+	if is_instance_valid(gate_l):
+		gate_l.light_color = Color(1.0, 0.78, 0.34) if done6 else Color(0.92, 0.24, 0.18)
+		gate_l.light_energy = 2.2 if done6 else 0.75
+	if QuestManager.ch6_pursuit_started and not _ch6_pursuit_triggered:
+		_ch6_pursuit_triggered = true
+		var stalker6: Ch6DarmaStalker = _ch6_refs.get("stalker", null) as Ch6DarmaStalker
+		if is_instance_valid(stalker6) and is_instance_valid(player):
+			stalker6.trigger_final_pursuit(player.global_position)
+
+
 func _sync_ch7_props() -> void:
 	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_7 or _ch7_refs.is_empty():
 		return
@@ -1777,6 +1844,7 @@ func _sync_ch1_day_props() -> void:
 	_sync_ch3_npcs()
 	_sync_ch4_props(false)
 	_sync_ch5_props()
+	_sync_ch6_props()
 	_sync_ch7_props()
 	if world_root == null or GameManager.current_chapter != GameManager.ChapterId.CHAPTER_1:
 		return

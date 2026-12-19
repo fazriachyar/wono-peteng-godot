@@ -2086,6 +2086,8 @@ func _build_decision_panel() -> void:
 			QuestManager.handle_story_action("ch3_choose_save_villagers")
 		elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5:
 			QuestManager.handle_story_action("ch5_choose_redeem_hendra")
+		elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_6:
+			QuestManager.handle_story_action("ch6_choose_break_patok")
 		elif int(GameManager.current_chapter) >= 7:
 			if GameManager.is_ch7_true_ending_unlocked():
 				GameManager.trigger_ending_with_type("break_pact")
@@ -2112,6 +2114,8 @@ func _build_decision_panel() -> void:
 			QuestManager.handle_story_action("ch3_choose_chase_hendra")
 		elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5:
 			QuestManager.handle_story_action("ch5_choose_abandon_hendra")
+		elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_6:
+			QuestManager.handle_story_action("ch6_choose_reinforce_patok")
 		elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch2_returned_to_post:
 			QuestManager.handle_story_action("ch2_post_report_hendra")
 		elif int(GameManager.current_chapter) >= 7:
@@ -2127,6 +2131,7 @@ func _show_decision_panel() -> void:
 		return
 	var is_ch3: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3)
 	var is_ch5: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5)
+	var is_ch6: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_6)
 	var is_ch7: bool = (int(GameManager.current_chapter) >= 7)
 	var ttl: Label = _decision_panel.find_child("DecisionTitle", true, false) as Label
 	if ttl != null:
@@ -2134,6 +2139,8 @@ func _show_decision_panel() -> void:
 			ttl.text = "KONSEKUENSI — GERBANG SEGEL RETAK"
 		elif is_ch5:
 			ttl.text = "NASIB PAK HENDRA — POS INDUK"
+		elif is_ch6:
+			ttl.text = "DILEMA PATOK PAKU BUMI — RAWA"
 		elif is_ch7:
 			ttl.text = "ALTAR SEGEL — KEPUTUSAN FINAL"
 		else:
@@ -2144,6 +2151,8 @@ func _show_decision_panel() -> void:
 			desc.text = "Gerbang Segel Utara retak, Pak Darma terseret kabut hitam, dan Gerbang Selatan ambruk! Tidak ada waktu untuk keduanya — pilih langkah Bima:"
 		elif is_ch5:
 			desc.text = "Listrik padam dan entitas menembus halaman parkir! Pak Hendra menyerahkan Kunci Pendopo Petilasan — tentukan nasibnya:"
+		elif is_ch6:
+			desc.text = "Bisikan ingatan Pak Darma menggema dari balik patok. Tentukan tindakan Bima pada Patok Paku Bumi ini:"
 		elif is_ch7:
 			var status_true: String = "SYARAT TERPENUHI" if GameManager.is_ch7_true_ending_unlocked() else "SYARAT KURANG (butuh >=2 Patok dipatahkan + Berkas 1966)"
 			desc.text = "Ketiga Lentera Penanda Arah telah selaras. Status Memutus Perjanjian: %s.\nTentukan nasib Wono Peteng di depan Altar Segel:" % status_true
@@ -2160,6 +2169,8 @@ func _show_decision_panel() -> void:
 			primary_btn.text = "Bantu Sari & Jaka kabur lewat jalur belakang"
 		elif is_ch5:
 			primary_btn.text = "Bawa Pak Hendra ikut menebus kesalahannya"
+		elif is_ch6:
+			primary_btn.text = "Patahkan Patok dengan Kapak (Entitas Makin Agresif)"
 		elif is_ch7:
 			if GameManager.is_ch7_true_ending_unlocked():
 				primary_btn.text = "Tebas & Putus Perjanjian 1966 (True Ending)"
@@ -2175,6 +2186,9 @@ func _show_decision_panel() -> void:
 		elif is_ch5:
 			secondary_btn.visible = true
 			secondary_btn.text = "Tinggalkan Pak Hendra di ruang radio untuk memancing entitas"
+		elif is_ch6:
+			secondary_btn.visible = true
+			secondary_btn.text = "Perkuat Patok dengan Sesajen (Redakan Kabut Sesaat)"
 		elif is_ch7:
 			secondary_btn.visible = GameManager.is_ch7_coverup_ending_unlocked()
 			secondary_btn.text = "Perkuat Segel & Bungkam Arsip 18 Warga (Dark Ending)"

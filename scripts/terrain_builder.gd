@@ -259,13 +259,25 @@ static func height_at(x: float, z: float, is_ch2: bool) -> float:
 			# Celah jalan masuk selatan tetap landai
 			var south_gap: float = (1.0 - smoothstep(5.0, 11.0, absf(x))) * smoothstep(30.0, 40.0, z)
 			return (w7 * flat7 + caldera7) * (1.0 - south_gap * 0.85)
-		if active_chapter >= 6:
-			# Chapter 6 modular hub: pelataran tengah datar radius 24m dikelilingi bukit & lembah hutan
-			var hub_dist: float = Vector2(x, z).length()
-			var hub_flat: float = smoothstep(14.0, 24.0, hub_dist)
-			var gentle_ch4: float = _noise_hills.get_noise_2d(x * 0.75, z * 0.75) * 2.8 + _noise_micro.get_noise_2d(x, z) * 0.35
-			var rim_ch4: float = smoothstep(64.0, 106.0, maxf(absf(x), absf(z))) * 14.0
-			return hub_flat * (gentle_ch4 + rim_ch4)
+		if active_chapter == 6:
+			# Chapter 6 — Rawa Paku Bumi & Tiga Petilasan (~200x200 m): 5 pad datar + rawa landai + rim luar
+			var pads6: Array[Vector3] = [
+				Vector3(0.0, 56.0, 12.0),
+				Vector3(-42.0, 10.0, 11.5),
+				Vector3(0.0, -8.0, 11.5),
+				Vector3(42.0, 10.0, 11.5),
+				Vector3(0.0, -64.0, 12.5),
+			]
+			var flat6: float = 1.0
+			for pad6: Vector3 in pads6:
+				var dp6: float = Vector2(x - pad6.x, z - pad6.y).length()
+				flat6 = minf(flat6, smoothstep(pad6.z * 0.65, pad6.z + 5.0, dp6))
+			# Jalur jembatan tengah selatan-utara tetap datar
+			if z > -66.0 and z < 58.0:
+				flat6 = minf(flat6, smoothstep(3.0, 7.0, absf(x)))
+			var swamp_n: float = _noise_hills.get_noise_2d(x * 0.7, z * 0.7) * 1.15 + _noise_micro.get_noise_2d(x, z) * 0.25 - 0.35
+			var rim6: float = smoothstep(76.0, 104.0, maxf(absf(x), absf(z))) * 15.0
+			return flat6 * swamp_n + rim6
 		# Chapter 1 Masif (220x220m): Pos Sektor IV datar di (0, 0), jalan aspal di z = 52,
 		# gerbang Hutan Larangan jauh di utara (z = -78), dikelilingi lembah & perbukitan luas
 		var dx: float = maxf(absf(x) - 7.2, 0.0)
@@ -360,10 +372,14 @@ static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 					var dz5t: float = maxf(z - 28.0, maxf(-48.0 - z, 0.0))
 					dist_from_trail = Vector2(dx5t, dz5t).length()
 					trail_w = (1.0 - smoothstep(0.0, 6.0, dist_from_trail)) * 0.85
-				elif active_chapter >= 6:
-					var hub_d: float = Vector2(x, z).length()
-					dist_from_trail = hub_d
-					trail_w = (1.0 - smoothstep(6.0, 14.5, hub_d)) * 0.82
+				elif active_chapter == 6:
+					var d6_min: float = 999.0
+					for pt6: Vector2 in [Vector2(0.0, 56.0), Vector2(-42.0, 10.0), Vector2(0.0, -8.0), Vector2(42.0, 10.0), Vector2(0.0, -64.0)]:
+						d6_min = minf(d6_min, Vector2(x, z).distance_to(pt6))
+					if z > -66.0 and z < 58.0:
+						d6_min = minf(d6_min, absf(x))
+					dist_from_trail = d6_min
+					trail_w = (1.0 - smoothstep(3.5, 10.5, d6_min)) * 0.85
 				else:
 					if z > -80.0 and z < 63.0:
 						trail_w = 1.0 - smoothstep(1.6, 3.2, absf(x))
