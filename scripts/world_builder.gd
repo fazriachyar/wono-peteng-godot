@@ -871,23 +871,25 @@ static func _build_rawa_kabut_props(parent: Node3D, wood_mat: Material, bark_mat
 	var ramp_len: float = 4.2
 	var bridge_pts: Array[Vector3] = []
 
-	# Titik awal ramp masuk (menempel rata di tanah agar Bima tidak tersangkut bibir jembatan)
+	# Titik awal ramp masuk (tertanam lembut ke tanah agar Bima 100% mulus melangkah naik)
 	var start_ramp_x: float = TerrainBuilder.ch2_trail_x(z_start - ramp_len)
-	var start_ramp_y: float = TerrainBuilder.height_at(start_ramp_x, z_start - ramp_len, true) - 0.10
+	var start_ramp_y: float = TerrainBuilder.height_at(start_ramp_x, z_start - ramp_len, true) - 0.14
 	bridge_pts.append(Vector3(start_ramp_x, start_ramp_y, z_start - ramp_len))
 
 	var z_cur: float = z_start
-	while z_cur <= z_end:
+	while z_cur < z_end:
 		var cx: float = TerrainBuilder.ch2_trail_x(z_cur)
 		var gy: float = TerrainBuilder.height_at(cx, z_cur, true)
-		# Posisi permukaan atas papan rata-rata 0.04m di atas tanah atau minimal -0.18m (tetap di atas air rawa -0.34m)
 		var top_y: float = maxf(gy + 0.04, -0.18)
 		bridge_pts.append(Vector3(cx, top_y, z_cur))
 		z_cur += step_z
+	# Pastikan titik tepat di z_end selalu masuk agar tidak ada celah sebelum ramp turun
+	var cx_end: float = TerrainBuilder.ch2_trail_x(z_end)
+	bridge_pts.append(Vector3(cx_end, maxf(TerrainBuilder.height_at(cx_end, z_end, true) + 0.04, -0.18), z_end))
 
-	# Titik akhir ramp turun (kembali rata ke tanah)
+	# Titik akhir ramp turun (tertanam lembut kembali ke tanah)
 	var end_ramp_x: float = TerrainBuilder.ch2_trail_x(z_end + ramp_len)
-	var end_ramp_y: float = TerrainBuilder.height_at(end_ramp_x, z_end + ramp_len, true) - 0.10
+	var end_ramp_y: float = TerrainBuilder.height_at(end_ramp_x, z_end + ramp_len, true) - 0.14
 	bridge_pts.append(Vector3(end_ramp_x, end_ramp_y, z_end + ramp_len))
 
 	for idx: int in range(bridge_pts.size() - 1):
@@ -904,6 +906,7 @@ static func _build_rawa_kabut_props(parent: Node3D, wood_mat: Material, bark_mat
 		var plank_holder: Node3D = Node3D.new()
 		plank_holder.name = "SwampBridge_%d" % idx
 		plank_holder.position = mid + Vector3(0.0, -deck_thickness * 0.5, 0.0)
+		plank_holder.rotation_order = EULER_ORDER_YXZ
 		plank_holder.rotation = Vector3(pitch, yaw, 0.0)
 		swamp_root.add_child(plank_holder)
 
@@ -2487,26 +2490,38 @@ static func _build_abandoned_village_house(
 	var dark_m: Material = mats["dark"]
 	var tarp_m: Material = mats["tarp"]
 
-	# Pondasi batu berlumut (tanpa lampu — mayoritas rumah gelap total!)
-	var found_h: float = 0.56 if variant == 2 else 0.42
+	# Pondasi batu berlumut + lantai dalam (ENTERABLE — semua rumah warga Dukuh Sela bisa dimasuki!)
+	var found_h: float = 0.46 if variant == 2 else 0.34
 	_spawn_box(h, "Foundation", Vector3(0.0, found_h * 0.5, 0.0), Vector3(w + 0.4, found_h, d + 0.4), stone_m, true)
 
-	# Dinding utama (variasi material kayu vs tembok pudar berlumut)
+	# Dinding berongga 4 sisi dengan bukaan pintu lebar 1.28m di sisi depan (+Z)
 	var body_mat: Material = wood_m if (variant == 1 or variant == 3) else wall_m
-	_spawn_box(h, "Walls", Vector3(0.0, found_h + h_wall * 0.5, 0.0), Vector3(w, h_wall, d), body_mat, true)
+	var wt: float = 0.18
+	var door_w: float = 1.28
+	var door_h: float = minf(2.16, h_wall - 0.30)
+	var side_w: float = maxf(0.45, (w - door_w) * 0.5)
+	_spawn_box(h, "WallBack", Vector3(0.0, found_h + h_wall * 0.5, -d * 0.5 + wt * 0.5), Vector3(w, h_wall, wt), body_mat, true)
+	_spawn_box(h, "WallLeft", Vector3(-w * 0.5 + wt * 0.5, found_h + h_wall * 0.5, 0.0), Vector3(wt, h_wall, d), body_mat, true)
+	_spawn_box(h, "WallRight", Vector3(w * 0.5 - wt * 0.5, found_h + h_wall * 0.5, 0.0), Vector3(wt, h_wall, d), body_mat, true)
+	_spawn_box(h, "WallFrontL", Vector3(-(door_w * 0.5 + side_w * 0.5), found_h + h_wall * 0.5, d * 0.5 - wt * 0.5), Vector3(side_w, h_wall, wt), body_mat, true)
+	_spawn_box(h, "WallFrontR", Vector3(door_w * 0.5 + side_w * 0.5, found_h + h_wall * 0.5, d * 0.5 - wt * 0.5), Vector3(side_w, h_wall, wt), body_mat, true)
+	var top_h: float = maxf(0.24, h_wall - door_h)
+	_spawn_box(h, "WallFrontTop", Vector3(0.0, found_h + door_h + top_h * 0.5, d * 0.5 - wt * 0.5), Vector3(door_w + 0.10, top_h, wt), body_mat, true)
+
+	# Pintu engsel interaktif yang benar-benar bisa dibuka & dimasuki + ramp masuk landai
+	_spawn_hinged_door(h, "VillageHouseDoor", "Buka / Tutup Pintu Rumah Warga", Vector3(-door_w * 0.5 + 0.04, found_h, d * 0.5 - wt * 0.5), door_w - 0.08, door_h - 0.04, 0.0, -96.0, door_m, bark_m)
+	if variant != 2:
+		_spawn_walkable_ramp(h, "HouseEntryRamp", Vector3(0.0, -0.06, d * 0.5 + 1.35), Vector3(0.0, found_h + 0.02, d * 0.5 + 0.05), 1.65)
+
+	# Interior sederhana di dalam rumah warga (dipan/meja kayu tua & peti lapuk)
+	_spawn_box(h, "InnerDipan", Vector3(-w * 0.24, found_h + 0.24, -d * 0.22), Vector3(minf(1.65, w * 0.36), 0.42, minf(1.10, d * 0.30)), wood_m, true)
+	_spawn_box(h, "InnerTable", Vector3(w * 0.25, found_h + 0.38, -d * 0.18), Vector3(0.85, 0.72, 0.65), bark_m, true)
+	_spawn_box(h, "InnerCrate", Vector3(w * 0.28, found_h + 0.22, d * 0.18), Vector3(0.48, 0.44, 0.48), wood_m, true)
 
 	# Kolom kayu sudut tua
 	for sx: float in [-w * 0.5, w * 0.5]:
 		for sz: float in [-d * 0.5, d * 0.5]:
 			_spawn_box(h, "CornerPost_%d_%d" % [int(sx * 10), int(sz * 10)], Vector3(sx, found_h + h_wall * 0.5, sz), Vector3(0.18, h_wall + 0.08, 0.18), bark_m, false)
-
-	# Pintu kayu miring / terbuka setengah di muka depan (+Z)
-	_spawn_box(h, "DoorHole", Vector3(0.0, found_h + 1.02, d * 0.5 + 0.02), Vector3(1.12, 2.02, 0.10), dark_m, false)
-	var door_leaf: MeshInstance3D = _spawn_box(h, "DoorAjar", Vector3(-0.46, found_h + 1.00, d * 0.5 + 0.24), Vector3(0.96, 1.98, 0.08), door_m, false)
-	if variant % 2 == 0:
-		door_leaf.rotation_degrees = Vector3(4.0, -32.0, 2.5)
-	else:
-		door_leaf.rotation_degrees = Vector3(-3.0, -54.0, -4.0)
 
 	# Jendela retak & berpapan silang
 	for side_x: float in [-w * 0.30, w * 0.30]:
@@ -2538,9 +2553,10 @@ static func _build_abandoned_village_house(
 			for px: float in [-w * 0.42, w * 0.42]:
 				_spawn_box(h, "PorchPost_%d" % int(px * 10), Vector3(px, found_h + h_wall * 0.46, d * 0.5 + 1.05), Vector3(0.14, h_wall * 0.92, 0.14), bark_m, true)
 		2:
-			# Rumah panggung kayu lapuk dengan beranda depan L & tangga rusak
+			# Rumah panggung kayu lapuk dengan beranda depan & ramp kayu mulus dinaiki
 			_spawn_box(h, "PorchDeck", Vector3(0.0, found_h - 0.08, d * 0.5 + 0.95), Vector3(w + 0.3, 0.16, 1.85), wood_m, true)
-			_spawn_box(h, "BrokenStep", Vector3(0.1, found_h * 0.45, d * 0.5 + 2.05), Vector3(1.5, 0.14, 0.45), wood_m, false)
+			_spawn_box(h, "BrokenStep", Vector3(0.0, found_h * 0.45, d * 0.5 + 2.05), Vector3(1.6, 0.14, 0.48), wood_m, false)
+			_spawn_walkable_ramp(h, "PorchWoodRamp", Vector3(0.0, -0.06, d * 0.5 + 2.85), Vector3(0.0, found_h + 0.02, d * 0.5 + 1.65), 1.90)
 			var rp_l: MeshInstance3D = _spawn_box(h, "PanggungRoofL", Vector3(0.0, roof_y + 0.95, -d * 0.24), Vector3(w + 1.2, 0.20, d * 0.76), roof_m, false)
 			rp_l.rotation_degrees.x = -28.0
 			var rp_r: MeshInstance3D = _spawn_box(h, "PanggungRoofR", Vector3(0.0, roof_y + 0.88, d * 0.36), Vector3(w + 1.2, 0.20, d * 0.90), roof_m, false)

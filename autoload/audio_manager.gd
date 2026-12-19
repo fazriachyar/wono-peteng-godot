@@ -173,7 +173,7 @@ func _on_voice_finished() -> void:
 
 
 func is_voice_playing() -> bool:
-	return _voice_player != null and _voice_player.playing
+	return (_voice_player != null and _voice_player.playing) or not _voice_queue.is_empty()
 
 
 func stop_voice() -> void:

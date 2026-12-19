@@ -581,7 +581,7 @@ func get_active_objective_data() -> Dictionary:
 				"day1_unpack",
 				"Ransel Kamar Tidur",
 				"[Hari 1] Masuk ke kamar tidur dan letakkan ranselmu di samping ranjang.",
-				"Briefing selesai dan Pak Hendra telah meninggalkan pos. Masuk ke kamar tidur di sisi kanan pos lalu taruh ransel dinasmu di samping ranjang.",
+				"Briefing selesai. Pak Hendra masih menemanimu di beranda pos sepanjang Hari 1 — masuk ke kamar tidur di sisi kanan pos lalu taruh ransel dinasmu di samping ranjang.",
 				"Kamar tidur (kanan dalam pos)",
 				"",
 				Vector2(2.35, -0.95)
@@ -1321,11 +1321,21 @@ func handle_story_action(action_id: String) -> bool:
 
 		"ch1_talk_hendra":
 			if ch1_hendra_briefed:
+				if GameManager.current_day == 1:
+					var active_obj: Dictionary = get_active_objective()
+					var hint_text: String = str(active_obj.get("description", active_obj.get("title", "Ikuti daftar tugas Hari 1 di pos.")))
+					AudioManager.play_voice("res://assets/audio/voices/voice_hendra_day1_hint.ogg", -1.5)
+					GameManager.push_notification(
+						"Arahan Pak Hendra (Hari 1)",
+						"\"Saya masih di teras sini menemani, Bima. Tugasmu sekarang: %s\"" % hint_text,
+						7.5
+					)
+					return true
 				return false
 			ch1_arrived_post = true
 			ch1_hendra_briefed = true
 			AudioManager.play_voice("res://assets/audio/voices/voice_hendra_ch1_welcome.ogg")
-			_add_log("Pak Hendra (Briefing Hari 1)", "Tugasmu: jaga pos, cek buku log, nyalakan genset sebelum malam, patroli patok batas, dan lapor rutin lewat HT. Jangan keluar jalur saat kabut gelap turun!")
+			_add_log("Pak Hendra (Briefing Hari 1)", "Tugasmu: jaga pos, cek buku log, nyalakan genset sebelum malam, patroli patok batas, dan lapor rutin lewat HT. Pak Hendra menemani di teras pos sepanjang Hari 1.")
 			GameManager.cutscene_requested.emit("ch1_hendra_welcome")
 
 		"day1_unpack":
@@ -1763,7 +1773,6 @@ func handle_story_action(action_id: String) -> bool:
 			if not is_ch3_clues_done() or ch3_talked_sari:
 				return false
 			ch3_talked_sari = true
-			AudioManager.play_voice("res://assets/audio/voices/voice_sari_ch3.ogg")
 			_add_log("Sari (Langgar Tua)", "Warga tidak semuanya pergi — Wono Peteng meminta penjaga pengganti tiap 15 tahun. Pak Darma sengaja memancingmu ke sini! Cari Jaka di dekat Gudang Kayu Timur.")
 			GameManager.cutscene_requested.emit("ch3_sari_found")
 

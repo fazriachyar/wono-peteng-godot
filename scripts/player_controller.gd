@@ -43,6 +43,9 @@ func _ready() -> void:
 	process_priority = 20
 	collision_layer = 2
 	collision_mask = 1
+	floor_max_angle = deg_to_rad(52.0)
+	floor_snap_length = 0.25
+	safe_margin = 0.02
 	camera.near = 0.06
 	camera.far = 165.0
 	# Kecualikan Visual Layer 3 (mesh kepala & wajah standing_man) agar kamera FPS tidak terhalang,
@@ -402,7 +405,23 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, speed * 9.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, speed * 9.0 * delta)
 
+	var pre_pos: Vector3 = global_position
+	var pre_vel: Vector3 = velocity
 	move_and_slide()
+	# Auto step-up halus (maks 0.34m) agar jembatan kayu, papan, tangga teras, & ambang pintu rumah selalu mulus dinaiki
+	if is_on_floor() and is_on_wall() and Vector2(pre_vel.x, pre_vel.z).length() > 0.2:
+		var step_dir: Vector3 = Vector3(pre_vel.x, 0.0, pre_vel.z).normalized()
+		var up_motion: Vector3 = Vector3(0.0, 0.34, 0.0)
+		if not test_move(Transform3D(global_transform.basis, pre_pos), up_motion):
+			var lifted_xf: Transform3D = Transform3D(global_transform.basis, pre_pos + up_motion)
+			var fwd_step: Vector3 = step_dir * 0.28
+			if not test_move(lifted_xf, fwd_step):
+				var col := KinematicCollision3D.new()
+				var drop_xf: Transform3D = Transform3D(global_transform.basis, pre_pos + up_motion + fwd_step)
+				if test_move(drop_xf, Vector3(0.0, -0.36, 0.0), col):
+					var step_h: float = (pre_pos.y + 0.34 + col.get_travel().y) - pre_pos.y
+					if step_h > 0.02 and step_h <= 0.34:
+						global_position = Vector3(pre_pos.x + fwd_step.x * 0.5, pre_pos.y + step_h + 0.01, pre_pos.z + fwd_step.z * 0.5)
 
 	var target_cam_h: float = SNEAK_CAMERA_HEIGHT if is_sneaking else CAMERA_HEIGHT
 	_current_cam_height = lerpf(_current_cam_height, target_cam_h, minf(1.0, delta * 9.5))

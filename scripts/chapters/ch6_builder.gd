@@ -210,21 +210,40 @@ static func build(world_root: Node3D) -> void:
 
 static func _build_boardwalk(parent: Node3D, p_from: Vector2, p_to: Vector2, mat: StandardMaterial3D) -> void:
 	var dist: float = p_from.distance_to(p_to)
-	var seg_len: float = 3.2
-	var steps: int = maxi(1, int(ceilf(dist / seg_len)))
+	var seg_step: float = 3.2
+	var steps: int = maxi(2, int(ceilf(dist / seg_step)))
 	var dir: Vector2 = (p_to - p_from).normalized()
-	var yaw: float = atan2(dir.x, dir.y)
-	for s: int in range(steps):
-		var t: float = (float(s) + 0.5) / float(steps)
+	var ramp_ext: float = 2.6
+	var pts: Array[Vector3] = []
+	# Ramp masuk tertancap halus ke tanah
+	var p_start_ext: Vector2 = p_from - dir * ramp_ext
+	pts.append(Vector3(p_start_ext.x, TerrainBuilder.height_at(p_start_ext.x, p_start_ext.y, false) - 0.12, p_start_ext.y))
+	for s: int in range(steps + 1):
+		var t: float = float(s) / float(steps)
 		var pt: Vector2 = p_from.lerp(p_to, t)
-		var y: float = TerrainBuilder.height_at(pt.x, pt.y, false)
-		var plank: MeshInstance3D = ChapterHelpers.spawn_box(
-			parent, "Boardwalk_%d_%d" % [int(p_to.x), s],
-			Vector3(pt.x, maxf(y, -0.18) + 0.12, pt.y),
-			Vector3(2.35, 0.16, seg_len + 0.15), mat, true
-		)
-		plank.rotation.y = yaw
+		var gy: float = TerrainBuilder.height_at(pt.x, pt.y, false)
+		pts.append(Vector3(pt.x, maxf(gy + 0.05, -0.14), pt.y))
+	# Ramp keluar tertancap halus ke tanah
+	var p_end_ext: Vector2 = p_to + dir * ramp_ext
+	pts.append(Vector3(p_end_ext.x, TerrainBuilder.height_at(p_end_ext.x, p_end_ext.y, false) - 0.12, p_end_ext.y))
 
+	var deck_h: float = 0.14
+	for i: int in range(pts.size() - 1):
+		var a: Vector3 = pts[i]
+		var b: Vector3 = pts[i + 1]
+		var mid: Vector3 = (a + b) * 0.5
+		var diff: Vector3 = b - a
+		var horiz: float = Vector2(diff.x, diff.z).length()
+		var slen: float = diff.length()
+		var yaw: float = atan2(diff.x, diff.z)
+		var pitch: float = -atan2(diff.y, maxf(horiz, 0.01))
+		var holder: Node3D = Node3D.new()
+		holder.name = "Boardwalk_%d_%d" % [int(p_to.x), i]
+		holder.position = mid + Vector3(0.0, -deck_h * 0.5, 0.0)
+		holder.rotation_order = EULER_ORDER_YXZ
+		holder.rotation = Vector3(pitch, yaw, 0.0)
+		parent.add_child(holder)
+		ChapterHelpers.spawn_box(holder, "Deck", Vector3.ZERO, Vector3(2.45, deck_h, slen + 0.30), mat, true)
 
 static func _build_swamp_multimesh(parent: Node3D, bark_mat: StandardMaterial3D, stone_mat: StandardMaterial3D) -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()

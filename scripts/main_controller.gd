@@ -42,7 +42,11 @@ var _ambient_scare_timer: float = 28.0
 var _fork_trigger_cooldown: float = 0.0
 
 # Mekanik Event Kabut & Langit Tiba-Tiba Gelap Total di Hutan Larangan (wajib diam & matikan senter!)
-var _blackout_state: int = 0 # 0=idle, 1=warning, 2=active, 3=recovering
+var _blackout_state: int = 0
+var _ch2_dark_fog_cs_played: bool = false
+var _ch2_red_eyes_root: Node3D = null
+var _ch3_sari_orig_pos: Vector3 = Vector3.ZERO
+var _ch3_sari_orig_rot_y: float = 0.0 # 0=idle, 1=warning, 2=active, 3=recovering
 var _blackout_timer: float = 24.0
 var _blackout_factor: float = 0.0
 var _blackout_violation: float = 0.0
@@ -565,7 +569,7 @@ func _update_intro_cutscene(delta: float) -> void:
 				mobile_hud.call("set_cutscene_subtitle", "Ponsel bergetar di saku... Pak Hendra sudah menunggu di depan Pos Sektor IV!")
 		if _intro_bus != null and is_instance_valid(_intro_bus):
 			_intro_bus.position.x += delta * 18.0
-		if _intro_time >= 19.22:
+		if _intro_time >= 19.22 and (not AudioManager.is_voice_playing() or _intro_time >= 26.0):
 			_finish_intro_cutscene()
 
 
@@ -866,6 +870,7 @@ func _update_atmosphere(_delta: float) -> void:
 
 
 func _on_skip_any_cutscene() -> void:
+	AudioManager.stop_voice()
 	if _intro_active:
 		_finish_intro_cutscene()
 	elif _story_cs_active:
@@ -1130,14 +1135,44 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_end = Vector3(0.0, fy + 1.8, 1.0)
 			AudioManager.play_voice("res://assets/audio/voices/voice_bima_enter_forest.ogg")
 			subtitle = "KEMBALI KE POS SEKTOR IV (CAMP POLHUT).\nSemua bukti sudah di tangan Bima. Gunakan Radio HT untuk menentukan keputusan akhir..."
+		"ch2_dark_fog_eyes":
+			_story_cs_duration = 31.0
+			_blackout_factor = 1.0
+			_spawn_ch2_red_eyes(p_pos, fwd)
+			_story_cs_cam_start = p_pos + Vector3(0.0, 1.68, 0.0) - fwd * 1.1 + side * 0.45
+			_story_cs_cam_end = p_pos + Vector3(0.0, 1.55, 0.0) - fwd * 0.4 - side * 0.65
+			_story_cs_look_start = p_pos + fwd * 12.0 + Vector3(0.0, 1.9, 0.0) - side * 3.5
+			_story_cs_look_end = p_pos + fwd * 11.0 + Vector3(0.0, 1.8, 0.0) + side * 4.0
+			AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -4.0, 0.04)
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch2_dark_fog_eyes.ogg", -1.0)
+			GameManager.horror_pulse.emit(0.90)
+			subtitle = "KABUT HITAM TURUN — LANGIT GELAP TOTAL!
+Bima (panik): \"Tunggu... kenapa langitnya mendadak gelap?! Ya Tuhan... banyak sekali mata merah menatap dari balik pohon!\""
 		"ch3_sari_found":
-			_story_cs_duration = 6.6
-			var sy_s: float = TerrainBuilder.height_at(-50.8, -14.2, false)
-			_story_cs_cam_start = Vector3(-47.6, sy_s + 1.55, -12.4)
-			_story_cs_cam_end = Vector3(-48.4, sy_s + 1.48, -15.8)
-			_story_cs_look_start = Vector3(-50.8, sy_s + 1.28, -14.2)
-			_story_cs_look_end = Vector3(-50.8, sy_s + 1.32, -14.2)
-			subtitle = "Sari: \"Warga tidak semuanya pergi... hutan menuntut penjaga pengganti tiap 15 tahun!\"\nCari Jaka yang terluka di dekat Warung/Gudang Kayu di timur desa."
+			_story_cs_duration = 60.0
+			var sy3_s: float = TerrainBuilder.height_at(-50.8, -14.2, false)
+			if _ch3_npcs.has("sari") and _ch3_npcs["sari"] is Dictionary:
+				var s_nd: Node3D = _ch3_npcs["sari"].get("node", null) as Node3D
+				var s_an: AnimationPlayer = _ch3_npcs["sari"].get("anim", null) as AnimationPlayer
+				if is_instance_valid(s_nd):
+					_ch3_sari_orig_pos = s_nd.global_position
+					_ch3_sari_orig_rot_y = s_nd.rotation.y
+					s_nd.visible = true
+					var start_sy: float = TerrainBuilder.height_at(-54.8, -16.8, false)
+					s_nd.global_position = Vector3(-54.8, start_sy, -16.8)
+					s_nd.rotation.y = deg_to_rad(56.0)
+				WorldBuilder.play_npc_animation(s_an, "walking")
+			_story_cs_cam_start = Vector3(-44.8, sy3_s + 1.62, -10.8)
+			_story_cs_cam_end = Vector3(-48.0, sy3_s + 1.56, -12.6)
+			_story_cs_look_start = Vector3(-54.5, sy3_s + 1.42, -16.6)
+			_story_cs_look_end = Vector3(-50.8, sy3_s + 1.44, -14.2)
+			AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -5.5, 0.04)
+			GameManager.horror_pulse.emit(0.75)
+			AudioManager.play_voice_sequence([
+				"res://assets/audio/voices/voice_ch3_sari_meet_bima1.ogg",
+				"res://assets/audio/voices/voice_ch3_sari_meet_dialogue.ogg",
+			], -1.0)
+			subtitle = "Bima (gemetar ketakutan): \"Tunggu... siapa di sana?! Ada sosok wanita berjalan sendirian di tengah kabut desa kosong ini! Jangan mendekat!\""
 		"ch3_jaka_found":
 			_story_cs_duration = 6.8
 			var jy_s: float = TerrainBuilder.height_at(52.8, -26.5, false)
@@ -1260,9 +1295,27 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_finish_story_cutscene()
 			return
 
-	# Jaminan voice line untuk setiap cutscene cerita (tanpa overlap bila voice sudah aktif)
+	# Jaminan voice line untuk setiap cutscene cerita Ch 1 - Ch 7 (tanpa overlap bila voice sudah aktif)
 	var cs_voice_map: Dictionary = {
 		"ch1_hendra_welcome": "res://assets/audio/voices/voice_hendra_ch1_welcome.ogg",
+		"arrive_post": "res://assets/audio/voices/voice_ch1_arrive_post.ogg",
+		"day1_unpack": "res://assets/audio/voices/voice_ch1_day1_unpack.ogg",
+		"read_logbook": "res://assets/audio/voices/voice_ch1_read_logbook.ogg",
+		"day1_clear_logs": "res://assets/audio/voices/voice_ch1_day1_clear_logs.ogg",
+		"day1_coffee": "res://assets/audio/voices/voice_ch1_day1_coffee.ogg",
+		"start_genset": "res://assets/audio/voices/voice_ch1_start_genset.ogg",
+		"day1_lock_door": "res://assets/audio/voices/voice_ch1_day1_lock_door.ogg",
+		"day1_radio": "res://assets/audio/voices/voice_darma_ht_day1.ogg",
+		"day2_door_open": "res://assets/audio/voices/voice_ch1_day2_door_open.ogg",
+		"day2_patok": "res://assets/audio/voices/voice_ch1_day2_patok.ogg",
+		"day2_antenna": "res://assets/audio/voices/voice_ch1_day2_antenna.ogg",
+		"day2_supply": "res://assets/audio/voices/voice_ch1_day2_supply.ogg",
+		"day2_radio_night": "res://assets/audio/voices/voice_darma_ht_day2.ogg",
+		"day3_genset_sabotaged": "res://assets/audio/voices/voice_bima_genset_sabotaged.ogg",
+		"day3_road_blocked": "res://assets/audio/voices/voice_ch1_day3_road_blocked.ogg",
+		"day3_supplies_packed": "res://assets/audio/voices/voice_ch1_day3_supplies_packed.ogg",
+		"day3_torn_pages": "res://assets/audio/voices/voice_bima_torn_pages.ogg",
+		"day3_radio_last": "res://assets/audio/voices/voice_darma_ht_day3.ogg",
 		"ch2_post_radio_report": "res://assets/audio/voices/voice_hendra_post_ch2_suspicious.ogg",
 		"ch3_cliffhanger": "res://assets/audio/voices/voice_ch3_cliffhanger.ogg",
 		"ch4_car_archive": "res://assets/audio/voices/voice_ch4_tape_1996.ogg",
@@ -1292,7 +1345,7 @@ func _update_story_cutscene(delta: float) -> void:
 			var h_anim_p: AnimationPlayer = _ch1_hendra.get("anim", null) as AnimationPlayer
 			WorldBuilder.play_npc_animation(h_anim_p, "pointing")
 			if mobile_hud.has_method("set_cutscene_subtitle"):
-				mobile_hud.call("set_cutscene_subtitle", "Pak Hendra: \"Ingat satu hal — kalau kabut gelap sudah turun, jangan pernah melangkah keluar dari jalur setapak. Saya tinggal dulu, jaga pos baik-baik.\"")
+				mobile_hud.call("set_cutscene_subtitle", "Pak Hendra: \"Ingat satu hal — kalau kabut gelap sudah turun, jangan pernah melangkah keluar dari jalur setapak. Saya masih menemani di teras pos hari ini, tanya saja kalau bingung tugasmu.\"")
 	elif _story_cs_id == "ch2_post_radio_report":
 		menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, ease_t)
 		menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, ease_t), Vector3.UP)
@@ -1380,12 +1433,14 @@ func _update_story_cutscene(delta: float) -> void:
 				if _story_cs_id == "sleep_to_day2":
 					_set_main_door_ajar_day2()
 					AudioManager.play_sfx("res://assets/audio/sfx/ghost_knock_door.ogg", -8.0, 0.04)
+					AudioManager.play_voice("res://assets/audio/voices/voice_ch1_sleep_day2.ogg", -1.5)
 					if mobile_hud.has_method("set_cutscene_subtitle"):
-						mobile_hud.call("set_cutscene_subtitle", "HARI 2 — 07:30 WIB. Bima terbangun kedinginan di kamar pos.\nAngin pagi masuk dari ruang depan — periksa pintu depan pos sekarang!")
+						mobile_hud.call("set_cutscene_subtitle", "HARI 2 — 07:30 WIB. Bima: \"Hhh... dingin sekali pagi ini. Kenapa angin masuk sampai ke kamar? Aku harus periksa pintu depan pos sekarang.\"")
 				else:
 					AudioManager.play_sfx("res://assets/audio/sfx/amb_indoor_silence.ogg", -10.0, 0.0)
+					AudioManager.play_voice("res://assets/audio/voices/voice_ch1_sleep_day3.ogg", -1.5)
 					if mobile_hud.has_method("set_cutscene_subtitle"):
-						mobile_hud.call("set_cutscene_subtitle", "HARI 3 — 08:15 WIB. Bima terbangun dalam pos yang gelap — suara genset berhenti!\nPeriksa Genset di belakang pos sekarang!")
+						mobile_hud.call("set_cutscene_subtitle", "HARI 3 — 08:15 WIB. Bima: \"Gelap sekali... kenapa suara gensetnya mati total? Aku harus segera cek genset di belakang pos sekarang!\"")
 		elif _story_cs_time < 4.6:
 			fade_a = clampf(1.0 - (_story_cs_time - 3.2) / 1.4, 0.0, 1.0)
 		else:
@@ -1396,12 +1451,78 @@ func _update_story_cutscene(delta: float) -> void:
 		var wake_ease: float = wake_t * wake_t * (3.0 - 2.0 * wake_t)
 		menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, wake_ease)
 		menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, wake_ease), Vector3.UP)
+	elif _story_cs_id == "ch2_dark_fog_eyes":
+		_blackout_factor = 1.0
+		var sweep: float = sin(_story_cs_time * 0.45) * 0.5 + 0.5
+		var shake_f: float = sin(_story_cs_time * 24.0) * 0.035
+		menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, ease_t) + Vector3(shake_f, 0.0, 0.0)
+		menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, sweep), Vector3.UP)
+		menu_camera.fov = lerpf(64.0, 50.0, clampf(_story_cs_time / 14.0, 0.0, 1.0))
+		if _ch2_red_eyes_root != null and is_instance_valid(_ch2_red_eyes_root):
+			var blink_s: float = 0.15 if (fmod(_story_cs_time, 3.8) > 3.62) else 1.0
+			for eye_pair: Node in _ch2_red_eyes_root.get_children():
+				if eye_pair is Node3D:
+					(eye_pair as Node3D).scale.y = blink_s
+		if _story_cs_time >= 12.2 and _story_cs_beat < 1:
+			_story_cs_beat = 1
+			GameManager.set_flashlight(false)
+			AudioManager.play_sfx("res://assets/audio/sfx/flashlight_click.ogg", -3.0, 0.02)
+			AudioManager.play_sfx("res://assets/audio/sfx/jumpscare_stinger_short.ogg", -6.0, 0.03)
+			GameManager.horror_pulse.emit(0.95)
+			if mobile_hud.has_method("set_cutscene_subtitle"):
+				mobile_hud.call("set_cutscene_subtitle", "KLIK! Bima reflek mematikan senternya di tengah kegelapan!\nBima (berbisik panik): \"Senterku... harus kumatikan sekarang! Jangan bergerak, tahan napas...\"")
+		if _story_cs_time >= 20.5 and _story_cs_beat < 2:
+			_story_cs_beat = 2
+			if mobile_hud.has_method("set_cutscene_subtitle"):
+				mobile_hud.call("set_cutscene_subtitle", "Bima: \"Mereka tidak melihatku selama senter mati dan aku membeku... Kalau kabut hitam turun lagi, langsung matikan senter dan diam!\"")
+	elif _story_cs_id == "ch3_sari_found":
+		var walk_dur: float = 14.55
+		if _story_cs_time < walk_dur:
+			var wt3: float = clampf(_story_cs_time / maxf(1.0, walk_dur), 0.0, 1.0)
+			var w_ease: float = wt3 * wt3 * (3.0 - 2.0 * wt3)
+			var sp_cur: Vector3 = Vector3(-54.8, TerrainBuilder.height_at(-54.8, -16.8, false), -16.8).lerp(_ch3_sari_orig_pos, w_ease)
+			sp_cur.y = TerrainBuilder.height_at(sp_cur.x, sp_cur.z, false)
+			if _ch3_npcs.has("sari") and _ch3_npcs["sari"] is Dictionary:
+				var s_nd_w: Node3D = _ch3_npcs["sari"].get("node", null) as Node3D
+				if is_instance_valid(s_nd_w):
+					s_nd_w.global_position = sp_cur
+			menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, w_ease)
+			menu_camera.look_at(sp_cur + Vector3(0.0, 1.42, 0.0), Vector3.UP)
+			menu_camera.fov = lerpf(62.0, 52.0, w_ease)
+		else:
+			if _story_cs_beat < 1:
+				_story_cs_beat = 1
+				if _ch3_npcs.has("sari") and _ch3_npcs["sari"] is Dictionary:
+					var s_nd_t: Node3D = _ch3_npcs["sari"].get("node", null) as Node3D
+					var s_an_t: AnimationPlayer = _ch3_npcs["sari"].get("anim", null) as AnimationPlayer
+					if is_instance_valid(s_nd_t):
+						s_nd_t.global_position = _ch3_sari_orig_pos
+						s_nd_t.rotation.y = _ch3_sari_orig_rot_y
+					WorldBuilder.play_npc_animation(s_an_t, "talking")
+				if mobile_hud.has_method("set_cutscene_subtitle"):
+					mobile_hud.call("set_cutscene_subtitle", "Sari: \"Sstt! Pelankan suaramu! Aku manusia, bukan hantu... namaku Sari, warga Dukuh Sela yang masih bertahan!\"")
+			if _story_cs_time >= walk_dur + 18.0 and _story_cs_beat < 2:
+				_story_cs_beat = 2
+				if mobile_hud.has_method("set_cutscene_subtitle"):
+					mobile_hud.call("set_cutscene_subtitle", "Sari: \"Hutan Wono Peteng menuntut penjaga pengganti tiap 15 tahun, dan waktu Pak Darma hampir habis. Segel utaranya mulai retak!\"")
+			if _story_cs_time >= walk_dur + 33.0 and _story_cs_beat < 3:
+				_story_cs_beat = 3
+				if mobile_hud.has_method("set_cutscene_subtitle"):
+					mobile_hud.call("set_cutscene_subtitle", "Sari: \"Cepat temui Jaka di sisi timur desa — dia tahu siapa saja yang datang dari kantor kehutanan malam ini!\"")
+			var dt3: float = clampf((_story_cs_time - walk_dur) / maxf(1.0, _story_cs_duration - walk_dur), 0.0, 1.0)
+			var orbit_ang: float = lerpf(-0.35, 0.45, dt3)
+			var cam_r: float = 3.1
+			var orb_pos: Vector3 = _ch3_sari_orig_pos + Vector3(cos(orbit_ang) * cam_r, 1.56, sin(orbit_ang) * cam_r + 0.8)
+			menu_camera.global_position = orb_pos
+			menu_camera.look_at(_ch3_sari_orig_pos + Vector3(0.0, 1.44, 0.0), Vector3.UP)
+			menu_camera.fov = lerpf(52.0, 56.0, dt3)
 	else:
 		menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, ease_t)
 		menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, ease_t), Vector3.UP)
 		menu_camera.fov = lerpf(64.0, 56.0, ease_t)
 
-	if _story_cs_time >= _story_cs_duration:
+	var wait_for_voice: bool = (_story_cs_id != "wait_time_transition") and AudioManager.is_voice_playing()
+	if _story_cs_time >= _story_cs_duration and (not wait_for_voice or _story_cs_time >= _story_cs_duration + 16.0):
 		_finish_story_cutscene()
 
 
@@ -1429,7 +1550,21 @@ func _finish_story_cutscene() -> void:
 	elif finished_id == "ch3_darma_confront":
 		AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -4.0, 0.02)
 		_sync_ch3_npcs()
+	elif finished_id == "ch2_dark_fog_eyes":
+		_clear_ch2_red_eyes()
+		_blackout_state = 3
+		_blackout_timer = 3.0
+		GameManager.push_notification(
+			"Kabut Gelap Mereda",
+			"Ingat: tiap kali kabut hitam turun & langit gelap, MATIKAN SENTER dan DIAM di tempat!",
+			5.5
+		)
 	elif finished_id == "ch3_sari_found" or finished_id == "ch3_jaka_found":
+		if finished_id == "ch3_sari_found" and _ch3_npcs.has("sari") and _ch3_npcs["sari"] is Dictionary:
+			var s_nd_f: Node3D = _ch3_npcs["sari"].get("node", null) as Node3D
+			if is_instance_valid(s_nd_f) and _ch3_sari_orig_pos != Vector3.ZERO:
+				s_nd_f.global_position = _ch3_sari_orig_pos
+				s_nd_f.rotation.y = _ch3_sari_orig_rot_y
 		_sync_ch3_npcs()
 	elif finished_id == "ch2_post_radio_report":
 		GameManager.call_deferred("transition_to_chapter", GameManager.ChapterId.CHAPTER_3)
@@ -1525,6 +1660,13 @@ func _update_blackout_fog_event(delta: float) -> void:
 			_blackout_factor = maxf(0.0, _blackout_factor - delta * 0.8)
 			_blackout_timer -= delta
 			if _blackout_timer <= 0.0:
+				if not _ch2_dark_fog_cs_played and not _story_cs_active:
+					_ch2_dark_fog_cs_played = true
+					_blackout_state = 1
+					_blackout_factor = 1.0
+					_blackout_timer = 1.0
+					_start_story_cutscene("ch2_dark_fog_eyes")
+					return
 				_blackout_state = 1
 				_blackout_timer = 3.2
 				_blackout_violation = 0.0
@@ -1935,15 +2077,16 @@ func _sync_ch1_day_props() -> void:
 				var it: Interactable = c as Interactable
 				it.collision_layer = 4 if (day >= 3) else 0
 
-	# Pak Hendra di depan Pos Sektor IV (hilang setelah briefing selesai)
+	# Pak Hendra menemani Bima di depan Pos Sektor IV sepanjang Hari 1 (bisa ditanyai quest Hari 1; pergi mulai Hari 2)
 	if not _ch1_hendra.is_empty():
 		var h_node: Node3D = _ch1_hendra.get("node", null) as Node3D
 		var h_int: Interactable = _ch1_hendra.get("interact", null) as Interactable
-		var show_hendra: bool = (day == 1 and (not QuestManager.ch1_hendra_briefed or _story_cs_id == "ch1_hendra_welcome"))
+		var show_hendra: bool = (day == 1)
 		if is_instance_valid(h_node):
 			h_node.visible = show_hendra
 		if is_instance_valid(h_int):
-			h_int.collision_layer = 4 if (day == 1 and not QuestManager.ch1_hendra_briefed) else 0
+			h_int.collision_layer = 4 if show_hendra else 0
+			h_int.prompt_label = "Tanya Tugas Hari 1 ke Pak Hendra" if QuestManager.ch1_hendra_briefed else "Bicara dengan Pak Hendra (Briefing Hari 1)"
 
 	# Detail sabotase genset (kabel putus & bekas cakaran) aktif pada Hari 3
 	if is_instance_valid(_genset_obj):
@@ -1974,3 +2117,52 @@ func _apply_graphics_settings() -> void:
 			player.flashlight.shadow_enabled = GameManager.gfx_shadows_enabled and not GameManager.gfx_low_fx
 	if forest_spawner != null and forest_spawner.has_method("apply_graphics_settings"):
 		forest_spawner.call("apply_graphics_settings")
+
+
+func _spawn_ch2_red_eyes(origin: Vector3, fwd: Vector3) -> void:
+	_clear_ch2_red_eyes()
+	if world_root == null:
+		return
+	_ch2_red_eyes_root = Node3D.new()
+	_ch2_red_eyes_root.name = "Ch2DarkFogRedEyes"
+	world_root.add_child(_ch2_red_eyes_root)
+
+	var eye_mat: StandardMaterial3D = StandardMaterial3D.new()
+	eye_mat.albedo_color = Color(1.0, 0.08, 0.04)
+	eye_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	eye_mat.emission_enabled = true
+	eye_mat.emission = Color(1.0, 0.06, 0.02)
+	eye_mat.emission_energy_multiplier = 4.5
+
+	var eye_mesh: SphereMesh = SphereMesh.new()
+	eye_mesh.radius = 0.055
+	eye_mesh.height = 0.08
+	eye_mesh.radial_segments = 8
+	eye_mesh.rings = 4
+
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 202666
+	var base_yaw: float = atan2(fwd.x, fwd.z)
+	for i: int in range(16):
+		var ang: float = base_yaw + rng.randf_range(-1.35, 1.35)
+		var dist: float = rng.randf_range(7.0, 17.5)
+		var ex: float = origin.x + sin(ang) * dist
+		var ez: float = origin.z + cos(ang) * dist
+		var ey: float = TerrainBuilder.height_at(ex, ez, true) + rng.randf_range(1.45, 2.75)
+		var pair: Node3D = Node3D.new()
+		pair.name = "RedEyePair_%d" % i
+		pair.position = Vector3(ex, ey, ez)
+		pair.look_at(origin + Vector3(0.0, 1.5, 0.0), Vector3.UP)
+		_ch2_red_eyes_root.add_child(pair)
+		for sx: float in [-0.085, 0.085]:
+			var mi: MeshInstance3D = MeshInstance3D.new()
+			mi.mesh = eye_mesh
+			mi.material_override = eye_mat
+			mi.position = Vector3(sx, 0.0, 0.0)
+			pair.add_child(mi)
+
+
+func _clear_ch2_red_eyes() -> void:
+	if _ch2_red_eyes_root != null and is_instance_valid(_ch2_red_eyes_root):
+		_ch2_red_eyes_root.queue_free()
+	_ch2_red_eyes_root = null
