@@ -1272,8 +1272,8 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 		"ch6_pursuit_awakening": "res://assets/audio/voices/voice_ch6_pursuit_start.ogg",
 		"ch7_altar_awakening": "res://assets/audio/voices/voice_ch7_altar_open.ogg",
 	}
-	if cs_voice_map.has(cs_id) and not AudioManager.is_voice_playing():
-		AudioManager.play_voice(str(cs_voice_map[cs_id]), -1.5)
+	if cs_voice_map.has(cutscene_id) and not AudioManager.is_voice_playing():
+		AudioManager.play_voice(str(cs_voice_map[cutscene_id]), -1.5)
 
 	if mobile_hud.has_method("set_cutscene_subtitle"):
 		mobile_hud.call("set_cutscene_subtitle", subtitle)
