@@ -295,6 +295,7 @@ func _start_intro_cutscene() -> void:
 	_intro_time = 0.0
 	_intro_stage = 0
 	player.input_locked = true
+	player.visible = false
 	menu_camera.current = true
 	player.camera.current = false
 	if not GameManager.is_touch_mode():
@@ -319,10 +320,12 @@ func _start_intro_cutscene() -> void:
 				WorldBuilder.play_npc_animation(_intro_bima_anim, "idle")
 
 	AudioManager.play_sfx("res://assets/audio/sfx/genset_loop.ogg", -14.0, 0.0)
+	AudioManager.play_voice("res://assets/audio/voices/voice_bima_intro.ogg", -1.5)
+	menu_camera.fov = 66.0
 	if mobile_hud.has_method("set_cutscene_active"):
 		mobile_hud.call("set_cutscene_active", true)
 	if mobile_hud.has_method("set_cutscene_subtitle"):
-		mobile_hud.call("set_cutscene_subtitle", "13:00 WIB — Jalan Lintas Sektor IV KM 14.\nBima baru saja turun dari bus antar-desa dan berdiri di seberang jalan...")
+		mobile_hud.call("set_cutscene_subtitle", "13:00 WIB — Jalan Lintas Sektor IV KM 14.\nBima: \"Jadi... ini Pos Sektor IV. Sepi dan dingin sekali, padahal masih siang.\"")
 
 
 func _build_intro_bus() -> Node3D:
@@ -507,25 +510,27 @@ func _build_intro_bus() -> Node3D:
 func _update_intro_cutscene(delta: float) -> void:
 	_intro_time += delta
 
-	# Fase 0 (0.0 - 3.6s): Bus berhenti di depan Halte Desa Sektor IV; Bima baru turun dari pintu bus
-	if _intro_time < 3.6:
-		var t0: float = _intro_time / 3.6
+	# Fase 0 (0.0 - 8.95s): Bus berhenti di depan Halte Desa Sektor IV; Bima baru turun dari pintu bus & berdialog
+	if _intro_time < 8.95:
+		var t0: float = _intro_time / 8.95
 		var smooth0: float = t0 * t0 * (3.0 - 2.0 * t0)
 		var cam_pos: Vector3 = Vector3(lerpf(-4.2, -2.6, smooth0), TerrainBuilder.height_at(-3.0, 58.2, false) + 1.85, lerpf(60.5, 58.2, smooth0))
 		menu_camera.global_position = cam_pos
+		menu_camera.fov = lerpf(66.0, 62.0, smooth0)
 		if _intro_bima != null and is_instance_valid(_intro_bima):
 			menu_camera.look_at(_intro_bima.global_position + Vector3(0.0, 1.35, 0.0), Vector3.UP)
 		elif _intro_bus != null and is_instance_valid(_intro_bus):
 			menu_camera.look_at(_intro_bus.global_position + Vector3(0.0, 1.65, 0.0), Vector3.UP)
-	# Fase 1 (3.6 - 9.8s): Bus melaju pergi & Bima berjalan menyeberangi jalan aspal menuju pinggir jalan utara (dekat paket)
-	elif _intro_time < 9.8:
+	# Fase 1 (8.95 - 17.02s): Bus melaju pergi & Bima berjalan menyeberangi jalan aspal menuju pinggir jalan utara (dekat paket)
+	elif _intro_time < 17.02:
 		if _intro_stage < 1:
 			_intro_stage = 1
 			if _intro_bima_anim != null:
 				WorldBuilder.play_npc_animation(_intro_bima_anim, "walking")
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_intro_2.ogg", -1.5)
 			if mobile_hud.has_method("set_cutscene_subtitle"):
-				mobile_hud.call("set_cutscene_subtitle", "Bus antar-desa melaju meninggalkan Halte Sektor IV.\nBima menyeberangi jalan aspal menuju sisi hutan...")
-		var t1: float = (_intro_time - 3.6) / 6.2
+				mobile_hud.call("set_cutscene_subtitle", "Bima: \"Busnya sudah pergi. Itu Pak Hendra sudah menunggu di depan pos — sebaiknya aku seberangi jalan dulu dan temui beliau.\"")
+		var t1: float = (_intro_time - 8.95) / 8.07
 		var bus_ease: float = t1 * t1 * (2.2 - 1.2 * t1)
 		if _intro_bus != null and is_instance_valid(_intro_bus):
 			var bx: float = lerpf(2.0, 92.0, clampf(bus_ease, 0.0, 1.0))
@@ -539,8 +544,9 @@ func _update_intro_cutscene(delta: float) -> void:
 		var cam_smooth: float = t1 * t1 * (3.0 - 2.0 * t1)
 		var cam_pos: Vector3 = Vector3(lerpf(-2.6, -2.2, cam_smooth), walk_y + 1.88, lerpf(58.2, 50.8, cam_smooth))
 		menu_camera.global_position = cam_pos
+		menu_camera.fov = lerpf(62.0, 58.0, cam_smooth)
 		menu_camera.look_at(Vector3(0.0, walk_y + 1.25, walk_z - 1.4), Vector3.UP)
-	# Fase 2 (9.8 - 11.8s): Bima sampai di pinggir jalan utara (dekat paket), serahkan kontrol ke pemain!
+	# Fase 2 (17.02 - 19.22s): Bima sampai di pinggir jalan utara (dekat paket), serahkan kontrol ke pemain!
 	else:
 		if _intro_stage < 2:
 			_intro_stage = 2
@@ -548,6 +554,10 @@ func _update_intro_cutscene(delta: float) -> void:
 				WorldBuilder.play_npc_animation(_intro_bima_anim, "idle")
 			var handoff_y: float = TerrainBuilder.height_at(0.0, 46.8, false)
 			player.teleport_to(Vector3(0.0, handoff_y + 0.08, 46.8), 0.0)
+			player.visible = true
+			if _intro_bima != null and is_instance_valid(_intro_bima):
+				_intro_bima.visible = false
+			menu_camera.fov = 70.0
 			menu_camera.current = false
 			player.camera.current = true
 			AudioManager.play_sfx("res://assets/audio/sfx/sms_ringtone.ogg", -5.0, 0.0)
@@ -555,7 +565,7 @@ func _update_intro_cutscene(delta: float) -> void:
 				mobile_hud.call("set_cutscene_subtitle", "Ponsel bergetar di saku... Pak Hendra sudah menunggu di depan Pos Sektor IV!")
 		if _intro_bus != null and is_instance_valid(_intro_bus):
 			_intro_bus.position.x += delta * 18.0
-		if _intro_time >= 11.8:
+		if _intro_time >= 19.22:
 			_finish_intro_cutscene()
 
 
@@ -574,6 +584,10 @@ func _finish_intro_cutscene() -> void:
 
 func _cleanup_intro_cutscene() -> void:
 	_intro_active = false
+	if player != null:
+		player.visible = true
+	if menu_camera != null:
+		menu_camera.fov = 70.0
 	_intro_time = 0.0
 	_intro_stage = 0
 	if _intro_bus != null and is_instance_valid(_intro_bus):
@@ -584,6 +598,7 @@ func _cleanup_intro_cutscene() -> void:
 	_intro_bima_anim = null
 	_intro_bus = null
 	if player != null:
+		player.visible = true
 		player.input_locked = false
 		if player.equipment_rig != null:
 			player.equipment_rig.set_phone_open(false)
@@ -922,6 +937,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_end = Vector3(0.0, fy + 2.1, 0.5)
 			subtitle = "HARI 1 — POS PENGAWASAN SEKTOR IV.\nSuasana pos terasa sepi dan dingin. Pak Darma pergi tanpa serah terima..."
 		"day1_unpack":
+			_sync_ch1_day_props()
 			_story_cs_duration = 6.2
 			_story_cs_cam_start = Vector3(1.15, fy + 1.68, 0.15)
 			_story_cs_cam_end = Vector3(2.65, fy + 1.32, 0.45)
@@ -1012,6 +1028,8 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_end = Vector3(-1.08, fy + 0.98, 2.45)
 			subtitle = "Bima melapor ke Pak Hendra, namun sinyal terputus dan disela suara radio tak jelas!\nKentongan jauh bertalu dari utara — istirahat & tidur di kamar pos."
 		"sleep_to_day2":
+			if player != null:
+				player.visible = false
 			_story_cs_duration = 7.8
 			_story_cs_cam_start = Vector3(3.45, fy + 0.82, -0.78)
 			_story_cs_cam_end = Vector3(2.45, fy + 1.62, -0.20)
@@ -1041,6 +1059,8 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_end = Vector3(-1.08, fy + 0.96, 2.45)
 			subtitle = "Radio HT menyala sendiri! Suara Pak Darma terputus-putus datang dari arah dalam hutan...\nSinyal ke kantor pusat mati total. Istirahat sebentar di kamar."
 		"sleep_to_day3":
+			if player != null:
+				player.visible = false
 			_story_cs_duration = 7.8
 			_story_cs_cam_start = Vector3(3.45, fy + 0.82, -0.78)
 			_story_cs_cam_end = Vector3(2.45, fy + 1.62, -0.20)
@@ -1886,6 +1906,10 @@ func _sync_ch1_day_props() -> void:
 		return
 	var day: int = GameManager.current_day
 	_last_synced_day = day
+
+	var bag_vis: Node3D = world_root.get_node_or_null("BimaBackpackVisual") as Node3D
+	if bag_vis != null:
+		bag_vis.visible = (day >= 2 or QuestManager.ch1_day1_unpacked)
 
 	var mud_group: Node3D = _day2_mud_group if is_instance_valid(_day2_mud_group) else world_root.get_node_or_null("Day2MudPrints") as Node3D
 	if mud_group != null:

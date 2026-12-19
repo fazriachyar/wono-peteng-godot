@@ -274,15 +274,33 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	rb_inter.collision_layer = 4 if GameManager.current_day >= 3 else 0
 
 	# e2) Aktivitas Harian Pos Sektor IV (Hari 1 - Hari 3):
-	# 1. Ransel Polhut di kamar tidur (taruh & cek perlengkapan Hari 1)
+	# 1. Ransel Polhut di kamar tidur (tersembunyi di awal; baru muncul setelah ditaruh di Hari 1)
 	var pack_mat: StandardMaterial3D = StandardMaterial3D.new()
-	pack_mat.albedo_color = Color(0.20, 0.27, 0.18)
+	pack_mat.albedo_color = Color(0.95, 0.95, 0.92)
 	pack_mat.roughness = 0.88
+	pack_mat.uv1_triplanar = true
+	pack_mat.uv1_scale = Vector3(1.8, 1.8, 1.8)
+	if ResourceLoader.exists("res://assets/textures/bima_backpack.png"):
+		pack_mat.albedo_texture = ResourceLoader.load("res://assets/textures/bima_backpack.png") as Texture2D
+	else:
+		pack_mat.albedo_color = Color(0.20, 0.27, 0.18)
+	if ResourceLoader.exists("res://assets/textures/bima_backpack_normal.png"):
+		pack_mat.normal_enabled = true
+		pack_mat.normal_scale = 0.85
+		pack_mat.normal_texture = ResourceLoader.load("res://assets/textures/bima_backpack_normal.png") as Texture2D
 	var strap_mat: StandardMaterial3D = StandardMaterial3D.new()
-	strap_mat.albedo_color = Color(0.14, 0.12, 0.10)
+	strap_mat.albedo_color = Color(0.16, 0.13, 0.10)
 	strap_mat.roughness = 0.82
-	_spawn_box(parent, "PolhutBackpackBody", Vector3(2.35, fy + 0.28, -0.95), Vector3(0.42, 0.52, 0.26), pack_mat, false)
-	_spawn_box(parent, "PolhutBackpackPocket", Vector3(2.35, fy + 0.22, -0.79), Vector3(0.32, 0.24, 0.08), strap_mat, false)
+	var bag_vis: Node3D = Node3D.new()
+	bag_vis.name = "BimaBackpackVisual"
+	bag_vis.visible = (GameManager.current_day >= 2 or QuestManager.ch1_day1_unpacked)
+	parent.add_child(bag_vis)
+	_spawn_box(bag_vis, "PolhutBackpackBody", Vector3(2.35, fy + 0.26, -0.95), Vector3(0.38, 0.48, 0.24), pack_mat, false)
+	_spawn_box(bag_vis, "PolhutBackpackFlap", Vector3(2.35, fy + 0.50, -0.93), Vector3(0.40, 0.08, 0.27), pack_mat, false)
+	_spawn_box(bag_vis, "PolhutBackpackPocket", Vector3(2.35, fy + 0.19, -0.80), Vector3(0.28, 0.22, 0.08), pack_mat, false)
+	_spawn_box(bag_vis, "PolhutBackpackStrapL", Vector3(2.24, fy + 0.26, -1.08), Vector3(0.055, 0.44, 0.03), strap_mat, false)
+	_spawn_box(bag_vis, "PolhutBackpackStrapR", Vector3(2.46, fy + 0.26, -1.08), Vector3(0.055, 0.44, 0.03), strap_mat, false)
+	_spawn_box(bag_vis, "PolhutBackpackHandle", Vector3(2.35, fy + 0.56, -0.95), Vector3(0.14, 0.035, 0.04), strap_mat, false)
 	_spawn_invisible_interactable(
 		parent, "UnpackBackpackObj", "Taruh Ransel & Cek Perlengkapan di Kamar", "day1_unpack",
 		Vector3(2.35, fy + 0.40, -0.95), Vector3(0.95, 0.95, 0.95), true, false
@@ -1793,12 +1811,12 @@ static func _build_detailed_bedroom(
 
 	house_lights.append(_spawn_local_light(parent, "BedroomLampLight", Vector3(3.86, fy + 1.15, 2.95), Color(1.0, 0.78, 0.46), 1.35, 8.0))
 
-	# 4) Tikar Pandan Anyaman di Lantai Samping Ranjang
+	# 4) Tikar Pandan Anyaman di Lantai Samping Ranjang (muat rapi di dalam kamar x=1.76..2.68, tidak tembus dinding x=1.6)
 	var rug: MeshInstance3D = MeshInstance3D.new()
 	rug.name = "BedroomRug"
-	rug.position = Vector3(2.12, fy + 0.014, 0.25)
+	rug.position = Vector3(2.22, fy + 0.014, 0.25)
 	var rpm: PlaneMesh = PlaneMesh.new()
-	rpm.size = Vector2(1.45, 2.10)
+	rpm.size = Vector2(0.92, 1.92)
 	rug.mesh = rpm
 	rug.material_override = rug_mat
 	parent.add_child(rug)
