@@ -131,6 +131,11 @@ var _loading_status_lbl: Label
 var _is_preloading: bool = false
 var _preloaded_assets: Array[Resource] = []
 var _runner_controls_overlay: Control
+var _runner_controls_enabled: bool = false
+var _runner_lane_pills: Array[PanelContainer] = []
+var _runner_lane_lbls: Array[Label] = []
+var _runner_hint_lbl: Label
+var _runner_progress_bar: ProgressBar
 var _decision_panel: Control
 var _ending_title_lbl: Label
 var _ending_body_lbl: Label
@@ -322,7 +327,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
-	if not GameManager.is_touch_mode() or _phone_panel.visible or _quest_panel.visible:
+	if not GameManager.is_touch_mode() or _phone_panel.visible or _quest_panel.visible or _cutscene_active:
 		return
 
 	var view_w: float = get_viewport_rect().size.x
@@ -383,7 +388,9 @@ func _on_state_changed(new_state: GameManager.GameState) -> void:
 		_refresh_ending_text()
 	if _decision_panel != null and new_state != GameManager.GameState.PLAYING:
 		_decision_panel.visible = false
-	_touch_layer.visible = (new_state == GameManager.GameState.PLAYING) and GameManager.is_touch_mode()
+	_touch_layer.visible = (not _cutscene_active) and (new_state == GameManager.GameState.PLAYING) and GameManager.is_touch_mode()
+	if _runner_controls_overlay != null:
+		_runner_controls_overlay.visible = _runner_controls_enabled and (new_state == GameManager.GameState.PLAYING)
 	if new_state != GameManager.GameState.PLAYING:
 		_quest_panel.visible = false
 		_phone_panel.visible = false
@@ -2274,6 +2281,7 @@ func set_cutscene_fade(alpha: float) -> void:
 func _build_cutscene_overlay() -> void:
 	_cutscene_overlay = Control.new()
 	_cutscene_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_cutscene_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_cutscene_overlay.visible = false
 	add_child(_cutscene_overlay)
 
@@ -2390,14 +2398,18 @@ func _build_cutscene_overlay() -> void:
 	ch_vb.add_child(_cutscene_choice_vbox)
 
 
-func set_cutscene_active(active: bool) -> void:
+func set_cutscene_active(active: bool, subtitle_text: String = "") -> void:
 	_cutscene_active = active
 	if _cutscene_overlay != null:
 		_cutscene_overlay.visible = active
-	if not active and _cutscene_chat_panel != null:
-		_cutscene_chat_panel.visible = false
-	if not active and _cutscene_choice_panel != null:
-		_cutscene_choice_panel.visible = false
+	if not subtitle_text.is_empty() and _cutscene_sub_label != null:
+		_cutscene_sub_label.text = subtitle_text
+	if not active:
+		set_runner_controls_visible(false)
+		if _cutscene_chat_panel != null:
+			_cutscene_chat_panel.visible = false
+		if _cutscene_choice_panel != null:
+			_cutscene_choice_panel.visible = false
 	if _gameplay_hud != null:
 		_gameplay_hud.visible = (not active) and (GameManager.state == GameManager.GameState.PLAYING)
 	if _touch_layer != null:
@@ -3110,55 +3122,156 @@ func _build_runner_controls_overlay() -> void:
 	_runner_controls_overlay.visible = false
 	add_child(_runner_controls_overlay)
 
-	# Kiri-bawah: Tombol GESER KIRI & GESER KANAN
+	# Panel indikator jalur aman & progres pelarian di atas-tengah (non-blocking)
+	var hud_card: PanelContainer = PanelContainer.new()
+	hud_card.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	hud_card.offset_left = -220
+	hud_card.offset_right = 220
+	hud_card.offset_top = 72
+	hud_card.offset_bottom = 178
+	hud_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_card.add_theme_stylebox_override("panel", _make_box_style(Color(0.05, 0.06, 0.08, 0.80), Color(0.95, 0.72, 0.28, 0.82), 12, 1))
+	_runner_controls_overlay.add_child(hud_card)
+
+	var hud_vb: VBoxContainer = VBoxContainer.new()
+	hud_vb.add_theme_constant_override("separation", 5)
+	hud_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_card.add_child(hud_vb)
+
+	var lanes_row: HBoxContainer = HBoxContainer.new()
+	lanes_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	lanes_row.add_theme_constant_override("separation", 10)
+	lanes_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_vb.add_child(lanes_row)
+
+	_runner_lane_pills.clear()
+	_runner_lane_lbls.clear()
+	var lane_names: Array[String] = ["KIRI", "TENGAH", "KANAN"]
+	for i: int in range(3):
+		var pill: PanelContainer = PanelContainer.new()
+		pill.custom_minimum_size = Vector2(124, 30)
+		pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pill.add_theme_stylebox_override("panel", _make_box_style(Color(0.10, 0.24, 0.16, 0.88), Color(0.32, 0.90, 0.56, 0.90), 8, 1))
+		var plbl: Label = Label.new()
+		plbl.text = lane_names[i]
+		plbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		plbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		plbl.add_theme_font_size_override("font_size", 13)
+		plbl.add_theme_color_override("font_color", Color(0.92, 0.98, 0.92))
+		plbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pill.add_child(plbl)
+		lanes_row.add_child(pill)
+		_runner_lane_pills.append(pill)
+		_runner_lane_lbls.append(plbl)
+
+	_runner_hint_lbl = Label.new()
+	_runner_hint_lbl.text = "TETAP LARI KE STASIUN LORI!"
+	_runner_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_runner_hint_lbl.add_theme_font_size_override("font_size", 14)
+	_runner_hint_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.58))
+	_runner_hint_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_vb.add_child(_runner_hint_lbl)
+
+	_runner_progress_bar = ProgressBar.new()
+	_runner_progress_bar.min_value = 0.0
+	_runner_progress_bar.max_value = 100.0
+	_runner_progress_bar.value = 0.0
+	_runner_progress_bar.show_percentage = false
+	_runner_progress_bar.custom_minimum_size = Vector2(0, 8)
+	_runner_progress_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_vb.add_child(_runner_progress_bar)
+
+	var ctrl_hint_lbl: Label = Label.new()
+	ctrl_hint_lbl.text = "Swipe Layar · Tombol · WASD / Panah / Space"
+	ctrl_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ctrl_hint_lbl.add_theme_font_size_override("font_size", 11)
+	ctrl_hint_lbl.add_theme_color_override("font_color", Color(0.80, 0.84, 0.88, 0.88))
+	ctrl_hint_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_vb.add_child(ctrl_hint_lbl)
+
+	# Kiri-bawah: Tombol GESER KIRI & GESER KANAN (button_down agar responsif seketika)
 	var left_box: HBoxContainer = HBoxContainer.new()
 	left_box.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	left_box.offset_left = 28
-	left_box.offset_right = 276
-	left_box.offset_top = -126
-	left_box.offset_bottom = -26
+	left_box.offset_right = 282
+	left_box.offset_top = -114
+	left_box.offset_bottom = -20
 	left_box.add_theme_constant_override("separation", 18)
+	left_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_runner_controls_overlay.add_child(left_box)
 
 	var btn_l: Button = _make_runner_btn("◀ KIRI")
-	btn_l.pressed.connect(func() -> void: runner_action.emit("left"))
+	btn_l.button_down.connect(func() -> void: runner_action.emit("left"))
 	left_box.add_child(btn_l)
 
 	var btn_r: Button = _make_runner_btn("KANAN ▶")
-	btn_r.pressed.connect(func() -> void: runner_action.emit("right"))
+	btn_r.button_down.connect(func() -> void: runner_action.emit("right"))
 	left_box.add_child(btn_r)
 
 	# Kanan-bawah: Tombol LOMPAT & MERUNDUK/SLIDE
 	var right_box: VBoxContainer = VBoxContainer.new()
 	right_box.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	right_box.offset_left = -168
-	right_box.offset_right = -26
-	right_box.offset_top = -208
-	right_box.offset_bottom = -24
+	right_box.offset_left = -162
+	right_box.offset_right = -24
+	right_box.offset_top = -206
+	right_box.offset_bottom = -20
 	right_box.add_theme_constant_override("separation", 14)
+	right_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_runner_controls_overlay.add_child(right_box)
 
 	var btn_up: Button = _make_runner_btn("▲ LOMPAT")
-	btn_up.pressed.connect(func() -> void: runner_action.emit("jump"))
+	btn_up.button_down.connect(func() -> void: runner_action.emit("jump"))
 	right_box.add_child(btn_up)
 
 	var btn_dn: Button = _make_runner_btn("▼ SLIDE")
-	btn_dn.pressed.connect(func() -> void: runner_action.emit("duck"))
+	btn_dn.button_down.connect(func() -> void: runner_action.emit("duck"))
 	right_box.add_child(btn_dn)
 
 
 func _make_runner_btn(lbl: String) -> Button:
 	var b: Button = Button.new()
-	b.custom_minimum_size = Vector2(114, 82)
+	b.custom_minimum_size = Vector2(118, 84)
+	b.focus_mode = Control.FOCUS_NONE
 	b.text = lbl
 	b.add_theme_font_size_override("font_size", 16)
 	b.add_theme_color_override("font_color", Color(1.0, 0.96, 0.86))
-	b.add_theme_stylebox_override("normal", _make_box_style(Color(0.12, 0.09, 0.06, 0.78), Color(0.95, 0.72, 0.28, 0.92), 14, 2))
-	b.add_theme_stylebox_override("hover", _make_box_style(Color(0.22, 0.16, 0.09, 0.88), Color(1.0, 0.86, 0.42, 1.0), 14, 2))
-	b.add_theme_stylebox_override("pressed", _make_box_style(Color(0.38, 0.26, 0.10, 0.95), Color(1.0, 0.95, 0.65, 1.0), 14, 3))
+	b.add_theme_stylebox_override("normal", _make_box_style(Color(0.12, 0.09, 0.06, 0.80), Color(0.95, 0.72, 0.28, 0.92), 14, 2))
+	b.add_theme_stylebox_override("hover", _make_box_style(Color(0.22, 0.16, 0.09, 0.90), Color(1.0, 0.86, 0.42, 1.0), 14, 2))
+	b.add_theme_stylebox_override("pressed", _make_box_style(Color(0.38, 0.26, 0.10, 0.96), Color(1.0, 0.95, 0.65, 1.0), 14, 3))
 	return b
 
 
+func update_runner_hud(current_lane: int, progress: float, safe_lanes: Array, action_hint: String) -> void:
+	if _runner_lane_pills.size() < 3:
+		return
+	var lane_names: Array[String] = ["KIRI", "TENGAH", "KANAN"]
+	for i: int in range(3):
+		var is_safe: bool = safe_lanes.has(i)
+		var is_cur: bool = (i == current_lane)
+		var bg: Color = Color(0.10, 0.34, 0.20, 0.90) if is_safe else Color(0.38, 0.09, 0.09, 0.88)
+		var border: Color = Color(1.0, 0.86, 0.28, 1.0) if is_cur else (Color(0.30, 0.94, 0.56, 0.90) if is_safe else Color(0.96, 0.28, 0.24, 0.88))
+		var bw: int = 3 if is_cur else 1
+		_runner_lane_pills[i].add_theme_stylebox_override("panel", _make_box_style(bg, border, 8, bw))
+		_runner_lane_lbls[i].text = ("★ " + lane_names[i]) if is_cur else lane_names[i]
+		_runner_lane_lbls[i].add_theme_color_override("font_color", Color(1.0, 0.95, 0.72) if is_cur else (Color(0.84, 1.0, 0.88) if is_safe else Color(1.0, 0.76, 0.74)))
+	if _runner_hint_lbl != null:
+		_runner_hint_lbl.text = action_hint
+		if action_hint.contains("LOMPAT"):
+			_runner_hint_lbl.add_theme_color_override("font_color", Color(0.46, 0.92, 1.0))
+		elif action_hint.contains("SLIDE"):
+			_runner_hint_lbl.add_theme_color_override("font_color", Color(1.0, 0.82, 0.30))
+		elif action_hint.contains("QTE") or action_hint.contains("SENTUH CEPAT"):
+			_runner_hint_lbl.add_theme_color_override("font_color", Color(1.0, 0.52, 0.38))
+		else:
+			_runner_hint_lbl.add_theme_color_override("font_color", Color(0.62, 1.0, 0.74))
+	if _runner_progress_bar != null:
+		_runner_progress_bar.value = clampf(progress * 100.0, 0.0, 100.0)
+
+
 func set_runner_controls_visible(vis: bool) -> void:
+	_runner_controls_enabled = vis
 	if _runner_controls_overlay != null:
-		_runner_controls_overlay.visible = vis
+		_runner_controls_overlay.visible = vis and (GameManager.state == GameManager.GameState.PLAYING)
+	if _cutscene_sub_label != null:
+		_cutscene_sub_label.offset_left = 290 if vis else 42
+		_cutscene_sub_label.offset_right = -196 if vis else -42

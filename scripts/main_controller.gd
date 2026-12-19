@@ -120,6 +120,7 @@ func _ready() -> void:
 	_ch4_chase.qte_requested.connect(_on_ch4_qte_requested)
 	_ch4_chase.qte_ended.connect(_on_ch4_qte_ended)
 	_ch4_chase.chase_finished.connect(_on_ch4_chase_finished)
+	_ch4_chase.runner_hud_updated.connect(_on_ch4_runner_hud_updated)
 
 	_rebuild_world(GameManager.ChapterId.CHAPTER_1)
 	_on_state_changed(GameManager.state)
@@ -249,6 +250,14 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 			_sync_ch4_props(true)
 			if not QuestManager.ch4_chase_completed and _ch4_chase != null:
 				call_deferred("_start_ch4_blockbuster_chase")
+			else:
+				var sy4_done_r: float = TerrainBuilder.height_at(0.0, 52.0, false)
+				player.teleport_to(Vector3(0.0, sy4_done_r + 0.15, 52.0), 0.0)
+				player.input_locked = false
+				player.visible = true
+				player.camera.current = true
+				if menu_camera != null:
+					menu_camera.current = false
 		elif chapter == GameManager.ChapterId.CHAPTER_5:
 			var sy5: float = TerrainBuilder.height_at(0.0, 24.0, false)
 			player.teleport_to(Vector3(0.0, sy5 + 0.15, 24.0), 0.0)
@@ -325,12 +334,25 @@ func _on_state_changed(new_state: GameManager.GameState) -> void:
 		_cleanup_intro_cutscene()
 	if is_menu and _story_cs_active:
 		_finish_story_cutscene()
-	menu_camera.current = is_menu or (_intro_active and _intro_stage < 2) or _story_cs_active
+	if is_menu and _ch4_chase != null and _ch4_chase.active:
+		_ch4_chase.stop_chase()
+		var lorry_menu: Node3D = _ch4_refs.get("lorry", null) as Node3D
+		if is_instance_valid(lorry_menu):
+			lorry_menu.visible = true
+		if mobile_hud != null:
+			if mobile_hud.has_method("hide_qte_prompt"):
+				mobile_hud.call("hide_qte_prompt")
+			if mobile_hud.has_method("set_runner_controls_visible"):
+				mobile_hud.call("set_runner_controls_visible", false)
+			if mobile_hud.has_method("set_cutscene_active"):
+				mobile_hud.call("set_cutscene_active", false)
+	var is_ch4_chase: bool = (_ch4_chase != null and _ch4_chase.active)
+	menu_camera.current = is_menu or (_intro_active and _intro_stage < 2) or _story_cs_active or is_ch4_chase
 	player.camera.current = not menu_camera.current
 	if player != null:
 		if is_menu:
 			player.visible = false
-		elif new_state == GameManager.GameState.PLAYING and not _intro_active and not _story_cs_active:
+		elif new_state == GameManager.GameState.PLAYING and not _intro_active and not _story_cs_active and not is_ch4_chase:
 			player.visible = true
 	_sync_ch1_day_props()
 	if is_menu:
@@ -878,14 +900,15 @@ func _update_atmosphere(_delta: float) -> void:
 				vl.light_energy = (1.35 if li < 2 else 1.25) * lf
 	elif is_ch4_plus and not in_menu:
 		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_4:
-			# Stasiun Loko Tua: berkabut sedang-tebal, abu-biru dingin
-			sun_light.light_color = Color(0.42, 0.50, 0.64)
-			sun_light.light_energy = 0.22
-			env.ambient_light_color = Color(0.08, 0.10, 0.13)
-			env.ambient_light_energy = 0.20
+			# Stasiun Loko Tua: berkabut sedang-tebal, abu-biru dingin (lebih jernih saat chase agar 4 karakter & indikator terbaca jelas)
+			var chasing_ch4: bool = (_ch4_chase != null and _ch4_chase.active)
+			sun_light.light_color = Color(0.46, 0.54, 0.68) if chasing_ch4 else Color(0.42, 0.50, 0.64)
+			sun_light.light_energy = 0.30 if chasing_ch4 else 0.22
+			env.ambient_light_color = Color(0.10, 0.12, 0.16) if chasing_ch4 else Color(0.08, 0.10, 0.13)
+			env.ambient_light_energy = 0.28 if chasing_ch4 else 0.20
 			env.fog_light_color = Color(0.06, 0.08, 0.105)
-			env.fog_density = 0.028 + GameManager.horror_tension * 0.008 + sin(_menu_time * 0.28) * 0.0009
-			env.fog_sky_affect = 0.34
+			env.fog_density = 0.017 if chasing_ch4 else (0.028 + GameManager.horror_tension * 0.008 + sin(_menu_time * 0.28) * 0.0009)
+			env.fog_sky_affect = 0.26 if chasing_ch4 else 0.34
 		elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5:
 			var bo: bool = QuestManager.ch5_blackout_active
 			sun_light.light_color = Color(0.28, 0.34, 0.46) if bo else Color(0.38, 0.46, 0.62)
@@ -948,8 +971,9 @@ func _on_skip_any_cutscene() -> void:
 	elif _story_cs_active:
 		_finish_story_cutscene()
 	elif _ch4_chase != null and _ch4_chase.active:
+		var total_c: int = _ch4_chase.get_total_challenges()
 		_ch4_chase.stop_chase()
-		_on_ch4_chase_finished(6, 6)
+		_on_ch4_chase_finished(total_c, total_c)
 
 
 func _start_story_cutscene(cutscene_id: String) -> void:
@@ -1997,6 +2021,9 @@ func _exit_tree() -> void:
 func _update_night_grass_jumpscare(delta: float) -> void:
 	if _night_stalker == null or not is_instance_valid(_night_stalker):
 		return
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_4:
+		_night_stalker.visible = false
+		return
 	_night_grass_cooldown = maxf(0.0, _night_grass_cooldown - delta)
 
 	var p_pos: Vector3 = player.global_position
@@ -2674,8 +2701,20 @@ func _start_ch4_blockbuster_chase() -> void:
 	if player != null:
 		player.visible = false
 		player.input_locked = true
-	if mobile_hud != null and mobile_hud.has_method("set_cutscene_active"):
-		mobile_hud.call("set_cutscene_active", true, "CHAPTER 4 — PELARIAN STASIUN LORI! Bima, Jaka, Sari & Pak Darma dikejar Hantu Marah! SENTUH tombol QTE di layar untuk menghindar!")
+		player.set_phone_open(false)
+		player.set_sneaking(false)
+		player.set_virtual_move(Vector2.ZERO)
+		player.camera.current = false
+	var lorry_hide: Node3D = _ch4_refs.get("lorry", null) as Node3D
+	if is_instance_valid(lorry_hide):
+		lorry_hide.visible = false
+	if menu_camera != null:
+		menu_camera.current = true
+	if mobile_hud != null:
+		if mobile_hud.has_method("set_runner_controls_visible"):
+			mobile_hud.call("set_runner_controls_visible", false)
+		if mobile_hud.has_method("set_cutscene_active"):
+			mobile_hud.call("set_cutscene_active", true, "CHAPTER 4 — PELARIAN DARI DESA SELA! Bima, Pak Darma, Sari & Jaka dikejar Hantu Marah menuju Stasiun Lori Tua!")
 	_ch4_chase.start_chase(world_root, menu_camera)
 
 
@@ -2689,13 +2728,24 @@ func _on_ch4_qte_ended(success: bool, feedback_text: String) -> void:
 		mobile_hud.call("show_qte_feedback", success, feedback_text)
 
 
+func _on_ch4_runner_hud_updated(current_lane: int, progress: float, safe_lanes: Array, action_hint: String) -> void:
+	if mobile_hud != null and mobile_hud.has_method("update_runner_hud"):
+		mobile_hud.call("update_runner_hud", current_lane, progress, safe_lanes, action_hint)
+
+
 func _on_qte_tapped() -> void:
 	if _ch4_chase != null and _ch4_chase.active:
 		_ch4_chase.trigger_qte_tap()
 
 
 func _on_ch4_chase_finished(evaded_count: int, total_qtes: int) -> void:
+	if _ch4_chase != null and _ch4_chase.active:
+		_ch4_chase.stop_chase()
 	QuestManager.ch4_chase_completed = true
+	var lorry_show: Node3D = _ch4_refs.get("lorry", null) as Node3D
+	if is_instance_valid(lorry_show):
+		lorry_show.visible = true
+	_sync_ch4_props(true)
 	if mobile_hud != null:
 		if mobile_hud.has_method("hide_qte_prompt"):
 			mobile_hud.call("hide_qte_prompt")
@@ -2703,14 +2753,20 @@ func _on_ch4_chase_finished(evaded_count: int, total_qtes: int) -> void:
 			mobile_hud.call("set_runner_controls_visible", false)
 		if mobile_hud.has_method("set_cutscene_active"):
 			mobile_hud.call("set_cutscene_active", false)
+		if mobile_hud.has_method("set_cutscene_fade"):
+			mobile_hud.call("set_cutscene_fade", 0.0)
+	if menu_camera != null:
+		menu_camera.fov = 70.0
+		menu_camera.current = false
 	if player != null:
 		var sy4_done: float = TerrainBuilder.height_at(0.0, 52.0, false)
 		player.teleport_to(Vector3(0.0, sy4_done + 0.15, 52.0), 0.0)
 		player.visible = true
 		player.input_locked = false
+		player.set_phone_open(false)
+		player.set_sneaking(false)
+		player.set_virtual_move(Vector2.ZERO)
 		player.camera.current = true
-	if menu_camera != null:
-		menu_camera.current = false
 	if not GameManager.is_touch_mode() and GameManager.state == GameManager.GameState.PLAYING:
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 	GameManager.push_notification(
