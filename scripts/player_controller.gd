@@ -6,9 +6,9 @@ signal phone_toggle_requested()
 signal map_toggle_requested()
 signal equipment_changed()
 
-const WALK_SPEED: float = 4.6
+const WALK_SPEED: float = 3.1
 const SPRINT_SPEED: float = 7.4
-const SNEAK_SPEED: float = 2.15
+const SNEAK_SPEED: float = 1.35
 const GRAVITY: float = 20.0
 const CAMERA_HEIGHT: float = 1.63
 const SNEAK_CAMERA_HEIGHT: float = 1.08

@@ -9,7 +9,7 @@ var ch1_arrived_post: bool = false
 var ch1_hendra_briefed: bool = false
 var ch1_day1_unpacked: bool = false
 var ch1_logbook_read: bool = false
-var ch1_yard_logs_cleared: Array[bool] = [false, false, false, false, false]
+var ch1_yard_logs_cleared: Array[bool] = [false, false, false, false, false, false]
 var ch1_day1_coffee_done: bool = false
 var ch1_day1_waited_dusk: bool = false
 var ch1_fuel_collected: bool = false
@@ -23,7 +23,7 @@ var ch1_day1_slept: bool = false
 var ch1_day2_door_inspected: bool = false
 var ch1_day2_coffee_done: bool = false
 var ch1_patok_checked: Array[bool] = [false, false, false]
-var ch1_patrol_logs_cleared: Array[bool] = [false, false, false, false]
+var ch1_patrol_logs_cleared: Array[bool] = [false, false, false, false, false]
 var ch1_day2_antenna_checked: bool = false
 var ch1_supply_collected: bool = false
 var ch1_day2_waited_night: bool = false
@@ -32,7 +32,7 @@ var ch1_day2_slept: bool = false
 
 # === HARI 3: Suplai Habis — Looting Hutan (Makanan, Madu & Getah Pinus) + Kayu Susulan ===
 var ch1_forage_collected: Array[bool] = [false, false, false, false, false, false]
-var ch1_extra_logs_cleared: Array[bool] = [false, false, false, false]
+var ch1_extra_logs_cleared: Array[bool] = [false, false, false, false, false, false]
 var ch1_day3_waited_d3_night: bool = false
 var ch1_day3_d3_radio_done: bool = false
 var ch1_day3_slept: bool = false
@@ -85,6 +85,7 @@ var ch3_confronted_darma: bool = false
 var ch3_hendra_arrived: bool = false
 
 # === CHAPTER 4: Stasiun Loko Tua & Jalur Kayu (5 Babak) ===
+var ch4_chase_completed: bool = false
 var ch4_car_inspected: bool = false
 var ch4_lever_pulled: bool = false
 var ch4_lorry_stage: int = 0 # 0..3 (3 = gerbang terowongan jebol)
@@ -127,7 +128,7 @@ func reset_all() -> void:
 	ch1_hendra_briefed = false
 	ch1_day1_unpacked = false
 	ch1_logbook_read = false
-	ch1_yard_logs_cleared = [false, false, false, false, false]
+	ch1_yard_logs_cleared = [false, false, false, false, false, false]
 	ch1_day1_coffee_done = false
 	ch1_day1_waited_dusk = false
 	ch1_fuel_collected = false
@@ -140,7 +141,7 @@ func reset_all() -> void:
 	ch1_day2_door_inspected = false
 	ch1_day2_coffee_done = false
 	ch1_patok_checked = [false, false, false]
-	ch1_patrol_logs_cleared = [false, false, false, false]
+	ch1_patrol_logs_cleared = [false, false, false, false, false]
 	ch1_day2_antenna_checked = false
 	ch1_supply_collected = false
 	ch1_day2_waited_night = false
@@ -148,7 +149,7 @@ func reset_all() -> void:
 	ch1_day2_slept = false
 
 	ch1_forage_collected = [false, false, false, false, false, false]
-	ch1_extra_logs_cleared = [false, false, false, false]
+	ch1_extra_logs_cleared = [false, false, false, false, false, false]
 	ch1_day3_waited_d3_night = false
 	ch1_day3_d3_radio_done = false
 	ch1_day3_slept = false
@@ -191,6 +192,7 @@ func reset_all() -> void:
 	ch3_talked_jaka = false
 	ch3_confronted_darma = false
 	ch3_hendra_arrived = false
+	ch4_chase_completed = false
 	ch4_car_inspected = false
 	ch4_lever_pulled = false
 	ch4_lorry_stage = 0
@@ -286,7 +288,7 @@ func get_ch1_forage_count() -> int:
 
 func get_day3_extra_log_count() -> int:
 	var c: int = 0
-	for i: int in range(2):
+	for i: int in range(mini(3, ch1_extra_logs_cleared.size())):
 		if ch1_extra_logs_cleared[i]:
 			c += 1
 	return c
@@ -294,7 +296,7 @@ func get_day3_extra_log_count() -> int:
 
 func get_day4_extra_log_count() -> int:
 	var c: int = 0
-	for i: int in range(2, 4):
+	for i: int in range(3, mini(6, ch1_extra_logs_cleared.size())):
 		if ch1_extra_logs_cleared[i]:
 			c += 1
 	return c
@@ -672,10 +674,10 @@ func get_active_objective_data() -> Dictionary:
 				"",
 				Vector2(-3.05, 3.05)
 			)
-		if get_yard_log_count() < 5:
-			var ylogs: Array[Vector2] = [Vector2(-3.8, 12.5), Vector2(4.6, 16.0), Vector2(-6.5, -1.5), Vector2(6.8, 7.2), Vector2(-4.4, -10.5)]
+		if get_yard_log_count() < 5 and not ch1_day1_slept:
+			var ylogs: Array[Vector2] = [Vector2(-3.8, 12.5), Vector2(4.6, 16.0), Vector2(-6.5, -1.5), Vector2(6.8, 7.2), Vector2(-4.4, -10.5), Vector2(3.8, -11.5)]
 			var next_idx: int = 0
-			for i: int in range(5):
+			for i: int in range(mini(ylogs.size(), ch1_yard_logs_cleared.size())):
 				if not ch1_yard_logs_cleared[i]:
 					next_idx = i
 					break
@@ -718,11 +720,11 @@ func get_active_objective_data() -> Dictionary:
 				"",
 				Vector2(6.2, -1.8)
 			)
-		if not ch1_genset_running:
+		if not ch1_genset_running and not ch1_day1_slept:
 			return _make_obj(
 				"start_genset",
 				"Genset Belakang Pos",
-				"[Hari 1] Nyalakan Genset di belakang pos agar listrik & radio aktif.",
+				"[Hari 1] Nyalakan Genset di belakang pos agar listrik & radio aktif.
 				"Bawa jeriken bensin ke unit genset di belakang pos untuk menghidupkan lampu ruangan dan pemancar Radio HT.",
 				"Halaman belakang pos",
 				"",
@@ -801,8 +803,8 @@ func get_active_objective_data() -> Dictionary:
 						next_title = "Patok Batas #%d" % (i + 1)
 						break
 			else:
-				var plogs: Array[Vector2] = [Vector2(-15.5, 19.5), Vector2(16.5, 8.5), Vector2(-18.0, -24.0), Vector2(14.0, -14.5)]
-				for i: int in range(4):
+				var plogs: Array[Vector2] = [Vector2(-15.5, 19.5), Vector2(16.5, 8.5), Vector2(-18.0, -24.0), Vector2(14.0, -14.5), Vector2(-12.5, 4.5)]
+				for i: int in range(mini(plogs.size(), ch1_patrol_logs_cleared.size())):
 					if not ch1_patrol_logs_cleared[i]:
 						next_pos = plogs[i]
 						next_title = "Kayu Jalur Patroli #%d" % (i + 1)
@@ -893,9 +895,13 @@ func get_active_objective_data() -> Dictionary:
 				"",
 				f_coords[f_idx]
 			)
-		if get_day3_extra_log_count() < 2:
-			var e3_coords: Array[Vector2] = [Vector2(-5.2, 22.0), Vector2(5.8, 25.5)]
-			var e3_i: int = 0 if not ch1_extra_logs_cleared[0] else 1
+		if get_day3_extra_log_count() < 2 and not ch1_day3_slept:
+			var e3_coords: Array[Vector2] = [Vector2(-5.2, 22.0), Vector2(5.8, 25.5), Vector2(-2.2, 27.0)]
+			var e3_i: int = 0
+			for i3: int in range(3):
+				if not ch1_extra_logs_cleared[i3]:
+					e3_i = i3
+					break
 			return _make_obj(
 				"day3_extra_logs",
 				"Kayu Tumbang Susulan #%d" % (e3_i + 1),
@@ -947,9 +953,13 @@ func get_active_objective_data() -> Dictionary:
 				"",
 				Vector2(-2.55, -4.56)
 			)
-		if get_day4_extra_log_count() < 2:
-			var e4_coords: Array[Vector2] = [Vector2(-9.5, -18.0), Vector2(9.2, -21.0)]
-			var e4_i: int = 0 if not ch1_extra_logs_cleared[2] else 1
+		if get_day4_extra_log_count() < 2 and not ch1_day4_slept:
+			var e4_coords: Array[Vector2] = [Vector2(-9.5, -18.0), Vector2(9.2, -21.0), Vector2(0.5, -24.5)]
+			var e4_i: int = 0
+			for i4: int in range(3):
+				if not ch1_extra_logs_cleared[3 + i4]:
+					e4_i = i4
+					break
 			return _make_obj(
 				"day4_extra_logs",
 				"Kayu Badai Utara #%d" % (e4_i + 1),
@@ -1280,19 +1290,19 @@ func get_quest_checklist() -> Array[Dictionary]:
 			{"text": "[H1] Temui Pak Hendra di depan Pos (Briefing Tugas)", "done": ch1_hendra_briefed},
 			{"text": "[H1] Taruh Ransel di Kamar Tidur", "done": ch1_day1_unpacked},
 			{"text": "[H1] Periksa Buku Log Pak Darma di Ruang Arsip", "done": ch1_logbook_read},
-			{"text": "[H1] Bersihkan Kayu Tumbang Sekitar Pos (%d/5)" % get_yard_log_count(), "done": get_yard_log_count() >= 5},
-			{"text": "[H1] Seduh Kopi Hangat di Kompor Dapur", "done": ch1_day1_coffee_done},
-			{"text": "[H1] Menunggu di Kursi Teras / Meja Pos hingga Petang", "done": ch1_day1_waited_dusk},
-			{"text": "[H1] Ambil Bensin & Nyalakan Genset Pos", "done": ch1_genset_running},
+			{"text": "[H1] Bersihkan Kayu Tumbang Sekitar Pos (%d/5)" % mini(get_yard_log_count(), 5), "done": get_yard_log_count() >= 5 or ch1_day1_slept},
+			{"text": "[H1] Seduh Kopi Hangat di Kompor Dapur", "done": ch1_day1_coffee_done or ch1_day1_slept},
+			{"text": "[H1] Menunggu di Kursi Teras / Meja Pos hingga Petang", "done": ch1_day1_waited_dusk or ch1_day1_slept},
+			{"text": "[H1] Ambil Bensin & Nyalakan Genset Pos", "done": ch1_genset_running or ch1_day1_slept},
 			{"text": "[H1] Kunci Pintu Depan & Berjaga hingga Malam", "done": ch1_day1_waited_night},
 			{"text": "[H1] Lapor Harian Hari 1 (Radio HT) & Tidur", "done": ch1_day1_slept},
 			{"text": "[H2] Cek Pintu Terbuka & Sarapan Kopi Dapur", "done": ch1_day2_coffee_done},
-			{"text": "[H2] Patroli Patok (%d/3) & Bersihkan Kayu (%d/4)" % [get_patok_count(), get_patrol_log_count()], "done": is_day2_fieldwork_done()},
-			{"text": "[H2] Cek Antena Radio & Ambil Paket Suplai", "done": ch1_supply_collected},
+			{"text": "[H2] Patroli Patok (%d/3) & Bersihkan Kayu (%d/4)" % [get_patok_count(), mini(get_patrol_log_count(), 4)], "done": is_day2_fieldwork_done() or ch1_day2_slept},
+			{"text": "[H2] Cek Antena Radio & Ambil Paket Suplai", "done": ch1_supply_collected or ch1_day2_slept},
 			{"text": "[H2] Berjaga hingga Malam, Lapor HT & Tidur", "done": ch1_day2_slept},
-			{"text": "[H3] Looting Hutan: Berry, Madu & Getah Pinus (%d/6)" % get_ch1_forage_count(), "done": get_ch1_forage_count() >= 6},
-			{"text": "[H3] Tebang Kayu Susulan (%d/2), Lapor HT & Tidur" % get_day3_extra_log_count(), "done": ch1_day3_slept},
-			{"text": "[H4] Kopi Pagi & Tebang Kayu Badai (%d/2)" % get_day4_extra_log_count(), "done": get_day4_extra_log_count() >= 2},
+			{"text": "[H3] Looting Hutan: Berry, Madu & Getah Pinus (%d/6)" % get_ch1_forage_count(), "done": get_ch1_forage_count() >= 6 or ch1_day3_slept},
+			{"text": "[H3] Tebang Kayu Susulan (%d/2), Lapor HT & Tidur" % mini(get_day3_extra_log_count(), 2), "done": ch1_day3_slept},
+			{"text": "[H4] Kopi Pagi & Tebang Kayu Badai (%d/2)" % mini(get_day4_extra_log_count(), 2), "done": get_day4_extra_log_count() >= 2 or ch1_day4_slept},
 			{"text": "[H4] Jaga Malam Hujan Deras: Cek Genset, Lapor HT & Tidur", "done": ch1_day4_slept},
 			{"text": "[H5] Cek Antena Radio & Jaga Malam Hujan (Kunci Pintu & Lapor HT)", "done": ch1_day5_slept},
 			{"text": "[H6] Cek Genset Sabotase & Cek Jalan Aspal Keluar", "done": ch1_road_checked},
@@ -1513,9 +1523,9 @@ func is_action_available(action_id: String) -> bool:
 			return day == 1 and ch1_hendra_briefed and not ch1_day1_unpacked
 		"read_logbook":
 			return day == 1 and ch1_day1_unpacked and not ch1_logbook_read
-		"clear_yard_log_0", "clear_yard_log_1", "clear_yard_log_2", "clear_yard_log_3", "clear_yard_log_4":
+		"clear_yard_log_0", "clear_yard_log_1", "clear_yard_log_2", "clear_yard_log_3", "clear_yard_log_4", "clear_yard_log_5":
 			var yi: int = int(action_id.split("_")[3])
-			return day == 1 and ch1_logbook_read and yi < ch1_yard_logs_cleared.size() and not ch1_yard_logs_cleared[yi]
+			return day == 1 and ch1_logbook_read and get_yard_log_count() < 5 and yi < ch1_yard_logs_cleared.size() and not ch1_yard_logs_cleared[yi]
 		"brew_coffee":
 			if day == 1:
 				return get_yard_log_count() >= 5 and not ch1_day1_coffee_done
@@ -1591,15 +1601,15 @@ func is_action_available(action_id: String) -> bool:
 		"patok_0", "patok_1", "patok_2":
 			var pi: int = int(action_id.split("_")[1])
 			return day == 2 and ch1_day2_coffee_done and not ch1_patok_checked[pi]
-		"clear_patrol_log_0", "clear_patrol_log_1", "clear_patrol_log_2", "clear_patrol_log_3":
+		"clear_patrol_log_0", "clear_patrol_log_1", "clear_patrol_log_2", "clear_patrol_log_3", "clear_patrol_log_4":
 			var pli: int = int(action_id.split("_")[3])
-			return day == 2 and ch1_day2_coffee_done and pli < ch1_patrol_logs_cleared.size() and not ch1_patrol_logs_cleared[pli]
-		"clear_extra_log_0", "clear_extra_log_1":
+			return day == 2 and ch1_day2_coffee_done and get_patrol_log_count() < 4 and pli < ch1_patrol_logs_cleared.size() and not ch1_patrol_logs_cleared[pli]
+		"clear_extra_log_0", "clear_extra_log_1", "clear_extra_log_2":
 			var e3i: int = int(action_id.split("_")[3])
-			return day == 3 and get_ch1_forage_count() >= 6 and not ch1_extra_logs_cleared[e3i]
-		"clear_extra_log_2", "clear_extra_log_3":
+			return day == 3 and get_ch1_forage_count() >= 6 and get_day3_extra_log_count() < 2 and e3i < ch1_extra_logs_cleared.size() and not ch1_extra_logs_cleared[e3i]
+		"clear_extra_log_3", "clear_extra_log_4", "clear_extra_log_5":
 			var e4i: int = int(action_id.split("_")[3])
-			return day == 4 and ch1_day4_coffee_done and not ch1_extra_logs_cleared[e4i]
+			return day == 4 and ch1_day4_coffee_done and get_day4_extra_log_count() < 2 and e4i < ch1_extra_logs_cleared.size() and not ch1_extra_logs_cleared[e4i]
 		"ch1_loot_berry_0":
 			return day == 3 and not ch1_forage_collected[0]
 		"ch1_loot_berry_1":
@@ -1681,7 +1691,7 @@ func handle_story_action(action_id: String) -> bool:
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.04)
 			GameManager.cutscene_requested.emit("read_logbook")
 
-		"clear_yard_log_0", "clear_yard_log_1", "clear_yard_log_2", "clear_yard_log_3", "clear_yard_log_4":
+		"clear_yard_log_0", "clear_yard_log_1", "clear_yard_log_2", "clear_yard_log_3", "clear_yard_log_4", "clear_yard_log_5":
 			if not ch1_logbook_read:
 				GameManager.push_notification("Belum Waktunya", "Taruh ransel di kamar dan baca Buku Log Pak Darma di ruang arsip dulu.", 4.0)
 				return false
@@ -1722,7 +1732,7 @@ func handle_story_action(action_id: String) -> bool:
 			else:
 				GameManager.push_notification("%s Diambil (%d/6)" % [item_n, get_ch1_forage_count()], "Masuk ke ransel (slot bawah). Kumpulkan sisa bekal & resin senter!", 4.0)
 
-		"clear_extra_log_0", "clear_extra_log_1", "clear_extra_log_2", "clear_extra_log_3":
+		"clear_extra_log_0", "clear_extra_log_1", "clear_extra_log_2", "clear_extra_log_3", "clear_extra_log_4", "clear_extra_log_5":
 			var eidx: int = int(action_id.split("_")[3])
 			if ch1_extra_logs_cleared[eidx]:
 				return false
@@ -2017,7 +2027,7 @@ func handle_story_action(action_id: String) -> bool:
 					4.5
 				)
 
-		"clear_patrol_log_0", "clear_patrol_log_1", "clear_patrol_log_2", "clear_patrol_log_3":
+		"clear_patrol_log_0", "clear_patrol_log_1", "clear_patrol_log_2", "clear_patrol_log_3", "clear_patrol_log_4":
 			if not ch1_day2_coffee_done:
 				GameManager.push_notification("Belum Waktunya Patroli", "Periksa pintu depan & sarapan kopi di dapur terlebih dahulu.", 4.0)
 				return false
@@ -2680,6 +2690,7 @@ func serialize() -> Dictionary:
 		"ch3_talked_jaka": ch3_talked_jaka,
 		"ch3_confronted_darma": ch3_confronted_darma,
 		"ch3_hendra_arrived": ch3_hendra_arrived,
+		"ch4_chase_completed": ch4_chase_completed,
 		"ch4_car_inspected": ch4_car_inspected,
 		"ch4_lever_pulled": ch4_lever_pulled,
 		"ch4_lorry_stage": ch4_lorry_stage,
@@ -2706,10 +2717,10 @@ func deserialize(data: Dictionary) -> void:
 	ch1_day1_unpacked = bool(data.get("ch1_day1_unpacked", false))
 	ch1_hendra_briefed = bool(data.get("ch1_hendra_briefed", ch1_day1_unpacked))
 	ch1_logbook_read = bool(data.get("ch1_logbook_read", false))
-	var ylogs: Variant = data.get("ch1_yard_logs_cleared", [false, false, false, false, false])
+	var ylogs: Variant = data.get("ch1_yard_logs_cleared", [false, false, false, false, false, false])
 	if ylogs is Array and ylogs.size() >= 3:
-		ch1_yard_logs_cleared = [false, false, false, false, false]
-		for yi_d: int in range(mini(5, ylogs.size())):
+		ch1_yard_logs_cleared = [false, false, false, false, false, false]
+		for yi_d: int in range(mini(6, ylogs.size())):
 			ch1_yard_logs_cleared[yi_d] = bool(ylogs[yi_d])
 	ch1_day1_coffee_done = bool(data.get("ch1_day1_coffee_done", false))
 	ch1_fuel_collected = bool(data.get("ch1_fuel_collected", false))
@@ -2724,10 +2735,10 @@ func deserialize(data: Dictionary) -> void:
 	var patoks: Variant = data.get("ch1_patok_checked", [false, false, false])
 	if patoks is Array and patoks.size() == 3:
 		ch1_patok_checked = [bool(patoks[0]), bool(patoks[1]), bool(patoks[2])]
-	var plogs: Variant = data.get("ch1_patrol_logs_cleared", [false, false, false, false])
+	var plogs: Variant = data.get("ch1_patrol_logs_cleared", [false, false, false, false, false])
 	if plogs is Array and plogs.size() >= 2:
-		ch1_patrol_logs_cleared = [false, false, false, false]
-		for pi_d: int in range(mini(4, plogs.size())):
+		ch1_patrol_logs_cleared = [false, false, false, false, false]
+		for pi_d: int in range(mini(5, plogs.size())):
 			ch1_patrol_logs_cleared[pi_d] = bool(plogs[pi_d])
 	ch1_day2_antenna_checked = bool(data.get("ch1_day2_antenna_checked", false))
 	ch1_supply_collected = bool(data.get("ch1_supply_collected", false))
@@ -2739,10 +2750,10 @@ func deserialize(data: Dictionary) -> void:
 		ch1_forage_collected = [false, false, false, false, false, false]
 		for fi_d: int in range(mini(6, flist.size())):
 			ch1_forage_collected[fi_d] = bool(flist[fi_d])
-	var elist: Variant = data.get("ch1_extra_logs_cleared", [false, false, false, false])
+	var elist: Variant = data.get("ch1_extra_logs_cleared", [false, false, false, false, false, false])
 	if elist is Array:
-		ch1_extra_logs_cleared = [false, false, false, false]
-		for ei_d: int in range(mini(4, elist.size())):
+		ch1_extra_logs_cleared = [false, false, false, false, false, false]
+		for ei_d: int in range(mini(6, elist.size())):
 			ch1_extra_logs_cleared[ei_d] = bool(elist[ei_d])
 	ch1_day3_waited_d3_night = bool(data.get("ch1_day3_waited_d3_night", false))
 	ch1_day3_d3_radio_done = bool(data.get("ch1_day3_d3_radio_done", false))
@@ -2778,6 +2789,7 @@ func deserialize(data: Dictionary) -> void:
 	ch3_talked_jaka = bool(data.get("ch3_talked_jaka", false))
 	ch3_confronted_darma = bool(data.get("ch3_confronted_darma", false))
 	ch3_hendra_arrived = bool(data.get("ch3_hendra_arrived", false))
+	ch4_chase_completed = bool(data.get("ch4_chase_completed", false))
 	ch4_car_inspected = bool(data.get("ch4_car_inspected", false))
 	ch4_lever_pulled = bool(data.get("ch4_lever_pulled", false))
 	ch4_lorry_stage = clampi(int(data.get("ch4_lorry_stage", 0)), 0, 3)

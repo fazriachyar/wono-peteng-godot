@@ -4,6 +4,7 @@ extends Control
 # + 5-Slot Hotbar + Instant Multi-Touch Android Controls (Zero Blocking Containers)
 
 signal cutscene_skip_requested()
+signal qte_tapped()
 signal cutscene_choice_selected(choice_id: String)
 
 var _player: PlayerController = null
@@ -114,6 +115,15 @@ var _sprint_icon_tex: Texture2D = null
 var _sneak_icon_tex: Texture2D = null
 var _sprint_btn_holding: bool = false
 var _cutscene_fade: ColorRect
+var _qte_overlay: Control
+var _qte_btn: Button
+var _qte_ring_bar: ProgressBar
+var _qte_prompt_lbl: Label
+var _qte_feedback_lbl: Label
+var _qte_active: bool = false
+var _qte_time_left: float = 0.0
+var _qte_duration: float = 2.8
+var _qte_feedback_timer: float = 0.0
 var _decision_panel: Control
 var _ending_title_lbl: Label
 var _ending_body_lbl: Label
@@ -136,6 +146,7 @@ func _ready() -> void:
 	_build_ending_panel()
 	_build_decision_panel()
 	_build_cutscene_overlay()
+	_build_qte_overlay()
 
 	GameManager.state_changed.connect(_on_state_changed)
 	GameManager.final_decision_requested.connect(_show_decision_panel)
@@ -212,6 +223,8 @@ func toggle_quest_panel() -> void:
 		_phone_panel.visible = false
 		if _player != null:
 			_player.set_phone_open(false)
+	if will_open:
+		_refresh_quest_ui()
 	_quest_panel.visible = will_open
 	if not GameManager.is_touch_mode():
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE if will_open else Input.MOUSE_MODE_CAPTURED)
@@ -233,6 +246,17 @@ func _process(delta: float) -> void:
 		_notif_timer -= delta
 		if _notif_timer <= 0.0:
 			_notif_panel.visible = false
+	if _qte_active and _qte_overlay != null and _qte_overlay.visible:
+		_qte_time_left = maxf(0.0, _qte_time_left - delta)
+		if _qte_ring_bar != null and _qte_duration > 0.01:
+			_qte_ring_bar.value = (_qte_time_left / _qte_duration) * 100.0
+		if _qte_btn != null:
+			var sc: float = 1.0 + 0.07 * sin(Time.get_ticks_msec() * 0.014)
+			_qte_btn.scale = Vector2(sc, sc)
+	if _qte_feedback_timer > 0.0:
+		_qte_feedback_timer -= delta
+		if _qte_feedback_timer <= 0.0 and _qte_feedback_lbl != null:
+			_qte_feedback_lbl.visible = false
 	if GameManager.state == GameManager.GameState.PLAYING:
 		if _hotbar_badges.size() > 0:
 			_hotbar_badges[0].text = "ON" if GameManager.flashlight_on else "OFF"
@@ -278,6 +302,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if GameManager.state != GameManager.GameState.PLAYING:
 		return
 
+	if _qte_active and event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
+		var kc: Key = (event as InputEventKey).keycode
+		if kc == KEY_SPACE or kc == KEY_E or kc == KEY_ENTER or kc == KEY_A or kc == KEY_D or kc == KEY_W or kc == KEY_S:
+			_on_qte_btn_pressed()
+			get_viewport().set_input_as_handled()
+			return
 	if event.is_action_pressed("toggle_quest"):
 		toggle_quest_panel()
 		get_viewport().set_input_as_handled()
@@ -1482,9 +1512,10 @@ func _populate_phone_app(app_id: String) -> void:
 		"tasks":
 			_phone_app_title.text = "DAFTAR TUGAS POLHUT"
 			var active_obj: Dictionary = QuestManager.get_active_objective_data()
+			var active_short: String = str(active_obj.get("short_hud_text", ""))
 			var active_body: String = "%s\nLokasi: %s" % [str(active_obj.get("phone_detail", "")), str(active_obj.get("location_hint", "-"))]
 			_add_phone_info_card(
-				"◆ TUGAS AKTIF: " + str(active_obj.get("title", "")),
+				"◆ TUGAS AKTIF: " + active_short,
 				active_body,
 				Color(0.32, 0.24, 0.08, 0.96)
 			)
@@ -2843,3 +2874,104 @@ func _build_settings_panel() -> void:
 	)
 	root_vb.add_child(close_btn)
 	_refresh_settings_ui()
+
+
+func _build_qte_overlay() -> void:
+	_qte_overlay = Control.new()
+	_qte_overlay.name = "TouchQTEOverlay"
+	_qte_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_qte_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_qte_overlay.visible = false
+	add_child(_qte_overlay)
+
+	_qte_btn = Button.new()
+	_qte_btn.custom_minimum_size = Vector2(142, 142)
+	_qte_btn.size = Vector2(142, 142)
+	_qte_btn.pivot_offset = Vector2(71, 71)
+	_qte_btn.text = "EVADE!"
+	_qte_btn.add_theme_font_size_override("font_size", 18)
+	_qte_btn.add_theme_color_override("font_color", Color(1.0, 0.97, 0.85))
+	_qte_btn.add_theme_stylebox_override("normal", _make_glow_circle_style(Color(0.55, 0.14, 0.08, 0.92), Color(1.0, 0.82, 0.28, 1.0), Color(1.0, 0.45, 0.12, 0.65), 71, 4, 18))
+	_qte_btn.add_theme_stylebox_override("hover", _make_glow_circle_style(Color(0.70, 0.22, 0.10, 0.96), Color(1.0, 0.92, 0.42, 1.0), Color(1.0, 0.60, 0.20, 0.80), 71, 4, 22))
+	_qte_btn.add_theme_stylebox_override("pressed", _make_glow_circle_style(Color(0.20, 0.58, 0.24, 0.96), Color(0.65, 1.0, 0.65, 1.0), Color(0.35, 1.0, 0.45, 0.70), 71, 4, 16))
+	_qte_btn.pressed.connect(_on_qte_btn_pressed)
+	_qte_overlay.add_child(_qte_btn)
+
+	_qte_prompt_lbl = Label.new()
+	_qte_prompt_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_qte_prompt_lbl.add_theme_font_size_override("font_size", 18)
+	_qte_prompt_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.56))
+	_qte_prompt_lbl.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.92))
+	_qte_prompt_lbl.add_theme_constant_override("shadow_offset_x", 2)
+	_qte_prompt_lbl.add_theme_constant_override("shadow_offset_y", 2)
+	_qte_prompt_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_qte_overlay.add_child(_qte_prompt_lbl)
+
+	_qte_ring_bar = ProgressBar.new()
+	_qte_ring_bar.min_value = 0.0
+	_qte_ring_bar.max_value = 100.0
+	_qte_ring_bar.value = 100.0
+	_qte_ring_bar.show_percentage = false
+	_qte_ring_bar.custom_minimum_size = Vector2(160, 12)
+	_qte_ring_bar.size = Vector2(160, 12)
+	_qte_ring_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_qte_overlay.add_child(_qte_ring_bar)
+
+	_qte_feedback_lbl = Label.new()
+	_qte_feedback_lbl.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_qte_feedback_lbl.offset_left = -260
+	_qte_feedback_lbl.offset_right = 260
+	_qte_feedback_lbl.offset_top = 128
+	_qte_feedback_lbl.offset_bottom = 176
+	_qte_feedback_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_qte_feedback_lbl.add_theme_font_size_override("font_size", 22)
+	_qte_feedback_lbl.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.92))
+	_qte_feedback_lbl.add_theme_constant_override("shadow_offset_x", 2)
+	_qte_feedback_lbl.add_theme_constant_override("shadow_offset_y", 2)
+	_qte_feedback_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_qte_feedback_lbl.visible = false
+	add_child(_qte_feedback_lbl)
+
+
+func show_qte_prompt(prompt_text: String, norm_pos: Vector2, duration: float) -> void:
+	if _qte_overlay == null:
+		return
+	var vp: Vector2 = get_viewport_rect().size
+	var cx: float = clampf(norm_pos.x * vp.x, 96.0, maxf(96.0, vp.x - 96.0))
+	var cy: float = clampf(norm_pos.y * vp.y, 110.0, maxf(110.0, vp.y - 130.0))
+	_qte_btn.position = Vector2(cx - 71.0, cy - 71.0)
+	_qte_btn.text = "SENTUH!\nEVADE"
+	_qte_prompt_lbl.text = prompt_text
+	_qte_prompt_lbl.size = Vector2(300.0, 32.0)
+	_qte_prompt_lbl.position = Vector2(cx - 150.0, cy - 110.0)
+	_qte_ring_bar.position = Vector2(cx - 80.0, cy + 80.0)
+	_qte_ring_bar.value = 100.0
+	_qte_duration = maxf(0.5, duration)
+	_qte_time_left = _qte_duration
+	_qte_active = true
+	_qte_overlay.visible = true
+	if not GameManager.is_touch_mode():
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
+func hide_qte_prompt() -> void:
+	_qte_active = false
+	if _qte_overlay != null:
+		_qte_overlay.visible = false
+
+
+func show_qte_feedback(success: bool, msg: String) -> void:
+	hide_qte_prompt()
+	if _qte_feedback_lbl == null:
+		return
+	_qte_feedback_lbl.text = msg
+	_qte_feedback_lbl.add_theme_color_override("font_color", Color(0.45, 1.0, 0.55) if success else Color(1.0, 0.35, 0.30))
+	_qte_feedback_lbl.visible = true
+	_qte_feedback_timer = 1.65
+
+
+func _on_qte_btn_pressed() -> void:
+	if not _qte_active:
+		return
+	hide_qte_prompt()
+	qte_tapped.emit()

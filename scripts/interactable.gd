@@ -32,9 +32,15 @@ func can_interact() -> bool:
 
 func get_prompt() -> String:
 	if action_id == "front_door_check":
-		return "Kunci Pintu Depan Pos" if GameManager.current_day == 1 else "Periksa Pintu Terbuka & Jejak Lumpur"
+		if GameManager.current_day == 1 or GameManager.current_day == 5:
+			return "Kunci Pintu Depan Pos"
+		return "Periksa Pintu Terbuka & Jejak Lumpur"
 	if action_id == "start_genset":
-		return "Periksa Genset Rusak (Sabotase)" if GameManager.current_day >= 3 else "Nyalakan Genset Pos"
+		if GameManager.current_day >= 6:
+			return "Periksa Genset Rusak (Sabotase)"
+		if GameManager.current_day == 4:
+			return "Periksa & Stabilkan Genset (Hujan Deras)"
+		return "Nyalakan Genset Pos"
 	if action_id == "wait_time":
 		return QuestManager.get_wait_prompt_label()
 	if action_id == "ch4_lorry_push":
@@ -75,7 +81,7 @@ func get_interact_context() -> String:
 			return "bed"
 		"check_antenna":
 			return "antenna"
-		"clear_yard_log_0", "clear_yard_log_1", "clear_yard_log_2", "clear_patrol_log_0", "clear_patrol_log_1":
+		"clear_yard_log_0", "clear_yard_log_1", "clear_yard_log_2", "clear_yard_log_3", "clear_yard_log_4", "clear_yard_log_5", "clear_patrol_log_0", "clear_patrol_log_1", "clear_patrol_log_2", "clear_patrol_log_3", "clear_patrol_log_4", "clear_extra_log_0", "clear_extra_log_1", "clear_extra_log_2", "clear_extra_log_3", "clear_extra_log_4", "clear_extra_log_5":
 			return "chop"
 		"patok_0", "patok_1", "patok_2", "ch2_clue_jurang", "check_road_blocked":
 			return "inspect"

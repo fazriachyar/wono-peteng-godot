@@ -25,6 +25,7 @@ var _story_bima_anim: AnimationPlayer = null
 var _ch3_npcs: Dictionary = {}
 var _ch4_refs: Dictionary = {}
 var _ch4_lorry_tween: Tween = null
+var _ch4_chase: Ch4ChaseController = null
 var _ch5_refs: Dictionary = {}
 var _ch5_blackout_sfx_timer: float = 0.0
 var _ch6_refs: Dictionary = {}
@@ -108,6 +109,14 @@ func _ready() -> void:
 		mobile_hud.connect("cutscene_skip_requested", _on_skip_any_cutscene)
 	if mobile_hud.has_signal("cutscene_choice_selected"):
 		mobile_hud.connect("cutscene_choice_selected", _on_cutscene_choice_selected)
+	if mobile_hud.has_signal("qte_tapped"):
+		mobile_hud.connect("qte_tapped", _on_qte_tapped)
+	_ch4_chase = Ch4ChaseController.new()
+	_ch4_chase.name = "Ch4ChaseController"
+	add_child(_ch4_chase)
+	_ch4_chase.qte_requested.connect(_on_ch4_qte_requested)
+	_ch4_chase.qte_ended.connect(_on_ch4_qte_ended)
+	_ch4_chase.chase_finished.connect(_on_ch4_chase_finished)
 
 	_rebuild_world(GameManager.ChapterId.CHAPTER_1)
 	_on_state_changed(GameManager.state)
@@ -150,6 +159,10 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	_ch1_forage_group = null
 	_day3_road_group = null
 	_ch3_npcs = {}
+	if _ch4_chase != null and _ch4_chase.active:
+		_ch4_chase.stop_chase()
+		if mobile_hud != null and mobile_hud.has_method("hide_qte_prompt"):
+			mobile_hud.call("hide_qte_prompt")
 	_ch4_refs = {}
 	_ch5_refs = {}
 	_ch6_refs = {}
@@ -225,12 +238,11 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 			player.teleport_to(Vector3(0.0, sy4_s + 0.15, 68.0), 0.0)
 			if world_root.has_meta("ch4_refs"):
 				_ch4_refs = world_root.get_meta("ch4_refs") as Dictionary
-			var hunter: Ch4SoundHunter = _ch4_refs.get("hunter", null) as Ch4SoundHunter
-			if is_instance_valid(hunter):
-				hunter.bind_player(player)
-			AudioManager.play_music("res://assets/audio/music/music_ch4_depot.ogg", -14.0, "res://assets/audio/music/music_ch2_forest.ogg")
+			AudioManager.play_music("res://assets/audio/music/music_ch4_depot.ogg", -13.0, "res://assets/audio/music/music_ch2_forest.ogg")
 			AudioManager.play_ambient("res://assets/audio/sfx/amb_ch4_station_wind.ogg", -13.5, "res://assets/audio/sfx/amb_old_wood_creak.ogg")
 			_sync_ch4_props(true)
+			if not QuestManager.ch4_chase_completed and _ch4_chase != null:
+				call_deferred("_start_ch4_blockbuster_chase")
 		elif chapter == GameManager.ChapterId.CHAPTER_5:
 			var sy5: float = TerrainBuilder.height_at(0.0, 24.0, false)
 			player.teleport_to(Vector3(0.0, sy5 + 0.15, 24.0), 0.0)
@@ -653,6 +665,11 @@ func _process(delta: float) -> void:
 		forest_spawner.update_player_focus(menu_camera.global_position)
 		return
 
+	if _ch4_chase != null and _ch4_chase.active:
+		_ch4_chase.step(delta)
+		forest_spawner.update_player_focus(menu_camera.global_position)
+		return
+
 	if _intro_active:
 		_update_intro_cutscene(delta)
 		forest_spawner.update_player_focus(player.global_position)
@@ -924,6 +941,9 @@ func _on_skip_any_cutscene() -> void:
 		_finish_intro_cutscene()
 	elif _story_cs_active:
 		_finish_story_cutscene()
+	elif _ch4_chase != null and _ch4_chase.active:
+		_ch4_chase.stop_chase()
+		_on_ch4_chase_finished(6, 6)
 
 
 func _start_story_cutscene(cutscene_id: String) -> void:
@@ -1007,7 +1027,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 		"day1_clear_logs":
 			_story_cs_duration = 7.5
 			var b_pos_c: Vector3 = Vector3(p_pos.x, TerrainBuilder.height_at(p_pos.x, p_pos.z, false), p_pos.z)
-			_spawn_story_bima(b_pos_c, player.rotation.y + PI, "woodcutting")
+			_spawn_story_bima(b_pos_c, player.rotation.y + PI, "idle")
 			_story_cs_cam_start = b_pos_c + Vector3(0.0, 1.55, 0.0) - fwd * 2.6 + side * 1.7
 			_story_cs_cam_end = b_pos_c + Vector3(0.0, 1.85, 0.0) - fwd * 3.0 - side * 1.5
 			_story_cs_look_start = b_pos_c + Vector3(0.0, 1.15, 0.0)
@@ -1101,7 +1121,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 		"day2_patok":
 			_story_cs_duration = 7.8
 			var b_pos_p: Vector3 = Vector3(p_pos.x, TerrainBuilder.height_at(p_pos.x, p_pos.z, false), p_pos.z)
-			_spawn_story_bima(b_pos_p, player.rotation.y + PI, "axe_slash")
+			_spawn_story_bima(b_pos_p, player.rotation.y + PI, "idle")
 			_story_cs_cam_start = b_pos_p + Vector3(0.0, 1.55, 0.0) - fwd * 2.5 + side * 1.5
 			_story_cs_cam_end = b_pos_p + Vector3(0.0, 1.85, 0.0) - fwd * 3.1 - side * 1.3
 			_story_cs_look_start = b_pos_p + Vector3(0.0, 1.25, 0.0)
@@ -1178,7 +1198,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 		"day3_road_blocked":
 			_story_cs_duration = 7.8
 			var by: float = TerrainBuilder.height_at(14.5, 52.0, false)
-			_spawn_story_bima(Vector3(10.8, TerrainBuilder.height_at(10.8, 52.0, false), 52.0), PI * 0.5, "running")
+			_spawn_story_bima(Vector3(10.8, TerrainBuilder.height_at(10.8, 52.0, false), 52.0), PI * 0.5, "idle")
 			_story_cs_cam_start = Vector3(8.5, by + 1.7, 55.0)
 			_story_cs_cam_end = Vector3(11.8, by + 2.3, 48.2)
 			_story_cs_look_start = Vector3(12.2, by + 1.2, 52.0)
@@ -1201,17 +1221,26 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			AudioManager.play_voice("res://assets/audio/voices/voice_bima_enter_forest.ogg")
 			subtitle = "CHAPTER 2 — HUTAN LARANGAN.\nKabut tebal langsung menelan Gerbang Selatan. Bima melangkah masuk mencari petunjuk Pak Darma..."
 		"arrive_biome":
-			_story_cs_duration = 6.5
+			_story_cs_duration = 10.5
 			var by2: float = TerrainBuilder.height_at(0.0, -105.0, true)
 			_story_cs_cam_start = Vector3(-3.8, by2 + 2.6, -111.5)
 			_story_cs_cam_end = Vector3(3.6, by2 + 2.2, -98.0)
 			_story_cs_look_start = Vector3(0.0, by2 + 1.8, -88.0)
 			_story_cs_look_end = Vector3(0.0, by2 + 2.8, -58.0)
 			var is_cave_biome: bool = (GameManager.ch2_cave_biome == int(GameManager.ch2_zone) and GameManager.ch2_cave_biome != 0)
-			if is_cave_biome:
-				subtitle = "MEMASUKI %s (AREA TERAKHIR).\nKumpulkan petunjuk di area ini lalu cari Gua Labirin Petilasan (WAJIB SNEAK!)." % GameManager.get_forest_zone_name().to_upper()
-			else:
-				subtitle = "MEMASUKI %s.\nKabut tersibak... waspadai langit gelap mendadak dan kumpulkan petunjuk di area ini." % GameManager.get_forest_zone_name().to_upper()
+			var cave_tail: String = " Lalu cari Gua Labirin Petilasan di ujung area (WAJIB SNEAK!)." if is_cave_biome else ""
+			match GameManager.ch2_zone:
+				GameManager.ForestZone.RAWA_KABUT:
+					AudioManager.play_voice("res://assets/audio/voices/voice_bima_biome_rawa.ogg", -1.2)
+					subtitle = "MEMASUKI RAWA LEMBAH KABUT. Bima: \"Sepatu langsung amblas ke lumpur... bau tanah busuk dan kabut tebal menempel di air keruh. Aku harus cari repeater radio Pak Darma di rawa ini.\"" + cave_tail
+				GameManager.ForestZone.JURANG_AKAR:
+					AudioManager.play_voice("res://assets/audio/voices/voice_bima_biome_jurang_akar.ogg", -1.2)
+					subtitle = "MEMASUKI JURANG AKAR KERAMAT. Bima: \"Tebing batu kanan-kiri menjulang tinggi, akar raksasa melilit kayak jaring... angin jurang menggema seperti bisikan. Aku harus cari lencana Pak Darma.\"" + cave_tail
+				GameManager.ForestZone.RIMBA_PEMBALAK:
+					AudioManager.play_voice("res://assets/audio/voices/voice_bima_biome_pembalak.ogg", -1.2)
+					subtitle = "MEMASUKI HUTAN PEMBALAK. Bima: \"Pepohonan mendadak gundul, tenda dan alat pembalak ditinggal berkarat seperti kabur terburu-buru... sunyi banget. Pasti ada catatan investigasi Pak Darma di sini.\"" + cave_tail
+				_:
+					subtitle = "MEMASUKI %s.\nKabut tersibak... waspadai langit gelap mendadak dan kumpulkan petunjuk di area ini." % GameManager.get_forest_zone_name().to_upper()
 		"clue_pembalak", "clue_jurang", "clue_rawa":
 			_story_cs_duration = 6.2
 			_story_cs_cam_start = p_pos + Vector3(0.0, 1.5, 0.0) - fwd * 2.2 + side * 1.4
@@ -1601,7 +1630,7 @@ func _update_story_cutscene(delta: float) -> void:
 			else:
 				if _story_cs_beat < 1:
 					_story_cs_beat = 1
-					WorldBuilder.play_npc_animation(_story_bima_anim, "running")
+					WorldBuilder.play_npc_animation(_story_bima_anim, "idle")
 					AudioManager.play_sfx("res://assets/audio/sfx/jumpscare_stinger_short.ogg", -5.0, 0.04)
 					GameManager.horror_pulse.emit(0.95)
 					if mobile_hud.has_method("set_cutscene_subtitle"):
@@ -2320,11 +2349,13 @@ func _sync_ch1_day_props() -> void:
 		for c: Node in elog_group.get_children():
 			if c is Interactable:
 				var it_e: Interactable = c as Interactable
-				var req_day: int = 3 if el_idx < 2 else 4
-				var active_e: bool = (day >= req_day and not it_e.used and el_idx < QuestManager.ch1_extra_logs_cleared.size() and not QuestManager.ch1_extra_logs_cleared[el_idx])
+				var req_day: int = 3 if el_idx < 3 else 4
+				var active_e: bool = (day == req_day and not it_e.used and el_idx < QuestManager.ch1_extra_logs_cleared.size() and not QuestManager.ch1_extra_logs_cleared[el_idx])
 				it_e.visible = active_e
 				it_e.collision_layer = 4 if active_e else 0
 				el_idx += 1
+
+	_ensure_ch1_log_fallback(day)
 
 	var fg_group: Node3D = _ch1_forage_group if is_instance_valid(_ch1_forage_group) else world_root.get_node_or_null("Ch1ForageGroup") as Node3D
 	if fg_group != null:
@@ -2347,6 +2378,8 @@ func _sync_ch1_day_props() -> void:
 			if c is Interactable:
 				var it: Interactable = c as Interactable
 				it.collision_layer = 4 if (day >= 6) else 0
+			elif c is StaticBody3D:
+				(c as StaticBody3D).collision_layer = 1 if (day >= 6) else 0
 
 	# Pak Hendra HANYA muncul saat bermain Hari 1 sebelum selesai briefing (tersembunyi di Main Menu & pergi selamanya setelah briefing selesai)
 	if not _ch1_hendra.is_empty():
@@ -2451,7 +2484,7 @@ func _setup_rain_particles() -> void:
 	_rain_particles.visibility_aabb = AABB(Vector3(-16.0, -14.0, -16.0), Vector3(32.0, 22.0, 32.0))
 	var pm: ParticleProcessMaterial = ParticleProcessMaterial.new()
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	pm.emission_box_extents = Vector3(13.0, 0.6, 13.0)
+	pm.emission_box_extents = Vector3(9.5, 0.5, 9.5)
 	pm.direction = Vector3(0.08, -1.0, 0.04)
 	pm.spread = 3.0
 	pm.gravity = Vector3(0.0, -18.0, 0.0)
@@ -2483,7 +2516,29 @@ func _update_rain_weather(delta: float, should_rain: bool) -> void:
 			AudioManager.play_ambient("res://assets/audio/sfx/amb_forest_crickets.ogg" if is_n else "res://assets/audio/sfx/amb_bamboo_wind.ogg", -15.0)
 	if should_rain:
 		var anchor_pos: Vector3 = menu_camera.global_position if menu_camera.current else player.global_position
-		_rain_particles.global_position = anchor_pos + Vector3(0.0, 9.5, 0.0)
+		# Anti-hujan-masuk-rumah: Pos Sektor IV (atap x in [-5.6..5.6], z in [-6.3..6.5], gudang x in [4.6..7.8], z in [-3.6..0.2])
+		var in_ch1: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1)
+		var indoors: bool = in_ch1 and (
+			(absf(anchor_pos.x) < 5.6 and anchor_pos.z > -6.3 and anchor_pos.z < 6.5)
+			or (anchor_pos.x >= 4.6 and anchor_pos.x <= 7.8 and anchor_pos.z >= -3.6 and anchor_pos.z <= 0.2)
+		)
+		var emit_pos: Vector3 = anchor_pos + Vector3(0.0, 8.8, 0.0)
+		if in_ch1:
+			# Jaga agar kotak emisi (±9.5m) TIDAK pernah menembus atap/ruangan Pos Sektor IV
+			if indoors:
+				# Di dalam rumah / teras beratap: hujan tetap terlihat deras di halaman depan lewat jendela & pintu, nol tetes di dalam!
+				emit_pos = Vector3(0.0, anchor_pos.y + 8.5, 16.8)
+			else:
+				if anchor_pos.z <= -6.3:
+					emit_pos.z = minf(anchor_pos.z, -16.4)
+				elif anchor_pos.z >= 6.5:
+					emit_pos.z = maxf(anchor_pos.z, 16.6)
+				elif anchor_pos.x <= -5.6:
+					emit_pos.x = minf(anchor_pos.x, -15.6)
+				elif anchor_pos.x >= 5.6:
+					emit_pos.x = maxf(anchor_pos.x, 15.6)
+		_rain_particles.global_position = emit_pos
+		AudioManager.play_ambient("res://assets/audio/sfx/amb_night_rain.ogg", -17.0 if indoors else -11.5)
 		_lightning_timer -= delta
 		if _lightning_timer <= 0.0:
 			_lightning_timer = randf_range(8.5, 17.5)
@@ -2520,3 +2575,140 @@ func _clear_story_bima() -> void:
 		_story_bima.queue_free()
 	_story_bima = null
 	_story_bima_anim = null
+
+
+func _ensure_ch1_log_fallback(day: int) -> void:
+	if world_root == null or GameManager.current_chapter != GameManager.ChapterId.CHAPTER_1:
+		return
+	var need: int = 0
+	var action_prefix: String = ""
+	var start_idx: int = 0
+	var max_idx: int = 0
+	var cleared_arr: Array[bool] = []
+	var search_root: Node3D = world_root
+	var fallback_coords: Array[Vector2] = []
+	if day == 1:
+		need = maxi(0, 5 - QuestManager.get_yard_log_count())
+		action_prefix = "clear_yard_log_"
+		start_idx = 0
+		max_idx = QuestManager.ch1_yard_logs_cleared.size()
+		cleared_arr = QuestManager.ch1_yard_logs_cleared
+		search_root = world_root
+		fallback_coords = [Vector2(-3.8, 12.5), Vector2(4.6, 16.0), Vector2(-6.5, -1.5), Vector2(6.8, 7.2), Vector2(-4.4, -10.5), Vector2(3.8, -11.5)]
+	elif day == 2:
+		need = maxi(0, 4 - QuestManager.get_patrol_log_count())
+		action_prefix = "clear_patrol_log_"
+		start_idx = 0
+		max_idx = QuestManager.ch1_patrol_logs_cleared.size()
+		cleared_arr = QuestManager.ch1_patrol_logs_cleared
+		search_root = _day2_plog_group if is_instance_valid(_day2_plog_group) else world_root.get_node_or_null("Day2PatrolLogs") as Node3D
+		fallback_coords = [Vector2(-15.5, 19.5), Vector2(16.5, 8.5), Vector2(-18.0, -24.0), Vector2(14.0, -14.5), Vector2(-12.5, 4.5)]
+	elif day == 3:
+		need = maxi(0, 2 - QuestManager.get_day3_extra_log_count())
+		action_prefix = "clear_extra_log_"
+		start_idx = 0
+		max_idx = mini(3, QuestManager.ch1_extra_logs_cleared.size())
+		cleared_arr = QuestManager.ch1_extra_logs_cleared
+		search_root = _ch1_extra_log_group if is_instance_valid(_ch1_extra_log_group) else world_root.get_node_or_null("Ch1ExtraStormLogs") as Node3D
+		fallback_coords = [Vector2(-5.2, 22.0), Vector2(5.8, 25.5), Vector2(-2.2, 27.0)]
+	elif day == 4:
+		need = maxi(0, 2 - QuestManager.get_day4_extra_log_count())
+		action_prefix = "clear_extra_log_"
+		start_idx = 3
+		max_idx = mini(6, QuestManager.ch1_extra_logs_cleared.size())
+		cleared_arr = QuestManager.ch1_extra_logs_cleared
+		search_root = _ch1_extra_log_group if is_instance_valid(_ch1_extra_log_group) else world_root.get_node_or_null("Ch1ExtraStormLogs") as Node3D
+		fallback_coords = [Vector2(-9.5, -18.0), Vector2(9.2, -21.0), Vector2(0.5, -24.5)]
+	else:
+		return
+
+	if need <= 0 or search_root == null:
+		return
+
+	var available: int = 0
+	var existing_actions: Dictionary = {}
+	for c: Node in search_root.get_children():
+		if c is Interactable:
+			var it: Interactable = c as Interactable
+			if it.action_id.begins_with(action_prefix):
+				var idx_num: int = int(it.action_id.split("_")[3])
+				if idx_num >= start_idx and idx_num < max_idx:
+					existing_actions[idx_num] = it
+					if not cleared_arr[idx_num]:
+						it.used = false
+						it.visible = true
+						it.collision_layer = 4
+						available += 1
+
+	# Jika kayu di scene kurang dari sisa target quest, otomatis spawn kayu fallback baru agar tidak pernah stuck!
+	if available < need:
+		var bark_mat: StandardMaterial3D = WorldBuilder._triplanar_mat("res://assets/textures/tree_bark.png", Color(0.54, 0.44, 0.34), 0.92, 0.45)
+		for idx_f: int in range(start_idx, max_idx):
+			if available >= need:
+				break
+			if not cleared_arr[idx_f] and not existing_actions.has(idx_f):
+				var local_i: int = (idx_f - start_idx) % fallback_coords.size()
+				var fp: Vector2 = fallback_coords[local_i]
+				var fy_l: float = TerrainBuilder.height_at(fp.x, fp.y, false)
+				var f_node: Interactable = WorldBuilder._spawn_fallen_chop_log(
+					search_root, "FallbackLog_D%d_%d" % [day, idx_f],
+					"Potong Kayu Tumbang Cadangan #%d (Kapak)" % (idx_f + 1),
+					"%s%d" % [action_prefix, idx_f],
+					Vector3(fp.x, fy_l, fp.y), 25.0 * float(local_i + 1), bark_mat
+				)
+				f_node.visible = true
+				f_node.collision_layer = 4
+				available += 1
+
+
+func _start_ch4_blockbuster_chase() -> void:
+	if _ch4_chase == null or world_root == null or GameManager.current_chapter != GameManager.ChapterId.CHAPTER_4:
+		return
+	if QuestManager.ch4_chase_completed or GameManager.state != GameManager.GameState.PLAYING:
+		return
+	if player != null:
+		player.visible = false
+		player.input_locked = true
+	if mobile_hud != null and mobile_hud.has_method("set_cutscene_active"):
+		mobile_hud.call("set_cutscene_active", true, "CHAPTER 4 — PELARIAN STASIUN LORI! Bima, Jaka, Sari & Pak Darma dikejar Hantu Marah! SENTUH tombol QTE di layar untuk menghindar!")
+	_ch4_chase.start_chase(world_root, menu_camera)
+
+
+func _on_ch4_qte_requested(prompt_text: String, norm_pos: Vector2, duration: float) -> void:
+	if mobile_hud != null and mobile_hud.has_method("show_qte_prompt"):
+		mobile_hud.call("show_qte_prompt", prompt_text, norm_pos, duration)
+
+
+func _on_ch4_qte_ended(success: bool, feedback_text: String) -> void:
+	if mobile_hud != null and mobile_hud.has_method("show_qte_feedback"):
+		mobile_hud.call("show_qte_feedback", success, feedback_text)
+
+
+func _on_qte_tapped() -> void:
+	if _ch4_chase != null and _ch4_chase.active:
+		_ch4_chase.trigger_qte_tap()
+
+
+func _on_ch4_chase_finished(evaded_count: int, total_qtes: int) -> void:
+	QuestManager.ch4_chase_completed = true
+	if mobile_hud != null:
+		if mobile_hud.has_method("hide_qte_prompt"):
+			mobile_hud.call("hide_qte_prompt")
+		if mobile_hud.has_method("set_cutscene_active"):
+			mobile_hud.call("set_cutscene_active", false)
+	if player != null:
+		var sy4_done: float = TerrainBuilder.height_at(0.0, 52.0, false)
+		player.teleport_to(Vector3(0.0, sy4_done + 0.15, 52.0), 0.0)
+		player.visible = true
+		player.input_locked = false
+		player.camera.current = true
+	if menu_camera != null:
+		menu_camera.current = false
+	if not GameManager.is_touch_mode() and GameManager.state == GameManager.GameState.PLAYING:
+		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	GameManager.push_notification(
+		"LOLOS DARI KEJARAN HANTU! (%d/%d Evade)" % [evaded_count, total_qtes],
+		"Kalian berhasil masuk ke area Stasiun Lori Tua! Periksa mobil dinas terperosok & bebaskan rekanmu.",
+		6.0
+	)
+	GameManager.save_game()

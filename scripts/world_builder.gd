@@ -247,31 +247,69 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 		Vector3(3.66, fy + 0.80, 2.90), Vector3(1.05, 0.95, 1.05), false, false
 	)
 
-	# Blokade jalan aspal keluar (KHUSUS HARI 3 — tersembunyi di Hari 1 & 2 agar bus tidak menembus pohon tumbang!)
+	# Blokade jalan aspal keluar di DUA SISI (Timur & Barat, beberapa kayu tumbang bertumpuk — aktif mulai Hari 6!)
 	var day3_road_group: Node3D = Node3D.new()
 	day3_road_group.name = "Day3RoadBlock"
 	day3_road_group.visible = (GameManager.current_day >= 6)
 	parent.add_child(day3_road_group)
 	result["day3_road_group"] = day3_road_group
-	var blk_y: float = TerrainBuilder.height_at(14.5, 52.0, false)
-	var blk_log: MeshInstance3D = MeshInstance3D.new()
-	blk_log.name = "RoadBlockFallenTree"
-	var blk_cyl: CylinderMesh = CylinderMesh.new()
-	blk_cyl.top_radius = 0.42
-	blk_cyl.bottom_radius = 0.58
-	blk_cyl.height = 7.2
-	blk_cyl.radial_segments = 10
-	blk_log.mesh = blk_cyl
-	blk_log.position = Vector3(14.5, blk_y + 0.50, 52.0)
-	blk_log.rotation_degrees = Vector3(90.0, 12.0, 0.0)
-	blk_log.material_override = forest_bark_mat
-	day3_road_group.add_child(blk_log)
-	var rb_inter: Interactable = _spawn_invisible_interactable(
-		day3_road_group, "RoadBlockedObj", "Cek Akses Jalan Keluar & Sinyal HP", "check_road_blocked",
-		Vector3(13.8, blk_y + 1.0, 52.0), Vector3(2.8, 2.2, 6.5), false, false
-	)
-	rb_inter.visible = (GameManager.current_day >= 6)
-	rb_inter.collision_layer = 4 if GameManager.current_day >= 6 else 0
+	var rb_sides: Array[Dictionary] = [
+		{
+			"prefix": "East", "base_x": 14.8, "inter_x": 13.4, "inter_name": "RoadBlockedObj",
+			"logs": [
+				[Vector3(14.8, 0.50, 52.0), Vector3(90.0, 12.0, 0.0), 0.44, 0.58, 8.6],
+				[Vector3(16.1, 0.42, 50.8), Vector3(90.0, -16.0, 0.0), 0.34, 0.46, 7.6],
+				[Vector3(15.5, 1.05, 52.6), Vector3(84.0, 22.0, 8.0), 0.30, 0.40, 7.2],
+				[Vector3(17.2, 0.38, 53.5), Vector3(90.0, -28.0, 0.0), 0.28, 0.38, 6.4],
+			]
+		},
+		{
+			"prefix": "West", "base_x": -14.8, "inter_x": -13.4, "inter_name": "RoadBlockedWestObj",
+			"logs": [
+				[Vector3(-14.8, 0.50, 52.0), Vector3(90.0, -14.0, 0.0), 0.44, 0.58, 8.6],
+				[Vector3(-16.2, 0.42, 53.1), Vector3(90.0, 18.0, 0.0), 0.34, 0.46, 7.6],
+				[Vector3(-15.6, 1.06, 51.4), Vector3(84.0, -24.0, -8.0), 0.30, 0.40, 7.2],
+				[Vector3(-17.3, 0.38, 50.4), Vector3(90.0, 26.0, 0.0), 0.28, 0.38, 6.4],
+			]
+		},
+	]
+	for rbs: Dictionary in rb_sides:
+		var bx_s: float = float(rbs["base_x"])
+		var by_s: float = TerrainBuilder.height_at(bx_s, 52.0, false)
+		var l_arr: Array = rbs["logs"] as Array
+		for li_r: int in range(l_arr.size()):
+			var ld: Array = l_arr[li_r] as Array
+			var lpos: Vector3 = ld[0] as Vector3
+			var lrot: Vector3 = ld[1] as Vector3
+			var lmi: MeshInstance3D = MeshInstance3D.new()
+			lmi.name = "RoadBlock%sLog_%d" % [str(rbs["prefix"]), li_r]
+			var lcyl: CylinderMesh = CylinderMesh.new()
+			lcyl.top_radius = float(ld[2])
+			lcyl.bottom_radius = float(ld[3])
+			lcyl.height = float(ld[4])
+			lcyl.radial_segments = 10
+			lmi.mesh = lcyl
+			lmi.position = Vector3(lpos.x, by_s + lpos.y, lpos.z)
+			lmi.rotation_degrees = lrot
+			lmi.material_override = forest_bark_mat
+			day3_road_group.add_child(lmi)
+		# Kolisi penghalang padat agar kendaraan/pemain tidak bisa melewati blokade kayu di sisi timur maupun barat
+		var wall_sb: StaticBody3D = StaticBody3D.new()
+		wall_sb.name = "RoadBlock%sCol" % str(rbs["prefix"])
+		wall_sb.position = Vector3(bx_s, by_s + 1.25, 52.0)
+		wall_sb.collision_layer = 1 if GameManager.current_day >= 6 else 0
+		var wall_cs: CollisionShape3D = CollisionShape3D.new()
+		var wall_sh: BoxShape3D = BoxShape3D.new()
+		wall_sh.size = Vector3(2.8, 2.5, 8.8)
+		wall_cs.shape = wall_sh
+		wall_sb.add_child(wall_cs)
+		day3_road_group.add_child(wall_sb)
+		var rb_inter: Interactable = _spawn_invisible_interactable(
+			day3_road_group, str(rbs["inter_name"]), "Cek Akses Jalan Keluar & Sinyal HP", "check_road_blocked",
+			Vector3(float(rbs["inter_x"]), by_s + 1.0, 52.0), Vector3(2.8, 2.2, 7.2), false, false
+		)
+		rb_inter.visible = (GameManager.current_day >= 6)
+		rb_inter.collision_layer = 4 if GameManager.current_day >= 6 else 0
 
 	# e2) Aktivitas Harian Pos Sektor IV (Hari 1 - Hari 3):
 	# 1. Ransel Polhut di kamar tidur (tersembunyi di awal; baru muncul setelah ditaruh di Hari 1)
@@ -373,15 +411,16 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 		Vector3(4.85, ant_y + 1.30, 2.2), Vector3(1.25, 2.2, 1.25), false, false
 	)
 
-	# 5. Kayu Tumbang Halaman Pos (5 batang — Hari 1 dibersihkan pakai kapak)
+	# 5. Kayu Tumbang Halaman Pos (6 batang tersedia, quest butuh 5 — anti-stuck!)
 	var yard_logs: Array[Vector2] = [
 		Vector2(-3.8, 12.5),
 		Vector2(4.6, 16.0),
 		Vector2(-6.5, -1.5),
 		Vector2(6.8, 7.2),
 		Vector2(-4.4, -10.5),
+		Vector2(3.8, -11.5),
 	]
-	var yard_angles: Array[float] = [24.0, -32.0, 68.0, -48.0, 15.0]
+	var yard_angles: Array[float] = [24.0, -32.0, 68.0, -48.0, 15.0, -26.0]
 	for yl_i: int in range(yard_logs.size()):
 		var lp: Vector2 = yard_logs[yl_i]
 		var ly: float = TerrainBuilder.height_at(lp.x, lp.y, false)
@@ -392,14 +431,15 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 			Vector3(lp.x, ly, lp.y), yard_angles[yl_i], forest_bark_mat
 		)
 
-	# 6. Kayu Tumbang Jalur Patroli Patok (4 batang — Hari 2 dibersihkan pakai kapak)
+	# 6. Kayu Tumbang Jalur Patroli Patok (5 batang tersedia, quest butuh 4 — anti-stuck!)
 	var patrol_logs: Array[Vector2] = [
 		Vector2(-15.5, 19.5),
 		Vector2(16.5, 8.5),
 		Vector2(-18.0, -24.0),
 		Vector2(14.0, -14.5),
+		Vector2(-12.5, 4.5),
 	]
-	var patrol_angles: Array[float] = [-18.0, 42.0, 56.0, -28.0]
+	var patrol_angles: Array[float] = [-18.0, 42.0, 56.0, -28.0, 31.0]
 	var day2_plog_group: Node3D = Node3D.new()
 	day2_plog_group.name = "Day2PatrolLogs"
 	day2_plog_group.visible = (GameManager.current_day >= 2)
@@ -416,14 +456,16 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 		)
 		pl_node.collision_layer = 4 if GameManager.current_day >= 2 else 0
 
-	# 6b. Kayu Tumbang Susulan Hari 3 & Hari 4 (4 batang — 2 untuk Hari 3, 2 untuk Hari 4)
+	# 6b. Kayu Tumbang Susulan Hari 3 & Hari 4 (6 batang tersedia: 3 Hari 3 & 3 Hari 4, quest butuh 2 tiap hari — anti-stuck!)
 	var extra_logs: Array[Vector2] = [
 		Vector2(-5.2, 22.0),
 		Vector2(5.8, 25.5),
+		Vector2(-2.2, 27.0),
 		Vector2(-9.5, -18.0),
 		Vector2(9.2, -21.0),
+		Vector2(0.5, -24.5),
 	]
-	var extra_angles: Array[float] = [34.0, -40.0, 22.0, -52.0]
+	var extra_angles: Array[float] = [34.0, -40.0, 12.0, 22.0, -52.0, -16.0]
 	var extra_log_group: Node3D = Node3D.new()
 	extra_log_group.name = "Ch1ExtraStormLogs"
 	extra_log_group.visible = (GameManager.current_day >= 3)

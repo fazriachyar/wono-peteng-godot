@@ -289,21 +289,8 @@ static func build(world_root: Node3D) -> void:
 	refs["tunnel_gate"] = t_gate
 	refs["tunnel_blocker"] = gate_blocker
 
-	# === 9. AI ENTITAS "PEMBURU KABUT" (Ch4SoundHunter) ===
-	var hunter: Ch4SoundHunter = Ch4SoundHunter.new()
-	hunter.name = "Ch4SoundHunter"
-	var h_start: Vector3 = Vector3(12.0, TerrainBuilder.height_at(12.0, -8.0, false), -8.0)
-	hunter.position = h_start
-	hunter.set_patrol_points([
-		Vector3(10.0, TerrainBuilder.height_at(10.0, 18.0, false), 18.0),
-		Vector3(-9.0, TerrainBuilder.height_at(-9.0, 20.0, false), 20.0),
-		Vector3(-12.0, TerrainBuilder.height_at(-12.0, -10.0, false), -10.0),
-		Vector3(-6.0, TerrainBuilder.height_at(-6.0, -34.0, false), -34.0),
-		Vector3(12.0, TerrainBuilder.height_at(12.0, -26.0, false), -26.0),
-		Vector3(14.0, TerrainBuilder.height_at(14.0, -4.0, false), -4.0),
-	])
-	station.add_child(hunter)
-	refs["hunter"] = hunter
+	# === 9. Monster berkeliaran ditiadakan (diganti adegan lari blockbuster QTE Temple-Run saat masuk Chapter 4!) ===
+	refs["hunter"] = null
 
 	world_root.set_meta("ch4_refs", refs)
 
