@@ -223,7 +223,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 			elif is_axe_equipped() and equipment_rig != null:
 				equipment_rig.trigger_swing(true)
-				AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -9.0, 0.12)
+				AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -8.0, 0.10)
 
 	if event.is_action_pressed("flashlight"):
 		toggle_flashlight()
@@ -295,7 +295,7 @@ func toggle_flashlight() -> void:
 	_apply_flashlight_state()
 	if equipment_rig != null:
 		equipment_rig.request_right_equip(EquipmentRig.RightEquip.FLASHLIGHT if GameManager.flashlight_on else EquipmentRig.RightEquip.NONE)
-	AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -10.0, 0.05)
+	AudioManager.play_sfx("res://assets/audio/sfx/flashlight_click.ogg", -8.0, 0.04)
 	equipment_changed.emit()
 
 
@@ -311,7 +311,7 @@ func toggle_axe() -> void:
 		_apply_flashlight_state()
 		if equipment_rig != null:
 			equipment_rig.request_right_equip(EquipmentRig.RightEquip.AXE)
-	AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -11.0, 0.08)
+	AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -9.0, 0.06)
 	equipment_changed.emit()
 
 

@@ -181,7 +181,7 @@ func open_phone_to_app(app_id: String) -> void:
 	_phone_panel.visible = true
 	_show_phone_screen(app_id)
 	if app_id == "map" and GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2:
-		AudioManager.play_sfx("res://assets/audio/sfx/sfx_crt_static.wav", -9.0, 0.03)
+		AudioManager.play_sfx("res://assets/audio/sfx/crt_static.ogg", -9.0, 0.03)
 	else:
 		AudioManager.play_sfx("res://assets/audio/sfx/sms_ringtone.ogg", -15.0, 0.02)
 	if _player != null:

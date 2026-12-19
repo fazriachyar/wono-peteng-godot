@@ -6,12 +6,23 @@ var _voice_player: AudioStreamPlayer
 var _sfx_players: Array[AudioStreamPlayer] = []
 var _sfx_index: int = 0
 var _current_music_path: String = ""
+var _current_ambient_path: String = ""
 var _stream_cache: Dictionary = {}
 
-const SFX_POOL_SIZE: int = 6
+const SFX_POOL_SIZE: int = 8
 const PRELOAD_SFX_PATHS: Array[String] = [
 	"res://assets/audio/sfx/branch_snap.ogg",
+	"res://assets/audio/sfx/flashlight_click.ogg",
+	"res://assets/audio/sfx/axe_draw.ogg",
+	"res://assets/audio/sfx/door_wood_creak.ogg",
+	"res://assets/audio/sfx/door_lock.ogg",
+	"res://assets/audio/sfx/paper_tear.ogg",
+	"res://assets/audio/sfx/ht_button_beep.ogg",
+	"res://assets/audio/sfx/genset_start.ogg",
+	"res://assets/audio/sfx/genset_misfire.ogg",
+	"res://assets/audio/sfx/wood_chop.ogg",
 	"res://assets/audio/sfx/footsteps_horror.ogg",
+	"res://assets/audio/sfx/kentongan.ogg",
 ]
 
 
@@ -26,7 +37,7 @@ func _ready() -> void:
 	add_child(_ambient_player)
 
 	_voice_player = AudioStreamPlayer.new()
-	_voice_player.volume_db = -2.0
+	_voice_player.volume_db = -1.5
 	add_child(_voice_player)
 
 	for i: int in range(SFX_POOL_SIZE):
@@ -55,12 +66,19 @@ func _load_stream(path: String) -> AudioStream:
 	return null
 
 
+func _ensure_loop(stream: AudioStream) -> void:
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = true
+
+
 func play_music(path: String, volume_db: float = -14.0) -> void:
 	if _current_music_path == path and _music_player.playing:
+		_music_player.volume_db = volume_db
 		return
 	var stream: AudioStream = _load_stream(path)
 	if stream == null:
 		return
+	_ensure_loop(stream)
 	_current_music_path = path
 	_music_player.stream = stream
 	_music_player.volume_db = volume_db
@@ -68,11 +86,14 @@ func play_music(path: String, volume_db: float = -14.0) -> void:
 
 
 func play_ambient(path: String, volume_db: float = -16.0) -> void:
+	if _current_ambient_path == path and _ambient_player.playing:
+		_ambient_player.volume_db = volume_db
+		return
 	var stream: AudioStream = _load_stream(path)
 	if stream == null:
 		return
-	if _ambient_player.stream == stream and _ambient_player.playing:
-		return
+	_ensure_loop(stream)
+	_current_ambient_path = path
 	_ambient_player.stream = stream
 	_ambient_player.volume_db = volume_db
 	_ambient_player.play()

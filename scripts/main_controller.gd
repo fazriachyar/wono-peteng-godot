@@ -78,7 +78,7 @@ func _ready() -> void:
 	_rebuild_world(GameManager.ChapterId.CHAPTER_1)
 	_on_state_changed(GameManager.state)
 	AudioManager.play_music("res://assets/audio/music/music_main_menu.ogg", -15.0)
-	AudioManager.play_ambient("res://assets/audio/sfx/leaves_wind.ogg", -17.0)
+	AudioManager.play_ambient("res://assets/audio/sfx/amb_bamboo_wind.ogg", -16.0)
 
 
 func _setup_dynamic_sky() -> void:
@@ -157,21 +157,21 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	if is_ch3:
 		var sy3: float = TerrainBuilder.height_at(0.0, 12.0, false)
 		player.teleport_to(Vector3(0.0, sy3 + 0.15, 12.0), 0.0)
-		AudioManager.play_music("res://assets/audio/music/music_forbidden_forest.ogg", -15.5)
-		AudioManager.play_ambient("res://assets/audio/sfx/leaves_wind.ogg", -14.0)
+		AudioManager.play_music("res://assets/audio/music/music_ch3_village.ogg", -14.5)
+		AudioManager.play_ambient("res://assets/audio/sfx/amb_old_wood_creak.ogg", -14.0)
 		_sync_ch3_npcs()
 	elif is_ch2:
 		var sy: float = TerrainBuilder.height_at(0.0, -108.0, true)
 		player.teleport_to(Vector3(0.0, sy + 0.35, -108.0), PI)
-		AudioManager.play_music("res://assets/audio/music/music_forbidden_forest.ogg", -14.5)
-		var amb_path: String = "res://assets/audio/sfx/amb_pt_loop.wav"
+		AudioManager.play_music("res://assets/audio/music/music_ch2_forest.ogg", -14.0)
+		var amb_path: String = "res://assets/audio/sfx/amb_forest_crickets.ogg"
 		match GameManager.ch2_zone:
 			GameManager.ForestZone.JURANG_AKAR:
-				amb_path = "res://assets/audio/sfx/amb_jurang_akar.wav"
+				amb_path = "res://assets/audio/sfx/amb_old_wood_creak.ogg"
 			GameManager.ForestZone.RAWA_KABUT:
-				amb_path = "res://assets/audio/sfx/amb_rawa_kabut.wav"
+				amb_path = "res://assets/audio/sfx/amb_swamp_night.ogg"
 			GameManager.ForestZone.RIMBA_PEMBALAK:
-				amb_path = "res://assets/audio/sfx/amb_rimba_pembalak.wav"
+				amb_path = "res://assets/audio/sfx/amb_bamboo_wind.ogg"
 		AudioManager.play_ambient(amb_path, -13.0)
 	else:
 		if GameManager.ch2_returned_to_post:
@@ -181,8 +181,9 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 			# Spawn awal di seberang selatan jalan aspal (z = 59.5), menghadap utara ke jalan & gang hutan
 			var sy: float = TerrainBuilder.height_at(0.0, 59.5, false)
 			player.teleport_to(Vector3(0.0, sy + 0.08, 59.5), 0.0)
-		AudioManager.play_music("res://assets/audio/music/music_intro_fade.ogg", -16.0)
-		AudioManager.play_ambient("res://assets/audio/sfx/leaves_wind.ogg", -16.0)
+		var is_ch1_night: bool = GameManager.get_night_factor() >= 0.55
+		AudioManager.play_music("res://assets/audio/music/music_ch1_night.ogg" if is_ch1_night else "res://assets/audio/music/music_ch1_day.ogg", -15.5)
+		AudioManager.play_ambient("res://assets/audio/sfx/amb_forest_crickets.ogg" if is_ch1_night else "res://assets/audio/sfx/amb_bamboo_wind.ogg", -15.0)
 		if GameManager.state == GameManager.GameState.PLAYING and GameManager.intro_cutscene_pending:
 			GameManager.intro_cutscene_pending = false
 			_start_intro_cutscene()
@@ -239,7 +240,7 @@ func _start_intro_cutscene() -> void:
 				_intro_bima_anim = WorldBuilder._find_animation_player(_intro_bima)
 				WorldBuilder.play_npc_animation(_intro_bima_anim, "idle")
 
-	AudioManager.play_sfx("res://assets/audio/sfx/generator_loop.ogg", -14.0, 0.0)
+	AudioManager.play_sfx("res://assets/audio/sfx/genset_loop.ogg", -14.0, 0.0)
 	if mobile_hud.has_method("set_cutscene_active"):
 		mobile_hud.call("set_cutscene_active", true)
 	if mobile_hud.has_method("set_cutscene_subtitle"):
@@ -576,8 +577,10 @@ func _process(delta: float) -> void:
 	if _ambient_scare_timer <= 0.0:
 		_ambient_scare_timer = randf_range(26.0, 44.0)
 		var scares: Array[String] = [
-			"res://assets/audio/sfx/distant_night_bird.ogg",
-			"res://assets/audio/sfx/wall_knock.ogg",
+			"res://assets/audio/sfx/ghost_whisper_far.ogg",
+			"res://assets/audio/sfx/ghost_knock_door.ogg",
+			"res://assets/audio/sfx/ghost_scratch_wood.ogg",
+			"res://assets/audio/sfx/ghost_footstep_rush.ogg",
 			"res://assets/audio/sfx/kentongan.ogg",
 		]
 		AudioManager.play_sfx(scares[randi() % scares.size()], -12.0, 0.08)
@@ -887,7 +890,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_cam_end = Vector3(2.8, fy2 + 2.1, -101.0)
 			_story_cs_look_start = Vector3(0.0, fy2 + 1.6, -108.0)
 			_story_cs_look_end = Vector3(0.0, fy2 + 2.4, -76.0)
-			AudioManager.play_voice("res://assets/audio/voices/voice_bima_world2_forest.ogg")
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_enter_forest.ogg")
 			subtitle = "CHAPTER 2 — HUTAN LARANGAN.\nKabut tebal langsung menelan Gerbang Selatan. Bima melangkah masuk mencari petunjuk Pak Darma..."
 		"arrive_biome":
 			_story_cs_duration = 6.0
@@ -918,7 +921,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_cam_end = Vector3(2.8, fy + 2.0, 9.2)
 			_story_cs_look_start = Vector3(0.0, fy + 1.7, 2.0)
 			_story_cs_look_end = Vector3(0.0, fy + 1.8, 1.0)
-			AudioManager.play_voice("res://assets/audio/voices/voice_bima_return_post.wav")
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_intro.ogg")
 			subtitle = "KEMBALI KE POS SEKTOR IV (CAMP POLHUT).\nSemua bukti sudah di tangan Bima. Gunakan Radio HT untuk menentukan keputusan akhir..."
 		_:
 			_finish_story_cutscene()
@@ -947,11 +950,11 @@ func _update_story_cutscene(delta: float) -> void:
 				_sync_ch1_day_props()
 				if _story_cs_id == "sleep_to_day2":
 					_set_main_door_ajar_day2()
-					AudioManager.play_voice("res://assets/audio/voices/voice_bima_day2_wake.wav")
+					AudioManager.play_sfx("res://assets/audio/sfx/ghost_knock_door.ogg", -8.0, 0.04)
 					if mobile_hud.has_method("set_cutscene_subtitle"):
 						mobile_hud.call("set_cutscene_subtitle", "HARI 2 — 07:30 WIB. Bima terbangun di kamar pos.\nHawa dingin masuk dari teras — saatnya patroli 3 Patok Batas Hutan.")
 				else:
-					AudioManager.play_voice("res://assets/audio/voices/voice_bima_day3_wake.wav")
+					AudioManager.play_sfx("res://assets/audio/sfx/amb_indoor_silence.ogg", -10.0, 0.0)
 					if mobile_hud.has_method("set_cutscene_subtitle"):
 						mobile_hud.call("set_cutscene_subtitle", "HARI 3 — 08:15 WIB. Bima terbangun gelisah.\nSaatnya cek jalan aspal selatan mencari sinyal HP atau akses keluar.")
 		elif _story_cs_time < 4.6:
@@ -997,14 +1000,17 @@ func _finish_story_cutscene() -> void:
 			_sync_ch1_day_props()
 			if finished_id == "sleep_to_day2":
 				_set_main_door_ajar_day2()
-			AudioManager.play_voice("res://assets/audio/voices/voice_bima_day2_wake.wav" if finished_id == "sleep_to_day2" else "res://assets/audio/voices/voice_bima_day3_wake.wav")
+			AudioManager.play_sfx("res://assets/audio/sfx/ghost_knock_door.ogg" if finished_id == "sleep_to_day2" else "res://assets/audio/sfx/amb_indoor_silence.ogg", -7.0, 0.03)
 
 
 func _trigger_instant_jumpscare(damage: float, reason: String) -> void:
 	_night_grass_jumpscare_timer = 0.72
 	GameManager.horror_tension = 1.0
-	AudioManager.play_sfx("res://assets/audio/sfx/jumpscare_stinger.wav", -1.5, 0.04)
-	AudioManager.play_voice("res://assets/audio/voices/voice_ghost_call_1.ogg", -3.0)
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2:
+		AudioManager.play_sfx("res://assets/audio/sfx/jumpscare_guardian_ch2.ogg", -1.5, 0.03)
+	else:
+		AudioManager.play_sfx("res://assets/audio/sfx/jumpscare_stinger_short.ogg", -1.5, 0.04)
+		AudioManager.play_sfx("res://assets/audio/sfx/ghost_footstep_rush.ogg", -4.0, 0.04)
 	GameManager.apply_damage(damage, reason)
 
 
@@ -1023,7 +1029,7 @@ func _update_cave_stealth(delta: float) -> void:
 
 	if not _cave_entered_notified:
 		_cave_entered_notified = true
-		AudioManager.play_voice("res://assets/audio/voices/voice_bima_cave_whisper.wav")
+		AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -4.0, 0.04)
 		GameManager.push_notification(
 			"Gua Labirin Petilasan",
 			"WAJIB SNEAK (mengendap-endap)! Berjalan biasa atau berlari di dalam gua akan langsung memicu jumpscare!",
@@ -1060,8 +1066,8 @@ func _update_blackout_fog_event(delta: float) -> void:
 				_blackout_state = 1
 				_blackout_timer = 3.2
 				_blackout_violation = 0.0
-				AudioManager.play_sfx("res://assets/audio/sfx/leaves_wind.ogg", -6.0, 0.06)
-				AudioManager.play_voice("res://assets/audio/voices/voice_bima_blackout_fog.wav")
+				AudioManager.play_sfx("res://assets/audio/sfx/amb_bamboo_wind.ogg", -6.0, 0.04)
+				AudioManager.play_voice("res://assets/audio/voices/voice_bima_blackout_fog.ogg")
 				GameManager.horror_pulse.emit(0.55)
 				GameManager.push_notification(
 					"KABUT & LANGIT GELAP TOTAL!",
@@ -1155,8 +1161,8 @@ func _update_night_grass_jumpscare(delta: float) -> void:
 		_night_grass_cooldown = 10.0
 		_night_grass_jumpscare_timer = 0.75
 		GameManager.horror_tension = 1.0
-		AudioManager.play_sfx("res://assets/audio/sfx/jumpscare_stinger.wav", -1.5, 0.04)
-		AudioManager.play_voice("res://assets/audio/voices/voice_ghost_call_1.ogg", -3.0)
+		AudioManager.play_sfx("res://assets/audio/sfx/jumpscare_stinger_short.ogg", -1.5, 0.04)
+		AudioManager.play_sfx("res://assets/audio/sfx/ghost_footstep_rush.ogg", -4.0, 0.04)
 		GameManager.apply_damage(22.0, "Sosok gelap di rerumputan malam menerkammu! Tetaplah di jalan setapak lewat jam 20:00.")
 
 

@@ -502,7 +502,7 @@ func handle_story_action(action_id: String) -> bool:
 			ch1_arrived_post = true
 			ch1_day1_unpacked = true
 			AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -10.0)
-			AudioManager.play_voice("res://assets/audio/voices/voice_bima_day1_unpack.wav")
+			AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -8.0, 0.05)
 			_add_log("Hari 1 — Kamar Pos", "Ransel diletakkan di kamar tidur. Selanjutnya cek Buku Log Pak Darma di ruang arsip.")
 			GameManager.cutscene_requested.emit("day1_unpack")
 
@@ -515,7 +515,7 @@ func handle_story_action(action_id: String) -> bool:
 				return false
 			ch1_logbook_read = true
 			_add_log("Arsip Pak Darma", "Catatan harian mendadak terhenti — 3 halaman terakhir sobek paksa. Bersihkan jalur sekitar pos dulu.")
-			AudioManager.play_voice("res://assets/audio/voices/voice_bima_clue_logbook.ogg")
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.04)
 			GameManager.cutscene_requested.emit("read_logbook")
 
 		"clear_yard_log_0", "clear_yard_log_1", "clear_yard_log_2":
@@ -526,10 +526,10 @@ func handle_story_action(action_id: String) -> bool:
 			if ch1_yard_logs_cleared[yidx]:
 				return false
 			ch1_yard_logs_cleared[yidx] = true
-			AudioManager.play_sfx("res://assets/audio/sfx/sfx_wood_chop.wav", -2.5, 0.08)
+			AudioManager.play_sfx("res://assets/audio/sfx/wood_chop.ogg", -2.5, 0.08)
 			if get_yard_log_count() >= 3:
 				GameManager.hour_of_day = maxf(GameManager.hour_of_day, 15.40)
-				AudioManager.play_voice("res://assets/audio/voices/voice_bima_day1_clear_logs.wav")
+				AudioManager.play_sfx("res://assets/audio/sfx/wood_chop.ogg", -4.0, 0.06)
 				_add_log("Hari 1 — Bersih-Bersih", "Ketiga kayu tumbang di sekitar rumah pos sudah dibersihkan dengan kapak. Waktunya bikin kopi di dapur.")
 				GameManager.cutscene_requested.emit("day1_clear_logs")
 			else:
@@ -541,15 +541,15 @@ func handle_story_action(action_id: String) -> bool:
 				ch1_day1_coffee_done = true
 				GameManager.hour_of_day = maxf(GameManager.hour_of_day, 16.45)
 				GameManager.heal_and_feed(15.0, 45.0, 50.0)
-				AudioManager.play_sfx("res://assets/audio/sfx/sfx_kettle_boil.wav", -3.0, 0.02)
-				AudioManager.play_voice("res://assets/audio/voices/voice_bima_day1_coffee.wav")
+				AudioManager.play_sfx("res://assets/audio/sfx/kettle_boil.ogg", -3.0, 0.02)
+				AudioManager.play_sfx("res://assets/audio/sfx/amb_indoor_silence.ogg", -12.0, 0.0)
 				_add_log("Hari 1 — Dapur", "Menyeduh kopi hangat di kompor pos. Matahari mulai turun — saatnya ambil bensin & nyalakan genset.")
 				GameManager.cutscene_requested.emit("day1_coffee")
 			# Hari 2 Pagi: sarapan kopi hangat sebelum patroli
 			elif ch1_day2_door_inspected and not ch1_day2_coffee_done:
 				ch1_day2_coffee_done = true
 				GameManager.heal_and_feed(15.0, 45.0, 60.0)
-				AudioManager.play_sfx("res://assets/audio/sfx/sfx_kettle_boil.wav", -3.0, 0.02)
+				AudioManager.play_sfx("res://assets/audio/sfx/kettle_boil.ogg", -3.0, 0.02)
 				GameManager.push_notification("Sarapan Kopi Hangat", "Stamina & lapar terisi! Sekarang patroli 3 Patok Batas & bersihkan 2 kayu tumbang di jalur patroli.", 5.0)
 			else:
 				GameManager.push_notification("Kompor Dapur", "Belum waktunya menyeduh kopi. Ikuti tugas aktifmu terlebih dahulu.", 3.5)
@@ -570,8 +570,8 @@ func handle_story_action(action_id: String) -> bool:
 			if ch1_day2_slept and not ch1_day3_genset_checked:
 				ch1_day3_genset_checked = true
 				ch1_genset_running = false
-				AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -4.0)
-				AudioManager.play_voice("res://assets/audio/voices/voice_bima_day3_genset_sabotaged.wav")
+				AudioManager.play_sfx("res://assets/audio/sfx/genset_misfire.ogg", -3.0, 0.03)
+				AudioManager.play_voice("res://assets/audio/voices/voice_bima_genset_sabotaged.ogg")
 				_add_log("Hari 3 — Sabotase Genset", "Genset mati total! Kabel utama putus dan ada bekas cakaran dalam di bodi besinya!")
 				GameManager.cutscene_requested.emit("day3_genset_sabotaged")
 				quest_updated.emit()
@@ -584,8 +584,7 @@ func handle_story_action(action_id: String) -> bool:
 				return false
 			ch1_genset_running = true
 			GameManager.hour_of_day = maxf(GameManager.hour_of_day, 18.45)
-			AudioManager.play_sfx("res://assets/audio/sfx/generator_loop.ogg", -10.0, 0.0)
-			AudioManager.play_voice("res://assets/audio/voices/voice_bima_power_genset.ogg")
+			AudioManager.play_sfx("res://assets/audio/sfx/genset_start.ogg", -4.0, 0.02)
 			_add_log("Hari 1 — Genset Aktif", "Genset menyala! Lampu pos hidup — kunci pintu depan pos sebelum malam makin gelap.")
 			GameManager.cutscene_requested.emit("start_genset")
 
@@ -594,15 +593,14 @@ func handle_story_action(action_id: String) -> bool:
 			if ch1_genset_running and not ch1_day1_door_locked:
 				ch1_day1_door_locked = true
 				GameManager.hour_of_day = maxf(GameManager.hour_of_day, 19.45)
-				AudioManager.play_sfx("res://assets/audio/sfx/sfx_door_lock.wav", -2.0, 0.02)
-				AudioManager.play_voice("res://assets/audio/voices/voice_bima_day1_lock_door.wav")
+				AudioManager.play_sfx("res://assets/audio/sfx/door_lock.ogg", -2.0, 0.02)
 				_add_log("Hari 1 — Kunci Pintu", "Pintu depan dikunci rapat sebelum malam. Sekarang lapor harian ke Pak Hendra lewat Radio HT.")
 				GameManager.cutscene_requested.emit("day1_lock_door")
 			# Hari 2 Pagi: Cek pintu terbuka sendiri & jejak lumpur di teras!
 			elif ch1_day1_slept and not ch1_day2_door_inspected:
 				ch1_day2_door_inspected = true
-				AudioManager.play_sfx("res://assets/audio/sfx/door_creak.ogg", -5.0)
-				AudioManager.play_voice("res://assets/audio/voices/voice_bima_day2_door_open.wav")
+				AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -4.0)
+				AudioManager.play_sfx("res://assets/audio/sfx/ghost_knock_door.ogg", -7.0, 0.03)
 				_add_log("Hari 2 — Kejanggalan", "Pintu depan terbuka sendiri padahal semalam dikunci! Ditemukan jejak lumpur basah di teras.")
 				GameManager.cutscene_requested.emit("day2_door_open")
 			else:
@@ -619,8 +617,8 @@ func handle_story_action(action_id: String) -> bool:
 				ch1_day3_radio_done = true
 				GameManager.hour_of_day = 20.45
 				GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
-				AudioManager.play_sfx("res://assets/audio/sfx/kentongan.ogg", -5.0, 0.03)
-				AudioManager.play_voice("res://assets/audio/voices/voice_bima_day3_radio_last.wav")
+				AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -4.0, 0.02)
+				AudioManager.play_voice("res://assets/audio/voices/voice_darma_ht_day3.ogg")
 				_add_log("Hari 3 — Gerbang Terbuka", "Panggilan darurat ke Pak Hendra gagal total. Kentongan bertalu dari utara dan Gerbang Hutan Larangan terbuka sendiri!")
 				GameManager.cutscene_requested.emit("day3_radio_last")
 				quest_updated.emit()
@@ -633,15 +631,16 @@ func handle_story_action(action_id: String) -> bool:
 			if ch1_day1_door_locked and not ch1_day1_radio_done:
 				ch1_day1_radio_done = true
 				GameManager.hour_of_day = maxf(GameManager.hour_of_day, 20.30)
-				AudioManager.play_sfx("res://assets/audio/sfx/kentongan.ogg", -9.0, 0.05)
-				AudioManager.play_voice("res://assets/audio/voices/voice_bima_day1_radio.wav")
+				AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -4.0, 0.02)
+				AudioManager.play_voice("res://assets/audio/voices/voice_darma_ht_day1.ogg")
 				_add_log("Laporan Hari 1 (Radio HT)", "Lapor harian ke Pak Hendra terputus-putus. Suara kentongan jauh terdengar dari utara — tidur di kamar.")
 				GameManager.cutscene_requested.emit("day1_radio")
 			# Hari 2 Malam: Lapor Harian Hari 2 -> dibajak suara Pak Darma!
 			elif ch1_day1_slept and ch1_supply_collected and not ch1_day2_radio_done:
 				ch1_day2_radio_done = true
 				GameManager.hour_of_day = maxf(GameManager.hour_of_day, 21.15)
-				AudioManager.play_voice("res://assets/audio/voices/voice_bima_day2_radio_night.wav")
+				AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -4.0, 0.02)
+				AudioManager.play_voice("res://assets/audio/voices/voice_darma_ht_day2.ogg")
 				_add_log("Laporan Hari 2 (Radio HT)", "Kantor pusat tidak bisa dihubungi! Justru suara terputus-putus Pak Darma masuk dari dalam hutan.")
 				GameManager.cutscene_requested.emit("day2_radio_night")
 			else:
@@ -679,11 +678,11 @@ func handle_story_action(action_id: String) -> bool:
 			if ch1_patok_checked[idx]:
 				return false
 			ch1_patok_checked[idx] = true
-			AudioManager.play_sfx("res://assets/audio/sfx/kentongan.ogg", -8.0)
+			AudioManager.play_sfx("res://assets/audio/sfx/ghost_scratch_wood.ogg", -5.0, 0.05)
 			GameManager.horror_tension = minf(1.0, GameManager.horror_tension + 0.10)
 			if is_day2_fieldwork_done():
 				GameManager.hour_of_day = maxf(GameManager.hour_of_day, 15.10)
-				AudioManager.play_voice("res://assets/audio/voices/voice_bima_day2_patok.wav")
+				AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -5.0, 0.04)
 				_add_log("Patroli Hari 2", "Semua patok & kayu tumbang patroli beres, namun ditemukan cakaran dalam & sobekan seragam Polhut!")
 				GameManager.cutscene_requested.emit("day2_patok")
 			else:
@@ -701,10 +700,10 @@ func handle_story_action(action_id: String) -> bool:
 			if ch1_patrol_logs_cleared[pidx]:
 				return false
 			ch1_patrol_logs_cleared[pidx] = true
-			AudioManager.play_sfx("res://assets/audio/sfx/sfx_wood_chop.wav", -2.5, 0.08)
+			AudioManager.play_sfx("res://assets/audio/sfx/wood_chop.ogg", -2.5, 0.08)
 			if is_day2_fieldwork_done():
 				GameManager.hour_of_day = maxf(GameManager.hour_of_day, 15.10)
-				AudioManager.play_voice("res://assets/audio/voices/voice_bima_day2_patok.wav")
+				AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -5.0, 0.04)
 				_add_log("Patroli Hari 2", "Jalur patroli sudah bersih dan semua patok diperiksa. Sekarang cek tiang antena radio di samping pos!")
 				GameManager.cutscene_requested.emit("day2_patok")
 			else:
@@ -719,7 +718,7 @@ func handle_story_action(action_id: String) -> bool:
 			ch1_day2_antenna_checked = true
 			GameManager.hour_of_day = maxf(GameManager.hour_of_day, 16.40)
 			AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -5.0)
-			AudioManager.play_voice("res://assets/audio/voices/voice_bima_day2_antenna.wav")
+			AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -4.0, 0.04)
 			_add_log("Hari 2 — Siluet Utara", "Saat cek antena radio, Bima melihat siluet berseragam berdiri diam dekat Gerbang Utara lalu lenyap!")
 			GameManager.cutscene_requested.emit("day2_antenna")
 
@@ -733,8 +732,7 @@ func handle_story_action(action_id: String) -> bool:
 			GameManager.hour_of_day = maxf(GameManager.hour_of_day, 19.30)
 			add_consumable("herb", 2)
 			add_consumable("bamboo_water", 2)
-			AudioManager.play_sfx("res://assets/audio/sfx/door_creak.ogg")
-			AudioManager.play_voice("res://assets/audio/voices/voice_bima_day2_supply.wav")
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.04)
 			_add_log("Nota Kurir (Hari 2)", "Kurir kabur ketakutan melihat petugas tua berseragam Polhut berdiri diam di depan Gerbang Utara.")
 			GameManager.cutscene_requested.emit("day2_supply")
 
@@ -748,7 +746,7 @@ func handle_story_action(action_id: String) -> bool:
 				return false
 			ch1_road_checked = true
 			GameManager.hour_of_day = maxf(GameManager.hour_of_day, 14.30)
-			AudioManager.play_voice("res://assets/audio/voices/voice_bima_day3_road_blocked.wav")
+			AudioManager.play_sfx("res://assets/audio/sfx/ghost_footstep_rush.ogg", -6.0, 0.04)
 			_add_log("Hari 3 — Terjebak", "Jalan aspal keluar tertutup pohon raksasa tumbang dan kabut pekat. Sinyal HP nol bar!")
 			GameManager.cutscene_requested.emit("day3_road_blocked")
 
@@ -763,8 +761,7 @@ func handle_story_action(action_id: String) -> bool:
 			add_consumable("bamboo_water", 2)
 			add_consumable("resin", 2)
 			GameManager.heal_and_feed(20.0, 30.0, 40.0, 100.0)
-			AudioManager.play_sfx("res://assets/audio/sfx/door_creak.ogg", -6.0)
-			AudioManager.play_voice("res://assets/audio/voices/voice_bima_day3_supplies_packed.wav")
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.0)
 			_add_log("Hari 3 — Bekal Darurat", "Air bambu, herbal, dan baterai senter cadangan dikemas. Sekarang geledah laci nakas kamar!")
 			GameManager.cutscene_requested.emit("day3_supplies_packed")
 
@@ -777,8 +774,8 @@ func handle_story_action(action_id: String) -> bool:
 			ch1_torn_pages_found = true
 			GameManager.hour_of_day = 20.10
 			GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
-			AudioManager.play_sfx("res://assets/audio/sfx/kentongan.ogg", -6.0, 0.04)
-			AudioManager.play_voice("res://assets/audio/voices/voice_bima_day3_torn_pages.wav")
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -4.0, 0.03)
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_torn_pages.ogg")
 			_add_log("Sobekan Log Pak Darma", "Pak Darma tidak pernah cuti! Ia masuk Hutan Larangan membawa Pemancar Darurat untuk melacak pembalak hilang.")
 			GameManager.cutscene_requested.emit("day3_torn_pages")
 
@@ -793,7 +790,7 @@ func handle_story_action(action_id: String) -> bool:
 					5.0
 				)
 				return false
-			AudioManager.play_sfx("res://assets/audio/sfx/door_creak.ogg")
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg")
 			_add_log("Hutan Larangan", "Memasuki Hutan Larangan untuk mencari petunjuk & Pemancar Darurat Pak Darma.")
 			GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_2)
 			quest_updated.emit()
@@ -804,7 +801,7 @@ func handle_story_action(action_id: String) -> bool:
 			if ch2_clue_pembalak:
 				return false
 			ch2_clue_pembalak = true
-			AudioManager.play_voice("res://assets/audio/voices/voice_bima_self_talk_1.ogg")
+			AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -5.0, 0.04)
 			_add_log("Catatan Kamp Pembalak", "Para pembalak menebang pohon batas keramat, lalu diteror tiap kali langit tiba-tiba gelap pekat & kabut turun.")
 			GameManager.cutscene_requested.emit("clue_pembalak")
 
@@ -812,7 +809,7 @@ func handle_story_action(action_id: String) -> bool:
 			if ch2_clue_jurang:
 				return false
 			ch2_clue_jurang = true
-			AudioManager.play_voice("res://assets/audio/voices/voice_darma_tape.ogg")
+			AudioManager.play_voice("res://assets/audio/voices/voice_darma_ch2_tape.ogg")
 			_add_log("Lencana & Peringatan Pak Darma", "Peringatan Pak Darma: Matikan senter & diam saat langit mendadak gelap; mengendap-endaplah di dalam gua!")
 			GameManager.cutscene_requested.emit("clue_jurang")
 
@@ -820,8 +817,8 @@ func handle_story_action(action_id: String) -> bool:
 			if ch2_clue_rawa:
 				return false
 			ch2_clue_rawa = true
-			AudioManager.play_sfx("res://assets/audio/sfx/sms_ringtone.ogg", -5.0)
-			AudioManager.play_voice("res://assets/audio/voices/voice_darma_radio_distress.ogg")
+			AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -4.0, 0.02)
+			AudioManager.play_voice("res://assets/audio/voices/voice_darma_ht_day3.ogg")
 			_add_log("Tas Lapangan & Repeater Pak Darma", "Rekaman terakhir menyebut Pak Darma berlari ke Gua Labirin Petilasan membawa Buku Log Terakhir.")
 			GameManager.cutscene_requested.emit("clue_rawa")
 
@@ -829,8 +826,8 @@ func handle_story_action(action_id: String) -> bool:
 			if ch2_final_log_found:
 				return false
 			ch2_final_log_found = true
-			AudioManager.play_sfx("res://assets/audio/sfx/kentongan.ogg", -6.0, 0.03)
-			AudioManager.play_voice("res://assets/audio/voices/voice_bima_clue_final.wav")
+			AudioManager.play_sfx("res://assets/audio/sfx/seal_ritual_drone.ogg", -6.0, 0.0)
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_torn_pages.ogg")
 			_add_log("Buku Log Terakhir", "Semua jejak mengarah ke Desa Kosong Dukuh Sela! Pulang ke Pos Sektor IV sekarang untuk memutuskan langkah akhir.")
 			GameManager.horror_pulse.emit(0.7)
 			GameManager.cutscene_requested.emit("clue_final_log")
@@ -857,7 +854,7 @@ func handle_story_action(action_id: String) -> bool:
 			if ch3_talked_sari:
 				return false
 			ch3_talked_sari = true
-			AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -9.0)
+			AudioManager.play_voice("res://assets/audio/voices/voice_sari_ch3.ogg")
 			_add_log("Sari (Dukuh Sela)", "Wono Peteng meminta penjaga pengganti setiap 15 tahun. Pak Darma sengaja memancingmu ke sini!")
 			GameManager.push_notification("Sari — Rahasia 15 Tahun", "\"Pak Darma tidak hilang... dia mencari pengganti agar bisa keluar dari hutan ini!\" Temui Jaka di timur.", 7.0)
 
@@ -865,7 +862,7 @@ func handle_story_action(action_id: String) -> bool:
 			if ch3_talked_jaka:
 				return false
 			ch3_talked_jaka = true
-			AudioManager.play_sfx("res://assets/audio/sfx/kentongan.ogg", -8.0, 0.04)
+			AudioManager.play_voice("res://assets/audio/voices/voice_jaka_ch3.ogg")
 			_add_log("Jaka (Pembalak)", "Tim penyegel Pak Hendra sedang menuju Dukuh Sela! Mereka mau mengunci semua saksi di dalam desa.")
 			GameManager.push_notification("Jaka — Bahaya dari Selatan", "\"Pak Hendra bukan mau menyelamatkan kita! Dia menyuruh timnya menyegel desa ini!\" Hadapi Pak Darma di utara.", 7.0)
 
@@ -874,12 +871,14 @@ func handle_story_action(action_id: String) -> bool:
 				return false
 			ch3_confronted_darma = true
 			ch3_hendra_arrived = true
-			AudioManager.play_sfx("res://assets/audio/sfx/kentongan.ogg", -4.0, 0.02)
+			AudioManager.play_sfx("res://assets/audio/sfx/seal_ritual_drone.ogg", -5.0, 0.0)
+			AudioManager.play_voice("res://assets/audio/voices/voice_darma_ch3_confront.ogg")
 			GameManager.horror_pulse.emit(0.65)
 			_add_log("Pak Darma", "Maafkan aku, Bima... aku cuma ingin pulang. Tapi sekarang Pak Hendra sudah datang menutup gerbang.")
 			GameManager.push_notification("Pak Hendra Tiba!", "Suara tegas terdengar dari Gerbang Selatan! Temui Pak Hendra untuk keputusan terakhir.", 7.0)
 
 		"ch3_confront_hendra":
+			AudioManager.play_voice("res://assets/audio/voices/voice_hendra_ch3.ogg")
 			GameManager.final_decision_requested.emit()
 			return true
 

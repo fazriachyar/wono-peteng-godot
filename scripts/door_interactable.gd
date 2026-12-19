@@ -56,5 +56,5 @@ func set_door_ajar(angle_deg: float, instant: bool = true) -> void:
 
 
 func interact() -> void:
-	AudioManager.play_sfx("res://assets/audio/sfx/door_creak.ogg", -6.0, 0.08)
+	AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.0, 0.08)
 	set_door_state(not is_open, false)

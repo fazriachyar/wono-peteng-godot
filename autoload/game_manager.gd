@@ -323,9 +323,9 @@ func trigger_ending() -> void:
 func trigger_ending_with_type(etype: String) -> void:
 	ending_type = etype
 	if etype == "bad_report":
-		AudioManager.play_voice("res://assets/audio/voices/voice_bima_ending_report.wav")
+		AudioManager.play_voice("res://assets/audio/voices/voice_bima_ending_report.ogg")
 	else:
-		AudioManager.play_voice("res://assets/audio/voices/voice_bima_ending_desa_sela.wav")
+		AudioManager.play_voice("res://assets/audio/voices/voice_bima_ending_desa_sela.ogg")
 	save_game()
 	set_state(GameState.ENDING)
 
@@ -429,17 +429,17 @@ func choose_forest_branch(dir: String) -> void:
 		if ch2_visited_biomes.size() >= 3 and ch2_cave_biome == 0:
 			ch2_cave_biome = zone_int
 
-		var arrive_voice: String = "res://assets/audio/voices/voice_bima_arrive_rawa_kabut.wav"
+		var arrive_voice: String = "res://assets/audio/voices/voice_bima_enter_forest.ogg"
 		var arrive_line: String = "\"Kabutnya pekat banget... tanahnya berlumpur dan berbau amis. Senter pun hampir tidak tembus ke depan.\""
 		match ch2_zone:
 			ForestZone.JURANG_AKAR:
-				arrive_voice = "res://assets/audio/voices/voice_bima_arrive_jurang_akar.wav"
+				arrive_voice = "res://assets/audio/voices/voice_bima_enter_forest.ogg"
 				arrive_line = "\"Gila... akar-akar pohon raksasa ini melilit sampai menutup langit. Seperti wilayah yang tidak boleh diinjak manusia.\""
 			ForestZone.RAWA_KABUT:
-				arrive_voice = "res://assets/audio/voices/voice_bima_arrive_rawa_kabut.wav"
+				arrive_voice = "res://assets/audio/voices/voice_bima_enter_forest.ogg"
 				arrive_line = "\"Kabutnya pekat banget... tanahnya berlumpur dan berbau amis. Senter pun hampir tidak tembus ke depan.\""
 			ForestZone.RIMBA_PEMBALAK:
-				arrive_voice = "res://assets/audio/voices/voice_bima_arrive_rimba_pembalak.wav"
+				arrive_voice = "res://assets/audio/voices/voice_bima_enter_forest.ogg"
 				arrive_line = "\"Ini hutan gundul bekas tebangan liar... kamp pembalak di depan kosong melompong. Apa yang membuat mereka kabur?\""
 
 		AudioManager.play_sfx("res://assets/audio/sfx/kentongan.ogg", -7.0, 0.05)
@@ -451,14 +451,13 @@ func choose_forest_branch(dir: String) -> void:
 		horror_pulse.emit(0.45)
 		match ch2_loop_count:
 			1:
-				AudioManager.play_voice("res://assets/audio/voices/voice_bima_pt_loop_1.wav")
+				AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -5.0, 0.05)
 				push_notification("Bima", "\"Tunggu... bukannya tadi aku baru saja lewat jalan setapak ini? Gerbang belakang juga menghilang...\"", 6.0)
 			2:
-				AudioManager.play_sfx("res://assets/audio/sfx/distant_night_bird.ogg", -8.0, 0.08)
-				AudioManager.play_voice("res://assets/audio/voices/voice_bima_pt_loop_2.wav")
+				AudioManager.play_sfx("res://assets/audio/sfx/ghost_footstep_rush.ogg", -5.0, 0.05)
 				push_notification("Bima", "\"Muter-muter lagi... GPS di HP juga mati total. Ada sesuatu di hutan ini yang membelokkan langkahku.\"", 6.0)
 			_:
-				AudioManager.play_voice("res://assets/audio/voices/voice_bima_pt_loop_3.wav")
+				AudioManager.play_sfx("res://assets/audio/sfx/ghost_scratch_wood.ogg", -5.0, 0.05)
 				push_notification("Bima", "\"Astaga... pertigaan tanpa tanda lagi! Hawanya makin dingin... tapi pasti ada ujungnya.\"", 6.0)
 		forest_zone_changed.emit(ch2_zone, ch2_loop_count)
 
