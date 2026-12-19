@@ -1322,8 +1322,8 @@ func handle_story_action(action_id: String) -> bool:
 		"ch1_talk_hendra":
 			if ch1_hendra_briefed:
 				if GameManager.current_day == 1:
-					var active_obj: Dictionary = get_active_objective()
-					var hint_text: String = str(active_obj.get("description", active_obj.get("title", "Ikuti daftar tugas Hari 1 di pos.")))
+					var active_obj: String = get_active_objective()
+					var hint_text: String = active_obj if not active_obj.is_empty() else "Ikuti daftar tugas Hari 1 di pos."
 					AudioManager.play_voice("res://assets/audio/voices/voice_hendra_day1_hint.ogg", -1.5)
 					GameManager.push_notification(
 						"Arahan Pak Hendra (Hari 1)",
