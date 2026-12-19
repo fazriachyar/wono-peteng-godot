@@ -111,9 +111,12 @@ func _ready() -> void:
 		mobile_hud.connect("cutscene_choice_selected", _on_cutscene_choice_selected)
 	if mobile_hud.has_signal("qte_tapped"):
 		mobile_hud.connect("qte_tapped", _on_qte_tapped)
+	if mobile_hud.has_signal("runner_action"):
+		mobile_hud.connect("runner_action", _on_ch4_runner_action)
 	_ch4_chase = Ch4ChaseController.new()
 	_ch4_chase.name = "Ch4ChaseController"
 	add_child(_ch4_chase)
+	_ch4_chase.phase_changed.connect(_on_ch4_phase_changed)
 	_ch4_chase.qte_requested.connect(_on_ch4_qte_requested)
 	_ch4_chase.qte_ended.connect(_on_ch4_qte_ended)
 	_ch4_chase.chase_finished.connect(_on_ch4_chase_finished)
@@ -161,8 +164,11 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	_ch3_npcs = {}
 	if _ch4_chase != null and _ch4_chase.active:
 		_ch4_chase.stop_chase()
-		if mobile_hud != null and mobile_hud.has_method("hide_qte_prompt"):
-			mobile_hud.call("hide_qte_prompt")
+		if mobile_hud != null:
+			if mobile_hud.has_method("hide_qte_prompt"):
+				mobile_hud.call("hide_qte_prompt")
+			if mobile_hud.has_method("set_runner_controls_visible"):
+				mobile_hud.call("set_runner_controls_visible", false)
 	_ch4_refs = {}
 	_ch5_refs = {}
 	_ch6_refs = {}
@@ -2693,6 +2699,8 @@ func _on_ch4_chase_finished(evaded_count: int, total_qtes: int) -> void:
 	if mobile_hud != null:
 		if mobile_hud.has_method("hide_qte_prompt"):
 			mobile_hud.call("hide_qte_prompt")
+		if mobile_hud.has_method("set_runner_controls_visible"):
+			mobile_hud.call("set_runner_controls_visible", false)
 		if mobile_hud.has_method("set_cutscene_active"):
 			mobile_hud.call("set_cutscene_active", false)
 	if player != null:
@@ -2711,3 +2719,27 @@ func _on_ch4_chase_finished(evaded_count: int, total_qtes: int) -> void:
 		6.0
 	)
 	GameManager.save_game()
+
+
+func _on_ch4_phase_changed(phase_name: String, subtitle_text: String) -> void:
+	if mobile_hud != null:
+		if mobile_hud.has_method("set_cutscene_subtitle"):
+			mobile_hud.call("set_cutscene_subtitle", subtitle_text)
+		if mobile_hud.has_method("set_runner_controls_visible"):
+			mobile_hud.call("set_runner_controls_visible", phase_name == "playable")
+	if phase_name == "playable" and not GameManager.is_touch_mode():
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
+func _on_ch4_runner_action(act: String) -> void:
+	if _ch4_chase == null or not _ch4_chase.active:
+		return
+	match act:
+		"left":
+			_ch4_chase.move_lane(-1)
+		"right":
+			_ch4_chase.move_lane(1)
+		"jump":
+			_ch4_chase.do_jump()
+		"duck":
+			_ch4_chase.do_duck()

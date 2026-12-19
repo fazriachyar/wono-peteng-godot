@@ -5,6 +5,7 @@ extends Control
 
 signal cutscene_skip_requested()
 signal qte_tapped()
+signal runner_action(act: String)
 signal cutscene_choice_selected(choice_id: String)
 
 var _player: PlayerController = null
@@ -129,6 +130,7 @@ var _loading_bar: ProgressBar
 var _loading_status_lbl: Label
 var _is_preloading: bool = false
 var _preloaded_assets: Array[Resource] = []
+var _runner_controls_overlay: Control
 var _decision_panel: Control
 var _ending_title_lbl: Label
 var _ending_body_lbl: Label
@@ -153,6 +155,7 @@ func _ready() -> void:
 	_build_cutscene_overlay()
 	_build_qte_overlay()
 	_build_loading_overlay()
+	_build_runner_controls_overlay()
 
 	GameManager.state_changed.connect(_on_state_changed)
 	GameManager.final_decision_requested.connect(_show_decision_panel)
@@ -3097,3 +3100,65 @@ func _preload_and_run(on_done: Callable) -> void:
 		_loading_overlay.visible = false
 	_is_preloading = false
 	on_done.call()
+
+
+func _build_runner_controls_overlay() -> void:
+	_runner_controls_overlay = Control.new()
+	_runner_controls_overlay.name = "Ch4RunnerControlsOverlay"
+	_runner_controls_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_runner_controls_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_runner_controls_overlay.visible = false
+	add_child(_runner_controls_overlay)
+
+	# Kiri-bawah: Tombol GESER KIRI & GESER KANAN
+	var left_box: HBoxContainer = HBoxContainer.new()
+	left_box.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	left_box.offset_left = 28
+	left_box.offset_right = 276
+	left_box.offset_top = -126
+	left_box.offset_bottom = -26
+	left_box.add_theme_constant_override("separation", 18)
+	_runner_controls_overlay.add_child(left_box)
+
+	var btn_l: Button = _make_runner_btn("◀ KIRI")
+	btn_l.pressed.connect(func() -> void: runner_action.emit("left"))
+	left_box.add_child(btn_l)
+
+	var btn_r: Button = _make_runner_btn("KANAN ▶")
+	btn_r.pressed.connect(func() -> void: runner_action.emit("right"))
+	left_box.add_child(btn_r)
+
+	# Kanan-bawah: Tombol LOMPAT & MERUNDUK/SLIDE
+	var right_box: VBoxContainer = VBoxContainer.new()
+	right_box.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	right_box.offset_left = -168
+	right_box.offset_right = -26
+	right_box.offset_top = -208
+	right_box.offset_bottom = -24
+	right_box.add_theme_constant_override("separation", 14)
+	_runner_controls_overlay.add_child(right_box)
+
+	var btn_up: Button = _make_runner_btn("▲ LOMPAT")
+	btn_up.pressed.connect(func() -> void: runner_action.emit("jump"))
+	right_box.add_child(btn_up)
+
+	var btn_dn: Button = _make_runner_btn("▼ SLIDE")
+	btn_dn.pressed.connect(func() -> void: runner_action.emit("duck"))
+	right_box.add_child(btn_dn)
+
+
+func _make_runner_btn(lbl: String) -> Button:
+	var b: Button = Button.new()
+	b.custom_minimum_size = Vector2(114, 82)
+	b.text = lbl
+	b.add_theme_font_size_override("font_size", 16)
+	b.add_theme_color_override("font_color", Color(1.0, 0.96, 0.86))
+	b.add_theme_stylebox_override("normal", _make_box_style(Color(0.12, 0.09, 0.06, 0.78), Color(0.95, 0.72, 0.28, 0.92), 14, 2))
+	b.add_theme_stylebox_override("hover", _make_box_style(Color(0.22, 0.16, 0.09, 0.88), Color(1.0, 0.86, 0.42, 1.0), 14, 2))
+	b.add_theme_stylebox_override("pressed", _make_box_style(Color(0.38, 0.26, 0.10, 0.95), Color(1.0, 0.95, 0.65, 1.0), 14, 3))
+	return b
+
+
+func set_runner_controls_visible(vis: bool) -> void:
+	if _runner_controls_overlay != null:
+		_runner_controls_overlay.visible = vis
