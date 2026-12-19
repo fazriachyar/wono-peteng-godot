@@ -1466,6 +1466,8 @@ func _update_story_cutscene(delta: float) -> void:
 		if _story_cs_time >= 12.2 and _story_cs_beat < 1:
 			_story_cs_beat = 1
 			GameManager.set_flashlight(false)
+			if player != null and player.flashlight != null:
+				player.flashlight.visible = false
 			AudioManager.play_sfx("res://assets/audio/sfx/flashlight_click.ogg", -3.0, 0.02)
 			AudioManager.play_sfx("res://assets/audio/sfx/jumpscare_stinger_short.ogg", -6.0, 0.03)
 			GameManager.horror_pulse.emit(0.95)

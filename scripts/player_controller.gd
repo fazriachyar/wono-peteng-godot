@@ -396,7 +396,7 @@ func _physics_process(delta: float) -> void:
 		_step_timer -= delta
 		if _step_timer <= 0.0 and is_on_floor():
 			_step_timer = 0.36 if sprinting else (0.82 if is_sneaking else 0.56)
-			AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", -6.5 if sprinting else (-16.5 if is_sneaking else -9.5), 0.10)
+			AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", -14.0 if sprinting else (-24.0 if is_sneaking else -18.0), 0.14)
 			if sprinting:
 				GameManager.emit_noise(global_position, 28.0, "sprint")
 			elif not is_sneaking:

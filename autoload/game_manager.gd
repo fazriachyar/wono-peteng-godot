@@ -80,6 +80,9 @@ var gfx_shadows_enabled: bool = true
 var gfx_grass_distance: float = 14.5
 var gfx_low_fx: bool = false
 var gfx_show_fps: bool = false
+var audio_bgm_vol: float = 0.65
+var audio_sfx_vol: float = 0.75
+var audio_voice_vol: float = 1.00
 
 var _time_emit_accum: float = 0.0
 var _stats_emit_accum: float = 0.0
@@ -618,6 +621,9 @@ func save_graphics_settings() -> void:
 		"gfx_grass_distance": gfx_grass_distance,
 		"gfx_low_fx": gfx_low_fx,
 		"gfx_show_fps": gfx_show_fps,
+		"audio_bgm_vol": audio_bgm_vol,
+		"audio_sfx_vol": audio_sfx_vol,
+		"audio_voice_vol": audio_voice_vol,
 	}
 	var file: FileAccess = FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
 	if file != null:
@@ -648,5 +654,12 @@ func load_graphics_settings() -> void:
 	gfx_grass_distance = clampf(float(d.get("gfx_grass_distance", 12.0)), 10.0, 22.0)
 	gfx_low_fx = bool(d.get("gfx_low_fx", true))
 	gfx_show_fps = bool(d.get("gfx_show_fps", false))
+	audio_bgm_vol = clampf(float(d.get("audio_bgm_vol", 0.65)), 0.0, 1.0)
+	audio_sfx_vol = clampf(float(d.get("audio_sfx_vol", 0.75)), 0.0, 1.0)
+	audio_voice_vol = clampf(float(d.get("audio_voice_vol", 1.00)), 0.0, 1.0)
 	quality_low = gfx_low_fx or gfx_max_fps <= 45
 	apply_runtime_graphics()
+
+
+func set_flashlight(on: bool) -> void:
+	flashlight_on = on

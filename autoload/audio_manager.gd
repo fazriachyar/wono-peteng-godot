@@ -10,6 +10,9 @@ var _current_ambient_path: String = ""
 var _stream_cache: Dictionary = {}
 var _voice_queue: Array[String] = []
 var _voice_queue_vol_db: float = -1.5
+var _music_base_db: float = -18.0
+var _ambient_base_db: float = -20.0
+var _voice_base_db: float = -1.5
 
 const SFX_POOL_SIZE: int = 8
 const PRELOAD_SFX_PATHS: Array[String] = [
@@ -50,6 +53,21 @@ func _ready() -> void:
 		_sfx_players.append(p)
 
 	call_deferred("preload_common_sfx")
+
+
+func _vol_offset_db(vol: float) -> float:
+	if vol <= 0.01:
+		return -80.0
+	return linear_to_db(clampf(vol, 0.01, 1.0))
+
+
+func apply_audio_volumes() -> void:
+	if _music_player != null:
+		_music_player.volume_db = _music_base_db + _vol_offset_db(GameManager.audio_bgm_vol)
+	if _ambient_player != null:
+		_ambient_player.volume_db = _ambient_base_db + _vol_offset_db(GameManager.audio_bgm_vol)
+	if _voice_player != null:
+		_voice_player.volume_db = _voice_base_db + _vol_offset_db(GameManager.audio_voice_vol)
 
 
 func preload_common_sfx() -> void:
@@ -97,8 +115,9 @@ func play_music(path: String, volume_db: float = -14.0, fallback_path: String = 
 	var resolved: String = resolve_audio_path(path, fallback_path)
 	if resolved.is_empty():
 		return
+	_music_base_db = volume_db
 	if _current_music_path == resolved and _music_player.playing:
-		_music_player.volume_db = volume_db
+		_music_player.volume_db = _music_base_db + _vol_offset_db(GameManager.audio_bgm_vol)
 		return
 	var stream: AudioStream = _load_stream(resolved)
 	if stream == null:
@@ -106,7 +125,7 @@ func play_music(path: String, volume_db: float = -14.0, fallback_path: String = 
 	_ensure_loop(stream)
 	_current_music_path = resolved
 	_music_player.stream = stream
-	_music_player.volume_db = volume_db
+	_music_player.volume_db = _music_base_db + _vol_offset_db(GameManager.audio_bgm_vol)
 	_music_player.play()
 
 
@@ -114,8 +133,9 @@ func play_ambient(path: String, volume_db: float = -16.0, fallback_path: String 
 	var resolved: String = resolve_audio_path(path, fallback_path)
 	if resolved.is_empty():
 		return
+	_ambient_base_db = volume_db
 	if _current_ambient_path == resolved and _ambient_player.playing:
-		_ambient_player.volume_db = volume_db
+		_ambient_player.volume_db = _ambient_base_db + _vol_offset_db(GameManager.audio_bgm_vol)
 		return
 	var stream: AudioStream = _load_stream(resolved)
 	if stream == null:
@@ -123,7 +143,7 @@ func play_ambient(path: String, volume_db: float = -16.0, fallback_path: String 
 	_ensure_loop(stream)
 	_current_ambient_path = resolved
 	_ambient_player.stream = stream
-	_ambient_player.volume_db = volume_db
+	_ambient_player.volume_db = _ambient_base_db + _vol_offset_db(GameManager.audio_bgm_vol)
 	_ambient_player.play()
 
 
@@ -138,8 +158,9 @@ func play_voice(path: String, volume_db: float = -1.5, fallback_path: String = "
 	if stream is AudioStreamOggVorbis:
 		(stream as AudioStreamOggVorbis).loop = false
 	_voice_player.stop()
+	_voice_base_db = volume_db
 	_voice_player.stream = stream
-	_voice_player.volume_db = volume_db
+	_voice_player.volume_db = _voice_base_db + _vol_offset_db(GameManager.audio_voice_vol)
 	_voice_player.play()
 
 
@@ -161,8 +182,9 @@ func _play_next_queued_voice() -> void:
 			continue
 		if stream is AudioStreamOggVorbis:
 			(stream as AudioStreamOggVorbis).loop = false
+		_voice_base_db = _voice_queue_vol_db
 		_voice_player.stream = stream
-		_voice_player.volume_db = _voice_queue_vol_db
+		_voice_player.volume_db = _voice_base_db + _vol_offset_db(GameManager.audio_voice_vol)
 		_voice_player.play()
 		return
 
@@ -192,7 +214,7 @@ func play_sfx(path: String, volume_db: float = -6.0, pitch_jitter: float = 0.06,
 	var player: AudioStreamPlayer = _sfx_players[_sfx_index]
 	_sfx_index = (_sfx_index + 1) % SFX_POOL_SIZE
 	player.stream = stream
-	player.volume_db = volume_db
+	player.volume_db = volume_db + _vol_offset_db(GameManager.audio_sfx_vol)
 	player.pitch_scale = 1.0 + randf_range(-pitch_jitter, pitch_jitter)
 	player.play()
 
@@ -207,7 +229,7 @@ func play_sfx_3d(path: String, world_pos: Vector3, volume_db: float = -4.0, max_
 	stream = _ensure_one_shot_stream(stream)
 	var p3d: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 	p3d.stream = stream
-	p3d.volume_db = volume_db
+	p3d.volume_db = volume_db + _vol_offset_db(GameManager.audio_sfx_vol)
 	p3d.max_distance = maxf(1.0, max_distance)
 	p3d.unit_size = clampf(max_distance * 0.25, 2.0, 10.0)
 	p3d.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE

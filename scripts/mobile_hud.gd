@@ -28,6 +28,17 @@ var _gameplay_hud: Control
 var _touch_layer: Control
 var _pause_panel: Control
 var _settings_panel: Control
+var _settings_tab_active: String = "grafis"
+var _tab_gfx_btn: Button
+var _tab_audio_btn: Button
+var _gfx_tab_box: VBoxContainer
+var _audio_tab_box: VBoxContainer
+var _aud_bgm_slider: HSlider
+var _aud_bgm_lbl: Label
+var _aud_sfx_slider: HSlider
+var _aud_sfx_lbl: Label
+var _aud_voice_slider: HSlider
+var _aud_voice_lbl: Label
 var _perf_label: Label
 var _perf_accum: float = 0.0
 var _gfx_scale_lbl: Label
@@ -1810,7 +1821,7 @@ func _build_main_menu() -> void:
 	)
 	vb.add_child(touch_toggle)
 
-	var gfx_btn_mm: Button = _make_menu_button("Pengaturan Grafik & Performa", false)
+	var gfx_btn_mm: Button = _make_menu_button("Pengaturan (Grafis & Audio)", false)
 	gfx_btn_mm.pressed.connect(func() -> void: _open_settings_panel())
 	vb.add_child(gfx_btn_mm)
 
@@ -1903,7 +1914,7 @@ func _build_pause_panel() -> void:
 	)
 	vb.add_child(save_btn)
 
-	var gfx_btn_pm: Button = _make_menu_button("Pengaturan Grafik & Performa", false)
+	var gfx_btn_pm: Button = _make_menu_button("Pengaturan (Grafis & Audio)", false)
 	gfx_btn_pm.pressed.connect(func() -> void: _open_settings_panel())
 	vb.add_child(gfx_btn_pm)
 
@@ -2388,6 +2399,33 @@ func _refresh_settings_ui() -> void:
 		var fbg: Color = Color(0.46, 0.28, 0.12, 0.96) if factive else Color(0.10, 0.12, 0.14, 0.90)
 		var fbd: Color = Color(0.96, 0.72, 0.32, 0.95) if factive else Color(0.42, 0.46, 0.50, 0.55)
 		fbtn.add_theme_stylebox_override("normal", _make_box_style(fbg, fbd, 8, 2 if factive else 1))
+	if _aud_bgm_slider != null:
+		_aud_bgm_slider.set_value_no_signal(GameManager.audio_bgm_vol)
+	if _aud_bgm_lbl != null:
+		_aud_bgm_lbl.text = "%d%%" % int(round(GameManager.audio_bgm_vol * 100.0))
+	if _aud_sfx_slider != null:
+		_aud_sfx_slider.set_value_no_signal(GameManager.audio_sfx_vol)
+	if _aud_sfx_lbl != null:
+		_aud_sfx_lbl.text = "%d%%" % int(round(GameManager.audio_sfx_vol * 100.0))
+	if _aud_voice_slider != null:
+		_aud_voice_slider.set_value_no_signal(GameManager.audio_voice_vol)
+	if _aud_voice_lbl != null:
+		_aud_voice_lbl.text = "%d%%" % int(round(GameManager.audio_voice_vol * 100.0))
+	var is_gfx_tab: bool = (_settings_tab_active == "grafis")
+	if _gfx_tab_box != null:
+		_gfx_tab_box.visible = is_gfx_tab
+	if _audio_tab_box != null:
+		_audio_tab_box.visible = not is_gfx_tab
+	if _tab_gfx_btn != null:
+		_tab_gfx_btn.add_theme_stylebox_override("normal", _make_box_style(
+			Color(0.18, 0.42, 0.28, 0.96) if is_gfx_tab else Color(0.10, 0.12, 0.14, 0.90),
+			Color(0.55, 0.94, 0.68, 0.95) if is_gfx_tab else Color(0.40, 0.45, 0.50, 0.55), 8, 2 if is_gfx_tab else 1
+		))
+	if _tab_audio_btn != null:
+		_tab_audio_btn.add_theme_stylebox_override("normal", _make_box_style(
+			Color(0.18, 0.42, 0.28, 0.96) if not is_gfx_tab else Color(0.10, 0.12, 0.14, 0.90),
+			Color(0.55, 0.94, 0.68, 0.95) if not is_gfx_tab else Color(0.40, 0.45, 0.50, 0.55), 8, 2 if not is_gfx_tab else 1
+		))
 
 
 func _build_settings_panel() -> void:
@@ -2422,21 +2460,39 @@ func _build_settings_panel() -> void:
 	root_vb.add_theme_constant_override("separation", 10)
 	margin.add_child(root_vb)
 
-	# Header terpasang rapi di atas (tidak ikut ter-scroll)
+	# Header & Tab Sub-Menu terpasang rapi di atas (tidak ikut ter-scroll)
 	var title: Label = Label.new()
-	title.text = "PENGATURAN GRAFIK & PERFORMA"
+	title.text = "PENGATURAN GAME"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 19)
 	title.add_theme_color_override("font_color", Color(0.62, 0.95, 0.72))
 	root_vb.add_child(title)
 
-	var subtitle: Label = Label.new()
-	subtitle.text = "Gunakan preset Hemat (Dingin) di Android agar HP tetap adem saat bermain lama."
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	subtitle.add_theme_font_size_override("font_size", 12)
-	subtitle.add_theme_color_override("font_color", Color(0.76, 0.80, 0.82))
-	root_vb.add_child(subtitle)
+	var tab_hb: HBoxContainer = HBoxContainer.new()
+	tab_hb.add_theme_constant_override("separation", 10)
+	root_vb.add_child(tab_hb)
+
+	_tab_gfx_btn = Button.new()
+	_tab_gfx_btn.text = "Grafis & Performa"
+	_tab_gfx_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tab_gfx_btn.custom_minimum_size = Vector2(0, 40)
+	_tab_gfx_btn.add_theme_font_size_override("font_size", 14)
+	_tab_gfx_btn.pressed.connect(func() -> void:
+		_settings_tab_active = "grafis"
+		_refresh_settings_ui()
+	)
+	tab_hb.add_child(_tab_gfx_btn)
+
+	_tab_audio_btn = Button.new()
+	_tab_audio_btn.text = "Audio & Volume"
+	_tab_audio_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tab_audio_btn.custom_minimum_size = Vector2(0, 40)
+	_tab_audio_btn.add_theme_font_size_override("font_size", 14)
+	_tab_audio_btn.pressed.connect(func() -> void:
+		_settings_tab_active = "audio"
+		_refresh_settings_ui()
+	)
+	tab_hb.add_child(_tab_audio_btn)
 
 	# ScrollContainer aman untuk layar HP kecil
 	var scroll: ScrollContainer = ScrollContainer.new()
@@ -2445,10 +2501,24 @@ func _build_settings_panel() -> void:
 	_apply_touch_scrollbar(scroll)
 	root_vb.add_child(scroll)
 
-	var content: VBoxContainer = VBoxContainer.new()
-	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.add_theme_constant_override("separation", 12)
-	scroll.add_child(content)
+	var scroll_wrap: VBoxContainer = VBoxContainer.new()
+	scroll_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(scroll_wrap)
+
+	# Sub-Menu 1: Grafis & Performa
+	_gfx_tab_box = VBoxContainer.new()
+	_gfx_tab_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_gfx_tab_box.add_theme_constant_override("separation", 12)
+	scroll_wrap.add_child(_gfx_tab_box)
+	var content: VBoxContainer = _gfx_tab_box
+
+	var subtitle: Label = Label.new()
+	subtitle.text = "Gunakan preset Hemat (Dingin) di Android agar HP tetap adem saat bermain lama."
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	subtitle.add_theme_font_size_override("font_size", 12)
+	subtitle.add_theme_color_override("font_color", Color(0.76, 0.80, 0.82))
+	content.add_child(subtitle)
 
 	# 1) Preset Cepat
 	var p_lbl: Label = Label.new()
@@ -2590,6 +2660,106 @@ func _build_settings_panel() -> void:
 		GameManager.graphics_settings_changed.emit()
 	)
 	content.add_child(_gfx_fps_chk)
+
+	# Sub-Menu 2: Audio & Volume (BGM, SFX, Dialog)
+	_audio_tab_box = VBoxContainer.new()
+	_audio_tab_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_audio_tab_box.add_theme_constant_override("separation", 14)
+	_audio_tab_box.visible = false
+	scroll_wrap.add_child(_audio_tab_box)
+
+	var aud_note: Label = Label.new()
+	aud_note.text = "Atur keseimbangan suara musik hutan (BGM), efek suara (SFX), dan suara dialog karakter secara terpisah."
+	aud_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	aud_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	aud_note.add_theme_font_size_override("font_size", 12)
+	aud_note.add_theme_color_override("font_color", Color(0.76, 0.80, 0.82))
+	_audio_tab_box.add_child(aud_note)
+
+	# Slider BGM / Musik & Ambience
+	var bgm_hb: HBoxContainer = HBoxContainer.new()
+	_audio_tab_box.add_child(bgm_hb)
+	var bgm_t: Label = Label.new()
+	bgm_t.text = "BGM / Musik & Suara Hutan"
+	bgm_t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bgm_t.add_theme_font_size_override("font_size", 14)
+	bgm_hb.add_child(bgm_t)
+	_aud_bgm_lbl = Label.new()
+	_aud_bgm_lbl.add_theme_font_size_override("font_size", 14)
+	_aud_bgm_lbl.add_theme_color_override("font_color", Color(0.96, 0.78, 0.36))
+	bgm_hb.add_child(_aud_bgm_lbl)
+
+	_aud_bgm_slider = HSlider.new()
+	_aud_bgm_slider.min_value = 0.0
+	_aud_bgm_slider.max_value = 1.0
+	_aud_bgm_slider.step = 0.05
+	_aud_bgm_slider.value_changed.connect(func(v: float) -> void:
+		GameManager.audio_bgm_vol = v
+		AudioManager.apply_audio_volumes()
+		GameManager.save_graphics_settings()
+		_refresh_settings_ui()
+	)
+	_audio_tab_box.add_child(_aud_bgm_slider)
+
+	# Slider SFX / Efek Suara
+	var sfx_hb: HBoxContainer = HBoxContainer.new()
+	_audio_tab_box.add_child(sfx_hb)
+	var sfx_t: Label = Label.new()
+	sfx_t.text = "SFX / Efek Suara & Langkah Kaki"
+	sfx_t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sfx_t.add_theme_font_size_override("font_size", 14)
+	sfx_hb.add_child(sfx_t)
+	_aud_sfx_lbl = Label.new()
+	_aud_sfx_lbl.add_theme_font_size_override("font_size", 14)
+	_aud_sfx_lbl.add_theme_color_override("font_color", Color(0.96, 0.78, 0.36))
+	sfx_hb.add_child(_aud_sfx_lbl)
+
+	_aud_sfx_slider = HSlider.new()
+	_aud_sfx_slider.min_value = 0.0
+	_aud_sfx_slider.max_value = 1.0
+	_aud_sfx_slider.step = 0.05
+	_aud_sfx_slider.value_changed.connect(func(v: float) -> void:
+		GameManager.audio_sfx_vol = v
+		GameManager.save_graphics_settings()
+		_refresh_settings_ui()
+	)
+	_audio_tab_box.add_child(_aud_sfx_slider)
+
+	# Slider Dialog / Voice Line
+	var voc_hb: HBoxContainer = HBoxContainer.new()
+	_audio_tab_box.add_child(voc_hb)
+	var voc_t: Label = Label.new()
+	voc_t.text = "Dialog / Suara Karakter"
+	voc_t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	voc_t.add_theme_font_size_override("font_size", 14)
+	voc_hb.add_child(voc_t)
+	_aud_voice_lbl = Label.new()
+	_aud_voice_lbl.add_theme_font_size_override("font_size", 14)
+	_aud_voice_lbl.add_theme_color_override("font_color", Color(0.96, 0.78, 0.36))
+	voc_hb.add_child(_aud_voice_lbl)
+
+	_aud_voice_slider = HSlider.new()
+	_aud_voice_slider.min_value = 0.0
+	_aud_voice_slider.max_value = 1.0
+	_aud_voice_slider.step = 0.05
+	_aud_voice_slider.value_changed.connect(func(v: float) -> void:
+		GameManager.audio_voice_vol = v
+		AudioManager.apply_audio_volumes()
+		GameManager.save_graphics_settings()
+		_refresh_settings_ui()
+	)
+	_audio_tab_box.add_child(_aud_voice_slider)
+
+	var reset_aud_btn: Button = _make_menu_button("Reset Volume Audio ke Default", false)
+	reset_aud_btn.pressed.connect(func() -> void:
+		GameManager.audio_bgm_vol = 0.65
+		GameManager.audio_sfx_vol = 0.75
+		GameManager.audio_voice_vol = 1.00
+		AudioManager.apply_audio_volumes()
+		GameManager.save_graphics_settings()
+		_refresh_settings_ui()
+	)
+	_audio_tab_box.add_child(reset_aud_btn)
 
 	# Footer terpasang rapi di bawah (tidak pernah tertutup scroll)
 	var close_btn: Button = _make_menu_button("Simpan & Tutup", true)
