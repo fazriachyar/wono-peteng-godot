@@ -1409,9 +1409,35 @@ static func _spawn_rock_formation(
 	return holder
 
 
+static func spawn_creepy_monster(parent: Node3D, node_name: String, pos: Vector3, rot_y_rad: float = 0.0, anim_name: String = "idle", scale_mult: float = 1.05) -> Dictionary:
+	var holder: Node3D = Node3D.new()
+	holder.name = node_name
+	holder.position = pos
+	holder.rotation.y = rot_y_rad
+	if parent != null:
+		parent.add_child(holder)
+	var glb_path: String = "res://assets/models/creepy_monster.glb"
+	var ap: AnimationPlayer = null
+	if ResourceLoader.exists(glb_path):
+		var packed: PackedScene = ResourceLoader.load(glb_path) as PackedScene
+		if packed != null:
+			var inst: Node3D = packed.instantiate() as Node3D
+			if inst != null:
+				inst.name = "CreepyMonsterModel"
+				inst.scale = Vector3(scale_mult, scale_mult, scale_mult)
+				holder.add_child(inst)
+				ap = _find_animation_player(inst)
+				if ap != null:
+					play_npc_animation(ap, anim_name)
+	return {"node": holder, "anim": ap}
+
+
 static func create_night_stalker() -> Node3D:
-	var stalker: Node3D = _build_cave_guardian(Vector3(0.0, -50.0, 0.0))
-	stalker.name = "NightGrassStalker"
+	var m_res: Dictionary = spawn_creepy_monster(null, "NightGrassStalker", Vector3(0.0, -50.0, 0.0), 0.0, "scream", 1.10)
+	var stalker: Node3D = m_res.get("node", null) as Node3D
+	if stalker == null or stalker.get_child_count() == 0:
+		stalker = _build_cave_guardian(Vector3(0.0, -50.0, 0.0))
+		stalker.name = "NightGrassStalker"
 	stalker.visible = false
 	return stalker
 

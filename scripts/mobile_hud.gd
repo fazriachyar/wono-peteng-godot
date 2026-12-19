@@ -6,6 +6,7 @@ extends Control
 signal cutscene_skip_requested()
 signal qte_tapped()
 signal runner_action(act: String)
+signal game_over_retry_requested()
 signal cutscene_choice_selected(choice_id: String)
 
 var _player: PlayerController = null
@@ -136,6 +137,9 @@ var _runner_lane_pills: Array[PanelContainer] = []
 var _runner_lane_lbls: Array[Label] = []
 var _runner_hint_lbl: Label
 var _runner_progress_bar: ProgressBar
+var _game_over_panel: Control
+var _game_over_title_lbl: Label
+var _game_over_reason_lbl: Label
 var _decision_panel: Control
 var _ending_title_lbl: Label
 var _ending_body_lbl: Label
@@ -161,6 +165,7 @@ func _ready() -> void:
 	_build_qte_overlay()
 	_build_loading_overlay()
 	_build_runner_controls_overlay()
+	_build_game_over_panel()
 
 	GameManager.state_changed.connect(_on_state_changed)
 	GameManager.final_decision_requested.connect(_show_decision_panel)
@@ -3089,6 +3094,7 @@ func _preload_and_run(on_done: Callable) -> void:
 		"res://assets/models/npcs/npc_sari.glb",
 		"res://assets/models/npcs/npc_jaka.glb",
 		"res://assets/models/npcs/npc_pak_darma.glb",
+		"res://assets/models/creepy_monster.glb",
 	]
 	var total: int = paths.size()
 	for i: int in range(total):
@@ -3130,7 +3136,7 @@ func _build_runner_controls_overlay() -> void:
 	hud_card.offset_top = 72
 	hud_card.offset_bottom = 178
 	hud_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hud_card.add_theme_stylebox_override("panel", _make_box_style(Color(0.05, 0.06, 0.08, 0.80), Color(0.95, 0.72, 0.28, 0.82), 12, 1))
+	hud_card.add_theme_stylebox_override("panel", _make_box_style(Color(0.04, 0.04, 0.05, 0.78), Color(0.36, 0.34, 0.32, 0.65), 8, 1))
 	_runner_controls_overlay.add_child(hud_card)
 
 	var hud_vb: VBoxContainer = VBoxContainer.new()
@@ -3151,7 +3157,7 @@ func _build_runner_controls_overlay() -> void:
 		var pill: PanelContainer = PanelContainer.new()
 		pill.custom_minimum_size = Vector2(124, 30)
 		pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pill.add_theme_stylebox_override("panel", _make_box_style(Color(0.10, 0.24, 0.16, 0.88), Color(0.32, 0.90, 0.56, 0.90), 8, 1))
+		pill.add_theme_stylebox_override("panel", _make_box_style(Color(0.08, 0.08, 0.09, 0.80), Color(0.34, 0.34, 0.36, 0.65), 6, 1))
 		var plbl: Label = Label.new()
 		plbl.text = lane_names[i]
 		plbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -3233,11 +3239,11 @@ func _make_runner_btn(lbl: String) -> Button:
 	b.custom_minimum_size = Vector2(118, 84)
 	b.focus_mode = Control.FOCUS_NONE
 	b.text = lbl
-	b.add_theme_font_size_override("font_size", 16)
-	b.add_theme_color_override("font_color", Color(1.0, 0.96, 0.86))
-	b.add_theme_stylebox_override("normal", _make_box_style(Color(0.12, 0.09, 0.06, 0.80), Color(0.95, 0.72, 0.28, 0.92), 14, 2))
-	b.add_theme_stylebox_override("hover", _make_box_style(Color(0.22, 0.16, 0.09, 0.90), Color(1.0, 0.86, 0.42, 1.0), 14, 2))
-	b.add_theme_stylebox_override("pressed", _make_box_style(Color(0.38, 0.26, 0.10, 0.96), Color(1.0, 0.95, 0.65, 1.0), 14, 3))
+	b.add_theme_font_size_override("font_size", 15)
+	b.add_theme_color_override("font_color", Color(0.90, 0.88, 0.84))
+	b.add_theme_stylebox_override("normal", _make_box_style(Color(0.06, 0.06, 0.07, 0.76), Color(0.44, 0.42, 0.38, 0.72), 10, 1))
+	b.add_theme_stylebox_override("hover", _make_box_style(Color(0.14, 0.13, 0.12, 0.86), Color(0.72, 0.66, 0.56, 0.88), 10, 2))
+	b.add_theme_stylebox_override("pressed", _make_box_style(Color(0.24, 0.12, 0.10, 0.92), Color(0.86, 0.34, 0.28, 0.95), 10, 2))
 	return b
 
 
@@ -3248,24 +3254,108 @@ func update_runner_hud(current_lane: int, progress: float, safe_lanes: Array, ac
 	for i: int in range(3):
 		var is_safe: bool = safe_lanes.has(i)
 		var is_cur: bool = (i == current_lane)
-		var bg: Color = Color(0.10, 0.34, 0.20, 0.90) if is_safe else Color(0.38, 0.09, 0.09, 0.88)
-		var border: Color = Color(1.0, 0.86, 0.28, 1.0) if is_cur else (Color(0.30, 0.94, 0.56, 0.90) if is_safe else Color(0.96, 0.28, 0.24, 0.88))
-		var bw: int = 3 if is_cur else 1
-		_runner_lane_pills[i].add_theme_stylebox_override("panel", _make_box_style(bg, border, 8, bw))
-		_runner_lane_lbls[i].text = ("★ " + lane_names[i]) if is_cur else lane_names[i]
-		_runner_lane_lbls[i].add_theme_color_override("font_color", Color(1.0, 0.95, 0.72) if is_cur else (Color(0.84, 1.0, 0.88) if is_safe else Color(1.0, 0.76, 0.74)))
+		var bg: Color = Color(0.12, 0.12, 0.13, 0.86) if is_safe else Color(0.22, 0.07, 0.07, 0.86)
+		var border: Color = Color(0.88, 0.82, 0.70, 0.95) if is_cur else (Color(0.38, 0.38, 0.40, 0.70) if is_safe else Color(0.68, 0.20, 0.18, 0.82))
+		var bw: int = 2 if is_cur else 1
+		_runner_lane_pills[i].add_theme_stylebox_override("panel", _make_box_style(bg, border, 6, bw))
+		_runner_lane_lbls[i].text = ("▸ " + lane_names[i]) if is_cur else lane_names[i]
+		_runner_lane_lbls[i].add_theme_color_override("font_color", Color(0.96, 0.94, 0.88) if is_cur else (Color(0.76, 0.76, 0.74) if is_safe else Color(0.88, 0.54, 0.50)))
 	if _runner_hint_lbl != null:
 		_runner_hint_lbl.text = action_hint
-		if action_hint.contains("LOMPAT"):
-			_runner_hint_lbl.add_theme_color_override("font_color", Color(0.46, 0.92, 1.0))
-		elif action_hint.contains("SLIDE"):
-			_runner_hint_lbl.add_theme_color_override("font_color", Color(1.0, 0.82, 0.30))
-		elif action_hint.contains("QTE") or action_hint.contains("SENTUH CEPAT"):
-			_runner_hint_lbl.add_theme_color_override("font_color", Color(1.0, 0.52, 0.38))
+		if action_hint.contains("QTE") or action_hint.contains("SENTUH") or action_hint.contains("DOBRAK"):
+			_runner_hint_lbl.add_theme_color_override("font_color", Color(0.94, 0.36, 0.30))
 		else:
-			_runner_hint_lbl.add_theme_color_override("font_color", Color(0.62, 1.0, 0.74))
+			_runner_hint_lbl.add_theme_color_override("font_color", Color(0.88, 0.84, 0.74))
 	if _runner_progress_bar != null:
 		_runner_progress_bar.value = clampf(progress * 100.0, 0.0, 100.0)
+
+
+func _build_game_over_panel() -> void:
+	_game_over_panel = Control.new()
+	_game_over_panel.name = "GameOverOverlay"
+	_game_over_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_game_over_panel.visible = false
+	add_child(_game_over_panel)
+
+	var dim: ColorRect = ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.05, 0.01, 0.01, 0.90)
+	_game_over_panel.add_child(dim)
+
+	var card: PanelContainer = PanelContainer.new()
+	card.set_anchors_preset(Control.PRESET_CENTER)
+	card.offset_left = -280
+	card.offset_right = 280
+	card.offset_top = -150
+	card.offset_bottom = 150
+	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.08, 0.04, 0.04, 0.96), Color(0.72, 0.16, 0.14, 0.92), 12, 2))
+	_game_over_panel.add_child(card)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 16)
+	card.add_child(vb)
+
+	_game_over_title_lbl = Label.new()
+	_game_over_title_lbl.text = "GAME OVER"
+	_game_over_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_game_over_title_lbl.add_theme_font_size_override("font_size", 28)
+	_game_over_title_lbl.add_theme_color_override("font_color", Color(0.95, 0.24, 0.20))
+	vb.add_child(_game_over_title_lbl)
+
+	_game_over_reason_lbl = Label.new()
+	_game_over_reason_lbl.text = "Kamu gagal melarikan diri."
+	_game_over_reason_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_game_over_reason_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_game_over_reason_lbl.add_theme_font_size_override("font_size", 15)
+	_game_over_reason_lbl.add_theme_color_override("font_color", Color(0.90, 0.86, 0.82))
+	vb.add_child(_game_over_reason_lbl)
+
+	var btn_row: HBoxContainer = HBoxContainer.new()
+	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn_row.add_theme_constant_override("separation", 16)
+	vb.add_child(btn_row)
+
+	var retry_btn: Button = Button.new()
+	retry_btn.text = "ULANGI PELARIAN"
+	retry_btn.custom_minimum_size = Vector2(200, 48)
+	retry_btn.add_theme_font_size_override("font_size", 15)
+	retry_btn.add_theme_color_override("font_color", Color(0.98, 0.94, 0.88))
+	retry_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.38, 0.10, 0.08, 0.94), Color(0.88, 0.30, 0.24, 0.95), 8, 2))
+	retry_btn.pressed.connect(func() -> void:
+		hide_game_over()
+		game_over_retry_requested.emit()
+	)
+	btn_row.add_child(retry_btn)
+
+	var menu_btn: Button = Button.new()
+	menu_btn.text = "MENU UTAMA"
+	menu_btn.custom_minimum_size = Vector2(160, 48)
+	menu_btn.add_theme_font_size_override("font_size", 15)
+	menu_btn.add_theme_color_override("font_color", Color(0.86, 0.84, 0.80))
+	menu_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.12, 0.12, 0.14, 0.92), Color(0.45, 0.44, 0.42, 0.80), 8, 1))
+	menu_btn.pressed.connect(func() -> void:
+		hide_game_over()
+		GameManager.set_state(GameManager.GameState.MAIN_MENU)
+	)
+	btn_row.add_child(menu_btn)
+
+
+func show_game_over(title_text: String, reason_text: String) -> void:
+	if _game_over_panel == null:
+		return
+	set_runner_controls_visible(false)
+	hide_qte_prompt()
+	set_cutscene_active(false)
+	_game_over_title_lbl.text = title_text
+	_game_over_reason_lbl.text = reason_text
+	_game_over_panel.visible = true
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
+func hide_game_over() -> void:
+	if _game_over_panel != null:
+		_game_over_panel.visible = false
 
 
 func set_runner_controls_visible(vis: bool) -> void:

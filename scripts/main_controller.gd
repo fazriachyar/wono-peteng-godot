@@ -26,6 +26,11 @@ var _ch3_npcs: Dictionary = {}
 var _ch4_refs: Dictionary = {}
 var _ch4_lorry_tween: Tween = null
 var _ch4_chase: Ch4ChaseController = null
+var _cs_monster_node: Node3D = null
+var _cs_monster_anim: AnimationPlayer = null
+var _cs_extra_actors: Array[Node3D] = []
+var _ch4_last_evaded: int = 0
+var _ch4_last_total: int = 15
 var _ch5_refs: Dictionary = {}
 var _ch5_blackout_sfx_timer: float = 0.0
 var _ch6_refs: Dictionary = {}
@@ -113,6 +118,8 @@ func _ready() -> void:
 		mobile_hud.connect("qte_tapped", _on_qte_tapped)
 	if mobile_hud.has_signal("runner_action"):
 		mobile_hud.connect("runner_action", _on_ch4_runner_action)
+	if mobile_hud.has_signal("game_over_retry_requested"):
+		mobile_hud.connect("game_over_retry_requested", _on_game_over_retry)
 	_ch4_chase = Ch4ChaseController.new()
 	_ch4_chase.name = "Ch4ChaseController"
 	add_child(_ch4_chase)
@@ -120,6 +127,7 @@ func _ready() -> void:
 	_ch4_chase.qte_requested.connect(_on_ch4_qte_requested)
 	_ch4_chase.qte_ended.connect(_on_ch4_qte_ended)
 	_ch4_chase.chase_finished.connect(_on_ch4_chase_finished)
+	_ch4_chase.chase_failed.connect(_on_ch4_chase_failed)
 	_ch4_chase.runner_hud_updated.connect(_on_ch4_runner_hud_updated)
 
 	_rebuild_world(GameManager.ChapterId.CHAPTER_1)
@@ -1359,13 +1367,43 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_end = Vector3(-1.08, fy + 0.98, 2.45)
 			subtitle = "Pak Hendra (Radio HT - statis): \"...Bima? Jangan sekali-kali masuk ke Dukuh Sela! Serahkan buku log itu dan tunggu... *krrzzzt*\""
 		"ch3_cliffhanger":
-			_story_cs_duration = 10.5
-			var hy_cf: float = TerrainBuilder.height_at(0.0, 64.0, false)
-			_story_cs_cam_start = Vector3(-2.8, hy_cf + 1.72, 60.2)
-			_story_cs_cam_end = Vector3(2.4, hy_cf + 1.85, 60.8)
-			_story_cs_look_start = Vector3(0.0, hy_cf + 1.55, 64.0)
-			_story_cs_look_end = Vector3(0.0, hy_cf + 1.50, 64.0)
-			subtitle = "Pak Darma & Pak Hendra beradu mulut di depan gerbang!\nPak Hendra menuduh Pak Darma membocorkan rahasia pos — tekanan segel langsung memuncak..."
+			_story_cs_duration = 34.5
+			_cleanup_story_cs_extras()
+			var yn_m0: float = TerrainBuilder.height_at(0.0, -76.0, false)
+			var m_ch3: Dictionary = WorldBuilder.spawn_creepy_monster(world_root, "Ch3GapuraMonster", Vector3(0.0, yn_m0, -76.0), 0.0, "idle", 1.30)
+			_cs_monster_node = m_ch3.get("node", null) as Node3D
+			_cs_monster_anim = m_ch3.get("anim", null) as AnimationPlayer
+			_story_cs_cam_start = Vector3(-3.2, yn_m0 + 2.1, -64.5)
+			_story_cs_cam_end = Vector3(2.8, yn_m0 + 2.3, -66.0)
+			_story_cs_look_start = Vector3(0.0, yn_m0 + 1.8, -75.0)
+			_story_cs_look_end = Vector3(0.0, yn_m0 + 1.8, -75.0)
+			subtitle = "Sari: \"Bima! Lihat ke arah gerbang utara! Kabutnya menebal... ada sesuatu yang sangat besar keluar dari sana!\""
+		"ch4_chase_victory":
+			_story_cs_duration = 44.5
+			_cleanup_story_cs_extras()
+			var vy4: float = TerrainBuilder.height_at(0.0, 52.0, false)
+			var m_vic: Dictionary = WorldBuilder.spawn_creepy_monster(world_root, "Ch4VictoryMonster", Vector3(0.0, TerrainBuilder.height_at(0.0, 66.0, false), 66.0), PI, "mutant_idle", 1.25)
+			_cs_monster_node = m_vic.get("node", null) as Node3D
+			_cs_monster_anim = m_vic.get("anim", null) as AnimationPlayer
+			_spawn_ch4_cutscene_survivors(Vector3(-4.2, vy4, 52.0), true)
+			_story_cs_cam_start = Vector3(-7.4, vy4 + 1.85, 56.5)
+			_story_cs_cam_end = Vector3(-6.2, vy4 + 2.10, 59.5)
+			_story_cs_look_start = Vector3(0.0, vy4 + 1.7, 66.0)
+			_story_cs_look_end = Vector3(0.0, vy4 + 1.7, 66.0)
+			subtitle = "Bima: \"Masuk! Cepat merunduk di balik dinding stasiun! Matikan semua cahaya, jangan bersuara sedikit pun!\""
+		"ch4_chase_fail_sari":
+			_story_cs_duration = 18.0
+			_cleanup_story_cs_extras()
+			var fy4: float = TerrainBuilder.height_at(0.0, 42.0, false)
+			var m_fail: Dictionary = WorldBuilder.spawn_creepy_monster(world_root, "Ch4FailMonster", Vector3(0.5, TerrainBuilder.height_at(0.5, 48.0, false), 48.0), PI, "run", 1.28)
+			_cs_monster_node = m_fail.get("node", null) as Node3D
+			_cs_monster_anim = m_fail.get("anim", null) as AnimationPlayer
+			_spawn_ch4_fail_sari_actors(Vector3(0.0, fy4, 42.0))
+			_story_cs_cam_start = Vector3(-3.4, fy4 + 1.75, 38.2)
+			_story_cs_cam_end = Vector3(-1.8, fy4 + 1.45, 40.2)
+			_story_cs_look_start = Vector3(0.3, fy4 + 1.25, 43.0)
+			_story_cs_look_end = Vector3(0.3, fy4 + 1.15, 43.0)
+			subtitle = "Sari: \"Bima! Kakiku tersangkut akar! Aku tidak bisa lari! Tolong!\""
 		"ch3_cliffhanger_outro":
 			_story_cs_duration = 5.0
 			_story_cs_cam_start = menu_camera.global_position if menu_camera.current else player.camera.global_position
@@ -1479,7 +1517,9 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 		"day3_torn_pages": "res://assets/audio/voices/voice_bima_torn_pages.ogg",
 		"day3_radio_last": "res://assets/audio/voices/voice_darma_ht_day3.ogg",
 		"ch2_post_radio_report": "res://assets/audio/voices/voice_hendra_post_ch2_suspicious.ogg",
-		"ch3_cliffhanger": "res://assets/audio/voices/voice_ch3_cliffhanger.ogg",
+		"ch3_cliffhanger": "res://assets/audio/voices/voice_ch3_gapura_monster.ogg",
+		"ch4_chase_victory": "res://assets/audio/voices/voice_ch4_chase_victory.ogg",
+		"ch4_chase_fail_sari": "res://assets/audio/voices/voice_ch4_chase_fail_sari.ogg",
 		"ch4_car_archive": "res://assets/audio/voices/voice_ch4_tape_1996.ogg",
 		"ch4_ally_rescue": "res://assets/audio/voices/voice_ch4_ally_rescue.ogg",
 		"ch5_hendra_confess": "res://assets/audio/voices/voice_ch5_hendra_confess.ogg",
@@ -1584,47 +1624,168 @@ func _update_story_cutscene(delta: float) -> void:
 			if mobile_hud.has_method("set_cutscene_subtitle"):
 				mobile_hud.call("set_cutscene_subtitle", "Sinyal terputus total. Jawaban Pak Hendra terlalu mencurigakan...\nBima mengambil Buku Log Terakhir dan tetap berangkat ke Dukuh Sela!")
 	elif _story_cs_id == "ch3_cliffhanger":
-		if _story_cs_time < 3.5:
-			var bt0: float = clampf(_story_cs_time / 3.5, 0.0, 1.0)
-			menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, bt0)
-			menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, bt0), Vector3.UP)
-		elif _story_cs_time < 7.0:
-			if _story_cs_beat < 1:
+		var yn_c: float = TerrainBuilder.height_at(0.0, -74.0, false)
+		var ys_c: float = TerrainBuilder.height_at(0.0, 72.0, false)
+		if _story_cs_time < 7.5:
+			var bt0: float = clampf(_story_cs_time / 7.5, 0.0, 1.0)
+			if _cs_monster_node != null and is_instance_valid(_cs_monster_node):
+				var mz0: float = lerpf(-79.0, -73.5, bt0)
+				_cs_monster_node.global_position = Vector3(0.0, TerrainBuilder.height_at(0.0, mz0, false), mz0)
+				_cs_monster_node.rotation.y = 0.0
+			if _story_cs_time >= 4.2 and _story_cs_beat < 1:
 				_story_cs_beat = 1
-				var yn_cf: float = TerrainBuilder.height_at(0.0, -74.0, false)
-				AudioManager.play_sfx_3d(
-					"res://assets/audio/sfx/jumpscare_stinger_short.ogg",
-					Vector3(0.0, yn_cf + 2.5, -74.0), -2.0, 95.0
-				)
+				if _cs_monster_anim != null:
+					WorldBuilder.play_npc_animation(_cs_monster_anim, "scream")
+				AudioManager.play_sfx("res://assets/audio/sfx/ch7_boss_roar.ogg", -2.5, 0.04)
+				if mobile_hud.has_method("set_cutscene_subtitle"):
+					mobile_hud.call("set_cutscene_subtitle", "Bima: \"Mundur, Sari! Jangan mendekat ke gapura! Itu bukan manusia... sosok itu meremukkan batu segelnya!\"")
+			menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, bt0)
+			menu_camera.look_at(Vector3(0.0, yn_c + 1.9, -74.0), Vector3.UP)
+		elif _story_cs_time < 16.5:
+			if _story_cs_beat < 2:
+				_story_cs_beat = 2
+				if _cs_monster_anim != null:
+					WorldBuilder.play_npc_animation(_cs_monster_anim, "attack_2")
+				AudioManager.play_sfx_3d("res://assets/audio/sfx/jumpscare_stinger_short.ogg", Vector3(0.0, yn_c + 2.5, -74.0), -1.5, 95.0)
+				AudioManager.play_sfx("res://assets/audio/sfx/wood_chop.ogg", -2.0, 0.05)
 				GameManager.horror_pulse.emit(0.95)
 				if _ch3_npcs.has("darma") and _ch3_npcs["darma"] is Dictionary:
 					var d_nd: Node3D = _ch3_npcs["darma"].get("node", null) as Node3D
 					if is_instance_valid(d_nd):
 						d_nd.visible = false
 				if mobile_hud.has_method("set_cutscene_subtitle"):
-					mobile_hud.call("set_cutscene_subtitle", "KRAK!! Gerbang Segel Utara RETAK — kabut hitam meledak keluar!\nPak Darma terseret hilang ke balik gerbang...")
-			var yn_c: float = TerrainBuilder.height_at(0.0, -74.0, false)
-			var bt1: float = clampf((_story_cs_time - 3.5) / 3.5, 0.0, 1.0)
-			var shake_x: float = sin(_story_cs_time * 38.0) * 0.14 * (1.0 - bt1 * 0.5)
-			menu_camera.global_position = Vector3(-4.2 + bt1 * 8.4 + shake_x, yn_c + 2.4, -62.5)
-			menu_camera.look_at(Vector3(0.0, yn_c + 2.2, -74.0), Vector3.UP)
+					mobile_hud.call("set_cutscene_subtitle", "Sari: \"Ya Tuhan, Pak Darma! Pak Darma masih dekat gerbang! Gapura batunya mulai retak!\"")
+			var bt1: float = clampf((_story_cs_time - 7.5) / 9.0, 0.0, 1.0)
+			var shake_x: float = sin(_story_cs_time * 38.0) * 0.16 * (1.0 - bt1 * 0.45)
+			menu_camera.global_position = Vector3(-4.2 + bt1 * 8.4 + shake_x, yn_c + 2.35, -62.5)
+			menu_camera.look_at(Vector3(0.0, yn_c + 2.0, -73.5), Vector3.UP)
+		elif _story_cs_time < 25.5:
+			if _story_cs_beat < 3:
+				_story_cs_beat = 3
+				if _cs_monster_node != null and is_instance_valid(_cs_monster_node):
+					_cs_monster_node.global_position = Vector3(0.0, ys_c, 70.5)
+					_cs_monster_node.rotation.y = PI
+				if _cs_monster_anim != null:
+					WorldBuilder.play_npc_animation(_cs_monster_anim, "attack")
+				AudioManager.play_sfx_3d("res://assets/audio/sfx/wood_chop.ogg", Vector3(0.0, ys_c + 2.0, 72.0), -1.0, 60.0)
+				AudioManager.play_sfx("res://assets/audio/sfx/ch7_boss_roar.ogg", -1.5, 0.04)
+				GameManager.horror_pulse.emit(1.0)
+				_collapse_ch3_south_gate()
+				if mobile_hud.has_method("set_cutscene_subtitle"):
+					mobile_hud.call("set_cutscene_subtitle", "Bima: \"Awas, semuanya menunduk! Gapura Dukuh Sela ambruk! Jalan pulang kita tertutup total!\"")
+			var bt2: float = clampf((_story_cs_time - 16.5) / 9.0, 0.0, 1.0)
+			var shake_s: float = sin(_story_cs_time * 42.0) * 0.18 * (1.0 - bt2 * 0.6)
+			menu_camera.global_position = Vector3(3.8 - bt2 * 3.2 + shake_s, ys_c + 2.15, 60.5)
+			menu_camera.look_at(Vector3(0.0, ys_c + 1.85, 70.8), Vector3.UP)
+		else:
+			if _story_cs_beat < 4:
+				_story_cs_beat = 4
+				if _cs_monster_anim != null:
+					WorldBuilder.play_npc_animation(_cs_monster_anim, "scream")
+				AudioManager.play_sfx("res://assets/audio/sfx/ch7_boss_roar.ogg", -1.0, 0.04)
+				if mobile_hud.has_method("set_cutscene_subtitle"):
+					mobile_hud.call("set_cutscene_subtitle", "Sari: \"Sosok itu menatap ke arah kita, Bima! Dia mulai berlari mengejar kita!\"")
+			if _story_cs_time >= 29.2 and _story_cs_beat < 5:
+				_story_cs_beat = 5
+				if _cs_monster_anim != null:
+					WorldBuilder.play_npc_animation(_cs_monster_anim, "run")
+					_cs_monster_anim.speed_scale = 1.4
+				AudioManager.play_sfx("res://assets/audio/sfx/ghost_footstep_rush.ogg", -2.5, 0.04)
+				if mobile_hud.has_method("set_cutscene_subtitle"):
+					mobile_hud.call("set_cutscene_subtitle", "Bima: \"Jangan diam di sini! Ikuti aku ke jalur rel lori tua di utara! Lari sekarang, jangan menoleh ke belakang!\"")
+			var bt3: float = clampf((_story_cs_time - 25.5) / 9.0, 0.0, 1.0)
+			if _cs_monster_node != null and is_instance_valid(_cs_monster_node) and _story_cs_time >= 29.2:
+				var charge_t: float = clampf((_story_cs_time - 29.2) / 5.3, 0.0, 1.0)
+				var mz_charge: float = lerpf(70.5, 61.5, charge_t)
+				_cs_monster_node.global_position = Vector3(0.0, TerrainBuilder.height_at(0.0, mz_charge, false), mz_charge)
+			menu_camera.global_position = Vector3(lerpf(0.6, -2.2, bt3), ys_c + 1.85, lerpf(60.5, 57.5, bt3))
+			menu_camera.look_at(Vector3(0.0, ys_c + 1.65, lerpf(70.5, 62.0, bt3)), Vector3.UP)
+			if _story_cs_time >= 32.8 and mobile_hud.has_method("set_cutscene_fade"):
+				mobile_hud.call("set_cutscene_fade", clampf((_story_cs_time - 32.8) / 1.7, 0.0, 1.0))
+	elif _story_cs_id == "ch4_chase_victory":
+		var vy_c: float = TerrainBuilder.height_at(0.0, 52.0, false)
+		if _story_cs_time < 13.0:
+			var vt0: float = clampf(_story_cs_time / 13.0, 0.0, 1.0)
+			if _story_cs_time >= 6.8 and _story_cs_beat < 1:
+				_story_cs_beat = 1
+				if _cs_monster_anim != null:
+					WorldBuilder.play_npc_animation(_cs_monster_anim, "scream")
+				AudioManager.play_sfx("res://assets/audio/sfx/ch4_hunter_growl.ogg", -4.0, 0.05)
+				if mobile_hud.has_method("set_cutscene_subtitle"):
+					mobile_hud.call("set_cutscene_subtitle", "Sari: \"Dia... dia berhenti di dekat rel, Bima. Napasnya terdengar keras sekali... apa dia melihat kita?\"")
+			menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, vt0)
+			menu_camera.look_at(Vector3(0.0, vy_c + 1.8, 66.0), Vector3.UP)
+		elif _story_cs_time < 27.5:
+			if _story_cs_beat < 2:
+				_story_cs_beat = 2
+				if _cs_monster_anim != null:
+					WorldBuilder.play_npc_animation(_cs_monster_anim, "run")
+					_cs_monster_anim.speed_scale = 1.32
+				AudioManager.play_sfx("res://assets/audio/sfx/ghost_footstep_rush.ogg", -5.5, 0.05)
+				if mobile_hud.has_method("set_cutscene_subtitle"):
+					mobile_hud.call("set_cutscene_subtitle", "Bima: \"Diam, Sari. Lihat... makhluk itu ragu mendekati kawasan stasiun ini. Dia berbalik... dia lari masuk kembali ke dalam hutan gelap!\"")
+			var vt1: float = clampf((_story_cs_time - 13.0) / 14.5, 0.0, 1.0)
+			if _cs_monster_node != null and is_instance_valid(_cs_monster_node):
+				var fx_m: float = lerpf(0.0, 26.0, vt1)
+				var fz_m: float = lerpf(66.0, 84.0, vt1)
+				_cs_monster_node.global_position = Vector3(fx_m, TerrainBuilder.height_at(fx_m, fz_m, false), fz_m)
+				_cs_monster_node.rotation.y = atan2(26.0, 18.0)
+				if vt1 >= 0.92:
+					_cs_monster_node.visible = false
+			menu_camera.global_position = Vector3(lerpf(-6.2, -2.4, vt1), vy_c + 2.2, lerpf(59.5, 61.5, vt1))
+			menu_camera.look_at(Vector3(lerpf(0.0, 20.0, vt1), vy_c + 1.6, lerpf(66.0, 80.0, vt1)), Vector3.UP)
+		else:
+			if _story_cs_beat < 3:
+				_story_cs_beat = 3
+				if mobile_hud.has_method("set_cutscene_subtitle"):
+					mobile_hud.call("set_cutscene_subtitle", "Sari: \"Syukurlah... kaki Jaka dan Pak Darma sudah gemetar semua. Kita benar-benar nyaris tidak selamat tadi.\"")
+			if _story_cs_time >= 34.5 and _story_cs_beat < 4:
+				_story_cs_beat = 4
+				if mobile_hud.has_method("set_cutscene_subtitle"):
+					mobile_hud.call("set_cutscene_subtitle", "Bima: \"Kalian tetap bersembunyi di sini, jangan keluar dulu. Aku akan berkeliling memeriksa sekitar stasiun untuk mencari informasi dan jalan keluar.\"")
+			var vt2: float = clampf((_story_cs_time - 27.5) / 17.0, 0.0, 1.0)
+			menu_camera.global_position = Vector3(lerpf(-1.2, -6.5, vt2), vy_c + 1.65, lerpf(50.0, 48.2, vt2))
+			menu_camera.look_at(Vector3(-4.2, vy_c + 1.15, 52.0), Vector3.UP)
+			if _story_cs_time >= 42.8 and mobile_hud.has_method("set_cutscene_fade"):
+				mobile_hud.call("set_cutscene_fade", clampf((_story_cs_time - 42.8) / 1.7, 0.0, 1.0))
+	elif _story_cs_id == "ch4_chase_fail_sari":
+		var fy_f: float = TerrainBuilder.height_at(0.0, 42.0, false)
+		if _story_cs_time < 6.8:
+			var ft0: float = clampf(_story_cs_time / 6.8, 0.0, 1.0)
+			if _cs_monster_node != null and is_instance_valid(_cs_monster_node):
+				var mz_f: float = lerpf(49.5, 43.2, ft0)
+				_cs_monster_node.global_position = Vector3(lerpf(0.6, 0.25, ft0), TerrainBuilder.height_at(0.3, mz_f, false), mz_f)
+				_cs_monster_node.rotation.y = PI
+			if _story_cs_time >= 3.6 and _story_cs_beat < 1:
+				_story_cs_beat = 1
+				if mobile_hud.has_method("set_cutscene_subtitle"):
+					mobile_hud.call("set_cutscene_subtitle", "Bima: \"Sari! Tahan, aku balik menolongmu! Jangan mendekat, sialan!\"")
+			menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, ft0)
+			menu_camera.look_at(Vector3(0.2, fy_f + 1.25, 42.8), Vector3.UP)
 		else:
 			if _story_cs_beat < 2:
 				_story_cs_beat = 2
-				var ys_cf: float = TerrainBuilder.height_at(0.0, 72.0, false)
-				AudioManager.play_sfx_3d(
-					"res://assets/audio/sfx/wood_chop.ogg",
-					Vector3(0.0, ys_cf + 2.0, 72.0), -1.5, 45.0
-				)
-				AudioManager.play_sfx("res://assets/audio/sfx/ghost_footstep_rush.ogg", -4.5, 0.04)
-				_collapse_ch3_south_gate()
+				if _cs_monster_anim != null:
+					WorldBuilder.play_npc_animation(_cs_monster_anim, "attack")
+					_cs_monster_anim.speed_scale = 1.25
+				AudioManager.play_sfx("res://assets/audio/sfx/ch7_boss_roar.ogg", -1.0, 0.03)
+				AudioManager.play_sfx("res://assets/audio/sfx/jumpscare_stinger_short.ogg", -1.0, 0.03)
+				GameManager.horror_pulse.emit(1.0)
 				if mobile_hud.has_method("set_cutscene_subtitle"):
-					mobile_hud.call("set_cutscene_subtitle", "BRAKK!! Gerbang Selatan Dukuh Sela AMBRUK menutup jalan pulang!\nSari & Jaka terjebak di satu sisi — Pak Hendra melarikan diri membawa berkas arsip...")
-			var ys_c: float = TerrainBuilder.height_at(0.0, 72.0, false)
-			var bt2: float = clampf((_story_cs_time - 7.0) / 3.5, 0.0, 1.0)
-			var shake_s: float = sin(_story_cs_time * 42.0) * 0.16 * (1.0 - bt2)
-			menu_camera.global_position = Vector3(3.4 - bt2 * 1.4 + shake_s, ys_c + 2.1, 61.5)
-			menu_camera.look_at(Vector3(0.0, ys_c + 1.5, 72.0), Vector3.UP)
+					mobile_hud.call("set_cutscene_subtitle", "Sari: \"Aaaakh! Dia menangkapku! Bima, lari!!\"")
+			if _story_cs_time >= 12.2 and _story_cs_beat < 3:
+				_story_cs_beat = 3
+				if _cs_monster_anim != null:
+					WorldBuilder.play_npc_animation(_cs_monster_anim, "attack_2")
+				GameManager.horror_pulse.emit(1.0)
+				if mobile_hud.has_method("set_cutscene_subtitle"):
+					mobile_hud.call("set_cutscene_subtitle", "Bima: \"TIDAK!! SARI!!\"")
+			var ft1: float = clampf((_story_cs_time - 6.8) / 11.2, 0.0, 1.0)
+			var sh_f: float = sin(_story_cs_time * 46.0) * 0.22 * (1.0 - ft1 * 0.4)
+			menu_camera.global_position = Vector3(-1.8 + sh_f, fy_f + 1.45, 40.0 + ft1 * 0.6)
+			menu_camera.look_at(Vector3(0.25, fy_f + 1.10, 42.6), Vector3.UP)
+			if _story_cs_time >= 14.8 and mobile_hud.has_method("set_cutscene_fade"):
+				mobile_hud.call("set_cutscene_fade", clampf((_story_cs_time - 14.8) / 3.0, 0.0, 1.0))
 	elif _story_cs_id == "ch3_cliffhanger_outro":
 		var out_fade: float = clampf((_story_cs_time - 2.6) / 2.2, 0.0, 1.0)
 		if mobile_hud.has_method("set_cutscene_fade"):
@@ -1873,6 +2034,7 @@ func _finish_story_cutscene() -> void:
 	elif finished_id == "ch2_post_radio_report":
 		GameManager.call_deferred("transition_to_chapter", GameManager.ChapterId.CHAPTER_3)
 	elif finished_id == "ch3_cliffhanger":
+		_cleanup_story_cs_extras()
 		if _ch3_npcs.has("darma") and _ch3_npcs["darma"] is Dictionary:
 			var d_hide: Node3D = _ch3_npcs["darma"].get("node", null) as Node3D
 			if is_instance_valid(d_hide):
@@ -1880,7 +2042,19 @@ func _finish_story_cutscene() -> void:
 		_collapse_ch3_south_gate()
 		GameManager.final_decision_requested.emit()
 	elif finished_id == "ch3_cliffhanger_outro":
+		_cleanup_story_cs_extras()
 		GameManager.call_deferred("transition_to_chapter", GameManager.ChapterId.CHAPTER_4)
+	elif finished_id == "ch4_chase_victory":
+		_cleanup_story_cs_extras()
+		_finalize_ch4_post_chase_gameplay()
+	elif finished_id == "ch4_chase_fail_sari":
+		_cleanup_story_cs_extras()
+		if mobile_hud != null and mobile_hud.has_method("show_game_over"):
+			mobile_hud.call(
+				"show_game_over",
+				"GAME OVER — SARI TERTANGKAP",
+				"Sari terjatuh dan diserang oleh Sosok Penunggu Hutan saat pelarian dari Dukuh Sela.\nUlangi pelarian Chapter 4 dan lindungi seluruh penyintas."
+			)
 	elif finished_id == "ch4_car_archive" or finished_id == "ch4_ally_rescue" or finished_id == "ch4_lever_switch" or finished_id == "ch4_tunnel_breach":
 		_sync_ch4_props(false)
 	elif finished_id == "ch5_hendra_confess" or finished_id == "ch5_blackout_event":
@@ -2738,9 +2912,80 @@ func _on_qte_tapped() -> void:
 		_ch4_chase.trigger_qte_tap()
 
 
+func _cleanup_story_cs_extras() -> void:
+	if _cs_monster_node != null and is_instance_valid(_cs_monster_node):
+		_cs_monster_node.queue_free()
+	_cs_monster_node = null
+	_cs_monster_anim = null
+	for nd: Node3D in _cs_extra_actors:
+		if nd != null and is_instance_valid(nd):
+			nd.queue_free()
+	_cs_extra_actors.clear()
+
+
+func _spawn_ch4_cutscene_survivors(base_pos: Vector3, crouched: bool) -> void:
+	if world_root == null:
+		return
+	var specs: Array[Dictionary] = [
+		{"path": "res://assets/models/standing_man_cutscene.glb", "off": Vector3(0.0, 0.0, 0.0), "anim": "crouching_idle" if crouched else "idle"},
+		{"path": "res://assets/models/npcs/npc_sari.glb", "off": Vector3(-1.2, 0.0, 0.6), "anim": "crouching_idle"},
+		{"path": "res://assets/models/npcs/npc_jaka.glb", "off": Vector3(1.1, 0.0, 0.8), "anim": "crouching_idle"},
+		{"path": "res://assets/models/npcs/npc_pak_darma.glb", "off": Vector3(-0.4, 0.0, 1.5), "anim": "injured_idle"},
+	]
+	for sp: Dictionary in specs:
+		var pth: String = str(sp["path"])
+		if not ResourceLoader.exists(pth):
+			continue
+		var pk: PackedScene = ResourceLoader.load(pth) as PackedScene
+		if pk == null:
+			continue
+		var act: Node3D = pk.instantiate() as Node3D
+		if act == null:
+			continue
+		var off: Vector3 = sp["off"] as Vector3
+		var ax: float = base_pos.x + off.x
+		var az: float = base_pos.z + off.z
+		act.position = Vector3(ax, TerrainBuilder.height_at(ax, az, false), az)
+		act.rotation.y = 0.0
+		world_root.add_child(act)
+		var ap: AnimationPlayer = WorldBuilder._find_animation_player(act)
+		if ap != null:
+			WorldBuilder.play_npc_animation(ap, str(sp["anim"]))
+		_cs_extra_actors.append(act)
+
+
+func _spawn_ch4_fail_sari_actors(_base_pos: Vector3) -> void:
+	if world_root == null:
+		return
+	var specs: Array[Dictionary] = [
+		{"path": "res://assets/models/npcs/npc_sari.glb", "pos": Vector3(0.3, 0.0, 42.5), "rot": 0.0, "anim": "crouching_idle"},
+		{"path": "res://assets/models/standing_man_cutscene.glb", "pos": Vector3(-1.3, 0.0, 40.4), "rot": 0.45, "anim": "idle"},
+	]
+	for sp: Dictionary in specs:
+		var pth: String = str(sp["path"])
+		if not ResourceLoader.exists(pth):
+			continue
+		var pk: PackedScene = ResourceLoader.load(pth) as PackedScene
+		if pk == null:
+			continue
+		var act: Node3D = pk.instantiate() as Node3D
+		if act == null:
+			continue
+		var p_in: Vector3 = sp["pos"] as Vector3
+		act.position = Vector3(p_in.x, TerrainBuilder.height_at(p_in.x, p_in.z, false), p_in.z)
+		act.rotation.y = float(sp["rot"])
+		world_root.add_child(act)
+		var ap: AnimationPlayer = WorldBuilder._find_animation_player(act)
+		if ap != null:
+			WorldBuilder.play_npc_animation(ap, str(sp["anim"]))
+		_cs_extra_actors.append(act)
+
+
 func _on_ch4_chase_finished(evaded_count: int, total_qtes: int) -> void:
 	if _ch4_chase != null and _ch4_chase.active:
 		_ch4_chase.stop_chase()
+	_ch4_last_evaded = evaded_count
+	_ch4_last_total = total_qtes
 	QuestManager.ch4_chase_completed = true
 	var lorry_show: Node3D = _ch4_refs.get("lorry", null) as Node3D
 	if is_instance_valid(lorry_show):
@@ -2751,10 +2996,10 @@ func _on_ch4_chase_finished(evaded_count: int, total_qtes: int) -> void:
 			mobile_hud.call("hide_qte_prompt")
 		if mobile_hud.has_method("set_runner_controls_visible"):
 			mobile_hud.call("set_runner_controls_visible", false)
-		if mobile_hud.has_method("set_cutscene_active"):
-			mobile_hud.call("set_cutscene_active", false)
-		if mobile_hud.has_method("set_cutscene_fade"):
-			mobile_hud.call("set_cutscene_fade", 0.0)
+	_start_story_cutscene("ch4_chase_victory")
+
+
+func _finalize_ch4_post_chase_gameplay() -> void:
 	if menu_camera != null:
 		menu_camera.fov = 70.0
 		menu_camera.current = false
@@ -2770,11 +3015,32 @@ func _on_ch4_chase_finished(evaded_count: int, total_qtes: int) -> void:
 	if not GameManager.is_touch_mode() and GameManager.state == GameManager.GameState.PLAYING:
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 	GameManager.push_notification(
-		"LOLOS DARI KEJARAN HANTU! (%d/%d Evade)" % [evaded_count, total_qtes],
-		"Kalian berhasil masuk ke area Stasiun Lori Tua! Periksa mobil dinas terperosok & bebaskan rekanmu.",
+		"SELAMAT DI STASIUN LORI (%d/%d Lolos)" % [_ch4_last_evaded, _ch4_last_total],
+		"Sari, Jaka & Pak Darma bersembunyi di balik stasiun. Cari informasi & petunjuk di sekitar area!",
 		6.0
 	)
 	GameManager.save_game()
+
+
+func _on_ch4_chase_failed(_reason: String) -> void:
+	if _ch4_chase != null and _ch4_chase.active:
+		_ch4_chase.stop_chase()
+	if mobile_hud != null:
+		if mobile_hud.has_method("hide_qte_prompt"):
+			mobile_hud.call("hide_qte_prompt")
+		if mobile_hud.has_method("set_runner_controls_visible"):
+			mobile_hud.call("set_runner_controls_visible", false)
+	_start_story_cutscene("ch4_chase_fail_sari")
+
+
+func _on_game_over_retry() -> void:
+	_cleanup_story_cs_extras()
+	QuestManager.ch4_chase_completed = false
+	GameManager.health = 100.0
+	GameManager.stamina = 100.0
+	GameManager.stats_changed.emit(GameManager.health, GameManager.stamina, GameManager.hunger, GameManager.flashlight_battery)
+	GameManager.set_state(GameManager.GameState.PLAYING)
+	GameManager.call_deferred("transition_to_chapter", GameManager.ChapterId.CHAPTER_4)
 
 
 func _on_ch4_phase_changed(phase_name: String, subtitle_text: String) -> void:

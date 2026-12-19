@@ -34,6 +34,8 @@ var _stun_notified: bool = false
 var _body_pivot: Node3D = null
 var _head_pivot: Node3D = null
 var _eye_mat: StandardMaterial3D = null
+var _monster_anim: AnimationPlayer = null
+var _monster_anim_name: String = "" 
 
 
 func _ready() -> void:
@@ -55,10 +57,29 @@ func is_stunned() -> bool:
 	return current_state == BossState.STUNNED
 
 
+func _set_boss_anim(anim_name: String, spd: float = 1.0) -> void:
+	if _monster_anim == null or not is_instance_valid(_monster_anim):
+		return
+	if _monster_anim_name != anim_name:
+		_monster_anim_name = anim_name
+		WorldBuilder.play_npc_animation(_monster_anim, anim_name)
+	_monster_anim.speed_scale = spd
+
+
 func _build_boss_mesh() -> void:
 	_body_pivot = Node3D.new()
 	_body_pivot.name = "BossBodyPivot"
 	add_child(_body_pivot)
+	_head_pivot = Node3D.new()
+	_head_pivot.name = "BossHeadPivot"
+	_head_pivot.position = Vector3(0.0, 2.3, 0.0)
+	_body_pivot.add_child(_head_pivot)
+
+	var m_res: Dictionary = WorldBuilder.spawn_creepy_monster(_body_pivot, "Ch7BossMonsterModel", Vector3.ZERO, PI, "mutant_idle", 1.32)
+	_monster_anim = m_res.get("anim", null) as AnimationPlayer
+	if _monster_anim != null:
+		_monster_anim_name = "mutant_idle"
+		return
 
 	var cloak_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/guardian_cloak.png",
@@ -359,8 +380,18 @@ func _process(delta: float) -> void:
 					_roar_cooldown = randf_range(11.0, 16.0)
 					_play_roar_3d(-2.2)
 
+	if _monster_anim != null:
+		if current_state == BossState.STUNNED:
+			_set_boss_anim("reaction_hit", 1.0)
+		elif current_state == BossState.HUNT:
+			_set_boss_anim("run", 1.35)
+		elif current_state == BossState.RETREAT:
+			_set_boss_anim("run", 1.05)
+		else:
+			_set_boss_anim("run", 0.65)
 	if _body_pivot != null and current_state != BossState.STUNNED:
-		_body_pivot.position.y = sin(_anim_time * (5.2 if current_state == BossState.HUNT else 2.4)) * 0.08
+		if _monster_anim == null:
+			_body_pivot.position.y = sin(_anim_time * (5.2 if current_state == BossState.HUNT else 2.4)) * 0.08
 		_body_pivot.rotation.z = lerpf(_body_pivot.rotation.z, 0.0, minf(1.0, delta * 6.0))
 	if _head_pivot != null:
 		_head_pivot.rotation.z = sin(_anim_time * 1.9) * 0.09
