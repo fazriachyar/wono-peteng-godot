@@ -649,21 +649,29 @@ func _build_gameplay_hud() -> void:
 	_gameplay_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_gameplay_hud)
 
-	# 1. Top-Left Stats Panel (MOUSE_FILTER_IGNORE agar tidak pernah memblokir drag)
+	# 1. Top-Left Stats Panel — ikon saja + bar tanpa teks (MOUSE_FILTER_IGNORE agar bebas drag)
 	var stats_panel: PanelContainer = PanelContainer.new()
 	stats_panel.position = Vector2(18, 18)
-	stats_panel.custom_minimum_size = Vector2(204, 96)
+	stats_panel.custom_minimum_size = Vector2(172, 0)
 	stats_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stats_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.06, 0.07, 0.08, 0.62), Color(1, 1, 1, 0.22), 10))
+	stats_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.05, 0.06, 0.08, 0.58), Color(1, 1, 1, 0.18), 12, 1))
 	_gameplay_hud.add_child(stats_panel)
 
+	var stats_margin: MarginContainer = MarginContainer.new()
+	stats_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stats_margin.add_theme_constant_override("margin_left", 10)
+	stats_margin.add_theme_constant_override("margin_right", 12)
+	stats_margin.add_theme_constant_override("margin_top", 8)
+	stats_margin.add_theme_constant_override("margin_bottom", 8)
+	stats_panel.add_child(stats_margin)
+
 	var stats_vb: VBoxContainer = VBoxContainer.new()
-	stats_vb.add_theme_constant_override("separation", 5)
+	stats_vb.add_theme_constant_override("separation", 6)
 	stats_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stats_panel.add_child(stats_vb)
-	_hp_bar = _add_stat_bar(stats_vb, "Nyawa", Color(0.84, 0.22, 0.22))
-	_stamina_bar = _add_stat_bar(stats_vb, "Napas", Color(0.24, 0.78, 0.56))
-	_hunger_bar = _add_stat_bar(stats_vb, "Lapar", Color(0.90, 0.58, 0.18))
+	stats_margin.add_child(stats_vb)
+	_hp_bar = _add_stat_bar(stats_vb, "res://assets/textures/ui/hud_heart.png", Color(0.90, 0.28, 0.28))
+	_stamina_bar = _add_stat_bar(stats_vb, "res://assets/textures/ui/hud_stamina.png", Color(0.28, 0.84, 0.62))
+	_hunger_bar = _add_stat_bar(stats_vb, "res://assets/textures/ui/hud_hunger.png", Color(0.94, 0.62, 0.20))
 
 	# 2. Top-Center Clock & Objective Strip
 	var top_center: VBoxContainer = VBoxContainer.new()
@@ -1029,27 +1037,59 @@ func _build_gameplay_hud() -> void:
 	_hud_buttons.append(_interact_touch_btn)
 
 
-func _add_stat_bar(parent: VBoxContainer, label_text: String, fill_color: Color) -> ProgressBar:
+func _add_stat_bar(parent: VBoxContainer, icon_path: String, fill_color: Color) -> ProgressBar:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 8)
 	parent.add_child(row)
-	var lbl: Label = Label.new()
-	lbl.text = label_text
-	lbl.custom_minimum_size = Vector2(54, 0)
-	lbl.add_theme_font_size_override("font_size", 12)
-	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(lbl)
+
+	var icon: TextureRect = TextureRect.new()
+	icon.custom_minimum_size = Vector2(20, 20)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.modulate = fill_color.lightened(0.15)
+	if ResourceLoader.exists(icon_path):
+		icon.texture = ResourceLoader.load(icon_path) as Texture2D
+	row.add_child(icon)
 
 	var pb: ProgressBar = ProgressBar.new()
 	pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pb.custom_minimum_size = Vector2(110, 12)
+	pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pb.custom_minimum_size = Vector2(118, 12)
 	pb.value = 100.0
 	pb.show_percentage = false
 	pb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pb.add_theme_stylebox_override("background", _make_box_style(Color(0.12, 0.14, 0.16, 0.8), Color(1, 1, 1, 0.12), 4, 0))
-	pb.add_theme_stylebox_override("fill", _make_box_style(fill_color, fill_color, 4, 0))
+	pb.add_theme_stylebox_override("background", _make_box_style(Color(0.10, 0.12, 0.14, 0.84), Color(1, 1, 1, 0.14), 6, 1))
+	pb.add_theme_stylebox_override("fill", _make_box_style(fill_color, fill_color.lightened(0.12), 6, 0))
 	row.add_child(pb)
 	return pb
+
+
+func _apply_touch_scrollbar(scroll: ScrollContainer) -> void:
+	scroll.follow_focus = true
+	var vbar: VScrollBar = scroll.get_v_scroll_bar()
+	if vbar == null:
+		return
+	vbar.custom_minimum_size = Vector2(22, 0)
+	var track: StyleBoxFlat = _make_box_style(Color(0.08, 0.09, 0.11, 0.58), Color(1, 1, 1, 0.10), 10, 1)
+	track.content_margin_left = 10
+	track.content_margin_right = 10
+	var grab: StyleBoxFlat = _make_box_style(Color(0.86, 0.62, 0.30, 0.78), Color(0.98, 0.80, 0.48, 0.90), 10, 1)
+	grab.content_margin_left = 10
+	grab.content_margin_right = 10
+	var grab_hi: StyleBoxFlat = _make_box_style(Color(0.94, 0.70, 0.36, 0.92), Color(1.0, 0.86, 0.56, 1.0), 10, 1)
+	grab_hi.content_margin_left = 10
+	grab_hi.content_margin_right = 10
+	var grab_pr: StyleBoxFlat = _make_box_style(Color(0.98, 0.76, 0.40, 1.0), Color(1.0, 0.90, 0.62, 1.0), 10, 2)
+	grab_pr.content_margin_left = 10
+	grab_pr.content_margin_right = 10
+	vbar.add_theme_stylebox_override("scroll", track)
+	vbar.add_theme_stylebox_override("scroll_focus", track)
+	vbar.add_theme_stylebox_override("grabber", grab)
+	vbar.add_theme_stylebox_override("grabber_highlight", grab_hi)
+	vbar.add_theme_stylebox_override("grabber_pressed", grab_pr)
 
 
 func _make_translucent_btn(icon_path: String, text_val: String, min_size: Vector2) -> Button:
@@ -1283,6 +1323,7 @@ func _build_phone_panel() -> void:
 
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_apply_touch_scrollbar(scroll)
 	app_vb.add_child(scroll)
 
 	_phone_app_content = VBoxContainer.new()
@@ -1558,6 +1599,7 @@ func _build_quest_panel() -> void:
 	quest_scroll.size_flags_stretch_ratio = 1.45
 	quest_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	quest_scroll.clip_contents = true
+	_apply_touch_scrollbar(quest_scroll)
 	vb.add_child(quest_scroll)
 
 	_quest_list_vbox = VBoxContainer.new()
@@ -1599,15 +1641,23 @@ func _build_main_menu() -> void:
 	_main_menu_panel.add_child(left_panel)
 
 	var margin: MarginContainer = MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 32)
-	margin.add_theme_constant_override("margin_right", 32)
-	margin.add_theme_constant_override("margin_top", 42)
-	margin.add_theme_constant_override("margin_bottom", 32)
+	margin.add_theme_constant_override("margin_left", 28)
+	margin.add_theme_constant_override("margin_right", 28)
+	margin.add_theme_constant_override("margin_top", 30)
+	margin.add_theme_constant_override("margin_bottom", 24)
 	left_panel.add_child(margin)
 
+	var menu_scroll: ScrollContainer = ScrollContainer.new()
+	menu_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	menu_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	menu_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_apply_touch_scrollbar(menu_scroll)
+	margin.add_child(menu_scroll)
+
 	var vb: VBoxContainer = VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 16)
-	margin.add_child(vb)
+	vb.add_theme_constant_override("separation", 12)
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	menu_scroll.add_child(vb)
 
 	var header: HBoxContainer = HBoxContainer.new()
 	header.add_theme_constant_override("separation", 14)
@@ -1648,13 +1698,52 @@ func _build_main_menu() -> void:
 	_continue_btn.pressed.connect(func() -> void: GameManager.continue_saved_game())
 	vb.add_child(_continue_btn)
 
-	var ch2_btn: Button = _make_menu_button("Langsung Chapter 2 (Hutan Larangan)", false)
-	ch2_btn.pressed.connect(func() -> void:
+	var debug_box: PanelContainer = PanelContainer.new()
+	debug_box.add_theme_stylebox_override("panel", _make_box_style(Color(0.08, 0.06, 0.04, 0.85), Color(0.84, 0.56, 0.24, 0.45), 6, 1))
+	vb.add_child(debug_box)
+
+	var debug_margin: MarginContainer = MarginContainer.new()
+	debug_margin.add_theme_constant_override("margin_left", 10)
+	debug_margin.add_theme_constant_override("margin_right", 10)
+	debug_margin.add_theme_constant_override("margin_top", 8)
+	debug_margin.add_theme_constant_override("margin_bottom", 8)
+	debug_box.add_child(debug_margin)
+
+	var debug_vb: VBoxContainer = VBoxContainer.new()
+	debug_vb.add_theme_constant_override("separation", 6)
+	debug_margin.add_child(debug_vb)
+
+	var debug_lbl: Label = Label.new()
+	debug_lbl.text = "DEBUG MODE: LOMPAT CHAPTER"
+	debug_lbl.add_theme_font_size_override("font_size", 11)
+	debug_lbl.add_theme_color_override("font_color", Color(0.92, 0.72, 0.38))
+	debug_vb.add_child(debug_lbl)
+
+	var debug_row: HBoxContainer = HBoxContainer.new()
+	debug_row.add_theme_constant_override("separation", 8)
+	debug_vb.add_child(debug_row)
+
+	var dbg_ch1: Button = _make_debug_chapter_button("Ch 1 (Pos)")
+	dbg_ch1.pressed.connect(func() -> void:
+		GameManager.start_new_game(false)
+	)
+	debug_row.add_child(dbg_ch1)
+
+	var dbg_ch2: Button = _make_debug_chapter_button("Ch 2 (Hutan)")
+	dbg_ch2.pressed.connect(func() -> void:
 		GameManager.start_new_game(false)
 		QuestManager.ch1_supply_collected = true
 		GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_2)
 	)
-	vb.add_child(ch2_btn)
+	debug_row.add_child(dbg_ch2)
+
+	var dbg_ch3: Button = _make_debug_chapter_button("Ch 3 (Desa)")
+	dbg_ch3.pressed.connect(func() -> void:
+		GameManager.start_new_game(false)
+		QuestManager.ch1_supply_collected = true
+		GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_3)
+	)
+	debug_row.add_child(dbg_ch3)
 
 	var touch_toggle: Button = _make_menu_button("Mode Kontrol: %s" % ("Sentuh Android" if GameManager.is_touch_mode() else "Keyboard & Mouse"), false)
 	touch_toggle.pressed.connect(func() -> void:
@@ -1686,6 +1775,19 @@ func _build_main_menu() -> void:
 		menu_logo.modulate = Color(1.0, 1.0, 1.0, 0.90)
 		menu_logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_main_menu_panel.add_child(menu_logo)
+
+
+func _make_debug_chapter_button(label_text: String) -> Button:
+	var btn: Button = Button.new()
+	btn.text = label_text
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.custom_minimum_size = Vector2(0, 40)
+	btn.add_theme_font_size_override("font_size", 13)
+	btn.add_theme_color_override("font_color", Color(0.95, 0.91, 0.82))
+	btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.16, 0.13, 0.09, 0.92), Color(0.84, 0.56, 0.24, 0.45), 5, 1))
+	btn.add_theme_stylebox_override("hover", _make_box_style(Color(0.28, 0.21, 0.12, 0.96), Color(0.94, 0.68, 0.34, 0.85), 5, 1))
+	btn.add_theme_stylebox_override("pressed", _make_box_style(Color(0.36, 0.24, 0.11, 0.98), Color(0.98, 0.78, 0.42, 1.0), 5, 1))
+	return btn
 
 
 func _make_menu_button(label_text: String, primary: bool) -> Button:
@@ -2143,6 +2245,7 @@ func _build_settings_panel() -> void:
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_apply_touch_scrollbar(scroll)
 	root_vb.add_child(scroll)
 
 	var content: VBoxContainer = VBoxContainer.new()
