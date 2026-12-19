@@ -213,7 +213,7 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	)
 	var ch1_h_node: Node3D = ch1_hendra.get("node", null) as Node3D
 	var ch1_h_int: Interactable = ch1_hendra.get("interact", null) as Interactable
-	var show_h: bool = (GameManager.current_day == 1 and not QuestManager.ch1_hendra_briefed)
+	var show_h: bool = (GameManager.state != GameManager.GameState.MAIN_MENU and GameManager.current_day == 1 and not QuestManager.ch1_hendra_briefed)
 	if ch1_h_node != null:
 		ch1_h_node.visible = show_h
 	if ch1_h_int != null:
@@ -250,7 +250,7 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	# Blokade jalan aspal keluar (KHUSUS HARI 3 — tersembunyi di Hari 1 & 2 agar bus tidak menembus pohon tumbang!)
 	var day3_road_group: Node3D = Node3D.new()
 	day3_road_group.name = "Day3RoadBlock"
-	day3_road_group.visible = (GameManager.current_day >= 3)
+	day3_road_group.visible = (GameManager.current_day >= 6)
 	parent.add_child(day3_road_group)
 	result["day3_road_group"] = day3_road_group
 	var blk_y: float = TerrainBuilder.height_at(14.5, 52.0, false)
@@ -270,8 +270,8 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 		day3_road_group, "RoadBlockedObj", "Cek Akses Jalan Keluar & Sinyal HP", "check_road_blocked",
 		Vector3(13.8, blk_y + 1.0, 52.0), Vector3(2.8, 2.2, 6.5), false, false
 	)
-	rb_inter.visible = (GameManager.current_day >= 3)
-	rb_inter.collision_layer = 4 if GameManager.current_day >= 3 else 0
+	rb_inter.visible = (GameManager.current_day >= 6)
+	rb_inter.collision_layer = 4 if GameManager.current_day >= 6 else 0
 
 	# e2) Aktivitas Harian Pos Sektor IV (Hari 1 - Hari 3):
 	# 1. Ransel Polhut di kamar tidur (tersembunyi di awal; baru muncul setelah ditaruh di Hari 1)
@@ -373,13 +373,15 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 		Vector3(4.85, ant_y + 1.30, 2.2), Vector3(1.25, 2.2, 1.25), false, false
 	)
 
-	# 5. Kayu Tumbang Halaman Pos (3 batang — Hari 1 dibersihkan pakai kapak)
+	# 5. Kayu Tumbang Halaman Pos (5 batang — Hari 1 dibersihkan pakai kapak)
 	var yard_logs: Array[Vector2] = [
 		Vector2(-3.8, 12.5),
 		Vector2(4.6, 16.0),
 		Vector2(-6.5, -1.5),
+		Vector2(6.8, 7.2),
+		Vector2(-4.4, -10.5),
 	]
-	var yard_angles: Array[float] = [24.0, -32.0, 68.0]
+	var yard_angles: Array[float] = [24.0, -32.0, 68.0, -48.0, 15.0]
 	for yl_i: int in range(yard_logs.size()):
 		var lp: Vector2 = yard_logs[yl_i]
 		var ly: float = TerrainBuilder.height_at(lp.x, lp.y, false)
@@ -390,12 +392,14 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 			Vector3(lp.x, ly, lp.y), yard_angles[yl_i], forest_bark_mat
 		)
 
-	# 6. Kayu Tumbang Jalur Patroli Patok (2 batang — Hari 2 dibersihkan pakai kapak)
+	# 6. Kayu Tumbang Jalur Patroli Patok (4 batang — Hari 2 dibersihkan pakai kapak)
 	var patrol_logs: Array[Vector2] = [
 		Vector2(-15.5, 19.5),
 		Vector2(16.5, 8.5),
+		Vector2(-18.0, -24.0),
+		Vector2(14.0, -14.5),
 	]
-	var patrol_angles: Array[float] = [-18.0, 42.0]
+	var patrol_angles: Array[float] = [-18.0, 42.0, 56.0, -28.0]
 	var day2_plog_group: Node3D = Node3D.new()
 	day2_plog_group.name = "Day2PatrolLogs"
 	day2_plog_group.visible = (GameManager.current_day >= 2)
@@ -411,6 +415,91 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 			Vector3(pp.x, ply, pp.y), patrol_angles[pl_i], forest_bark_mat
 		)
 		pl_node.collision_layer = 4 if GameManager.current_day >= 2 else 0
+
+	# 6b. Kayu Tumbang Susulan Hari 3 & Hari 4 (4 batang — 2 untuk Hari 3, 2 untuk Hari 4)
+	var extra_logs: Array[Vector2] = [
+		Vector2(-5.2, 22.0),
+		Vector2(5.8, 25.5),
+		Vector2(-9.5, -18.0),
+		Vector2(9.2, -21.0),
+	]
+	var extra_angles: Array[float] = [34.0, -40.0, 22.0, -52.0]
+	var extra_log_group: Node3D = Node3D.new()
+	extra_log_group.name = "Ch1ExtraStormLogs"
+	extra_log_group.visible = (GameManager.current_day >= 3)
+	parent.add_child(extra_log_group)
+	result["ch1_extra_log_group"] = extra_log_group
+	for el_i: int in range(extra_logs.size()):
+		var ep: Vector2 = extra_logs[el_i]
+		var ely: float = TerrainBuilder.height_at(ep.x, ep.y, false)
+		var el_node: Interactable = _spawn_fallen_chop_log(
+			extra_log_group, "ExtraLog_%d" % el_i,
+			"Potong Kayu Tumbang Susulan #%d (Kapak)" % (el_i + 1),
+			"clear_extra_log_%d" % el_i,
+			Vector3(ep.x, ely, ep.y), extra_angles[el_i], forest_bark_mat
+		)
+		el_node.collision_layer = 4 if GameManager.current_day >= 3 else 0
+
+	# 6c. Titik Looting Hutan Chapter 1 (Hari 3 & Hari 5): Buah Berry, Madu Liar, & Getah Pinus (Resin Senter)
+	var forage_group: Node3D = Node3D.new()
+	forage_group.name = "Ch1ForageGroup"
+	forage_group.visible = (GameManager.current_day >= 3)
+	parent.add_child(forage_group)
+	result["ch1_forage_group"] = forage_group
+	var berry_mat: StandardMaterial3D = StandardMaterial3D.new()
+	berry_mat.albedo_color = Color(0.84, 0.14, 0.24)
+	berry_mat.emission_enabled = true
+	berry_mat.emission = Color(0.45, 0.06, 0.10)
+	berry_mat.emission_energy_multiplier = 0.55
+	var honey_mat: StandardMaterial3D = StandardMaterial3D.new()
+	honey_mat.albedo_color = Color(0.95, 0.68, 0.12)
+	honey_mat.roughness = 0.25
+	honey_mat.emission_enabled = true
+	honey_mat.emission = Color(0.70, 0.44, 0.06)
+	honey_mat.emission_energy_multiplier = 0.65
+	var resin_mat: StandardMaterial3D = StandardMaterial3D.new()
+	resin_mat.albedo_color = Color(0.96, 0.52, 0.08)
+	resin_mat.roughness = 0.22
+	resin_mat.emission_enabled = true
+	resin_mat.emission = Color(0.85, 0.42, 0.05)
+	resin_mat.emission_energy_multiplier = 0.75
+	var forage_specs: Array[Dictionary] = [
+		{"id": "ch1_loot_berry_0", "label": "Ambil Buah Berry Hutan (Makanan)", "pos": Vector2(-11.5, 11.0), "kind": "berry"},
+		{"id": "ch1_loot_berry_1", "label": "Ambil Buah Berry Hutan (Makanan)", "pos": Vector2(12.0, 15.5), "kind": "berry"},
+		{"id": "ch1_loot_honey_0", "label": "Ambil Sarang Madu Liar (Stamina & Makan)", "pos": Vector2(-14.0, -7.5), "kind": "honey"},
+		{"id": "ch1_loot_honey_1", "label": "Ambil Sarang Madu Liar (Stamina & Makan)", "pos": Vector2(13.5, -6.0), "kind": "honey"},
+		{"id": "ch1_loot_resin_0", "label": "Ambil Getah Pinus / Resin (Charge Senter)", "pos": Vector2(-11.0, -24.5), "kind": "resin"},
+		{"id": "ch1_loot_resin_1", "label": "Ambil Getah Pinus / Resin (Charge Senter)", "pos": Vector2(11.5, -26.5), "kind": "resin"},
+	]
+	for f_i: int in range(forage_specs.size()):
+		var fs: Dictionary = forage_specs[f_i]
+		var fp: Vector2 = fs["pos"] as Vector2
+		var fy_l: float = TerrainBuilder.height_at(fp.x, fp.y, false)
+		var kind: String = str(fs["kind"])
+		var f_it: Interactable = Interactable.new()
+		f_it.name = "Ch1Forage_%d" % f_i
+		f_it.prompt_label = str(fs["label"])
+		f_it.action_id = str(fs["id"])
+		f_it.one_shot = true
+		f_it.position = Vector3(fp.x, fy_l, fp.y)
+		f_it.collision_layer = 4 if GameManager.current_day >= 3 else 0
+		forage_group.add_child(f_it)
+		var f_col: CollisionShape3D = CollisionShape3D.new()
+		var f_box: BoxShape3D = BoxShape3D.new()
+		f_box.size = Vector3(1.25, 1.35, 1.25)
+		f_col.shape = f_box
+		f_col.position = Vector3(0.0, 0.65, 0.0)
+		f_it.add_child(f_col)
+		# Visual tunggul/pohon kecil + item yang mencolok
+		_spawn_box(f_it, "ForageBase", Vector3(0.0, 0.28, 0.0), Vector3(0.46, 0.56, 0.46), forest_bark_mat, false)
+		var item_mi: MeshInstance3D = MeshInstance3D.new()
+		var item_sp: SphereMesh = SphereMesh.new()
+		item_sp.radius = 0.22 if kind != "berry" else 0.16
+		item_sp.height = 0.44 if kind != "berry" else 0.32
+		item_mi.mesh = item_sp
+		item_mi.position = Vector3(0.0, 0.72, 0.0)
+		item_mi.material_override = berry_mat if kind == "berry" else (honey_mat if kind == "honey" else resin_mat)
+		f_it.add_child(item_mi)
 
 	# f) 3 Patok Batas Hutan Sektor IV (tersebar lebih luas sesuai map World 1 masif)
 	var patok_coords: Array[Vector2] = [

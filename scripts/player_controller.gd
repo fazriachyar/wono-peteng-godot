@@ -326,7 +326,7 @@ func trigger_interact() -> void:
 	if input_locked:
 		return
 	if _current_target != null and is_instance_valid(_current_target) and _current_target.can_interact():
-		var is_chop: bool = _current_target.action_id.begins_with("clear_yard_log_") or _current_target.action_id.begins_with("clear_patrol_log_")
+		var is_chop: bool = _current_target.action_id.begins_with("clear_yard_log_") or _current_target.action_id.begins_with("clear_patrol_log_") or _current_target.action_id.begins_with("clear_extra_log_")
 		if _current_target.action_id == "ch7_seal_altar" and QuestManager.is_ch7_lanterns_done():
 			is_chop = true
 		if is_chop and equipment_rig != null:

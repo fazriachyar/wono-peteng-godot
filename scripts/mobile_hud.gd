@@ -4,6 +4,7 @@ extends Control
 # + 5-Slot Hotbar + Instant Multi-Touch Android Controls (Zero Blocking Containers)
 
 signal cutscene_skip_requested()
+signal cutscene_choice_selected(choice_id: String)
 
 var _player: PlayerController = null
 var _cutscene_active: bool = false
@@ -12,6 +13,9 @@ var _cutscene_sub_label: Label = null
 var _cutscene_chat_panel: PanelContainer = null
 var _cutscene_chat_sender: Label = null
 var _cutscene_chat_vbox: VBoxContainer = null
+var _cutscene_choice_panel: PanelContainer = null
+var _cutscene_choice_title: Label = null
+var _cutscene_choice_vbox: VBoxContainer = null
 var _has_unread_intro_chat: bool = false
 
 # Multi-touch tracking (diproses di _unhandled_input agar TIDAK PERNAH bentrok dengan tombol HUD!)
@@ -2308,6 +2312,39 @@ func _build_cutscene_overlay() -> void:
 	skip_btn.pressed.connect(func() -> void: cutscene_skip_requested.emit())
 	_cutscene_overlay.add_child(skip_btn)
 
+	# Panel Pilihan Dialog Cutscene (responsif di atas subtitle)
+	_cutscene_choice_panel = PanelContainer.new()
+	_cutscene_choice_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_cutscene_choice_panel.offset_left = -250
+	_cutscene_choice_panel.offset_right = 250
+	_cutscene_choice_panel.offset_top = -275
+	_cutscene_choice_panel.offset_bottom = -112
+	_cutscene_choice_panel.visible = false
+	_cutscene_choice_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.05, 0.06, 0.075, 0.94), Color(0.92, 0.68, 0.30, 0.92), 14, 2))
+	_cutscene_overlay.add_child(_cutscene_choice_panel)
+
+	var ch_m: MarginContainer = MarginContainer.new()
+	ch_m.add_theme_constant_override("margin_left", 16)
+	ch_m.add_theme_constant_override("margin_right", 16)
+	ch_m.add_theme_constant_override("margin_top", 12)
+	ch_m.add_theme_constant_override("margin_bottom", 12)
+	_cutscene_choice_panel.add_child(ch_m)
+
+	var ch_vb: VBoxContainer = VBoxContainer.new()
+	ch_vb.add_theme_constant_override("separation", 10)
+	ch_m.add_child(ch_vb)
+
+	_cutscene_choice_title = Label.new()
+	_cutscene_choice_title.text = "Pilih Jawaban:"
+	_cutscene_choice_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_cutscene_choice_title.add_theme_font_size_override("font_size", 15)
+	_cutscene_choice_title.add_theme_color_override("font_color", Color(0.98, 0.84, 0.48))
+	ch_vb.add_child(_cutscene_choice_title)
+
+	_cutscene_choice_vbox = VBoxContainer.new()
+	_cutscene_choice_vbox.add_theme_constant_override("separation", 8)
+	ch_vb.add_child(_cutscene_choice_vbox)
+
 
 func set_cutscene_active(active: bool) -> void:
 	_cutscene_active = active
@@ -2315,6 +2352,8 @@ func set_cutscene_active(active: bool) -> void:
 		_cutscene_overlay.visible = active
 	if not active and _cutscene_chat_panel != null:
 		_cutscene_chat_panel.visible = false
+	if not active and _cutscene_choice_panel != null:
+		_cutscene_choice_panel.visible = false
 	if _gameplay_hud != null:
 		_gameplay_hud.visible = (not active) and (GameManager.state == GameManager.GameState.PLAYING)
 	if _touch_layer != null:
@@ -2343,6 +2382,40 @@ func show_cutscene_chat(sender: String, messages: Array) -> void:
 		lbl.add_theme_color_override("font_color", Color(0.95, 0.97, 0.96))
 		bubble.add_child(lbl)
 		_cutscene_chat_vbox.add_child(bubble)
+
+
+func show_cutscene_choices(prompt_title: String, choices: Array) -> void:
+	if _cutscene_choice_panel == null or _cutscene_choice_vbox == null:
+		return
+	_cutscene_choice_title.text = prompt_title
+	for ch: Node in _cutscene_choice_vbox.get_children():
+		ch.queue_free()
+	for idx: int in range(choices.size()):
+		var item: Dictionary = choices[idx] as Dictionary
+		var c_id: String = str(item.get("id", ""))
+		var c_label: String = str(item.get("label", ""))
+		var btn: Button = Button.new()
+		btn.text = c_label
+		btn.custom_minimum_size = Vector2(0, 46)
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.add_theme_font_size_override("font_size", 15)
+		var is_first: bool = (idx == 0)
+		var bg_c: Color = Color(0.18, 0.24, 0.30, 0.94) if is_first else Color(0.16, 0.34, 0.22, 0.94)
+		var bd_c: Color = Color(0.86, 0.68, 0.36, 0.90) if is_first else Color(0.46, 0.90, 0.58, 0.90)
+		btn.add_theme_stylebox_override("normal", _make_box_style(bg_c, bd_c, 10, 1))
+		btn.add_theme_stylebox_override("hover", _make_box_style(bg_c.lightened(0.14), bd_c.lightened(0.15), 10, 2))
+		btn.add_theme_stylebox_override("pressed", _make_box_style(bg_c.lightened(0.24), Color(1, 1, 1, 0.95), 10, 2))
+		btn.pressed.connect(func() -> void:
+			hide_cutscene_choices()
+			cutscene_choice_selected.emit(c_id)
+		)
+		_cutscene_choice_vbox.add_child(btn)
+	_cutscene_choice_panel.visible = true
+
+
+func hide_cutscene_choices() -> void:
+	if _cutscene_choice_panel != null:
+		_cutscene_choice_panel.visible = false
 
 
 func mark_intro_chat_unread() -> void:

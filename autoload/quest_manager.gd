@@ -9,7 +9,7 @@ var ch1_arrived_post: bool = false
 var ch1_hendra_briefed: bool = false
 var ch1_day1_unpacked: bool = false
 var ch1_logbook_read: bool = false
-var ch1_yard_logs_cleared: Array[bool] = [false, false, false]
+var ch1_yard_logs_cleared: Array[bool] = [false, false, false, false, false]
 var ch1_day1_coffee_done: bool = false
 var ch1_day1_waited_dusk: bool = false
 var ch1_fuel_collected: bool = false
@@ -19,22 +19,47 @@ var ch1_day1_waited_night: bool = false
 var ch1_day1_radio_done: bool = false
 var ch1_day1_slept: bool = false
 
-# === HARI 2: Rutinitas Lapangan Berat + Kejanggalan ===
+# === HARI 2: Embun Pagi Pekat, Rutinitas Lapangan Berat + Kejanggalan ===
 var ch1_day2_door_inspected: bool = false
 var ch1_day2_coffee_done: bool = false
 var ch1_patok_checked: Array[bool] = [false, false, false]
-var ch1_patrol_logs_cleared: Array[bool] = [false, false]
+var ch1_patrol_logs_cleared: Array[bool] = [false, false, false, false]
 var ch1_day2_antenna_checked: bool = false
 var ch1_supply_collected: bool = false
 var ch1_day2_waited_night: bool = false
 var ch1_day2_radio_done: bool = false
 var ch1_day2_slept: bool = false
 
-# === HARI 3: Rutinitas Kacau & Titik Tanpa Kembali ===
+# === HARI 3: Suplai Habis — Looting Hutan (Makanan, Madu & Getah Pinus) + Kayu Susulan ===
+var ch1_forage_collected: Array[bool] = [false, false, false, false, false, false]
+var ch1_extra_logs_cleared: Array[bool] = [false, false, false, false]
+var ch1_day3_waited_d3_night: bool = false
+var ch1_day3_d3_radio_done: bool = false
+var ch1_day3_slept: bool = false
+
+# === HARI 4: Embun Pekat & Malam Hujan Deras (Tetap Berjaga Cek Genset) ===
+var ch1_day4_coffee_done: bool = false
+var ch1_day4_waited_rain: bool = false
+var ch1_day4_rain_genset_checked: bool = false
+var ch1_day4_radio_done: bool = false
+var ch1_day4_slept: bool = false
+
+# === HARI 5: Teror Malam Hujan & Penampakan Dekat Pos ===
+var ch1_day5_antenna_checked: bool = false
+var ch1_day5_waited_rain: bool = false
+var ch1_day5_door_locked: bool = false
+var ch1_day5_radio_done: bool = false
+var ch1_day5_slept: bool = false
+
+# === HARI 6: Sabotase Genset, Jalan Tertutup & Sobekan Log Pak Darma ===
 var ch1_day3_genset_checked: bool = false
 var ch1_road_checked: bool = false
 var ch1_day3_supplies_packed: bool = false
 var ch1_torn_pages_found: bool = false
+var ch1_day6_slept: bool = false
+
+# === HARI 7: Klimaks Chapter 1 — Malam Tanpa Kembali ===
+var ch1_day7_coffee_done: bool = false
 var ch1_day3_waited_night: bool = false
 var ch1_day3_radio_done: bool = false
 
@@ -102,7 +127,7 @@ func reset_all() -> void:
 	ch1_hendra_briefed = false
 	ch1_day1_unpacked = false
 	ch1_logbook_read = false
-	ch1_yard_logs_cleared = [false, false, false]
+	ch1_yard_logs_cleared = [false, false, false, false, false]
 	ch1_day1_coffee_done = false
 	ch1_day1_waited_dusk = false
 	ch1_fuel_collected = false
@@ -115,17 +140,38 @@ func reset_all() -> void:
 	ch1_day2_door_inspected = false
 	ch1_day2_coffee_done = false
 	ch1_patok_checked = [false, false, false]
-	ch1_patrol_logs_cleared = [false, false]
+	ch1_patrol_logs_cleared = [false, false, false, false]
 	ch1_day2_antenna_checked = false
 	ch1_supply_collected = false
 	ch1_day2_waited_night = false
 	ch1_day2_radio_done = false
 	ch1_day2_slept = false
 
+	ch1_forage_collected = [false, false, false, false, false, false]
+	ch1_extra_logs_cleared = [false, false, false, false]
+	ch1_day3_waited_d3_night = false
+	ch1_day3_d3_radio_done = false
+	ch1_day3_slept = false
+
+	ch1_day4_coffee_done = false
+	ch1_day4_waited_rain = false
+	ch1_day4_rain_genset_checked = false
+	ch1_day4_radio_done = false
+	ch1_day4_slept = false
+
+	ch1_day5_antenna_checked = false
+	ch1_day5_waited_rain = false
+	ch1_day5_door_locked = false
+	ch1_day5_radio_done = false
+	ch1_day5_slept = false
+
 	ch1_day3_genset_checked = false
 	ch1_road_checked = false
 	ch1_day3_supplies_packed = false
 	ch1_torn_pages_found = false
+	ch1_day6_slept = false
+
+	ch1_day7_coffee_done = false
 	ch1_day3_waited_night = false
 	ch1_day3_radio_done = false
 
@@ -227,7 +273,31 @@ func get_patok_count() -> int:
 
 
 func is_day2_fieldwork_done() -> bool:
-	return get_patok_count() >= 3 and get_patrol_log_count() >= 2
+	return get_patok_count() >= 3 and get_patrol_log_count() >= 4
+
+
+func get_ch1_forage_count() -> int:
+	var c: int = 0
+	for done: bool in ch1_forage_collected:
+		if done:
+			c += 1
+	return c
+
+
+func get_day3_extra_log_count() -> int:
+	var c: int = 0
+	for i: int in range(2):
+		if ch1_extra_logs_cleared[i]:
+			c += 1
+	return c
+
+
+func get_day4_extra_log_count() -> int:
+	var c: int = 0
+	for i: int in range(2, 4):
+		if ch1_extra_logs_cleared[i]:
+			c += 1
+	return c
 
 
 func get_ch2_clue_count() -> int:
@@ -265,7 +335,7 @@ func is_patok_claw_event_active() -> bool:
 
 
 func is_genset_sabotaged() -> bool:
-	return GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.current_day >= 3
+	return GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.current_day >= 6
 
 
 func get_wait_prompt_label() -> String:
@@ -276,8 +346,14 @@ func get_wait_prompt_label() -> String:
 		return "Berjaga di Pos hingga Malam (20:30)"
 	if day == 2 and ch1_supply_collected and not ch1_day2_waited_night:
 		return "Berjaga di Pos hingga Malam (21:00)"
-	if day >= 3 and ch1_torn_pages_found and not ch1_day3_waited_night:
-		return "Menunggu / Berjaga hingga Malam (20:15)"
+	if day == 3 and get_day3_extra_log_count() >= 2 and not ch1_day3_waited_d3_night:
+		return "Berjaga di Pos hingga Malam (20:30)"
+	if day == 4 and get_day4_extra_log_count() >= 2 and not ch1_day4_waited_rain:
+		return "Berjaga hingga Malam Hujan (20:15)"
+	if day == 5 and ch1_day5_antenna_checked and not ch1_day5_waited_rain:
+		return "Berjaga hingga Malam Hujan Deras (20:30)"
+	if day >= 7 and ch1_day7_coffee_done and not ch1_day3_waited_night:
+		return "Berjaga di Pos hingga Malam Puncak (20:15)"
 	return "Beristirahat / Menunggu di Pos"
 
 
@@ -596,18 +672,18 @@ func get_active_objective_data() -> Dictionary:
 				"",
 				Vector2(-3.05, 3.05)
 			)
-		if get_yard_log_count() < 3:
-			var ylogs: Array[Vector2] = [Vector2(-3.8, 12.5), Vector2(4.6, 16.0), Vector2(-6.5, -1.5)]
+		if get_yard_log_count() < 5:
+			var ylogs: Array[Vector2] = [Vector2(-3.8, 12.5), Vector2(4.6, 16.0), Vector2(-6.5, -1.5), Vector2(6.8, 7.2), Vector2(-4.4, -10.5)]
 			var next_idx: int = 0
-			for i: int in range(3):
+			for i: int in range(5):
 				if not ch1_yard_logs_cleared[i]:
 					next_idx = i
 					break
 			return _make_obj(
 				"clear_yard_logs",
 				"Kayu Tumbang Pos #%d" % (next_idx + 1),
-				"[Hari 1] Bersihkan kayu/dahan tumbang di halaman pos dengan Kapak (%d/3)." % get_yard_log_count(),
-				"Tiga halaman terakhir Buku Log sobek paksa! Sambil menenangkan diri, bereskan 3 batang kayu tumbang di sekitar halaman pos menggunakan Kapak.",
+				"[Hari 1] Bersihkan kayu/dahan tumbang di halaman pos dengan Kapak (%d/5)." % get_yard_log_count(),
+				"Tiga halaman terakhir Buku Log sobek paksa! Sambil menenangkan diri, bereskan 5 batang kayu tumbang di sekitar halaman pos menggunakan Kapak.",
 				"Halaman sekitar Pos Sektor IV",
 				"",
 				ylogs[next_idx]
@@ -725,8 +801,8 @@ func get_active_objective_data() -> Dictionary:
 						next_title = "Patok Batas #%d" % (i + 1)
 						break
 			else:
-				var plogs: Array[Vector2] = [Vector2(-15.5, 19.5), Vector2(16.5, 8.5)]
-				for i: int in range(2):
+				var plogs: Array[Vector2] = [Vector2(-15.5, 19.5), Vector2(16.5, 8.5), Vector2(-18.0, -24.0), Vector2(14.0, -14.5)]
+				for i: int in range(4):
 					if not ch1_patrol_logs_cleared[i]:
 						next_pos = plogs[i]
 						next_title = "Kayu Jalur Patroli #%d" % (i + 1)
@@ -734,8 +810,8 @@ func get_active_objective_data() -> Dictionary:
 			return _make_obj(
 				"day2_patrol",
 				next_title,
-				"[Hari 2] Patroli Patok Batas (%d/3) & bersihkan kayu jalur (%d/2)." % [get_patok_count(), get_patrol_log_count()],
-				"Lakukan inspeksi 3 Patok Batas Hutan yang kini tampak tercakar dalam, sekaligus bersihkan 2 kayu tumbang yang menghalangi jalur patroli dengan Kapak.",
+				"[Hari 2] Patroli Patok Batas (%d/3) & bersihkan kayu jalur (%d/4)." % [get_patok_count(), get_patrol_log_count()],
+				"Lakukan inspeksi 3 Patok Batas Hutan yang kini tampak tercakar dalam, sekaligus bersihkan 4 kayu tumbang yang menghalangi jalur patroli dengan Kapak.",
 				"Area hutan sekitar pos (cek GPS)",
 				"",
 				next_pos
@@ -791,12 +867,197 @@ func get_active_objective_data() -> Dictionary:
 				Vector2(3.45, -0.25)
 			)
 
-		# --- HARI 3 ---
+		# --- HARI 3: Suplai Habis — Looting Hutan (Makanan, Madu & Getah Pinus) + Kayu Susulan ---
+		if get_ch1_forage_count() < 6:
+			var f_coords: Array[Vector2] = [
+				Vector2(-11.5, 11.0), Vector2(12.0, 15.5),
+				Vector2(-14.0, -7.5), Vector2(13.5, -6.0),
+				Vector2(-11.0, -24.5), Vector2(11.5, -26.5),
+			]
+			var f_names: Array[String] = [
+				"Berry Hutan #1", "Berry Hutan #2",
+				"Madu Liar #1", "Madu Liar #2",
+				"Getah Pinus / Resin #1", "Getah Pinus / Resin #2",
+			]
+			var f_idx: int = 0
+			for fi: int in range(6):
+				if not ch1_forage_collected[fi]:
+					f_idx = fi
+					break
+			return _make_obj(
+				"day3_looting",
+				f_names[f_idx],
+				"[Hari 3] Suplai habis! Cari Berry, Madu & Getah Pinus (charge senter) di hutan (%d/6)." % get_ch1_forage_count(),
+				"Embun pagi sangat pekat dan persediaan dapur habis serta baterai senter menipis. Jelajahi pinggir hutan sekitar pos untuk looting 2 Buah Berry, 2 Madu Liar, dan 2 Getah Pinus/Resin!",
+				"Pinggir hutan sekitar Pos Sektor IV",
+				"",
+				f_coords[f_idx]
+			)
+		if get_day3_extra_log_count() < 2:
+			var e3_coords: Array[Vector2] = [Vector2(-5.2, 22.0), Vector2(5.8, 25.5)]
+			var e3_i: int = 0 if not ch1_extra_logs_cleared[0] else 1
+			return _make_obj(
+				"day3_extra_logs",
+				"Kayu Tumbang Susulan #%d" % (e3_i + 1),
+				"[Hari 3] Tebang kayu tumbang baru di jalur selatan pos dengan Kapak (%d/2)." % get_day3_extra_log_count(),
+				"Bekal hutan & resin senter sudah terkumpul! Bersihkan 2 batang kayu baru yang jatuh menghalangi jalur selatan pos dengan Kapak.",
+				"Jalur selatan sekitar pos",
+				"",
+				e3_coords[e3_i]
+			)
+		if not ch1_day3_waited_d3_night:
+			return _make_obj(
+				"wait_day3_d3_night",
+				"Meja Jaga / Kursi Teras",
+				"[Hari 3] Berjaga di pos hingga malam (20:30) sebelum lapor HT Hari 3.",
+				"Kayu sudah dibersihkan dan perbekalan hutan siap. Berjaga di meja pos atau kursi teras hingga malam (20:30 WIB).",
+				"Meja jaga / kursi teras",
+				"",
+				Vector2(-0.52, 2.55)
+			)
+		if not ch1_day3_d3_radio_done:
+			return _make_obj(
+				"day3_d3_radio",
+				"Radio HT Pos",
+				"[Hari 3] Lapor kondisi harian Hari 3 lewat Radio HT meja jaga.",
+				"Malam Hari 3 tiba. Lapor perkembangan pos dan kekurangan suplai lewat Radio HT di meja jaga.",
+				"Meja jaga dalam pos",
+				"",
+				Vector2(-1.08, 2.45)
+			)
+		if not ch1_day3_slept:
+			return _make_obj(
+				"sleep_day3",
+				"Ranjang Kamar Tidur",
+				"[Hari 3] Tidur di kamar tidur pos untuk beristirahat menuju Hari 4.",
+				"Radio hanya menangkap desisan aneh. Istirahatlah di ranjang kamar tidur pos.",
+				"Kamar tidur (kanan dalam pos)",
+				"",
+				Vector2(3.45, -0.25)
+			)
+
+		# --- HARI 4: Embun Pekat & Malam Hujan Deras Tetap Berjaga ---
+		if not ch1_day4_coffee_done:
+			return _make_obj(
+				"day4_coffee",
+				"Kompor Kopi Dapur",
+				"[Hari 4] Embun pagi pekat! Seduh kopi hangat di dapur sebelum kerja lapangan.",
+				"Pagi Hari 4 diselimuti embun sangat tebal. Hangatkan badan dengan menyeduh kopi di kompor dapur dulu.",
+				"Dapur belakang pos",
+				"",
+				Vector2(-2.55, -4.56)
+			)
+		if get_day4_extra_log_count() < 2:
+			var e4_coords: Array[Vector2] = [Vector2(-9.5, -18.0), Vector2(9.2, -21.0)]
+			var e4_i: int = 0 if not ch1_extra_logs_cleared[2] else 1
+			return _make_obj(
+				"day4_extra_logs",
+				"Kayu Badai Utara #%d" % (e4_i + 1),
+				"[Hari 4] Tebang kayu tumbang akibat angin di sisi utara pos (%d/2)." % get_day4_extra_log_count(),
+				"Angin semalam menumbangkan 2 batang kayu lagi di jalur utara pos. Bersihkan dengan Kapak sebelum hujan turun.",
+				"Sisi utara halaman pos",
+				"",
+				e4_coords[e4_i]
+			)
+		if not ch1_day4_waited_rain:
+			return _make_obj(
+				"wait_day4_rain",
+				"Meja Jaga / Kursi Teras",
+				"[Hari 4] Berjaga di pos hingga malam hujan deras tiba (20:15).",
+				"Langit mulai mendung gelap. Berjaga di meja pos hingga malam (20:15 WIB) — siap-siap menghadapi hujan deras.",
+				"Meja jaga / kursi teras",
+				"",
+				Vector2(-0.52, 2.55)
+			)
+		if not ch1_day4_rain_genset_checked:
+			return _make_obj(
+				"day4_rain_genset",
+				"Genset Belakang (Hujan Deras)",
+				"[Hari 4] Hujan deras malam hari! Keluar & periksa Genset belakang pos yang tersendat.",
+				"Hujan deras dan petir mengguyur Pos Sektor IV! Meski hujan lebat, kamu wajib keluar mengecek dan menstabilkan Genset di belakang pos.",
+				"Halaman belakang pos (tengah hujan)",
+				"",
+				Vector2(0.0, -7.8)
+			)
+		if not ch1_day4_radio_done:
+			return _make_obj(
+				"day4_radio",
+				"Radio HT Pos",
+				"[Hari 4] Kembali ke dalam & lapor kondisi jaga malam hujan lewat Radio HT.",
+				"Genset kembali stabil di tengah hujan. Segera masuk dan lapor situasi malam Hari 4 lewat Radio HT.",
+				"Meja jaga dalam pos",
+				"",
+				Vector2(-1.08, 2.45)
+			)
+		if not ch1_day4_slept:
+			return _make_obj(
+				"sleep_day4",
+				"Ranjang Kamar Tidur",
+				"[Hari 4] Istirahat & tidur di kamar tidur pos diiringi suara hujan.",
+				"Tugas jaga malam di tengah hujan deras selesai. Tidurlah di kamar untuk memulihkan tenaga.",
+				"Kamar tidur (kanan dalam pos)",
+				"",
+				Vector2(3.45, -0.25)
+			)
+
+		# --- HARI 5: Teror Malam Hujan & Penampakan Dekat Pos ---
+		if not ch1_day5_antenna_checked:
+			return _make_obj(
+				"day5_antenna",
+				"Antena Radio Pos",
+				"[Hari 5] Embun pagi masih menyelimuti pos — cek Antena Radio yang tersambar angin hujan.",
+				"Hujan deras semalam membuat tiang antena radio kembali goyah. Periksa kotak sambungan antena di sisi kanan luar pos.",
+				"Sisi kanan luar Pos Sektor IV",
+				"",
+				Vector2(4.85, 2.2)
+			)
+		if not ch1_day5_waited_rain:
+			return _make_obj(
+				"wait_day5_rain",
+				"Meja Jaga / Kursi Teras",
+				"[Hari 5] Berjaga di pos hingga malam hujan kembali turun (20:30).",
+				"Awan hitam kembali menggantung di atas hutan. Berjaga di meja pos hingga malam (20:30 WIB).",
+				"Meja jaga / kursi teras",
+				"",
+				Vector2(-0.52, 2.55)
+			)
+		if not ch1_day5_door_locked:
+			return _make_obj(
+				"day5_lock_door",
+				"Pintu Depan Pos",
+				"[Hari 5] Sosok Polhut di bawah hujan! Cepat kunci rapat pintu depan pos!",
+				"Kamu baru saja melihat sosok berseragam Polhut berdiri menatapmu di tengah hujan! Kunci grendel pintu depan pos sekarang juga!",
+				"Pintu utama pos",
+				"",
+				Vector2(0.0, 4.35)
+			)
+		if not ch1_day5_radio_done:
+			return _make_obj(
+				"day5_radio",
+				"Radio HT Pos",
+				"[Hari 5] Hubungi Pak Hendra lewat Radio HT — laporkan sosok di luar pos!",
+				"Pintu sudah terkunci! Segera gunakan Radio HT di meja jaga untuk melaporkan penampakan di luar pos.",
+				"Meja jaga dalam pos",
+				"",
+				Vector2(-1.08, 2.45)
+			)
+		if not ch1_day5_slept:
+			return _make_obj(
+				"sleep_day5",
+				"Ranjang Kamar Tidur",
+				"[Hari 5] Coba beristirahat di kamar tidur meski ketegangan memuncak.",
+				"Frekuensi kantor tidak menjawab. Cobalah tidur sebentar di kamar tidur pos menuju Hari 6.",
+				"Kamar tidur (kanan dalam pos)",
+				"",
+				Vector2(3.45, -0.25)
+			)
+
+		# --- HARI 6: Sabotase Genset, Jalan Keluar Tertutup & Sobekan Log Pak Darma ---
 		if not ch1_day3_genset_checked:
 			return _make_obj(
 				"day3_genset",
 				"Genset Belakang Pos",
-				"[Hari 3] Listrik pos padam! Cek Genset di belakang pos sekarang.",
+				"[Hari 6] Listrik pos padam total! Cek Genset di belakang pos sekarang.",
 				"Kamu terbangun dalam gelap dan suara mesin genset lenyap. Segera periksa kondisi genset di halaman belakang pos.",
 				"Halaman belakang pos",
 				"",
@@ -806,7 +1067,7 @@ func get_active_objective_data() -> Dictionary:
 			return _make_obj(
 				"day3_road",
 				"Jalan Aspal Keluar",
-				"[Hari 3] Lari ke jalan aspal selatan untuk mengecek akses keluar & sinyal HP!",
+				"[Hari 6] Lari ke jalan aspal selatan untuk mengecek akses keluar & sinyal HP!",
 				"Genset telah disabotase — kabel utamanya putus dan bodinya penuh bekas cakaran! Periksa jalan aspal selatan untuk mencari jalur evakuasi atau sinyal HP.",
 				"Jalan aspal KM 14 (sisi timur)",
 				"",
@@ -816,7 +1077,7 @@ func get_active_objective_data() -> Dictionary:
 			return _make_obj(
 				"day3_supplies",
 				"Bekal Darurat Dapur",
-				"[Hari 3] Jalan keluar buntu! Kumpulkan bekal darurat (air, herbal & baterai) di dapur.",
+				"[Hari 6] Jalan keluar buntu! Kumpulkan bekal darurat (air, herbal & resin) di dapur.",
 				"Pohon raksasa tumbang menutup jalan aspal dan sinyal HP nol bar. Segera kembali ke dapur pos untuk mengemas logistik darurat.",
 				"Dapur belakang pos",
 				"",
@@ -826,18 +1087,40 @@ func get_active_objective_data() -> Dictionary:
 			return _make_obj(
 				"day3_torn_pages",
 				"Sobekan Kertas (Nakas)",
-				"[Hari 3] Periksa sobekan kertas catatan tersembunyi di atas nakas kamar tidur.",
+				"[Hari 6] Periksa sobekan kertas catatan tersembunyi di atas nakas kamar tidur.",
 				"Bekal darurat sudah siap. Periksa sobekan kertas menguning di atas nakas kamar tidur untuk menemukan catatan terakhir yang disembunyikan Pak Darma.",
 				"Atas nakas kamar tidur",
 				"",
 				Vector2(3.66, 2.90)
 			)
+		if not ch1_day6_slept:
+			return _make_obj(
+				"sleep_day6",
+				"Ranjang Kamar Tidur",
+				"[Hari 6] Istirahat terakhir sebelum Hari ke-7 di Pos Sektor IV.",
+				"Sobekan kertas membuktikan Pak Darma tidak cuti — segel Dukuh Sela melemah! Istirahat sejenak untuk bersiap menghadapi Hari ke-7.",
+				"Kamar tidur (kanan dalam pos)",
+				"",
+				Vector2(3.45, -0.25)
+			)
+
+		# --- HARI 7: KLIMAKS CHAPTER 1 — Malam Tanpa Kembali ---
+		if not ch1_day7_coffee_done:
+			return _make_obj(
+				"day7_coffee",
+				"Kompor Kopi Dapur",
+				"[Hari 7] Hari terakhir di pos — seduh kopi terakhir untuk menguatkan diri.",
+				"Genap 7 hari terkurung di Pos Sektor IV. Seduh kopi terakhir di dapur sebelum menunggu jendela frekuensi malam puncak.",
+				"Dapur belakang pos",
+				"",
+				Vector2(-2.55, -4.56)
+			)
 		if not ch1_day3_waited_night:
 			return _make_obj(
 				"wait_day3_night",
 				"Meja Jaga / Kursi Teras",
-				"[Hari 3] Menunggu & berjaga di pos hingga malam (20:15) sebelum panggilan darurat HT.",
-				"Sobekan catatan mengungkap Pak Darma tidak cuti — ia masuk ke Hutan Larangan! Berjaga di pos menunggu jendela frekuensi malam (20:15 WIB) untuk panggilan darurat terakhir.",
+				"[Hari 7] Berjaga di pos hingga malam puncak (20:15) sebelum panggilan darurat HT.",
+				"Malam ketujuh segera tiba. Berjaga di meja pos hingga jendela frekuensi malam (20:15 WIB) untuk panggilan darurat terakhir.",
 				"Meja jaga / kursi teras",
 				"",
 				Vector2(-0.52, 2.55)
@@ -846,8 +1129,8 @@ func get_active_objective_data() -> Dictionary:
 			return _make_obj(
 				"day3_radio",
 				"Radio HT (Panggilan Darurat)",
-				"[Hari 3] Lakukan panggilan darurat terakhir ke Pak Hendra lewat Radio HT.",
-				"Malam telah tiba. Kirim panggilan darurat terakhir lewat Radio HT meja jaga sebelum memutuskan masuk ke Hutan Larangan.",
+				"[Hari 7] Lakukan panggilan darurat terakhir ke Pak Hendra lewat Radio HT.",
+				"Malam ketujuh telah tiba. Kirim panggilan darurat terakhir lewat Radio HT meja jaga sebelum memutuskan masuk ke Hutan Larangan.",
 				"Meja jaga dalam pos",
 				"",
 				Vector2(-1.08, 2.45)
@@ -855,8 +1138,8 @@ func get_active_objective_data() -> Dictionary:
 		return _make_obj(
 			"enter_ch2",
 			"Gerbang Hutan Larangan",
-			"[Hari 3] Gerbang Utara terbuka! Masuk ke Hutan Larangan mencari Pak Darma.",
-			"Panggilan darurat gagal dan Gerbang Hutan Larangan di sisi utara terbuka sendiri di tengah malam. Bersiaplah — melangkahlah ke utara untuk memulai Chapter 2.",
+			"[Hari 7] Gerbang Utara terbuka! Masuk ke Hutan Larangan mencari Pak Darma.",
+			"Panggilan darurat gagal dan Gerbang Hutan Larangan di sisi utara terbuka sendiri di tengah malam ketujuh. Melangkahlah ke utara untuk memulai Chapter 2.",
 			"Gerbang Utara (-Z, 78 m dari pos)",
 			"",
 			Vector2(0.0, -78.0)
@@ -997,22 +1280,25 @@ func get_quest_checklist() -> Array[Dictionary]:
 			{"text": "[H1] Temui Pak Hendra di depan Pos (Briefing Tugas)", "done": ch1_hendra_briefed},
 			{"text": "[H1] Taruh Ransel di Kamar Tidur", "done": ch1_day1_unpacked},
 			{"text": "[H1] Periksa Buku Log Pak Darma di Ruang Arsip", "done": ch1_logbook_read},
-			{"text": "[H1] Bersihkan Kayu Tumbang Sekitar Pos (%d/3)" % get_yard_log_count(), "done": get_yard_log_count() >= 3},
+			{"text": "[H1] Bersihkan Kayu Tumbang Sekitar Pos (%d/5)" % get_yard_log_count(), "done": get_yard_log_count() >= 5},
 			{"text": "[H1] Seduh Kopi Hangat di Kompor Dapur", "done": ch1_day1_coffee_done},
 			{"text": "[H1] Menunggu di Kursi Teras / Meja Pos hingga Petang", "done": ch1_day1_waited_dusk},
 			{"text": "[H1] Ambil Bensin & Nyalakan Genset Pos", "done": ch1_genset_running},
 			{"text": "[H1] Kunci Pintu Depan & Berjaga hingga Malam", "done": ch1_day1_waited_night},
 			{"text": "[H1] Lapor Harian Hari 1 (Radio HT) & Tidur", "done": ch1_day1_slept},
 			{"text": "[H2] Cek Pintu Terbuka & Sarapan Kopi Dapur", "done": ch1_day2_coffee_done},
-			{"text": "[H2] Patroli Patok (%d/3) & Bersihkan Kayu (%d/2)" % [get_patok_count(), get_patrol_log_count()], "done": is_day2_fieldwork_done()},
+			{"text": "[H2] Patroli Patok (%d/3) & Bersihkan Kayu (%d/4)" % [get_patok_count(), get_patrol_log_count()], "done": is_day2_fieldwork_done()},
 			{"text": "[H2] Cek Antena Radio & Ambil Paket Suplai", "done": ch1_supply_collected},
 			{"text": "[H2] Berjaga hingga Malam, Lapor HT & Tidur", "done": ch1_day2_slept},
-			{"text": "[H3] Cek Genset Sabotase & Cek Jalan Aspal Keluar", "done": ch1_road_checked},
-			{"text": "[H3] Kumpulkan Bekal Darurat di Dapur", "done": ch1_day3_supplies_packed},
-			{"text": "[H3] Periksa Sobekan Kertas di Atas Nakas Kamar", "done": ch1_torn_pages_found},
-			{"text": "[H3] Berjaga hingga Malam (20:15)", "done": ch1_day3_waited_night},
-			{"text": "[H3] Panggilan Darurat Radio HT", "done": ch1_day3_radio_done},
-			{"text": "[H3] Masuk Gerbang Utara ke Hutan Larangan", "done": false},
+			{"text": "[H3] Looting Hutan: Berry, Madu & Getah Pinus (%d/6)" % get_ch1_forage_count(), "done": get_ch1_forage_count() >= 6},
+			{"text": "[H3] Tebang Kayu Susulan (%d/2), Lapor HT & Tidur" % get_day3_extra_log_count(), "done": ch1_day3_slept},
+			{"text": "[H4] Kopi Pagi & Tebang Kayu Badai (%d/2)" % get_day4_extra_log_count(), "done": get_day4_extra_log_count() >= 2},
+			{"text": "[H4] Jaga Malam Hujan Deras: Cek Genset, Lapor HT & Tidur", "done": ch1_day4_slept},
+			{"text": "[H5] Cek Antena Radio & Jaga Malam Hujan (Kunci Pintu & Lapor HT)", "done": ch1_day5_slept},
+			{"text": "[H6] Cek Genset Sabotase & Cek Jalan Aspal Keluar", "done": ch1_road_checked},
+			{"text": "[H6] Bekal Darurat Dapur, Sobekan Nakas & Tidur", "done": ch1_day6_slept},
+			{"text": "[H7] Kopi Terakhir, Berjaga hingga Malam & Panggilan Darurat HT", "done": ch1_day3_radio_done},
+			{"text": "[H7] Masuk Gerbang Utara ke Hutan Larangan", "done": false},
 		]
 	return [
 		{"text": "Petunjuk 1: Catatan Kamp Pembalak (Hutan Gundul)", "done": ch2_clue_pembalak},
@@ -1227,17 +1513,18 @@ func is_action_available(action_id: String) -> bool:
 			return day == 1 and ch1_hendra_briefed and not ch1_day1_unpacked
 		"read_logbook":
 			return day == 1 and ch1_day1_unpacked and not ch1_logbook_read
-		"clear_yard_log_0":
-			return day == 1 and ch1_logbook_read and not ch1_yard_logs_cleared[0]
-		"clear_yard_log_1":
-			return day == 1 and ch1_logbook_read and not ch1_yard_logs_cleared[1]
-		"clear_yard_log_2":
-			return day == 1 and ch1_logbook_read and not ch1_yard_logs_cleared[2]
+		"clear_yard_log_0", "clear_yard_log_1", "clear_yard_log_2", "clear_yard_log_3", "clear_yard_log_4":
+			var yi: int = int(action_id.split("_")[3])
+			return day == 1 and ch1_logbook_read and yi < ch1_yard_logs_cleared.size() and not ch1_yard_logs_cleared[yi]
 		"brew_coffee":
 			if day == 1:
-				return get_yard_log_count() >= 3 and not ch1_day1_coffee_done
+				return get_yard_log_count() >= 5 and not ch1_day1_coffee_done
 			if day == 2:
 				return ch1_day2_door_inspected and not ch1_day2_coffee_done
+			if day == 4:
+				return not ch1_day4_coffee_done
+			if day == 7:
+				return not ch1_day7_coffee_done
 			return false
 		"wait_time":
 			if day == 1 and ch1_day1_coffee_done and not ch1_day1_waited_dusk:
@@ -1246,7 +1533,13 @@ func is_action_available(action_id: String) -> bool:
 				return true
 			if day == 2 and ch1_supply_collected and not ch1_day2_waited_night:
 				return true
-			if day >= 3 and ch1_torn_pages_found and not ch1_day3_waited_night:
+			if day == 3 and get_day3_extra_log_count() >= 2 and not ch1_day3_waited_d3_night:
+				return true
+			if day == 4 and get_day4_extra_log_count() >= 2 and not ch1_day4_waited_rain:
+				return true
+			if day == 5 and ch1_day5_antenna_checked and not ch1_day5_waited_rain:
+				return true
+			if day >= 7 and ch1_day7_coffee_done and not ch1_day3_waited_night:
 				return true
 			return false
 		"pickup_fuel":
@@ -1254,7 +1547,9 @@ func is_action_available(action_id: String) -> bool:
 		"start_genset":
 			if day == 1:
 				return ch1_fuel_collected and not ch1_genset_running
-			if day >= 3:
+			if day == 4:
+				return ch1_day4_waited_rain and not ch1_day4_rain_genset_checked
+			if day == 6:
 				return not ch1_day3_genset_checked
 			return false
 		"front_door_check":
@@ -1262,13 +1557,21 @@ func is_action_available(action_id: String) -> bool:
 				return ch1_genset_running and not ch1_day1_door_locked
 			if day == 2:
 				return not ch1_day2_door_inspected
+			if day == 5:
+				return ch1_day5_waited_rain and not ch1_day5_door_locked
 			return false
 		"use_radio":
 			if day == 1:
 				return ch1_day1_waited_night and not ch1_day1_radio_done
 			if day == 2:
 				return ch1_day2_waited_night and not ch1_day2_radio_done
-			if day >= 3:
+			if day == 3:
+				return ch1_day3_waited_d3_night and not ch1_day3_d3_radio_done
+			if day == 4:
+				return ch1_day4_rain_genset_checked and not ch1_day4_radio_done
+			if day == 5:
+				return ch1_day5_door_locked and not ch1_day5_radio_done
+			if day >= 7:
 				return ch1_day3_waited_night and not ch1_day3_radio_done
 			return false
 		"sleep_bed":
@@ -1276,29 +1579,55 @@ func is_action_available(action_id: String) -> bool:
 				return ch1_day1_radio_done and not ch1_day1_slept
 			if day == 2:
 				return ch1_day2_radio_done and not ch1_day2_slept
+			if day == 3:
+				return ch1_day3_d3_radio_done and not ch1_day3_slept
+			if day == 4:
+				return ch1_day4_radio_done and not ch1_day4_slept
+			if day == 5:
+				return ch1_day5_radio_done and not ch1_day5_slept
+			if day == 6:
+				return ch1_torn_pages_found and not ch1_day6_slept
 			return false
-		"patok_0":
-			return day == 2 and ch1_day2_coffee_done and not ch1_patok_checked[0]
-		"patok_1":
-			return day == 2 and ch1_day2_coffee_done and not ch1_patok_checked[1]
-		"patok_2":
-			return day == 2 and ch1_day2_coffee_done and not ch1_patok_checked[2]
-		"clear_patrol_log_0":
-			return day == 2 and ch1_day2_coffee_done and not ch1_patrol_logs_cleared[0]
-		"clear_patrol_log_1":
-			return day == 2 and ch1_day2_coffee_done and not ch1_patrol_logs_cleared[1]
+		"patok_0", "patok_1", "patok_2":
+			var pi: int = int(action_id.split("_")[1])
+			return day == 2 and ch1_day2_coffee_done and not ch1_patok_checked[pi]
+		"clear_patrol_log_0", "clear_patrol_log_1", "clear_patrol_log_2", "clear_patrol_log_3":
+			var pli: int = int(action_id.split("_")[3])
+			return day == 2 and ch1_day2_coffee_done and pli < ch1_patrol_logs_cleared.size() and not ch1_patrol_logs_cleared[pli]
+		"clear_extra_log_0", "clear_extra_log_1":
+			var e3i: int = int(action_id.split("_")[3])
+			return day == 3 and get_ch1_forage_count() >= 6 and not ch1_extra_logs_cleared[e3i]
+		"clear_extra_log_2", "clear_extra_log_3":
+			var e4i: int = int(action_id.split("_")[3])
+			return day == 4 and ch1_day4_coffee_done and not ch1_extra_logs_cleared[e4i]
+		"ch1_loot_berry_0":
+			return day == 3 and not ch1_forage_collected[0]
+		"ch1_loot_berry_1":
+			return day == 3 and not ch1_forage_collected[1]
+		"ch1_loot_honey_0":
+			return day == 3 and not ch1_forage_collected[2]
+		"ch1_loot_honey_1":
+			return day == 3 and not ch1_forage_collected[3]
+		"ch1_loot_resin_0":
+			return day == 3 and not ch1_forage_collected[4]
+		"ch1_loot_resin_1":
+			return day == 3 and not ch1_forage_collected[5]
 		"check_antenna":
-			return day == 2 and get_patok_count() >= 3 and get_patrol_log_count() >= 2 and not ch1_day2_antenna_checked
+			if day == 2:
+				return get_patok_count() >= 3 and get_patrol_log_count() >= 4 and not ch1_day2_antenna_checked
+			if day == 5:
+				return not ch1_day5_antenna_checked
+			return false
 		"pickup_road_supply":
 			return day == 2 and ch1_day2_antenna_checked and not ch1_supply_collected
 		"check_road_blocked":
-			return day >= 3 and ch1_day3_genset_checked and not ch1_road_checked
+			return day == 6 and ch1_day3_genset_checked and not ch1_road_checked
 		"pack_emergency_supplies":
-			return day >= 3 and ch1_road_checked and not ch1_day3_supplies_packed
+			return day == 6 and ch1_road_checked and not ch1_day3_supplies_packed
 		"read_torn_pages":
-			return day >= 3 and ch1_day3_supplies_packed and not ch1_torn_pages_found
+			return day == 6 and ch1_day3_supplies_packed and not ch1_torn_pages_found
 		"enter_chapter_2":
-			return day >= 3 and ch1_day3_radio_done
+			return day >= 7 and ch1_day3_radio_done
 		_:
 			return true
 
@@ -1321,21 +1650,11 @@ func handle_story_action(action_id: String) -> bool:
 
 		"ch1_talk_hendra":
 			if ch1_hendra_briefed:
-				if GameManager.current_day == 1:
-					var active_obj: String = get_active_objective()
-					var hint_text: String = active_obj if not active_obj.is_empty() else "Ikuti daftar tugas Hari 1 di pos."
-					AudioManager.play_voice("res://assets/audio/voices/voice_hendra_day1_hint.ogg", -1.5)
-					GameManager.push_notification(
-						"Arahan Pak Hendra (Hari 1)",
-						"\"Saya masih di teras sini menemani, Bima. Tugasmu sekarang: %s\"" % hint_text,
-						7.5
-					)
-					return true
 				return false
 			ch1_arrived_post = true
 			ch1_hendra_briefed = true
 			AudioManager.play_voice("res://assets/audio/voices/voice_hendra_ch1_welcome.ogg")
-			_add_log("Pak Hendra (Briefing Hari 1)", "Tugasmu: jaga pos, cek buku log, nyalakan genset sebelum malam, patroli patok batas, dan lapor rutin lewat HT. Pak Hendra menemani di teras pos sepanjang Hari 1.")
+			_add_log("Pak Hendra (Briefing Hari 1)", "Tugasmu: taruh barang di kamar tidur, baca buku log di ruang arsip, bersihkan kayu tumbang, nyalakan genset sebelum malam, kunci pintu, dan lapor rutin lewat HT. Setelah briefing, Pak Hendra berpamitan kembali ke jalan raya.")
 			GameManager.cutscene_requested.emit("ch1_hendra_welcome")
 
 		"day1_unpack":
@@ -1362,7 +1681,7 @@ func handle_story_action(action_id: String) -> bool:
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.04)
 			GameManager.cutscene_requested.emit("read_logbook")
 
-		"clear_yard_log_0", "clear_yard_log_1", "clear_yard_log_2":
+		"clear_yard_log_0", "clear_yard_log_1", "clear_yard_log_2", "clear_yard_log_3", "clear_yard_log_4":
 			if not ch1_logbook_read:
 				GameManager.push_notification("Belum Waktunya", "Taruh ransel di kamar dan baca Buku Log Pak Darma di ruang arsip dulu.", 4.0)
 				return false
@@ -1371,34 +1690,90 @@ func handle_story_action(action_id: String) -> bool:
 				return false
 			ch1_yard_logs_cleared[yidx] = true
 			AudioManager.play_sfx("res://assets/audio/sfx/wood_chop.ogg", -2.5, 0.08)
-			if get_yard_log_count() >= 3:
+			if get_yard_log_count() >= 5:
 				GameManager.hour_of_day = minf(GameManager.hour_of_day + 0.15, 16.5)
-				_add_log("Hari 1 — Bersih-Bersih", "Ketiga kayu tumbang di sekitar rumah pos sudah dibersihkan dengan kapak. Waktunya bikin kopi di dapur.")
+				_add_log("Hari 1 — Bersih-Bersih", "Kelima kayu tumbang di sekitar rumah pos sudah dibersihkan dengan kapak. Waktunya bikin kopi di dapur.")
 				GameManager.cutscene_requested.emit("day1_clear_logs")
 			else:
-				GameManager.push_notification("Kayu Tumbang Dibersihkan (%d/3)" % get_yard_log_count(), "Bagus! Bersihkan sisa dahan tumbang di sekitar halaman pos.", 3.5)
+				GameManager.push_notification("Kayu Tumbang Dibersihkan (%d/5)" % get_yard_log_count(), "Bagus! Bersihkan sisa batang kayu tumbang di sekitar halaman pos.", 3.5)
+
+		"ch1_loot_berry_0", "ch1_loot_berry_1", "ch1_loot_honey_0", "ch1_loot_honey_1", "ch1_loot_resin_0", "ch1_loot_resin_1":
+			var loot_map: Dictionary = {
+				"ch1_loot_berry_0": [0, "berry", "Buah Berry Hutan"],
+				"ch1_loot_berry_1": [1, "berry", "Buah Berry Hutan"],
+				"ch1_loot_honey_0": [2, "honey", "Madu Liar Hutan"],
+				"ch1_loot_honey_1": [3, "honey", "Madu Liar Hutan"],
+				"ch1_loot_resin_0": [4, "resin", "Getah Pinus / Resin Senter"],
+				"ch1_loot_resin_1": [5, "resin", "Getah Pinus / Resin Senter"],
+			}
+			var info: Array = loot_map[action_id]
+			var li: int = int(info[0])
+			var item_k: String = str(info[1])
+			var item_n: String = str(info[2])
+			if ch1_forage_collected[li]:
+				return false
+			ch1_forage_collected[li] = true
+			add_consumable(item_k, 1)
+			AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -6.0, 0.06)
+			if get_ch1_forage_count() >= 6:
+				GameManager.hour_of_day = minf(GameManager.hour_of_day + 0.25, 14.5)
+				_add_log("Hari 3 — Looting Hutan", "Berhasil mengumpulkan Berry, Madu Liar, dan Getah Pinus (Resin charge senter) dari hutan sekitar pos! Tekan slot 3-5 untuk memakai.")
+				GameManager.cutscene_requested.emit("day3_looting_done")
+			else:
+				GameManager.push_notification("%s Diambil (%d/6)" % [item_n, get_ch1_forage_count()], "Masuk ke ransel (slot bawah). Kumpulkan sisa bekal & resin senter!", 4.0)
+
+		"clear_extra_log_0", "clear_extra_log_1", "clear_extra_log_2", "clear_extra_log_3":
+			var eidx: int = int(action_id.split("_")[3])
+			if ch1_extra_logs_cleared[eidx]:
+				return false
+			ch1_extra_logs_cleared[eidx] = true
+			AudioManager.play_sfx("res://assets/audio/sfx/wood_chop.ogg", -2.5, 0.08)
+			if GameManager.current_day == 3:
+				if get_day3_extra_log_count() >= 2:
+					GameManager.hour_of_day = minf(GameManager.hour_of_day + 0.20, 17.5)
+					_add_log("Hari 3 — Jalur Bersih", "Dua kayu tumbang susulan sudah dibersihkan. Berjaga di pos hingga malam (20:30) untuk lapor HT.")
+					GameManager.push_notification("Kayu Susulan Bersih (2/2)", "Tugas siang Hari 3 selesai! Berjaga di meja pos hingga malam (20:30).", 5.0)
+				else:
+					GameManager.push_notification("Kayu Susulan Dibersihkan (1/2)", "Sisa 1 kayu tumbang lagi di jalur selatan pos.", 3.5)
+			elif GameManager.current_day == 4:
+				if get_day4_extra_log_count() >= 2:
+					GameManager.hour_of_day = minf(GameManager.hour_of_day + 0.20, 17.8)
+					_add_log("Hari 4 — Kayu Badai Bersih", "Dua kayu tumbang sisi utara beres. Langit mendung gelap — berjaga di pos hingga malam hujan (20:15).")
+					GameManager.push_notification("Kayu Badai Bersih (2/2)", "Awan gelap berkumpul! Kembali ke pos & berjaga hingga malam (20:15).", 5.0)
+				else:
+					GameManager.push_notification("Kayu Badai Dibersihkan (1/2)", "Sisa 1 kayu tumbang lagi di sisi utara pos.", 3.5)
 
 		"brew_coffee":
-			# Hari 1 Siang/Sore: bikin kopi hangat setelah bersih-bersih kayu
-			if get_yard_log_count() >= 3 and not ch1_day1_coffee_done:
+			var day_c: int = GameManager.current_day
+			if day_c == 1 and get_yard_log_count() >= 5 and not ch1_day1_coffee_done:
 				ch1_day1_coffee_done = true
 				GameManager.hour_of_day = minf(GameManager.hour_of_day + 0.12, 16.8)
 				GameManager.heal_and_feed(15.0, 45.0, 50.0)
 				AudioManager.play_sfx("res://assets/audio/sfx/kettle_boil.ogg", -3.0, 0.02)
 				_add_log("Hari 1 — Dapur", "Menyeduh kopi hangat di kompor pos. Tugas siang beres — beristirahat/menunggu di kursi teras atau meja pos hingga petang (18:15).")
 				GameManager.cutscene_requested.emit("day1_coffee")
-			# Hari 2 Pagi: sarapan kopi hangat sebelum patroli
-			elif ch1_day2_door_inspected and not ch1_day2_coffee_done:
+			elif day_c == 2 and ch1_day2_door_inspected and not ch1_day2_coffee_done:
 				ch1_day2_coffee_done = true
 				GameManager.heal_and_feed(15.0, 45.0, 60.0)
 				AudioManager.play_sfx("res://assets/audio/sfx/kettle_boil.ogg", -3.0, 0.02)
-				GameManager.push_notification("Sarapan Kopi Hangat", "Stamina & lapar terisi! Sekarang patroli 3 Patok Batas & bersihkan 2 kayu tumbang di jalur patroli.", 5.0)
+				GameManager.push_notification("Sarapan Kopi Hangat", "Stamina & lapar terisi! Sekarang patroli 3 Patok Batas & bersihkan 4 kayu tumbang di jalur patroli.", 5.0)
+			elif day_c == 4 and not ch1_day4_coffee_done:
+				ch1_day4_coffee_done = true
+				GameManager.heal_and_feed(15.0, 45.0, 60.0)
+				AudioManager.play_sfx("res://assets/audio/sfx/kettle_boil.ogg", -3.0, 0.02)
+				GameManager.push_notification("Kopi Pagi Hari 4", "Badan lebih hangat menembus embun pekat! Tebang 2 kayu tumbang di sisi utara pos.", 5.0)
+			elif day_c == 7 and not ch1_day7_coffee_done:
+				ch1_day7_coffee_done = true
+				GameManager.heal_and_feed(25.0, 50.0, 80.0)
+				AudioManager.play_sfx("res://assets/audio/sfx/kettle_boil.ogg", -3.0, 0.02)
+				GameManager.push_notification("Kopi Terakhir Hari 7", "Tenaga penuh. Berjaga di meja pos hingga malam puncak (20:15) untuk panggilan darurat terakhir.", 5.5)
 			else:
 				GameManager.push_notification("Kompor Dapur", "Belum waktunya menyeduh kopi. Ikuti tugas aktifmu terlebih dahulu.", 3.5)
 				return false
 
 		"wait_time":
 			var day: int = GameManager.current_day
+			var custom_cs: String = "wait_time_transition"
 			if day == 1 and ch1_day1_coffee_done and not ch1_day1_waited_dusk:
 				ch1_day1_waited_dusk = true
 				pending_wait_target_hour = maxf(GameManager.hour_of_day + 0.1, 18.25)
@@ -1414,17 +1789,35 @@ func handle_story_action(action_id: String) -> bool:
 				pending_wait_target_hour = maxf(GameManager.hour_of_day + 0.1, 21.00)
 				pending_wait_label = "Bima berjaga di pos hingga malam (21:00)..."
 				_add_log("Hari 2 — Malam", "Berjaga hingga malam (21:00 WIB). Waktunya melapor kejadian aneh hari ini lewat Radio HT.")
-			elif day >= 3 and ch1_torn_pages_found and not ch1_day3_waited_night:
+			elif day == 3 and get_day3_extra_log_count() >= 2 and not ch1_day3_waited_d3_night:
+				ch1_day3_waited_d3_night = true
+				pending_wait_target_hour = maxf(GameManager.hour_of_day + 0.1, 20.50)
+				pending_wait_label = "Bima berjaga di pos hingga malam Hari 3 (20:30)..."
+				_add_log("Hari 3 — Malam", "Malam Hari 3 tiba. Saatnya lapor harian lewat Radio HT.")
+			elif day == 4 and get_day4_extra_log_count() >= 2 and not ch1_day4_waited_rain:
+				ch1_day4_waited_rain = true
+				GameManager.hour_of_day = 20.25
+				GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
+				_add_log("Hari 4 — Malam Hujan Deras", "Hujan deras & petir mengguyur pos! Lampu berkedip dan genset tersendat — wajib keluar cek genset di tengah hujan!")
+				custom_cs = "day4_rain_watch"
+			elif day == 5 and ch1_day5_antenna_checked and not ch1_day5_waited_rain:
+				ch1_day5_waited_rain = true
+				GameManager.hour_of_day = 20.50
+				GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
+				_add_log("Hari 5 — Teror Hujan Malam", "Sosok berseragam Polhut berdiri menatap dari balik pohon di tengah hujan deras! Kunci pintu depan sekarang!")
+				custom_cs = "day5_night_terror"
+			elif day >= 7 and ch1_day7_coffee_done and not ch1_day3_waited_night:
 				ch1_day3_waited_night = true
 				pending_wait_target_hour = maxf(GameManager.hour_of_day + 0.1, 20.25)
-				pending_wait_label = "Bima berjaga dalam gelap hingga malam (20:15)..."
-				_add_log("Hari 3 — Malam", "Menunggu dalam gelap hingga malam (20:15 WIB). Lakukan panggilan darurat terakhir lewat Radio HT!")
+				pending_wait_label = "Bima berjaga dalam gelap hingga malam ketujuh (20:15)..."
+				_add_log("Hari 7 — Malam Puncak", "Malam ketujuh tiba (20:15 WIB). Lakukan panggilan darurat terakhir lewat Radio HT!")
 			else:
 				GameManager.push_notification("Belum Perlu Menunggu", "Selesaikan tugas aktif saat ini terlebih dahulu.", 3.5)
 				return false
 			GameManager.heal_and_feed(5.0, 0.0, 25.0)
-			AudioManager.play_sfx("res://assets/audio/sfx/amb_indoor_silence.ogg", -10.0, 0.0)
-			GameManager.cutscene_requested.emit("wait_time_transition")
+			if custom_cs == "wait_time_transition":
+				AudioManager.play_sfx("res://assets/audio/sfx/amb_indoor_silence.ogg", -10.0, 0.0)
+			GameManager.cutscene_requested.emit(custom_cs)
 
 		"pickup_fuel":
 			if ch1_fuel_collected:
@@ -1437,13 +1830,23 @@ func handle_story_action(action_id: String) -> bool:
 			GameManager.push_notification("Jeriken Bensin Diambil", "Bawa ke Genset di belakang pos untuk menyalakan listrik.", 4.5)
 
 		"start_genset":
-			# Hari 3 Pagi: Cek Genset yang mati mendadak & tercakar!
-			if ch1_day2_slept and not ch1_day3_genset_checked:
+			# Hari 4 Malam Hujan: Cek & stabilkan genset di tengah hujan deras!
+			if GameManager.current_day == 4 and ch1_day4_waited_rain and not ch1_day4_rain_genset_checked:
+				ch1_day4_rain_genset_checked = true
+				ch1_genset_running = true
+				AudioManager.play_sfx("res://assets/audio/sfx/genset_start.ogg", -4.0, 0.02)
+				_add_log("Hari 4 — Genset di Tengah Hujan", "Berhasil menstabilkan genset di bawah guyuran hujan deras. Segera masuk ke pos & lapor HT!")
+				GameManager.push_notification("Genset Stabil Kembali!", "Lampu pos kembali menyala terang. Cepat masuk & lapor lewat Radio HT!", 5.5)
+				quest_updated.emit()
+				GameManager.save_game()
+				return true
+			# Hari 6 Pagi: Cek Genset yang mati mendadak & tercakar!
+			if GameManager.current_day == 6 and not ch1_day3_genset_checked:
 				ch1_day3_genset_checked = true
 				ch1_genset_running = false
 				AudioManager.play_sfx("res://assets/audio/sfx/genset_misfire.ogg", -3.0, 0.03)
 				AudioManager.play_voice("res://assets/audio/voices/voice_bima_genset_sabotaged.ogg")
-				_add_log("Hari 3 — Sabotase Genset", "Genset mati total! Kabel utama putus dan ada bekas cakaran dalam di bodi besinya!")
+				_add_log("Hari 6 — Sabotase Genset", "Genset mati total! Kabel utama putus dan ada bekas cakaran dalam di bodi besinya!")
 				GameManager.cutscene_requested.emit("day3_genset_sabotaged")
 				quest_updated.emit()
 				GameManager.save_game()
@@ -1474,6 +1877,12 @@ func handle_story_action(action_id: String) -> bool:
 				AudioManager.play_sfx("res://assets/audio/sfx/ghost_knock_door.ogg", -7.0, 0.03)
 				_add_log("Hari 2 — Kejanggalan", "Pintu depan terbuka sendiri padahal semalam dikunci! Ditemukan jejak lumpur basah di teras.")
 				GameManager.cutscene_requested.emit("day2_door_open")
+			# Hari 5 Malam Hujan: Kunci pintu setelah penampakan sosok Polhut!
+			elif GameManager.current_day == 5 and ch1_day5_waited_rain and not ch1_day5_door_locked:
+				ch1_day5_door_locked = true
+				AudioManager.play_sfx("res://assets/audio/sfx/door_lock.ogg", -1.5, 0.02)
+				_add_log("Hari 5 — Pintu Terkunci", "Pintu depan digrendel rapat di tengah hujan deras! Segera lapor Pak Hendra lewat Radio HT.")
+				GameManager.push_notification("Pintu Terkunci Rapat!", "Napas masih memburu... segera lapor lewat Radio HT di meja jaga!", 5.0)
 			else:
 				GameManager.push_notification("Pintu Depan Pos", "Pintu pos dalam kondisi normal saat ini.", 3.0)
 				return false
@@ -1483,12 +1892,12 @@ func handle_story_action(action_id: String) -> bool:
 			if GameManager.ch2_returned_to_post:
 				GameManager.final_decision_requested.emit()
 				return true
-			# Hari 3 Malam: Panggilan darurat terakhir -> dibajak + Gerbang Utara terbuka!
-			if ch1_day3_waited_night and not ch1_day3_radio_done:
+			# Hari 7 Malam: Panggilan darurat terakhir -> dibajak + Gerbang Utara terbuka!
+			if GameManager.current_day >= 7 and ch1_day3_waited_night and not ch1_day3_radio_done:
 				ch1_day3_radio_done = true
 				AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -4.0, 0.02)
 				AudioManager.play_voice("res://assets/audio/voices/voice_darma_ht_day3.ogg")
-				_add_log("Hari 3 — Gerbang Terbuka", "Panggilan darurat ke Pak Hendra gagal total. Kentongan bertalu dari utara dan Gerbang Hutan Larangan terbuka sendiri!")
+				_add_log("Hari 7 — Gerbang Terbuka", "Panggilan darurat ke Pak Hendra gagal total. Kentongan bertalu dari utara dan Gerbang Hutan Larangan terbuka sendiri!")
 				GameManager.cutscene_requested.emit("day3_radio_last")
 				quest_updated.emit()
 				GameManager.save_game()
@@ -1496,20 +1905,36 @@ func handle_story_action(action_id: String) -> bool:
 			if not ch1_genset_running:
 				GameManager.push_notification("Radio Mati", "Nyalakan Genset di belakang pos dulu agar pemancar aktif.", 4.0)
 				return false
-			# Hari 1 Malam: Lapor Harian Hari 1
-			if ch1_day1_waited_night and not ch1_day1_radio_done:
+			if GameManager.current_day == 1 and ch1_day1_waited_night and not ch1_day1_radio_done:
 				ch1_day1_radio_done = true
 				AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -4.0, 0.02)
 				AudioManager.play_voice("res://assets/audio/voices/voice_darma_ht_day1.ogg")
 				_add_log("Laporan Hari 1 (Radio HT)", "Lapor harian terputus-putus & disela pesan misterius lewat HT. Kentongan jauh terdengar dari utara — tidur di kamar.")
 				GameManager.cutscene_requested.emit("day1_radio")
-			# Hari 2 Malam: Lapor Harian Hari 2 -> dibajak suara Pak Darma!
-			elif ch1_day1_slept and ch1_day2_waited_night and not ch1_day2_radio_done:
+			elif GameManager.current_day == 2 and ch1_day2_waited_night and not ch1_day2_radio_done:
 				ch1_day2_radio_done = true
 				AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -4.0, 0.02)
 				AudioManager.play_voice("res://assets/audio/voices/voice_darma_ht_day2.ogg")
 				_add_log("Laporan Hari 2 (Radio HT)", "Kantor pusat tidak bisa dihubungi! Justru suara terputus-putus Pak Darma masuk dari dalam hutan.")
 				GameManager.cutscene_requested.emit("day2_radio_night")
+			elif GameManager.current_day == 3 and ch1_day3_waited_d3_night and not ch1_day3_d3_radio_done:
+				ch1_day3_d3_radio_done = true
+				AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -4.0, 0.02)
+				AudioManager.play_sfx("res://assets/audio/sfx/crt_static.ogg", -6.0, 0.04)
+				_add_log("Laporan Hari 3 (Radio HT)", "Frekuensi penuh statis & suara samar yang meniru panggilan petugas. Tidurlah di kamar menuju Hari 4.")
+				GameManager.push_notification("Radio HT Hari 3", "Hanya statis & bisikan samar dari arah utara... istirahatlah di kamar tidur.", 5.5)
+			elif GameManager.current_day == 4 and ch1_day4_rain_genset_checked and not ch1_day4_radio_done:
+				ch1_day4_radio_done = true
+				AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -4.0, 0.02)
+				AudioManager.play_sfx("res://assets/audio/sfx/crt_static.ogg", -5.5, 0.04)
+				_add_log("Laporan Hari 4 (Hujan Deras)", "Sinyal tertutup badai hujan. Tidurlah di kamar tidur untuk memulihkan tenaga.")
+				GameManager.push_notification("Radio HT Hari 4 (Badai)", "Cuaca hujan terlalu pekat — laporan tidak terkirim. Istirahatlah di kamar.", 5.5)
+			elif GameManager.current_day == 5 and ch1_day5_door_locked and not ch1_day5_radio_done:
+				ch1_day5_radio_done = true
+				AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -4.0, 0.02)
+				AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -5.0, 0.04)
+				_add_log("Laporan Hari 5 (Teror Hujan)", "Tidak ada jawaban dari kantor pusat, hanya bisikan dingin lewat speaker HT. Cobalah beristirahat di kamar.")
+				GameManager.push_notification("Radio HT Hari 5", "Speaker HT mendesis dingin tanpa jawaban... tidurlah sebentar menuju Hari 6.", 5.5)
 			else:
 				GameManager.push_notification("Radio HT", "Selesaikan tugas aktif & tunggu jam laporan malam sebelum menggunakan Radio HT.", 4.0)
 				return false
@@ -1521,17 +1946,50 @@ func handle_story_action(action_id: String) -> bool:
 				GameManager.hour_of_day = 7.30
 				GameManager.heal_and_feed(35.0, 20.0, 100.0, 35.0)
 				GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
-				_add_log("Hari 2 — Pagi", "Bangun di Pos Sektor IV. Hawa dingin masuk dari teras — periksa pintu depan!")
+				_add_log("Hari 2 — Embun Pagi", "Bangun di tengah embun pagi pekat. Hawa dingin masuk dari teras — periksa pintu depan!")
 				GameManager.cutscene_requested.emit("sleep_to_day2")
 			elif ch1_day2_radio_done and not ch1_day2_slept:
 				ch1_day2_slept = true
-				ch1_genset_running = false # Hari 3 pagi genset padam karena disabotase!
 				GameManager.current_day = 3
+				GameManager.hour_of_day = 7.20
+				GameManager.hunger = minf(GameManager.hunger, 42.0)
+				GameManager.flashlight_battery = minf(GameManager.flashlight_battery, 28.0)
+				GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
+				_add_log("Hari 3 — Suplai Habis", "Embun pagi sangat pekat, stok dapur habis & baterai senter menipis! Looting Berry, Madu & Getah Pinus di hutan sekitar pos.")
+				GameManager.cutscene_requested.emit("sleep_to_day3")
+			elif ch1_day3_d3_radio_done and not ch1_day3_slept:
+				ch1_day3_slept = true
+				GameManager.current_day = 4
+				GameManager.hour_of_day = 7.15
+				GameManager.heal_and_feed(30.0, 15.0, 100.0, 25.0)
+				GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
+				_add_log("Hari 4 — Embun Pagi Pekat", "Hari ke-4 diselimuti embun pekat. Seduh kopi di dapur lalu bersihkan kayu tumbang & bersiap menghadapi malam hujan.")
+				GameManager.cutscene_requested.emit("sleep_to_day4")
+			elif ch1_day4_radio_done and not ch1_day4_slept:
+				ch1_day4_slept = true
+				GameManager.current_day = 5
+				GameManager.hour_of_day = 7.40
+				GameManager.heal_and_feed(30.0, 15.0, 100.0, 25.0)
+				GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
+				_add_log("Hari 5 — Setelah Hujan", "Embun pagi menebal sisa hujan semalam. Periksa tiang antena radio di luar sisi kanan pos.")
+				GameManager.cutscene_requested.emit("sleep_to_day5")
+			elif ch1_day5_radio_done and not ch1_day5_slept:
+				ch1_day5_slept = true
+				ch1_genset_running = false # Hari 6 pagi genset padam karena disabotase!
+				GameManager.current_day = 6
 				GameManager.hour_of_day = 8.15
 				GameManager.heal_and_feed(35.0, 20.0, 100.0, 35.0)
 				GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
-				_add_log("Hari 3 — Pagi", "Terbangun dalam pos yang gelap — genset padam mendadak! Cek genset di belakang pos.")
-				GameManager.cutscene_requested.emit("sleep_to_day3")
+				_add_log("Hari 6 — Sabotase", "Terbangun dalam pos yang gelap — genset padam mendadak! Cek genset di belakang pos.")
+				GameManager.cutscene_requested.emit("sleep_to_day6")
+			elif ch1_torn_pages_found and not ch1_day6_slept:
+				ch1_day6_slept = true
+				GameManager.current_day = 7
+				GameManager.hour_of_day = 8.00
+				GameManager.heal_and_feed(35.0, 25.0, 100.0, 40.0)
+				GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
+				_add_log("Hari 7 — Klimaks Pos Sektor IV", "Genap seminggu terkurung. Siapkan diri untuk malam puncak & panggilan darurat terakhir sebelum masuk Hutan Larangan!")
+				GameManager.cutscene_requested.emit("sleep_to_day7")
 			else:
 				GameManager.push_notification("Belum Waktunya Tidur", "Selesaikan laporan harian & tugas aktifmu hari ini dulu sebelum beristirahat.", 4.0)
 				return false
@@ -1555,11 +2013,11 @@ func handle_story_action(action_id: String) -> bool:
 			else:
 				GameManager.push_notification(
 					"Patok Batas #%d Diperiksa (%d/3)" % [idx + 1, get_patok_count()],
-					"Ditemukan bekas cakaran dalam & lumut hitam. (Kayu jalur patroli: %d/2)" % get_patrol_log_count(),
+					"Ditemukan bekas cakaran dalam & lumut hitam. (Kayu jalur patroli: %d/4)" % get_patrol_log_count(),
 					4.5
 				)
 
-		"clear_patrol_log_0", "clear_patrol_log_1":
+		"clear_patrol_log_0", "clear_patrol_log_1", "clear_patrol_log_2", "clear_patrol_log_3":
 			if not ch1_day2_coffee_done:
 				GameManager.push_notification("Belum Waktunya Patroli", "Periksa pintu depan & sarapan kopi di dapur terlebih dahulu.", 4.0)
 				return false
@@ -1574,11 +2032,19 @@ func handle_story_action(action_id: String) -> bool:
 				_add_log("Patroli Hari 2", "Jalur patroli sudah bersih dan semua patok diperiksa. Sekarang cek tiang antena radio di samping pos!")
 				GameManager.cutscene_requested.emit("day2_patok")
 			else:
-				GameManager.push_notification("Kayu Jalur Patroli Dibersihkan (%d/2)" % get_patrol_log_count(), "Jalur patroli terbuka! (Patok batas: %d/3)" % get_patok_count(), 3.5)
+				GameManager.push_notification("Kayu Jalur Patroli Dibersihkan (%d/4)" % get_patrol_log_count(), "Jalur patroli terbuka! (Patok batas: %d/3)" % get_patok_count(), 3.5)
 
 		"check_antenna":
+			if GameManager.current_day == 5 and not ch1_day5_antenna_checked:
+				ch1_day5_antenna_checked = true
+				AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -5.0)
+				_add_log("Hari 5 — Antena Radio", "Kabel antena sudah diperbaiki setelah badai hujan semalam. Awan hitam kembali pekat — berjaga di pos hingga malam (20:30).")
+				GameManager.push_notification("Antena Radio Diperbaiki (Hari 5)", "Awan gelap menggantung lagi. Kembali ke pos & berjaga hingga malam (20:30)!", 5.0)
+				quest_updated.emit()
+				GameManager.save_game()
+				return true
 			if not is_day2_fieldwork_done():
-				GameManager.push_notification("Antena Radio", "Selesaikan patroli 3 Patok Batas & bersihkan 2 kayu tumbang jalur patroli dulu.", 4.0)
+				GameManager.push_notification("Antena Radio", "Selesaikan patroli 3 Patok Batas & bersihkan 4 kayu tumbang jalur patroli dulu.", 4.0)
 				return false
 			if ch1_day2_antenna_checked:
 				return false
@@ -2178,6 +2644,23 @@ func serialize() -> Dictionary:
 		"ch1_day2_waited_night": ch1_day2_waited_night,
 		"ch1_day2_radio_done": ch1_day2_radio_done,
 		"ch1_day2_slept": ch1_day2_slept,
+		"ch1_forage_collected": ch1_forage_collected,
+		"ch1_extra_logs_cleared": ch1_extra_logs_cleared,
+		"ch1_day3_waited_d3_night": ch1_day3_waited_d3_night,
+		"ch1_day3_d3_radio_done": ch1_day3_d3_radio_done,
+		"ch1_day3_slept": ch1_day3_slept,
+		"ch1_day4_coffee_done": ch1_day4_coffee_done,
+		"ch1_day4_waited_rain": ch1_day4_waited_rain,
+		"ch1_day4_rain_genset_checked": ch1_day4_rain_genset_checked,
+		"ch1_day4_radio_done": ch1_day4_radio_done,
+		"ch1_day4_slept": ch1_day4_slept,
+		"ch1_day5_antenna_checked": ch1_day5_antenna_checked,
+		"ch1_day5_waited_rain": ch1_day5_waited_rain,
+		"ch1_day5_door_locked": ch1_day5_door_locked,
+		"ch1_day5_radio_done": ch1_day5_radio_done,
+		"ch1_day5_slept": ch1_day5_slept,
+		"ch1_day6_slept": ch1_day6_slept,
+		"ch1_day7_coffee_done": ch1_day7_coffee_done,
 		"ch1_day3_genset_checked": ch1_day3_genset_checked,
 		"ch1_road_checked": ch1_road_checked,
 		"ch1_day3_supplies_packed": ch1_day3_supplies_packed,
@@ -2223,9 +2706,11 @@ func deserialize(data: Dictionary) -> void:
 	ch1_day1_unpacked = bool(data.get("ch1_day1_unpacked", false))
 	ch1_hendra_briefed = bool(data.get("ch1_hendra_briefed", ch1_day1_unpacked))
 	ch1_logbook_read = bool(data.get("ch1_logbook_read", false))
-	var ylogs: Variant = data.get("ch1_yard_logs_cleared", [false, false, false])
-	if ylogs is Array and ylogs.size() == 3:
-		ch1_yard_logs_cleared = [bool(ylogs[0]), bool(ylogs[1]), bool(ylogs[2])]
+	var ylogs: Variant = data.get("ch1_yard_logs_cleared", [false, false, false, false, false])
+	if ylogs is Array and ylogs.size() >= 3:
+		ch1_yard_logs_cleared = [false, false, false, false, false]
+		for yi_d: int in range(mini(5, ylogs.size())):
+			ch1_yard_logs_cleared[yi_d] = bool(ylogs[yi_d])
 	ch1_day1_coffee_done = bool(data.get("ch1_day1_coffee_done", false))
 	ch1_fuel_collected = bool(data.get("ch1_fuel_collected", false))
 	ch1_day1_waited_dusk = bool(data.get("ch1_day1_waited_dusk", ch1_fuel_collected))
@@ -2239,14 +2724,41 @@ func deserialize(data: Dictionary) -> void:
 	var patoks: Variant = data.get("ch1_patok_checked", [false, false, false])
 	if patoks is Array and patoks.size() == 3:
 		ch1_patok_checked = [bool(patoks[0]), bool(patoks[1]), bool(patoks[2])]
-	var plogs: Variant = data.get("ch1_patrol_logs_cleared", [false, false])
-	if plogs is Array and plogs.size() == 2:
-		ch1_patrol_logs_cleared = [bool(plogs[0]), bool(plogs[1])]
+	var plogs: Variant = data.get("ch1_patrol_logs_cleared", [false, false, false, false])
+	if plogs is Array and plogs.size() >= 2:
+		ch1_patrol_logs_cleared = [false, false, false, false]
+		for pi_d: int in range(mini(4, plogs.size())):
+			ch1_patrol_logs_cleared[pi_d] = bool(plogs[pi_d])
 	ch1_day2_antenna_checked = bool(data.get("ch1_day2_antenna_checked", false))
 	ch1_supply_collected = bool(data.get("ch1_supply_collected", false))
 	ch1_day2_radio_done = bool(data.get("ch1_day2_radio_done", false))
 	ch1_day2_waited_night = bool(data.get("ch1_day2_waited_night", ch1_day2_radio_done))
 	ch1_day2_slept = bool(data.get("ch1_day2_slept", false))
+	var flist: Variant = data.get("ch1_forage_collected", [false, false, false, false, false, false])
+	if flist is Array:
+		ch1_forage_collected = [false, false, false, false, false, false]
+		for fi_d: int in range(mini(6, flist.size())):
+			ch1_forage_collected[fi_d] = bool(flist[fi_d])
+	var elist: Variant = data.get("ch1_extra_logs_cleared", [false, false, false, false])
+	if elist is Array:
+		ch1_extra_logs_cleared = [false, false, false, false]
+		for ei_d: int in range(mini(4, elist.size())):
+			ch1_extra_logs_cleared[ei_d] = bool(elist[ei_d])
+	ch1_day3_waited_d3_night = bool(data.get("ch1_day3_waited_d3_night", false))
+	ch1_day3_d3_radio_done = bool(data.get("ch1_day3_d3_radio_done", false))
+	ch1_day3_slept = bool(data.get("ch1_day3_slept", false))
+	ch1_day4_coffee_done = bool(data.get("ch1_day4_coffee_done", false))
+	ch1_day4_waited_rain = bool(data.get("ch1_day4_waited_rain", false))
+	ch1_day4_rain_genset_checked = bool(data.get("ch1_day4_rain_genset_checked", false))
+	ch1_day4_radio_done = bool(data.get("ch1_day4_radio_done", false))
+	ch1_day4_slept = bool(data.get("ch1_day4_slept", false))
+	ch1_day5_antenna_checked = bool(data.get("ch1_day5_antenna_checked", false))
+	ch1_day5_waited_rain = bool(data.get("ch1_day5_waited_rain", false))
+	ch1_day5_door_locked = bool(data.get("ch1_day5_door_locked", false))
+	ch1_day5_radio_done = bool(data.get("ch1_day5_radio_done", false))
+	ch1_day5_slept = bool(data.get("ch1_day5_slept", false))
+	ch1_day6_slept = bool(data.get("ch1_day6_slept", false))
+	ch1_day7_coffee_done = bool(data.get("ch1_day7_coffee_done", false))
 	ch1_day3_genset_checked = bool(data.get("ch1_day3_genset_checked", false))
 	ch1_road_checked = bool(data.get("ch1_road_checked", false))
 	ch1_day3_supplies_packed = bool(data.get("ch1_day3_supplies_packed", false))
