@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ifwe0eblb4gw"
-path="res://.godot/imported/asphalt_road.png-cce8875a68db4daeaf64396c4a9ebc13.ctex"
+path.s3tc="res://.godot/imported/asphalt_road.png-cce8875a68db4daeaf64396c4a9ebc13.s3tc.ctex"
+path.etc2="res://.godot/imported/asphalt_road.png-cce8875a68db4daeaf64396c4a9ebc13.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/asphalt_road.png"
-dest_files=["res://.godot/imported/asphalt_road.png-cce8875a68db4daeaf64396c4a9ebc13.ctex"]
+dest_files=["res://.godot/imported/asphalt_road.png-cce8875a68db4daeaf64396c4a9ebc13.s3tc.ctex", "res://.godot/imported/asphalt_road.png-cce8875a68db4daeaf64396c4a9ebc13.etc2.ctex"]
 
 [params]
 

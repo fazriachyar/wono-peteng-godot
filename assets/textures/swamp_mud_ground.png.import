@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d1pjhka0xb3c3"
-path="res://.godot/imported/swamp_mud_ground.png-3f00aead6c3ff89abbaa52676e2e8eeb.ctex"
+path.s3tc="res://.godot/imported/swamp_mud_ground.png-3f00aead6c3ff89abbaa52676e2e8eeb.s3tc.ctex"
+path.etc2="res://.godot/imported/swamp_mud_ground.png-3f00aead6c3ff89abbaa52676e2e8eeb.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/swamp_mud_ground.png"
-dest_files=["res://.godot/imported/swamp_mud_ground.png-3f00aead6c3ff89abbaa52676e2e8eeb.ctex"]
+dest_files=["res://.godot/imported/swamp_mud_ground.png-3f00aead6c3ff89abbaa52676e2e8eeb.s3tc.ctex", "res://.godot/imported/swamp_mud_ground.png-3f00aead6c3ff89abbaa52676e2e8eeb.etc2.ctex"]
 
 [params]
 

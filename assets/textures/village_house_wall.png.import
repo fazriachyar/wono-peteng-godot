@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://biml6f7w343dn"
-path="res://.godot/imported/village_house_wall.png-66f36e6822af04833e1c9da0925651bd.ctex"
+path.s3tc="res://.godot/imported/village_house_wall.png-66f36e6822af04833e1c9da0925651bd.s3tc.ctex"
+path.etc2="res://.godot/imported/village_house_wall.png-66f36e6822af04833e1c9da0925651bd.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/village_house_wall.png"
-dest_files=["res://.godot/imported/village_house_wall.png-66f36e6822af04833e1c9da0925651bd.ctex"]
+dest_files=["res://.godot/imported/village_house_wall.png-66f36e6822af04833e1c9da0925651bd.s3tc.ctex", "res://.godot/imported/village_house_wall.png-66f36e6822af04833e1c9da0925651bd.etc2.ctex"]
 
 [params]
 

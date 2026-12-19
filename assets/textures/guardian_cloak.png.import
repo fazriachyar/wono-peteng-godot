@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ilwdiwcqeydc"
-path="res://.godot/imported/guardian_cloak.png-0243fd641ef81fdc4077f39ec477d50c.ctex"
+path.s3tc="res://.godot/imported/guardian_cloak.png-0243fd641ef81fdc4077f39ec477d50c.s3tc.ctex"
+path.etc2="res://.godot/imported/guardian_cloak.png-0243fd641ef81fdc4077f39ec477d50c.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/guardian_cloak.png"
-dest_files=["res://.godot/imported/guardian_cloak.png-0243fd641ef81fdc4077f39ec477d50c.ctex"]
+dest_files=["res://.godot/imported/guardian_cloak.png-0243fd641ef81fdc4077f39ec477d50c.s3tc.ctex", "res://.godot/imported/guardian_cloak.png-0243fd641ef81fdc4077f39ec477d50c.etc2.ctex"]
 
 [params]
 

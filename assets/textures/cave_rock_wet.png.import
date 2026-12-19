@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cposbk4km361f"
-path="res://.godot/imported/cave_rock_wet.png-5c02f2be57e76650eca161d01a6e8840.ctex"
+path.s3tc="res://.godot/imported/cave_rock_wet.png-5c02f2be57e76650eca161d01a6e8840.s3tc.ctex"
+path.etc2="res://.godot/imported/cave_rock_wet.png-5c02f2be57e76650eca161d01a6e8840.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/cave_rock_wet.png"
-dest_files=["res://.godot/imported/cave_rock_wet.png-5c02f2be57e76650eca161d01a6e8840.ctex"]
+dest_files=["res://.godot/imported/cave_rock_wet.png-5c02f2be57e76650eca161d01a6e8840.s3tc.ctex", "res://.godot/imported/cave_rock_wet.png-5c02f2be57e76650eca161d01a6e8840.etc2.ctex"]
 
 [params]
 

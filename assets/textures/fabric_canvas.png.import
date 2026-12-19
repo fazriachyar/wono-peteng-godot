@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d0pcy4urrov4a"
-path="res://.godot/imported/fabric_canvas.png-7c507171279df5ffe6d954a60bf2a896.ctex"
+path.s3tc="res://.godot/imported/fabric_canvas.png-7c507171279df5ffe6d954a60bf2a896.s3tc.ctex"
+path.etc2="res://.godot/imported/fabric_canvas.png-7c507171279df5ffe6d954a60bf2a896.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/fabric_canvas.png"
-dest_files=["res://.godot/imported/fabric_canvas.png-7c507171279df5ffe6d954a60bf2a896.ctex"]
+dest_files=["res://.godot/imported/fabric_canvas.png-7c507171279df5ffe6d954a60bf2a896.s3tc.ctex", "res://.godot/imported/fabric_canvas.png-7c507171279df5ffe6d954a60bf2a896.etc2.ctex"]
 
 [params]
 

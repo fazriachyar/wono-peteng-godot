@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://i3ntihtpyqc4"
-path="res://.godot/imported/mossy_bark.png-86e1e042d544a4c8c7483648cb95f2e3.ctex"
+path.s3tc="res://.godot/imported/mossy_bark.png-86e1e042d544a4c8c7483648cb95f2e3.s3tc.ctex"
+path.etc2="res://.godot/imported/mossy_bark.png-86e1e042d544a4c8c7483648cb95f2e3.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/mossy_bark.png"
-dest_files=["res://.godot/imported/mossy_bark.png-86e1e042d544a4c8c7483648cb95f2e3.ctex"]
+dest_files=["res://.godot/imported/mossy_bark.png-86e1e042d544a4c8c7483648cb95f2e3.s3tc.ctex", "res://.godot/imported/mossy_bark.png-86e1e042d544a4c8c7483648cb95f2e3.etc2.ctex"]
 
 [params]
 

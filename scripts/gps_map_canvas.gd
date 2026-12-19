@@ -80,75 +80,11 @@ func _process(delta: float) -> void:
 
 
 static func get_active_objective_target() -> Dictionary:
-	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1:
-		if GameManager.ch2_returned_to_post:
-			return {"name": "Radio HT (Keputusan Akhir)", "pos": Vector2(-1.08, 2.45)}
-		if not QuestManager.ch1_arrived_post:
-			return {"name": "Pos Sektor IV", "pos": Vector2(0.0, 0.0)}
-		if not QuestManager.ch1_day1_unpacked:
-			return {"name": "Ransel Kamar Tidur", "pos": Vector2(2.35, -0.95)}
-		if not QuestManager.ch1_logbook_read:
-			return {"name": "Buku Log Pak Darma", "pos": Vector2(-3.05, 3.05)}
-		if QuestManager.get_yard_log_count() < 3:
-			var ylogs: Array[Vector2] = [Vector2(-3.8, 12.5), Vector2(4.6, 16.0), Vector2(-6.5, -1.5)]
-			for i: int in range(3):
-				if not QuestManager.ch1_yard_logs_cleared[i]:
-					return {"name": "Kayu Tumbang Pos #%d" % (i + 1), "pos": ylogs[i]}
-		if not QuestManager.ch1_day1_coffee_done:
-			return {"name": "Kompor Kopi Dapur", "pos": Vector2(-2.55, -4.56)}
-		if not QuestManager.ch1_fuel_collected:
-			return {"name": "Jeriken Bensin (Gudang)", "pos": Vector2(6.2, -1.8)}
-		if not QuestManager.ch1_genset_running and not QuestManager.ch1_day1_slept:
-			return {"name": "Genset Belakang Pos", "pos": Vector2(0.0, -7.8)}
-		if not QuestManager.ch1_day1_door_locked:
-			return {"name": "Pintu Depan Pos", "pos": Vector2(0.0, 4.35)}
-		if not QuestManager.ch1_day1_radio_done:
-			return {"name": "Radio HT Pos", "pos": Vector2(-1.08, 2.45)}
-		if not QuestManager.ch1_day1_slept:
-			return {"name": "Ranjang Kamar Tidur", "pos": Vector2(3.45, -0.25)}
-		if not QuestManager.ch1_day2_door_inspected:
-			return {"name": "Pintu Depan (Jejak Lumpur)", "pos": Vector2(0.0, 4.35)}
-		if not QuestManager.ch1_day2_coffee_done:
-			return {"name": "Kompor Kopi Dapur", "pos": Vector2(-2.55, -4.56)}
-		if QuestManager.get_patok_count() < 3:
-			var patoks: Array[Vector2] = [Vector2(-26.0, 26.0), Vector2(28.0, 12.0), Vector2(-24.0, -40.0)]
-			for i: int in range(3):
-				if not QuestManager.ch1_patok_checked[i]:
-					return {"name": "Patok Batas #%d" % (i + 1), "pos": patoks[i]}
-		if QuestManager.get_patrol_log_count() < 2:
-			var plogs: Array[Vector2] = [Vector2(-15.5, 19.5), Vector2(16.5, 8.5)]
-			for i: int in range(2):
-				if not QuestManager.ch1_patrol_logs_cleared[i]:
-					return {"name": "Kayu Jalur Patroli #%d" % (i + 1), "pos": plogs[i]}
-		if not QuestManager.ch1_day2_antenna_checked:
-			return {"name": "Antena Radio Pos", "pos": Vector2(4.85, 2.2)}
-		if not QuestManager.ch1_supply_collected:
-			return {"name": "Kardus Paket Suplai", "pos": Vector2(4.4, 47.4)}
-		if not QuestManager.ch1_day2_radio_done:
-			return {"name": "Radio HT Pos", "pos": Vector2(-1.08, 2.45)}
-		if not QuestManager.ch1_day2_slept:
-			return {"name": "Ranjang Kamar Tidur", "pos": Vector2(3.45, -0.25)}
-		if not QuestManager.ch1_day3_genset_checked:
-			return {"name": "Genset Belakang Pos", "pos": Vector2(0.0, -7.8)}
-		if not QuestManager.ch1_road_checked:
-			return {"name": "Jalan Aspal Keluar", "pos": Vector2(14.5, 52.0)}
-		if not QuestManager.ch1_day3_supplies_packed:
-			return {"name": "Bekal Darurat Dapur", "pos": Vector2(2.4, -4.55)}
-		if not QuestManager.ch1_torn_pages_found:
-			return {"name": "Laci Nakas Kamar", "pos": Vector2(3.78, 2.98)}
-		if not QuestManager.ch1_day3_radio_done:
-			return {"name": "Radio HT (Panggilan Darurat)", "pos": Vector2(-1.08, 2.45)}
-		return {"name": "Gerbang Hutan Larangan", "pos": Vector2(0.0, -78.0)}
-	else:
-		if GameManager.ch2_zone == GameManager.ForestZone.RIMBA_PEMBALAK and not QuestManager.ch2_clue_pembalak:
-			return {"name": "Catatan Kamp Pembalak", "pos": Vector2(TerrainBuilder.ch2_trail_x(-6.0) + 6.8, -6.0)}
-		if GameManager.ch2_zone == GameManager.ForestZone.JURANG_AKAR and not QuestManager.ch2_clue_jurang:
-			return {"name": "Lencana Pak Darma", "pos": Vector2(TerrainBuilder.ch2_trail_x(18.0) - 2.3, 18.0)}
-		if GameManager.ch2_zone == GameManager.ForestZone.RAWA_KABUT and not QuestManager.ch2_clue_rawa:
-			return {"name": "Repeater HT Pak Darma", "pos": Vector2(TerrainBuilder.ch2_trail_x(24.0) + 2.6, 24.0)}
-		if GameManager.ch2_cave_biome == int(GameManager.ch2_zone) and GameManager.ch2_cave_biome != 0 and not QuestManager.ch2_final_log_found:
-			return {"name": "Altar Gua Labirin", "pos": Vector2(0.0, 117.5)}
-		return {"name": "Gerbang Selatan", "pos": Vector2(0.0, -114.0)}
+	var obj: Dictionary = QuestManager.get_active_objective_data()
+	return {
+		"name": str(obj.get("title", "Pos Sektor IV")),
+		"pos": obj.get("target_pos", Vector2.ZERO) as Vector2,
+	}
 
 
 static func get_chapter_landmarks() -> Array[Dictionary]:

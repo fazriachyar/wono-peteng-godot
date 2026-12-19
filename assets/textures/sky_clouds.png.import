@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://4bsyhl7pxdgf"
-path="res://.godot/imported/sky_clouds.png-26b1236e0f2541bf0bc070e53bc14885.ctex"
+path.s3tc="res://.godot/imported/sky_clouds.png-26b1236e0f2541bf0bc070e53bc14885.s3tc.ctex"
+path.etc2="res://.godot/imported/sky_clouds.png-26b1236e0f2541bf0bc070e53bc14885.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/sky_clouds.png"
-dest_files=["res://.godot/imported/sky_clouds.png-26b1236e0f2541bf0bc070e53bc14885.ctex"]
+dest_files=["res://.godot/imported/sky_clouds.png-26b1236e0f2541bf0bc070e53bc14885.s3tc.ctex", "res://.godot/imported/sky_clouds.png-26b1236e0f2541bf0bc070e53bc14885.etc2.ctex"]
 
 [params]
 

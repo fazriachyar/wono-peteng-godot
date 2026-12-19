@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dmv58kpf37cm6"
-path="res://.godot/imported/kitchen_cabinet_wood_normal.png-9ba4128c34762bfbb777e1dcf06fb11f.ctex"
+path.s3tc="res://.godot/imported/kitchen_cabinet_wood_normal.png-9ba4128c34762bfbb777e1dcf06fb11f.s3tc.ctex"
+path.etc2="res://.godot/imported/kitchen_cabinet_wood_normal.png-9ba4128c34762bfbb777e1dcf06fb11f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/kitchen_cabinet_wood_normal.png"
-dest_files=["res://.godot/imported/kitchen_cabinet_wood_normal.png-9ba4128c34762bfbb777e1dcf06fb11f.ctex"]
+dest_files=["res://.godot/imported/kitchen_cabinet_wood_normal.png-9ba4128c34762bfbb777e1dcf06fb11f.s3tc.ctex", "res://.godot/imported/kitchen_cabinet_wood_normal.png-9ba4128c34762bfbb777e1dcf06fb11f.etc2.ctex"]
 
 [params]
 

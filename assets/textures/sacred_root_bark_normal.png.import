@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://clbr1vksv2wus"
-path="res://.godot/imported/sacred_root_bark_normal.png-97027f275b261e49d323633c5daa4ed0.ctex"
+path.s3tc="res://.godot/imported/sacred_root_bark_normal.png-97027f275b261e49d323633c5daa4ed0.s3tc.ctex"
+path.etc2="res://.godot/imported/sacred_root_bark_normal.png-97027f275b261e49d323633c5daa4ed0.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/sacred_root_bark_normal.png"
-dest_files=["res://.godot/imported/sacred_root_bark_normal.png-97027f275b261e49d323633c5daa4ed0.ctex"]
+dest_files=["res://.godot/imported/sacred_root_bark_normal.png-97027f275b261e49d323633c5daa4ed0.s3tc.ctex", "res://.godot/imported/sacred_root_bark_normal.png-97027f275b261e49d323633c5daa4ed0.etc2.ctex"]
 
 [params]
 

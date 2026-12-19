@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://58sl5t5644ab"
-path="res://.godot/imported/cliff_rock_dark.png-177d5db7507923d838a336b4a2fa09f4.ctex"
+path.s3tc="res://.godot/imported/cliff_rock_dark.png-177d5db7507923d838a336b4a2fa09f4.s3tc.ctex"
+path.etc2="res://.godot/imported/cliff_rock_dark.png-177d5db7507923d838a336b4a2fa09f4.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/cliff_rock_dark.png"
-dest_files=["res://.godot/imported/cliff_rock_dark.png-177d5db7507923d838a336b4a2fa09f4.ctex"]
+dest_files=["res://.godot/imported/cliff_rock_dark.png-177d5db7507923d838a336b4a2fa09f4.s3tc.ctex", "res://.godot/imported/cliff_rock_dark.png-177d5db7507923d838a336b4a2fa09f4.etc2.ctex"]
 
 [params]
 

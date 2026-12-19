@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dmv8yuhkn1xnx"
-path="res://.godot/imported/weathered_wall_normal.png-0e341c15c847805daa47fe01a9b52092.ctex"
+path.s3tc="res://.godot/imported/weathered_wall_normal.png-0e341c15c847805daa47fe01a9b52092.s3tc.ctex"
+path.etc2="res://.godot/imported/weathered_wall_normal.png-0e341c15c847805daa47fe01a9b52092.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/weathered_wall_normal.png"
-dest_files=["res://.godot/imported/weathered_wall_normal.png-0e341c15c847805daa47fe01a9b52092.ctex"]
+dest_files=["res://.godot/imported/weathered_wall_normal.png-0e341c15c847805daa47fe01a9b52092.s3tc.ctex", "res://.godot/imported/weathered_wall_normal.png-0e341c15c847805daa47fe01a9b52092.etc2.ctex"]
 
 [params]
 

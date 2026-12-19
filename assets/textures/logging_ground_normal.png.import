@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cm8ebktl6efhw"
-path="res://.godot/imported/logging_ground_normal.png-ff5df68953259ab8e670d130fb53b8de.ctex"
+path.s3tc="res://.godot/imported/logging_ground_normal.png-ff5df68953259ab8e670d130fb53b8de.s3tc.ctex"
+path.etc2="res://.godot/imported/logging_ground_normal.png-ff5df68953259ab8e670d130fb53b8de.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/logging_ground_normal.png"
-dest_files=["res://.godot/imported/logging_ground_normal.png-ff5df68953259ab8e670d130fb53b8de.ctex"]
+dest_files=["res://.godot/imported/logging_ground_normal.png-ff5df68953259ab8e670d130fb53b8de.s3tc.ctex", "res://.godot/imported/logging_ground_normal.png-ff5df68953259ab8e670d130fb53b8de.etc2.ctex"]
 
 [params]
 

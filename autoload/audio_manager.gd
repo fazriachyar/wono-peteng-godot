@@ -8,6 +8,8 @@ var _sfx_index: int = 0
 var _current_music_path: String = ""
 var _current_ambient_path: String = ""
 var _stream_cache: Dictionary = {}
+var _voice_queue: Array[String] = []
+var _voice_queue_vol_db: float = -1.5
 
 const SFX_POOL_SIZE: int = 8
 const PRELOAD_SFX_PATHS: Array[String] = [
@@ -38,6 +40,7 @@ func _ready() -> void:
 
 	_voice_player = AudioStreamPlayer.new()
 	_voice_player.volume_db = -1.5
+	_voice_player.finished.connect(_on_voice_finished)
 	add_child(_voice_player)
 
 	for i: int in range(SFX_POOL_SIZE):
@@ -100,13 +103,50 @@ func play_ambient(path: String, volume_db: float = -16.0) -> void:
 
 
 func play_voice(path: String, volume_db: float = -1.5) -> void:
+	_voice_queue.clear()
 	var stream: AudioStream = _load_stream(path)
 	if stream == null:
 		return
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = false
 	_voice_player.stop()
 	_voice_player.stream = stream
 	_voice_player.volume_db = volume_db
 	_voice_player.play()
+
+
+func play_voice_sequence(paths: Array[String], volume_db: float = -1.5) -> void:
+	_voice_queue.clear()
+	for p: String in paths:
+		if not p.is_empty():
+			_voice_queue.append(p)
+	_voice_queue_vol_db = volume_db
+	_voice_player.stop()
+	_play_next_queued_voice()
+
+
+func _play_next_queued_voice() -> void:
+	while not _voice_queue.is_empty():
+		var next_path: String = _voice_queue.pop_front()
+		var stream: AudioStream = _load_stream(next_path)
+		if stream == null:
+			continue
+		if stream is AudioStreamOggVorbis:
+			(stream as AudioStreamOggVorbis).loop = false
+		_voice_player.stream = stream
+		_voice_player.volume_db = _voice_queue_vol_db
+		_voice_player.play()
+		return
+
+
+func _on_voice_finished() -> void:
+	if not _voice_queue.is_empty():
+		_play_next_queued_voice()
+
+
+func stop_voice() -> void:
+	_voice_queue.clear()
+	_voice_player.stop()
 
 
 func play_sfx(path: String, volume_db: float = -6.0, pitch_jitter: float = 0.06) -> void:

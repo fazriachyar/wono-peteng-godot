@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dv7ph5pj80wxc"
-path="res://.godot/imported/kitchen_stove_top.png-35e319f617d41534e08aecb0350cbc42.ctex"
+path.s3tc="res://.godot/imported/kitchen_stove_top.png-35e319f617d41534e08aecb0350cbc42.s3tc.ctex"
+path.etc2="res://.godot/imported/kitchen_stove_top.png-35e319f617d41534e08aecb0350cbc42.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/kitchen_stove_top.png"
-dest_files=["res://.godot/imported/kitchen_stove_top.png-35e319f617d41534e08aecb0350cbc42.ctex"]
+dest_files=["res://.godot/imported/kitchen_stove_top.png-35e319f617d41534e08aecb0350cbc42.s3tc.ctex", "res://.godot/imported/kitchen_stove_top.png-35e319f617d41534e08aecb0350cbc42.etc2.ctex"]
 
 [params]
 

@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ci4ljnw3aegkm"
-path="res://.godot/imported/heritage_tile_normal.png-e4acf6b2b726e565c96e482e8b83d334.ctex"
+path.s3tc="res://.godot/imported/heritage_tile_normal.png-e4acf6b2b726e565c96e482e8b83d334.s3tc.ctex"
+path.etc2="res://.godot/imported/heritage_tile_normal.png-e4acf6b2b726e565c96e482e8b83d334.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/heritage_tile_normal.png"
-dest_files=["res://.godot/imported/heritage_tile_normal.png-e4acf6b2b726e565c96e482e8b83d334.ctex"]
+dest_files=["res://.godot/imported/heritage_tile_normal.png-e4acf6b2b726e565c96e482e8b83d334.s3tc.ctex", "res://.godot/imported/heritage_tile_normal.png-e4acf6b2b726e565c96e482e8b83d334.etc2.ctex"]
 
 [params]
 

@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bf8lf12nj2jop"
-path="res://.godot/imported/supply_cardboard_normal.png-67cfc5c36f28a6f15a81dd9404ba9819.ctex"
+path.s3tc="res://.godot/imported/supply_cardboard_normal.png-67cfc5c36f28a6f15a81dd9404ba9819.s3tc.ctex"
+path.etc2="res://.godot/imported/supply_cardboard_normal.png-67cfc5c36f28a6f15a81dd9404ba9819.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/supply_cardboard_normal.png"
-dest_files=["res://.godot/imported/supply_cardboard_normal.png-67cfc5c36f28a6f15a81dd9404ba9819.ctex"]
+dest_files=["res://.godot/imported/supply_cardboard_normal.png-67cfc5c36f28a6f15a81dd9404ba9819.s3tc.ctex", "res://.godot/imported/supply_cardboard_normal.png-67cfc5c36f28a6f15a81dd9404ba9819.etc2.ctex"]
 
 [params]
 

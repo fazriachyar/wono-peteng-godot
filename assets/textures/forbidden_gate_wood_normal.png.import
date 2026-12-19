@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://csml15mjlls5a"
-path="res://.godot/imported/forbidden_gate_wood_normal.png-96bb653427260daa4c64fca38d4717c4.ctex"
+path.s3tc="res://.godot/imported/forbidden_gate_wood_normal.png-96bb653427260daa4c64fca38d4717c4.s3tc.ctex"
+path.etc2="res://.godot/imported/forbidden_gate_wood_normal.png-96bb653427260daa4c64fca38d4717c4.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/forbidden_gate_wood_normal.png"
-dest_files=["res://.godot/imported/forbidden_gate_wood_normal.png-96bb653427260daa4c64fca38d4717c4.ctex"]
+dest_files=["res://.godot/imported/forbidden_gate_wood_normal.png-96bb653427260daa4c64fca38d4717c4.s3tc.ctex", "res://.godot/imported/forbidden_gate_wood_normal.png-96bb653427260daa4c64fca38d4717c4.etc2.ctex"]
 
 [params]
 

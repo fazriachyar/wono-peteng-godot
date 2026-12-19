@@ -472,8 +472,11 @@ func _on_notification(title: String, body: String, duration: float) -> void:
 
 
 func _refresh_quest_ui() -> void:
+	var obj: Dictionary = QuestManager.get_active_objective_data()
+	var short_text: String = str(obj.get("short_hud_text", ""))
+	var loc_hint: String = str(obj.get("location_hint", ""))
 	_clock_label.text = "%s  |  %s" % [GameManager.get_formatted_clock(), QuestManager.get_chapter_title()]
-	_objective_label.text = "Objektif: " + QuestManager.get_active_objective()
+	_objective_label.text = "Objektif: " + short_text
 	_quest_btn_label.text = "Quest (%s)" % QuestManager.get_completed_ratio()
 	if _map_btn_label != null:
 		var ch2_err: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2)
@@ -484,17 +487,26 @@ func _refresh_quest_ui() -> void:
 		child.queue_free()
 
 	for item: Dictionary in QuestManager.get_visible_quest_checklist():
-		var done: bool = bool(item["done"])
 		var is_active: bool = bool(item.get("active", false))
 		if is_active:
 			var active_box: PanelContainer = PanelContainer.new()
 			active_box.add_theme_stylebox_override("panel", _make_box_style(Color(0.12, 0.08, 0.04, 0.88), Color(0.96, 0.72, 0.28, 0.92), 8, 2))
+			var active_vb: VBoxContainer = VBoxContainer.new()
+			active_vb.add_theme_constant_override("separation", 3)
+			active_box.add_child(active_vb)
 			var active_lbl: Label = Label.new()
-			active_lbl.text = "TUGAS AKTIF: " + str(item["text"])
+			active_lbl.text = "TUGAS AKTIF: " + short_text
 			active_lbl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.76))
 			active_lbl.add_theme_font_size_override("font_size", 17)
 			active_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			active_box.add_child(active_lbl)
+			active_vb.add_child(active_lbl)
+			if not loc_hint.is_empty():
+				var loc_lbl: Label = Label.new()
+				loc_lbl.text = "Lokasi: " + loc_hint
+				loc_lbl.add_theme_color_override("font_color", Color(0.88, 0.76, 0.50))
+				loc_lbl.add_theme_font_size_override("font_size", 14)
+				loc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				active_vb.add_child(loc_lbl)
 			_quest_list_vbox.add_child(active_box)
 		else:
 			var lbl: Label = Label.new()
@@ -509,6 +521,8 @@ func _refresh_quest_ui() -> void:
 		log_lines.append("- " + entry)
 	_journal_text.text = "\n".join(log_lines)
 	_refresh_phone_messages()
+	if _phone_panel != null and _phone_panel.visible and (_phone_active_app == "tasks" or _phone_active_app == "map" or _phone_active_app == "notes"):
+		_populate_phone_app(_phone_active_app)
 
 
 func _refresh_phone_messages() -> void:
@@ -518,8 +532,8 @@ func _refresh_phone_messages() -> void:
 		child.queue_free()
 
 	var messages: Array[Dictionary] = [
-		{"sender": "Pak Hendra (Kepala Sektor)", "text": "Bima, sudah turun dari bus di KM 14? Langsung menuju Pos Sektor IV ya. Pak Darma mendadak cuti tanpa serah terima.", "mine": false},
-		{"sender": "Pak Hendra (Kepala Sektor)", "text": "Bereskan pos, cek Buku Log di ruang arsip, nyalakan genset, lalu lapor lewat Radio HT. Besok pagi baru patroli batas hutan.", "mine": false},
+		{"sender": "Pak Hendra (Kepala Sektor)", "text": "Bima, sudah turun dari bus di KM 14? Saya menunggu di depan beranda Pos Sektor IV untuk briefing singkat.", "mine": false},
+		{"sender": "Pak Hendra (Kepala Sektor)", "text": "Pak Darma mendadak cuti tanpa serah terima. Segera temui saya begitu sampai di depan pos.", "mine": false},
 	]
 	if QuestManager.ch1_logbook_read:
 		messages.append({"sender": "Bima", "text": "Buku log sudah saya cek, Pak. Tapi 3 halaman terakhirnya sobek paksa. Genset juga mati.", "mine": true})
@@ -1427,12 +1441,12 @@ func _populate_phone_app(app_id: String) -> void:
 			elif yaw_deg > 225.0 and yaw_deg <= 315.0:
 				heading = "Timur"
 
-			var obj_info: Dictionary = GpsMapCanvas.get_active_objective_target()
-			var obj_pos: Vector2 = obj_info["pos"] as Vector2
+			var obj_info: Dictionary = QuestManager.get_active_objective_data()
+			var obj_pos: Vector2 = obj_info.get("target_pos", Vector2.ZERO) as Vector2
 			var obj_dist: float = Vector2(p_pos.x, p_pos.z).distance_to(obj_pos)
 			_add_phone_info_card(
-				"◆ OBJEKTIF BERIKUTNYA: %s" % str(obj_info["name"]),
-				"Jarak: %.0f m  |  Arah Hadap Bima: %s\n%s" % [obj_dist, heading, QuestManager.get_active_objective()],
+				"◆ OBJEKTIF BERIKUTNYA: %s" % str(obj_info.get("title", "Pos Sektor IV")),
+				"Jarak: %.0f m  |  Arah Hadap Bima: %s\n%s" % [obj_dist, heading, str(obj_info.get("short_hud_text", ""))],
 				Color(0.32, 0.24, 0.08, 0.94)
 			)
 
@@ -1451,10 +1465,27 @@ func _populate_phone_app(app_id: String) -> void:
 				_add_phone_info_card(str(lm["name"]), "Jarak: %.0f m  (%s)" % [dist, dir_str], Color(0.11, 0.15, 0.19, 0.92))
 		"tasks":
 			_phone_app_title.text = "DAFTAR TUGAS POLHUT"
+			var active_obj: Dictionary = QuestManager.get_active_objective_data()
+			var active_body: String = "%s\nLokasi: %s" % [str(active_obj.get("phone_detail", "")), str(active_obj.get("location_hint", "-"))]
+			_add_phone_info_card(
+				"◆ TUGAS AKTIF: " + str(active_obj.get("title", "")),
+				active_body,
+				Color(0.32, 0.24, 0.08, 0.96)
+			)
+			var active_marked: bool = false
 			for item: Dictionary in QuestManager.get_quest_checklist():
 				var done: bool = bool(item["done"])
-				var col: Color = Color(0.13, 0.26, 0.18, 0.92) if done else Color(0.15, 0.16, 0.20, 0.92)
-				_add_phone_info_card("[SELESAI]" if done else "[AKTIF]", str(item["text"]), col)
+				var badge: String = "[SELESAI]"
+				var col: Color = Color(0.13, 0.26, 0.18, 0.92)
+				if not done:
+					if not active_marked:
+						active_marked = true
+						badge = "[AKTIF]"
+						col = Color(0.28, 0.20, 0.09, 0.94)
+					else:
+						badge = "[BERIKUTNYA]"
+						col = Color(0.13, 0.14, 0.18, 0.88)
+				_add_phone_info_card(badge, str(item["text"]), col)
 		"contacts":
 			_phone_app_title.text = "KONTAK DARURAT"
 			_phone_call_status = Label.new()

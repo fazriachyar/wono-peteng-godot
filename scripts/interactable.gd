@@ -35,6 +35,8 @@ func get_prompt() -> String:
 		return "Kunci Pintu Depan Pos" if GameManager.current_day == 1 else "Periksa Pintu Terbuka & Jejak Lumpur"
 	if action_id == "start_genset":
 		return "Periksa Genset Rusak (Sabotase)" if GameManager.current_day >= 3 else "Nyalakan Genset Pos"
+	if action_id == "wait_time":
+		return QuestManager.get_wait_prompt_label()
 	return prompt_label
 
 
@@ -58,7 +60,7 @@ func get_interact_context() -> String:
 			return "coffee"
 		"front_door_check":
 			return "lock"
-		"sleep_bed":
+		"sleep_bed", "wait_time":
 			return "bed"
 		"check_antenna":
 			return "antenna"
@@ -68,7 +70,7 @@ func get_interact_context() -> String:
 			return "inspect"
 		"enter_chapter_2", "ch2_exit_gate":
 			return "gate"
-		"ch3_talk_sari", "ch3_talk_jaka", "ch3_confront_darma", "ch3_confront_hendra":
+		"ch3_talk_sari", "ch3_talk_jaka", "ch3_confront_darma", "ch3_confront_hendra", "ch1_talk_hendra":
 			return "inspect"
 		_:
 			var lower: String = prompt_label.to_lower()

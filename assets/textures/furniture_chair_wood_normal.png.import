@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d4kl84rlv7c2e"
-path="res://.godot/imported/furniture_chair_wood_normal.png-80efc930d1b399f0c7b7520057ea1100.ctex"
+path.s3tc="res://.godot/imported/furniture_chair_wood_normal.png-80efc930d1b399f0c7b7520057ea1100.s3tc.ctex"
+path.etc2="res://.godot/imported/furniture_chair_wood_normal.png-80efc930d1b399f0c7b7520057ea1100.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/furniture_chair_wood_normal.png"
-dest_files=["res://.godot/imported/furniture_chair_wood_normal.png-80efc930d1b399f0c7b7520057ea1100.ctex"]
+dest_files=["res://.godot/imported/furniture_chair_wood_normal.png-80efc930d1b399f0c7b7520057ea1100.s3tc.ctex", "res://.godot/imported/furniture_chair_wood_normal.png-80efc930d1b399f0c7b7520057ea1100.etc2.ctex"]
 
 [params]
 

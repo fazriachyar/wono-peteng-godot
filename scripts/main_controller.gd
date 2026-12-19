@@ -14,6 +14,12 @@ var _day2_mud_group: Node3D = null
 var _day2_plog_group: Node3D = null
 var _day3_road_group: Node3D = null
 var _ch3_npcs: Dictionary = {}
+var _ch1_hendra: Dictionary = {}
+var _genset_obj: Node3D = null
+var _patok_claw_groups: Array[Node3D] = []
+var _wait_start_hour: float = 13.0
+var _wait_target_hour: float = 18.25
+var _wait_ambient_switched: bool = false
 var _last_synced_day: int = -1
 var _cave_hit_cooldown: float = 0.0
 var _cave_entered_notified: bool = false
@@ -113,6 +119,9 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	_day2_plog_group = null
 	_day3_road_group = null
 	_ch3_npcs = {}
+	_ch1_hendra = {}
+	_genset_obj = null
+	_patok_claw_groups.clear()
 	_last_synced_day = -1
 	_cave_entered_notified = false
 	_cave_noise_meter = 0.0
@@ -146,6 +155,13 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	_day2_plog_group = built.get("day2_plog_group", null) as Node3D
 	_day3_road_group = built.get("day3_road_group", null) as Node3D
 	_ch3_npcs = built.get("npcs", {}) if built.has("npcs") and built["npcs"] is Dictionary else {}
+	_ch1_hendra = built.get("ch1_hendra", {}) if built.has("ch1_hendra") and built["ch1_hendra"] is Dictionary else {}
+	_genset_obj = built.get("genset_obj", null) as Node3D
+	_patok_claw_groups.clear()
+	if built.has("patok_claw_groups") and built["patok_claw_groups"] is Array:
+		for cg: Variant in built["patok_claw_groups"]:
+			if cg is Node3D:
+				_patok_claw_groups.append(cg as Node3D)
 	if built.has("house_lights") and built["house_lights"] is Array:
 		for light_item: Variant in built["house_lights"]:
 			if light_item is OmniLight3D:
@@ -474,7 +490,7 @@ func _update_intro_cutscene(delta: float) -> void:
 			player.camera.current = true
 			AudioManager.play_sfx("res://assets/audio/sfx/sms_ringtone.ogg", -5.0, 0.0)
 			if mobile_hud.has_method("set_cutscene_subtitle"):
-				mobile_hud.call("set_cutscene_subtitle", "Ponsel bergetar di saku... Ada pesan masuk dari Pak Hendra. Berjalanlah ke Pos Sektor IV.")
+				mobile_hud.call("set_cutscene_subtitle", "Ponsel bergetar di saku... Pak Hendra sudah menunggu di depan Pos Sektor IV!")
 		if _intro_bus != null and is_instance_valid(_intro_bus):
 			_intro_bus.position.x += delta * 18.0
 		if _intro_time >= 11.8:
@@ -488,8 +504,8 @@ func _finish_intro_cutscene() -> void:
 	if mobile_hud != null and mobile_hud.has_method("mark_intro_chat_unread"):
 		mobile_hud.call("mark_intro_chat_unread")
 	GameManager.push_notification(
-		"Pesan Masuk — Pak Hendra",
-		"Buka HP [P] atau ketuk ikon HP di kanan atas untuk membaca chat tugas dari Pak Hendra.",
+		"Pak Hendra Menunggu di Depan Pos",
+		"Berjalanlah ke depan Pos Sektor IV dan temui Pak Hendra (ikon ?) untuk briefing tugas.",
 		6.5
 	)
 
@@ -735,6 +751,29 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 	_story_cs_duration = 5.2
 
 	match cutscene_id:
+		"ch1_hendra_welcome":
+			_story_cs_duration = 11.0
+			var hy_ch1: float = TerrainBuilder.height_at(1.55, 7.6, false)
+			_story_cs_cam_start = Vector3(0.10, hy_ch1 + 1.62, 10.65)
+			_story_cs_cam_end = Vector3(2.85, hy_ch1 + 1.56, 10.10)
+			_story_cs_look_start = Vector3(1.55, hy_ch1 + 1.48, 7.6)
+			_story_cs_look_end = Vector3(1.10, hy_ch1 + 1.48, 7.2)
+			var h_node_w: Node3D = _ch1_hendra.get("node", null) as Node3D
+			var h_anim_w: AnimationPlayer = _ch1_hendra.get("anim", null) as AnimationPlayer
+			if is_instance_valid(h_node_w):
+				h_node_w.visible = true
+			WorldBuilder.play_npc_animation(h_anim_w, "talking")
+			subtitle = "Pak Hendra: \"Selamat datang di Pos Sektor IV, Bima. Tugasmu jelas: jaga pos, cek buku log, nyalakan genset sebelum malam, patroli patok batas, dan lapor rutin lewat HT.\""
+		"wait_time_transition":
+			_story_cs_duration = 5.4
+			_wait_start_hour = GameManager.hour_of_day
+			_wait_target_hour = maxf(_wait_start_hour + 0.05, QuestManager.pending_wait_target_hour)
+			_wait_ambient_switched = false
+			_story_cs_cam_start = menu_camera.global_position if menu_camera.current else player.camera.global_position
+			_story_cs_cam_end = _story_cs_cam_start
+			_story_cs_look_start = player.global_position + Vector3(0.0, 1.4, -2.5)
+			_story_cs_look_end = _story_cs_look_start
+			subtitle = QuestManager.pending_wait_label
 		"arrive_post":
 			_story_cs_duration = 5.5
 			_story_cs_cam_start = Vector3(3.8, fy + 2.2, 11.5)
@@ -757,20 +796,20 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_end = Vector3(0.0, fy + 1.8, 0.0)
 			subtitle = "Bima: \"Halaman pos akhirnya bersih dari batang kayu tumbang...\"\nAngin sore mulai menusuk — seduh kopi hangat dulu di dapur."
 		"day1_coffee":
-			_story_cs_duration = 5.6
+			_story_cs_duration = 6.2
 			_story_cs_cam_start = Vector3(-1.35, fy + 1.58, -3.25)
 			_story_cs_cam_end = Vector3(-2.15, fy + 1.32, -3.65)
 			_story_cs_look_start = Vector3(-2.55, fy + 1.06, -4.56)
 			_story_cs_look_end = Vector3(-2.55, fy + 1.08, -4.56)
-			subtitle = "Uap kopi panas mengepul di dapur pos. Stamina Bima pulih.\nHari mulai gelap — segera ambil jeriken bensin dan nyalakan genset!"
+			subtitle = "Uap kopi panas mengepul di dapur pos. Stamina Bima pulih.\nTugas siang selesai — beristirahatlah menunggu di kursi teras atau meja pos hingga petang (18:15)."
 		"day1_lock_door":
-			_story_cs_duration = 5.4
+			_story_cs_duration = 6.0
 			_set_main_door_locked_closed()
 			_story_cs_cam_start = Vector3(1.15, fy + 1.52, 2.85)
 			_story_cs_cam_end = Vector3(-0.75, fy + 1.42, 3.15)
 			_story_cs_look_start = Vector3(0.0, fy + 1.15, 4.35)
 			_story_cs_look_end = Vector3(0.0, fy + 1.18, 4.35)
-			subtitle = "Grendel pintu depan terkunci rapat.\nSaatnya melapor tugas Hari 1 ke Pak Hendra lewat Radio HT."
+			subtitle = "Grendel pintu depan terkunci rapat.\nBerjaga di meja pos atau kursi teras hingga malam (20:30) sebelum melapor lewat Radio HT."
 		"day2_door_open":
 			_story_cs_duration = 6.8
 			_story_cs_cam_start = Vector3(0.95, fy + 0.92, 3.10)
@@ -779,7 +818,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_end = Vector3(0.0, fy + 1.55, 14.5)
 			subtitle = "HARI 2 — Pintu depan terbuka sendiri padahal semalam sudah dikunci rapat!\nAda jejak sepatu berlumpur di teras... seduh kopi dulu lalu patroli patok batas."
 		"day2_antenna":
-			_story_cs_duration = 7.4
+			_story_cs_duration = 7.8
 			var ant_y: float = TerrainBuilder.height_at(4.85, 2.2, false)
 			var gy_north: float = TerrainBuilder.height_at(0.0, -78.0, false)
 			# Kamera meluncur keluar ke sisi kanan & naik melewati atap pos agar pandangan ke Gerbang Utara 100% bebas halangan rumah!
@@ -787,15 +826,15 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_cam_end = Vector3(7.8, ant_y + 4.85, -8.8)
 			_story_cs_look_start = Vector3(4.85, ant_y + 1.55, 2.2)
 			_story_cs_look_end = Vector3(0.0, gy_north + 2.5, -78.0)
-			subtitle = "Kabel antena radio tertarik lepas seperti sengaja ditarik!\nDari kejauhan di dekat Gerbang Utara, sesosok siluet berseragam Polhut berdiri diam lalu menghilang ke kabut..."
+			subtitle = "Kabel antena radio tertarik lepas! Siluet berseragam Polhut tampak berdiri dekat Gerbang Utara lalu lenyap ke kabut...\nSegera ambil Kardus Paket Suplai di pinggir jalan aspal selatan!"
 		"day3_genset_sabotaged":
-			_story_cs_duration = 6.4
+			_story_cs_duration = 7.0
 			var gys: float = TerrainBuilder.height_at(0.0, -7.8, false)
 			_story_cs_cam_start = Vector3(2.3, gys + 1.35, -6.1)
 			_story_cs_cam_end = Vector3(-2.1, gys + 1.55, -9.2)
 			_story_cs_look_start = Vector3(0.0, gys + 0.72, -7.8)
 			_story_cs_look_end = Vector3(0.0, gys + 0.78, -7.8)
-			subtitle = "HARI 3 — Selang bensin genset robek dengan bekas cakaran tajam!\nIni sabotase. Segera cek akses jalan aspal keluar dan sinyal HP!"
+			subtitle = "HARI 3 — Kabel utama genset terputus dengan bekas cakaran tajam di bodi besinya!\nIni sabotase. Segera lari ke jalan aspal selatan untuk cek akses keluar & sinyal HP!"
 		"day3_supplies_packed":
 			_story_cs_duration = 6.2
 			_story_cs_cam_start = Vector3(1.25, fy + 1.58, -3.25)
@@ -804,34 +843,34 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_end = Vector3(2.40, fy + 1.04, -4.55)
 			subtitle = "Baterai senter cadangan dan ransum darurat sudah masuk tas.\nSekarang periksa laci nakas kamar tidur untuk mencari catatan tersembunyi Pak Darma!"
 		"day3_radio_last":
-			_story_cs_duration = 7.4
+			_story_cs_duration = 8.2
 			_story_cs_cam_start = Vector3(-0.18, fy + 1.48, 1.75)
 			_story_cs_cam_end = Vector3(-1.35, fy + 1.68, 2.15)
 			_story_cs_look_start = Vector3(-1.08, fy + 0.96, 2.45)
 			_story_cs_look_end = Vector3(0.0, fy + 1.95, -24.0)
-			subtitle = "Bima: \"Pak Hendra! Akses jalan tertutup, genset disabotase! Saya masuk ke Hutan Larangan cari Pak Darma!\"\nRadio hanya berdesis statis. Gerbang Utara terbuka di tengah malam..."
+			subtitle = "Bima: \"Pak Hendra! Genset disabotase, jalan keluar tertutup! Saya masuk Hutan Larangan cari Pak Darma!\"\nRadio dibajak suara terputus Pak Darma — kentongan bertalu dan Gerbang Utara terbuka sendiri!"
 		"read_logbook":
-			_story_cs_duration = 5.5
+			_story_cs_duration = 6.8
 			_story_cs_cam_start = Vector3(-2.1, fy + 1.75, 2.0)
 			_story_cs_cam_end = Vector3(-2.75, fy + 1.28, 2.55)
 			_story_cs_look_start = Vector3(-3.05, fy + 0.90, 3.05)
 			_story_cs_look_end = Vector3(-3.05, fy + 0.88, 3.05)
-			subtitle = "Bima membalik halaman Buku Log Pak Darma...\nTiga halaman terakhir sobek paksa. Listrik pos mati — cek gudang bensin."
+			subtitle = "Bima membalik halaman Buku Log Pak Darma...\nTiga halaman terakhir sobek paksa! Sebelum gelap, bersihkan 3 kayu tumbang di sekitar halaman pos dengan Kapak."
 		"start_genset":
-			_story_cs_duration = 5.2
+			_story_cs_duration = 6.2
 			var gy: float = TerrainBuilder.height_at(0.0, -7.8, false)
 			_story_cs_cam_start = Vector3(2.8, gy + 1.6, -5.8)
 			_story_cs_cam_end = Vector3(-2.4, gy + 2.5, -10.8)
 			_story_cs_look_start = Vector3(0.0, gy + 0.85, -7.8)
 			_story_cs_look_end = Vector3(0.0, fy + 2.2, -2.5)
-			subtitle = "Genset menderu hidup! Lampu-lampu Pos Sektor IV kembali menyala di tengah senja."
+			subtitle = "Genset menderu hidup! Lampu-lampu Pos Sektor IV kembali menyala.\nHari mulai gelap — segera kunci pintu depan pos!"
 		"day1_radio":
-			_story_cs_duration = 7.5
+			_story_cs_duration = 8.2
 			_story_cs_cam_start = Vector3(-0.15, fy + 1.55, 1.85)
 			_story_cs_cam_end = Vector3(-0.85, fy + 1.32, 2.15)
 			_story_cs_look_start = Vector3(-1.08, fy + 0.96, 2.45)
 			_story_cs_look_end = Vector3(-1.08, fy + 0.98, 2.45)
-			subtitle = "Bima: \"Lapor Pak Hendra, genset sudah nyala, tapi 3 halaman buku log sobek...\"\nSinyal terputus. Suara kentongan jauh terdengar dari Gerbang Utara — istirahat di kamar dulu."
+			subtitle = "Bima melapor ke Pak Hendra, namun sinyal terputus dan disela suara radio tak jelas!\nKentongan jauh bertalu dari utara — istirahat & tidur di kamar pos."
 		"sleep_to_day2":
 			_story_cs_duration = 7.8
 			_story_cs_cam_start = Vector3(3.45, fy + 0.82, -0.78)
@@ -840,20 +879,20 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_end = Vector3(1.4, fy + 1.4, 0.8)
 			subtitle = "Malam Hari 1 berlalu dengan gelisah..."
 		"day2_patok":
-			_story_cs_duration = 6.2
+			_story_cs_duration = 7.0
 			_story_cs_cam_start = p_pos + Vector3(0.0, 1.55, 0.0) - fwd * 2.4 + side * 1.4
 			_story_cs_cam_end = p_pos + Vector3(0.0, 1.85, 0.0) - fwd * 3.0 - side * 1.2
 			_story_cs_look_start = p_pos + Vector3(0.0, 1.15, 0.0) + fwd * 2.0
 			_story_cs_look_end = p_pos + Vector3(0.0, 1.35, 0.0) + fwd * 5.0
-			subtitle = "Bima: \"Bekas cakaran di patok terlalu dalam, dan sobekan kain ini jelas seragam Polhut...\"\nSaatnya cek paket suplai di pinggir jalan aspal."
+			subtitle = "Bima: \"Bekas cakaran di patok terlalu dalam, dan sobekan kain ini jelas seragam Polhut...\"\nSinyal HT mendadak terganggu — periksa tiang Antena Radio di samping kanan pos!"
 		"day2_supply":
-			_story_cs_duration = 6.8
+			_story_cs_duration = 7.2
 			var sup_y: float = TerrainBuilder.height_at(4.4, 47.4, false)
 			_story_cs_cam_start = Vector3(2.2, sup_y + 1.55, 49.6)
 			_story_cs_cam_end = Vector3(5.6, sup_y + 1.95, 45.2)
 			_story_cs_look_start = Vector3(4.4, sup_y + 0.5, 47.4)
 			_story_cs_look_end = Vector3(0.0, sup_y + 2.2, 10.0)
-			subtitle = "Nota Kurir: \"Ada petugas tua berseragam Polhut berdiri diam di depan gerbang utara menatap mobil saya...\"\nHari mulai gelap — kembali ke pos!"
+			subtitle = "Nota Kurir: \"Ada petugas tua berseragam Polhut berdiri diam di depan gerbang utara menatap mobil saya...\"\nKembali ke pos dan berjaga hingga malam (21:00) sebelum lapor HT!"
 		"day2_radio_night":
 			_story_cs_duration = 7.2
 			_story_cs_cam_start = Vector3(-0.2, fy + 1.55, 1.7)
@@ -869,20 +908,20 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_end = Vector3(1.4, fy + 1.4, 0.8)
 			subtitle = "Malam Hari 2 penuh suara langkah di luar jendela..."
 		"day3_road_blocked":
-			_story_cs_duration = 6.5
+			_story_cs_duration = 7.2
 			var by: float = TerrainBuilder.height_at(14.5, 52.0, false)
 			_story_cs_cam_start = Vector3(9.5, by + 1.7, 54.5)
 			_story_cs_cam_end = Vector3(11.5, by + 2.4, 48.5)
 			_story_cs_look_start = Vector3(14.5, by + 0.8, 52.0)
 			_story_cs_look_end = Vector3(22.0, by + 1.6, 52.0)
-			subtitle = "Bima: \"Jalan aspal keluar tertutup pohon tumbang & kabut tebal! Sinyal HP nol bar!\"\nCari catatan tersembunyi Pak Darma di laci nakas kamar tidur."
+			subtitle = "Bima: \"Jalan aspal keluar tertutup pohon raksasa tumbang & kabut tebal! Sinyal HP nol bar!\"\nKembali ke dapur pos dan kumpulkan bekal darurat (air, herbal & baterai)!"
 		"day3_torn_pages":
-			_story_cs_duration = 7.0
+			_story_cs_duration = 7.8
 			_story_cs_cam_start = Vector3(2.8, fy + 1.55, 2.0)
 			_story_cs_cam_end = Vector3(3.35, fy + 1.15, 2.45)
-			_story_cs_look_start = Vector3(3.78, fy + 0.70, 2.98)
-			_story_cs_look_end = Vector3(3.78, fy + 0.72, 2.98)
-			subtitle = "Tiga halaman sobekan Buku Log ditemukan! Pak Darma tidak cuti — ia membawa Pemancar Darurat ke Hutan Larangan!\nGerbang Utara terbuka di tengah malam..."
+			_story_cs_look_start = Vector3(3.62, fy + 0.72, 2.86)
+			_story_cs_look_end = Vector3(3.62, fy + 0.70, 2.86)
+			subtitle = "Sobekan kertas di atas nakas ditemukan! \"Darma tidak cuti — segel Dukuh Sela melemah!\"\nBerjaga di pos hingga malam (20:15) sebelum panggilan darurat terakhir lewat Radio HT!"
 		"enter_forest":
 			_story_cs_duration = 8.5
 			var fy2: float = TerrainBuilder.height_at(0.0, -108.0, true)
@@ -893,20 +932,28 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			AudioManager.play_voice("res://assets/audio/voices/voice_bima_enter_forest.ogg")
 			subtitle = "CHAPTER 2 — HUTAN LARANGAN.\nKabut tebal langsung menelan Gerbang Selatan. Bima melangkah masuk mencari petunjuk Pak Darma..."
 		"arrive_biome":
-			_story_cs_duration = 6.0
+			_story_cs_duration = 6.5
 			var by2: float = TerrainBuilder.height_at(0.0, -105.0, true)
 			_story_cs_cam_start = Vector3(-3.8, by2 + 2.6, -111.5)
 			_story_cs_cam_end = Vector3(3.6, by2 + 2.2, -98.0)
 			_story_cs_look_start = Vector3(0.0, by2 + 1.8, -88.0)
 			_story_cs_look_end = Vector3(0.0, by2 + 2.8, -58.0)
-			subtitle = "MEMASUKI %s.\nKabut tersibak... waspadai langit gelap mendadak dan kumpulkan petunjuk di area ini." % GameManager.get_forest_zone_name().to_upper()
+			var is_cave_biome: bool = (GameManager.ch2_cave_biome == int(GameManager.ch2_zone) and GameManager.ch2_cave_biome != 0)
+			if is_cave_biome:
+				subtitle = "MEMASUKI %s (AREA TERAKHIR).\nKumpulkan petunjuk di area ini lalu cari Gua Labirin Petilasan (WAJIB SNEAK!)." % GameManager.get_forest_zone_name().to_upper()
+			else:
+				subtitle = "MEMASUKI %s.\nKabut tersibak... waspadai langit gelap mendadak dan kumpulkan petunjuk di area ini." % GameManager.get_forest_zone_name().to_upper()
 		"clue_pembalak", "clue_jurang", "clue_rawa":
-			_story_cs_duration = 5.5
+			_story_cs_duration = 6.2
 			_story_cs_cam_start = p_pos + Vector3(0.0, 1.5, 0.0) - fwd * 2.2 + side * 1.4
 			_story_cs_cam_end = p_pos + Vector3(0.0, 1.8, 0.0) - fwd * 2.5 - side * 1.2
 			_story_cs_look_start = p_pos + Vector3(0.0, 1.0, 0.0) + fwd * 1.2
 			_story_cs_look_end = p_pos + Vector3(0.0, 1.1, 0.0) + fwd * 1.2
-			subtitle = "PETUNJUK DITEMUKAN (%d/3)!\nPeriksa jurnal & lanjutkan penelusuran ke bioma lain atau Gua Labirin di area terakhir." % QuestManager.get_ch2_clue_count()
+			var cave_here: bool = (GameManager.ch2_cave_biome == int(GameManager.ch2_zone) and GameManager.ch2_cave_biome != 0 and not QuestManager.ch2_final_log_found)
+			if cave_here:
+				subtitle = "PETUNJUK DITEMUKAN (%d/3)!\nMasuk ke Gua Labirin Petilasan di ujung area ini (WAJIB SNEAK!) untuk mengambil Buku Log Terakhir." % QuestManager.get_ch2_clue_count()
+			else:
+				subtitle = "PETUNJUK DITEMUKAN (%d/3)!\nKembali ke Gerbang Selatan untuk mencari jalur bioma lain." % QuestManager.get_ch2_clue_count()
 		"clue_final_log":
 			_story_cs_duration = 7.0
 			var cy: float = TerrainBuilder.height_at(0.0, 117.5, true)
@@ -921,7 +968,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_cam_end = Vector3(2.8, fy + 2.0, 9.2)
 			_story_cs_look_start = Vector3(0.0, fy + 1.7, 2.0)
 			_story_cs_look_end = Vector3(0.0, fy + 1.8, 1.0)
-			AudioManager.play_voice("res://assets/audio/voices/voice_bima_intro.ogg")
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_enter_forest.ogg")
 			subtitle = "KEMBALI KE POS SEKTOR IV (CAMP POLHUT).\nSemua bukti sudah di tangan Bima. Gunakan Radio HT untuk menentukan keputusan akhir..."
 		_:
 			_finish_story_cutscene()
@@ -936,7 +983,34 @@ func _update_story_cutscene(delta: float) -> void:
 	var t: float = clampf(_story_cs_time / maxf(0.1, _story_cs_duration), 0.0, 1.0)
 	var ease_t: float = t * t * (3.0 - 2.0 * t)
 
-	if _story_cs_id == "sleep_to_day2" or _story_cs_id == "sleep_to_day3":
+	if _story_cs_id == "ch1_hendra_welcome":
+		menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, ease_t)
+		menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, ease_t), Vector3.UP)
+		if _story_cs_time >= 5.6 and not _story_cs_voice_played:
+			_story_cs_voice_played = true
+			var h_anim_p: AnimationPlayer = _ch1_hendra.get("anim", null) as AnimationPlayer
+			WorldBuilder.play_npc_animation(h_anim_p, "pointing")
+			if mobile_hud.has_method("set_cutscene_subtitle"):
+				mobile_hud.call("set_cutscene_subtitle", "Pak Hendra: \"Ingat satu hal — kalau kabut gelap sudah turun, jangan pernah melangkah keluar dari jalur setapak. Saya tinggal dulu, jaga pos baik-baik.\"")
+	elif _story_cs_id == "wait_time_transition":
+		var w_fade: float = 0.0
+		if _story_cs_time < 1.3:
+			w_fade = clampf(_story_cs_time / 1.2, 0.0, 1.0)
+		elif _story_cs_time < 3.7:
+			w_fade = 1.0
+			var w_prog: float = clampf((_story_cs_time - 1.3) / 2.4, 0.0, 1.0)
+			GameManager.hour_of_day = lerpf(_wait_start_hour, _wait_target_hour, w_prog)
+			GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
+			if not _wait_ambient_switched and w_prog >= 0.45:
+				_wait_ambient_switched = true
+				var is_night_t: bool = _wait_target_hour >= 19.0
+				AudioManager.play_music("res://assets/audio/music/music_ch1_night.ogg" if is_night_t else "res://assets/audio/music/music_ch1_day.ogg", -15.5)
+				AudioManager.play_ambient("res://assets/audio/sfx/amb_forest_crickets.ogg" if is_night_t else "res://assets/audio/sfx/amb_bamboo_wind.ogg", -15.0)
+		else:
+			w_fade = clampf(1.0 - (_story_cs_time - 3.7) / 1.7, 0.0, 1.0)
+		if mobile_hud.has_method("set_cutscene_fade"):
+			mobile_hud.call("set_cutscene_fade", w_fade)
+	elif _story_cs_id == "sleep_to_day2" or _story_cs_id == "sleep_to_day3":
 		# Animasi tidur & bangun tidur ala GTA San Andreas: fade ke hitam -> buka mata dari bantal -> bangkit berdiri!
 		var fade_a: float = 0.0
 		if _story_cs_time < 1.8:
@@ -952,11 +1026,11 @@ func _update_story_cutscene(delta: float) -> void:
 					_set_main_door_ajar_day2()
 					AudioManager.play_sfx("res://assets/audio/sfx/ghost_knock_door.ogg", -8.0, 0.04)
 					if mobile_hud.has_method("set_cutscene_subtitle"):
-						mobile_hud.call("set_cutscene_subtitle", "HARI 2 — 07:30 WIB. Bima terbangun di kamar pos.\nHawa dingin masuk dari teras — saatnya patroli 3 Patok Batas Hutan.")
+						mobile_hud.call("set_cutscene_subtitle", "HARI 2 — 07:30 WIB. Bima terbangun kedinginan di kamar pos.\nAngin pagi masuk dari ruang depan — periksa pintu depan pos sekarang!")
 				else:
 					AudioManager.play_sfx("res://assets/audio/sfx/amb_indoor_silence.ogg", -10.0, 0.0)
 					if mobile_hud.has_method("set_cutscene_subtitle"):
-						mobile_hud.call("set_cutscene_subtitle", "HARI 3 — 08:15 WIB. Bima terbangun gelisah.\nSaatnya cek jalan aspal selatan mencari sinyal HP atau akses keluar.")
+						mobile_hud.call("set_cutscene_subtitle", "HARI 3 — 08:15 WIB. Bima terbangun dalam pos yang gelap — suara genset berhenti!\nPeriksa Genset di belakang pos sekarang!")
 		elif _story_cs_time < 4.6:
 			fade_a = clampf(1.0 - (_story_cs_time - 3.2) / 1.4, 0.0, 1.0)
 		else:
@@ -993,7 +1067,15 @@ func _finish_story_cutscene() -> void:
 		player.camera.current = true
 		if not GameManager.is_touch_mode():
 			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
-	if finished_id == "sleep_to_day2" or finished_id == "sleep_to_day3":
+	if finished_id == "ch1_hendra_welcome":
+		_sync_ch1_day_props()
+	elif finished_id == "wait_time_transition":
+		GameManager.hour_of_day = maxf(GameManager.hour_of_day, _wait_target_hour)
+		GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
+		var is_night_end: bool = _wait_target_hour >= 19.0
+		AudioManager.play_music("res://assets/audio/music/music_ch1_night.ogg" if is_night_end else "res://assets/audio/music/music_ch1_day.ogg", -15.5)
+		AudioManager.play_ambient("res://assets/audio/sfx/amb_forest_crickets.ogg" if is_night_end else "res://assets/audio/sfx/amb_bamboo_wind.ogg", -15.0)
+	elif finished_id == "sleep_to_day2" or finished_id == "sleep_to_day3":
 		if not _story_cs_voice_played:
 			var fy: float = TerrainBuilder.height_at(0.0, 0.0, false) + 0.18
 			player.teleport_to(Vector3(2.30, fy + 0.08, -0.25), -PI * 0.5)
@@ -1236,6 +1318,28 @@ func _sync_ch1_day_props() -> void:
 			if c is Interactable:
 				var it: Interactable = c as Interactable
 				it.collision_layer = 4 if (day >= 3) else 0
+
+	# Pak Hendra di depan Pos Sektor IV (hilang setelah briefing selesai)
+	if not _ch1_hendra.is_empty():
+		var h_node: Node3D = _ch1_hendra.get("node", null) as Node3D
+		var h_int: Interactable = _ch1_hendra.get("interact", null) as Interactable
+		var show_hendra: bool = (day == 1 and (not QuestManager.ch1_hendra_briefed or _story_cs_id == "ch1_hendra_welcome"))
+		if is_instance_valid(h_node):
+			h_node.visible = show_hendra
+		if is_instance_valid(h_int):
+			h_int.collision_layer = 4 if (day == 1 and not QuestManager.ch1_hendra_briefed) else 0
+
+	# Detail sabotase genset (kabel putus & bekas cakaran) aktif pada Hari 3
+	if is_instance_valid(_genset_obj):
+		var sab_node: Node = _genset_obj.find_child("SabotageDetails", true, false)
+		if sab_node is Node3D:
+			(sab_node as Node3D).visible = QuestManager.is_genset_sabotaged()
+
+	# Cakaran patok batas HANYA muncul setelah event pemicu Hari 2 aktif
+	var show_claws: bool = QuestManager.is_patok_claw_event_active()
+	for claw_grp: Node3D in _patok_claw_groups:
+		if is_instance_valid(claw_grp):
+			claw_grp.visible = show_claws
 
 
 func _on_day_or_time_changed(day: int, _hour: float) -> void:

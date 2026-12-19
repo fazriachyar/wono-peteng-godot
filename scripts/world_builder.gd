@@ -169,10 +169,42 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 		Color(0.78, 0.18, 0.14), "", true, true
 	)
 	var gen_y: float = TerrainBuilder.height_at(0.0, -7.8, false)
-	_spawn_interactable(
+	var genset_node: Interactable = _spawn_interactable(
 		parent, "GensetObj", "Nyalakan Genset Pos", "start_genset",
-		Vector3(0.0, gen_y + 0.65, -7.8), Vector3(1.35, 1.05, 0.95),
+		Vector3(0.0, gen_y + 0.47, -7.8), Vector3(1.35, 1.05, 0.95),
 		Color(0.55, 0.22, 0.16), "res://assets/models/genset.glb", false, false
+	)
+	genset_node.rotation_degrees.y = 180.0
+	var sab_node: Node = genset_node.find_child("SabotageDetails", true, false)
+	if sab_node is Node3D:
+		(sab_node as Node3D).visible = QuestManager.is_genset_sabotaged()
+	result["genset_obj"] = genset_node
+
+	# Encounter awal Pak Hendra di depan Pos Polhut (menunggu Bima setelah turun dari bus)
+	var hendra_ch1_pos: Vector3 = Vector3(1.55, TerrainBuilder.height_at(1.55, 7.6, false), 7.6)
+	var ch1_hendra: Dictionary = _spawn_animated_npc(
+		parent, "NPC_PakHendra_Ch1", "res://assets/models/npcs/npc_pak_hendra.glb",
+		hendra_ch1_pos, -14.0, "idle",
+		"Bicara dengan Pak Hendra (Briefing Pos)", "ch1_talk_hendra", 1.0, "pak_hendra_ch1"
+	)
+	var ch1_h_node: Node3D = ch1_hendra.get("node", null) as Node3D
+	var ch1_h_int: Interactable = ch1_hendra.get("interact", null) as Interactable
+	var show_h: bool = (GameManager.current_day == 1 and not QuestManager.ch1_hendra_briefed)
+	if ch1_h_node != null:
+		ch1_h_node.visible = show_h
+	if ch1_h_int != null:
+		ch1_h_int.collision_layer = 4 if show_h else 0
+	result["ch1_hendra"] = ch1_hendra
+
+	# Kursi teras depan & 2 titik interaksi aktif "Beristirahat / Menunggu / Berjaga" (progres waktu realistis)
+	_spawn_wooden_chair(parent, "PorchWaitChair", Vector3(-2.60, fy, 4.72), 0.25, chair_rattan_mat, table_wood_mat)
+	_spawn_invisible_interactable(
+		parent, "WaitPorchObj", "Berjaga / Menunggu di Kursi Teras", "wait_time",
+		Vector3(-2.60, fy + 0.65, 4.72), Vector3(1.15, 1.10, 1.15), false, false
+	)
+	_spawn_invisible_interactable(
+		parent, "WaitDeskObj", "Beristirahat / Menunggu di Meja Pos", "wait_time",
+		Vector3(-0.52, fy + 0.72, 2.55), Vector3(1.05, 1.05, 1.05), false, false
 	)
 	var sup_y: float = TerrainBuilder.height_at(4.4, 47.4, false)
 	_spawn_cardboard_parcel(
@@ -181,14 +213,14 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	)
 	_spawn_local_light(parent, "SupplyBeacon", Vector3(4.4, sup_y + 1.35, 47.4), Color(1.0, 0.68, 0.24), 1.6, 10.0)
 
-	# Interaksi Ranjang Kamar Tidur (Tidur ganti hari + cutscene bangun tidur) & Laci Nakas (Halaman Sobekan Hari 3)
+	# Interaksi Ranjang Kamar Tidur (Tidur ganti hari) & Sobekan Kertas di atas Nakas Kamar (Hari 3)
 	_spawn_invisible_interactable(
 		parent, "BedSleepObj", "Tidur / Istirahat di Ranjang", "sleep_bed",
 		Vector3(3.45, fy + 0.72, -0.25), Vector3(1.5, 0.9, 2.1), false, false
 	)
 	_spawn_invisible_interactable(
-		parent, "TornPagesObj", "Periksa Laci Nakas (Catatan Tersembunyi)", "read_torn_pages",
-		Vector3(3.78, fy + 0.74, 2.98), Vector3(0.95, 0.95, 0.95), false, false
+		parent, "TornPagesObj", "Periksa Sobekan Kertas di Atas Nakas", "read_torn_pages",
+		Vector3(3.66, fy + 0.80, 2.90), Vector3(1.05, 0.95, 1.05), false, false
 	)
 
 	# Blokade jalan aspal keluar (KHUSUS HARI 3 — tersembunyi di Hari 1 & 2 agar bus tidak menembus pohon tumbang!)
@@ -347,11 +379,15 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	var patok_body_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/weathered_wall.png", Color(0.82, 0.79, 0.72), 0.92, 0.85)
 	var patok_red_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/weathered_wall.png", Color(0.68, 0.16, 0.12), 0.88, 0.85)
 	var patok_base_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/mossy_boulder.png", Color(0.78, 0.82, 0.76), 0.94, 0.65)
+	var patok_claw_groups: Array[Node3D] = []
 	for idx: int in range(patok_coords.size()):
 		var pt: Vector2 = patok_coords[idx]
 		var py: float = TerrainBuilder.height_at(pt.x, pt.y, false)
-		_spawn_detailed_patok(parent, idx, Vector3(pt.x, py, pt.y), patok_base_mat, patok_body_mat, patok_red_mat, aged_wood_mat)
+		var claw_grp: Node3D = _spawn_detailed_patok(parent, idx, Vector3(pt.x, py, pt.y), patok_base_mat, patok_body_mat, patok_red_mat, aged_wood_mat)
+		if claw_grp != null:
+			patok_claw_groups.append(claw_grp)
 		_spawn_local_light(parent, "PatokLight_%d" % idx, Vector3(pt.x, py + 2.0, pt.y), Color(0.95, 0.55, 0.22), 1.2, 9.0)
+	result["patok_claw_groups"] = patok_claw_groups
 
 	# g) Gerbang Hutan Larangan di Utara (z = -78) dengan PALANG MELINTANG KAYU bertekstur Gemini!
 	var gate_y: float = TerrainBuilder.height_at(0.0, -78.0, false)
@@ -1674,10 +1710,10 @@ static func _build_detailed_bedroom(
 	n_front.material_override = nightstand_front_mat
 	parent.add_child(n_front)
 
-	# Lampu meja antik di atas nakas
+	# Lampu meja antik di atas nakas (digeser sedikit agar sobekan kertas di depan-kiri terlihat jelas!)
 	var lamp_base: MeshInstance3D = MeshInstance3D.new()
 	lamp_base.name = "BedroomLampBase"
-	lamp_base.position = Vector3(3.78, fy + 0.715, 2.98)
+	lamp_base.position = Vector3(3.96, fy + 0.715, 3.12)
 	var lbm: CylinderMesh = CylinderMesh.new()
 	lbm.top_radius = 0.065
 	lbm.bottom_radius = 0.085
@@ -1689,7 +1725,7 @@ static func _build_detailed_bedroom(
 
 	var lamp_stem: MeshInstance3D = MeshInstance3D.new()
 	lamp_stem.name = "BedroomLampStem"
-	lamp_stem.position = Vector3(3.78, fy + 0.82, 2.98)
+	lamp_stem.position = Vector3(3.96, fy + 0.82, 3.12)
 	var lsm: CylinderMesh = CylinderMesh.new()
 	lsm.top_radius = 0.014
 	lsm.bottom_radius = 0.018
@@ -1701,7 +1737,7 @@ static func _build_detailed_bedroom(
 
 	var lamp_shade: MeshInstance3D = MeshInstance3D.new()
 	lamp_shade.name = "BedroomLampShade"
-	lamp_shade.position = Vector3(3.78, fy + 0.96, 2.98)
+	lamp_shade.position = Vector3(3.96, fy + 0.96, 3.12)
 	var lshm: CylinderMesh = CylinderMesh.new()
 	lshm.top_radius = 0.085
 	lshm.bottom_radius = 0.155
@@ -1711,7 +1747,27 @@ static func _build_detailed_bedroom(
 	lamp_shade.material_override = lamp_shade_mat
 	parent.add_child(lamp_shade)
 
-	house_lights.append(_spawn_local_light(parent, "BedroomLampLight", Vector3(3.78, fy + 1.15, 2.85), Color(1.0, 0.78, 0.46), 1.2, 8.0))
+	# Sobekan kertas catatan di atas permukaan nakas (y = fy + 0.695, menapak rapi, tekstur RGBA alpha-scissor)
+	var note_mesh: MeshInstance3D = MeshInstance3D.new()
+	note_mesh.name = "TornNoteMesh"
+	var note_plane: PlaneMesh = PlaneMesh.new()
+	note_plane.size = Vector2(0.30, 0.36)
+	note_mesh.mesh = note_plane
+	note_mesh.position = Vector3(3.62, fy + 0.695, 2.86)
+	note_mesh.rotation_degrees = Vector3(0.0, 158.0, 0.0)
+	var note_mat: StandardMaterial3D = StandardMaterial3D.new()
+	note_mat.roughness = 0.92
+	note_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if ResourceLoader.exists("res://assets/textures/torn_note_nakas.png"):
+		note_mat.albedo_texture = ResourceLoader.load("res://assets/textures/torn_note_nakas.png") as Texture2D
+		note_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		note_mat.alpha_scissor_threshold = 0.35
+	else:
+		note_mat.albedo_color = Color(0.86, 0.78, 0.58)
+	note_mesh.material_override = note_mat
+	parent.add_child(note_mesh)
+
+	house_lights.append(_spawn_local_light(parent, "BedroomLampLight", Vector3(3.86, fy + 1.15, 2.95), Color(1.0, 0.78, 0.46), 1.35, 8.0))
 
 	# 4) Tikar Pandan Anyaman di Lantai Samping Ranjang
 	var rug: MeshInstance3D = MeshInstance3D.new()
@@ -2098,7 +2154,7 @@ static func _spawn_detailed_patok(
 	body_mat: Material,
 	red_mat: Material,
 	wood_mat: Material
-) -> void:
+) -> Node3D:
 	var patok: Interactable = Interactable.new()
 	patok.name = "Patok_%d" % idx
 	patok.prompt_label = "Periksa Patok Batas #%d" % (idx + 1)
@@ -2114,6 +2170,62 @@ static func _spawn_detailed_patok(
 	_spawn_box(patok, "Cap", Vector3(0.0, 1.70, 0.0), Vector3(0.34, 0.10, 0.34), base_mat, false)
 	_spawn_box(patok, "SignBoard", Vector3(0.0, 1.18, 0.22), Vector3(0.54, 0.28, 0.06), wood_mat, false)
 
+	# Detail cakaran dalam (EVENT-GATED: tersembunyi di Hari 1, baru muncul saat event Hari 2 aktif!)
+	var claw_group: Node3D = Node3D.new()
+	claw_group.name = "ClawMarksGroup"
+	claw_group.visible = QuestManager.is_patok_claw_event_active()
+	patok.add_child(claw_group)
+
+	var claw_mat: StandardMaterial3D = StandardMaterial3D.new()
+	claw_mat.roughness = 0.88
+	claw_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if ResourceLoader.exists("res://assets/textures/patok_claw_marks.png"):
+		claw_mat.albedo_texture = ResourceLoader.load("res://assets/textures/patok_claw_marks.png") as Texture2D
+		claw_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		claw_mat.alpha_scissor_threshold = 0.25
+	else:
+		claw_mat.albedo_color = Color(0.10, 0.06, 0.04)
+
+	# Decal cakaran pada papan kayu depan & tiang bawah + sisi samping
+	var sign_claw: MeshInstance3D = MeshInstance3D.new()
+	var sq: QuadMesh = QuadMesh.new()
+	sq.size = Vector2(0.50, 0.30)
+	sign_claw.mesh = sq
+	sign_claw.position = Vector3(0.0, 1.18, 0.258)
+	sign_claw.material_override = claw_mat
+	claw_group.add_child(sign_claw)
+
+	var pillar_claw: MeshInstance3D = MeshInstance3D.new()
+	var pq: QuadMesh = QuadMesh.new()
+	pq.size = Vector2(0.36, 0.52)
+	pillar_claw.mesh = pq
+	pillar_claw.position = Vector3(0.0, 0.72, 0.198)
+	pillar_claw.material_override = claw_mat
+	claw_group.add_child(pillar_claw)
+
+	var side_claw: MeshInstance3D = MeshInstance3D.new()
+	var side_q: QuadMesh = QuadMesh.new()
+	side_q.size = Vector2(0.34, 0.44)
+	side_claw.mesh = side_q
+	side_claw.position = Vector3(0.198, 0.80, 0.0)
+	side_claw.rotation_degrees.y = 90.0
+	side_claw.material_override = claw_mat
+	claw_group.add_child(side_claw)
+
+	# Serpihan kayu terkelupas tipis + sobekan kain seragam Polhut di dasar patok
+	for si: int in range(3):
+		var sp: MeshInstance3D = _spawn_box(
+			claw_group, "ClawSplinter_%d" % si,
+			Vector3(-0.09 + float(si) * 0.09, 0.80 - float(si) * 0.04, 0.200),
+			Vector3(0.016, 0.09, 0.014), wood_mat, false
+		)
+		sp.rotation_degrees = Vector3(-8.0, 0.0, 32.0)
+	var cloth_mat: StandardMaterial3D = StandardMaterial3D.new()
+	cloth_mat.albedo_color = Color(0.14, 0.25, 0.14)
+	cloth_mat.roughness = 0.94
+	var cloth: MeshInstance3D = _spawn_box(claw_group, "UniformShred", Vector3(0.16, 0.34, 0.22), Vector3(0.14, 0.03, 0.16), cloth_mat, false)
+	cloth.rotation_degrees = Vector3(8.0, 22.0, -14.0)
+
 	var cs: CollisionShape3D = CollisionShape3D.new()
 	var shape: BoxShape3D = BoxShape3D.new()
 	shape.size = Vector3(0.85, 1.85, 0.85)
@@ -2121,6 +2233,7 @@ static func _spawn_detailed_patok(
 	cs.position = Vector3(0.0, 0.9, 0.0)
 	patok.add_child(cs)
 	parent.add_child(patok)
+	return claw_group
 
 
 static func _spawn_cardboard_parcel(
@@ -2201,6 +2314,15 @@ static func _make_mat(albedo_path: String, normal_path: String, tint: Color, rou
 	return mat
 
 
+static func _attach_npc_marker(npc_holder: Node3D, npc_id: String, height: float = 2.18) -> NpcMarker:
+	var marker: NpcMarker = NpcMarker.new()
+	marker.name = "QuestMarker"
+	marker.npc_id = npc_id
+	marker.base_height = height
+	npc_holder.add_child(marker)
+	return marker
+
+
 static func _spawn_animated_npc(
 	parent: Node3D,
 	node_name: String,
@@ -2210,7 +2332,8 @@ static func _spawn_animated_npc(
 	default_anim: String,
 	prompt_text: String,
 	action_id: String,
-	scale_factor: float = 1.0
+	scale_factor: float = 1.0,
+	marker_npc_id: String = ""
 ) -> Dictionary:
 	var holder: Node3D = Node3D.new()
 	holder.name = node_name
@@ -2248,10 +2371,15 @@ static func _spawn_animated_npc(
 	cs.position = Vector3(0.0, 0.95, 0.0)
 	interactable.add_child(cs)
 
+	var marker: NpcMarker = null
+	if not marker_npc_id.is_empty():
+		marker = _attach_npc_marker(holder, marker_npc_id, 2.16 * scale_factor)
+
 	return {
 		"node": holder,
 		"anim": anim_player,
 		"interact": interactable,
+		"marker": marker,
 	}
 
 
@@ -2386,7 +2514,7 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 		parent, "NPC_Sari", "res://assets/models/npcs/npc_sari.glb",
 		sari_pos, 35.0,
 		"talking" if QuestManager.ch3_talked_sari else "nervously_look_around",
-		"Bicara dengan Sari", "ch3_talk_sari", 0.96
+		"Bicara dengan Sari", "ch3_talk_sari", 0.96, "sari"
 	)
 
 	var jaka_pos: Vector3 = Vector3(6.0, TerrainBuilder.height_at(6.0, 7.2, false), 7.2)
@@ -2394,7 +2522,7 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 		parent, "NPC_Jaka", "res://assets/models/npcs/npc_jaka.glb",
 		jaka_pos, -125.0,
 		"standing_arguing" if QuestManager.ch3_talked_jaka else "injured_idle",
-		"Bicara dengan Jaka", "ch3_talk_jaka", 0.98
+		"Bicara dengan Jaka", "ch3_talk_jaka", 0.98, "jaka"
 	)
 
 	var darma_pos: Vector3 = Vector3(0.0, TerrainBuilder.height_at(0.0, -15.5, false), -15.5)
@@ -2402,7 +2530,7 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 		parent, "NPC_PakDarma", "res://assets/models/npcs/npc_pak_darma.glb",
 		darma_pos, 0.0,
 		"yelling" if QuestManager.ch3_confronted_darma else "idle",
-		"Hadapi Pak Darma", "ch3_confront_darma", 1.0
+		"Hadapi Pak Darma", "ch3_confront_darma", 1.0, "pak_darma"
 	)
 
 	var hendra_pos: Vector3 = Vector3(0.0, TerrainBuilder.height_at(0.0, 15.8, false), 15.8)
@@ -2410,7 +2538,7 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 		parent, "NPC_PakHendra", "res://assets/models/npcs/npc_pak_hendra.glb",
 		hendra_pos, 180.0,
 		"pointing",
-		"Hadapi Pak Hendra (Keputusan Akhir)", "ch3_confront_hendra", 1.0
+		"Hadapi Pak Hendra (Keputusan Akhir)", "ch3_confront_hendra", 1.0, "pak_hendra_ch3"
 	)
 	var hendra_node: Node3D = npcs["hendra"].get("node", null) as Node3D
 	if hendra_node != null:

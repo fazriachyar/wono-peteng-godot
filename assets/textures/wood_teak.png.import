@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://868rhmrhihya"
-path="res://.godot/imported/wood_teak.png-03dd5773561a8918d57d9e59f5a77a6f.ctex"
+path.s3tc="res://.godot/imported/wood_teak.png-03dd5773561a8918d57d9e59f5a77a6f.s3tc.ctex"
+path.etc2="res://.godot/imported/wood_teak.png-03dd5773561a8918d57d9e59f5a77a6f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/wood_teak.png"
-dest_files=["res://.godot/imported/wood_teak.png-03dd5773561a8918d57d9e59f5a77a6f.ctex"]
+dest_files=["res://.godot/imported/wood_teak.png-03dd5773561a8918d57d9e59f5a77a6f.s3tc.ctex", "res://.godot/imported/wood_teak.png-03dd5773561a8918d57d9e59f5a77a6f.etc2.ctex"]
 
 [params]
 

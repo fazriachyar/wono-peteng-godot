@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://7x8cwcdorsfy"
-path="res://.godot/imported/radio_ht_0.png-a0dc9c10a7d072509c09c270312e8155.ctex"
+path.s3tc="res://.godot/imported/radio_ht_0.png-a0dc9c10a7d072509c09c270312e8155.s3tc.ctex"
+path.etc2="res://.godot/imported/radio_ht_0.png-a0dc9c10a7d072509c09c270312e8155.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8bf5014ff0b9fa745ca00380642c8bd9"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/radio_ht_0.png"
-dest_files=["res://.godot/imported/radio_ht_0.png-a0dc9c10a7d072509c09c270312e8155.ctex"]
+dest_files=["res://.godot/imported/radio_ht_0.png-a0dc9c10a7d072509c09c270312e8155.s3tc.ctex", "res://.godot/imported/radio_ht_0.png-a0dc9c10a7d072509c09c270312e8155.etc2.ctex"]
 
 [params]
 
