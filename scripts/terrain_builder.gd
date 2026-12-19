@@ -239,7 +239,7 @@ static func height_at(x: float, z: float, is_ch2: bool) -> float:
 			var rim4: float = (
 				smoothstep(62.0, 98.0, absf(x)) * 14.5
 				+ smoothstep(-82.0, -104.0, z) * 15.0
-				+ smoothstep(78.0, 104.0, z) * 13.0
+				+ smoothstep(118.0, 138.0, z) * 13.0
 			)
 			return w4 * flat4 + rim4 * smoothstep(26.0, 76.0, maxf(absf(x), absf(z)))
 		if active_chapter == 5:
@@ -298,7 +298,7 @@ static func height_at(x: float, z: float, is_ch2: bool) -> float:
 
 static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 	_ensure_noise()
-	var half_extent: float = 130.0 if is_ch2 else 110.0
+	var half_extent: float = 140.0 if (not is_ch2 and active_chapter == 4) else (130.0 if is_ch2 else 110.0)
 	var subdivisions: int = 112
 	var verts_per_side: int = subdivisions + 1
 	var step: float = (half_extent * 2.0) / float(subdivisions)
@@ -359,7 +359,7 @@ static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 					var gate_d: float = Vector2(x, z + 74.0).length()
 					trail_w = maxf(trail_w, (1.0 - smoothstep(4.5, 9.5, gate_d)) * 0.86)
 				elif active_chapter == 4:
-					var d_main: float = absf(x) if (z > -82.0 and z < 76.0) else 99.0
+					var d_main: float = absf(x) if (z > -82.0 and z < 122.0) else 99.0
 					var d_east: float = absf(x - 20.0) if (z > -24.0 and z < 18.0) else 99.0
 					var d_west: float = _dist_seg_2d(Vector2(x, z), Vector2(0.0, -4.0), Vector2(-24.0, -4.0))
 					var d_car: float = _dist_seg_2d(Vector2(x, z), Vector2(0.0, 36.0), Vector2(-16.5, 36.0))

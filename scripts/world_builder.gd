@@ -1426,6 +1426,15 @@ static func spawn_creepy_monster(parent: Node3D, node_name: String, pos: Vector3
 				inst.name = "CreepyMonsterModel"
 				inst.scale = Vector3(scale_mult, scale_mult, scale_mult)
 				holder.add_child(inst)
+				var stack: Array[Node] = [inst]
+				while not stack.is_empty():
+					var cur: Node = stack.pop_back()
+					if cur is MeshInstance3D:
+						var mi: MeshInstance3D = cur as MeshInstance3D
+						mi.extra_cull_margin = 6.0
+						mi.ignore_occlusion_culling = true
+					for ch: Node in cur.get_children():
+						stack.append(ch)
 				ap = _find_animation_player(inst)
 				if ap != null:
 					play_npc_animation(ap, anim_name)
@@ -2616,8 +2625,8 @@ static func play_npc_animation(anim_player: AnimationPlayer, preferred: String) 
 	var anim_res: Animation = anim_player.get_animation(chosen)
 	if anim_res != null:
 		anim_res.loop_mode = Animation.LOOP_LINEAR
-	if anim_player.current_animation != chosen:
-		anim_player.play(chosen, 0.25)
+	if anim_player.current_animation != chosen or not anim_player.is_playing():
+		anim_player.play(chosen, 0.20)
 
 
 static func _build_abandoned_village_house(

@@ -1370,9 +1370,12 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_duration = 34.5
 			_cleanup_story_cs_extras()
 			var yn_m0: float = TerrainBuilder.height_at(0.0, -76.0, false)
-			var m_ch3: Dictionary = WorldBuilder.spawn_creepy_monster(world_root, "Ch3GapuraMonster", Vector3(0.0, yn_m0, -76.0), 0.0, "idle", 1.30)
+			var m_ch3: Dictionary = WorldBuilder.spawn_creepy_monster(world_root, "Ch3GapuraMonster", Vector3(0.0, yn_m0, -79.0), 0.0, "run", 1.30)
 			_cs_monster_node = m_ch3.get("node", null) as Node3D
 			_cs_monster_anim = m_ch3.get("anim", null) as AnimationPlayer
+			if _cs_monster_anim != null:
+				_cs_monster_anim.speed_scale = 0.78
+			_attach_cs_monster_rim_light(_cs_monster_node)
 			_story_cs_cam_start = Vector3(-3.2, yn_m0 + 2.1, -64.5)
 			_story_cs_cam_end = Vector3(2.8, yn_m0 + 2.3, -66.0)
 			_story_cs_look_start = Vector3(0.0, yn_m0 + 1.8, -75.0)
@@ -1382,9 +1385,11 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_duration = 44.5
 			_cleanup_story_cs_extras()
 			var vy4: float = TerrainBuilder.height_at(0.0, 52.0, false)
-			var m_vic: Dictionary = WorldBuilder.spawn_creepy_monster(world_root, "Ch4VictoryMonster", Vector3(0.0, TerrainBuilder.height_at(0.0, 66.0, false), 66.0), PI, "mutant_idle", 1.25)
+			var vic_yaw: float = atan2(-4.2, 52.0 - 66.0)
+			var m_vic: Dictionary = WorldBuilder.spawn_creepy_monster(world_root, "Ch4VictoryMonster", Vector3(0.0, TerrainBuilder.height_at(0.0, 66.0, false), 66.0), vic_yaw, "mutant_idle", 1.25)
 			_cs_monster_node = m_vic.get("node", null) as Node3D
 			_cs_monster_anim = m_vic.get("anim", null) as AnimationPlayer
+			_attach_cs_monster_rim_light(_cs_monster_node)
 			_spawn_ch4_cutscene_survivors(Vector3(-4.2, vy4, 52.0), true)
 			_story_cs_cam_start = Vector3(-7.4, vy4 + 1.85, 56.5)
 			_story_cs_cam_end = Vector3(-6.2, vy4 + 2.10, 59.5)
@@ -1395,9 +1400,13 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_duration = 18.0
 			_cleanup_story_cs_extras()
 			var fy4: float = TerrainBuilder.height_at(0.0, 42.0, false)
-			var m_fail: Dictionary = WorldBuilder.spawn_creepy_monster(world_root, "Ch4FailMonster", Vector3(0.5, TerrainBuilder.height_at(0.5, 48.0, false), 48.0), PI, "run", 1.28)
+			var fail_yaw: float = atan2(0.3 - 0.6, 42.5 - 49.5)
+			var m_fail: Dictionary = WorldBuilder.spawn_creepy_monster(world_root, "Ch4FailMonster", Vector3(0.6, TerrainBuilder.height_at(0.6, 49.5, false), 49.5), fail_yaw, "run", 1.28)
 			_cs_monster_node = m_fail.get("node", null) as Node3D
 			_cs_monster_anim = m_fail.get("anim", null) as AnimationPlayer
+			if _cs_monster_anim != null:
+				_cs_monster_anim.speed_scale = 1.35
+			_attach_cs_monster_rim_light(_cs_monster_node)
 			_spawn_ch4_fail_sari_actors(Vector3(0.0, fy4, 42.0))
 			_story_cs_cam_start = Vector3(-3.4, fy4 + 1.75, 38.2)
 			_story_cs_cam_end = Vector3(-1.8, fy4 + 1.45, 40.2)
@@ -1628,14 +1637,16 @@ func _update_story_cutscene(delta: float) -> void:
 		var ys_c: float = TerrainBuilder.height_at(0.0, 72.0, false)
 		if _story_cs_time < 7.5:
 			var bt0: float = clampf(_story_cs_time / 7.5, 0.0, 1.0)
+			var walk_t0: float = clampf(_story_cs_time / 4.2, 0.0, 1.0)
 			if _cs_monster_node != null and is_instance_valid(_cs_monster_node):
-				var mz0: float = lerpf(-79.0, -73.5, bt0)
+				var mz0: float = lerpf(-79.0, -73.5, walk_t0)
 				_cs_monster_node.global_position = Vector3(0.0, TerrainBuilder.height_at(0.0, mz0, false), mz0)
 				_cs_monster_node.rotation.y = 0.0
 			if _story_cs_time >= 4.2 and _story_cs_beat < 1:
 				_story_cs_beat = 1
 				if _cs_monster_anim != null:
 					WorldBuilder.play_npc_animation(_cs_monster_anim, "scream")
+					_cs_monster_anim.speed_scale = 1.0
 				AudioManager.play_sfx("res://assets/audio/sfx/ch7_boss_roar.ogg", -2.5, 0.04)
 				if mobile_hud.has_method("set_cutscene_subtitle"):
 					mobile_hud.call("set_cutscene_subtitle", "Bima: \"Mundur, Sari! Jangan mendekat ke gapura! Itu bukan manusia... sosok itu meremukkan batu segelnya!\"")
@@ -1729,7 +1740,8 @@ func _update_story_cutscene(delta: float) -> void:
 				var fx_m: float = lerpf(0.0, 26.0, vt1)
 				var fz_m: float = lerpf(66.0, 84.0, vt1)
 				_cs_monster_node.global_position = Vector3(fx_m, TerrainBuilder.height_at(fx_m, fz_m, false), fz_m)
-				_cs_monster_node.rotation.y = atan2(26.0, 18.0)
+				var target_flee_yaw: float = atan2(26.0, 18.0)
+				_cs_monster_node.rotation.y = lerp_angle(_cs_monster_node.rotation.y, target_flee_yaw, clampf(delta * 5.0, 0.0, 1.0))
 				if vt1 >= 0.92:
 					_cs_monster_node.visible = false
 			menu_camera.global_position = Vector3(lerpf(-6.2, -2.4, vt1), vy_c + 2.2, lerpf(59.5, 61.5, vt1))
@@ -1753,9 +1765,10 @@ func _update_story_cutscene(delta: float) -> void:
 		if _story_cs_time < 6.8:
 			var ft0: float = clampf(_story_cs_time / 6.8, 0.0, 1.0)
 			if _cs_monster_node != null and is_instance_valid(_cs_monster_node):
-				var mz_f: float = lerpf(49.5, 43.2, ft0)
-				_cs_monster_node.global_position = Vector3(lerpf(0.6, 0.25, ft0), TerrainBuilder.height_at(0.3, mz_f, false), mz_f)
-				_cs_monster_node.rotation.y = PI
+				var mx_f: float = lerpf(0.6, 0.3, ft0)
+				var mz_f: float = lerpf(49.5, 43.4, ft0)
+				_cs_monster_node.global_position = Vector3(mx_f, TerrainBuilder.height_at(mx_f, mz_f, false), mz_f)
+				_cs_monster_node.rotation.y = atan2(0.3 - mx_f, 42.5 - mz_f)
 			if _story_cs_time >= 3.6 and _story_cs_beat < 1:
 				_story_cs_beat = 1
 				if mobile_hud.has_method("set_cutscene_subtitle"):
@@ -2912,6 +2925,19 @@ func _on_qte_tapped() -> void:
 		_ch4_chase.trigger_qte_tap()
 
 
+func _attach_cs_monster_rim_light(monster_node: Node3D) -> void:
+	if monster_node == null or not is_instance_valid(monster_node):
+		return
+	var rim: OmniLight3D = OmniLight3D.new()
+	rim.name = "CsMonsterRimLight"
+	rim.position = Vector3(0.0, 2.2, 0.85)
+	rim.light_color = Color(0.85, 0.24, 0.16)
+	rim.light_energy = 1.4
+	rim.omni_range = 8.5
+	rim.shadow_enabled = false
+	monster_node.add_child(rim)
+
+
 func _cleanup_story_cs_extras() -> void:
 	if _cs_monster_node != null and is_instance_valid(_cs_monster_node):
 		_cs_monster_node.queue_free()
@@ -2959,7 +2985,7 @@ func _spawn_ch4_fail_sari_actors(_base_pos: Vector3) -> void:
 		return
 	var specs: Array[Dictionary] = [
 		{"path": "res://assets/models/npcs/npc_sari.glb", "pos": Vector3(0.3, 0.0, 42.5), "rot": 0.0, "anim": "crouching_idle"},
-		{"path": "res://assets/models/standing_man_cutscene.glb", "pos": Vector3(-1.3, 0.0, 40.4), "rot": 0.45, "anim": "idle"},
+		{"path": "res://assets/models/standing_man_cutscene.glb", "pos": Vector3(-1.3, 0.0, 40.4), "rot": atan2(0.3 - (-1.3), 42.5 - 40.4), "anim": "idle"},
 	]
 	for sp: Dictionary in specs:
 		var pth: String = str(sp["path"])

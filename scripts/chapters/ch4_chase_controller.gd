@@ -20,8 +20,10 @@ signal runner_hud_updated(current_lane: int, progress: float, safe_lanes: Array,
 const LANE_POSITIONS: Array[float] = [-2.35, 0.0, 2.35]
 const INTRO_DURATION: float = 11.5
 const BIMA_Z_OFFSET: float = -1.25
-const TRACK_START_Z: float = 152.0
-const TRACK_END_Z: float = -96.0
+const TRACK_START_Z: float = 108.0
+const TRACK_END_Z: float = -63.0
+const GHOST_MIN_DIST: float = 2.8
+const GHOST_MAX_DIST: float = 5.8
 const JUMP_DURATION: float = 0.80
 const JUMP_HEIGHT: float = 1.65
 const DUCK_DURATION: float = 0.90
@@ -53,8 +55,9 @@ var _fast_fall: bool = false
 var _was_airborne: bool = false
 var _edge_bump: float = 0.0
 var _fov_boost: float = 0.0
-var _ghost_dist: float = 6.2
-var _ghost_target_dist: float = 6.2
+var _ghost_dist: float = 4.6
+var _ghost_target_dist: float = 4.6
+var _ghost_attack_timer: float = 0.0
 var _cam_shake: float = 0.0
 var _elapsed: float = 0.0
 var _hud_emit_accum: float = 0.0
@@ -110,8 +113,9 @@ func start_chase(parent_world: Node3D, cam: Camera3D) -> void:
 	_was_airborne = false
 	_edge_bump = 0.0
 	_fov_boost = 0.0
-	_ghost_dist = 6.2
-	_ghost_target_dist = 6.2
+	_ghost_dist = 4.6
+	_ghost_target_dist = 4.6
+	_ghost_attack_timer = 0.0
 	_cam_shake = 0.0
 	_elapsed = 0.0
 	_hud_emit_accum = 0.0
@@ -129,21 +133,21 @@ func start_chase(parent_world: Node3D, cam: Camera3D) -> void:
 	_swipe_triggered = false
 	_mouse_swiping = false
 
-	# 13 rintangan alami hutan & rel tua (z = 92 -> -76) + 2 QTE (tengah z = 12 & klimaks z = -84)
+	# 13 rintangan alami hutan & rel tua (z = 60 -> -49) + 2 QTE (tengah z = 8 & klimaks z = -55)
 	_obstacles = [
-		{"z": 92.0, "type": "lane_block", "style": "fallen_tree", "blocked_lanes": [0, 1], "checked": false, "name": "Pohon Jati Tumbang"},
-		{"z": 76.0, "type": "lane_block", "style": "derailed_lorry", "blocked_lanes": [1, 2], "checked": false, "name": "Lori Kayu Terguling"},
-		{"z": 61.0, "type": "jump", "style": "low_log", "blocked_lanes": [0, 1, 2], "checked": false, "name": "Batang Kayu Melintang"},
-		{"z": 46.0, "type": "duck", "style": "timber_arch", "blocked_lanes": [0, 1, 2], "checked": false, "name": "Dahan & Gapura Kayu Lapuk"},
-		{"z": 31.0, "type": "lane_block", "style": "rockfall", "blocked_lanes": [0, 2], "checked": false, "name": "Longsoran Batu Lereng"},
-		{"z": 16.0, "type": "lane_block", "style": "fallen_tree", "blocked_lanes": [1], "checked": false, "name": "Akar Beringin Tumbang"},
-		{"z": -2.0, "type": "jump", "style": "low_log", "blocked_lanes": [0, 1, 2], "checked": false, "name": "Bantalan Rel Patah"},
-		{"z": -17.0, "type": "lane_block", "style": "derailed_lorry", "blocked_lanes": [0, 1], "checked": false, "name": "Gerbong Kayu Lapuk"},
-		{"z": -31.0, "type": "duck", "style": "timber_arch", "blocked_lanes": [0, 1, 2], "checked": false, "name": "Jaringan Akar Gantung"},
-		{"z": -45.0, "type": "lane_block", "style": "rockfall", "blocked_lanes": [1, 2], "checked": false, "name": "Tebing Batu Runtuh"},
-		{"z": -58.0, "type": "jump", "style": "low_log", "blocked_lanes": [0, 1, 2], "checked": false, "name": "Pohon Meranti Tumbang"},
-		{"z": -70.0, "type": "lane_block", "style": "fallen_tree", "blocked_lanes": [0, 2], "checked": false, "name": "Tumpukan Kayu Tebangan"},
-		{"z": -79.0, "type": "duck", "style": "timber_arch", "blocked_lanes": [0, 1, 2], "checked": false, "name": "Balok Penyangga Stasiun"},
+		{"z": 60.0, "type": "lane_block", "style": "fallen_tree", "blocked_lanes": [0, 1], "checked": false, "name": "Pohon Jati Tumbang"},
+		{"z": 51.0, "type": "lane_block", "style": "derailed_lorry", "blocked_lanes": [1, 2], "checked": false, "name": "Lori Kayu Terguling"},
+		{"z": 42.0, "type": "jump", "style": "low_log", "blocked_lanes": [0, 1, 2], "checked": false, "name": "Batang Kayu Melintang"},
+		{"z": 33.0, "type": "duck", "style": "timber_arch", "blocked_lanes": [0, 1, 2], "checked": false, "name": "Dahan & Gapura Kayu Lapuk"},
+		{"z": 24.0, "type": "lane_block", "style": "rockfall", "blocked_lanes": [0, 2], "checked": false, "name": "Longsoran Batu Lereng"},
+		{"z": 15.0, "type": "lane_block", "style": "fallen_tree", "blocked_lanes": [1], "checked": false, "name": "Akar Beringin Tumbang"},
+		{"z": 2.0, "type": "jump", "style": "low_log", "blocked_lanes": [0, 1, 2], "checked": false, "name": "Bantalan Rel Patah"},
+		{"z": -7.0, "type": "lane_block", "style": "derailed_lorry", "blocked_lanes": [0, 1], "checked": false, "name": "Gerbong Kayu Lapuk"},
+		{"z": -16.0, "type": "duck", "style": "timber_arch", "blocked_lanes": [0, 1, 2], "checked": false, "name": "Jaringan Akar Gantung"},
+		{"z": -25.0, "type": "lane_block", "style": "rockfall", "blocked_lanes": [1, 2], "checked": false, "name": "Tebing Batu Runtuh"},
+		{"z": -33.0, "type": "jump", "style": "low_log", "blocked_lanes": [0, 1, 2], "checked": false, "name": "Pohon Meranti Tumbang"},
+		{"z": -41.0, "type": "lane_block", "style": "fallen_tree", "blocked_lanes": [0, 2], "checked": false, "name": "Tumpukan Kayu Tebangan"},
+		{"z": -49.0, "type": "duck", "style": "timber_arch", "blocked_lanes": [0, 1, 2], "checked": false, "name": "Balok Penyangga Stasiun"},
 	]
 
 	_spawn_squad_runners()
@@ -186,6 +190,7 @@ func stop_chase() -> void:
 	_ghost_node = null
 	_ghost_anim = null
 	_ghost_current_anim = ""
+	_ghost_attack_timer = 0.0
 	_ghost_light = null
 	_squad_light = null
 	if _chase_root != null and is_instance_valid(_chase_root):
@@ -250,7 +255,9 @@ func trigger_qte_tap() -> void:
 		return
 	_qte_active = false
 	_evaded_count += 1
-	_ghost_target_dist = clampf(_ghost_target_dist + 2.4, 5.2, 10.2)
+	_ghost_target_dist = clampf(_ghost_target_dist + 1.1, GHOST_MIN_DIST, GHOST_MAX_DIST)
+	_ghost_attack_timer = 0.0
+	_set_ghost_anim("run", 1.40)
 	_fov_boost = maxf(_fov_boost, 3.6)
 	_cam_shake = maxf(_cam_shake, 0.28)
 	AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -3.0, 0.08)
@@ -375,11 +382,14 @@ func step(delta: float) -> void:
 		return
 	_elapsed += delta
 
-	# Subtitle sinkron selama fase cinematic pembuka (11.5 dtk)
+	# Subtitle & transisi animasi monster selama fase cinematic pembuka (11.5 dtk)
 	if not playable_phase:
+		if _elapsed >= 3.2 and _ghost_current_anim == "scream":
+			_set_ghost_anim("run", 1.40)
+			AudioManager.play_sfx("res://assets/audio/sfx/ghost_footstep_rush.ogg", -3.0, 0.04)
 		if _elapsed >= 5.2 and _intro_beat < 1:
 			_intro_beat = 1
-			_set_ghost_anim("run", 1.38)
+			_set_ghost_anim("run", 1.40)
 			AudioManager.play_sfx("res://assets/audio/sfx/ch4_hunter_growl.ogg", -3.0, 0.05)
 			phase_changed.emit("intro", "Bima: \"Pak Darma, jaga Sari dan Jaka di belakangku! Makhluk itu terlalu cepat, dia tepat di belakang kita!\"")
 		elif _elapsed >= 9.0 and _intro_beat < 2:
@@ -389,14 +399,20 @@ func step(delta: float) -> void:
 	# Transisi Fase 1 (Cinematic Pembuka) -> Fase 2 (Playable Runner Horor)
 	if not playable_phase and _elapsed >= INTRO_DURATION:
 		playable_phase = true
-		_ghost_target_dist = 7.4
-		_set_ghost_anim("run", 1.36)
+		_ghost_target_dist = 4.8
+		_ghost_attack_timer = 0.0
+		_set_ghost_anim("run", 1.40)
 		AudioManager.play_sfx("res://assets/audio/sfx/ch4_hunter_growl.ogg", -3.5, 0.05)
 		phase_changed.emit("playable", "Pimpin pelarian! Hindari rintangan di jalur rel tua menuju Stasiun Lori!")
 		_emit_runner_hud()
 
-	var run_speed: float = 4.5 if not playable_phase else (7.8 * 0.42 if _qte_active else 7.8)
+	var run_speed: float = 3.0 if not playable_phase else (4.8 * 0.42 if _qte_active else 4.8)
 	_track_z -= run_speed * delta
+
+	if _ghost_attack_timer > 0.0:
+		_ghost_attack_timer = maxf(0.0, _ghost_attack_timer - delta)
+		if _ghost_attack_timer <= 0.0 and playable_phase and not _qte_active:
+			_set_ghost_anim("run", 1.40)
 
 	var bima_z: float = _track_z + BIMA_Z_OFFSET
 
@@ -420,13 +436,15 @@ func step(delta: float) -> void:
 
 				if evaded:
 					_evaded_count += 1
-					_ghost_target_dist = clampf(_ghost_target_dist + 0.45, 3.4, 9.6)
-					_set_ghost_anim("run", 1.36)
+					_ghost_target_dist = clampf(_ghost_target_dist + 0.35, GHOST_MIN_DIST, GHOST_MAX_DIST)
+					if _ghost_attack_timer <= 0.0:
+						_set_ghost_anim("run", 1.40)
 					qte_ended.emit(true, "Lolos: %s" % str(obs["name"]))
 				else:
 					_hit_count += 1
-					_ghost_target_dist = maxf(2.0, _ghost_target_dist - 2.1)
+					_ghost_target_dist = maxf(GHOST_MIN_DIST, _ghost_target_dist - 1.15)
 					_cam_shake = 0.72
+					_ghost_attack_timer = 0.95
 					_set_ghost_anim("attack", 1.35)
 					GameManager.apply_damage(14.0, "Menabrak %s saat dikejar Sosok Penunggu" % str(obs["name"]))
 					AudioManager.play_sfx("res://assets/audio/sfx/ch7_boss_roar.ogg", -2.0, 0.05)
@@ -446,8 +464,8 @@ func step(delta: float) -> void:
 			qte_requested.emit("SENTUH CEPAT — LOMPATI CELA REL PATAH!", Vector2(0.50, 0.42), 2.8)
 			_emit_runner_hud()
 
-		# QTE Klimaks gerbang Stasiun Lori (bima_z <= -84.0)
-		if not _qte_done and not _qte_active and bima_z <= -84.0:
+		# QTE Klimaks gerbang Stasiun Lori (bima_z <= -55.0)
+		if not _qte_done and not _qte_active and bima_z <= -55.0:
 			_qte_active = true
 			_qte_stage = 2
 			_qte_timer = 2.9
@@ -465,7 +483,7 @@ func step(delta: float) -> void:
 			AudioManager.play_sfx("res://assets/audio/sfx/ch7_boss_roar.ogg", -1.5, 0.04)
 			if _qte_stage == 1:
 				_qte_mid_done = true
-				_ghost_target_dist = maxf(2.2, _ghost_target_dist - 2.0)
+				_ghost_target_dist = maxf(GHOST_MIN_DIST, _ghost_target_dist - 1.2)
 				qte_ended.emit(false, "TERLAMBAT! Sosok itu hampir mencengkeram Sari!")
 				if _hit_count >= MAX_HITS_BEFORE_FAIL:
 					_trigger_chase_failure("Kalian kehilangan tempo di rel patah dan Sari tertangkap.")
@@ -570,7 +588,7 @@ func _emit_runner_hud() -> void:
 		elif otype == "duck":
 			if dist < 22.0:
 				hint = "MERUNDUK / SLIDE (%dm)" % maxi(1, int(ceilf(dist)))
-	elif bima_z > -84.0:
+	elif bima_z > -55.0:
 		hint = "GERBANG STASIUN DI DEPAN — BERSIAP!"
 
 	runner_hud_updated.emit(_current_lane, progress, safe_lanes, hint)
@@ -638,24 +656,28 @@ func _spawn_squad_runners() -> void:
 
 
 func _spawn_angry_ghost() -> void:
+	var gz0: float = TRACK_START_Z + _ghost_dist
+	var gy0: float = TerrainBuilder.height_at(0.0, gz0, false)
 	var monster_res: Dictionary = WorldBuilder.spawn_creepy_monster(
 		_chase_root,
 		"Ch4CreepyMonsterPursuer",
-		Vector3(0.0, 0.0, TRACK_START_Z + _ghost_dist),
+		Vector3(0.0, gy0, gz0),
 		PI,
 		"scream",
-		1.25
+		1.28
 	)
 	_ghost_node = monster_res.get("node", null) as Node3D
 	_ghost_anim = monster_res.get("anim", null) as AnimationPlayer
 	_ghost_current_anim = "scream"
+	if _ghost_anim != null:
+		_ghost_anim.speed_scale = 1.15
 
 	if _ghost_node != null:
 		_ghost_light = OmniLight3D.new()
-		_ghost_light.position = Vector3(0.0, 2.2, -0.45)
-		_ghost_light.light_color = Color(0.85, 0.16, 0.10)
-		_ghost_light.light_energy = 1.65
-		_ghost_light.omni_range = 11.0
+		_ghost_light.position = Vector3(0.0, 2.25, -0.85)
+		_ghost_light.light_color = Color(0.85, 0.24, 0.16)
+		_ghost_light.light_energy = 1.85
+		_ghost_light.omni_range = 10.5
 		_ghost_light.shadow_enabled = false
 		_ghost_node.add_child(_ghost_light)
 
@@ -1048,13 +1070,13 @@ func _update_transforms(delta: float) -> void:
 		_squad_light.position = Vector3(_lane_x, squad_y + 3.6, _track_z - 3.2)
 
 	if _ghost_node != null and is_instance_valid(_ghost_node):
-		var gx: float = _lane_x * 0.65 + sin(_elapsed * 3.8) * 0.45
+		var gx: float = _lane_x * 0.55 + sin(_elapsed * 3.4) * 0.65
 		var gz: float = _track_z + _ghost_dist
 		var gy: float = TerrainBuilder.height_at(gx, gz, false)
 		_ghost_node.position = Vector3(gx, gy, gz)
 		_ghost_node.rotation.y = PI
 		if _ghost_light != null and is_instance_valid(_ghost_light):
-			_ghost_light.light_energy = 1.5 + sin(_elapsed * 8.0) * 0.35
+			_ghost_light.light_energy = 1.85 + sin(_elapsed * 8.0) * 0.35
 
 	if _chase_cam != null and is_instance_valid(_chase_cam):
 		var shake_off: Vector3 = Vector3(
@@ -1064,52 +1086,52 @@ func _update_transforms(delta: float) -> void:
 		)
 		if not playable_phase:
 			# Fase 1 Cinematic Pembuka 11.5 detik:
-			# 0..4.5 dtk: Shot close-dramatis Monster meraung lalu mengejar dari belakang squad.
-			# 4.5..8.8 dtk: Tracking shot depan-samping (3/4) menyorot Bima, Pak Darma, Sari, Jaka berlari kencang.
-			# 8.8..11.5 dtk: Orbit mulus sisi kanan ke belakang Bima memasuki gameplay!
+			# 0..4.5 dtk: Shot close-dramatis Monster meraung (scream) lalu berlari (run) di belakang squad.
+			# 4.5..8.7 dtk: Tracking shot depan-samping (3/4) menyorot Bima, Pak Darma, Sari, Jaka + monster di belakang.
+			# 8.7..11.5 dtk: Orbit mulus sisi kanan ke belakang Bima & monster memasuki gameplay!
 			var t_intro: float = clampf(_elapsed / INTRO_DURATION, 0.0, 1.0)
 			if t_intro < 0.39:
 				var p0: float = t_intro / 0.39
 				var s0: float = p0 * p0 * (3.0 - 2.0 * p0)
-				var cam_x0: float = lerpf(-2.4, 2.2, s0)
-				var cam_z0: float = _track_z + lerpf(2.2, -5.8, s0)
+				var cam_x0: float = lerpf(-2.0, 2.0, s0)
+				var cam_z0: float = _track_z + lerpf(-1.2, -5.2, s0)
 				var cy0: float = TerrainBuilder.height_at(cam_x0, cam_z0, false)
-				_chase_cam.global_position = Vector3(cam_x0, cy0 + lerpf(1.75, 2.05, s0), cam_z0) + shake_off
+				_chase_cam.global_position = Vector3(cam_x0, cy0 + lerpf(1.85, 2.10, s0), cam_z0) + shake_off
 				_chase_cam.fov = 58.0
-				var look_z0: float = _track_z + lerpf(_ghost_dist, 1.0, s0)
+				var look_z0: float = _track_z + lerpf(_ghost_dist, 1.8, s0)
 				var ly0: float = TerrainBuilder.height_at(0.0, look_z0, false) + 1.55
 				_chase_cam.look_at(Vector3(0.0, ly0, look_z0), Vector3.UP)
 			elif t_intro < 0.76:
 				var p1: float = (t_intro - 0.39) / 0.37
 				var s1: float = p1 * p1 * (3.0 - 2.0 * p1)
-				var cam_x1: float = lerpf(2.2, 3.6, s1)
-				var cam_z1: float = _track_z + lerpf(-5.8, -5.2, s1)
+				var cam_x1: float = lerpf(2.0, 3.6, s1)
+				var cam_z1: float = _track_z + lerpf(-5.2, -4.8, s1)
 				var cy1: float = TerrainBuilder.height_at(cam_x1, cam_z1, false)
-				_chase_cam.global_position = Vector3(cam_x1, cy1 + lerpf(2.05, 2.25, s1), cam_z1) + shake_off
+				_chase_cam.global_position = Vector3(cam_x1, cy1 + lerpf(2.10, 2.45, s1), cam_z1) + shake_off
 				_chase_cam.fov = 62.0
-				var ly1: float = TerrainBuilder.height_at(0.0, _track_z + 1.1, false) + 1.50
-				_chase_cam.look_at(Vector3(0.0, ly1, _track_z + 1.1), Vector3.UP)
+				var ly1: float = TerrainBuilder.height_at(0.0, _track_z + 1.8, false) + 1.50
+				_chase_cam.look_at(Vector3(0.0, ly1, _track_z + 1.8), Vector3.UP)
 			else:
 				var p2: float = (t_intro - 0.76) / 0.24
 				var s2: float = p2 * p2 * (3.0 - 2.0 * p2)
-				var start_ang: float = atan2(3.6, 5.2)
+				var start_ang: float = atan2(3.6, 4.8)
 				var ang: float = lerpf(start_ang, PI, s2)
-				var start_rad: float = Vector2(3.6, 5.2).length()
-				var rad: float = lerpf(start_rad, 5.3, s2)
+				var start_rad: float = Vector2(3.6, 4.8).length()
+				var rad: float = lerpf(start_rad, 9.2, s2)
 				var cam_x2: float = sin(ang) * rad
 				var cam_z2: float = _track_z - cos(ang) * rad
 				var cy2: float = TerrainBuilder.height_at(cam_x2, cam_z2, false)
-				_chase_cam.global_position = Vector3(cam_x2, cy2 + lerpf(2.25, 2.95, s2), cam_z2) + shake_off
+				_chase_cam.global_position = Vector3(cam_x2, cy2 + lerpf(2.45, 3.45, s2), cam_z2) + shake_off
 				_chase_cam.fov = lerpf(62.0, 68.0, s2)
-				var look_z2: float = _track_z + lerpf(1.1, -13.0, s2)
+				var look_z2: float = _track_z + lerpf(1.8, -10.0, s2)
 				var ly2: float = TerrainBuilder.height_at(0.0, look_z2, false) + lerpf(1.50, 1.35, s2)
 				_chase_cam.look_at(Vector3(0.0, ly2, look_z2), Vector3.UP)
 		else:
-			var cy: float = TerrainBuilder.height_at(_lane_x, _track_z + 5.3, false)
+			var cy: float = TerrainBuilder.height_at(_lane_x, _track_z + 9.2, false)
 			var run_bob: float = sin(_elapsed * 12.5) * (0.02 if _duck_timer > 0.0 else 0.05)
-			var cam_pos: Vector3 = Vector3(_lane_x * 0.78, cy + 2.95 + run_bob + _jump_y * 0.35 - _duck_blend * 0.25, _track_z + 5.3) + shake_off
-			var look_y: float = TerrainBuilder.height_at(_lane_x, _track_z - 13.0, false) + 1.35 - _duck_blend * 0.18
+			var cam_pos: Vector3 = Vector3(_lane_x * 0.72, cy + 3.45 + run_bob + _jump_y * 0.30 - _duck_blend * 0.22, _track_z + 9.2) + shake_off
+			var look_y: float = TerrainBuilder.height_at(_lane_x, _track_z - 10.0, false) + 1.35 - _duck_blend * 0.18
 			_chase_cam.global_position = cam_pos
-			_chase_cam.look_at(Vector3(_lane_x * 0.85, look_y, _track_z - 13.0), Vector3.UP)
+			_chase_cam.look_at(Vector3(_lane_x * 0.85, look_y, _track_z - 10.0), Vector3.UP)
 			_chase_cam.rotation.z += lean_z * 0.25
 			_chase_cam.fov = lerpf(_chase_cam.fov, 68.0 + _fov_boost, clampf(delta * 8.0, 0.0, 1.0))

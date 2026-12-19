@@ -329,10 +329,10 @@ static func _build_rusty_carriage(
 
 
 static func _build_rail_multimeshes(parent: Node3D, sleeper_mat: Material, rail_mat: Material) -> void:
-	# 1) MultiMesh Bantalan Rel Kayu (utama z=72..-78 + cabang Depo + cabang Gerbong)
+	# 1) MultiMesh Bantalan Rel Kayu (utama z=116..-75.76 + cabang Depo + cabang Gerbong)
 	var sleeper_xforms: Array[Transform3D] = []
-	for i: int in range(110):
-		var rz: float = 72.0 - float(i) * 1.36
+	for i: int in range(142):
+		var rz: float = 116.0 - float(i) * 1.36
 		var ry: float = TerrainBuilder.height_at(0.0, rz, false)
 		sleeper_xforms.append(Transform3D(Basis.IDENTITY, Vector3(0.0, ry + 0.06, rz)))
 	# Cabang barat ke Depo Loko (x = -2..-18, z = -4)
@@ -363,8 +363,8 @@ static func _build_rail_multimeshes(parent: Node3D, sleeper_mat: Material, rail_
 
 	# 2) MultiMesh Batang Rel Besi Berkarat
 	var rail_xforms: Array[Transform3D] = []
-	for seg_i: int in range(30):
-		var sz: float = 70.0 - float(seg_i) * 5.0
+	for seg_i: int in range(39):
+		var sz: float = 115.0 - float(seg_i) * 5.0
 		var sy: float = TerrainBuilder.height_at(0.0, sz, false)
 		for side_x: float in [-0.78, 0.78]:
 			rail_xforms.append(Transform3D(Basis.IDENTITY, Vector3(side_x, sy + 0.17, sz)))
@@ -428,10 +428,10 @@ static func _build_rail_multimeshes(parent: Node3D, sleeper_mat: Material, rail_
 	rng.seed = 40404
 	var weed_xforms: Array[Transform3D] = []
 	var tries: int = 0
-	while weed_xforms.size() < 210 and tries < 1200:
+	while weed_xforms.size() < 250 and tries < 1500:
 		tries += 1
 		var wx: float = rng.randf_range(-58.0, 58.0)
-		var wz: float = rng.randf_range(-68.0, 72.0)
+		var wz: float = rng.randf_range(-68.0, 114.0)
 		if absf(wx) < 3.6:
 			continue
 		if absf(wx - 20.0) < 4.5 and wz > -24.0 and wz < 18.0:

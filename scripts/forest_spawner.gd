@@ -178,7 +178,7 @@ func populate_forest(is_ch2: bool) -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = (202602 + TerrainBuilder.ch2_variant * 131 + TerrainBuilder.ch2_biome * 977) if is_ch2 else 202601
 
-	var half_extent: float = 122.0 if is_ch2 else 104.0
+	var half_extent: float = 128.0 if (not is_ch2 and TerrainBuilder.active_chapter == 4) else (122.0 if is_ch2 else 104.0)
 	var is_mobile: bool = GameManager.quality_low
 
 	var ferns_per_chunk: int = (62 if is_mobile else 92)
@@ -397,7 +397,7 @@ func update_player_focus(focus_world_pos: Vector3) -> void:
 	var cell: float = _dyn_grass_cell
 	var r: float = _dyn_grass_radius
 	var r2: float = r * r
-	var half_extent: float = 122.0 if _current_is_ch2 else 104.0
+	var half_extent: float = 128.0 if (not _current_is_ch2 and TerrainBuilder.active_chapter == 4) else (122.0 if _current_is_ch2 else 104.0)
 
 	var min_gx: int = int(floorf((cur_xz.x - r) / cell))
 	var max_gx: int = int(ceilf((cur_xz.x + r) / cell))
@@ -518,7 +518,7 @@ func _is_excluded_for_grass(x: float, z: float, is_ch2: bool) -> bool:
 					return true
 			return false
 		if TerrainBuilder.active_chapter == 4:
-			if absf(x) < 3.6 and z > -84.0 and z < 78.0:
+			if absf(x) < 3.6 and z > -84.0 and z < 122.0:
 				return true
 			if absf(x - 20.0) < 4.8 and z > -24.0 and z < 18.0:
 				return true
@@ -617,7 +617,7 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 				return true
 			return false
 		if TerrainBuilder.active_chapter == 4:
-			if absf(x) < 6.0 and z > -84.0 and z < 78.0:
+			if absf(x) < 6.0 and z > -84.0 and z < 122.0:
 				return true
 			if absf(x - 20.0) < 7.5 and z > -26.0 and z < 20.0:
 				return true
@@ -631,7 +631,7 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 				return true
 			if Vector2(x, z - 68.0).length() < 9.5:
 				return true
-			if absf(x) > 96.0 or z < -96.0 or z > 96.0:
+			if absf(x) > 124.0 or z < -118.0 or z > 124.0:
 				return true
 			return false
 		if TerrainBuilder.active_chapter == 5:
