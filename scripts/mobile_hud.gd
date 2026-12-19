@@ -2026,6 +2026,8 @@ func _build_decision_panel() -> void:
 		_decision_panel.visible = false
 		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3:
 			QuestManager.handle_story_action("ch3_choose_save_villagers")
+		elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5:
+			QuestManager.handle_story_action("ch5_choose_redeem_hendra")
 		elif int(GameManager.current_chapter) >= 7:
 			GameManager.trigger_ending_with_type("break_pact")
 		else:
@@ -2047,6 +2049,8 @@ func _build_decision_panel() -> void:
 		_decision_panel.visible = false
 		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3:
 			QuestManager.handle_story_action("ch3_choose_chase_hendra")
+		elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5:
+			QuestManager.handle_story_action("ch5_choose_abandon_hendra")
 		elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch2_returned_to_post:
 			QuestManager.handle_story_action("ch2_post_report_hendra")
 		else:
@@ -2059,11 +2063,14 @@ func _show_decision_panel() -> void:
 	if _decision_panel == null:
 		return
 	var is_ch3: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3)
+	var is_ch5: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5)
 	var is_ch7: bool = (int(GameManager.current_chapter) >= 7)
 	var ttl: Label = _decision_panel.find_child("DecisionTitle", true, false) as Label
 	if ttl != null:
 		if is_ch3:
 			ttl.text = "KONSEKUENSI — GERBANG SEGEL RETAK"
+		elif is_ch5:
+			ttl.text = "NASIB PAK HENDRA — POS INDUK"
 		elif is_ch7:
 			ttl.text = "KEPUTUSAN AKHIR — JANTUNG WONO PETENG"
 		else:
@@ -2072,6 +2079,8 @@ func _show_decision_panel() -> void:
 	if desc != null:
 		if is_ch3:
 			desc.text = "Gerbang Segel Utara retak, Pak Darma terseret kabut hitam, dan Gerbang Selatan ambruk! Tidak ada waktu untuk keduanya — pilih langkah Bima:"
+		elif is_ch5:
+			desc.text = "Listrik padam dan entitas menembus halaman parkir! Pak Hendra menyerahkan Kunci Pendopo Petilasan — tentukan nasibnya:"
 		elif is_ch7:
 			desc.text = "Semua rahasia Wono Peteng telah terbuka. Tentukan akhir cerita ini:"
 		else:
@@ -2083,6 +2092,8 @@ func _show_decision_panel() -> void:
 	if primary_btn != null:
 		if is_ch3:
 			primary_btn.text = "Bantu Sari & Jaka kabur lewat jalur belakang"
+		elif is_ch5:
+			primary_btn.text = "Bawa Pak Hendra ikut menebus kesalahannya"
 		elif is_ch7:
 			primary_btn.text = "Hancurkan Segel & Selamatkan Warga (True Ending)"
 		else:
@@ -2091,6 +2102,8 @@ func _show_decision_panel() -> void:
 	if secondary_btn != null:
 		if is_ch3:
 			secondary_btn.text = "Kejar Pak Hendra untuk merebut berkas arsip"
+		elif is_ch5:
+			secondary_btn.text = "Tinggalkan Pak Hendra di ruang radio untuk memancing entitas"
 		elif is_ch7:
 			secondary_btn.text = "Patuhi Pak Hendra & Tutup Kasus (Bad Ending)"
 		else:

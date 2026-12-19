@@ -517,7 +517,31 @@ func _is_excluded_for_grass(x: float, z: float, is_ch2: bool) -> bool:
 				if Vector2(x - gp.x, z - gp.y).length() < gp.z:
 					return true
 			return false
-		if TerrainBuilder.active_chapter >= 4:
+		if TerrainBuilder.active_chapter == 4:
+			if absf(x) < 3.6 and z > -84.0 and z < 78.0:
+				return true
+			if absf(x - 20.0) < 4.8 and z > -24.0 and z < 18.0:
+				return true
+			if x > -32.0 and x < -15.0 and z > -14.0 and z < 6.0:
+				return true
+			if Vector2(x + 16.5, z - 36.0).length() < 6.0:
+				return true
+			if Vector2(x + 11.5, z + 26.0).length() < 5.5:
+				return true
+			if Vector2(x, z + 72.0).length() < 10.0:
+				return true
+			return false
+		if TerrainBuilder.active_chapter == 5:
+			if absf(x) < 28.0 and z > -52.0 and z < 32.0:
+				return true
+			return false
+		if TerrainBuilder.active_chapter == 7:
+			if Vector2(x, z).length() < 34.0:
+				return true
+			if absf(x) < 5.0 and z > 30.0 and z < 46.0:
+				return true
+			return absf(x) > 74.0 or absf(z) > 74.0
+		if TerrainBuilder.active_chapter >= 6:
 			return Vector2(x, z).length() < 14.0
 		if z > -80.0 and z < 63.0 and absf(x) < 1.9:
 			return true
@@ -587,7 +611,37 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 			if absf(x) > 102.0 or z < -102.0 or z > 98.0:
 				return true
 			return false
-		if TerrainBuilder.active_chapter >= 4:
+		if TerrainBuilder.active_chapter == 4:
+			if absf(x) < 6.0 and z > -84.0 and z < 78.0:
+				return true
+			if absf(x - 20.0) < 7.5 and z > -26.0 and z < 20.0:
+				return true
+			if x > -36.0 and x < -14.0 and z > -17.0 and z < 9.0:
+				return true
+			if Vector2(x + 16.5, z - 36.0).length() < 8.5:
+				return true
+			if Vector2(x + 11.5, z + 26.0).length() < 8.0:
+				return true
+			if Vector2(x, z + 72.0).length() < 13.5:
+				return true
+			if Vector2(x, z - 68.0).length() < 9.5:
+				return true
+			if absf(x) > 96.0 or z < -96.0 or z > 96.0:
+				return true
+			return false
+		if TerrainBuilder.active_chapter == 5:
+			if absf(x) < 29.0 and z > -53.0 and z < 33.0:
+				return true
+			if absf(x) > 76.0 or absf(z) > 76.0:
+				return true
+			return false
+		if TerrainBuilder.active_chapter == 7:
+			if Vector2(x, z).length() < 41.0:
+				return true
+			if absf(x) < 7.0 and z > 30.0 and z < 52.0:
+				return true
+			return absf(x) > 74.0 or absf(z) > 74.0
+		if TerrainBuilder.active_chapter >= 6:
 			if Vector2(x, z).length() < 20.0:
 				return true
 			if absf(x) > 102.0 or absf(z) > 102.0:

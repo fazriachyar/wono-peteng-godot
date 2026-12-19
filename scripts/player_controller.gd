@@ -224,6 +224,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif is_axe_equipped() and equipment_rig != null:
 				equipment_rig.trigger_swing(true)
 				AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -8.0, 0.10)
+				# Tebasan kapak langsung mengaktifkan Altar Segel Chapter 7 bila sedang dibidik
+				if _current_target != null and is_instance_valid(_current_target) and _current_target.action_id == "ch7_seal_altar" and _current_target.can_interact():
+					_current_target.interact()
+					_update_interact_target()
 
 	if event.is_action_pressed("flashlight"):
 		toggle_flashlight()
@@ -320,6 +324,8 @@ func trigger_interact() -> void:
 		return
 	if _current_target != null and is_instance_valid(_current_target) and _current_target.can_interact():
 		var is_chop: bool = _current_target.action_id.begins_with("clear_yard_log_") or _current_target.action_id.begins_with("clear_patrol_log_")
+		if _current_target.action_id == "ch7_seal_altar" and QuestManager.is_ch7_lanterns_done():
+			is_chop = true
 		if is_chop and equipment_rig != null:
 			GameManager.flashlight_on = false
 			_apply_flashlight_state()
@@ -388,6 +394,10 @@ func _physics_process(delta: float) -> void:
 		if _step_timer <= 0.0 and is_on_floor():
 			_step_timer = 0.36 if sprinting else (0.82 if is_sneaking else 0.56)
 			AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", -6.5 if sprinting else (-16.5 if is_sneaking else -9.5), 0.10)
+			if sprinting:
+				GameManager.emit_noise(global_position, 28.0, "sprint")
+			elif not is_sneaking:
+				GameManager.emit_noise(global_position, 9.5, "walk")
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, speed * 9.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, speed * 9.0 * delta)

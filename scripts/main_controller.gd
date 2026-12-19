@@ -15,6 +15,11 @@ var _day2_mud_group: Node3D = null
 var _day2_plog_group: Node3D = null
 var _day3_road_group: Node3D = null
 var _ch3_npcs: Dictionary = {}
+var _ch4_refs: Dictionary = {}
+var _ch4_lorry_tween: Tween = null
+var _ch5_refs: Dictionary = {}
+var _ch5_blackout_sfx_timer: float = 0.0
+var _ch7_refs: Dictionary = {}
 var _ch1_hendra: Dictionary = {}
 var _genset_obj: Node3D = null
 var _patok_claw_groups: Array[Node3D] = []
@@ -122,6 +127,13 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	_day2_plog_group = null
 	_day3_road_group = null
 	_ch3_npcs = {}
+	_ch4_refs = {}
+	_ch5_refs = {}
+	_ch7_refs = {}
+	_ch5_blackout_sfx_timer = 0.0
+	if _ch4_lorry_tween != null and _ch4_lorry_tween.is_valid():
+		_ch4_lorry_tween.kill()
+	_ch4_lorry_tween = null
 	_ch1_hendra = {}
 	_genset_obj = null
 	_patok_claw_groups.clear()
@@ -181,21 +193,41 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 		AudioManager.play_ambient("res://assets/audio/sfx/amb_old_wood_creak.ogg", -14.0)
 		_sync_ch3_npcs()
 	elif is_ch4_plus:
-		var sy4: float = TerrainBuilder.height_at(0.0, 8.0, false)
-		player.teleport_to(Vector3(0.0, sy4 + 0.15, 8.0), 0.0)
-		match chapter:
-			GameManager.ChapterId.CHAPTER_4:
-				AudioManager.play_music("res://assets/audio/music/music_ch4_escape.ogg", -14.0, "res://assets/audio/music/music_ch2_forest.ogg")
-				AudioManager.play_ambient("res://assets/audio/sfx/amb_swamp_night.ogg", -13.5)
-			GameManager.ChapterId.CHAPTER_5:
-				AudioManager.play_music("res://assets/audio/music/music_ch5_archive.ogg", -14.5, "res://assets/audio/music/music_ch3_village.ogg")
-				AudioManager.play_ambient("res://assets/audio/sfx/amb_old_wood_creak.ogg", -14.0)
-			GameManager.ChapterId.CHAPTER_6:
-				AudioManager.play_music("res://assets/audio/music/music_ch6_patok.ogg", -13.5, "res://assets/audio/music/music_ch2_forest.ogg")
-				AudioManager.play_ambient("res://assets/audio/sfx/amb_forest_crickets.ogg", -13.5)
-			_:
-				AudioManager.play_music("res://assets/audio/music/music_ch7_heart.ogg", -13.0, "res://assets/audio/music/music_ch3_village.ogg")
-				AudioManager.play_ambient("res://assets/audio/sfx/seal_ritual_drone.ogg", -14.0)
+		if chapter == GameManager.ChapterId.CHAPTER_4:
+			var sy4_s: float = TerrainBuilder.height_at(0.0, 68.0, false)
+			player.teleport_to(Vector3(0.0, sy4_s + 0.15, 68.0), 0.0)
+			if world_root.has_meta("ch4_refs"):
+				_ch4_refs = world_root.get_meta("ch4_refs") as Dictionary
+			var hunter: Ch4SoundHunter = _ch4_refs.get("hunter", null) as Ch4SoundHunter
+			if is_instance_valid(hunter):
+				hunter.bind_player(player)
+			AudioManager.play_music("res://assets/audio/music/music_ch4_depot.ogg", -14.0, "res://assets/audio/music/music_ch2_forest.ogg")
+			AudioManager.play_ambient("res://assets/audio/sfx/amb_ch4_station_wind.ogg", -13.5, "res://assets/audio/sfx/amb_old_wood_creak.ogg")
+			_sync_ch4_props(true)
+		elif chapter == GameManager.ChapterId.CHAPTER_5:
+			var sy5: float = TerrainBuilder.height_at(0.0, 24.0, false)
+			player.teleport_to(Vector3(0.0, sy5 + 0.15, 24.0), 0.0)
+			if world_root.has_meta("ch5_refs"):
+				_ch5_refs = world_root.get_meta("ch5_refs") as Dictionary
+			AudioManager.play_music("res://assets/audio/music/music_ch5_hq.ogg", -14.0, "res://assets/audio/music/music_ch1_night.ogg")
+			AudioManager.play_ambient("res://assets/audio/sfx/amb_ch5_hq_hum.ogg", -14.5, "res://assets/audio/sfx/amb_indoor_silence.ogg")
+			_sync_ch5_props()
+		elif chapter == GameManager.ChapterId.CHAPTER_7:
+			var sy7: float = TerrainBuilder.height_at(0.0, 36.0, false)
+			player.teleport_to(Vector3(0.0, sy7 + 0.15, 36.0), 0.0)
+			if world_root.has_meta("ch7_refs"):
+				_ch7_refs = world_root.get_meta("ch7_refs") as Dictionary
+			var boss7: Ch7EntityBoss = _ch7_refs.get("boss", null) as Ch7EntityBoss
+			if is_instance_valid(boss7):
+				boss7.bind_player(player)
+			AudioManager.play_music("res://assets/audio/music/music_ch7_climax.ogg", -13.0, "res://assets/audio/music/music_ch3_village.ogg")
+			AudioManager.play_ambient("res://assets/audio/sfx/amb_swamp_night.ogg", -13.5)
+			_sync_ch7_props()
+		else:
+			var sy4: float = TerrainBuilder.height_at(0.0, 8.0, false)
+			player.teleport_to(Vector3(0.0, sy4 + 0.15, 8.0), 0.0)
+			AudioManager.play_music("res://assets/audio/music/music_ch6_patok.ogg", -13.5, "res://assets/audio/music/music_ch2_forest.ogg")
+			AudioManager.play_ambient("res://assets/audio/sfx/amb_forest_crickets.ogg", -13.5)
 	elif is_ch2:
 		var sy: float = TerrainBuilder.height_at(0.0, -108.0, true)
 		player.teleport_to(Vector3(0.0, sy + 0.35, -108.0), PI)
@@ -604,6 +636,8 @@ func _process(delta: float) -> void:
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2:
 		_update_cave_stealth(delta)
 		_update_blackout_fog_event(delta)
+	elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5 and QuestManager.ch5_blackout_active:
+		_update_ch5_blackout_entity(delta)
 
 	# Jumpscare malam (> 20:00) jika keluar dari jalan setapak ke tanah rerumputan!
 	_update_night_grass_jumpscare(delta)
@@ -741,13 +775,52 @@ func _update_atmosphere(_delta: float) -> void:
 				var lf: float = 0.72 + 0.28 * sin(_menu_time * (5.2 + float(li) * 2.1)) * sin(_menu_time * 1.9 + float(li))
 				vl.light_energy = (1.35 if li < 2 else 1.25) * lf
 	elif is_ch4_plus and not in_menu:
-		sun_light.light_color = Color(0.36, 0.44, 0.64)
-		sun_light.light_energy = 0.18
-		env.ambient_light_color = Color(0.06, 0.08, 0.12)
-		env.ambient_light_energy = 0.16
-		env.fog_light_color = Color(0.035, 0.05, 0.075)
-		env.fog_density = 0.022 + GameManager.horror_tension * 0.008 + sin(_menu_time * 0.30) * 0.0008
-		env.fog_sky_affect = 0.28
+		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_4:
+			# Stasiun Loko Tua: berkabut sedang-tebal, abu-biru dingin
+			sun_light.light_color = Color(0.42, 0.50, 0.64)
+			sun_light.light_energy = 0.22
+			env.ambient_light_color = Color(0.08, 0.10, 0.13)
+			env.ambient_light_energy = 0.20
+			env.fog_light_color = Color(0.06, 0.08, 0.105)
+			env.fog_density = 0.028 + GameManager.horror_tension * 0.008 + sin(_menu_time * 0.28) * 0.0009
+			env.fog_sky_affect = 0.34
+		elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5:
+			var bo: bool = QuestManager.ch5_blackout_active
+			sun_light.light_color = Color(0.28, 0.34, 0.46) if bo else Color(0.38, 0.46, 0.62)
+			sun_light.light_energy = 0.08 if bo else 0.18
+			env.ambient_light_color = Color(0.03, 0.035, 0.05) if bo else Color(0.07, 0.09, 0.12)
+			env.ambient_light_energy = 0.07 if bo else 0.20
+			env.fog_light_color = Color(0.025, 0.03, 0.045) if bo else Color(0.045, 0.06, 0.08)
+			env.fog_density = 0.026 if bo else 0.020
+			env.fog_sky_affect = 0.30
+		elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_7:
+			var dawn7: bool = (GameManager.state == GameManager.GameState.ENDING and GameManager.ending_type == "break_pact")
+			if dawn7:
+				# True Ending: fajar keemasan hangat menyingsing di atas Wono Peteng
+				sun_light.light_color = Color(1.0, 0.74, 0.46)
+				sun_light.light_energy = 0.95
+				env.ambient_light_color = Color(0.48, 0.40, 0.34)
+				env.ambient_light_energy = 0.55
+				env.fog_light_color = Color(0.78, 0.56, 0.40)
+				env.fog_density = 0.008
+				env.fog_sky_affect = 0.18
+			else:
+				# Klimaks: kabut pekat kelabu-merah tua redup
+				sun_light.light_color = Color(0.40, 0.30, 0.36)
+				sun_light.light_energy = 0.14
+				env.ambient_light_color = Color(0.07, 0.05, 0.06)
+				env.ambient_light_energy = 0.15
+				env.fog_light_color = Color(0.07, 0.035, 0.035)
+				env.fog_density = 0.032 + GameManager.horror_tension * 0.008 + sin(_menu_time * 0.31) * 0.0009
+				env.fog_sky_affect = 0.36
+		else:
+			sun_light.light_color = Color(0.36, 0.44, 0.64)
+			sun_light.light_energy = 0.18
+			env.ambient_light_color = Color(0.06, 0.08, 0.12)
+			env.ambient_light_energy = 0.16
+			env.fog_light_color = Color(0.035, 0.05, 0.075)
+			env.fog_density = 0.022 + GameManager.horror_tension * 0.008 + sin(_menu_time * 0.30) * 0.0008
+			env.fog_sky_affect = 0.28
 	else:
 		var genset_mult: float = 1.65 if QuestManager.ch1_genset_running else 0.55
 		var flicker: float = 1.0 + sin(_menu_time * 13.0) * 0.05
@@ -1066,6 +1139,64 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 				subtitle = "Bima memutar badan ke arah Sari dan Jaka: \"Ikut aku lewat jalur belakang!\"\nKabut hitam menelan Dukuh Sela di belakang mereka..."
 			else:
 				subtitle = "Bima menerobos kabut mengejar bayangan Pak Hendra: \"Serahkan berkas arsip itu!\"\nLangkah kaki menghilang menuju jalur pelarian gelap..."
+		"ch4_car_archive":
+			_story_cs_duration = 6.2
+			var cy_4: float = TerrainBuilder.height_at(-16.5, 36.0, false)
+			_story_cs_cam_start = Vector3(-12.2, cy_4 + 1.8, 39.2)
+			_story_cs_cam_end = Vector3(-13.8, cy_4 + 1.5, 35.6)
+			_story_cs_look_start = Vector3(-16.5, cy_4 + 1.0, 36.0)
+			_story_cs_look_end = Vector3(-16.5, cy_4 + 1.0, 36.0)
+			subtitle = "Kaset Rekaman 1996: \"...jika lori melaju ke terowongan, jangan nyalakan peluit. Ia tidak melihat cahaya — ia memburu suara!\"\nCari & bebaskan rekanmu di gerbong tua timur rel."
+		"ch4_ally_rescue":
+			_story_cs_duration = 5.8
+			var ay_4: float = TerrainBuilder.height_at(20.0, -16.0, false)
+			var ally_who_cs: String = "Sari" if GameManager.ch3_choice == "save_villagers" else "Jaka"
+			_story_cs_cam_start = Vector3(15.2, ay_4 + 1.7, -14.2)
+			_story_cs_cam_end = Vector3(16.0, ay_4 + 1.65, -17.6)
+			_story_cs_look_start = Vector3(19.6, ay_4 + 1.45, -16.0)
+			_story_cs_look_end = Vector3(19.6, ay_4 + 1.45, -16.0)
+			subtitle = "%s: \"Pintunya akhirnya terbuka! Tarik tuas jalur rel di Pos Jaga barat sebelum mendorong lori ke gerbang terowongan!\"" % ally_who_cs
+		"ch4_lever_switch":
+			_story_cs_duration = 4.6
+			var sby_4: float = TerrainBuilder.height_at(-11.5, -26.0, false)
+			_story_cs_cam_start = Vector3(-9.2, sby_4 + 1.65, -24.0)
+			_story_cs_cam_end = Vector3(-8.4, sby_4 + 1.8, -28.0)
+			_story_cs_look_start = Vector3(-10.7, sby_4 + 1.15, -26.9)
+			_story_cs_look_end = Vector3(0.0, sby_4 + 1.2, -40.0)
+			subtitle = "KLANK! Tuas jalur rel berbunyi keras — Pemburu Kabut pasti mendengarnya!\nSegera dorong lori kayu di rel utama (3 tahap) untuk menjebol gerbang terowongan."
+		"ch4_tunnel_breach":
+			_story_cs_duration = 6.0
+			var ty_4: float = TerrainBuilder.height_at(0.0, -67.0, false)
+			_story_cs_cam_start = Vector3(-4.5, ty_4 + 2.4, -56.5)
+			_story_cs_cam_end = Vector3(3.8, ty_4 + 2.2, -59.5)
+			_story_cs_look_start = Vector3(0.0, ty_4 + 1.9, -67.0)
+			_story_cs_look_end = Vector3(0.0, ty_4 + 2.0, -72.0)
+			subtitle = "BRAKKK!! Lori kayu menghantam & menjebol gerbang besi terowongan!\nMasuk ke dalam terowongan batu sekarang menuju Pos Induk Kehutanan (Chapter 5)!"
+		"ch5_hendra_confess":
+			_story_cs_duration = 6.5
+			var fy5_c: float = TerrainBuilder.height_at(0.0, 0.0, false) + 0.32
+			_story_cs_cam_start = Vector3(-4.6, fy5_c + 1.65, 5.2)
+			_story_cs_cam_end = Vector3(-5.2, fy5_c + 1.55, 7.6)
+			_story_cs_look_start = Vector3(-8.2, fy5_c + 1.38, 6.2)
+			_story_cs_look_end = Vector3(-8.2, fy5_c + 1.38, 6.2)
+			subtitle = "Pak Hendra: \"Tiga puluh tahun lalu aku selamat dari Wono Peteng... dan dipaksa menutupi semua laporannya.\"\nAmbil Kunci Ruang Arsip di Ruang Rapat Lama (sayap timur) untuk membuka dokumen 1966!"
+		"ch5_blackout_event":
+			_story_cs_duration = 6.4
+			var fy5_b: float = TerrainBuilder.height_at(0.0, 0.0, false) + 0.32
+			_story_cs_cam_start = Vector3(-5.2, fy5_b + 1.65, -5.2)
+			_story_cs_cam_end = Vector3(0.0, fy5_b + 2.1, -18.5)
+			_story_cs_look_start = Vector3(-8.2, fy5_b + 1.1, -6.5)
+			_story_cs_look_end = Vector3(0.0, fy5_b + 1.8, -32.0)
+			_sync_ch5_props()
+			subtitle = "KLIK — LISTRIK POS INDUK PADAM TOTAL!\nBerkas 1966 mengungkap 3 Paku Bumi & Sang Penunggu. Sesuatu menembus halaman parkir — kembali ke Ruang Radio!"
+		"ch5_hendra_key_handoff":
+			_story_cs_duration = 5.4
+			var fy5_k: float = TerrainBuilder.height_at(0.0, 0.0, false) + 0.32
+			_story_cs_cam_start = Vector3(-5.0, fy5_k + 1.62, 6.8)
+			_story_cs_cam_end = Vector3(-5.6, fy5_k + 1.55, 5.4)
+			_story_cs_look_start = Vector3(-8.2, fy5_k + 1.35, 6.2)
+			_story_cs_look_end = Vector3(-8.2, fy5_k + 1.35, 6.2)
+			subtitle = "Pak Hendra menyerahkan Kunci Pendopo Petilasan: \"Waktumu hampir habis, Bima! Tentukan sekarang...\""
 		_:
 			_finish_story_cutscene()
 			return
@@ -1236,6 +1367,13 @@ func _finish_story_cutscene() -> void:
 		GameManager.final_decision_requested.emit()
 	elif finished_id == "ch3_cliffhanger_outro":
 		GameManager.call_deferred("transition_to_chapter", GameManager.ChapterId.CHAPTER_4)
+	elif finished_id == "ch4_car_archive" or finished_id == "ch4_ally_rescue" or finished_id == "ch4_lever_switch" or finished_id == "ch4_tunnel_breach":
+		_sync_ch4_props(false)
+	elif finished_id == "ch5_hendra_confess" or finished_id == "ch5_blackout_event":
+		_sync_ch5_props()
+	elif finished_id == "ch5_hendra_key_handoff":
+		_sync_ch5_props()
+		GameManager.final_decision_requested.emit()
 	elif finished_id == "wait_time_transition":
 		GameManager.hour_of_day = maxf(GameManager.hour_of_day, _wait_target_hour)
 		GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
@@ -1499,8 +1637,147 @@ func _sync_ch3_npcs() -> void:
 			WorldBuilder.play_npc_animation(h_anim, "pointing")
 
 
+func _sync_ch4_props(instant: bool = false) -> void:
+	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_4 or _ch4_refs.is_empty():
+		return
+	var lever_pivot: Node3D = _ch4_refs.get("lever_pivot", null) as Node3D
+	if is_instance_valid(lever_pivot):
+		lever_pivot.rotation_degrees.x = 34.0 if QuestManager.ch4_lever_pulled else -32.0
+
+	var lorry: Node3D = _ch4_refs.get("lorry", null) as Node3D
+	if is_instance_valid(lorry):
+		var z_targets: Array[float] = [-18.0, -34.0, -50.0, -64.8]
+		var target_z: float = z_targets[clampi(QuestManager.ch4_lorry_stage, 0, 3)]
+		var target_y: float = TerrainBuilder.height_at(0.0, target_z, false) + 0.16
+		if instant:
+			lorry.position = Vector3(0.0, target_y, target_z)
+		else:
+			if _ch4_lorry_tween != null and _ch4_lorry_tween.is_valid():
+				_ch4_lorry_tween.kill()
+			_ch4_lorry_tween = create_tween()
+			_ch4_lorry_tween.tween_property(lorry, "position", Vector3(0.0, target_y, target_z), 0.72).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+	var lorry_int: Interactable = _ch4_refs.get("lorry_interact", null) as Interactable
+	if is_instance_valid(lorry_int):
+		lorry_int.collision_layer = 4 if (QuestManager.ch4_lever_pulled and QuestManager.ch4_lorry_stage < 3) else 0
+
+	var breached: bool = (QuestManager.ch4_lorry_stage >= 3)
+	var t_gate: Node3D = _ch4_refs.get("tunnel_gate", null) as Node3D
+	if is_instance_valid(t_gate):
+		var wl: Node3D = t_gate.get_node_or_null("GateWingL") as Node3D
+		var wr: Node3D = t_gate.get_node_or_null("GateWingR") as Node3D
+		if is_instance_valid(wl):
+			wl.rotation_degrees = Vector3(14.0 if breached else 0.0, -98.0 if breached else 0.0, 0.0)
+		if is_instance_valid(wr):
+			wr.rotation_degrees = Vector3(-10.0 if breached else 0.0, 102.0 if breached else 0.0, 0.0)
+	var t_blocker: StaticBody3D = _ch4_refs.get("tunnel_blocker", null) as StaticBody3D
+	if is_instance_valid(t_blocker):
+		t_blocker.collision_layer = 0 if breached else 1
+
+	if _ch4_refs.has("ally") and _ch4_refs["ally"] is Dictionary:
+		var ally_dict: Dictionary = _ch4_refs["ally"] as Dictionary
+		var a_anim: AnimationPlayer = ally_dict.get("anim", null) as AnimationPlayer
+		var a_int: Interactable = ally_dict.get("interact", null) as Interactable
+		if is_instance_valid(a_int):
+			a_int.collision_layer = 0 if GameManager.ch4_ally_saved else 4
+		if a_anim != null:
+			var is_sari_a: bool = (GameManager.ch3_choice == "save_villagers")
+			if GameManager.ch4_ally_saved:
+				WorldBuilder.play_npc_animation(a_anim, "talking" if is_sari_a else "standing_arguing")
+			else:
+				WorldBuilder.play_npc_animation(a_anim, "crouching_idle" if is_sari_a else "injured_idle")
+
+
+func _update_ch5_blackout_entity(delta: float) -> void:
+	_ch5_blackout_sfx_timer -= delta
+	if _ch5_blackout_sfx_timer <= 0.0:
+		_ch5_blackout_sfx_timer = randf_range(5.5, 9.5)
+		var angle: float = randf_range(0.0, TAU)
+		var sfx_pos: Vector3 = Vector3(cos(angle) * 14.0, 1.8, sin(angle) * 14.0)
+		var pool: Array[String] = [
+			"res://assets/audio/sfx/ghost_knock_door.ogg",
+			"res://assets/audio/sfx/ghost_scratch_wood.ogg",
+			"res://assets/audio/sfx/jumpscare_guardian_ch2.ogg",
+		]
+		AudioManager.play_sfx_3d(pool[randi() % pool.size()], sfx_pos, -4.5, 42.0)
+
+	var ent: Node3D = _ch5_refs.get("parking_entity", null) as Node3D
+	if not is_instance_valid(ent) or not ent.visible:
+		return
+	var target: Vector3 = Vector3(sin(_menu_time * 0.42) * 14.0, ent.position.y, -28.0 + cos(_menu_time * 0.34) * 10.0)
+	if GameManager.ch5_hendra_fate == "abandoned":
+		target = Vector3(-13.8, ent.position.y, 6.2)
+	ent.position = ent.position.lerp(target, minf(1.0, delta * 0.85))
+	ent.look_at(Vector3(player.global_position.x, ent.position.y, player.global_position.z), Vector3.UP)
+
+
+func _sync_ch5_props() -> void:
+	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_5 or _ch5_refs.is_empty():
+		return
+	var bo: bool = QuestManager.ch5_blackout_active
+	if _ch5_refs.has("hq_lights") and _ch5_refs["hq_lights"] is Array:
+		for l_item: Variant in _ch5_refs["hq_lights"]:
+			if l_item is OmniLight3D:
+				var ol: OmniLight3D = l_item as OmniLight3D
+				ol.visible = not bo
+				ol.light_energy = 0.0 if bo else 1.45
+
+	var ent: Node3D = _ch5_refs.get("parking_entity", null) as Node3D
+	if is_instance_valid(ent):
+		ent.visible = bo
+
+	if _ch5_refs.has("hendra") and _ch5_refs["hendra"] is Dictionary:
+		var hd: Dictionary = _ch5_refs["hendra"] as Dictionary
+		var h_node: Node3D = hd.get("node", null) as Node3D
+		var h_anim: AnimationPlayer = hd.get("anim", null) as AnimationPlayer
+		var h_int: Interactable = hd.get("interact", null) as Interactable
+		var can_talk: bool = (not QuestManager.ch5_hendra_confessed) or (GameManager.ch5_archive_1966_found and not QuestManager.ch5_pendopo_key_received)
+		if is_instance_valid(h_int):
+			h_int.collision_layer = 4 if can_talk else 0
+		if is_instance_valid(h_node):
+			if GameManager.ch5_hendra_fate == "redeemed":
+				var py5: float = TerrainBuilder.height_at(1.8, -16.0, false)
+				h_node.position = Vector3(1.8, py5, -16.0)
+				h_node.rotation_degrees.y = 180.0
+		if h_anim != null:
+			var anim_name: String = "crouching_idle"
+			if QuestManager.ch5_pendopo_key_received and GameManager.ch5_hendra_fate == "redeemed":
+				anim_name = "idle"
+			elif QuestManager.ch5_hendra_confessed:
+				anim_name = "talking"
+			WorldBuilder.play_npc_animation(h_anim, anim_name)
+
+
+func _sync_ch7_props() -> void:
+	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_7 or _ch7_refs.is_empty():
+		return
+	var lights7: Array = _ch7_refs.get("lantern_lights", []) as Array
+	var mats7: Array = _ch7_refs.get("lantern_mats", []) as Array
+	for i: int in range(3):
+		var lit: bool = QuestManager.ch7_lanterns_lit[i]
+		if i < lights7.size() and lights7[i] is OmniLight3D:
+			var ol: OmniLight3D = lights7[i] as OmniLight3D
+			ol.light_energy = 1.85 if lit else 0.25
+			ol.light_color = Color(1.0, 0.76, 0.36) if lit else Color(0.95, 0.55, 0.24)
+		if i < mats7.size() and mats7[i] is StandardMaterial3D:
+			var lm: StandardMaterial3D = mats7[i] as StandardMaterial3D
+			lm.emission = Color(1.0, 0.78, 0.30) if lit else Color(0.45, 0.20, 0.10)
+			lm.emission_energy_multiplier = 3.5 if lit else 0.8
+	var done7: bool = QuestManager.is_ch7_lanterns_done()
+	var altar_l: OmniLight3D = _ch7_refs.get("altar_light", null) as OmniLight3D
+	if is_instance_valid(altar_l):
+		altar_l.light_energy = 2.1 if done7 else 0.85
+		altar_l.light_color = Color(1.0, 0.56, 0.24) if done7 else Color(0.92, 0.28, 0.18)
+	var rune7: StandardMaterial3D = _ch7_refs.get("altar_rune_mat", null) as StandardMaterial3D
+	if rune7 != null:
+		rune7.emission_energy_multiplier = 2.6 if done7 else 0.9
+
+
 func _sync_ch1_day_props() -> void:
 	_sync_ch3_npcs()
+	_sync_ch4_props(false)
+	_sync_ch5_props()
+	_sync_ch7_props()
 	if world_root == null or GameManager.current_chapter != GameManager.ChapterId.CHAPTER_1:
 		return
 	var day: int = GameManager.current_day

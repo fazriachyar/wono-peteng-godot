@@ -34,6 +34,7 @@ signal horror_pulse(intensity: float)
 signal cutscene_requested(cutscene_id: String)
 signal final_decision_requested()
 signal graphics_settings_changed()
+signal noise_emitted(world_pos: Vector3, loudness: float, source_id: String)
 
 const SAVE_PATH: String = "user://wono_peteng_save.json"
 const SETTINGS_PATH: String = "user://wono_peteng_settings.json"
@@ -349,12 +350,12 @@ func transition_to_chapter(new_chapter: ChapterId) -> void:
 		ChapterId.CHAPTER_3:
 			push_notification("Chapter 3 — Dukuh Sela", "Desa Kosong Dukuh Sela gelap dan sunyi. Nyalakan senter & selidiki rumah-rumah kosong untuk menemukan 3 petunjuk awal!", 6.5)
 		ChapterId.CHAPTER_4:
-			var ch4_msg: String = "Jalur pelarian gelap membentang di depan."
+			var ch4_msg: String = "Stasiun Loko Tua berkabut tebal. Pemburu Kabut peka suara keras — jongkok (Sneak) & diam bila ia mendekat!"
 			if ch3_choice == "save_villagers":
-				ch4_msg = "Kamu memilih menyelamatkan Sari & Jaka lewat jalur belakang menuju Jurang Sungai."
+				ch4_msg = "Selamatkan Sari di gerbong tua timur & periksa mobil dinas Pak Hendra. Waspadai Pemburu Kabut yang peka suara keras!"
 			elif ch3_choice == "chase_hendra":
-				ch4_msg = "Kamu memilih mengejar Pak Hendra untuk merebut berkas arsip di jalur pelarian."
-			push_notification("Chapter 4 — Jalur Pelarian", ch4_msg, 6.5)
+				ch4_msg = "Lacak berkas arsip di mobil dinas Pak Hendra & bebaskan Jaka di gerbong tua timur. Waspadai Pemburu Kabut!"
+			push_notification("Chapter 4 — Stasiun Loko Tua", ch4_msg, 6.5)
 		ChapterId.CHAPTER_5:
 			push_notification("Chapter 5 — Pos Lama & Arsip 1966", "Selidiki bangunan Pos Lama yang tersembunyi untuk mengungkap arsip tahun 1966.", 6.5)
 		ChapterId.CHAPTER_6:
@@ -390,6 +391,14 @@ func trigger_ending() -> void:
 	trigger_ending_with_type("desa_sela")
 
 
+func is_ch7_true_ending_unlocked() -> bool:
+	return ch6_patok_broken >= 2 and ch5_archive_1966_found
+
+
+func is_ch7_coverup_ending_unlocked() -> bool:
+	return ch6_patok_reinforced >= 2 or ch3_choice == "chase_hendra"
+
+
 func trigger_ending_with_type(etype: String) -> void:
 	# Instant ending pasca-Chapter 2 (bad_report) dan ending di Chapter 3 dinonaktifkan — arahkan ke alur 7 Chapter!
 	if current_chapter == ChapterId.CHAPTER_1 and ch2_returned_to_post:
@@ -400,14 +409,23 @@ func trigger_ending_with_type(etype: String) -> void:
 		push_notification("Konflik Belum Berakhir", "Gerbang Segel Utara retak — cerita berlanjut ke Chapter 4!", 4.5)
 		return
 	ending_type = etype
-	if etype == "bad_report":
-		AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -5.0, 0.03)
-		AudioManager.play_voice("res://assets/audio/voices/voice_bima_ending_report.ogg")
-	elif etype == "replace_keeper":
-		AudioManager.play_sfx("res://assets/audio/sfx/seal_ritual_drone.ogg", -4.0, 0.0)
-		AudioManager.play_voice("res://assets/audio/voices/voice_bima_ending_desa_sela.ogg")
-	else:
-		AudioManager.play_voice("res://assets/audio/voices/voice_bima_ending_desa_sela.ogg")
+	match etype:
+		"break_pact":
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch7_ending_true.ogg", -1.5, "res://assets/audio/voices/voice_bima_ending_desa_sela.ogg")
+		"replace_keeper":
+			AudioManager.play_sfx("res://assets/audio/sfx/seal_ritual_drone.ogg", -4.0, 0.0)
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch7_ending_keeper.ogg", -1.5, "res://assets/audio/voices/voice_bima_ending_desa_sela.ogg")
+		"cover_up":
+			AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -5.0, 0.03)
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch7_ending_coverup.ogg", -1.5, "res://assets/audio/voices/voice_bima_ending_report.ogg")
+		"wono_peteng_rises":
+			AudioManager.play_sfx("res://assets/audio/sfx/jumpscare_guardian_ch2.ogg", -2.5, 0.02)
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch7_ending_bad.ogg", -1.5, "res://assets/audio/voices/voice_bima_ending_report.ogg")
+		"bad_report":
+			AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -5.0, 0.03)
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ending_report.ogg")
+		_:
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ending_desa_sela.ogg")
 	save_game()
 	set_state(GameState.ENDING)
 
@@ -417,6 +435,10 @@ func apply_damage(amount: float, reason: String) -> void:
 	horror_pulse.emit(clampf(amount / 25.0, 0.35, 1.0))
 	stats_changed.emit(health, stamina, hunger, flashlight_battery)
 	if health <= 0.0:
+		if current_chapter == ChapterId.CHAPTER_7:
+			push_notification("Wono Peteng Bangkit", "%s — Bima tumbang di hadapan Sang Penunggu!" % reason, 5.5)
+			trigger_ending_with_type("wono_peteng_rises")
+			return
 		health = 70.0
 		hunger = maxf(hunger, 50.0)
 		push_notification("Pingsan di Hutan", "%s - Kamu tersadar kembali di titik aman." % reason, 5.0)
@@ -433,6 +455,10 @@ func heal_and_feed(hp_add: float, hunger_add: float, stamina_add: float, battery
 
 func push_notification(title: String, body: String, duration: float = 4.5) -> void:
 	notification_pushed.emit(title, body, duration)
+
+
+func emit_noise(world_pos: Vector3, loudness: float, source_id: String = "") -> void:
+	noise_emitted.emit(world_pos, loudness, source_id)
 
 
 func reset_forest_loop_state() -> void:

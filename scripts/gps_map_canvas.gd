@@ -88,7 +88,35 @@ static func get_active_objective_target() -> Dictionary:
 
 
 static func get_chapter_landmarks() -> Array[Dictionary]:
-	if int(GameManager.current_chapter) >= 4:
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_4:
+		var ally_name: String = "Gerbong #2 (Sari)" if GameManager.ch3_choice == "save_villagers" else "Gerbong #2 (Jaka)"
+		return [
+			{"name": "Gerbang Rel Selatan", "pos": Vector2(0.0, 68.0)},
+			{"name": "Mobil Dinas Terperosok", "pos": Vector2(-16.5, 36.0)},
+			{"name": "Depo Loko Tua", "pos": Vector2(-24.0, -4.0)},
+			{"name": "Gerbong #1", "pos": Vector2(20.0, 8.0)},
+			{"name": ally_name, "pos": Vector2(20.0, -16.0)},
+			{"name": "Pos Jaga Rel & Tuas", "pos": Vector2(-11.5, -26.0)},
+			{"name": "Terowongan Utara", "pos": Vector2(0.0, -74.0)},
+		]
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5:
+		return [
+			{"name": "Lobi Pos Induk", "pos": Vector2(0.0, 8.6)},
+			{"name": "Ruang Radio Pusat", "pos": Vector2(-8.2, 6.2)},
+			{"name": "Ruang Rapat Lama", "pos": Vector2(7.6, 5.4)},
+			{"name": "Ruang Arsip 1966", "pos": Vector2(-8.2, -6.5)},
+			{"name": "Gudang Peralatan", "pos": Vector2(8.5, -6.0)},
+			{"name": "Gerbang Parkir Utara", "pos": Vector2(0.0, -46.0)},
+		]
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_7:
+		return [
+			{"name": "Gerbang Selatan", "pos": Vector2(0.0, 36.0)},
+			{"name": "Pendopo & Altar Segel", "pos": Vector2(0.0, -1.8)},
+			{"name": "Lentera Barat Daya", "pos": Vector2(-22.0, 13.0)},
+			{"name": "Lentera Tenggara", "pos": Vector2(22.0, 13.0)},
+			{"name": "Lentera Utara", "pos": Vector2(0.0, -25.0)},
+		]
+	if int(GameManager.current_chapter) >= 6:
 		var hub_name: String = QuestManager.get_chapter_title()
 		return [
 			{"name": hub_name, "pos": Vector2(0.0, 0.0)},
@@ -124,7 +152,19 @@ static func get_chapter_landmarks() -> Array[Dictionary]:
 
 
 func _world_to_map(wx: float, wz: float, map_rect: Rect2, is_ch2: bool) -> Vector2:
-	if int(GameManager.current_chapter) >= 4:
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_4:
+		var nx4s: float = clampf((wx + 90.0) / 180.0, 0.03, 0.97)
+		var nz4s: float = clampf((wz + 90.0) / 175.0, 0.03, 0.97)
+		return Vector2(map_rect.position.x + nx4s * map_rect.size.x, map_rect.position.y + nz4s * map_rect.size.y)
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5:
+		var nx5: float = clampf((wx + 72.0) / 144.0, 0.03, 0.97)
+		var nz5: float = clampf((wz + 72.0) / 140.0, 0.03, 0.97)
+		return Vector2(map_rect.position.x + nx5 * map_rect.size.x, map_rect.position.y + nz5 * map_rect.size.y)
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_7:
+		var nx7: float = clampf((wx + 72.0) / 144.0, 0.03, 0.97)
+		var nz7: float = clampf((wz + 72.0) / 144.0, 0.03, 0.97)
+		return Vector2(map_rect.position.x + nx7 * map_rect.size.x, map_rect.position.y + nz7 * map_rect.size.y)
+	if int(GameManager.current_chapter) >= 6:
 		var nx4: float = clampf((wx + 65.0) / 130.0, 0.03, 0.97)
 		var nz4: float = clampf((wz + 65.0) / 130.0, 0.03, 0.97)
 		return Vector2(map_rect.position.x + nx4 * map_rect.size.x, map_rect.position.y + nz4 * map_rect.size.y)
@@ -201,7 +241,36 @@ func _draw() -> void:
 			draw_line(_world_to_map(sg[0].x, sg[0].y, map_rect, false), _world_to_map(sg[1].x, sg[1].y, map_rect, false), r_col, 2.6)
 		var b_pos: Vector2 = _world_to_map(-2.0, 4.0, map_rect, false)
 		draw_rect(Rect2(b_pos - Vector2(8.0, 6.0), Vector2(16.0, 12.0)), Color(0.46, 0.36, 0.24, 0.90), true)
-	elif int(GameManager.current_chapter) >= 4:
+	elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_4:
+		var rail_col: Color = Color(0.66, 0.56, 0.42, 0.92)
+		draw_line(_world_to_map(0.0, 74.0, map_rect, false), _world_to_map(0.0, -78.0, map_rect, false), rail_col, 3.0)
+		draw_line(_world_to_map(0.0, -4.0, map_rect, false), _world_to_map(-24.0, -4.0, map_rect, false), rail_col, 2.4)
+		draw_line(_world_to_map(20.0, 16.0, map_rect, false), _world_to_map(20.0, -24.0, map_rect, false), rail_col, 2.4)
+		var dp: Vector2 = _world_to_map(-24.0, -4.0, map_rect, false)
+		draw_rect(Rect2(dp - Vector2(9.0, 12.0), Vector2(18.0, 24.0)), Color(0.36, 0.34, 0.30, 0.92), true)
+	elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5:
+		var b_tl: Vector2 = _world_to_map(-12.0, -12.0, map_rect, false)
+		var b_br: Vector2 = _world_to_map(12.0, 12.0, map_rect, false)
+		draw_rect(Rect2(b_tl, b_br - b_tl), Color(0.30, 0.36, 0.38, 0.92), true)
+		var p_tl: Vector2 = _world_to_map(-23.0, -46.0, map_rect, false)
+		var p_br: Vector2 = _world_to_map(23.0, -12.0, map_rect, false)
+		draw_rect(Rect2(p_tl, p_br - p_tl), Color(0.20, 0.24, 0.26, 0.72), true)
+	elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_7:
+		var c7: Vector2 = _world_to_map(0.0, 0.0, map_rect, false)
+		var r7: float = (_world_to_map(42.0, 0.0, map_rect, false) - c7).x
+		draw_circle(c7, r7, Color(0.20, 0.14, 0.14, 0.55))
+		draw_arc(c7, r7, 0.0, TAU, 40, Color(0.86, 0.40, 0.30, 0.85), 1.4)
+		var pd_tl: Vector2 = _world_to_map(-8.0, -8.0, map_rect, false)
+		var pd_br: Vector2 = _world_to_map(8.0, 8.0, map_rect, false)
+		draw_rect(Rect2(pd_tl, pd_br - pd_tl), Color(0.42, 0.32, 0.24, 0.92), true)
+		draw_circle(_world_to_map(0.0, -7.2, map_rect, false), maxf(3.0, r7 * 0.07), Color(0.24, 0.32, 0.20, 0.95))
+		var lit_col: Color = Color(1.0, 0.80, 0.32, 0.95)
+		var unlit_col: Color = Color(0.48, 0.30, 0.20, 0.90)
+		var l_pts: Array[Vector2] = [Vector2(-22.0, 13.0), Vector2(22.0, 13.0), Vector2(0.0, -25.0)]
+		for lp_i: int in range(l_pts.size()):
+			var lit: bool = QuestManager.ch7_lanterns_lit[lp_i]
+			draw_circle(_world_to_map(l_pts[lp_i].x, l_pts[lp_i].y, map_rect, false), 4.5, lit_col if lit else unlit_col)
+	elif int(GameManager.current_chapter) >= 6:
 		var hub_pt: Vector2 = _world_to_map(0.0, 0.0, map_rect, false)
 		draw_circle(hub_pt, 18.0, Color(0.22, 0.34, 0.28, 0.55))
 		draw_arc(hub_pt, 18.0, 0.0, TAU, 24, Color(0.82, 0.66, 0.36, 0.85), 1.4)

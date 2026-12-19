@@ -3,6 +3,8 @@ extends Node3D
 
 @export var npc_id: String = ""
 @export var base_height: float = 2.18
+# Opsional: tampilkan '?' selama aksi dialog NPC ini masih tersedia di QuestManager (NPC sampingan/opsional)
+@export var available_action_id: String = ""
 
 var _label: Label3D
 var _anim_time: float = 0.0
@@ -33,10 +35,17 @@ func _exit_tree() -> void:
 		QuestManager.quest_updated.disconnect(_sync_visibility)
 
 
+func set_available_action(action_id: String) -> void:
+	available_action_id = action_id
+	_sync_visibility()
+
+
 func _sync_visibility() -> void:
 	var obj: Dictionary = QuestManager.get_active_objective_data()
 	var target_npc: String = str(obj.get("target_npc", ""))
-	visible = (not npc_id.is_empty() and target_npc == npc_id)
+	var is_target: bool = (not npc_id.is_empty() and target_npc == npc_id)
+	var is_optional_talk: bool = (not available_action_id.is_empty() and QuestManager.is_action_available(available_action_id))
+	visible = is_target or is_optional_talk
 
 
 func _process(delta: float) -> void:

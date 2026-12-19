@@ -3,6 +3,7 @@ extends Interactable
 
 @export var pivot_node_path: NodePath
 @export var open_angle_deg: float = 92.0
+@export var required_unlock_action: String = ""
 
 var is_open: bool = false
 var _tween: Tween = null
@@ -15,11 +16,21 @@ func _ready() -> void:
 	collision_layer = 5
 
 
+func _is_locked() -> bool:
+	if required_unlock_action == "ch5_archive_key":
+		return not QuestManager.ch5_archive_key_found
+	return false
+
+
 func get_prompt() -> String:
+	if _is_locked():
+		return "%s (Terkunci — Cari Kunci di Ruang Rapat)" % prompt_label
 	return "Tutup " + prompt_label if is_open else "Buka " + prompt_label
 
 
 func get_interact_context() -> String:
+	if _is_locked():
+		return "lock"
 	return "door_close" if is_open else "door_open"
 
 
@@ -56,5 +67,16 @@ func set_door_ajar(angle_deg: float, instant: bool = true) -> void:
 
 
 func interact() -> void:
+	if _is_locked():
+		AudioManager.play_sfx("res://assets/audio/sfx/door_lock.ogg", -4.0, 0.03)
+		GameManager.push_notification("Ruang Arsip Terkunci", "Cari Kunci Ruang Arsip di Ruang Rapat Lama terlebih dahulu.", 4.5)
+		return
 	AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.0, 0.08)
+	var loudness: float = 24.0
+	var scene_root: Node = get_tree().current_scene
+	if scene_root != null:
+		var player_node: Node = scene_root.get_node_or_null("Player")
+		if player_node is PlayerController and (player_node as PlayerController).is_sneaking:
+			loudness = 5.0
+	GameManager.emit_noise(global_position, loudness, "door")
 	set_door_state(not is_open, false)

@@ -1,0 +1,366 @@
+class_name Ch7EntityBoss
+extends Node3D
+
+# Boss / Survival Climax Chapter 7 — "Wujud Asli Penunggu Wono Peteng"
+# FSM: PATROL / HUNT / STUNNED / RETREAT
+# Mekanik bertahan hidup (pakai kontrol yang sudah ada):
+# - Arahkan senter langsung ke entitas (< 12 m) selama ~1.5 detik -> stun 4 detik (cooldown 10 detik)
+# - Sneak/diam di balik pilar pendopo atau akar beringin saat senter mati -> aman dari deteksi
+
+enum BossState {
+	PATROL,
+	HUNT,
+	STUNNED,
+	RETREAT,
+}
+
+var current_state: BossState = BossState.PATROL
+var flash_exposure: float = 0.0
+var stun_timer: float = 0.0
+var stun_cooldown: float = 0.0
+var patrol_speed: float = 3.25
+var hunt_speed: float = 5.35
+
+var _player: PlayerController = null
+var _patrol_points: Array[Vector3] = []
+var _patrol_index: int = 0
+var _lose_sight_timer: float = 0.0
+var _retreat_timer: float = 0.0
+var _roar_cooldown: float = 4.0
+var _attack_cooldown: float = 0.0
+var _anim_time: float = 0.0
+var _stun_notified: bool = false
+
+var _body_pivot: Node3D = null
+var _head_pivot: Node3D = null
+var _eye_mat: StandardMaterial3D = null
+
+
+func _ready() -> void:
+	_build_boss_mesh()
+
+
+func bind_player(p: PlayerController) -> void:
+	_player = p
+
+
+func set_patrol_points(points: Array[Vector3]) -> void:
+	_patrol_points.clear()
+	for pt: Vector3 in points:
+		_patrol_points.append(pt)
+	_patrol_index = 0
+
+
+func is_stunned() -> bool:
+	return current_state == BossState.STUNNED
+
+
+func _build_boss_mesh() -> void:
+	_body_pivot = Node3D.new()
+	_body_pivot.name = "BossBodyPivot"
+	add_child(_body_pivot)
+
+	var cloak_mat: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/guardian_cloak.png",
+		"res://assets/textures/guardian_cloak.png",
+		Color(0.08, 0.07, 0.09), 0.96, 0.0, Vector3(1.5, 1.8, 1.0), true
+	)
+	var bark_mat: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/ch7_banyan_bark.png",
+		"res://assets/textures/mossy_bark.png",
+		Color(0.16, 0.14, 0.15), 0.96, 0.0, Vector3(1.5, 1.8, 1.0), true,
+		"res://assets/textures/ch7_banyan_bark_normal.png",
+		"res://assets/textures/mossy_bark_normal.png"
+	)
+
+	_eye_mat = StandardMaterial3D.new()
+	_eye_mat.albedo_color = Color(1.0, 0.24, 0.18)
+	_eye_mat.emission_enabled = true
+	_eye_mat.emission = Color(0.95, 0.16, 0.12)
+	_eye_mat.emission_energy_multiplier = 4.2
+
+	# Tubuh menjulang ~3.3 m — ZERO OmniLight3D untuk menjaga budget GLES3 Android!
+	var torso: MeshInstance3D = MeshInstance3D.new()
+	var t_cyl: CylinderMesh = CylinderMesh.new()
+	t_cyl.top_radius = 0.36
+	t_cyl.bottom_radius = 0.92
+	t_cyl.height = 2.45
+	t_cyl.radial_segments = 12
+	torso.mesh = t_cyl
+	torso.position = Vector3(0.0, 1.25, 0.0)
+	torso.material_override = cloak_mat
+	_body_pivot.add_child(torso)
+
+	var chest: MeshInstance3D = MeshInstance3D.new()
+	var ch_sp: SphereMesh = SphereMesh.new()
+	ch_sp.radius = 0.64
+	ch_sp.height = 0.96
+	ch_sp.radial_segments = 10
+	ch_sp.rings = 6
+	chest.mesh = ch_sp
+	chest.position = Vector3(0.0, 2.22, -0.06)
+	chest.scale = Vector3(1.32, 0.90, 0.88)
+	chest.material_override = bark_mat
+	_body_pivot.add_child(chest)
+
+	# Lengan panjang bercakar akar
+	for side_s: float in [-1.0, 1.0]:
+		var arm: MeshInstance3D = MeshInstance3D.new()
+		var a_cyl: CylinderMesh = CylinderMesh.new()
+		a_cyl.top_radius = 0.11
+		a_cyl.bottom_radius = 0.17
+		a_cyl.height = 1.85
+		a_cyl.radial_segments = 8
+		arm.mesh = a_cyl
+		arm.position = Vector3(side_s * 0.72, 1.62, -0.34)
+		arm.rotation_degrees = Vector3(32.0, 0.0, side_s * 16.0)
+		arm.material_override = bark_mat
+		_body_pivot.add_child(arm)
+
+		var claw: MeshInstance3D = MeshInstance3D.new()
+		var c_box: BoxMesh = BoxMesh.new()
+		c_box.size = Vector3(0.16, 0.42, 0.12)
+		claw.mesh = c_box
+		claw.position = Vector3(side_s * 0.94, 0.74, -0.78)
+		claw.rotation_degrees = Vector3(46.0, 0.0, side_s * 14.0)
+		claw.material_override = cloak_mat
+		_body_pivot.add_child(claw)
+
+	# Kepala + Mahkota cabang akar purba + 2 mata merah menyala
+	_head_pivot = Node3D.new()
+	_head_pivot.name = "BossHeadPivot"
+	_head_pivot.position = Vector3(0.0, 2.74, -0.10)
+	_body_pivot.add_child(_head_pivot)
+
+	var head: MeshInstance3D = MeshInstance3D.new()
+	var h_sp: SphereMesh = SphereMesh.new()
+	h_sp.radius = 0.34
+	h_sp.height = 0.72
+	h_sp.radial_segments = 10
+	h_sp.rings = 6
+	head.mesh = h_sp
+	head.material_override = cloak_mat
+	_head_pivot.add_child(head)
+
+	var antler_angles: Array[float] = [-46.0, -22.0, 0.0, 22.0, 46.0]
+	for ai: int in range(antler_angles.size()):
+		var ang_deg: float = antler_angles[ai]
+		var branch: MeshInstance3D = MeshInstance3D.new()
+		var br_cyl: CylinderMesh = CylinderMesh.new()
+		br_cyl.top_radius = 0.03
+		br_cyl.bottom_radius = 0.08
+		br_cyl.height = 0.95 if ai == 2 else 0.78
+		br_cyl.radial_segments = 6
+		branch.mesh = br_cyl
+		var rad_a: float = deg_to_rad(ang_deg)
+		branch.position = Vector3(sin(rad_a) * 0.34, 0.42, -0.04)
+		branch.rotation_degrees = Vector3(-12.0, 0.0, -ang_deg)
+		branch.material_override = bark_mat
+		_head_pivot.add_child(branch)
+
+	for ex: float in [-0.12, 0.12]:
+		var eye: MeshInstance3D = MeshInstance3D.new()
+		var e_box: BoxMesh = BoxMesh.new()
+		e_box.size = Vector3(0.075, 0.038, 0.04)
+		eye.mesh = e_box
+		eye.position = Vector3(ex, 0.04, -0.31)
+		eye.material_override = _eye_mat
+		_head_pivot.add_child(eye)
+
+
+func _has_line_of_sight(from_pos: Vector3, to_pos: Vector3) -> bool:
+	var w3d: World3D = get_world_3d()
+	if w3d == null:
+		return true
+	var space: PhysicsDirectSpaceState3D = w3d.direct_space_state
+	if space == null:
+		return true
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from_pos, to_pos)
+	query.collision_mask = 1
+	query.collide_with_areas = false
+	query.collide_with_bodies = true
+	if _player != null:
+		query.exclude = [_player.get_rid()]
+	var hit: Dictionary = space.intersect_ray(query)
+	return hit.is_empty()
+
+
+func can_detect_player() -> bool:
+	if _player == null or _player.input_locked:
+		return false
+	var p_pos: Vector3 = _player.global_position
+	var dist_xz: float = Vector2(global_position.x - p_pos.x, global_position.z - p_pos.z).length()
+	var horiz_speed: float = Vector2(_player.velocity.x, _player.velocity.z).length()
+	var boss_eye: Vector3 = global_position + Vector3(0.0, 2.2, 0.0)
+	var player_target: Vector3 = p_pos + Vector3(0.0, 1.15 if _player.is_sneaking else 1.65, 0.0)
+	var has_los: bool = _has_line_of_sight(boss_eye, player_target)
+
+	if _player.is_sneaking and not GameManager.flashlight_on:
+		if not has_los:
+			return false
+		if horiz_speed < 0.5 and dist_xz > 4.5:
+			return false
+	if GameManager.flashlight_on and has_los and dist_xz < 26.0:
+		return true
+	if not _player.is_sneaking and ((has_los and dist_xz < 16.5) or dist_xz < 7.5):
+		return true
+	return false
+
+
+func _trigger_stun() -> void:
+	current_state = BossState.STUNNED
+	stun_timer = 4.0
+	stun_cooldown = 10.0
+	flash_exposure = 0.0
+	_lose_sight_timer = 0.0
+	_stun_notified = true
+	AudioManager.play_sfx_3d(
+		"res://assets/audio/sfx/ch7_flashlight_stun.ogg",
+		global_position, -1.5, 42.0,
+		"res://assets/audio/sfx/flashlight_click.ogg"
+	)
+	GameManager.horror_pulse.emit(0.45)
+	GameManager.push_notification(
+		"Entitas Tersilaukan!",
+		"Penunggu Wono Peteng terhenti 4 detik! Manfaatkan untuk menyalakan lentera atau sembunyi.",
+		4.0
+	)
+
+
+func step_flashlight_stun_check(delta: float) -> void:
+	if current_state == BossState.STUNNED or stun_cooldown > 0.0:
+		flash_exposure = maxf(0.0, flash_exposure - delta * 1.2)
+		return
+	if not GameManager.flashlight_on or _player == null or _player.camera == null or _player.input_locked:
+		flash_exposure = maxf(0.0, flash_exposure - delta * 0.9)
+		return
+	var cam_pos: Vector3 = _player.camera.global_position
+	var boss_chest: Vector3 = global_position + Vector3(0.0, 1.85, 0.0)
+	var delta_vec: Vector3 = boss_chest - cam_pos
+	var dist_3d: float = delta_vec.length()
+	if dist_3d < 12.0 and dist_3d > 0.01:
+		var cam_fwd: Vector3 = -_player.camera.global_transform.basis.z.normalized()
+		var to_boss: Vector3 = delta_vec / dist_3d
+		if cam_fwd.dot(to_boss) >= 0.84 and _has_line_of_sight(cam_pos, boss_chest):
+			flash_exposure += delta
+			if flash_exposure >= 1.5:
+				_trigger_stun()
+			return
+	flash_exposure = maxf(0.0, flash_exposure - delta * 0.9)
+
+
+func _move_toward_xz(target: Vector3, speed: float, delta: float) -> float:
+	var dx: float = target.x - global_position.x
+	var dz: float = target.z - global_position.z
+	var dist: float = sqrt(dx * dx + dz * dz)
+	if dist > 0.05:
+		var step: float = minf(dist, speed * delta)
+		global_position.x += (dx / dist) * step
+		global_position.z += (dz / dist) * step
+		global_position.y = TerrainBuilder.height_at(global_position.x, global_position.z, false)
+		var target_yaw: float = atan2(-dx, -dz)
+		rotation.y = lerp_angle(rotation.y, target_yaw, minf(1.0, delta * 4.8))
+	return dist
+
+
+func _pick_farthest_patrol_point() -> Vector3:
+	if _patrol_points.is_empty():
+		return Vector3(-22.0, TerrainBuilder.height_at(-22.0, -18.0, false), -18.0)
+	if _player == null:
+		return _patrol_points[0]
+	var best: Vector3 = _patrol_points[0]
+	var best_d2: float = -1.0
+	for pt: Vector3 in _patrol_points:
+		var d2: float = Vector2(pt.x - _player.global_position.x, pt.z - _player.global_position.z).length_squared()
+		if d2 > best_d2:
+			best_d2 = d2
+			best = pt
+	return best
+
+
+func _play_roar_3d(volume_db: float = -2.5, fallback_sfx: String = "res://assets/audio/sfx/seal_ritual_drone.ogg") -> void:
+	AudioManager.play_sfx_3d(
+		"res://assets/audio/sfx/ch7_boss_roar.ogg",
+		global_position, volume_db, 50.0,
+		fallback_sfx
+	)
+
+
+func _process(delta: float) -> void:
+	_anim_time += delta
+	stun_cooldown = maxf(0.0, stun_cooldown - delta)
+	_roar_cooldown = maxf(0.0, _roar_cooldown - delta)
+	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
+
+	if GameManager.state != GameManager.GameState.PLAYING or _player == null or _player.input_locked:
+		return
+
+	# Efek animasi mata saat normal vs stunned
+	if _eye_mat != null:
+		if current_state == BossState.STUNNED:
+			var blink: float = 0.5 + 0.5 * sin(_anim_time * 24.0)
+			_eye_mat.emission = Color(1.0, 0.92, 0.58)
+			_eye_mat.emission_energy_multiplier = 1.6 + blink * 3.8
+		else:
+			_eye_mat.emission = Color(0.95, 0.16, 0.12)
+			_eye_mat.emission_energy_multiplier = 3.8 + flash_exposure * 2.2
+
+	# Cek stun senter setiap frame
+	step_flashlight_stun_check(delta)
+
+	var p_pos: Vector3 = _player.global_position
+	var dist_xz: float = Vector2(global_position.x - p_pos.x, global_position.z - p_pos.z).length()
+
+	match current_state:
+		BossState.STUNNED:
+			stun_timer -= delta
+			if _body_pivot != null:
+				_body_pivot.position.y = -0.18 + sin(_anim_time * 22.0) * 0.04
+				_body_pivot.rotation.z = sin(_anim_time * 18.0) * 0.08
+			if stun_timer <= 0.0:
+				_stun_notified = false
+				current_state = BossState.RETREAT
+				_retreat_timer = 2.8
+				if _body_pivot != null:
+					_body_pivot.rotation.z = 0.0
+		BossState.RETREAT:
+			_retreat_timer -= delta
+			var away_pt: Vector3 = _pick_farthest_patrol_point()
+			_move_toward_xz(away_pt, patrol_speed * 1.35, delta)
+			if _retreat_timer <= 0.0:
+				current_state = BossState.PATROL
+		BossState.HUNT:
+			if can_detect_player():
+				_lose_sight_timer = 0.0
+			else:
+				_lose_sight_timer += delta
+			_move_toward_xz(p_pos, hunt_speed, delta)
+			if _roar_cooldown <= 0.0:
+				_roar_cooldown = randf_range(11.0, 16.0)
+				_play_roar_3d(-3.0)
+			if dist_xz < 2.2 and _attack_cooldown <= 0.0:
+				_attack_cooldown = 4.5
+				current_state = BossState.RETREAT
+				_retreat_timer = 3.5
+				_play_roar_3d(-1.0, "res://assets/audio/sfx/jumpscare_guardian_ch2.ogg")
+				GameManager.apply_damage(34.0, "Serangan Wujud Asli Penunggu Wono Peteng")
+			elif _lose_sight_timer > 2.5:
+				current_state = BossState.PATROL
+		BossState.PATROL:
+			if _patrol_points.size() > 0:
+				var wp: Vector3 = _patrol_points[_patrol_index]
+				var d_wp: float = _move_toward_xz(wp, patrol_speed, delta)
+				if d_wp < 2.0:
+					_patrol_index = (_patrol_index + 1) % _patrol_points.size()
+			if can_detect_player():
+				current_state = BossState.HUNT
+				_lose_sight_timer = 0.0
+				if _roar_cooldown <= 0.0:
+					_roar_cooldown = randf_range(11.0, 16.0)
+					_play_roar_3d(-2.2)
+
+	if _body_pivot != null and current_state != BossState.STUNNED:
+		_body_pivot.position.y = sin(_anim_time * (5.2 if current_state == BossState.HUNT else 2.4)) * 0.08
+		_body_pivot.rotation.z = lerpf(_body_pivot.rotation.z, 0.0, minf(1.0, delta * 6.0))
+	if _head_pivot != null:
+		_head_pivot.rotation.z = sin(_anim_time * 1.9) * 0.09

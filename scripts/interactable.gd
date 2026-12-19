@@ -37,6 +37,17 @@ func get_prompt() -> String:
 		return "Periksa Genset Rusak (Sabotase)" if GameManager.current_day >= 3 else "Nyalakan Genset Pos"
 	if action_id == "wait_time":
 		return QuestManager.get_wait_prompt_label()
+	if action_id == "ch4_lorry_push":
+		var stg: int = QuestManager.ch4_lorry_stage
+		if stg >= 2:
+			return "Dorong Lori Kayu — Dobrak Gerbang! (3/3)"
+		return "Dorong Lori Kayu (Tahap %d/3)" % (stg + 1)
+	if action_id == "ch5_talk_hendra":
+		return "Temui Pak Hendra (Kunci Pendopo)" if QuestManager.ch5_hendra_confessed else "Bicara dengan Pak Hendra"
+	if action_id == "ch7_seal_altar":
+		if QuestManager.is_ch7_lanterns_done():
+			return "Tebas / Aktifkan Altar Segel (Keputusan Final)"
+		return "Altar Segel (Nyalakan Lentera %d/3 dulu)" % QuestManager.get_ch7_lantern_count()
 	return prompt_label
 
 
@@ -46,15 +57,15 @@ func get_interact_context() -> String:
 	if not consumable_id.is_empty():
 		return "pickup"
 	match action_id:
-		"read_logbook", "read_torn_pages", "ch2_clue_pembalak", "ch2_final_log", "ch3_clue_daftar", "ch3_clue_pesan":
+		"read_logbook", "read_torn_pages", "ch2_clue_pembalak", "ch2_final_log", "ch3_clue_daftar", "ch3_clue_pesan", "ch4_car_archive", "ch5_archive_1966":
 			return "read"
 		"use_radio", "ch2_clue_rawa":
 			return "radio"
 		"pickup_fuel":
 			return "fuel"
-		"start_genset":
+		"start_genset", "ch4_lever_switch":
 			return "power"
-		"pickup_road_supply", "day1_unpack", "pack_emergency_supplies":
+		"pickup_road_supply", "day1_unpack", "pack_emergency_supplies", "ch4_lorry_push", "ch5_pickup_battery", "ch5_pickup_medkit":
 			return "box"
 		"brew_coffee":
 			return "coffee"
@@ -68,9 +79,17 @@ func get_interact_context() -> String:
 			return "chop"
 		"patok_0", "patok_1", "patok_2", "ch2_clue_jurang", "check_road_blocked":
 			return "inspect"
-		"enter_chapter_2", "ch2_exit_gate":
+		"enter_chapter_2", "ch2_exit_gate", "ch4_exit_tunnel", "ch5_exit_north_gate":
 			return "gate"
-		"ch3_talk_sari", "ch3_talk_jaka", "ch3_confront_darma", "ch3_confront_hendra", "ch1_talk_hendra", "ch3_clue_sesajen", "ch3_kentongan":
+		"ch3_talk_sari", "ch3_talk_jaka", "ch3_confront_darma", "ch3_confront_hendra", "ch1_talk_hendra", "ch3_clue_sesajen", "ch3_kentongan", "ch4_ally_rescue", "ch5_talk_hendra":
+			return "inspect"
+		"ch5_archive_key":
+			return "pickup"
+		"ch7_lantern_1", "ch7_lantern_2", "ch7_lantern_3":
+			return "power"
+		"ch7_seal_altar":
+			return "chop" if QuestManager.is_ch7_lanterns_done() else "inspect"
+		"ch7_talk_ally", "ch7_talk_hendra", "ch7_talk_darma":
 			return "inspect"
 		_:
 			var lower: String = prompt_label.to_lower()

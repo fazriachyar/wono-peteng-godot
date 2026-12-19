@@ -218,6 +218,66 @@ static func attach_npc_marker(npc_holder: Node3D, npc_id: String, height: float 
 	return marker
 
 
+static func spawn_npc(
+	parent: Node3D,
+	node_name: String,
+	glb_path: String,
+	pos: Vector3,
+	yaw_deg: float,
+	default_anim: String,
+	prompt_text: String,
+	action_id: String,
+	scale_factor: float = 1.0,
+	marker_npc_id: String = ""
+) -> Dictionary:
+	var holder: Node3D = Node3D.new()
+	holder.name = node_name
+	holder.position = pos
+	holder.rotation_degrees.y = yaw_deg
+	parent.add_child(holder)
+
+	var anim_player: AnimationPlayer = null
+	if ResourceLoader.exists(glb_path):
+		var packed: PackedScene = ResourceLoader.load(glb_path) as PackedScene
+		if packed != null:
+			var model: Node3D = packed.instantiate() as Node3D
+			if model != null:
+				model.name = "Model"
+				model.scale = Vector3.ONE * scale_factor
+				holder.add_child(model)
+				anim_player = WorldBuilder._find_animation_player(model)
+				if anim_player != null:
+					WorldBuilder.play_npc_animation(anim_player, default_anim)
+
+	var interactable: Interactable = Interactable.new()
+	interactable.name = node_name + "_Interact"
+	interactable.prompt_label = prompt_text
+	interactable.action_id = action_id
+	interactable.one_shot = true
+	interactable.disappear_on_use = false
+	interactable.interact_radius = 3.8
+	holder.add_child(interactable)
+
+	var cs: CollisionShape3D = CollisionShape3D.new()
+	var cap: CapsuleShape3D = CapsuleShape3D.new()
+	cap.radius = 0.55
+	cap.height = 1.85
+	cs.shape = cap
+	cs.position = Vector3(0.0, 0.95, 0.0)
+	interactable.add_child(cs)
+
+	var marker: NpcMarker = null
+	if not marker_npc_id.is_empty():
+		marker = attach_npc_marker(holder, marker_npc_id, 2.16 * scale_factor)
+
+	return {
+		"node": holder,
+		"anim": anim_player,
+		"interact": interactable,
+		"marker": marker,
+	}
+
+
 static func spawn_info_sign(
 	parent: Node3D,
 	node_name: String,
