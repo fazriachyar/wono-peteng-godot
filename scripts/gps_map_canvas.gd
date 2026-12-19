@@ -7,6 +7,7 @@ extends Control
 
 var _player: PlayerController = null
 var _pulse_time: float = 0.0
+var _redraw_accum: float = 0.0
 var _crt_overlay: ColorRect = null
 
 
@@ -72,7 +73,10 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if is_visible_in_tree():
 		_pulse_time += delta
-		queue_redraw()
+		_redraw_accum += delta
+		if _redraw_accum >= 0.10:
+			_redraw_accum = 0.0
+			queue_redraw()
 
 
 static func get_active_objective_target() -> Dictionary:

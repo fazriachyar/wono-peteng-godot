@@ -27,6 +27,18 @@ var _continue_btn: Button
 var _gameplay_hud: Control
 var _touch_layer: Control
 var _pause_panel: Control
+var _settings_panel: Control
+var _perf_label: Label
+var _perf_accum: float = 0.0
+var _gfx_scale_lbl: Label
+var _gfx_grass_lbl: Label
+var _gfx_scale_slider: HSlider
+var _gfx_grass_slider: HSlider
+var _gfx_shadow_chk: CheckButton
+var _gfx_lowfx_chk: CheckButton
+var _gfx_fps_chk: CheckButton
+var _gfx_preset_btns: Dictionary = {}
+var _gfx_fps_btns: Dictionary = {}
 var _ending_panel: Control
 var _quest_panel: Control
 var _phone_panel: Control
@@ -103,6 +115,8 @@ func _ready() -> void:
 	_build_phone_panel()
 	_build_main_menu()
 	_build_pause_panel()
+	_build_settings_panel()
+	_build_perf_overlay()
 	_build_ending_panel()
 	_build_decision_panel()
 	_build_cutscene_overlay()
@@ -188,6 +202,17 @@ func toggle_quest_panel() -> void:
 
 
 func _process(delta: float) -> void:
+	if _perf_label != null and GameManager.gfx_show_fps and GameManager.state == GameManager.GameState.PLAYING:
+		_perf_label.visible = true
+		_perf_accum += delta
+		if _perf_accum >= 0.5:
+			_perf_accum = 0.0
+			var fps_v: int = int(Performance.get_monitor(Performance.TIME_FPS))
+			var dc_v: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+			var mem_mb: int = int(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0)
+			_perf_label.text = "FPS: %d  |  DC: %d  |  RAM: %d MB" % [fps_v, dc_v, mem_mb]
+	elif _perf_label != null and _perf_label.visible:
+		_perf_label.visible = false
 	if _notif_timer > 0.0:
 		_notif_timer -= delta
 		if _notif_timer <= 0.0:
@@ -1638,6 +1663,10 @@ func _build_main_menu() -> void:
 	)
 	vb.add_child(touch_toggle)
 
+	var gfx_btn_mm: Button = _make_menu_button("Pengaturan Grafik & Performa", false)
+	gfx_btn_mm.pressed.connect(func() -> void: _open_settings_panel())
+	vb.add_child(gfx_btn_mm)
+
 	var quit_btn: Button = _make_menu_button("Keluar Game", false)
 	quit_btn.pressed.connect(func() -> void: get_tree().quit())
 	vb.add_child(quit_btn)
@@ -1687,8 +1716,8 @@ func _build_pause_panel() -> void:
 	card.set_anchors_preset(Control.PRESET_CENTER)
 	card.offset_left = -190
 	card.offset_right = 190
-	card.offset_top = -150
-	card.offset_bottom = 150
+	card.offset_top = -185
+	card.offset_bottom = 185
 	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.06, 0.065, 0.075, 0.94), Color(0.86, 0.58, 0.24, 0.75), 14, 2))
 	_pause_panel.add_child(card)
 
@@ -1713,6 +1742,10 @@ func _build_pause_panel() -> void:
 		GameManager.push_notification("Progres Tersimpan", "Data Chapter %d berhasil disimpan." % int(GameManager.current_chapter), 3.0)
 	)
 	vb.add_child(save_btn)
+
+	var gfx_btn_pm: Button = _make_menu_button("Pengaturan Grafik & Performa", false)
+	gfx_btn_pm.pressed.connect(func() -> void: _open_settings_panel())
+	vb.add_child(gfx_btn_pm)
 
 	var menu_btn: Button = _make_menu_button("Kembali ke Main Menu", false)
 	menu_btn.pressed.connect(func() -> void: GameManager.return_to_main_menu())
@@ -2004,3 +2037,266 @@ func show_cutscene_chat(sender: String, messages: Array) -> void:
 
 func mark_intro_chat_unread() -> void:
 	_has_unread_intro_chat = true
+
+
+func _build_perf_overlay() -> void:
+	_perf_label = Label.new()
+	_perf_label.name = "PerfHUDLabel"
+	_perf_label.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_perf_label.offset_left = 18
+	_perf_label.offset_top = 128
+	_perf_label.add_theme_font_size_override("font_size", 13)
+	_perf_label.add_theme_color_override("font_color", Color(0.55, 0.96, 0.68, 0.92))
+	_perf_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85))
+	_perf_label.add_theme_constant_override("shadow_offset_x", 1)
+	_perf_label.add_theme_constant_override("shadow_offset_y", 1)
+	_perf_label.visible = false
+	_perf_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_perf_label)
+
+
+func _open_settings_panel() -> void:
+	if _settings_panel == null:
+		return
+	_refresh_settings_ui()
+	_settings_panel.visible = true
+
+
+func _refresh_settings_ui() -> void:
+	if _gfx_scale_slider != null:
+		_gfx_scale_slider.set_value_no_signal(GameManager.gfx_render_scale)
+	if _gfx_scale_lbl != null:
+		_gfx_scale_lbl.text = "%d%%" % int(round(GameManager.gfx_render_scale * 100.0))
+	if _gfx_grass_slider != null:
+		_gfx_grass_slider.set_value_no_signal(GameManager.gfx_grass_distance)
+	if _gfx_grass_lbl != null:
+		_gfx_grass_lbl.text = "%.0f m" % GameManager.gfx_grass_distance
+	if _gfx_shadow_chk != null:
+		_gfx_shadow_chk.set_pressed_no_signal(GameManager.gfx_shadows_enabled)
+	if _gfx_lowfx_chk != null:
+		_gfx_lowfx_chk.set_pressed_no_signal(GameManager.gfx_low_fx)
+	if _gfx_fps_chk != null:
+		_gfx_fps_chk.set_pressed_no_signal(GameManager.gfx_show_fps)
+	for pid: String in _gfx_preset_btns.keys():
+		var btn: Button = _gfx_preset_btns[pid] as Button
+		var active: bool = (GameManager.gfx_preset == pid)
+		var bg: Color = Color(0.20, 0.44, 0.30, 0.96) if active else Color(0.10, 0.12, 0.14, 0.90)
+		var bd: Color = Color(0.55, 0.94, 0.68, 0.95) if active else Color(0.42, 0.46, 0.50, 0.55)
+		btn.add_theme_stylebox_override("normal", _make_box_style(bg, bd, 8, 2 if active else 1))
+	for fps_val: int in _gfx_fps_btns.keys():
+		var fbtn: Button = _gfx_fps_btns[fps_val] as Button
+		var factive: bool = (GameManager.gfx_max_fps == fps_val)
+		var fbg: Color = Color(0.46, 0.28, 0.12, 0.96) if factive else Color(0.10, 0.12, 0.14, 0.90)
+		var fbd: Color = Color(0.96, 0.72, 0.32, 0.95) if factive else Color(0.42, 0.46, 0.50, 0.55)
+		fbtn.add_theme_stylebox_override("normal", _make_box_style(fbg, fbd, 8, 2 if factive else 1))
+
+
+func _build_settings_panel() -> void:
+	_settings_panel = Control.new()
+	_settings_panel.name = "GraphicsSettingsPanel"
+	_settings_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_settings_panel.visible = false
+	add_child(_settings_panel)
+
+	var dim: ColorRect = ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.015, 0.02, 0.025, 0.80)
+	_settings_panel.add_child(dim)
+
+	var card: PanelContainer = PanelContainer.new()
+	card.set_anchors_preset(Control.PRESET_CENTER)
+	card.offset_left = -290
+	card.offset_right = 290
+	card.offset_top = -230
+	card.offset_bottom = 230
+	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.055, 0.065, 0.075, 0.97), Color(0.55, 0.90, 0.66, 0.78), 16, 2))
+	_settings_panel.add_child(card)
+
+	var margin: MarginContainer = MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 20)
+	margin.add_theme_constant_override("margin_right", 20)
+	margin.add_theme_constant_override("margin_top", 16)
+	margin.add_theme_constant_override("margin_bottom", 16)
+	card.add_child(margin)
+
+	var root_vb: VBoxContainer = VBoxContainer.new()
+	root_vb.add_theme_constant_override("separation", 10)
+	margin.add_child(root_vb)
+
+	# Header terpasang rapi di atas (tidak ikut ter-scroll)
+	var title: Label = Label.new()
+	title.text = "PENGATURAN GRAFIK & PERFORMA"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 19)
+	title.add_theme_color_override("font_color", Color(0.62, 0.95, 0.72))
+	root_vb.add_child(title)
+
+	var subtitle: Label = Label.new()
+	subtitle.text = "Gunakan preset Hemat (Dingin) di Android agar HP tetap adem saat bermain lama."
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	subtitle.add_theme_font_size_override("font_size", 12)
+	subtitle.add_theme_color_override("font_color", Color(0.76, 0.80, 0.82))
+	root_vb.add_child(subtitle)
+
+	# ScrollContainer aman untuk layar HP kecil
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	root_vb.add_child(scroll)
+
+	var content: VBoxContainer = VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 12)
+	scroll.add_child(content)
+
+	# 1) Preset Cepat
+	var p_lbl: Label = Label.new()
+	p_lbl.text = "Preset Cepat"
+	p_lbl.add_theme_font_size_override("font_size", 14)
+	content.add_child(p_lbl)
+
+	var p_hb: HBoxContainer = HBoxContainer.new()
+	p_hb.add_theme_constant_override("separation", 8)
+	content.add_child(p_hb)
+	for item: Array in [["hemat", "Hemat (Dingin)"], ["seimbang", "Seimbang"], ["tinggi", "Tinggi"]]:
+		var pid: String = str(item[0])
+		var pbtn: Button = Button.new()
+		pbtn.text = str(item[1])
+		pbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pbtn.custom_minimum_size = Vector2(0, 42)
+		pbtn.add_theme_font_size_override("font_size", 14)
+		pbtn.pressed.connect(func() -> void:
+			GameManager.apply_graphics_preset(pid, true)
+			_refresh_settings_ui()
+		)
+		_gfx_preset_btns[pid] = pbtn
+		p_hb.add_child(pbtn)
+
+	# 2) Batas FPS (paling ampuh mencegah thermal throttling!)
+	var f_lbl: Label = Label.new()
+	f_lbl.text = "Batas FPS (30 FPS paling hemat baterai & suhu)"
+	f_lbl.add_theme_font_size_override("font_size", 14)
+	content.add_child(f_lbl)
+
+	var f_hb: HBoxContainer = HBoxContainer.new()
+	f_hb.add_theme_constant_override("separation", 8)
+	content.add_child(f_hb)
+	for fv: int in [30, 45, 60]:
+		var fbtn: Button = Button.new()
+		fbtn.text = "%d FPS" % fv
+		fbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		fbtn.custom_minimum_size = Vector2(0, 38)
+		fbtn.add_theme_font_size_override("font_size", 14)
+		fbtn.pressed.connect(func() -> void:
+			GameManager.gfx_preset = "kustom"
+			GameManager.gfx_max_fps = fv
+			GameManager.quality_low = GameManager.gfx_low_fx or fv <= 45
+			GameManager.apply_runtime_graphics()
+			GameManager.save_graphics_settings()
+			GameManager.graphics_settings_changed.emit()
+			_refresh_settings_ui()
+		)
+		_gfx_fps_btns[fv] = fbtn
+		f_hb.add_child(fbtn)
+
+	# 3) Slider Skala Resolusi 3D
+	var sc_hb: HBoxContainer = HBoxContainer.new()
+	content.add_child(sc_hb)
+	var sc_title: Label = Label.new()
+	sc_title.text = "Skala Resolusi 3D"
+	sc_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc_title.add_theme_font_size_override("font_size", 14)
+	sc_hb.add_child(sc_title)
+	_gfx_scale_lbl = Label.new()
+	_gfx_scale_lbl.add_theme_font_size_override("font_size", 14)
+	_gfx_scale_lbl.add_theme_color_override("font_color", Color(0.96, 0.78, 0.36))
+	sc_hb.add_child(_gfx_scale_lbl)
+
+	_gfx_scale_slider = HSlider.new()
+	_gfx_scale_slider.min_value = 0.65
+	_gfx_scale_slider.max_value = 1.00
+	_gfx_scale_slider.step = 0.05
+	_gfx_scale_slider.value_changed.connect(func(v: float) -> void:
+		GameManager.gfx_preset = "kustom"
+		GameManager.gfx_render_scale = v
+		GameManager.apply_runtime_graphics()
+		GameManager.save_graphics_settings()
+		GameManager.graphics_settings_changed.emit()
+		_refresh_settings_ui()
+	)
+	content.add_child(_gfx_scale_slider)
+
+	# 4) Slider Jarak Rumput & Vegetasi Hutan
+	var gr_hb: HBoxContainer = HBoxContainer.new()
+	content.add_child(gr_hb)
+	var gr_title: Label = Label.new()
+	gr_title.text = "Jarak Rumput & Vegetasi"
+	gr_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gr_title.add_theme_font_size_override("font_size", 14)
+	gr_hb.add_child(gr_title)
+	_gfx_grass_lbl = Label.new()
+	_gfx_grass_lbl.add_theme_font_size_override("font_size", 14)
+	_gfx_grass_lbl.add_theme_color_override("font_color", Color(0.96, 0.78, 0.36))
+	gr_hb.add_child(_gfx_grass_lbl)
+
+	_gfx_grass_slider = HSlider.new()
+	_gfx_grass_slider.min_value = 10.0
+	_gfx_grass_slider.max_value = 22.0
+	_gfx_grass_slider.step = 1.0
+	_gfx_grass_slider.value_changed.connect(func(v: float) -> void:
+		GameManager.gfx_preset = "kustom"
+		GameManager.gfx_grass_distance = v
+		GameManager.save_graphics_settings()
+		GameManager.graphics_settings_changed.emit()
+		_refresh_settings_ui()
+	)
+	content.add_child(_gfx_grass_slider)
+
+	# 5) Toggle Bayangan Real-Time
+	_gfx_shadow_chk = CheckButton.new()
+	_gfx_shadow_chk.text = "Bayangan Real-Time (Matikan agar HP jauh lebih dingin)"
+	_gfx_shadow_chk.add_theme_font_size_override("font_size", 13)
+	_gfx_shadow_chk.toggled.connect(func(on: bool) -> void:
+		GameManager.gfx_preset = "kustom"
+		GameManager.gfx_shadows_enabled = on
+		GameManager.save_graphics_settings()
+		GameManager.graphics_settings_changed.emit()
+		_refresh_settings_ui()
+	)
+	content.add_child(_gfx_shadow_chk)
+
+	# 6) Toggle Mode Hemat Efek / Anti-Panas
+	_gfx_lowfx_chk = CheckButton.new()
+	_gfx_lowfx_chk.text = "Mode Anti-Panas (Matikan efek awan & reduksi bayangan senter)"
+	_gfx_lowfx_chk.add_theme_font_size_override("font_size", 13)
+	_gfx_lowfx_chk.toggled.connect(func(on: bool) -> void:
+		GameManager.gfx_preset = "kustom"
+		GameManager.gfx_low_fx = on
+		GameManager.quality_low = on or GameManager.gfx_max_fps <= 45
+		GameManager.save_graphics_settings()
+		GameManager.graphics_settings_changed.emit()
+		_refresh_settings_ui()
+	)
+	content.add_child(_gfx_lowfx_chk)
+
+	# 7) Toggle Monitor FPS & Memori
+	_gfx_fps_chk = CheckButton.new()
+	_gfx_fps_chk.text = "Tampilkan Monitor FPS, Draw Calls & RAM"
+	_gfx_fps_chk.add_theme_font_size_override("font_size", 13)
+	_gfx_fps_chk.toggled.connect(func(on: bool) -> void:
+		GameManager.gfx_show_fps = on
+		GameManager.save_graphics_settings()
+		GameManager.graphics_settings_changed.emit()
+	)
+	content.add_child(_gfx_fps_chk)
+
+	# Footer terpasang rapi di bawah (tidak pernah tertutup scroll)
+	var close_btn: Button = _make_menu_button("Simpan & Tutup", true)
+	close_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	close_btn.pressed.connect(func() -> void:
+		GameManager.save_graphics_settings()
+		_settings_panel.visible = false
+	)
+	root_vb.add_child(close_btn)
+	_refresh_settings_ui()

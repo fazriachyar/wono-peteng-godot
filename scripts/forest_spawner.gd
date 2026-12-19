@@ -60,7 +60,7 @@ func _ensure_resources() -> void:
 		cloud_tex = ResourceLoader.load("res://assets/textures/sky_clouds.png") as Texture2D
 
 	var is_mobile: bool = GameManager.quality_low
-	_dyn_grass_radius = 18.5 if is_mobile else 22.0
+	_dyn_grass_radius = clampf(GameManager.gfx_grass_distance, 10.0, 22.0)
 	_dyn_grass_cell = 0.42 if is_mobile else 0.36
 
 	var grass_shader: Shader = ResourceLoader.load("res://shaders/wind_grass_opaque.gdshader") as Shader
@@ -390,7 +390,7 @@ func update_player_focus(focus_world_pos: Vector3) -> void:
 		return
 
 	var cur_xz: Vector2 = Vector2(focus_world_pos.x, focus_world_pos.z)
-	if cur_xz.distance_to(_dyn_grass_last_center) < 1.35:
+	if cur_xz.distance_to(_dyn_grass_last_center) < (2.6 if GameManager.gfx_low_fx else 1.85):
 		return
 	_dyn_grass_last_center = cur_xz
 
@@ -796,3 +796,20 @@ func _add_tri(
 	st.set_normal(n)
 	st.set_uv(uc)
 	st.add_vertex(c)
+
+
+func apply_graphics_settings() -> void:
+	_dyn_grass_radius = clampf(GameManager.gfx_grass_distance, 10.0, 22.0)
+	if _grass_mat != null:
+		_grass_mat.set_shader_parameter("fade_start", maxf(4.0, _dyn_grass_radius - 5.5))
+		_grass_mat.set_shader_parameter("fade_end", _dyn_grass_radius - 0.5)
+		_grass_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if GameManager.gfx_low_fx else 0.42)
+	if _fern_mat != null:
+		_fern_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if GameManager.gfx_low_fx else 0.42)
+	if _pine_canopy_mat != null:
+		_pine_canopy_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if GameManager.gfx_low_fx else 0.38)
+	if _tropical_canopy_mat != null:
+		_tropical_canopy_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if GameManager.gfx_low_fx else 0.38)
+	if _olive_canopy_mat != null:
+		_olive_canopy_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if GameManager.gfx_low_fx else 0.38)
+	_dyn_grass_last_center = Vector2(99999.0, 99999.0)

@@ -66,6 +66,8 @@ func _ready() -> void:
 	GameManager.forest_zone_changed.connect(_on_forest_zone_changed)
 	GameManager.cutscene_requested.connect(_start_story_cutscene)
 	QuestManager.quest_updated.connect(_sync_ch1_day_props)
+	GameManager.graphics_settings_changed.connect(_apply_graphics_settings)
+	_apply_graphics_settings()
 	GameManager.time_changed.connect(_on_day_or_time_changed)
 
 	if mobile_hud.has_method("bind_player"):
@@ -1233,3 +1235,16 @@ func _sync_ch1_day_props() -> void:
 func _on_day_or_time_changed(day: int, _hour: float) -> void:
 	if day != _last_synced_day:
 		_sync_ch1_day_props()
+
+
+func _apply_graphics_settings() -> void:
+	GameManager.apply_runtime_graphics()
+	if sun_light != null and is_instance_valid(sun_light):
+		sun_light.shadow_enabled = GameManager.gfx_shadows_enabled
+		sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if (GameManager.gfx_low_fx or GameManager.quality_low) else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		sun_light.directional_shadow_max_distance = 36.0 if GameManager.gfx_low_fx else (48.0 if GameManager.quality_low else 62.0)
+	if player != null and is_instance_valid(player):
+		if player.flashlight != null:
+			player.flashlight.shadow_enabled = GameManager.gfx_shadows_enabled and not GameManager.gfx_low_fx
+	if forest_spawner != null and forest_spawner.has_method("apply_graphics_settings"):
+		forest_spawner.call("apply_graphics_settings")

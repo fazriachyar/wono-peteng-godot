@@ -29,8 +29,10 @@ signal notification_pushed(title: String, body: String, duration: float)
 signal horror_pulse(intensity: float)
 signal cutscene_requested(cutscene_id: String)
 signal final_decision_requested()
+signal graphics_settings_changed()
 
 const SAVE_PATH: String = "user://wono_peteng_save.json"
+const SETTINGS_PATH: String = "user://wono_peteng_settings.json"
 
 var state: GameState = GameState.MAIN_MENU
 var current_chapter: ChapterId = ChapterId.CHAPTER_1
@@ -58,6 +60,13 @@ var horror_tension: float = 0.25
 var force_touch_controls: bool = false
 var look_sensitivity: float = 0.0032
 var quality_low: bool = false
+var gfx_preset: String = "seimbang"
+var gfx_max_fps: int = 45
+var gfx_render_scale: float = 0.85
+var gfx_shadows_enabled: bool = true
+var gfx_grass_distance: float = 14.5
+var gfx_low_fx: bool = false
+var gfx_show_fps: bool = false
 
 var _time_emit_accum: float = 0.0
 var _stats_emit_accum: float = 0.0
@@ -66,6 +75,7 @@ var _stats_emit_accum: float = 0.0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	quality_low = OS.has_feature("android") or OS.has_feature("mobile")
+	load_graphics_settings()
 	force_touch_controls = DisplayServer.is_touchscreen_available() or OS.has_feature("android")
 
 
@@ -453,3 +463,83 @@ func choose_forest_branch(dir: String) -> void:
 		forest_zone_changed.emit(ch2_zone, ch2_loop_count)
 
 	save_game()
+
+
+func apply_graphics_preset(preset_id: String, emit_and_save: bool = true) -> void:
+	gfx_preset = preset_id
+	match preset_id:
+		"hemat":
+			gfx_max_fps = 30
+			gfx_render_scale = 0.75
+			gfx_shadows_enabled = false
+			gfx_grass_distance = 11.5
+			gfx_low_fx = true
+			quality_low = true
+		"seimbang":
+			gfx_max_fps = 45
+			gfx_render_scale = 0.85
+			gfx_shadows_enabled = true
+			gfx_grass_distance = 14.5
+			gfx_low_fx = false
+			quality_low = true
+		"tinggi":
+			gfx_max_fps = 60
+			gfx_render_scale = 1.00
+			gfx_shadows_enabled = true
+			gfx_grass_distance = 20.0
+			gfx_low_fx = false
+			quality_low = false
+	apply_runtime_graphics()
+	if emit_and_save:
+		save_graphics_settings()
+		graphics_settings_changed.emit()
+
+
+func apply_runtime_graphics() -> void:
+	Engine.max_fps = clampi(gfx_max_fps, 24, 120)
+	var vp: Viewport = get_viewport()
+	if vp != null:
+		vp.scaling_3d_scale = clampf(gfx_render_scale, 0.65, 1.00)
+
+
+func save_graphics_settings() -> void:
+	var payload: Dictionary = {
+		"gfx_preset": gfx_preset,
+		"gfx_max_fps": gfx_max_fps,
+		"gfx_render_scale": gfx_render_scale,
+		"gfx_shadows_enabled": gfx_shadows_enabled,
+		"gfx_grass_distance": gfx_grass_distance,
+		"gfx_low_fx": gfx_low_fx,
+		"gfx_show_fps": gfx_show_fps,
+	}
+	var file: FileAccess = FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify(payload, "\t"))
+		file.close()
+
+
+func load_graphics_settings() -> void:
+	if not FileAccess.file_exists(SETTINGS_PATH):
+		# Default aman Anti-Panas untuk Android/mobile, Tinggi untuk desktop
+		if OS.has_feature("android") or OS.has_feature("mobile"):
+			apply_graphics_preset("hemat", false)
+		else:
+			apply_graphics_preset("tinggi", false)
+		return
+	var file: FileAccess = FileAccess.open(SETTINGS_PATH, FileAccess.READ)
+	if file == null:
+		return
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	if not (parsed is Dictionary):
+		return
+	var d: Dictionary = parsed
+	gfx_preset = str(d.get("gfx_preset", "hemat"))
+	gfx_max_fps = clampi(int(d.get("gfx_max_fps", 30)), 24, 120)
+	gfx_render_scale = clampf(float(d.get("gfx_render_scale", 0.75)), 0.65, 1.00)
+	gfx_shadows_enabled = bool(d.get("gfx_shadows_enabled", false))
+	gfx_grass_distance = clampf(float(d.get("gfx_grass_distance", 12.0)), 10.0, 22.0)
+	gfx_low_fx = bool(d.get("gfx_low_fx", true))
+	gfx_show_fps = bool(d.get("gfx_show_fps", false))
+	quality_low = gfx_low_fx or gfx_max_fps <= 45
+	apply_runtime_graphics()
