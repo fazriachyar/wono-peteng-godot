@@ -86,9 +86,15 @@ var ch3_hendra_arrived: bool = false
 
 # === CHAPTER 4: Stasiun Loko Tua & Jalur Kayu (5 Babak) ===
 var ch4_chase_completed: bool = false
+var ch4_talked_sari: bool = false
+var ch4_talked_jaka: bool = false
+var ch4_talked_darma: bool = false
 var ch4_car_inspected: bool = false
 var ch4_lever_pulled: bool = false
 var ch4_lorry_stage: int = 0 # 0..3 (3 = gerbang terowongan jebol)
+var ch4_tunnel_talked_sari: bool = false
+var ch4_tunnel_talked_jaka: bool = false
+var ch4_tunnel_talked_darma: bool = false
 
 # === CHAPTER 5: Pos Induk Kehutanan & Gudang Arsip Lama (5 Babak) ===
 var ch5_hendra_confessed: bool = false
@@ -193,9 +199,15 @@ func reset_all() -> void:
 	ch3_confronted_darma = false
 	ch3_hendra_arrived = false
 	ch4_chase_completed = false
+	ch4_talked_sari = false
+	ch4_talked_jaka = false
+	ch4_talked_darma = false
 	ch4_car_inspected = false
 	ch4_lever_pulled = false
 	ch4_lorry_stage = 0
+	ch4_tunnel_talked_sari = false
+	ch4_tunnel_talked_jaka = false
+	ch4_tunnel_talked_darma = false
 	ch5_hendra_confessed = false
 	ch5_archive_key_found = false
 	ch5_blackout_active = false
@@ -317,6 +329,21 @@ func is_ch1_gate_unlocked() -> bool:
 	return ch1_day3_radio_done
 
 
+func get_ch4_briefing_count() -> int:
+	var c: int = 0
+	if ch4_talked_sari:
+		c += 1
+	if ch4_talked_jaka:
+		c += 1
+	if ch4_talked_darma:
+		c += 1
+	return c
+
+
+func is_ch4_briefing_done() -> bool:
+	return get_ch4_briefing_count() >= 3
+
+
 func get_ch3_clue_count() -> int:
 	var c: int = 0
 	if ch3_clue_daftar:
@@ -408,33 +435,43 @@ func get_active_objective_data() -> Dictionary:
 	# === CHAPTER 4-7: FONDASI MODULAR ===
 	match GameManager.current_chapter:
 		GameManager.ChapterId.CHAPTER_4:
-			var ally_lbl: String = "Sari" if GameManager.ch3_choice == "save_villagers" else "Jaka"
+			if not is_ch4_briefing_done():
+				var next_npc_id: String = "ch4_sari"
+				var next_npc_title: String = "Sari (Tempat Sembunyi)"
+				var next_npc_pos: Vector2 = Vector2(-5.2, 52.4)
+				if ch4_talked_sari and not ch4_talked_jaka:
+					next_npc_id = "ch4_jaka"
+					next_npc_title = "Jaka (Tempat Sembunyi)"
+					next_npc_pos = Vector2(-3.3, 53.0)
+				elif ch4_talked_sari and ch4_talked_jaka and not ch4_talked_darma:
+					next_npc_id = "ch4_darma"
+					next_npc_title = "Pak Darma (Tempat Sembunyi)"
+					next_npc_pos = Vector2(-4.4, 53.8)
+				return _make_obj(
+					"ch4_survivor_briefing",
+					next_npc_title,
+					"[Stasiun Loko] Koordinasi dengan penyintas di tempat sembunyi (%d/3)." % get_ch4_briefing_count(),
+					"Kalian berhasil lolos dari kejaran dan bersembunyi di balik dinding kayu barat rel selatan. Bicaralah dengan Sari, Jaka, dan Pak Darma untuk membagi peran sebelum memeriksa area stasiun.",
+					"Tempat Sembunyi Barat Rel (-4.4, 53)",
+					next_npc_id,
+					next_npc_pos
+				)
 			if not ch4_car_inspected:
 				return _make_obj(
 					"ch4_car_archive",
 					"Mobil Dinas Terperosok",
 					"[Stasiun Loko] Periksa mobil dinas Pak Hendra yang terperosok di sisi barat rel.",
-					"Temukan Peta 3 Patok Induk Segel dan Kaset Rekaman 1996 di dalam mobil dinas tim penyegel yang terperosok di sisi barat jalur rel. Hati-hati — Pemburu Kabut peka suara keras!",
+					"Sesuai petunjuk Pak Darma, periksa mobil dinas tim penyegel di sisi barat jalur rel untuk mengambil Peta 3 Patok Induk Segel dan Kaset Rekaman 1996. Hati-hati — jangan buat suara keras!",
 					"Sisi barat rel selatan (-16.5, 36)",
 					"",
 					Vector2(-16.5, 36.0)
-				)
-			if not GameManager.ch4_ally_saved:
-				return _make_obj(
-					"ch4_ally_rescue",
-					"%s (Gerbong Tua #2)" % ally_lbl,
-					"[Stasiun Loko] Cari & bebaskan %s di gerbong kayu berkarat timur rel." % ally_lbl,
-					"Kaset 1996 membuktikan pos lama pernah menahan saksi. Susuri jalur timur dan buka pintu gerbong berkarat #2 untuk membebaskan %s." % ally_lbl,
-					"Gerbong Kayu Timur #2 (20, -16)",
-					"ch4_ally",
-					Vector2(20.0, -16.0)
 				)
 			if not ch4_lever_pulled:
 				return _make_obj(
 					"ch4_lever_switch",
 					"Tuas Jalur Rel (Pos Jaga)",
 					"[Stasiun Loko] Tarik tuas pemindah jalur rel di dalam Pos Jaga Rel.",
-					"Sebelum lori kayu bisa menghantam gerbang terowongan, masuklah ke Pos Jaga Rel di sisi barat rel dan tarik tuas wesel ke jalur utama utara.",
+					"Sesuai rencana Jaka, masuklah ke Pos Jaga Rel di sisi barat rel dan tarik tuas wesel ke jalur utama utara agar lori kayu bisa menghantam gerbang terowongan.",
 					"Pos Jaga Rel (-11.5, -26)",
 					"",
 					Vector2(-11.5, -26.0)
@@ -445,7 +482,7 @@ func get_active_objective_data() -> Dictionary:
 					"ch4_lorry_push",
 					"Lori Kayu (%d/3)" % ch4_lorry_stage,
 					"[Stasiun Loko] Dorong lori kayu untuk mendobrak gerbang terowongan (%d/3)!" % ch4_lorry_stage,
-					"Dorong lori kayu berat di rel utama sebanyak 3 kali untuk menjebol gerbang besi terowongan utara. Suara derit lori memancing Pemburu Kabut — jongkok & diam jika ia mendekat!",
+					"Dorong lori kayu berat di rel utama sebanyak 3 kali untuk menjebol gerbang besi terowongan utara. Suara derit lori bisa memancing ancaman — tetap waspada!",
 					"Rel utama utara",
 					"",
 					Vector2(0.0, lz_map[clampi(ch4_lorry_stage, 0, 2)])
@@ -453,8 +490,8 @@ func get_active_objective_data() -> Dictionary:
 			return _make_obj(
 				"ch4_exit_tunnel",
 				"Terowongan Utara (Ch 5)",
-				"[Stasiun Loko] Gerbang besi jebol! Masuki terowongan menuju Pos Induk Kehutanan.",
-				"Gerbang besi terowongan sudah didobrak lori kayu! Segera masuki terowongan batu utara untuk mencapai Pos Induk Kehutanan (Chapter 5).",
+				"[Stasiun Loko] Gerbang besi jebol! Temui penyintas (opsional) & masuki terowongan ke Pos Induk.",
+				"Gerbang besi terowongan sudah didobrak lori kayu! Sari, Jaka, dan Pak Darma menunggu di dekat mulut terowongan utara. Masuki terowongan menuju Pos Induk Kehutanan (Chapter 5).",
 				"Dalam terowongan utara (0, -76)",
 				"",
 				Vector2(0.0, -76.0)
@@ -659,7 +696,7 @@ func get_active_objective_data() -> Dictionary:
 				"day1_unpack",
 				"Ransel Kamar Tidur",
 				"[Hari 1] Masuk ke kamar tidur dan letakkan ranselmu di samping ranjang.",
-				"Briefing selesai. Pak Hendra masih menemanimu di beranda pos sepanjang Hari 1 — masuk ke kamar tidur di sisi kanan pos lalu taruh ransel dinasmu di samping ranjang.",
+				"Briefing selesai dan Pak Hendra sudah pamit kembali ke jalan raya. Masuk ke kamar tidur di sisi kanan pos lalu taruh ransel dinasmu di samping ranjang.",
 				"Kamar tidur (kanan dalam pos)",
 				"",
 				Vector2(2.35, -0.95)
@@ -833,7 +870,7 @@ func get_active_objective_data() -> Dictionary:
 				"day2_supply",
 				"Kardus Paket Suplai",
 				"[Hari 2] Ambil Kardus Paket Suplai di pinggir jalan aspal & baca nota kurir.",
-				"Kabel antena terlepas dan siluet berseragam sempat terlihat di Gerbang Utara. Ambil paket logistik yang ditinggal kurir di tepi utara jalan aspal KM 14.",
+				"Kabel antena sempat tertarik lepas dan siluet berseragam terlihat di Gerbang Utara. Pesan kurir logistik baru masuk — ia meninggalkan kardus suplai di tepi utara jalan aspal KM 14.",
 				"Tepi utara jalan aspal selatan",
 				"",
 				Vector2(4.4, 47.4)
@@ -1244,10 +1281,9 @@ func get_active_objective() -> String:
 func get_quest_checklist() -> Array[Dictionary]:
 	match GameManager.current_chapter:
 		GameManager.ChapterId.CHAPTER_4:
-			var ally_c: String = "Sari" if GameManager.ch3_choice == "save_villagers" else "Jaka"
 			return [
-				{"text": "Babak 1: Periksa mobil dinas terperosok (Peta 3 Patok & Kaset 1996)", "done": ch4_car_inspected},
-				{"text": "Babak 2: Bebaskan %s di gerbong tua timur" % ally_c, "done": GameManager.ch4_ally_saved},
+				{"text": "Babak 1: Koordinasi dengan Sari, Jaka & Pak Darma (%d/3)" % get_ch4_briefing_count(), "done": is_ch4_briefing_done()},
+				{"text": "Babak 2: Periksa mobil dinas terperosok (Peta 3 Patok & Kaset 1996)", "done": ch4_car_inspected},
 				{"text": "Babak 3: Tarik tuas pemindah jalur rel di pos jaga", "done": ch4_lever_pulled},
 				{"text": "Babak 4: Dorong lori kayu mendobrak gerbang terowongan (%d/3)" % ch4_lorry_stage, "done": ch4_lorry_stage >= 3},
 				{"text": "Babak 5: Masuki terowongan menuju Pos Induk Kehutanan (Ch 5)", "done": false},
@@ -1413,12 +1449,22 @@ func is_action_available(action_id: String) -> bool:
 		return true
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_4:
 		match action_id:
+			"ch4_talk_sari":
+				return ch4_chase_completed and not ch4_talked_sari and ch4_lorry_stage < 3
+			"ch4_talk_jaka":
+				return ch4_chase_completed and not ch4_talked_jaka and ch4_lorry_stage < 3
+			"ch4_talk_darma":
+				return ch4_chase_completed and not ch4_talked_darma and ch4_lorry_stage < 3
+			"ch4_tunnel_talk_sari":
+				return ch4_lorry_stage >= 3 and not ch4_tunnel_talked_sari
+			"ch4_tunnel_talk_jaka":
+				return ch4_lorry_stage >= 3 and not ch4_tunnel_talked_jaka
+			"ch4_tunnel_talk_darma":
+				return ch4_lorry_stage >= 3 and not ch4_tunnel_talked_darma
 			"ch4_car_archive":
-				return not ch4_car_inspected
-			"ch4_ally_rescue":
-				return ch4_car_inspected and not GameManager.ch4_ally_saved
+				return ch4_chase_completed and not ch4_car_inspected
 			"ch4_lever_switch":
-				return GameManager.ch4_ally_saved and not ch4_lever_pulled
+				return is_ch4_briefing_done() and ch4_car_inspected and not ch4_lever_pulled
 			"ch4_lorry_push":
 				return ch4_lever_pulled and ch4_lorry_stage < 3
 			"ch4_exit_tunnel":
@@ -2062,7 +2108,7 @@ func handle_story_action(action_id: String) -> bool:
 			GameManager.hour_of_day = minf(GameManager.hour_of_day + 0.12, 16.6)
 			AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -5.0)
 			AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -4.0, 0.04)
-			_add_log("Hari 2 — Siluet Utara", "Saat cek antena radio, Bima melihat siluet berseragam berdiri diam dekat Gerbang Utara lalu lenyap!")
+			_add_log("Hari 2 — Siluet Utara", "Saat cek antena radio, Bima melihat siluet tipis berseragam Polhut berdiri diam di arah utara lalu lenyap ke kabut! Sesaat kemudian, pesan kurir masuk tentang Kardus Paket Suplai di jalan aspal selatan.")
 			GameManager.cutscene_requested.emit("day2_antenna")
 
 		"pickup_road_supply":
@@ -2090,7 +2136,7 @@ func handle_story_action(action_id: String) -> bool:
 			ch1_road_checked = true
 			GameManager.hour_of_day = minf(GameManager.hour_of_day + 0.12, 15.5)
 			AudioManager.play_sfx("res://assets/audio/sfx/ghost_footstep_rush.ogg", -6.0, 0.04)
-			_add_log("Hari 3 — Terjebak", "Jalan aspal keluar tertutup pohon raksasa tumbang dan kabut pekat. Sinyal HP nol bar!")
+			_add_log("Hari 6 — Terjebak", "Jalan aspal keluar tertutup pohon raksasa tumbang dan kabut pekat. Sinyal HP nol bar!")
 			GameManager.cutscene_requested.emit("day3_road_blocked")
 
 		"pack_emergency_supplies":
@@ -2105,7 +2151,7 @@ func handle_story_action(action_id: String) -> bool:
 			add_consumable("resin", 2)
 			GameManager.heal_and_feed(20.0, 30.0, 40.0, 100.0)
 			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.0)
-			_add_log("Hari 3 — Bekal Darurat", "Air bambu, herbal, dan baterai senter cadangan dikemas. Periksa sobekan kertas di atas nakas kamar!")
+			_add_log("Hari 6 — Bekal Darurat", "Air bambu, herbal, dan baterai senter cadangan dikemas. Periksa sobekan kertas di atas nakas kamar!")
 			GameManager.cutscene_requested.emit("day3_supplies_packed")
 
 		"read_torn_pages":
@@ -2117,10 +2163,10 @@ func handle_story_action(action_id: String) -> bool:
 			ch1_torn_pages_found = true
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -4.0, 0.03)
 			AudioManager.play_voice("res://assets/audio/voices/voice_bima_torn_pages.ogg")
-			_add_log("Sobekan Log Pak Darma (Tgl 14)", "\"Darma tidak cuti! Jangan percaya laporan kantor. Segel Dukuh Sela melemah — jangan keluar jalur malam!\" Berjaga di pos hingga malam (20:15).")
+			_add_log("Sobekan Log Pak Darma (Hari 6)", "\"Darma tidak cuti! Jangan percaya laporan kantor. Segel Dukuh Sela melemah — jangan keluar jalur malam!\" Tidur di kamar sebelum menghadapi Hari ke-7.")
 			GameManager.push_notification(
-				"Sobekan Kertas — Tgl 14",
-				"\"DARMA TIDAK CUTI! JANGAN PERCAYA LAPORAN KANTOR. SEGEL DUKUH SELA MELEMAH.\" Berjaga hingga malam (20:15) untuk panggilan darurat HT.",
+				"Sobekan Kertas — Catatan Pak Darma",
+				"\"DARMA TIDAK CUTI! JANGAN PERCAYA LAPORAN KANTOR. SEGEL DUKUH SELA MELEMAH.\" Istirahat di ranjang kamar tidur sebelum menghadapi Hari ke-7.",
 				7.0
 			)
 			GameManager.cutscene_requested.emit("day3_torn_pages")
@@ -2330,6 +2376,60 @@ func handle_story_action(action_id: String) -> bool:
 			return true
 
 		# === CHAPTER 4: Stasiun Loko Tua & Jalur Kayu (5 Babak) ===
+		"ch4_talk_sari":
+			if ch4_talked_sari:
+				return false
+			ch4_talked_sari = true
+			if is_ch4_briefing_done():
+				GameManager.ch4_ally_saved = true
+			AudioManager.play_voice("res://assets/audio/voices/voice_sari_ch3.ogg", -1.5)
+			_add_log("Sari (Stasiun Loko)", "Sari berjaga di dinding kayu sambil merawat luka Jaka dan mengawasi kabut selatan agar Bima bisa aman mencari petunjuk.")
+			GameManager.cutscene_requested.emit("ch4_talk_sari")
+
+		"ch4_talk_jaka":
+			if ch4_talked_jaka:
+				return false
+			ch4_talked_jaka = true
+			if is_ch4_briefing_done():
+				GameManager.ch4_ally_saved = true
+			AudioManager.play_voice("res://assets/audio/voices/voice_jaka_ch3.ogg", -1.5)
+			_add_log("Jaka (Stasiun Loko)", "Engkel Jaka terkilir saat pelarian. Ia menjelaskan cara kerja tuas wesel di Pos Jaga Rel barat untuk meluruskan jalur lori kayu ke gerbang terowongan.")
+			GameManager.cutscene_requested.emit("ch4_talk_jaka")
+
+		"ch4_talk_darma":
+			if ch4_talked_darma:
+				return false
+			ch4_talked_darma = true
+			if is_ch4_briefing_done():
+				GameManager.ch4_ally_saved = true
+			AudioManager.play_voice("res://assets/audio/voices/voice_darma_ch3_confront.ogg", -1.5)
+			_add_log("Pak Darma (Stasiun Loko)", "Pak Darma melihat mobil dinas Pak Hendra terperosok di sisi barat rel — mungkin ada peta & rekaman penting di sana. Ia mengingatkan Bima menghindari suara keras.")
+			GameManager.cutscene_requested.emit("ch4_talk_darma")
+
+		"ch4_tunnel_talk_sari":
+			if ch4_lorry_stage < 3 or ch4_tunnel_talked_sari:
+				return false
+			ch4_tunnel_talked_sari = true
+			AudioManager.play_voice("res://assets/audio/voices/voice_sari_ch3.ogg", -1.5)
+			_add_log("Sari (Terowongan Utara)", "\"Gerbangnya akhirnya jebol! Ayo jangan berlama-lama di sini, kita harus segera mencapai Pos Induk Kehutanan!\"")
+			GameManager.cutscene_requested.emit("ch4_tunnel_talk_sari")
+
+		"ch4_tunnel_talk_jaka":
+			if ch4_lorry_stage < 3 or ch4_tunnel_talked_jaka:
+				return false
+			ch4_tunnel_talked_jaka = true
+			AudioManager.play_voice("res://assets/audio/voices/voice_jaka_ch3.ogg", -1.5)
+			_add_log("Jaka (Terowongan Utara)", "\"Kerja bagus, Bima! Terowongan itu tembus langsung ke belakang Pos Induk Kehutanan. Pak Hendra harus jawab semua ini!\"")
+			GameManager.cutscene_requested.emit("ch4_tunnel_talk_jaka")
+
+		"ch4_tunnel_talk_darma":
+			if ch4_lorry_stage < 3 or ch4_tunnel_talked_darma:
+				return false
+			ch4_tunnel_talked_darma = true
+			AudioManager.play_voice("res://assets/audio/voices/voice_darma_ch3_confront.ogg", -1.5)
+			_add_log("Pak Darma (Terowongan Utara)", "\"Berkas asli 1966 ada di Pos Induk di balik terowongan ini. Masuklah dulu, Bima — kami menyusul tepat di belakangmu.\"")
+			GameManager.cutscene_requested.emit("ch4_tunnel_talk_darma")
+
 		"ch4_car_archive":
 			if ch4_car_inspected:
 				return false
@@ -2340,22 +2440,11 @@ func handle_story_action(action_id: String) -> bool:
 				-1.5,
 				"res://assets/audio/voices/voice_darma_ch2_tape.ogg"
 			)
-			_add_log("Mobil Dinas — Kaset 1996", "Ditemukan Peta 3 Patok Induk Segel & rekaman 1996: penutupan jalur lori dilakukan agar tidak ada saksi keluar dari hutan!")
+			_add_log("Mobil Dinas — Kaset 1996", "Ditemukan Peta 3 Patok Induk Segel & rekaman 1996: penutupan jalur lori dilakukan agar tidak ada saksi keluar dari hutan! Saatnya tarik tuas wesel di Pos Jaga Rel.")
 			GameManager.cutscene_requested.emit("ch4_car_archive")
 
-		"ch4_ally_rescue":
-			if not ch4_car_inspected or GameManager.ch4_ally_saved:
-				return false
-			GameManager.ch4_ally_saved = true
-			var is_sari_ch4: bool = (GameManager.ch3_choice == "save_villagers")
-			var ally_who: String = "Sari" if is_sari_ch4 else "Jaka"
-			var ally_fb: String = "res://assets/audio/voices/voice_sari_ch3.ogg" if is_sari_ch4 else "res://assets/audio/voices/voice_jaka_ch3.ogg"
-			AudioManager.play_voice("res://assets/audio/voices/voice_ch4_ally_rescue.ogg", -1.5, ally_fb)
-			_add_log("Gerbong Timur #2", "%s berhasil dibebaskan! Ia mengingatkan: tarik tuas wesel di Pos Jaga Rel sebelum mendorong lori ke gerbang terowongan." % ally_who)
-			GameManager.cutscene_requested.emit("ch4_ally_rescue")
-
 		"ch4_lever_switch":
-			if not GameManager.ch4_ally_saved or ch4_lever_pulled:
+			if not is_ch4_briefing_done() or not ch4_car_inspected or ch4_lever_pulled:
 				return false
 			ch4_lever_pulled = true
 			AudioManager.play_sfx("res://assets/audio/sfx/ch4_lever_clank.ogg", -3.0, 0.04, "res://assets/audio/sfx/door_lock.ogg")
@@ -2691,9 +2780,15 @@ func serialize() -> Dictionary:
 		"ch3_confronted_darma": ch3_confronted_darma,
 		"ch3_hendra_arrived": ch3_hendra_arrived,
 		"ch4_chase_completed": ch4_chase_completed,
+		"ch4_talked_sari": ch4_talked_sari,
+		"ch4_talked_jaka": ch4_talked_jaka,
+		"ch4_talked_darma": ch4_talked_darma,
 		"ch4_car_inspected": ch4_car_inspected,
 		"ch4_lever_pulled": ch4_lever_pulled,
 		"ch4_lorry_stage": ch4_lorry_stage,
+		"ch4_tunnel_talked_sari": ch4_tunnel_talked_sari,
+		"ch4_tunnel_talked_jaka": ch4_tunnel_talked_jaka,
+		"ch4_tunnel_talked_darma": ch4_tunnel_talked_darma,
 		"ch5_hendra_confessed": ch5_hendra_confessed,
 		"ch5_archive_key_found": ch5_archive_key_found,
 		"ch5_blackout_active": ch5_blackout_active,
@@ -2790,9 +2885,15 @@ func deserialize(data: Dictionary) -> void:
 	ch3_confronted_darma = bool(data.get("ch3_confronted_darma", false))
 	ch3_hendra_arrived = bool(data.get("ch3_hendra_arrived", false))
 	ch4_chase_completed = bool(data.get("ch4_chase_completed", false))
+	ch4_talked_sari = bool(data.get("ch4_talked_sari", GameManager.ch4_ally_saved))
+	ch4_talked_jaka = bool(data.get("ch4_talked_jaka", GameManager.ch4_ally_saved))
+	ch4_talked_darma = bool(data.get("ch4_talked_darma", GameManager.ch4_ally_saved))
 	ch4_car_inspected = bool(data.get("ch4_car_inspected", false))
 	ch4_lever_pulled = bool(data.get("ch4_lever_pulled", false))
 	ch4_lorry_stage = clampi(int(data.get("ch4_lorry_stage", 0)), 0, 3)
+	ch4_tunnel_talked_sari = bool(data.get("ch4_tunnel_talked_sari", false))
+	ch4_tunnel_talked_jaka = bool(data.get("ch4_tunnel_talked_jaka", false))
+	ch4_tunnel_talked_darma = bool(data.get("ch4_tunnel_talked_darma", false))
 	ch5_hendra_confessed = bool(data.get("ch5_hendra_confessed", false))
 	ch5_archive_key_found = bool(data.get("ch5_archive_key_found", false))
 	ch5_blackout_active = bool(data.get("ch5_blackout_active", false))

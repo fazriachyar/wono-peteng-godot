@@ -165,17 +165,58 @@ static func build(world_root: Node3D) -> void:
 	_build_rusty_carriage(station, "Ch4CarriageEast1", Vector3(20.0, TerrainBuilder.height_at(20.0, 8.0, false), 8.0), rusty_rail_mat, metal_rust_mat, door_mat, bark_mat, "Ch4Carriage1Door", "Pintu Gerbong #1")
 	_build_rusty_carriage(station, "Ch4CarriageEast2", Vector3(20.0, TerrainBuilder.height_at(20.0, -16.0, false), -16.0), rusty_rail_mat, metal_rust_mat, door_mat, bark_mat, "Ch4Carriage2Door", "Pintu Gerbong #2")
 
-	# NPC Sekutu (Sari atau Jaka sesuai GameManager.ch3_choice!) di dalam/ambang Gerbong Timur #2 + NpcMarker '?'
-	var is_sari: bool = (GameManager.ch3_choice == "save_villagers")
-	var ally_glb: String = "res://assets/models/npcs/npc_sari.glb" if is_sari else "res://assets/models/npcs/npc_jaka.glb"
-	var ally_anim: String = "crouching_idle" if is_sari else "injured_idle"
-	var ally_prompt: String = "Bebaskan & Bicara dengan Sari" if is_sari else "Bebaskan & Bicara dengan Jaka"
-	var ally_pos: Vector3 = Vector3(19.6, TerrainBuilder.height_at(20.0, -16.0, false) + 0.42, -16.0)
-	var ally_info: Dictionary = ChapterHelpers.spawn_npc(
-		station, "Ch4AllyNPC", ally_glb, ally_pos, -90.0, ally_anim,
-		ally_prompt, "ch4_ally_rescue", 0.98, "ch4_ally"
+	# === 5B. TEMPAT PERSEMBUNYIAN PENYINTAS (Sisi Barat Rel Selatan — Seluruh 3 NPC Hadir!) ===
+	var shelter_y: float = TerrainBuilder.height_at(-5.8, 53.2, false)
+	var shelter: Node3D = Node3D.new()
+	shelter.name = "Ch4SurvivorShelter"
+	shelter.position = Vector3(-5.8, shelter_y, 53.2)
+	station.add_child(shelter)
+	ChapterHelpers.spawn_box(shelter, "ShelterWallBack", Vector3(-0.85, 1.05, 0.0), Vector3(0.24, 2.1, 4.4), rusty_rail_mat, true)
+	ChapterHelpers.spawn_box(shelter, "ShelterWallSouth", Vector3(0.35, 0.90, 2.12), Vector3(2.4, 1.8, 0.24), rusty_rail_mat, true)
+	ChapterHelpers.spawn_box(shelter, "ShelterPostN", Vector3(1.10, 1.12, -2.05), Vector3(0.18, 2.24, 0.18), bark_mat, true)
+	var shelter_roof: MeshInstance3D = ChapterHelpers.spawn_box(shelter, "ShelterRoof", Vector3(0.20, 2.24, 0.0), Vector3(2.75, 0.14, 4.85), metal_rust_mat, false)
+	shelter_roof.rotation_degrees.z = -8.0
+
+	var sari_pos: Vector3 = Vector3(-5.2, TerrainBuilder.height_at(-5.2, 52.4, false), 52.4)
+	var sari_info: Dictionary = ChapterHelpers.spawn_npc(
+		station, "Ch4SariNPC", "res://assets/models/npcs/npc_sari.glb",
+		sari_pos, 75.0, "crouching_idle",
+		"Koordinasi dengan Sari", "ch4_talk_sari", 0.98, "ch4_sari"
 	)
-	refs["ally"] = ally_info
+	var jaka_pos: Vector3 = Vector3(-3.3, TerrainBuilder.height_at(-3.3, 53.0, false), 53.0)
+	var jaka_info: Dictionary = ChapterHelpers.spawn_npc(
+		station, "Ch4JakaNPC", "res://assets/models/npcs/npc_jaka.glb",
+		jaka_pos, 40.0, "injured_idle",
+		"Koordinasi dengan Jaka", "ch4_talk_jaka", 0.98, "ch4_jaka"
+	)
+	var darma_pos: Vector3 = Vector3(-4.4, TerrainBuilder.height_at(-4.4, 53.8, false), 53.8)
+	var darma_info: Dictionary = ChapterHelpers.spawn_npc(
+		station, "Ch4DarmaNPC", "res://assets/models/npcs/npc_pak_darma.glb",
+		darma_pos, 55.0, "disappointed",
+		"Koordinasi dengan Pak Darma", "ch4_talk_darma", 0.98, "ch4_darma"
+	)
+	var ch4_npc_entries: Array[Dictionary] = [
+		{"info": sari_info, "action": "ch4_talk_sari"},
+		{"info": jaka_info, "action": "ch4_talk_jaka"},
+		{"info": darma_info, "action": "ch4_talk_darma"},
+	]
+	for entry: Dictionary in ch4_npc_entries:
+		var info_d: Dictionary = entry["info"] as Dictionary
+		var nd_s: Node3D = info_d.get("node", null) as Node3D
+		var it_s: Interactable = info_d.get("interact", null) as Interactable
+		var mk_s: NpcMarker = info_d.get("marker", null) as NpcMarker
+		if is_instance_valid(nd_s):
+			nd_s.visible = false
+		if is_instance_valid(it_s):
+			it_s.one_shot = false
+			it_s.collision_layer = 0
+		if is_instance_valid(mk_s):
+			mk_s.set_available_action(str(entry["action"]))
+	refs["npcs"] = {
+		"sari": sari_info,
+		"jaka": jaka_info,
+		"darma": darma_info,
+	}
 
 	# === 6. POS JAGA REL & TUAS PEMINDAH JALUR (-11.5, -26.0) + DoorInteractable + OmniLight3D #3 ===
 	var sb_y: float = TerrainBuilder.height_at(-11.5, -26.0, false)

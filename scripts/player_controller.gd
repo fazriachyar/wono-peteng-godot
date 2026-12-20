@@ -322,6 +322,15 @@ func toggle_axe() -> void:
 	equipment_changed.emit()
 
 
+func unequip_right_item() -> void:
+	if GameManager.flashlight_on:
+		GameManager.flashlight_on = false
+		_apply_flashlight_state()
+	if equipment_rig != null:
+		equipment_rig.request_right_equip(EquipmentRig.RightEquip.NONE)
+	equipment_changed.emit()
+
+
 func trigger_interact() -> void:
 	if input_locked:
 		return

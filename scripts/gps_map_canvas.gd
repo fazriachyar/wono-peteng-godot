@@ -89,13 +89,13 @@ static func get_active_objective_target() -> Dictionary:
 
 static func get_chapter_landmarks() -> Array[Dictionary]:
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_4:
-		var ally_name: String = "Gerbong #2 (Sari)" if GameManager.ch3_choice == "save_villagers" else "Gerbong #2 (Jaka)"
 		return [
 			{"name": "Gerbang Rel Selatan", "pos": Vector2(0.0, 68.0)},
+			{"name": "Persembunyian Penyintas", "pos": Vector2(-4.4, 53.0)},
 			{"name": "Mobil Dinas Terperosok", "pos": Vector2(-16.5, 36.0)},
 			{"name": "Depo Loko Tua", "pos": Vector2(-24.0, -4.0)},
 			{"name": "Gerbong #1", "pos": Vector2(20.0, 8.0)},
-			{"name": ally_name, "pos": Vector2(20.0, -16.0)},
+			{"name": "Gerbong #2", "pos": Vector2(20.0, -16.0)},
 			{"name": "Pos Jaga Rel & Tuas", "pos": Vector2(-11.5, -26.0)},
 			{"name": "Terowongan Utara", "pos": Vector2(0.0, -74.0)},
 		]

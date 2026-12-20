@@ -603,11 +603,17 @@ func _refresh_phone_messages() -> void:
 		{"sender": "Pak Hendra (Kepala Sektor)", "text": "Pak Darma mendadak cuti tanpa serah terima. Segera temui saya begitu sampai di depan pos.", "mine": false},
 	]
 	if QuestManager.ch1_logbook_read:
-		messages.append({"sender": "Bima", "text": "Buku log sudah saya cek, Pak. Tapi 3 halaman terakhirnya sobek paksa. Genset juga mati.", "mine": true})
+		messages.append({"sender": "Bima", "text": "Buku log sudah saya cek, Pak. Tapi 3 halaman terakhirnya sobek paksa.", "mine": true})
+	if QuestManager.ch1_genset_running:
+		messages.append({"sender": "Bima", "text": "Genset belakang sudah saya nyalakan, lampu pos dan radio aktif.", "mine": true})
 	if QuestManager.ch1_day1_radio_done:
 		messages.append({"sender": "Bima", "text": "Sinyal radio putus-putus. Saya istirahat di kamar dulu malam ini.", "mine": true})
+	if QuestManager.ch1_day2_antenna_checked:
+		messages.append({"sender": "Kurir Logistik Dinas", "text": "Mas Bima, kardus suplai saya tinggal di pinggir jalan aspal selatan KM 14. Saya buru-buru balik, tadi lihat petugas tua berdiri diam di dekat gerbang utara.", "mine": false})
 	if QuestManager.ch1_supply_collected:
 		messages.append({"sender": "Bima", "text": "Pak, kurir suplai kabur katanya lihat petugas tua berdiri di depan gerbang utara! Pak Darma beneran cuti?!", "mine": true})
+	if QuestManager.ch1_day5_door_locked:
+		messages.append({"sender": "Bima", "text": "Ada sosok berseragam Polhut berdiri di tengah hujan depan pos! Pintu sudah saya kunci rapat.", "mine": true})
 	if QuestManager.ch1_road_checked:
 		messages.append({"sender": "SISTEM", "text": "Pesan gagal terkirim (NO SIGNAL). Jalan aspal keluar tertutup pohon tumbang & kabut tebal.", "mine": false})
 	if QuestManager.ch2_clue_pembalak or QuestManager.ch2_clue_jurang or QuestManager.ch2_clue_rawa:
@@ -2068,7 +2074,7 @@ func _build_ending_panel() -> void:
 
 func _build_decision_recap_text() -> String:
 	var ch3_str: String = "Menyelamatkan Sari & Jaka" if GameManager.ch3_choice == "save_villagers" else ("Mengejar Pak Hendra (Arsip)" if GameManager.ch3_choice == "chase_hendra" else "Belum ditentukan")
-	var ch4_str: String = "Sekutu berhasil dibebaskan" if GameManager.ch4_ally_saved else "Sekutu tidak terselamatkan"
+	var ch4_str: String = "Sari, Jaka & Pak Darma berhasil berkoordinasi & selamat" if GameManager.ch4_ally_saved else "Koordinasi penyintas belum tuntas"
 	var ch5_arch: String = "Ditemukan" if GameManager.ch5_archive_1966_found else "Belum ditemukan"
 	var ch5_hendra: String = "Ikut menebus kesalahan" if GameManager.ch5_hendra_fate == "redeemed" else ("Ditinggalkan di ruang radio" if GameManager.ch5_hendra_fate == "abandoned" else "Tidak diketahui")
 	return "RINGKASAN JEJAK KEPUTUSAN (CHAPTER 3-6):\n• Ch 3 Dukuh Sela: %s\n• Ch 4 Stasiun Loko: %s\n• Ch 5 Pos Induk: Berkas 1966 (%s) | Pak Hendra (%s)\n• Ch 6 Rawa Paku Bumi: %d Patok Dipatahkan, %d Patok Diperkuat" % [

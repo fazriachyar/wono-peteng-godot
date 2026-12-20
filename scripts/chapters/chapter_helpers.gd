@@ -115,13 +115,13 @@ static func spawn_hinged_door(
 	door.name = node_name
 	door.prompt_label = label
 	door.open_angle_deg = open_deg
-	door.position = Vector3(width * 0.5, height * 0.5, 0.0)
+	door.position = Vector3(width * 0.5, height * 0.5 - 0.002, 0.0)
 	pivot.add_child(door)
 	door.pivot_node_path = door.get_path_to(pivot)
 
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	var bm: BoxMesh = BoxMesh.new()
-	bm.size = Vector3(width - 0.06, height - 0.04, 0.08)
+	bm.size = Vector3(width - 0.01, height - 0.01, 0.08)
 	mi.mesh = bm
 	mi.material_override = door_mat
 	door.add_child(mi)
@@ -145,8 +145,17 @@ static func spawn_hinged_door(
 	cs.shape = shape
 	door.add_child(cs)
 
-	spawn_box(frame_root, "JambL", Vector3(-0.04, height * 0.5, 0.0), Vector3(0.08, height, 0.28), frame_mat, false)
-	spawn_box(frame_root, "JambR", Vector3(width + 0.04, height * 0.5, 0.0), Vector3(0.08, height, 0.28), frame_mat, false)
+	var frame_depth: float = 0.32
+	var jamb_w: float = 0.12
+	var header_h: float = 0.12
+	spawn_box(frame_root, "JambL", Vector3(-jamb_w * 0.5, (height + header_h) * 0.5, 0.0), Vector3(jamb_w, height + header_h, frame_depth), frame_mat, false)
+	spawn_box(frame_root, "JambR", Vector3(width + jamb_w * 0.5, (height + header_h) * 0.5, 0.0), Vector3(jamb_w, height + header_h, frame_depth), frame_mat, false)
+	spawn_box(frame_root, "HeaderTop", Vector3(width * 0.5, height + header_h * 0.5, 0.0), Vector3(width + jamb_w * 2.0, header_h, frame_depth + 0.004), frame_mat, false)
+
+	var stop_z: float = 0.056 if open_deg > 0.0 else -0.056
+	spawn_box(frame_root, "StopL", Vector3(0.012, height * 0.5, stop_z), Vector3(0.024, height, 0.024), frame_mat, false)
+	spawn_box(frame_root, "StopR", Vector3(width - 0.012, height * 0.5, stop_z), Vector3(0.024, height, 0.024), frame_mat, false)
+	spawn_box(frame_root, "StopTop", Vector3(width * 0.5, height - 0.012, stop_z), Vector3(maxf(0.1, width - 0.048), 0.024, 0.024), frame_mat, false)
 	return door
 
 

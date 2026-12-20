@@ -87,7 +87,7 @@ func get_interact_context() -> String:
 			return "inspect"
 		"enter_chapter_2", "ch2_exit_gate", "ch4_exit_tunnel", "ch5_exit_north_gate":
 			return "gate"
-		"ch3_talk_sari", "ch3_talk_jaka", "ch3_confront_darma", "ch3_confront_hendra", "ch1_talk_hendra", "ch3_clue_sesajen", "ch3_kentongan", "ch4_ally_rescue", "ch5_talk_hendra":
+		"ch3_talk_sari", "ch3_talk_jaka", "ch3_confront_darma", "ch3_confront_hendra", "ch1_talk_hendra", "ch3_clue_sesajen", "ch3_kentongan", "ch4_ally_rescue", "ch4_talk_sari", "ch4_talk_jaka", "ch4_talk_darma", "ch4_tunnel_talk_sari", "ch4_tunnel_talk_jaka", "ch4_tunnel_talk_darma", "ch5_talk_hendra":
 			return "inspect"
 		"ch5_archive_key":
 			return "pickup"

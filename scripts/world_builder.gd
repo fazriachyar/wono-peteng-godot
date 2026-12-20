@@ -187,11 +187,14 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 		Vector3(-1.08, fy + 0.96, 2.45), Vector3(0.42, 0.45, 0.32),
 		Color(0.22, 0.26, 0.24), "res://assets/models/radio_ht.glb", false, false
 	)
-	_spawn_interactable(
+	var shed_floor_top_y: float = shed_y + 0.20
+	var fuel_box_size: Vector3 = Vector3(0.42, 0.52, 0.24)
+	var fuel_node: Interactable = _spawn_interactable(
 		parent, "FuelObj", "Ambil Jeriken Bahan Bakar", "pickup_fuel",
-		Vector3(6.2, shed_y + 0.26, -1.8), Vector3(0.42, 0.52, 0.24),
-		Color(0.78, 0.18, 0.14), "res://assets/models/fuel_jerrycan.glb", true, true
+		Vector3(6.2, shed_floor_top_y + fuel_box_size.y * 0.45, -1.8), fuel_box_size,
+		Color(0.78, 0.18, 0.14), "res://assets/models/fuel_jerrycan.glb", false, false
 	)
+	result["fuel_obj"] = fuel_node
 	var gen_y: float = TerrainBuilder.height_at(0.0, -7.8, false)
 	var genset_node: Interactable = _spawn_interactable(
 		parent, "GensetObj", "Nyalakan Genset Pos", "start_genset",
@@ -232,7 +235,7 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	)
 	var sup_y: float = TerrainBuilder.height_at(4.4, 47.4, false)
 	_spawn_cardboard_parcel(
-		parent, "RoadSupplyObj", "Ambil Kardus Paket Suplai (Parang & Baterai)", "pickup_road_supply",
+		parent, "RoadSupplyObj", "Ambil Kardus Paket Suplai (Logistik & Nota Kurir)", "pickup_road_supply",
 		Vector3(4.4, sup_y, 47.4)
 	)
 	_spawn_local_light(parent, "SupplyBeacon", Vector3(4.4, sup_y + 1.35, 47.4), Color(1.0, 0.68, 0.24), 1.6, 10.0)
@@ -1760,13 +1763,13 @@ static func _spawn_hinged_door(
 	door.name = node_name
 	door.prompt_label = label
 	door.open_angle_deg = open_deg
-	door.position = Vector3(width * 0.5, height * 0.5, 0.0)
+	door.position = Vector3(width * 0.5, height * 0.5 - 0.002, 0.0)
 	pivot.add_child(door)
 	door.pivot_node_path = door.get_path_to(pivot)
 
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	var bm: BoxMesh = BoxMesh.new()
-	bm.size = Vector3(width - 0.06, height - 0.04, 0.08)
+	bm.size = Vector3(width - 0.01, height - 0.01, 0.08)
 	mi.mesh = bm
 	mi.material_override = door_mat
 	door.add_child(mi)
@@ -1790,8 +1793,18 @@ static func _spawn_hinged_door(
 	cs.shape = shape
 	door.add_child(cs)
 
-	_spawn_box(frame_root, "JambL", Vector3(-0.04, height * 0.5, 0.0), Vector3(0.08, height, 0.28), frame_mat, false)
-	_spawn_box(frame_root, "JambR", Vector3(width + 0.04, height * 0.5, 0.0), Vector3(0.08, height, 0.28), frame_mat, false)
+	var frame_depth: float = 0.32
+	var jamb_w: float = 0.12
+	var header_h: float = 0.12
+	_spawn_box(frame_root, "JambL", Vector3(-jamb_w * 0.5, (height + header_h) * 0.5, 0.0), Vector3(jamb_w, height + header_h, frame_depth), frame_mat, false)
+	_spawn_box(frame_root, "JambR", Vector3(width + jamb_w * 0.5, (height + header_h) * 0.5, 0.0), Vector3(jamb_w, height + header_h, frame_depth), frame_mat, false)
+	_spawn_box(frame_root, "HeaderTop", Vector3(width * 0.5, height + header_h * 0.5, 0.0), Vector3(width + jamb_w * 2.0, header_h, frame_depth + 0.004), frame_mat, false)
+
+	# Lip / door-stop tipis di sisi berlawanan ayunan pintu untuk menutup penuh celah cahaya
+	var stop_z: float = 0.056 if open_deg > 0.0 else -0.056
+	_spawn_box(frame_root, "StopL", Vector3(0.012, height * 0.5, stop_z), Vector3(0.024, height, 0.024), frame_mat, false)
+	_spawn_box(frame_root, "StopR", Vector3(width - 0.012, height * 0.5, stop_z), Vector3(0.024, height, 0.024), frame_mat, false)
+	_spawn_box(frame_root, "StopTop", Vector3(width * 0.5, height - 0.012, stop_z), Vector3(maxf(0.1, width - 0.048), 0.024, 0.024), frame_mat, false)
 
 
 static func _spawn_framed_window(
@@ -2693,6 +2706,16 @@ static func play_npc_animation(anim_player: AnimationPlayer, preferred: String) 
 	if chosen.is_empty():
 		for a: String in anim_list:
 			if a.to_lower().contains(preferred.to_lower()):
+				chosen = a
+				break
+	if chosen.is_empty():
+		for a: String in anim_list:
+			if a.to_lower() == "idle":
+				chosen = a
+				break
+	if chosen.is_empty():
+		for a: String in anim_list:
+			if a.to_lower().contains("idle"):
 				chosen = a
 				break
 	if chosen.is_empty():
