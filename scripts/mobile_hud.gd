@@ -37,6 +37,15 @@ var _touch_layer: Control
 var _pause_panel: Control
 var _settings_panel: Control
 var _credits_panel: Control
+var _update_panel: Control = null
+var _update_ver_lbl: Label = null
+var _update_status_lbl: Label = null
+var _update_notes_lbl: Label = null
+var _update_progress_bar: ProgressBar = null
+var _update_action_btn: Button = null
+var _update_recheck_btn: Button = null
+var _update_menu_btn: Button = null
+var _update_action_mode: String = "check"
 var _credits_scroll: ScrollContainer
 var _settings_tab_active: String = "grafis"
 var _tab_gfx_btn: Button
@@ -179,6 +188,7 @@ func _ready() -> void:
 	_build_pause_panel()
 	_build_settings_panel()
 	_build_credits_panel()
+	_build_update_panel()
 	_build_perf_overlay()
 	_build_ending_panel()
 	_build_decision_panel()
@@ -203,6 +213,10 @@ func _ready() -> void:
 	QuestManager.quest_updated.connect(_refresh_quest_ui)
 	QuestManager.inventory_updated.connect(_refresh_inventory_ui)
 	QuestManager.logbook_reader_requested.connect(_open_logbook_reader)
+	PatchLoader.status_changed.connect(_on_patch_status_changed)
+	PatchLoader.update_check_finished.connect(_on_patch_check_finished)
+	PatchLoader.download_progress.connect(_on_patch_download_progress)
+	PatchLoader.patch_ready.connect(_on_patch_ready)
 
 	_on_state_changed(GameManager.state)
 	_refresh_quest_ui()
@@ -2320,6 +2334,11 @@ func _build_main_menu() -> void:
 	gfx_btn_mm.pressed.connect(func() -> void: _open_settings_panel())
 	vb.add_child(gfx_btn_mm)
 
+	_update_menu_btn = _make_menu_button("Cek Update Patch (%s)" % PatchLoader.get_display_version(), false)
+	_update_menu_btn.name = "MainMenuUpdateBtn"
+	_update_menu_btn.pressed.connect(func() -> void: _open_update_panel())
+	vb.add_child(_update_menu_btn)
+
 	var credits_btn_mm: Button = _make_menu_button("Credits", false)
 	credits_btn_mm.name = "MainMenuCreditsBtn"
 	credits_btn_mm.pressed.connect(func() -> void: _open_credits_panel())
@@ -4062,3 +4081,193 @@ func set_runner_controls_visible(vis: bool) -> void:
 	if _cutscene_sub_label != null:
 		_cutscene_sub_label.offset_left = 290 if vis else 42
 		_cutscene_sub_label.offset_right = -196 if vis else -42
+
+
+func _build_update_panel() -> void:
+	_update_panel = Control.new()
+	_update_panel.name = "UpdatePatchPanel"
+	_update_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_update_panel.visible = false
+	add_child(_update_panel)
+
+	var dim: ColorRect = ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.015, 0.02, 0.025, 0.82)
+	_update_panel.add_child(dim)
+
+	var card: PanelContainer = PanelContainer.new()
+	card.set_anchors_preset(Control.PRESET_CENTER)
+	card.offset_left = -265
+	card.offset_right = 265
+	card.offset_top = -175
+	card.offset_bottom = 175
+	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.055, 0.068, 0.080, 0.97), Color(0.55, 0.90, 0.66, 0.80), 16, 2))
+	_update_panel.add_child(card)
+
+	var margin: MarginContainer = MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 22)
+	margin.add_theme_constant_override("margin_right", 22)
+	margin.add_theme_constant_override("margin_top", 18)
+	margin.add_theme_constant_override("margin_bottom", 18)
+	card.add_child(margin)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	margin.add_child(vb)
+
+	var title: Label = Label.new()
+	title.text = "UPDATE PATCH (GITHUB RELEASES)"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 17)
+	title.add_theme_color_override("font_color", Color(0.62, 0.95, 0.72))
+	vb.add_child(title)
+
+	_update_ver_lbl = Label.new()
+	_update_ver_lbl.text = "Versi aktif: %s" % PatchLoader.get_display_version()
+	_update_ver_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_update_ver_lbl.add_theme_font_size_override("font_size", 13)
+	_update_ver_lbl.add_theme_color_override("font_color", Color(0.84, 0.88, 0.90))
+	vb.add_child(_update_ver_lbl)
+
+	_update_status_lbl = Label.new()
+	_update_status_lbl.text = "Tekan Cek Update untuk memeriksa patch terbaru."
+	_update_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_update_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_update_status_lbl.add_theme_font_size_override("font_size", 14)
+	_update_status_lbl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.82))
+	vb.add_child(_update_status_lbl)
+
+	_update_notes_lbl = Label.new()
+	_update_notes_lbl.text = ""
+	_update_notes_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_update_notes_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_update_notes_lbl.add_theme_font_size_override("font_size", 12)
+	_update_notes_lbl.add_theme_color_override("font_color", Color(0.74, 0.80, 0.84))
+	_update_notes_lbl.visible = false
+	vb.add_child(_update_notes_lbl)
+
+	_update_progress_bar = ProgressBar.new()
+	_update_progress_bar.min_value = 0.0
+	_update_progress_bar.max_value = 100.0
+	_update_progress_bar.value = 0.0
+	_update_progress_bar.custom_minimum_size = Vector2(0, 20)
+	_update_progress_bar.visible = false
+	vb.add_child(_update_progress_bar)
+
+	var btn_row: HBoxContainer = HBoxContainer.new()
+	btn_row.add_theme_constant_override("separation", 10)
+	vb.add_child(btn_row)
+
+	_update_action_btn = _make_menu_button("Cek Update Sekarang", true)
+	_update_action_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_update_action_btn.pressed.connect(_on_update_action_pressed)
+	btn_row.add_child(_update_action_btn)
+
+	_update_recheck_btn = _make_menu_button("Cek Ulang", false)
+	_update_recheck_btn.custom_minimum_size = Vector2(115, 44)
+	_update_recheck_btn.visible = false
+	_update_recheck_btn.pressed.connect(func() -> void:
+		if not PatchLoader.is_busy():
+			_update_progress_bar.visible = false
+			PatchLoader.check_for_updates()
+	)
+	btn_row.add_child(_update_recheck_btn)
+
+	var close_btn: Button = _make_menu_button("Tutup", false)
+	close_btn.pressed.connect(func() -> void:
+		if not PatchLoader.is_busy():
+			_update_panel.visible = false
+	)
+	vb.add_child(close_btn)
+
+
+func _open_update_panel() -> void:
+	if _update_panel == null:
+		return
+	_update_ver_lbl.text = "Versi aktif: %s" % PatchLoader.get_display_version()
+	_update_notes_lbl.visible = false
+	_update_progress_bar.visible = false
+	_update_action_mode = "check"
+	_update_action_btn.text = "Memeriksa..."
+	_update_action_btn.disabled = true
+	_update_recheck_btn.visible = false
+	_update_panel.visible = true
+	PatchLoader.check_for_updates()
+
+
+func _on_update_action_pressed() -> void:
+	if PatchLoader.is_busy():
+		return
+	match _update_action_mode:
+		"download_pck":
+			_update_action_btn.disabled = true
+			_update_action_btn.text = "Mengunduh..."
+			_update_progress_bar.value = 0.0
+			_update_progress_bar.visible = true
+			PatchLoader.download_latest_patch()
+		"download_apk":
+			PatchLoader.open_apk_download()
+		"restart":
+			get_tree().quit()
+		_:
+			_update_action_btn.disabled = true
+			_update_action_btn.text = "Memeriksa..."
+			PatchLoader.check_for_updates()
+
+
+func _on_patch_status_changed(state: String, message: String) -> void:
+	if _update_status_lbl == null:
+		return
+	_update_status_lbl.text = message
+	if state == "error":
+		_update_action_mode = "check"
+		_update_action_btn.disabled = false
+		_update_action_btn.text = "Coba Cek Lagi"
+		_update_recheck_btn.visible = false
+		_update_progress_bar.visible = false
+
+
+func _on_patch_check_finished(has_update: bool, apk_required: bool, remote_ver: String, notes: String) -> void:
+	if _update_action_btn == null:
+		return
+	if not notes.is_empty():
+		_update_notes_lbl.text = "Catatan: %s" % notes
+		_update_notes_lbl.visible = true
+	if not has_update:
+		_update_action_mode = "check"
+		_update_action_btn.disabled = false
+		_update_action_btn.text = "Cek Ulang"
+		_update_recheck_btn.visible = false
+	elif apk_required:
+		_update_action_mode = "download_apk"
+		_update_action_btn.disabled = false
+		_update_action_btn.text = "Unduh APK v%s" % remote_ver
+		_update_recheck_btn.visible = true
+	else:
+		_update_action_mode = "download_pck"
+		_update_action_btn.disabled = false
+		_update_action_btn.text = "Unduh Patch v%s (.pck)" % remote_ver
+		_update_recheck_btn.visible = true
+
+
+func _on_patch_download_progress(downloaded_bytes: int, total_bytes: int) -> void:
+	if _update_progress_bar == null:
+		return
+	if total_bytes > 0:
+		var pct: float = clampf(float(downloaded_bytes) * 100.0 / float(total_bytes), 0.0, 100.0)
+		_update_progress_bar.value = pct
+		_update_status_lbl.text = "Mengunduh patch... %d%% (%d KB)" % [int(pct), int(downloaded_bytes / 1024)]
+	else:
+		_update_status_lbl.text = "Mengunduh patch... %d KB" % int(downloaded_bytes / 1024)
+
+
+func _on_patch_ready(new_version: String) -> void:
+	if _update_action_btn == null:
+		return
+	_update_progress_bar.value = 100.0
+	_update_action_mode = "restart"
+	_update_action_btn.disabled = false
+	_update_action_btn.text = "Tutup Game (Lalu Buka Ulang)"
+	_update_recheck_btn.visible = false
+	if _update_menu_btn != null:
+		_update_menu_btn.text = "Patch v%s Siap (Restart Game)" % new_version

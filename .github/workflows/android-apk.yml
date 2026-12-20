@@ -13,7 +13,7 @@ permissions:
 env:
   GODOT_VERSION: "4.8"
   GODOT_RELEASE: "stable"
-  APP_VERSION: "0.9.4"
+  APP_VERSION: "0.10.0"
   APK_NAME: "WonoPeteng.apk"
 
 jobs:
@@ -106,22 +106,67 @@ jobs:
             exit 1
           fi
 
-      - name: Export Android APK
+      - name: Detect Patch vs Full APK Requirement
+        id: detect
+        run: |
+          VER_CODE=$(grep -m1 '^version/code=' export_presets.cfg | cut -d'=' -f2 | tr -d '\r\n ')
+          echo "version_code=${VER_CODE:-1}" >> "$GITHUB_OUTPUT"
+          COMMIT_NOTE=$(git log -1 --pretty=%s | tr -d '\r\n')
+          echo "notes=$COMMIT_NOTE" >> "$GITHUB_OUTPUT"
+          CHANGED=$(git diff --name-only HEAD~1 HEAD 2>/dev/null || echo "assets/")
+          echo "Changed files:"
+          echo "$CHANGED"
+          APK_REQ="false"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            APK_REQ="true"
+          elif echo "$COMMIT_NOTE" | grep -qi "\[full-apk\]"; then
+            APK_REQ="true"
+          elif echo "$CHANGED" | grep -qE "^(assets/|export_presets\.cfg|android/|icon\.png)"; then
+            APK_REQ="true"
+          fi
+          echo "apk_required=$APK_REQ" >> "$GITHUB_OUTPUT"
+          if [ "$APK_REQ" = "true" ]; then
+            echo "mode_tag=[APK_REQUIRED]" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode_tag=[PATCH_ONLY]" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Export Android APK & Lightweight Patch PCK
         run: |
           mkdir -p builds
           /tmp/godot-bin/godot --headless --path . --export-debug "Android" "builds/${{ env.APK_NAME }}"
-          ls -lh "builds/${{ env.APK_NAME }}"
+          /tmp/godot-bin/godot --headless --path . --export-pack "Android Patch PCK" "builds/WonoPeteng-patch.pck"
+          python3 - << 'PYEOF'
+          import json, os
+          manifest = {
+              "version": "${{ env.APP_VERSION }}",
+              "version_code": int("${{ steps.detect.outputs.version_code }}"),
+              "sha": "${{ github.sha }}",
+              "apk_required": "${{ steps.detect.outputs.apk_required }}" == "true",
+              "notes": """${{ steps.detect.outputs.notes }}""",
+              "pck_url": "https://github.com/${{ github.repository }}/releases/download/latest-apk/WonoPeteng-patch.pck",
+              "apk_url": "https://github.com/${{ github.repository }}/releases/download/latest-apk/${{ env.APK_NAME }}"
+          }
+          with open("builds/patch-manifest.json", "w", encoding="utf-8") as f:
+              json.dump(manifest, f, indent=2, ensure_ascii=False)
+          PYEOF
+          ls -lh builds/
 
-      - name: Publish APK to GitHub Releases
+      - name: Publish APK & Patch PCK to GitHub Releases
         if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest-apk
-          name: "Wono Peteng v${{ env.APP_VERSION }} (Latest Android APK)"
+          name: "Wono Peteng v${{ env.APP_VERSION }} (Latest Android APK & Patch PCK)"
           body: |
-            Build otomatis Android APK **v${{ env.APP_VERSION }}** (Godot ${{ env.GODOT_VERSION }} Compatibility / GLES3 + CosmoTreeGen).
-            Commit: `${{ github.sha }}`
-            Langsung ketuk **${{ env.APK_NAME }}** di bawah untuk mengunduh & pasang di HP Android.
-          files: builds/${{ env.APK_NAME }}
+            ${{ steps.detect.outputs.mode_tag }}
+            Build otomatis **v${{ env.APP_VERSION }}** (code `${{ steps.detect.outputs.version_code }}`, Godot ${{ env.GODOT_VERSION }} GLES3).
+            Commit: `${{ github.sha }}` — ${{ steps.detect.outputs.notes }}
+            - **${{ env.APK_NAME }}**: APK penuh untuk instalasi baru atau saat `[APK_REQUIRED]`.
+            - **WonoPeteng-patch.pck**: Patch ringan untuk update langsung dari Main Menu saat `[PATCH_ONLY]`.
+          files: |
+            builds/${{ env.APK_NAME }}
+            builds/WonoPeteng-patch.pck
+            builds/patch-manifest.json
           make_latest: true
           overwrite_files: true
