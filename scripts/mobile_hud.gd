@@ -86,6 +86,11 @@ var _quest_btn: Button = null
 var _map_btn: Button = null
 var _gfx_diegetic_chk: CheckButton = null
 var _phone_unread_alert: bool = false
+var _phone_app_badges: Dictionary = {}
+var _phone_app_badge_labels: Dictionary = {}
+var _phone_app_unread: Dictionary = {}
+var _phone_active_contact_id: String = ""
+var _phone_read_msg_counts: Dictionary = {}
 var _hud_stats_wake_timer: float = 4.0
 var _hud_hotbar_wake_timer: float = 4.0
 var _last_stat_hp: float = 100.0
@@ -670,8 +675,10 @@ func _on_notification(title: String, body: String, duration: float) -> void:
 	_notif_body.text = body
 	_notif_panel.visible = true
 	_notif_timer = duration
+	_flag_phone_app_badge_from_notif(title, body)
 	if _phone_panel == null or not _phone_panel.visible:
 		_phone_unread_alert = true
+	_update_phone_home_badges()
 
 
 func _refresh_quest_ui() -> void:
@@ -728,38 +735,267 @@ func _refresh_quest_ui() -> void:
 		_populate_phone_app(_phone_active_app)
 
 
+func _flag_phone_app_badge_from_notif(title: String, body: String) -> void:
+	var combined: String = (title + " " + body).to_lower()
+	var target_app: String = "tasks"
+	if combined.contains("pesan") or combined.contains("hendra") or combined.contains("kurir") or combined.contains("chat") or combined.contains("sinyal") or combined.contains("hp bima"):
+		target_app = "messages"
+	elif combined.contains("peta") or combined.contains("gps") or combined.contains("lokasi") or combined.contains("biome"):
+		target_app = "map"
+	elif combined.contains("senter") or combined.contains("kapak") or combined.contains("ransel") or combined.contains("suplai") or combined.contains("bensin") or combined.contains("equipment") or combined.contains("kopi") or combined.contains("berry") or combined.contains("madu") or combined.contains("getah"):
+		target_app = "equipment"
+	elif combined.contains("lapar") or combined.contains("stamina") or combined.contains("darah") or combined.contains("nyawa") or combined.contains("terluka") or combined.contains("stat"):
+		target_app = "stats"
+	elif combined.contains("catatan") or combined.contains("jurnal") or combined.contains("buku log") or combined.contains("arsip"):
+		target_app = "notes"
+	if _phone_panel != null and _phone_panel.visible and _phone_active_app == target_app:
+		return
+	_phone_app_unread[target_app] = int(_phone_app_unread.get(target_app, 0)) + 1
+
+
+func _get_phone_message_threads() -> Array[Dictionary]:
+	# Tambah kontak NPC baru cukup tambahkan 1 entri dictionary thread di sini
+	var threads: Array[Dictionary] = []
+
+	# 1. Pak Hendra (Kepala Sektor IV)
+	var hendra_msgs: Array[Dictionary] = [
+		{"sender": "Pak Hendra", "text": "Bima, sudah turun dari bus di KM 14? Saya menunggu di depan beranda Pos Sektor IV untuk briefing singkat.", "mine": false},
+		{"sender": "Pak Hendra", "text": "Pak Darma mendadak cuti tanpa serah terima. Segera temui saya begitu sampai di depan pos.", "mine": false},
+	]
+	if QuestManager.ch1_day1_unpacked:
+		hendra_msgs.append({"sender": "Pak Hendra", "text": "Bima, sebelum patroli pastikan kamu paham fitur HP tugas: buka Peta GPS untuk arah lokasi, Equipment untuk senter/kapak/persediaan, dan Stat Bima untuk pantau tenaga, lapar & baterai senter. Buka minimal 2 aplikasi sekarang biar terbiasa!", "mine": false})
+	if QuestManager.ch1_logbook_read:
+		hendra_msgs.append({"sender": "Bima", "text": "Buku log sudah saya cek, Pak. Tapi 3 halaman terakhirnya sobek paksa.", "mine": true})
+	if QuestManager.ch1_genset_running:
+		hendra_msgs.append({"sender": "Bima", "text": "Genset belakang sudah saya nyalakan, lampu pos dan radio aktif.", "mine": true})
+	if QuestManager.ch1_day1_radio_done:
+		hendra_msgs.append({"sender": "Bima", "text": "Sinyal radio putus-putus. Saya istirahat di kamar dulu malam ini.", "mine": true})
+	if QuestManager.ch1_supply_collected:
+		hendra_msgs.append({"sender": "Bima", "text": "Pak, kurir suplai kabur katanya lihat petugas tua berdiri di depan gerbang utara! Pak Darma beneran cuti?!", "mine": true})
+	if QuestManager.ch1_day5_door_locked:
+		hendra_msgs.append({"sender": "Bima", "text": "Ada sosok berseragam Polhut berdiri di tengah hujan depan pos! Pintu sudah saya kunci rapat.", "mine": true})
+	threads.append({
+		"id": "pak_hendra",
+		"name": "Pak Hendra",
+		"role": "Kepala Sektor IV · Atasan",
+		"initials": "PH",
+		"avatar_color": Color(0.76, 0.48, 0.16, 1.0),
+		"messages": hendra_msgs,
+	})
+
+	# 2. Kurir Logistik Dinas
+	if QuestManager.ch1_day2_antenna_checked:
+		threads.append({
+			"id": "kurir_logistik",
+			"name": "Kurir Logistik Dinas",
+			"role": "Pengantar Suplai KM 14",
+			"initials": "KL",
+			"avatar_color": Color(0.22, 0.48, 0.72, 1.0),
+			"messages": [
+				{"sender": "Kurir Logistik", "text": "Mas Bima, kardus suplai saya tinggal di pinggir jalan aspal selatan KM 14. Saya buru-buru balik, tadi lihat petugas tua berdiri diam di dekat gerbang utara.", "mine": false},
+			],
+		})
+
+	# 3. Info Jaringan / Sistem Darurat
+	if QuestManager.ch1_road_checked:
+		threads.append({
+			"id": "sistem_jaringan",
+			"name": "Info Jaringan",
+			"role": "Status Sinyal Sektor IV",
+			"initials": "SJ",
+			"avatar_color": Color(0.68, 0.22, 0.22, 1.0),
+			"messages": [
+				{"sender": "SISTEM", "text": "Pesan gagal terkirim (NO SIGNAL). Jalan aspal keluar tertutup pohon tumbang & kabut tebal.", "mine": false},
+			],
+		})
+
+	# 4. Catatan Pribadi Lapangan Bima (Chapter 2+)
+	var bima_notes: Array[Dictionary] = []
+	if QuestManager.ch2_clue_pembalak or QuestManager.ch2_clue_jurang or QuestManager.ch2_clue_rawa:
+		bima_notes.append({"sender": "Catatan Bima", "text": "Petunjuk Hutan Larangan terkumpul (%d/3). Waspadai langit gelap mendadak!" % QuestManager.get_ch2_clue_count(), "mine": true})
+	if QuestManager.ch2_final_log_found:
+		bima_notes.append({"sender": "Catatan Bima", "text": "Buku Log Terakhir ditemukan! Semua mengarah ke Desa Sela — segera pulang ke Pos Sektor IV!", "mine": true})
+	if not bima_notes.is_empty():
+		threads.append({
+			"id": "catatan_bima",
+			"name": "Catatan Lapangan Bima",
+			"role": "Arsip Pesan Pribadi",
+			"initials": "BM",
+			"avatar_color": Color(0.18, 0.54, 0.36, 1.0),
+			"messages": bima_notes,
+		})
+
+	return threads
+
+
+func _get_contact_unread_count(thread: Dictionary) -> int:
+	var cid: String = str(thread.get("id", ""))
+	var msgs: Array = thread.get("messages", []) as Array
+	var seen: int = int(_phone_read_msg_counts.get(cid, 0))
+	var unread: int = maxi(0, msgs.size() - seen)
+	if cid == "pak_hendra" and _has_unread_intro_chat and unread == 0:
+		unread = 1
+	return unread
+
+
+func _get_total_unread_messages() -> int:
+	var total: int = 0
+	for th: Dictionary in _get_phone_message_threads():
+		total += _get_contact_unread_count(th)
+	return total
+
+
 func _refresh_phone_messages() -> void:
 	if _phone_messages_vbox == null or _phone_active_app != "messages":
 		return
 	for child: Node in _phone_messages_vbox.get_children():
 		child.queue_free()
 
-	var messages: Array[Dictionary] = [
-		{"sender": "Pak Hendra (Kepala Sektor)", "text": "Bima, sudah turun dari bus di KM 14? Saya menunggu di depan beranda Pos Sektor IV untuk briefing singkat.", "mine": false},
-		{"sender": "Pak Hendra (Kepala Sektor)", "text": "Pak Darma mendadak cuti tanpa serah terima. Segera temui saya begitu sampai di depan pos.", "mine": false},
-	]
-	if QuestManager.ch1_day1_unpacked:
-		messages.append({"sender": "Pak Hendra (Kepala Sektor)", "text": "Bima, sebelum patroli pastikan kamu paham fitur HP tugas: buka Peta GPS untuk arah lokasi, Equipment untuk senter/kapak/persediaan, dan Stat Bima untuk pantau tenaga, lapar & baterai senter. Buka minimal 2 aplikasi sekarang biar terbiasa!", "mine": false})
-	if QuestManager.ch1_logbook_read:
-		messages.append({"sender": "Bima", "text": "Buku log sudah saya cek, Pak. Tapi 3 halaman terakhirnya sobek paksa.", "mine": true})
-	if QuestManager.ch1_genset_running:
-		messages.append({"sender": "Bima", "text": "Genset belakang sudah saya nyalakan, lampu pos dan radio aktif.", "mine": true})
-	if QuestManager.ch1_day1_radio_done:
-		messages.append({"sender": "Bima", "text": "Sinyal radio putus-putus. Saya istirahat di kamar dulu malam ini.", "mine": true})
-	if QuestManager.ch1_day2_antenna_checked:
-		messages.append({"sender": "Kurir Logistik Dinas", "text": "Mas Bima, kardus suplai saya tinggal di pinggir jalan aspal selatan KM 14. Saya buru-buru balik, tadi lihat petugas tua berdiri diam di dekat gerbang utara.", "mine": false})
-	if QuestManager.ch1_supply_collected:
-		messages.append({"sender": "Bima", "text": "Pak, kurir suplai kabur katanya lihat petugas tua berdiri di depan gerbang utara! Pak Darma beneran cuti?!", "mine": true})
-	if QuestManager.ch1_day5_door_locked:
-		messages.append({"sender": "Bima", "text": "Ada sosok berseragam Polhut berdiri di tengah hujan depan pos! Pintu sudah saya kunci rapat.", "mine": true})
-	if QuestManager.ch1_road_checked:
-		messages.append({"sender": "SISTEM", "text": "Pesan gagal terkirim (NO SIGNAL). Jalan aspal keluar tertutup pohon tumbang & kabut tebal.", "mine": false})
-	if QuestManager.ch2_clue_pembalak or QuestManager.ch2_clue_jurang or QuestManager.ch2_clue_rawa:
-		messages.append({"sender": "Catatan Bima", "text": "Petunjuk Hutan Larangan terkumpul (%d/3). Waspadai langit gelap mendadak!" % QuestManager.get_ch2_clue_count(), "mine": true})
-	if QuestManager.ch2_final_log_found:
-		messages.append({"sender": "Catatan Bima", "text": "Buku Log Terakhir ditemukan! Semua mengarah ke Desa Sela — segera pulang ke Pos Sektor IV!", "mine": true})
+	var threads: Array[Dictionary] = _get_phone_message_threads()
+	# Tampilan 1: Daftar Kontak (seperti WhatsApp / SMS)
+	if _phone_active_contact_id.is_empty():
+		if _phone_app_title != null:
+			_phone_app_title.text = "PESAN — DAFTAR KONTAK"
+		for th: Dictionary in threads:
+			var cid: String = str(th["id"])
+			var cname: String = str(th["name"])
+			var crole: String = str(th["role"])
+			var msgs: Array = th["messages"] as Array
+			var unread_c: int = _get_contact_unread_count(th)
+			var last_preview: String = ""
+			if not msgs.is_empty():
+				var lm: Dictionary = msgs[msgs.size() - 1] as Dictionary
+				var prefix: String = "Kamu: " if bool(lm.get("mine", false)) else ""
+				last_preview = prefix + str(lm.get("text", ""))
+				if last_preview.length() > 54:
+					last_preview = last_preview.substr(0, 52) + "..."
 
-	for msg: Dictionary in messages:
+			var row_btn: Button = Button.new()
+			row_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row_btn.custom_minimum_size = Vector2(0, 68)
+			var border_c: Color = Color(0.95, 0.42, 0.30, 0.85) if unread_c > 0 else Color(1, 1, 1, 0.14)
+			row_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.11, 0.14, 0.18, 0.95), border_c, 12, 1))
+			row_btn.add_theme_stylebox_override("hover", _make_box_style(Color(0.16, 0.21, 0.27, 0.98), Color(0.92, 0.76, 0.36, 0.85), 12, 1))
+			row_btn.add_theme_stylebox_override("pressed", _make_box_style(Color(0.20, 0.26, 0.32, 1.0), Color(0.95, 0.80, 0.40, 1.0), 12, 2))
+			row_btn.pressed.connect(func() -> void:
+				_phone_active_contact_id = cid
+				_refresh_phone_messages()
+				_update_phone_home_badges()
+			)
+			_phone_messages_vbox.add_child(row_btn)
+
+			var row_hb: HBoxContainer = HBoxContainer.new()
+			row_hb.set_anchors_preset(Control.PRESET_FULL_RECT)
+			row_hb.offset_left = 10
+			row_hb.offset_right = -10
+			row_hb.offset_top = 8
+			row_hb.offset_bottom = -8
+			row_hb.add_theme_constant_override("separation", 10)
+			row_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			row_btn.add_child(row_hb)
+
+			var av: PanelContainer = PanelContainer.new()
+			av.custom_minimum_size = Vector2(44, 44)
+			av.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			av.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			av.add_theme_stylebox_override("panel", _make_box_style(th["avatar_color"] as Color, Color(1, 1, 1, 0.32), 22, 1))
+			row_hb.add_child(av)
+
+			var av_lbl: Label = Label.new()
+			av_lbl.text = str(th["initials"])
+			av_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			av_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			av_lbl.add_theme_font_size_override("font_size", 14)
+			av_lbl.add_theme_color_override("font_color", Color.WHITE)
+			av_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			av.add_child(av_lbl)
+
+			var info_vb: VBoxContainer = VBoxContainer.new()
+			info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			info_vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			info_vb.add_theme_constant_override("separation", 2)
+			info_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			row_hb.add_child(info_vb)
+
+			var name_lbl: Label = Label.new()
+			name_lbl.text = "%s (%d)" % [cname, msgs.size()]
+			name_lbl.add_theme_font_size_override("font_size", 13)
+			name_lbl.add_theme_color_override("font_color", Color(0.98, 0.96, 0.90))
+			name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			info_vb.add_child(name_lbl)
+
+			var prev_lbl: Label = Label.new()
+			prev_lbl.text = last_preview if not last_preview.is_empty() else crole
+			prev_lbl.add_theme_font_size_override("font_size", 11)
+			prev_lbl.add_theme_color_override("font_color", Color(0.74, 0.80, 0.84))
+			prev_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			prev_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			info_vb.add_child(prev_lbl)
+
+			if unread_c > 0:
+				var ub: PanelContainer = PanelContainer.new()
+				ub.custom_minimum_size = Vector2(22, 22)
+				ub.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				ub.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				ub.add_theme_stylebox_override("panel", _make_box_style(Color(0.95, 0.20, 0.18, 1.0), Color(1, 1, 1, 0.85), 11, 1))
+				row_hb.add_child(ub)
+				var ub_lbl: Label = Label.new()
+				ub_lbl.text = str(mini(unread_c, 9))
+				ub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				ub_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+				ub_lbl.add_theme_font_size_override("font_size", 11)
+				ub_lbl.add_theme_color_override("font_color", Color.WHITE)
+				ub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				ub.add_child(ub_lbl)
+		return
+
+	# Tampilan 2: Ruang Chat Khusus Kontak Terpilih
+	var active_thread: Dictionary = {}
+	for th: Dictionary in threads:
+		if str(th["id"]) == _phone_active_contact_id:
+			active_thread = th
+			break
+	if active_thread.is_empty():
+		_phone_active_contact_id = ""
+		_refresh_phone_messages()
+		return
+
+	var chat_msgs: Array = active_thread["messages"] as Array
+	_phone_read_msg_counts[_phone_active_contact_id] = chat_msgs.size()
+	if _phone_active_contact_id == "pak_hendra":
+		_has_unread_intro_chat = false
+	if _get_total_unread_messages() == 0:
+		_phone_app_unread["messages"] = 0
+
+	if _phone_app_title != null:
+		_phone_app_title.text = str(active_thread["name"]).to_upper()
+
+	var top_bar: HBoxContainer = HBoxContainer.new()
+	top_bar.add_theme_constant_override("separation", 8)
+	_phone_messages_vbox.add_child(top_bar)
+
+	var back_contacts_btn: Button = Button.new()
+	back_contacts_btn.text = "← Daftar Kontak"
+	back_contacts_btn.custom_minimum_size = Vector2(126, 30)
+	back_contacts_btn.add_theme_font_size_override("font_size", 12)
+	back_contacts_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.14, 0.18, 0.24, 0.95), Color(0.92, 0.78, 0.42, 0.55), 8, 1))
+	back_contacts_btn.pressed.connect(func() -> void:
+		_phone_active_contact_id = ""
+		_refresh_phone_messages()
+		_update_phone_home_badges()
+	)
+	top_bar.add_child(back_contacts_btn)
+
+	var role_lbl: Label = Label.new()
+	role_lbl.text = str(active_thread["role"])
+	role_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	role_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	role_lbl.add_theme_font_size_override("font_size", 11)
+	role_lbl.add_theme_color_override("font_color", Color(0.72, 0.80, 0.84))
+	top_bar.add_child(role_lbl)
+
+	for msg_var: Variant in chat_msgs:
+		var msg: Dictionary = msg_var as Dictionary
 		var bubble: PanelContainer = PanelContainer.new()
 		var is_mine: bool = bool(msg["mine"])
 		var bg: Color = Color(0.14, 0.32, 0.24, 0.95) if is_mine else Color(0.14, 0.16, 0.20, 0.95)
@@ -774,15 +1010,14 @@ func _refresh_phone_messages() -> void:
 		sender_lbl.add_theme_color_override("font_color", Color(0.70, 0.92, 0.78) if is_mine else Color(0.92, 0.72, 0.36))
 		vb.add_child(sender_lbl)
 
-		var txt_lbl: Label = Label.new()
-		txt_lbl.text = str(msg["text"])
-		txt_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		txt_lbl.add_theme_font_size_override("font_size", 14)
-		txt_lbl.add_theme_color_override("font_color", Color(0.94, 0.95, 0.96))
-		vb.add_child(txt_lbl)
+		var body_lbl: Label = Label.new()
+		body_lbl.text = str(msg["text"])
+		body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body_lbl.add_theme_font_size_override("font_size", 13)
+		body_lbl.add_theme_color_override("font_color", Color(0.94, 0.95, 0.96))
+		vb.add_child(body_lbl)
 
 		_phone_messages_vbox.add_child(bubble)
-
 
 func _refresh_inventory_ui() -> void:
 	if _hotbar_icons.size() < 5:
@@ -1591,6 +1826,29 @@ func _build_phone_panel() -> void:
 			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			icon_btn.add_child(tr)
 
+		var badge_panel: PanelContainer = PanelContainer.new()
+		badge_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		badge_panel.offset_left = -20
+		badge_panel.offset_top = -5
+		badge_panel.offset_right = 5
+		badge_panel.offset_bottom = 20
+		badge_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge_panel.visible = false
+		badge_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.96, 0.18, 0.16, 1.0), Color(1.0, 0.96, 0.92, 0.95), 12, 2))
+		icon_btn.add_child(badge_panel)
+
+		var badge_lbl: Label = Label.new()
+		badge_lbl.text = "!"
+		badge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		badge_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		badge_lbl.add_theme_font_size_override("font_size", 11)
+		badge_lbl.add_theme_color_override("font_color", Color.WHITE)
+		badge_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge_panel.add_child(badge_lbl)
+
+		_phone_app_badges[app_id] = badge_panel
+		_phone_app_badge_labels[app_id] = badge_lbl
+
 		var lbl: Label = Label.new()
 		lbl.text = str(app_def["label"])
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1641,7 +1899,11 @@ func _build_phone_panel() -> void:
 	back_btn.custom_minimum_size = Vector2(0, 38)
 	back_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.10, 0.13, 0.16, 0.85), Color(1, 1, 1, 0.22), 12, 1))
 	back_btn.pressed.connect(func() -> void:
-		if _phone_active_app != "home":
+		if _phone_active_app == "messages" and not _phone_active_contact_id.is_empty():
+			_phone_active_contact_id = ""
+			_refresh_phone_messages()
+			_update_phone_home_badges()
+		elif _phone_active_app != "home":
 			_show_phone_screen("home")
 		else:
 			toggle_phone()
@@ -1685,16 +1947,43 @@ func _update_phone_home_badges() -> void:
 	if _phone_home_sub != null:
 		_phone_home_sub.text = "Hari %d · %s" % [GameManager.current_day, QuestManager.get_chapter_title()]
 
+	var phone_tut_on: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.current_day == 1 and QuestManager.ch1_day1_unpacked and not QuestManager.ch1_phone_tutorial_done)
+	var total_msg_unread: int = _get_total_unread_messages()
+	for aid_var: Variant in _phone_app_badges.keys():
+		var aid: String = str(aid_var)
+		var bp: Control = _phone_app_badges[aid] as Control
+		var bl: Label = _phone_app_badge_labels.get(aid, null) as Label
+		if bp == null:
+			continue
+		var count_n: int = int(_phone_app_unread.get(aid, 0))
+		var show_tut: bool = phone_tut_on and (aid in ["map", "equipment", "stats"]) and not QuestManager.ch1_phone_tutorial_apps.has(aid)
+		if aid == "messages":
+			count_n = maxi(count_n, total_msg_unread)
+		if count_n > 0:
+			bp.visible = true
+			if bl != null:
+				bl.text = "9+" if count_n > 9 else str(count_n)
+		elif show_tut:
+			bp.visible = true
+			if bl != null:
+				bl.text = "!"
+		else:
+			bp.visible = false
+
 
 func _show_phone_screen(screen_id: String) -> void:
 	_phone_active_app = screen_id
-	_update_phone_home_badges()
+	if screen_id == "home":
+		_phone_active_contact_id = ""
+	elif screen_id != "messages":
+		_phone_app_unread[screen_id] = 0
 	var is_home: bool = (screen_id == "home")
 	_phone_home_view.visible = is_home
 	_phone_app_view.visible = not is_home
 	if not is_home:
 		QuestManager.mark_phone_tutorial_app(screen_id)
 		_populate_phone_app(screen_id)
+	_update_phone_home_badges()
 
 
 func _populate_phone_app(app_id: String) -> void:

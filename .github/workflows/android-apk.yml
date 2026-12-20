@@ -13,7 +13,7 @@ permissions:
 env:
   GODOT_VERSION: "4.8"
   GODOT_RELEASE: "stable"
-  APP_VERSION: "0.10.2"
+  APP_VERSION: "0.10.3"
   APK_NAME: "WonoPeteng.apk"
 
 jobs:
@@ -126,8 +126,12 @@ jobs:
             APK_REQ="true"
           elif echo "$COMMIT_NOTE" | grep -qi "\[full-apk\]"; then
             APK_REQ="true"
-          elif echo "$CHANGED" | grep -qE "^(assets/|export_presets\.cfg|android/|icon\.png)"; then
+          elif echo "$CHANGED" | grep -qE "^(assets/|android/|icon\.png|\.github/debug\.keystore)"; then
             APK_REQ="true"
+          elif echo "$CHANGED" | grep -qx "export_presets.cfg"; then
+            if git diff HEAD~1 HEAD -- export_presets.cfg | grep -E '^[+-]' | grep -qvE '^(\+\+\+|---|[+-]version/(code|name)=)'; then
+              APK_REQ="true"
+            fi
           fi
           echo "apk_required=$APK_REQ" >> "$GITHUB_OUTPUT"
           if [ "$APK_REQ" = "true" ]; then

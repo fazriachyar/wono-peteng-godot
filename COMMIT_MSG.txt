@@ -1,1 +1,1 @@
-v69 (APK v0.10.2): Keystore permanen .github/debug.keystore agar update APK bisa langsung ditimpa tanpa uninstall [full-apk]
+v70 (APK v0.10.3): Lencana notifikasi di ikon aplikasi HP + grup kontak aplikasi Pesan (daftar kontak & ruang chat terpisah)
