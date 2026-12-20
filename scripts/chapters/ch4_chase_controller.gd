@@ -861,8 +861,8 @@ func _spawn_timber_arch_duck(oz: float, bark_mat: StandardMaterial3D, rust_mat: 
 func _spawn_track_obstacles() -> void:
 	var bark_mat: StandardMaterial3D = WorldBuilder._triplanar_mat("res://assets/textures/tree_bark.png", Color(0.40, 0.32, 0.24), 0.94, 0.45)
 	var moss_mat: StandardMaterial3D = WorldBuilder._triplanar_mat("res://assets/textures/tree_bark.png", Color(0.24, 0.30, 0.22), 0.96, 0.55)
-	var rust_mat: StandardMaterial3D = ChapterHelpers.make_material("res://assets/textures/ch4_rusty_rail.png", "res://assets/textures/rusted_metal.png", Color(0.44, 0.28, 0.22), 0.88)
-	var stone_mat: StandardMaterial3D = ChapterHelpers.make_material("res://assets/textures/ch4_tunnel_stone.png", "res://assets/textures/weathered_wall.png", Color(0.36, 0.37, 0.36), 0.96)
+	var rust_mat: StandardMaterial3D = ChapterHelpers.make_material("res://assets/textures/ch4_loco_machinery.png", "res://assets/textures/rusted_metal.png", Color(0.86, 0.82, 0.78), 0.76, 0.38)
+	var stone_mat: StandardMaterial3D = ChapterHelpers.make_material("res://assets/textures/ch4_tunnel_stone.png", "res://assets/textures/weathered_wall.png", Color(0.76, 0.78, 0.78), 0.94)
 
 	for obs: Dictionary in _obstacles:
 		var oz: float = float(obs["z"])

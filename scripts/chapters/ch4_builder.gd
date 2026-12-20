@@ -15,64 +15,74 @@ static func build(world_root: Node3D) -> void:
 
 	var refs: Dictionary = {}
 
-	# Material dengan fallback aman (tanpa membuat aset baru!)
+	# Material terkalibrasi Chapter 4 — tekstur khusus ruangan, mesin lokomotif, gerbong kayu, lantai beton, & mobil dinas!
 	var depot_wall_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/ch4_depot_wall.png",
 		"res://assets/textures/village_house_wall.png",
-		Color(0.68, 0.66, 0.60), 0.93, 0.0, Vector3(2.4, 2.0, 1.0), true
+		Color(0.90, 0.86, 0.82), 0.90, 0.0, Vector3(2.2, 1.8, 1.0), true
+	)
+	var signal_wall_mat: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/ch4_signal_wall.png",
+		"res://assets/textures/ch4_depot_wall.png",
+		Color(0.92, 0.92, 0.88), 0.90, 0.0, Vector3(1.8, 1.6, 1.0), true
+	)
+	var depot_floor_mat: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/ch4_depot_floor.png",
+		"res://assets/textures/mossy_boulder.png",
+		Color(0.88, 0.88, 0.86), 0.88, 0.04, Vector3(2.6, 2.6, 1.0), true
 	)
 	var rusty_rail_mat: StandardMaterial3D = ChapterHelpers.make_material(
-		"res://assets/textures/ch4_rusty_rail.png",
+		"res://assets/textures/ch4_carriage_wood.png",
 		"res://assets/textures/village_wood_aged.png",
-		Color(0.56, 0.46, 0.38), 0.91, 0.14, Vector3(2.2, 2.0, 1.0), true
+		Color(0.92, 0.88, 0.84), 0.86, 0.08, Vector3(1.8, 1.6, 1.0), true
 	)
 	var metal_rust_mat: StandardMaterial3D = ChapterHelpers.make_material(
-		"res://assets/textures/ch4_car_body.png",
+		"res://assets/textures/ch4_loco_machinery.png",
 		"res://assets/textures/rusted_metal.png",
-		Color(0.50, 0.44, 0.40), 0.84, 0.38, Vector3(2.5, 2.0, 1.0), true,
+		Color(0.92, 0.90, 0.88), 0.72, 0.42, Vector3(2.2, 2.0, 1.0), true,
 		"", "res://assets/textures/rusted_metal_normal.png"
 	)
 	var tunnel_stone_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/ch4_tunnel_stone.png",
 		"res://assets/textures/cliff_rock_dark.png",
-		Color(0.46, 0.48, 0.50), 0.95, 0.0, Vector3(2.6, 2.4, 1.0), true,
+		Color(0.82, 0.84, 0.86), 0.92, 0.0, Vector3(2.4, 2.2, 1.0), true,
 		"", "res://assets/textures/cliff_rock_dark_normal.png"
 	)
 	var door_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/village_door_wood.png",
 		"res://assets/textures/village_door_wood.png",
-		Color(0.54, 0.42, 0.34), 0.88, 0.0, Vector3.ONE
+		Color(0.84, 0.74, 0.66), 0.85, 0.0, Vector3.ONE
 	)
 	var bark_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/mossy_bark.png",
 		"res://assets/textures/mossy_bark.png",
-		Color(0.48, 0.50, 0.44), 0.95, 0.0, Vector3(2.0, 2.0, 1.0), true,
+		Color(0.76, 0.78, 0.72), 0.93, 0.0, Vector3(2.0, 2.0, 1.0), true,
 		"res://assets/textures/mossy_bark_normal.png",
 		"res://assets/textures/mossy_bark_normal.png"
 	)
-	var stone_mat: StandardMaterial3D = ChapterHelpers.make_material(
-		"res://assets/textures/mossy_boulder.png",
-		"res://assets/textures/mossy_boulder.png",
-		Color(0.54, 0.56, 0.52), 0.94, 0.0, Vector3(2.2, 2.2, 1.0), true,
-		"res://assets/textures/mossy_boulder_normal.png",
-		"res://assets/textures/mossy_boulder_normal.png"
-	)
+	var stone_mat: StandardMaterial3D = depot_floor_mat
 	var roof_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/house_roof_tile.png",
 		"res://assets/textures/house_roof_tile.png",
-		Color(0.48, 0.43, 0.38), 0.90, 0.0, Vector3(3.5, 2.5, 1.0), true,
+		Color(0.80, 0.72, 0.64), 0.88, 0.0, Vector3(3.2, 2.4, 1.0), true,
 		"res://assets/textures/house_roof_tile_normal.png",
 		"res://assets/textures/house_roof_tile_normal.png"
 	)
-	var car_dark_mat: StandardMaterial3D = StandardMaterial3D.new()
-	car_dark_mat.albedo_color = Color(0.14, 0.22, 0.19)
-	car_dark_mat.roughness = 0.52
-	car_dark_mat.metallic = 0.25
+	var car_dark_mat: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/ch4_car_body.png",
+		"res://assets/textures/rusted_metal.png",
+		Color(0.94, 0.96, 0.94), 0.58, 0.30, Vector3(1.6, 1.4, 1.0), true,
+		"", "res://assets/textures/rusted_metal_normal.png"
+	)
+	var car_tire_mat: StandardMaterial3D = StandardMaterial3D.new()
+	car_tire_mat.albedo_color = Color(0.11, 0.11, 0.12)
+	car_tire_mat.roughness = 0.90
+	car_tire_mat.metallic = 0.05
 
 	var glass_mat: StandardMaterial3D = StandardMaterial3D.new()
-	glass_mat.albedo_color = Color(0.06, 0.09, 0.11)
-	glass_mat.roughness = 0.18
-	glass_mat.metallic = 0.40
+	glass_mat.albedo_color = Color(0.12, 0.18, 0.21)
+	glass_mat.roughness = 0.16
+	glass_mat.metallic = 0.45
 
 	# === 1. MULTIMESH JALUR REL LORI & SEMAK LIAR (3 DRAW CALLS TOTAL!) ===
 	_build_rail_multimeshes(station, rusty_rail_mat, metal_rust_mat)
@@ -103,7 +113,7 @@ static func build(world_root: Node3D) -> void:
 	ChapterHelpers.spawn_box(car, "CarWindshield", Vector3(0.0, 1.38, 0.99), Vector3(1.82, 0.62, 0.08), glass_mat, false)
 	for wx: float in [-1.08, 1.08]:
 		for wz: float in [-1.45, 1.45]:
-			ChapterHelpers.spawn_box(car, "Wheel_%d_%d" % [int(wx * 10), int(wz * 10)], Vector3(wx, 0.36, wz), Vector3(0.32, 0.72, 0.72), tunnel_stone_mat, false)
+			ChapterHelpers.spawn_box(car, "Wheel_%d_%d" % [int(wx * 10), int(wz * 10)], Vector3(wx, 0.36, wz), Vector3(0.32, 0.72, 0.72), car_tire_mat, false)
 	# Pintu samping mobil miring terbuka + OmniLight3D #1 lampu darurat redup
 	var open_car_door: MeshInstance3D = ChapterHelpers.spawn_box(car, "CarDoorOpen", Vector3(1.38, 0.92, 0.15), Vector3(0.08, 0.92, 1.05), car_dark_mat, false)
 	open_car_door.rotation_degrees.y = -48.0
@@ -174,12 +184,12 @@ static func build(world_root: Node3D) -> void:
 	sig_box.position = Vector3(-11.5, sb_y, -26.0)
 	station.add_child(sig_box)
 	ChapterHelpers.spawn_box(sig_box, "SBFloor", Vector3(0.0, 0.16, 0.0), Vector3(4.8, 0.32, 4.6), stone_mat, true)
-	ChapterHelpers.spawn_wall(sig_box, "SBBack", Vector3(-2.25, 1.72, 0.0), 4.5, 2.9, 0.22, 90.0, depot_wall_mat, true)
-	ChapterHelpers.spawn_wall(sig_box, "SBNorth", Vector3(0.0, 1.72, -2.15), 4.6, 2.9, 0.22, 0.0, depot_wall_mat, true)
-	ChapterHelpers.spawn_wall(sig_box, "SBSouth", Vector3(0.0, 1.72, 2.15), 4.6, 2.9, 0.22, 0.0, depot_wall_mat, true)
-	ChapterHelpers.spawn_wall(sig_box, "SBFrontN", Vector3(2.25, 1.72, -1.45), 1.6, 2.9, 0.22, 90.0, depot_wall_mat, true)
-	ChapterHelpers.spawn_wall(sig_box, "SBFrontS", Vector3(2.25, 1.72, 1.45), 1.6, 2.9, 0.22, 90.0, depot_wall_mat, true)
-	ChapterHelpers.spawn_wall(sig_box, "SBFrontTop", Vector3(2.25, 2.75, 0.0), 1.4, 0.85, 0.22, 90.0, depot_wall_mat, true)
+	ChapterHelpers.spawn_wall(sig_box, "SBBack", Vector3(-2.25, 1.72, 0.0), 4.5, 2.9, 0.22, 90.0, signal_wall_mat, true)
+	ChapterHelpers.spawn_wall(sig_box, "SBNorth", Vector3(0.0, 1.72, -2.15), 4.6, 2.9, 0.22, 0.0, signal_wall_mat, true)
+	ChapterHelpers.spawn_wall(sig_box, "SBSouth", Vector3(0.0, 1.72, 2.15), 4.6, 2.9, 0.22, 0.0, signal_wall_mat, true)
+	ChapterHelpers.spawn_wall(sig_box, "SBFrontN", Vector3(2.25, 1.72, -1.45), 1.6, 2.9, 0.22, 90.0, signal_wall_mat, true)
+	ChapterHelpers.spawn_wall(sig_box, "SBFrontS", Vector3(2.25, 1.72, 1.45), 1.6, 2.9, 0.22, 90.0, signal_wall_mat, true)
+	ChapterHelpers.spawn_wall(sig_box, "SBFrontTop", Vector3(2.25, 2.75, 0.0), 1.4, 0.85, 0.22, 90.0, signal_wall_mat, true)
 	var sb_roof: MeshInstance3D = ChapterHelpers.spawn_box(sig_box, "SBRoof", Vector3(0.0, 3.32, 0.0), Vector3(5.6, 0.16, 5.4), metal_rust_mat, false)
 	sb_roof.rotation_degrees.z = -6.0
 	ChapterHelpers.spawn_hinged_door(
