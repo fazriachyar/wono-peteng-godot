@@ -35,6 +35,7 @@ var is_sneaking: bool = false
 var _current_cam_height: float = CAMERA_HEIGHT
 var _current_target: Interactable = null
 var _shake_strength: float = 0.0
+var _low_batt_click_cd: float = 0.0
 var _prewarming: bool = false
 
 
@@ -458,15 +459,24 @@ func _physics_process(delta: float) -> void:
 
 	# Flashlight sync & low-battery flicker (mode Hemat: 1 SpotLight3D saja agar ringan di Android GLES3)
 	_apply_flashlight_state()
+	_low_batt_click_cd = maxf(0.0, _low_batt_click_cd - delta)
 	if GameManager.flashlight_on and not _prewarming:
 		var base_energy: float = 7.8 if GameManager.gfx_low_fx else 7.2
-		var flickered: bool = GameManager.flashlight_battery < 18.0 and randf() < 0.08
-		flashlight.light_energy = base_energy * (0.28 if flickered else 1.0)
+		var batt: float = GameManager.flashlight_battery
+		var flickered: bool = false
+		if batt < 25.0:
+			var flicker_prob: float = lerpf(0.18, 0.05, clampf(batt / 25.0, 0.0, 1.0))
+			flickered = randf() < flicker_prob
+			if flickered and _low_batt_click_cd <= 0.0:
+				_low_batt_click_cd = randf_range(3.2, 5.5)
+				AudioManager.play_sfx("res://assets/audio/sfx/flashlight_click.ogg", -15.0, 0.16)
+		var dim_mult: float = 0.22 if flickered else (0.82 if batt < 15.0 else 1.0)
+		flashlight.light_energy = base_energy * dim_mult
 		if not GameManager.gfx_low_fx:
 			if _flashlight_spill != null:
-				_flashlight_spill.light_energy = 1.85 * (0.25 if flickered else 1.0)
+				_flashlight_spill.light_energy = 1.85 * dim_mult
 			if _flashlight_fill != null:
-				_flashlight_fill.light_energy = 0.45 * (0.25 if flickered else 1.0)
+				_flashlight_fill.light_energy = 0.45 * dim_mult
 
 	_update_interact_target()
 

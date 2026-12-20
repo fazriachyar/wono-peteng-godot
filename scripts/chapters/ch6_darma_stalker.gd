@@ -47,7 +47,7 @@ func trigger_final_pursuit(near_pos: Vector3) -> void:
 		_eye_light.light_energy = 1.65
 		_eye_light.omni_range = 10.5
 	AudioManager.play_sfx_3d(
-		"res://assets/audio/sfx/jumpscare_guardian_ch2.ogg",
+		"res://assets/audio/sfx/sfx_ch6_darma_growl.ogg",
 		global_position + Vector3(0.0, 1.5, 0.0),
 		-3.0, 42.0
 	)
@@ -192,7 +192,7 @@ func _physics_process(delta: float) -> void:
 	if flat_dist < 2.1 and _attack_cooldown <= 0.0:
 		_attack_cooldown = 2.6
 		AudioManager.play_sfx_3d(
-			"res://assets/audio/sfx/jumpscare_guardian_ch2.ogg",
+			"res://assets/audio/sfx/sfx_ch6_darma_growl.ogg",
 			global_position + Vector3(0.0, 1.4, 0.0),
 			-2.5, 25.0
 		)

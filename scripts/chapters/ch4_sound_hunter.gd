@@ -152,7 +152,7 @@ func notify_noise(noise_pos: Vector3, loudness: float, source_id: String = "") -
 			AudioManager.play_sfx_3d(
 				"res://assets/audio/sfx/ch4_hunter_growl.ogg",
 				global_position, -2.5, 44.0,
-				"res://assets/audio/sfx/jumpscare_guardian_ch2.ogg"
+				"res://assets/audio/sfx/sfx_ch4_hunter_screech.ogg"
 			)
 			GameManager.horror_pulse.emit(0.45)
 
@@ -209,7 +209,7 @@ func _process(delta: float) -> void:
 			AudioManager.play_sfx_3d(
 				"res://assets/audio/sfx/ch4_hunter_growl.ogg",
 				global_position, -1.0, 40.0,
-				"res://assets/audio/sfx/jumpscare_guardian_ch2.ogg"
+				"res://assets/audio/sfx/sfx_ch4_hunter_screech.ogg"
 			)
 			GameManager.apply_damage(25.0, "Pemburu Kabut menerkam ke arah suaramu! Jongkok (Sneak) & diam saat ia mendekat.")
 			return

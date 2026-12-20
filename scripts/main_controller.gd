@@ -29,6 +29,9 @@ var _ch4_chase: Ch4ChaseController = null
 var _title_card: TitleCardHelper = null
 var _last_presented_chapter: int = -1
 var _pending_cutscene_after_title_card: String = ""
+var _ch1_anomaly_day_done: int = -1
+var _ch1_anomaly_wait: float = 0.0
+var _ch1_anomaly_flicker: float = 0.0
 var _cs_monster_node: Node3D = null
 var _cs_monster_anim: AnimationPlayer = null
 var _cs_extra_actors: Array[Node3D] = []
@@ -410,6 +413,7 @@ func _present_chapter_title_card(chapter: GameManager.ChapterId, after_cb: Calla
 					player.visible = true
 				if not GameManager.is_touch_mode():
 					Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+				_trigger_chapter_entry_murmur(chapter)
 	)
 
 
@@ -452,6 +456,10 @@ func _on_state_changed(new_state: GameManager.GameState) -> void:
 	if is_menu:
 		_last_presented_chapter = -1
 		_pending_cutscene_after_title_card = ""
+		_ch1_anomaly_day_done = -1
+		_ch1_anomaly_wait = 0.0
+		_ch1_anomaly_flicker = 0.0
+		AudioManager.stop_bio_audio()
 		if _title_card != null:
 			_title_card.cancel()
 	if is_menu and _intro_active:
@@ -854,11 +862,13 @@ func _process(delta: float) -> void:
 	_update_atmosphere(delta)
 
 	if GameManager.state == GameManager.GameState.MAIN_MENU:
+		AudioManager.stop_bio_audio()
 		_animate_menu_camera()
 		forest_spawner.update_player_focus(menu_camera.global_position)
 		return
 
 	if _ch4_chase != null and _ch4_chase.active:
+		AudioManager.update_bio_audio(0.82 if _ch4_chase.playable_phase else 0.45, 0.55 if _ch4_chase.playable_phase else 0.0, true)
 		_ch4_chase.step(delta)
 		forest_spawner.update_player_focus(menu_camera.global_position)
 		return
@@ -876,7 +886,16 @@ func _process(delta: float) -> void:
 	forest_spawner.update_player_focus(player.global_position)
 
 	if GameManager.state != GameManager.GameState.PLAYING:
+		AudioManager.stop_bio_audio()
 		return
+
+	var tc_on: bool = (_title_card != null and _title_card.is_active())
+	var low_hp_bio: float = clampf((45.0 - GameManager.health) / 45.0, 0.0, 1.0)
+	var tension_bio: float = maxf(clampf((GameManager.horror_tension - 0.55) / 0.45, 0.0, 1.0), low_hp_bio)
+	var fatigue_bio: float = clampf((28.0 - GameManager.stamina) / 28.0, 0.0, 1.0)
+	AudioManager.update_bio_audio(tension_bio, fatigue_bio, not tc_on)
+	if not tc_on:
+		_update_ch1_night_anomaly(delta)
 
 	# Auto-trigger tiba di Pos Sektor IV saat pemain mendekati rumah pos di Chapter 1
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and not QuestManager.ch1_arrived_post:
@@ -1126,7 +1145,8 @@ func _update_atmosphere(_delta: float) -> void:
 		for i: int in range(_house_lights.size()):
 			var l: OmniLight3D = _house_lights[i]
 			if is_instance_valid(l):
-				l.light_energy = (2.1 if i == 0 else 1.5) * genset_mult * flicker
+				var anom_flk: float = (0.15 if (_ch1_anomaly_flicker > 0.0 and randf() < 0.45) else 1.0)
+				l.light_energy = (2.1 if i == 0 else 1.5) * genset_mult * flicker * anom_flk
 
 
 func _on_skip_any_cutscene() -> void:
@@ -1278,7 +1298,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_end = Vector3(2.40, fy + 1.04, -4.55)
 			subtitle = "Baterai senter cadangan dan ransum darurat sudah masuk tas.\nSekarang periksa sobekan kertas di atas nakas kamar tidur untuk mencari catatan tersembunyi Pak Darma!"
 		"day3_radio_last":
-			_story_cs_duration = 8.2
+			_story_cs_duration = 17.5
 			_story_cs_cam_start = Vector3(-0.18, fy + 1.48, 1.75)
 			_story_cs_cam_end = Vector3(-1.35, fy + 1.68, 2.15)
 			_story_cs_look_start = Vector3(-1.08, fy + 0.96, 2.45)
@@ -1300,7 +1320,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_end = Vector3(0.0, fy + 2.2, -2.5)
 			subtitle = "Genset menderu hidup! Lampu-lampu Pos Sektor IV kembali menyala.\nHari mulai gelap — segera kunci pintu depan pos!"
 		"day1_radio":
-			_story_cs_duration = 8.2
+			_story_cs_duration = 16.0
 			_story_cs_cam_start = Vector3(-0.15, fy + 1.55, 1.85)
 			_story_cs_cam_end = Vector3(-0.85, fy + 1.32, 2.15)
 			_story_cs_look_start = Vector3(-1.08, fy + 0.96, 2.45)
@@ -1333,7 +1353,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_end = Vector3(0.0, sup_y + 2.2, 10.0)
 			subtitle = "Nota Kurir: \"Ada petugas tua berseragam Polhut berdiri diam di depan gerbang utara menatap mobil saya...\"\nKembali ke pos dan berjaga hingga malam (21:00) sebelum lapor HT!"
 		"day2_radio_night":
-			_story_cs_duration = 7.2
+			_story_cs_duration = 16.5
 			_story_cs_cam_start = Vector3(-0.2, fy + 1.55, 1.7)
 			_story_cs_cam_end = Vector3(-0.92, fy + 1.25, 2.18)
 			_story_cs_look_start = Vector3(-1.08, fy + 0.96, 2.45)
@@ -3559,3 +3579,74 @@ func _on_ch4_runner_action(act: String) -> void:
 			_ch4_chase.do_jump()
 		"duck":
 			_ch4_chase.do_duck()
+
+
+func _trigger_chapter_entry_murmur(chapter: GameManager.ChapterId) -> void:
+	var voice_path: String = ""
+	match chapter:
+		GameManager.ChapterId.CHAPTER_3:
+			voice_path = "res://assets/audio/voices/voice_bima_ch3_entry.ogg"
+		GameManager.ChapterId.CHAPTER_5:
+			voice_path = "res://assets/audio/voices/voice_bima_ch5_entry.ogg"
+		GameManager.ChapterId.CHAPTER_6:
+			voice_path = "res://assets/audio/voices/voice_bima_ch6_entry.ogg"
+		_:
+			return
+	if not is_inside_tree():
+		return
+	var expected_ch: GameManager.ChapterId = chapter
+	var t: SceneTreeTimer = get_tree().create_timer(1.1)
+	t.timeout.connect(func() -> void:
+		if GameManager.state != GameManager.GameState.PLAYING or GameManager.current_chapter != expected_ch:
+			return
+		if _intro_active or _story_cs_active or (_title_card != null and _title_card.is_active()):
+			return
+		AudioManager.play_voice(voice_path, -0.5)
+	)
+
+
+func _update_ch1_night_anomaly(delta: float) -> void:
+	if _ch1_anomaly_flicker > 0.0:
+		_ch1_anomaly_flicker = maxf(0.0, _ch1_anomaly_flicker - delta)
+	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_1:
+		return
+	if GameManager.hour_of_day < 18.5:
+		_ch1_anomaly_wait = 0.0
+		return
+	var d: int = GameManager.current_day
+	if _ch1_anomaly_day_done == d:
+		return
+	_ch1_anomaly_wait += delta
+	if _ch1_anomaly_wait < 11.5:
+		return
+	_ch1_anomaly_day_done = d
+	_ch1_anomaly_wait = 0.0
+	var door_pos: Vector3 = Vector3(0.0, TerrainBuilder.height_at(0.0, 5.2, false) + 1.4, 5.2)
+	match d:
+		1:
+			AudioManager.play_sfx_3d("res://assets/audio/sfx/sfx_ch1_anomaly_knock.ogg", door_pos, -2.5, 22.0)
+			GameManager.push_notification("Suara di Luar Pos", "Bima: \"Tunggu... siapa yang mengetuk pintu jam segini?\"", 4.0)
+		2:
+			AudioManager.play_sfx_3d("res://assets/audio/sfx/ghost_scratch_wood.ogg", door_pos + Vector3(3.2, 0.0, -2.0), -2.0, 24.0)
+			GameManager.horror_pulse.emit(0.32)
+			GameManager.push_notification("Cakaran di Dinding Kayu", "Bima: \"Suara kuku menggaruk papan luar... bukan hewan biasa.\"", 4.0)
+		3:
+			_ch1_anomaly_flicker = 1.9
+			AudioManager.play_sfx_3d("res://assets/audio/sfx/ghost_whisper_far.ogg", door_pos + Vector3(-4.0, 0.5, -3.5), -1.5, 26.0)
+			GameManager.horror_pulse.emit(0.45)
+			GameManager.push_notification("Lampu Pos Berkedip", "Bima: \"Seperti ada yang memanggil namaku dari balik kabut...\"", 4.0)
+		4, 5:
+			_ch1_anomaly_flicker = 2.5
+			AudioManager.play_sfx_3d("res://assets/audio/sfx/sfx_ch1_anomaly_knock.ogg", door_pos, -1.0, 26.0)
+			AudioManager.play_sfx_3d("res://assets/audio/sfx/ghost_footstep_rush.ogg", door_pos + Vector3(4.5, 0.0, -4.0), -1.5, 28.0)
+			GameManager.horror_tension = maxf(GameManager.horror_tension, 0.72)
+			GameManager.horror_pulse.emit(0.60)
+			GameManager.push_notification("Langkah Cepat Mengelilingi Pos", "Bima: \"Ada yang berlari mengelilingi pos ini!\"", 4.2)
+		_:
+			_ch1_anomaly_flicker = 3.2
+			AudioManager.play_sfx_3d("res://assets/audio/sfx/sfx_ch1_anomaly_knock.ogg", door_pos, 0.0, 28.0)
+			AudioManager.play_sfx("res://assets/audio/sfx/crt_static.ogg", -6.0, 0.08)
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ht_static_react.ogg", -0.5)
+			GameManager.horror_tension = maxf(GameManager.horror_tension, 0.85)
+			GameManager.horror_pulse.emit(0.78)
+			GameManager.push_notification("Anomali Pos Sektor IV", "Bima: \"Bayangan hitam baru saja melintas di luar jendela!\"", 4.5)

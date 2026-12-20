@@ -123,19 +123,23 @@ func _process(delta: float) -> void:
 		if hour_of_day >= 24.0:
 			hour_of_day -= 24.0
 
-	# Lapar turun perlahan; bila lapar habis, nyawa perlahan berkurang
-	hunger = maxf(0.0, hunger - delta * 0.20)
-	if hunger <= 0.5:
-		health = maxf(1.0, health - delta * 0.75)
+	# Lapar hanya aktif saat tugas jaga Pos Sektor IV (Chapter 1); Ch 2-7 fokus penuh ke horor
+	if current_chapter == ChapterId.CHAPTER_1:
+		hunger = maxf(0.0, hunger - delta * 0.20)
+		if hunger <= 0.5:
+			health = maxf(1.0, health - delta * 0.75)
+	else:
+		hunger = 100.0
 
-	# Baterai senter berkurang pelan agar menegangkan tetapi tidak menyiksa
+	# Baterai senter berkurang pelan; regen pasif di luar Ch 1 diperlambat agar mematikan senter jadi keputusan taktis
 	if flashlight_on:
 		flashlight_battery = maxf(0.0, flashlight_battery - delta * 0.32)
 		if flashlight_battery <= 0.0:
 			flashlight_on = false
-			push_notification("Senter Mati", "Baterai senter habis! Isi ulang di pos atau gunakan getah/suplai.", 4.0)
+			push_notification("Senter Mati", "Baterai senter habis! Matikan sejenak untuk memulihkan daya darurat.", 3.5)
 	else:
-		flashlight_battery = minf(100.0, flashlight_battery + delta * 0.14)
+		var regen_rate: float = 0.14 if current_chapter == ChapterId.CHAPTER_1 else 0.045
+		flashlight_battery = minf(100.0, flashlight_battery + delta * regen_rate)
 
 	_time_emit_accum += delta
 	if _time_emit_accum >= 0.5:
@@ -237,13 +241,13 @@ func start_new_game(play_intro: bool = true, initial_chapter: ChapterId = Chapte
 	if initial_chapter == ChapterId.CHAPTER_2:
 		cutscene_requested.emit("enter_forest")
 	elif initial_chapter == ChapterId.CHAPTER_3:
-		push_notification("Chapter 3 — Dukuh Sela", "Desa Kosong Dukuh Sela gelap dan sunyi. Nyalakan senter & selidiki rumah-rumah kosong untuk menemukan 3 petunjuk awal!", 6.5)
+		push_notification("Chapter 3 — Dukuh Sela", "Selidiki rumah-rumah kosong untuk menemukan 3 petunjuk warga.", 3.5)
 	elif initial_chapter == ChapterId.CHAPTER_4:
 		push_notification("Chapter 4 — Stasiun Loko Tua", "Selamatkan Sari di gerbong tua timur & periksa mobil dinas Pak Hendra. Waspadai Pemburu Kabut yang peka suara keras!", 6.5)
 	elif initial_chapter == ChapterId.CHAPTER_5:
-		push_notification("Chapter 5 — Pos Lama & Arsip 1966", "Selidiki bangunan Pos Lama yang tersembunyi untuk mengungkap arsip tahun 1966.", 6.5)
+		push_notification("Chapter 5 — Pos Induk", "Temukan arsip rahasia tahun 1966 di dalam Pos Induk.", 3.5)
 	elif initial_chapter == ChapterId.CHAPTER_6:
-		push_notification("Chapter 6 — Lingkar Tiga Patok", "Tiga patok keramat menentukan keseimbangan segel hutan. Melangkahlah dengan hati-hati.", 6.5)
+		push_notification("Chapter 6 — Rawa Paku Bumi", "Periksa tiga patok keramat di tengah rawa berkabut.", 3.5)
 
 
 func continue_saved_game() -> bool:
@@ -399,7 +403,7 @@ func transition_to_chapter(new_chapter: ChapterId) -> void:
 		ChapterId.CHAPTER_2:
 			cutscene_requested.emit("enter_forest")
 		ChapterId.CHAPTER_3:
-			push_notification("Chapter 3 — Dukuh Sela", "Desa Kosong Dukuh Sela gelap dan sunyi. Nyalakan senter & selidiki rumah-rumah kosong untuk menemukan 3 petunjuk awal!", 6.5)
+			push_notification("Chapter 3 — Dukuh Sela", "Selidiki rumah-rumah kosong untuk menemukan 3 petunjuk warga.", 3.5)
 		ChapterId.CHAPTER_4:
 			var ch4_msg: String = "Stasiun Loko Tua berkabut tebal. Pemburu Kabut peka suara keras — jongkok (Sneak) & diam bila ia mendekat!"
 			if ch3_choice == "save_villagers":
@@ -408,9 +412,9 @@ func transition_to_chapter(new_chapter: ChapterId) -> void:
 				ch4_msg = "Lacak berkas arsip di mobil dinas Pak Hendra & bebaskan Jaka di gerbong tua timur. Waspadai Pemburu Kabut!"
 			push_notification("Chapter 4 — Stasiun Loko Tua", ch4_msg, 6.5)
 		ChapterId.CHAPTER_5:
-			push_notification("Chapter 5 — Pos Lama & Arsip 1966", "Selidiki bangunan Pos Lama yang tersembunyi untuk mengungkap arsip tahun 1966.", 6.5)
+			push_notification("Chapter 5 — Pos Induk", "Temukan arsip rahasia tahun 1966 di dalam Pos Induk.", 3.5)
 		ChapterId.CHAPTER_6:
-			push_notification("Chapter 6 — Lingkar Tiga Patok", "Tiga patok keramat menentukan keseimbangan segel hutan. Melangkahlah dengan hati-hati.", 6.5)
+			push_notification("Chapter 6 — Rawa Paku Bumi", "Periksa tiga patok keramat di tengah rawa berkabut.", 3.5)
 		ChapterId.CHAPTER_7:
 			push_notification("Chapter 7 — Jantung Wono Peteng", "Semua jejak dan keputusanmu bermuara di sini. Hadapi kebenaran terakhir.", 6.5)
 

@@ -1,1 +1,1 @@
-v55 (APK v0.5.4): Restore Ch 1 bus intro on Ch 1 start, fix Ch 4 title card vs chase collision, disable Ch 4 chase skip, and add forward flashlight + track illumination for runner obstacles
+v57 (APK v0.6.1): Add 7 Bima Chapter 1 Radio HT response & static/kresek-kresek reaction voicelines across Days 1-7

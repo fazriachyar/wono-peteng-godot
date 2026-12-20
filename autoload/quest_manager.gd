@@ -1955,49 +1955,67 @@ func handle_story_action(action_id: String) -> bool:
 			if GameManager.ch2_returned_to_post:
 				GameManager.final_decision_requested.emit()
 				return true
-			# Hari 7 Malam: Panggilan darurat terakhir -> dibajak + Gerbang Utara terbuka!
+			# Hari 7 Malam: Panggilan darurat terakhir -> dibajak + Bima merespon + Gerbang Utara terbuka!
 			if GameManager.current_day >= 7 and ch1_day3_waited_night and not ch1_day3_radio_done:
 				ch1_day3_radio_done = true
 				AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -4.0, 0.02)
-				AudioManager.play_voice("res://assets/audio/voices/voice_darma_ht_day3.ogg")
+				AudioManager.play_sfx("res://assets/audio/sfx/crt_static.ogg", -7.0, 0.04)
+				AudioManager.play_voice_sequence([
+					"res://assets/audio/voices/voice_darma_ht_day3.ogg",
+					"res://assets/audio/voices/voice_bima_ht_day7_resp.ogg",
+				], -1.0)
 				_add_log("Hari 7 — Gerbang Terbuka", "Panggilan darurat ke Pak Hendra gagal total. Kentongan bertalu dari utara dan Gerbang Hutan Larangan terbuka sendiri!")
 				GameManager.cutscene_requested.emit("day3_radio_last")
 				quest_updated.emit()
 				GameManager.save_game()
 				return true
 			if not ch1_genset_running:
+				AudioManager.play_sfx("res://assets/audio/sfx/crt_static.ogg", -8.0, 0.05)
+				AudioManager.play_voice("res://assets/audio/voices/voice_bima_ht_static_react.ogg", -0.5)
 				GameManager.push_notification("Radio Mati", "Nyalakan Genset di belakang pos dulu agar pemancar aktif.", 4.0)
 				return false
 			if GameManager.current_day == 1 and ch1_day1_waited_night and not ch1_day1_radio_done:
 				ch1_day1_radio_done = true
 				AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -4.0, 0.02)
-				AudioManager.play_voice("res://assets/audio/voices/voice_darma_ht_day1.ogg")
+				AudioManager.play_sfx("res://assets/audio/sfx/crt_static.ogg", -7.5, 0.04)
+				AudioManager.play_voice_sequence([
+					"res://assets/audio/voices/voice_darma_ht_day1.ogg",
+					"res://assets/audio/voices/voice_bima_ht_day1_resp.ogg",
+				], -1.0)
 				_add_log("Laporan Hari 1 (Radio HT)", "Lapor harian terputus-putus & disela pesan misterius lewat HT. Kentongan jauh terdengar dari utara — tidur di kamar.")
 				GameManager.cutscene_requested.emit("day1_radio")
 			elif GameManager.current_day == 2 and ch1_day2_waited_night and not ch1_day2_radio_done:
 				ch1_day2_radio_done = true
 				AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -4.0, 0.02)
-				AudioManager.play_voice("res://assets/audio/voices/voice_darma_ht_day2.ogg")
+				AudioManager.play_sfx("res://assets/audio/sfx/crt_static.ogg", -7.5, 0.04)
+				AudioManager.play_voice_sequence([
+					"res://assets/audio/voices/voice_darma_ht_day2.ogg",
+					"res://assets/audio/voices/voice_bima_ht_day2_resp.ogg",
+				], -1.0)
 				_add_log("Laporan Hari 2 (Radio HT)", "Kantor pusat tidak bisa dihubungi! Justru suara terputus-putus Pak Darma masuk dari dalam hutan.")
 				GameManager.cutscene_requested.emit("day2_radio_night")
 			elif GameManager.current_day == 3 and ch1_day3_waited_d3_night and not ch1_day3_d3_radio_done:
 				ch1_day3_d3_radio_done = true
 				AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -4.0, 0.02)
 				AudioManager.play_sfx("res://assets/audio/sfx/crt_static.ogg", -6.0, 0.04)
+				AudioManager.play_voice("res://assets/audio/voices/voice_bima_ht_day3_static.ogg", -0.5)
 				_add_log("Laporan Hari 3 (Radio HT)", "Frekuensi penuh statis & suara samar yang meniru panggilan petugas. Tidurlah di kamar menuju Hari 4.")
-				GameManager.push_notification("Radio HT Hari 3", "Hanya statis & bisikan samar dari arah utara... istirahatlah di kamar tidur.", 5.5)
+				GameManager.push_notification("Radio HT Hari 3", "Bima: "Cuma suara kresek-kresek... seperti ada yang menirukan suaraku."", 5.5)
 			elif GameManager.current_day == 4 and ch1_day4_rain_genset_checked and not ch1_day4_radio_done:
 				ch1_day4_radio_done = true
 				AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -4.0, 0.02)
 				AudioManager.play_sfx("res://assets/audio/sfx/crt_static.ogg", -5.5, 0.04)
+				AudioManager.play_voice("res://assets/audio/voices/voice_bima_ht_day4_static.ogg", -0.5)
 				_add_log("Laporan Hari 4 (Hujan Deras)", "Sinyal tertutup badai hujan. Tidurlah di kamar tidur untuk memulihkan tenaga.")
-				GameManager.push_notification("Radio HT Hari 4 (Badai)", "Cuaca hujan terlalu pekat — laporan tidak terkirim. Istirahatlah di kamar.", 5.5)
+				GameManager.push_notification("Radio HT Hari 4 (Badai)", "Bima: "Kresek-kresek terus ketutup badai... terpaksa istirahat dulu malam ini."", 5.5)
 			elif GameManager.current_day == 5 and ch1_day5_door_locked and not ch1_day5_radio_done:
 				ch1_day5_radio_done = true
 				AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -4.0, 0.02)
+				AudioManager.play_sfx("res://assets/audio/sfx/crt_static.ogg", -6.0, 0.04)
 				AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -5.0, 0.04)
+				AudioManager.play_voice("res://assets/audio/voices/voice_bima_ht_day5_static.ogg", -0.5)
 				_add_log("Laporan Hari 5 (Teror Hujan)", "Tidak ada jawaban dari kantor pusat, hanya bisikan dingin lewat speaker HT. Cobalah beristirahat di kamar.")
-				GameManager.push_notification("Radio HT Hari 5", "Speaker HT mendesis dingin tanpa jawaban... tidurlah sebentar menuju Hari 6.", 5.5)
+				GameManager.push_notification("Radio HT Hari 5", "Bima: "Cuma suara kresek-kresek sama bisikan dingin... radio ini tidak beres."", 5.5)
 			else:
 				GameManager.push_notification("Radio HT", "Selesaikan tugas aktif & tunggu jam laporan malam sebelum menggunakan Radio HT.", 4.0)
 				return false

@@ -67,6 +67,8 @@ var _phone_panel: Control
 var _hp_bar: ProgressBar
 var _stamina_bar: ProgressBar
 var _hunger_bar: ProgressBar
+var _vignette_edges: Array[ColorRect] = []
+var _vignette_pulse: float = 0.0
 var _clock_label: Label
 var _objective_label: Label
 var _quest_btn_label: Label
@@ -174,6 +176,7 @@ func _ready() -> void:
 	GameManager.state_changed.connect(_on_state_changed)
 	GameManager.final_decision_requested.connect(_show_decision_panel)
 	GameManager.stats_changed.connect(_on_stats_changed)
+	GameManager.horror_pulse.connect(_on_hud_horror_pulse)
 	GameManager.time_changed.connect(_on_time_changed)
 	GameManager.notification_pushed.connect(_on_notification)
 	QuestManager.quest_updated.connect(_refresh_quest_ui)
@@ -269,6 +272,23 @@ func _process(delta: float) -> void:
 		_notif_timer -= delta
 		if _notif_timer <= 0.0:
 			_notif_panel.visible = false
+	# Dynamic Minimal HUD: redam bar stamina saat penuh, munculkan penuh saat terpakai
+	if _stamina_bar != null and _stamina_bar.get_parent() is Control:
+		var st_row: Control = _stamina_bar.get_parent() as Control
+		var st_target_a: float = 0.28 if GameManager.stamina >= 97.5 else 1.0
+		st_row.modulate.a = lerpf(st_row.modulate.a, st_target_a, minf(1.0, delta * 5.0))
+	if _hunger_bar != null and _hunger_bar.get_parent() is Control:
+		(_hunger_bar.get_parent() as Control).visible = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1)
+	# Update tension & low-HP crimson vignette
+	_vignette_pulse = maxf(0.0, _vignette_pulse - delta * 1.45)
+	if not _vignette_edges.is_empty() and GameManager.state == GameManager.GameState.PLAYING:
+		var low_hp_t: float = clampf((48.0 - GameManager.health) / 48.0, 0.0, 1.0)
+		var base_t: float = clampf((GameManager.horror_tension - 0.58) / 0.42, 0.0, 1.0) * 0.42
+		var beat: float = 0.72 + 0.28 * sin(Time.get_ticks_msec() * 0.0085)
+		var vig_a: float = clampf(maxf(low_hp_t * 0.55, base_t) * beat + _vignette_pulse * 0.52, 0.0, 0.65)
+		var vig_col: Color = Color(0.55, 0.02, 0.02, vig_a) if (low_hp_t > 0.15 or _vignette_pulse > 0.2) else Color(0.14, 0.01, 0.02, vig_a)
+		for er: ColorRect in _vignette_edges:
+			er.color = vig_col
 	if _qte_active and _qte_overlay != null and _qte_overlay.visible:
 		_qte_time_left = maxf(0.0, _qte_time_left - delta)
 		if _qte_ring_bar != null and _qte_duration > 0.01:
@@ -413,10 +433,16 @@ func _on_state_changed(new_state: GameManager.GameState) -> void:
 	_continue_btn.disabled = not GameManager.has_save_file()
 
 
+func _on_hud_horror_pulse(intensity: float) -> void:
+	_vignette_pulse = maxf(_vignette_pulse, clampf(intensity, 0.0, 1.0))
+
+
 func _on_stats_changed(hp: float, stam: float, hung: float, _batt: float) -> void:
 	_hp_bar.value = hp
 	_stamina_bar.value = stam
 	_hunger_bar.value = hung
+	if _hunger_bar != null and _hunger_bar.get_parent() is Control:
+		(_hunger_bar.get_parent() as Control).visible = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1)
 
 
 func _on_time_changed(_day: int, _hour: float) -> void:
@@ -765,6 +791,27 @@ func _build_gameplay_hud() -> void:
 	_hp_bar = _add_stat_bar(stats_vb, "res://assets/textures/ui/hud_heart.png", Color(0.90, 0.28, 0.28))
 	_stamina_bar = _add_stat_bar(stats_vb, "res://assets/textures/ui/hud_stamina.png", Color(0.28, 0.84, 0.62))
 	_hunger_bar = _add_stat_bar(stats_vb, "res://assets/textures/ui/hud_hunger.png", Color(0.94, 0.62, 0.20))
+
+	# 4-edge tension/danger vignette (0 shader, ringan di GLES3 Android)
+	_vignette_edges.clear()
+	for edge_i: int in range(4):
+		var er: ColorRect = ColorRect.new()
+		er.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		er.color = Color(0.45, 0.03, 0.03, 0.0)
+		if edge_i == 0:
+			er.set_anchors_preset(Control.PRESET_TOP_WIDE)
+			er.offset_bottom = 34.0
+		elif edge_i == 1:
+			er.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+			er.offset_top = -34.0
+		elif edge_i == 2:
+			er.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+			er.offset_right = 28.0
+		else:
+			er.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+			er.offset_left = -28.0
+		_gameplay_hud.add_child(er)
+		_vignette_edges.append(er)
 
 	# 2. Top-Center Clock & Objective Strip
 	var top_center: VBoxContainer = VBoxContainer.new()

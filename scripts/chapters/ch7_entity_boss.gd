@@ -345,9 +345,11 @@ func receive_axe_hit(attacker_pos: Vector3) -> bool:
 		next_z *= scale_back
 	global_position = Vector3(next_x, TerrainBuilder.height_at(next_x, next_z, false), next_z)
 
-	AudioManager.play_sfx("res://assets/audio/sfx/wood_chop.ogg", -1.5, 0.08)
-	_play_roar_3d(-2.0)
-	GameManager.horror_pulse.emit(0.52)
+	AudioManager.play_sfx("res://assets/audio/sfx/sfx_axe_boss_impact.ogg", -0.5, 0.06)
+	AudioManager.play_sfx("res://assets/audio/sfx/wood_chop.ogg", -2.5, 0.08)
+	_play_roar_3d(-1.5)
+	GameManager.horror_pulse.emit(0.78)
+	_trigger_hit_stop(0.055)
 
 	if _monster_anim != null and is_instance_valid(_monster_anim):
 		_monster_anim_name = ""
@@ -664,3 +666,13 @@ func _process(delta: float) -> void:
 		_body_pivot.rotation.z = lerpf(_body_pivot.rotation.z, 0.0, minf(1.0, delta * 6.0))
 	if _head_pivot != null:
 		_head_pivot.rotation.z = sin(_anim_time * 1.9) * 0.09
+
+
+func _trigger_hit_stop(duration_sec: float) -> void:
+	if not is_inside_tree():
+		return
+	Engine.time_scale = 0.14
+	var t: SceneTreeTimer = get_tree().create_timer(duration_sec, true, false, true)
+	t.timeout.connect(func() -> void:
+		Engine.time_scale = 1.0
+	)

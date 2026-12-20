@@ -13,6 +13,8 @@ var _voice_queue_vol_db: float = -1.5
 var _music_base_db: float = -18.0
 var _ambient_base_db: float = -20.0
 var _voice_base_db: float = -1.5
+var _heartbeat_player: AudioStreamPlayer
+var _breathing_player: AudioStreamPlayer
 
 const SFX_POOL_SIZE: int = 8
 const PRELOAD_SFX_PATHS: Array[String] = [
@@ -51,6 +53,16 @@ func _ready() -> void:
 		p.volume_db = -6.0
 		add_child(p)
 		_sfx_players.append(p)
+
+	_heartbeat_player = AudioStreamPlayer.new()
+	_heartbeat_player.name = "BioHeartbeatPlayer"
+	_heartbeat_player.volume_db = -80.0
+	add_child(_heartbeat_player)
+
+	_breathing_player = AudioStreamPlayer.new()
+	_breathing_player.name = "BioBreathingPlayer"
+	_breathing_player.volume_db = -80.0
+	add_child(_breathing_player)
 
 	call_deferred("preload_common_sfx")
 
@@ -240,3 +252,44 @@ func play_sfx_3d(path: String, world_pos: Vector3, volume_db: float = -4.0, max_
 	host.add_child(p3d)
 	p3d.global_position = world_pos
 	p3d.play()
+
+
+func stop_bio_audio() -> void:
+	if _heartbeat_player != null and _heartbeat_player.playing:
+		_heartbeat_player.stop()
+	if _breathing_player != null and _breathing_player.playing:
+		_breathing_player.stop()
+
+
+func update_bio_audio(tension_norm: float, fatigue_norm: float, active: bool) -> void:
+	if not active or GameManager.audio_sfx_vol <= 0.01:
+		stop_bio_audio()
+		return
+	var sfx_off: float = _vol_offset_db(GameManager.audio_sfx_vol)
+	if tension_norm > 0.12:
+		if _heartbeat_player.stream == null:
+			var hb_s: AudioStream = _load_stream("res://assets/audio/sfx/sfx_heartbeat_loop.ogg")
+			if hb_s != null:
+				_ensure_loop(hb_s)
+				_heartbeat_player.stream = hb_s
+		if _heartbeat_player.stream != null:
+			if not _heartbeat_player.playing:
+				_heartbeat_player.play()
+			_heartbeat_player.volume_db = lerpf(-26.0, -4.5, clampf(tension_norm, 0.0, 1.0)) + sfx_off
+			_heartbeat_player.pitch_scale = lerpf(0.92, 1.32, clampf(tension_norm, 0.0, 1.0))
+	elif _heartbeat_player.playing:
+		_heartbeat_player.stop()
+
+	if fatigue_norm > 0.18:
+		if _breathing_player.stream == null:
+			var br_s: AudioStream = _load_stream("res://assets/audio/sfx/sfx_heavy_breathing.ogg")
+			if br_s != null:
+				_ensure_loop(br_s)
+				_breathing_player.stream = br_s
+		if _breathing_player.stream != null:
+			if not _breathing_player.playing:
+				_breathing_player.play()
+			_breathing_player.volume_db = lerpf(-28.0, -9.5, clampf(fatigue_norm, 0.0, 1.0)) + sfx_off
+			_breathing_player.pitch_scale = lerpf(0.96, 1.18, clampf(fatigue_norm, 0.0, 1.0))
+	elif _breathing_player.playing:
+		_breathing_player.stop()
