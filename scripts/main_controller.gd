@@ -26,6 +26,8 @@ var _ch3_npcs: Dictionary = {}
 var _ch4_refs: Dictionary = {}
 var _ch4_lorry_tween: Tween = null
 var _ch4_chase: Ch4ChaseController = null
+var _title_card: TitleCardHelper = null
+var _last_presented_chapter: int = -1
 var _cs_monster_node: Node3D = null
 var _cs_monster_anim: AnimationPlayer = null
 var _cs_extra_actors: Array[Node3D] = []
@@ -111,7 +113,7 @@ func _ready() -> void:
 	GameManager.state_changed.connect(_on_state_changed)
 	GameManager.chapter_changed.connect(_on_chapter_changed)
 	GameManager.forest_zone_changed.connect(_on_forest_zone_changed)
-	GameManager.cutscene_requested.connect(_start_story_cutscene)
+	GameManager.cutscene_requested.connect(_on_cutscene_requested)
 	QuestManager.quest_updated.connect(_sync_ch1_day_props)
 	QuestManager.ch7_boss_attacked.connect(_on_ch7_boss_attacked)
 	GameManager.graphics_settings_changed.connect(_apply_graphics_settings)
@@ -130,6 +132,10 @@ func _ready() -> void:
 		mobile_hud.connect("runner_action", _on_ch4_runner_action)
 	if mobile_hud.has_signal("game_over_retry_requested"):
 		mobile_hud.connect("game_over_retry_requested", _on_game_over_retry)
+	_title_card = TitleCardHelper.new()
+	_title_card.name = "TitleCardHelper"
+	add_child(_title_card)
+
 	_ch4_chase = Ch4ChaseController.new()
 	_ch4_chase.name = "Ch4ChaseController"
 	add_child(_ch4_chase)
@@ -279,7 +285,10 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 			AudioManager.play_ambient("res://assets/audio/sfx/amb_ch4_station_wind.ogg", -13.5, "res://assets/audio/sfx/amb_old_wood_creak.ogg")
 			_sync_ch4_props(true)
 			if not QuestManager.ch4_chase_completed and _ch4_chase != null:
-				call_deferred("_start_ch4_blockbuster_chase")
+				if GameManager.state == GameManager.GameState.PLAYING and _title_card != null and _last_presented_chapter != int(GameManager.ChapterId.CHAPTER_4):
+					_present_chapter_title_card(GameManager.ChapterId.CHAPTER_4, Callable(self, "_start_ch4_blockbuster_chase"))
+				else:
+					call_deferred("_start_ch4_blockbuster_chase")
 			else:
 				var sy4_done_r: float = TerrainBuilder.height_at(-11.2, 1.8, false)
 				player.teleport_to(Vector3(-11.2, sy4_done_r + 0.15, 1.8), PI * 0.5)
@@ -345,13 +354,66 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 		AudioManager.play_ambient("res://assets/audio/sfx/amb_forest_crickets.ogg" if is_ch1_night else "res://assets/audio/sfx/amb_bamboo_wind.ogg", -15.0)
 		if GameManager.state == GameManager.GameState.PLAYING and GameManager.intro_cutscene_pending:
 			GameManager.intro_cutscene_pending = false
-			_start_intro_cutscene()
+			if _title_card != null:
+				_present_chapter_title_card(GameManager.ChapterId.CHAPTER_1, Callable(self, "_start_intro_cutscene"))
+			else:
+				_start_intro_cutscene()
 	_sync_ch1_day_props()
 	forest_spawner.update_player_focus(menu_camera.global_position if GameManager.state == GameManager.GameState.MAIN_MENU else player.global_position)
 
 
 func _on_chapter_changed(new_chapter: GameManager.ChapterId) -> void:
 	_rebuild_world(new_chapter)
+	if GameManager.state == GameManager.GameState.PLAYING and _title_card != null and not _title_card.is_active() and not _intro_active and not _story_cs_active:
+		if _last_presented_chapter != int(new_chapter):
+			_present_chapter_title_card(new_chapter, Callable())
+
+
+func _present_chapter_title_card(chapter: GameManager.ChapterId, after_cb: Callable) -> void:
+	if _title_card == null:
+		if after_cb.is_valid():
+			after_cb.call()
+		return
+	_last_presented_chapter = int(chapter)
+	if player != null:
+		player.input_locked = true
+		player.set_virtual_move(Vector2.ZERO)
+	if not GameManager.is_touch_mode():
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	_title_card.play_chapter_intro(
+		chapter,
+		GameManager.current_day,
+		GameManager.hour_of_day,
+		func() -> void:
+			if after_cb.is_valid():
+				after_cb.call()
+			elif GameManager.state == GameManager.GameState.PLAYING and not _intro_active and not _story_cs_active and (_ch4_chase == null or not _ch4_chase.active):
+				if player != null:
+					player.input_locked = false
+					player.visible = true
+				if not GameManager.is_touch_mode():
+					Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	)
+
+
+func _on_cutscene_requested(cutscene_id: String) -> void:
+	if cutscene_id.begins_with("sleep_to_day") and _title_card != null and GameManager.state == GameManager.GameState.PLAYING:
+		var wmeta: Dictionary = TitleCardHelper.get_wakeup_meta(cutscene_id)
+		if player != null:
+			player.input_locked = true
+			player.set_virtual_move(Vector2.ZERO)
+		if not GameManager.is_touch_mode():
+			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+		_title_card.play_location_card(
+			String(wmeta.get("location", "Kamar Tidur — Pos Sektor IV")),
+			String(wmeta.get("date", TitleCardHelper.get_date_for_day(maxi(1, GameManager.current_day)))),
+			String(wmeta.get("time", "06:30 WIB")),
+			String(wmeta.get("note", "")),
+			func() -> void:
+				_start_story_cutscene(cutscene_id)
+		)
+		return
+	_start_story_cutscene(cutscene_id)
 
 
 func _on_forest_zone_changed(_zone: GameManager.ForestZone, _loop_count: int) -> void:
@@ -367,6 +429,10 @@ func _on_state_changed(new_state: GameManager.GameState) -> void:
 	var is_menu: bool = (new_state == GameManager.GameState.MAIN_MENU)
 	if new_state != GameManager.GameState.PLAYING:
 		_stop_monster_jumpscare()
+	if is_menu:
+		_last_presented_chapter = -1
+		if _title_card != null:
+			_title_card.cancel()
 	if is_menu and _intro_active:
 		_cleanup_intro_cutscene()
 	if is_menu and _story_cs_active:
@@ -394,6 +460,9 @@ func _on_state_changed(new_state: GameManager.GameState) -> void:
 	_sync_ch1_day_props()
 	if is_menu:
 		AudioManager.play_music("res://assets/audio/music/music_main_menu.ogg", -15.0)
+	elif new_state == GameManager.GameState.PLAYING and _title_card != null and not _title_card.is_active() and not _intro_active and not _story_cs_active and not is_ch4_chase and not GameManager.intro_cutscene_pending:
+		if _last_presented_chapter != int(GameManager.current_chapter):
+			_present_chapter_title_card(GameManager.current_chapter, Callable())
 
 
 func _start_intro_cutscene() -> void:

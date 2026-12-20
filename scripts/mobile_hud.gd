@@ -3294,15 +3294,86 @@ func _preload_and_run(on_done: Callable) -> void:
 			if res != null:
 				_preloaded_assets.append(res)
 
+	# GPU VRAM & Shader Prewarm nyata di depan kamera aktif (tertutup layar loading hitam)
+	# Memaksa GLES3 mengunggah seluruh tekstur & mengompilasi shader senter/kapak/tangan/HP + SpotLight sebelum gameplay!
+	if _loading_status_lbl != null:
+		_loading_status_lbl.text = "Mengompilasi shader & tekstur senter/kapak ke GPU..."
+	if _loading_bar != null:
+		_loading_bar.value = 92.0
+	await _gpu_prewarm_equipment_in_frustum()
+
 	if _loading_bar != null:
 		_loading_bar.value = 100.0
 	if _loading_status_lbl != null:
-		_loading_status_lbl.text = "Siap! Memasuki Pos Sektor IV..."
+		_loading_status_lbl.text = "Siap! Memasuki Wono Peteng..."
 	await get_tree().process_frame
 	if _loading_overlay != null:
 		_loading_overlay.visible = false
 	_is_preloading = false
 	on_done.call()
+
+
+func _force_visible_all_layers(node: Node) -> void:
+	if node is MeshInstance3D:
+		var mi: MeshInstance3D = node as MeshInstance3D
+		mi.layers = 3
+		mi.extra_cull_margin = 16.0
+		mi.visible = true
+	for ch: Node in node.get_children():
+		_force_visible_all_layers(ch)
+
+
+func _gpu_prewarm_equipment_in_frustum() -> void:
+	var vp: Viewport = get_viewport()
+	if vp == null:
+		return
+	var cam: Camera3D = vp.get_camera_3d()
+	if cam == null or not is_instance_valid(cam):
+		return
+	var stage: Node3D = Node3D.new()
+	stage.name = "GpuEquipmentPrewarmStage"
+	stage.position = Vector3(0.0, 0.0, -2.4)
+	cam.add_child(stage)
+
+	# SpotLight + OmniLight mini agar GLES3 juga mengompilasi varian shader cahaya senter
+	var spot: SpotLight3D = SpotLight3D.new()
+	spot.position = Vector3(0.0, 0.2, 1.4)
+	spot.light_energy = 0.05
+	spot.spot_range = 8.0
+	spot.spot_angle = 40.0
+	spot.shadow_enabled = GameManager.gfx_shadows_enabled and not GameManager.quality_low
+	stage.add_child(spot)
+
+	var prewarm_glbs: Array[String] = [
+		"res://assets/models/equipment/flashlight.glb",
+		"res://assets/models/equipment/axe.glb",
+		"res://assets/models/equipment/handphone.glb",
+		"res://assets/models/standing_man.glb",
+	]
+	var x_offsets: Array[float] = [-0.6, -0.2, 0.2, 0.6]
+	for idx: int in range(prewarm_glbs.size()):
+		var glb_p: String = prewarm_glbs[idx]
+		if ResourceLoader.exists(glb_p):
+			var ps: PackedScene = ResourceLoader.load(glb_p) as PackedScene
+			if ps != null:
+				var inst: Node = ps.instantiate()
+				if inst is Node3D:
+					var n3: Node3D = inst as Node3D
+					n3.position = Vector3(x_offsets[idx], -0.2, 0.0)
+					n3.scale = Vector3(0.008, 0.008, 0.008) if glb_p.contains("flashlight") else Vector3(0.28, 0.28, 0.28)
+					_force_visible_all_layers(n3)
+					stage.add_child(n3)
+				else:
+					inst.queue_free()
+
+	# Render 4 frame penuh di balik layar hitam loading agar GPU selesai upload VRAM & compile shader
+	for _f: int in range(4):
+		if not is_inside_tree():
+			break
+		await get_tree().process_frame
+
+	if is_instance_valid(stage):
+		stage.queue_free()
 
 
 func _build_runner_controls_overlay() -> void:

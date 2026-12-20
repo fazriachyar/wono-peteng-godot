@@ -762,6 +762,7 @@ func _configure_equipment_meshes(node: Node, is_phone: bool) -> void:
 		var mi: MeshInstance3D = node as MeshInstance3D
 		# Visual Layer 2: bebas overexposure sorot senter & tidak menghalangi cahaya SpotLight3D
 		mi.layers = 2
+		mi.extra_cull_margin = 4.0
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if is_phone and mi.mesh != null:
 			for s_idx: int in range(mi.mesh.get_surface_count()):
