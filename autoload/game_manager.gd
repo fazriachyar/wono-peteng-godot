@@ -80,6 +80,8 @@ var gfx_shadows_enabled: bool = true
 var gfx_grass_distance: float = 14.5
 var gfx_low_fx: bool = false
 var gfx_show_fps: bool = false
+var diegetic_hud_enabled: bool = true
+var _segment_fail_counts: Dictionary = {}
 var audio_bgm_vol: float = 0.65
 var audio_sfx_vol: float = 0.75
 var audio_voice_vol: float = 1.00
@@ -186,6 +188,7 @@ func start_new_game(play_intro: bool = true, initial_chapter: ChapterId = Chapte
 	current_chapter = initial_chapter
 	ch2_returned_to_post = false
 	ending_type = ""
+	_segment_fail_counts.clear()
 	ch3_choice = ""
 	ch4_ally_saved = false
 	ch5_hendra_fate = ""
@@ -373,6 +376,7 @@ func set_state(new_state: GameState) -> void:
 
 func transition_to_chapter(new_chapter: ChapterId) -> void:
 	current_chapter = new_chapter
+	_segment_fail_counts.clear()
 	if int(new_chapter) >= 3:
 		ch2_returned_to_post = false
 	match new_chapter:
@@ -514,6 +518,35 @@ func push_notification(title: String, body: String, duration: float = 4.5) -> vo
 
 func emit_noise(world_pos: Vector3, loudness: float, source_id: String = "") -> void:
 	noise_emitted.emit(world_pos, loudness, source_id)
+
+
+func record_segment_fail(seg_id: String) -> int:
+	var prev: int = int(_segment_fail_counts.get(seg_id, 0)) + 1
+	_segment_fail_counts[seg_id] = prev
+	return prev
+
+
+func reset_segment_fail(seg_id: String) -> void:
+	if _segment_fail_counts.has(seg_id):
+		_segment_fail_counts.erase(seg_id)
+
+
+func get_qte_bonus_seconds(seg_id: String) -> float:
+	var fails: int = int(_segment_fail_counts.get(seg_id, 0))
+	if fails >= 3:
+		return 0.70
+	if fails >= 2:
+		return 0.35
+	return 0.0
+
+
+func get_enemy_speed_multiplier(seg_id: String) -> float:
+	var fails: int = int(_segment_fail_counts.get(seg_id, 0))
+	if fails >= 3:
+		return 0.85
+	if fails >= 2:
+		return 0.91
+	return 1.0
 
 
 func reset_forest_loop_state() -> void:
@@ -673,6 +706,7 @@ func save_graphics_settings() -> void:
 		"gfx_grass_distance": gfx_grass_distance,
 		"gfx_low_fx": gfx_low_fx,
 		"gfx_show_fps": gfx_show_fps,
+		"diegetic_hud_enabled": diegetic_hud_enabled,
 		"audio_bgm_vol": audio_bgm_vol,
 		"audio_sfx_vol": audio_sfx_vol,
 		"audio_voice_vol": audio_voice_vol,
@@ -706,6 +740,7 @@ func load_graphics_settings() -> void:
 	gfx_grass_distance = clampf(float(d.get("gfx_grass_distance", 12.0)), 10.0, 22.0)
 	gfx_low_fx = bool(d.get("gfx_low_fx", true))
 	gfx_show_fps = bool(d.get("gfx_show_fps", false))
+	diegetic_hud_enabled = bool(d.get("diegetic_hud_enabled", true))
 	audio_bgm_vol = clampf(float(d.get("audio_bgm_vol", 0.65)), 0.0, 1.0)
 	audio_sfx_vol = clampf(float(d.get("audio_sfx_vol", 0.75)), 0.0, 1.0)
 	audio_voice_vol = clampf(float(d.get("audio_voice_vol", 1.00)), 0.0, 1.0)

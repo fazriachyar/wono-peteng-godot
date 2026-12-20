@@ -10,6 +10,8 @@ signal logbook_reader_requested(first_time: bool)
 var ch1_arrived_post: bool = false
 var ch1_hendra_briefed: bool = false
 var ch1_day1_unpacked: bool = false
+var ch1_phone_tutorial_done: bool = false
+var ch1_phone_tutorial_apps: Array[String] = []
 var ch1_logbook_read: bool = false
 var ch1_yard_logs_cleared: Array[bool] = [false, false, false, false, false, false]
 var ch1_day1_coffee_done: bool = false
@@ -136,6 +138,8 @@ func reset_all() -> void:
 	ch1_arrived_post = false
 	ch1_hendra_briefed = false
 	ch1_day1_unpacked = false
+	ch1_phone_tutorial_done = false
+	ch1_phone_tutorial_apps.clear()
 	ch1_logbook_read = false
 	ch1_yard_logs_cleared = [false, false, false, false, false, false]
 	ch1_day1_coffee_done = false
@@ -706,6 +710,16 @@ func get_active_objective_data() -> Dictionary:
 				"Kamar tidur (kanan dalam pos)",
 				"",
 				Vector2(2.35, -0.95)
+			)
+		if not ch1_phone_tutorial_done and GameManager.current_day == 1:
+			return _make_obj(
+				"ch1_phone_tutorial",
+				"HP Bima (Pojok Kanan Atas)",
+				"[Hari 1] Buka HP Bima (ikon berkedip) — cek Peta GPS, Equipment & Stat (%d/2)." % mini(ch1_phone_tutorial_apps.size(), 2),
+				"Sebelum mulai bertugas di hutan, ketuk ikon HP yang berkedip di pojok kanan atas untuk mengenal Peta GPS, Equipment perlengkapan, dan Stat kondisi fisik Bima.",
+				"Ikon HP berkedip di pojok kanan atas layar",
+				"",
+				Vector2(-3.05, 3.05)
 			)
 		if not ch1_logbook_read:
 			return _make_obj(
@@ -1331,6 +1345,7 @@ func get_quest_checklist() -> Array[Dictionary]:
 		return [
 			{"text": "[H1] Temui Pak Hendra di depan Pos (Briefing Tugas)", "done": ch1_hendra_briefed},
 			{"text": "[H1] Taruh Ransel di Kamar Tidur", "done": ch1_day1_unpacked},
+			{"text": "[H1] Kenali HP Bima (Peta GPS, Equipment & Stat)", "done": ch1_phone_tutorial_done},
 			{"text": "[H1] Periksa Buku Log Pak Darma di Ruang Arsip", "done": ch1_logbook_read},
 			{"text": "[H1] Bersihkan Kayu Tumbang Sekitar Pos (%d/5)" % mini(get_yard_log_count(), 5), "done": get_yard_log_count() >= 5 or ch1_day1_slept},
 			{"text": "[H1] Seduh Kopi Hangat di Kompor Dapur", "done": ch1_day1_coffee_done or ch1_day1_slept},
@@ -1561,7 +1576,7 @@ func is_action_available(action_id: String) -> bool:
 			"ch2_final_log":
 				return not ch2_final_log_found
 			"ch2_exit_gate":
-				return ch2_final_log_found
+				return ch2_final_log_found or GameManager.ch2_zone != GameManager.ForestZone.LOOP_FOREST
 			_:
 				return false
 
@@ -1730,13 +1745,20 @@ func handle_story_action(action_id: String) -> bool:
 			ch1_arrived_post = true
 			ch1_day1_unpacked = true
 			AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -9.0)
-			_add_log("Hari 1 — Kamar Pos", "Ransel diletakkan di kamar tidur. Selanjutnya cek Buku Log Pak Darma di ruang arsip.")
+			_add_log("Hari 1 — Kamar Pos", "Ransel diletakkan di kamar tidur. Cek pesan & fitur HP Bima (Peta GPS, Equipment, Stat) sebelum membaca Buku Log.")
+			add_phone_message(
+				"Pak Hendra (Kepala Sektor)",
+				"Bima, sebelum patroli pastikan kamu paham fitur HP tugas: buka Peta GPS untuk arah lokasi, Equipment untuk senter/kapak/persediaan, dan Stat Bima untuk pantau tenaga, lapar & baterai senter. Buka minimal 2 aplikasi sekarang biar terbiasa!"
+			)
 			GameManager.cutscene_requested.emit("day1_unpack")
 
 		"read_logbook":
 			if not ch1_day1_unpacked and GameManager.current_day == 1:
 				GameManager.push_notification("Taruh Ransel Dulu", "Masuk ke kamar tidur di sebelah kanan dan taruh ranselmu dulu.", 4.0)
 				return false
+			if not ch1_phone_tutorial_done:
+				ch1_phone_tutorial_done = true
+				quest_updated.emit()
 			logbook_reader_requested.emit(not ch1_logbook_read)
 			return true
 
@@ -2751,6 +2773,7 @@ func serialize() -> Dictionary:
 		"ch1_arrived_post": ch1_arrived_post,
 		"ch1_hendra_briefed": ch1_hendra_briefed,
 		"ch1_day1_unpacked": ch1_day1_unpacked,
+		"ch1_phone_tutorial_done": ch1_phone_tutorial_done,
 		"ch1_logbook_read": ch1_logbook_read,
 		"ch1_yard_logs_cleared": ch1_yard_logs_cleared,
 		"ch1_day1_coffee_done": ch1_day1_coffee_done,
@@ -2838,6 +2861,7 @@ func serialize() -> Dictionary:
 func deserialize(data: Dictionary) -> void:
 	ch1_arrived_post = bool(data.get("ch1_arrived_post", false))
 	ch1_day1_unpacked = bool(data.get("ch1_day1_unpacked", false))
+	ch1_phone_tutorial_done = bool(data.get("ch1_phone_tutorial_done", bool(data.get("ch1_logbook_read", false))))
 	ch1_hendra_briefed = bool(data.get("ch1_hendra_briefed", ch1_day1_unpacked))
 	ch1_logbook_read = bool(data.get("ch1_logbook_read", false))
 	var ylogs: Variant = data.get("ch1_yard_logs_cleared", [false, false, false, false, false, false])
@@ -2953,6 +2977,26 @@ func deserialize(data: Dictionary) -> void:
 			journal_entries.append(str(entry))
 	quest_updated.emit()
 	inventory_updated.emit()
+
+
+func mark_phone_tutorial_app(app_id: String) -> void:
+	if ch1_phone_tutorial_done:
+		return
+	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_1 or not ch1_day1_unpacked:
+		return
+	if app_id not in ["map", "equipment", "stats", "messages", "quest"]:
+		return
+	if not ch1_phone_tutorial_apps.has(app_id):
+		ch1_phone_tutorial_apps.append(app_id)
+		if ch1_phone_tutorial_apps.size() >= 2:
+			ch1_phone_tutorial_done = true
+			_add_log("Hari 1 — Orientasi HP", "HP Bima siap dipakai untuk memantau Peta GPS, Equipment survival, Stat fisik, dan Pesan.")
+			GameManager.push_notification(
+				"HP Bima Siap Dipakai!",
+				"Kamu sudah mengenal fitur HP tugas. Sekarang periksa Buku Log Pak Darma di Ruang Arsip.",
+				4.5
+			)
+		quest_updated.emit()
 
 
 func complete_logbook_torn_page() -> void:

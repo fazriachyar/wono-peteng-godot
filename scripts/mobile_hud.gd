@@ -69,6 +69,19 @@ var _stamina_bar: ProgressBar
 var _hunger_bar: ProgressBar
 var _vignette_edges: Array[ColorRect] = []
 var _vignette_pulse: float = 0.0
+var _stats_panel: PanelContainer = null
+var _hotbar_panel: PanelContainer = null
+var _phone_btn: Button = null
+var _phone_notif_dot: Panel = null
+var _quest_btn: Button = null
+var _map_btn: Button = null
+var _gfx_diegetic_chk: CheckButton = null
+var _phone_unread_alert: bool = false
+var _hud_stats_wake_timer: float = 4.0
+var _hud_hotbar_wake_timer: float = 4.0
+var _last_stat_hp: float = 100.0
+var _last_stat_stam: float = 100.0
+var _last_stat_hung: float = 100.0
 var _clock_label: Label
 var _objective_label: Label
 var _quest_btn_label: Label
@@ -209,6 +222,7 @@ func toggle_phone() -> void:
 		return
 	var will_open: bool = not _phone_panel.visible
 	if will_open:
+		_phone_unread_alert = false
 		_quest_panel.visible = false
 		_reset_joystick()
 		_joy_touch_index = -1
@@ -236,6 +250,7 @@ func toggle_map_in_phone() -> void:
 func open_phone_to_app(app_id: String) -> void:
 	if GameManager.state != GameManager.GameState.PLAYING or _cutscene_active:
 		return
+	_phone_unread_alert = false
 	_quest_panel.visible = false
 	_reset_joystick()
 	_joy_touch_index = -1
@@ -288,14 +303,48 @@ func _process(delta: float) -> void:
 		st_row.modulate.a = lerpf(st_row.modulate.a, st_target_a, minf(1.0, delta * 5.0))
 	if _hunger_bar != null and _hunger_bar.get_parent() is Control:
 		(_hunger_bar.get_parent() as Control).visible = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1)
-	# Update tension & low-HP crimson vignette
+	# Diegetic HUD: auto-fade stat panel & hotbar, hide Quest/Map pills (akses lewat HP), & blinking ikon HP saat notifikasi
+	var diegetic_on: bool = GameManager.diegetic_hud_enabled
+	if _quest_btn != null:
+		_quest_btn.visible = not diegetic_on
+	if _map_btn != null:
+		_map_btn.visible = not diegetic_on
+	_hud_stats_wake_timer = maxf(0.0, _hud_stats_wake_timer - delta)
+	_hud_hotbar_wake_timer = maxf(0.0, _hud_hotbar_wake_timer - delta)
+	if _stats_panel != null:
+		var stat_critical: bool = (GameManager.health < 45.0) or (GameManager.stamina < 35.0) or (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.hunger < 30.0)
+		var stats_target_a: float = 1.0 if ((not diegetic_on) or stat_critical or _hud_stats_wake_timer > 0.0) else 0.18
+		_stats_panel.modulate.a = lerpf(_stats_panel.modulate.a, stats_target_a, minf(1.0, delta * 4.5))
+	if _hotbar_panel != null:
+		var hotbar_target_a: float = 1.0 if ((not diegetic_on) or _hud_hotbar_wake_timer > 0.0) else 0.28
+		_hotbar_panel.modulate.a = lerpf(_hotbar_panel.modulate.a, hotbar_target_a, minf(1.0, delta * 4.5))
+	var phone_tut_active: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.current_day == 1 and QuestManager.ch1_day1_unpacked and not QuestManager.ch1_phone_tutorial_done)
+	var should_blink_phone: bool = (_phone_unread_alert or _has_unread_intro_chat or phone_tut_active) and (_phone_panel == null or not _phone_panel.visible) and GameManager.state == GameManager.GameState.PLAYING and not _cutscene_active
+	if _phone_btn != null:
+		if should_blink_phone:
+			var pulse_p: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.011)
+			var border_p: Color = Color(1.0, 0.82, 0.28, 0.96).lerp(Color(1.0, 0.30, 0.22, 1.0), pulse_p)
+			var bg_p: Color = Color(0.28, 0.16, 0.08, 0.55 + 0.30 * pulse_p)
+			_phone_btn.add_theme_stylebox_override("normal", _make_glow_circle_style(bg_p, border_p, Color(1.0, 0.55, 0.18, 0.38 + 0.32 * pulse_p), 28, 3, 14))
+			_phone_btn.modulate = Color(1.0, 0.94 + 0.06 * pulse_p, 0.84 + 0.16 * pulse_p, 1.0)
+			if _phone_notif_dot != null:
+				_phone_notif_dot.visible = true
+				_phone_notif_dot.modulate.a = 0.45 + 0.55 * pulse_p
+		else:
+			_phone_btn.add_theme_stylebox_override("normal", _make_box_style(Color(1, 1, 1, 0.22), Color(1, 1, 1, 0.72), 28, 2))
+			_phone_btn.modulate = Color.WHITE
+			if _phone_notif_dot != null:
+				_phone_notif_dot.visible = false
+	# Update tension, low-HP crimson & fatigue diegetic vignette
 	_vignette_pulse = maxf(0.0, _vignette_pulse - delta * 1.45)
 	if not _vignette_edges.is_empty() and GameManager.state == GameManager.GameState.PLAYING:
 		var low_hp_t: float = clampf((48.0 - GameManager.health) / 48.0, 0.0, 1.0)
+		var low_stam_t: float = clampf((30.0 - GameManager.stamina) / 30.0, 0.0, 1.0) * 0.28
+		var low_hung_t: float = (clampf((25.0 - GameManager.hunger) / 25.0, 0.0, 1.0) * 0.26) if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 else 0.0
 		var base_t: float = clampf((GameManager.horror_tension - 0.58) / 0.42, 0.0, 1.0) * 0.42
-		var beat: float = 0.72 + 0.28 * sin(Time.get_ticks_msec() * 0.0085)
-		var vig_a: float = clampf(maxf(low_hp_t * 0.55, base_t) * beat + _vignette_pulse * 0.52, 0.0, 0.65)
-		var vig_col: Color = Color(0.55, 0.02, 0.02, vig_a) if (low_hp_t > 0.15 or _vignette_pulse > 0.2) else Color(0.14, 0.01, 0.02, vig_a)
+		var beat: float = 0.72 + 0.28 * sin(Time.get_ticks_msec() * (0.0115 if low_hp_t > 0.35 else 0.0085))
+		var vig_a: float = clampf(maxf(maxf(low_hp_t * 0.58, base_t), maxf(low_stam_t, low_hung_t)) * beat + _vignette_pulse * 0.52, 0.0, 0.68)
+		var vig_col: Color = Color(0.55, 0.02, 0.02, vig_a) if (low_hp_t > 0.15 or _vignette_pulse > 0.2) else Color(0.10, 0.03, 0.02, vig_a)
 		for er: ColorRect in _vignette_edges:
 			er.color = vig_col
 	if _qte_active and _qte_overlay != null and _qte_overlay.visible:
@@ -472,6 +521,11 @@ func _on_hud_horror_pulse(intensity: float) -> void:
 
 
 func _on_stats_changed(hp: float, stam: float, hung: float, _batt: float) -> void:
+	if absf(hp - _last_stat_hp) >= 1.5 or absf(stam - _last_stat_stam) >= 5.0 or absf(hung - _last_stat_hung) >= 2.5:
+		_hud_stats_wake_timer = 3.5
+		_last_stat_hp = hp
+		_last_stat_stam = stam
+		_last_stat_hung = hung
 	_hp_bar.value = hp
 	_stamina_bar.value = stam
 	_hunger_bar.value = hung
@@ -602,6 +656,8 @@ func _on_notification(title: String, body: String, duration: float) -> void:
 	_notif_body.text = body
 	_notif_panel.visible = true
 	_notif_timer = duration
+	if _phone_panel == null or not _phone_panel.visible:
+		_phone_unread_alert = true
 
 
 func _refresh_quest_ui() -> void:
@@ -770,6 +826,7 @@ func _refresh_inventory_ui() -> void:
 
 
 func _on_hotbar_slot_pressed(slot_idx: int) -> void:
+	_hud_hotbar_wake_timer = 4.0
 	if slot_idx == 0:
 		if _player != null:
 			_player.toggle_flashlight()
@@ -835,6 +892,7 @@ func _build_gameplay_hud() -> void:
 
 	# 1. Top-Left Stats Panel — ikon saja + bar tanpa teks (MOUSE_FILTER_IGNORE agar bebas drag)
 	var stats_panel: PanelContainer = PanelContainer.new()
+	_stats_panel = stats_panel
 	stats_panel.position = Vector2(18, 18)
 	stats_panel.custom_minimum_size = Vector2(172, 0)
 	stats_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -928,9 +986,20 @@ func _build_gameplay_hud() -> void:
 	top_right.add_child(top_icons_row)
 
 	var phone_btn: Button = _make_circle_icon_btn("res://assets/textures/ui/btn_phone.png", Vector2(56, 56))
+	_phone_btn = phone_btn
 	phone_btn.pressed.connect(toggle_phone)
 	top_icons_row.add_child(phone_btn)
 	_hud_buttons.append(phone_btn)
+	_phone_notif_dot = Panel.new()
+	_phone_notif_dot.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_phone_notif_dot.offset_left = -15
+	_phone_notif_dot.offset_top = 3
+	_phone_notif_dot.offset_right = -3
+	_phone_notif_dot.offset_bottom = 15
+	_phone_notif_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_phone_notif_dot.visible = false
+	_phone_notif_dot.add_theme_stylebox_override("panel", _make_box_style(Color(1.0, 0.22, 0.18, 1.0), Color(1.0, 0.94, 0.85, 0.96), 6, 1))
+	phone_btn.add_child(_phone_notif_dot)
 
 	var pause_btn: Button = _make_circle_icon_btn("res://assets/textures/ui/btn_pause.png", Vector2(56, 56))
 	pause_btn.pressed.connect(func() -> void: GameManager.set_paused(true))
@@ -938,6 +1007,7 @@ func _build_gameplay_hud() -> void:
 	_hud_buttons.append(pause_btn)
 
 	var quest_btn: Button = _make_translucent_btn("res://assets/textures/ui/btn_quest.png", "Quest (0/8)", Vector2(168, 44))
+	_quest_btn = quest_btn
 	quest_btn.pressed.connect(toggle_quest_panel)
 	_quest_btn_label = quest_btn.get_node("HBox/BtnLabel") as Label
 	top_right.add_child(quest_btn)
@@ -945,6 +1015,7 @@ func _build_gameplay_hud() -> void:
 
 	var map_icon_path: String = "res://assets/textures/ui/btn_map_pin.png" if ResourceLoader.exists("res://assets/textures/ui/btn_map_pin.png") else "res://assets/textures/ui/btn_phone.png"
 	var map_btn: Button = _make_translucent_btn(map_icon_path, "Peta (GPS: ON)", Vector2(168, 44))
+	_map_btn = map_btn
 	map_btn.pressed.connect(toggle_map_in_phone)
 	_map_btn_label = map_btn.get_node("HBox/BtnLabel") as Label
 	top_right.add_child(map_btn)
@@ -1082,6 +1153,7 @@ func _build_gameplay_hud() -> void:
 	# 6. Bottom-Center 5-Slot Hotbar (Ringkas & tidak memakan tempat; Equipment ada di HP)
 	var hotbar_bg: PanelContainer = PanelContainer.new()
 	hotbar_bg.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_hotbar_panel = hotbar_bg
 	hotbar_bg.offset_left = -202
 	hotbar_bg.offset_right = 202
 	hotbar_bg.offset_top = -88
@@ -1605,6 +1677,7 @@ func _show_phone_screen(screen_id: String) -> void:
 	_phone_home_view.visible = is_home
 	_phone_app_view.visible = not is_home
 	if not is_home:
+		QuestManager.mark_phone_tutorial_app(screen_id)
 		_populate_phone_app(screen_id)
 
 
@@ -2890,6 +2963,8 @@ func _refresh_settings_ui() -> void:
 		_gfx_lowfx_chk.set_pressed_no_signal(GameManager.gfx_low_fx)
 	if _gfx_fps_chk != null:
 		_gfx_fps_chk.set_pressed_no_signal(GameManager.gfx_show_fps)
+	if _gfx_diegetic_chk != null:
+		_gfx_diegetic_chk.set_pressed_no_signal(GameManager.diegetic_hud_enabled)
 	for pid: String in _gfx_preset_btns.keys():
 		var btn: Button = _gfx_preset_btns[pid] as Button
 		var active: bool = (GameManager.gfx_preset == pid)
@@ -3163,6 +3238,17 @@ func _build_settings_panel() -> void:
 		GameManager.graphics_settings_changed.emit()
 	)
 	content.add_child(_gfx_fps_chk)
+
+	# 8) Toggle HUD Diegetic (Minimalis & Auto-Fade)
+	_gfx_diegetic_chk = CheckButton.new()
+	_gfx_diegetic_chk.text = "HUD Diegetic Minimalis (Auto-Fade & Fokus HP)"
+	_gfx_diegetic_chk.add_theme_font_size_override("font_size", 13)
+	_gfx_diegetic_chk.toggled.connect(func(on: bool) -> void:
+		GameManager.diegetic_hud_enabled = on
+		GameManager.save_graphics_settings()
+		GameManager.graphics_settings_changed.emit()
+	)
+	content.add_child(_gfx_diegetic_chk)
 
 	# Sub-Menu 2: Audio & Volume (BGM, SFX, Dialog)
 	_audio_tab_box = VBoxContainer.new()

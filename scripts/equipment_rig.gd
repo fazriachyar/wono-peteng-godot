@@ -28,6 +28,7 @@ enum EditorPreviewMode {
 }
 
 const FLASHLIGHT_PATH: String = "res://assets/models/equipment/flashlight.glb"
+const BIMA_SKIN_TINT: Color = Color(0.64, 0.49, 0.39, 1.0) # Warna kulit sawo matang khas Indonesia
 const AXE_PATH: String = "res://assets/models/equipment/axe.glb"
 const PHONE_PATH: String = "res://assets/models/equipment/handphone.glb"
 
@@ -107,6 +108,8 @@ var _flashlight_model: Node3D = null
 var _axe_model: Node3D = null
 var _phone_model: Node3D = null
 var _flashlight_muzzle: Marker3D = null
+var _flashlight_led_mesh: MeshInstance3D = null
+var _flashlight_led_mat: StandardMaterial3D = null
 var _worn_backpack_model: Node3D = null
 var _backpack_worn: bool = false
 
@@ -199,6 +202,7 @@ func setup_rig(character_root: Node3D = null) -> void:
 		_skeleton = _find_first_typed(_character_root, "Skeleton3D") as Skeleton3D
 		_anim_player = _find_first_typed(_character_root, "AnimationPlayer") as AnimationPlayer
 		_configure_character_meshes(_character_root)
+	apply_bima_skin_tone(_character_root)
 		_resolve_skeleton_bones()
 		_setup_character_animations()
 
@@ -209,7 +213,25 @@ func setup_rig(character_root: Node3D = null) -> void:
 	_is_setup = true
 
 
+func _update_flashlight_led() -> void:
+	if _flashlight_led_mesh == null or not is_instance_valid(_flashlight_led_mesh) or _flashlight_led_mat == null:
+		return
+	var show_led: bool = (not Engine.is_editor_hint()) and _flashlight_socket != null and _flashlight_socket.visible and GameManager.flashlight_on
+	_flashlight_led_mesh.visible = show_led
+	if not show_led:
+		return
+	var batt: float = GameManager.flashlight_battery
+	if batt > 50.0:
+		_flashlight_led_mat.albedo_color = Color(0.24, 0.95, 0.45)
+	elif batt > 20.0:
+		_flashlight_led_mat.albedo_color = Color(0.98, 0.78, 0.22)
+	else:
+		var blink_on: bool = sin(Time.get_ticks_msec() * 0.014) > 0.0
+		_flashlight_led_mat.albedo_color = Color(1.0, 0.20, 0.16) if blink_on else Color(0.22, 0.04, 0.04)
+
+
 func _process(delta: float) -> void:
+	_update_flashlight_led()
 	if Engine.is_editor_hint():
 		if editor_preview_mode == EditorPreviewMode.OFF:
 			return
@@ -373,6 +395,31 @@ func _find_first_typed(root: Node, type_name: String) -> Node:
 		if found != null:
 			return found
 	return null
+
+
+static func apply_bima_skin_tone(node: Node) -> void:
+	if node == null:
+		return
+	if node is MeshInstance3D:
+		var mi: MeshInstance3D = node as MeshInstance3D
+		if mi.mesh != null:
+			var surf_count: int = mi.mesh.get_surface_count()
+			var mesh_name_l: String = mi.name.to_lower()
+			for si: int in range(surf_count):
+				var mat: Material = mi.get_active_material(si)
+				if mat == null:
+					mat = mi.mesh.surface_get_material(si)
+				if mat is BaseMaterial3D:
+					var mname: String = mat.resource_name.to_lower()
+					var is_skin: bool = mname.contains("body_map") or mname.contains("head_map") or (mname.is_empty() and (mesh_name_l.begins_with("body") or mesh_name_l.begins_with("head")))
+					if is_skin:
+						var dup: BaseMaterial3D = mat.duplicate() as BaseMaterial3D
+						if dup != null:
+							dup.albedo_color = BIMA_SKIN_TINT
+							dup.roughness = maxf(dup.roughness, 0.58)
+							mi.set_surface_override_material(si, dup)
+	for ch: Node in node.get_children():
+		apply_bima_skin_tone(ch)
 
 
 func _configure_character_meshes(node: Node) -> void:
@@ -695,6 +742,22 @@ func _build_hand_attachments() -> void:
 		_flashlight_muzzle.name = "FlashlightMuzzle"
 		_flashlight_muzzle.position = Vector3(0.0, 0.0, 62.0)
 		_flashlight_model.add_child(_flashlight_muzzle)
+		# Diegetic 3D battery indicator LED on flashlight housing
+		_flashlight_led_mesh = MeshInstance3D.new()
+		_flashlight_led_mesh.name = "FlashlightBatteryLED"
+		var led_sphere: SphereMesh = SphereMesh.new()
+		led_sphere.radius = 2.1
+		led_sphere.height = 4.2
+		led_sphere.radial_segments = 8
+		led_sphere.rings = 4
+		_flashlight_led_mesh.mesh = led_sphere
+		_flashlight_led_mesh.position = Vector3(0.0, 7.2, -10.0)
+		_flashlight_led_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_flashlight_led_mat = StandardMaterial3D.new()
+		_flashlight_led_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_flashlight_led_mat.albedo_color = Color(0.22, 0.95, 0.42)
+		_flashlight_led_mesh.material_override = _flashlight_led_mat
+		_flashlight_model.add_child(_flashlight_led_mesh)
 
 	# 4. Socket & Model Kapak
 	_axe_socket = Marker3D.new()

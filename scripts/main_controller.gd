@@ -79,6 +79,8 @@ var _ch3_sari_orig_rot_y: float = 0.0 # 0=idle, 1=warning, 2=active, 3=recoverin
 var _blackout_timer: float = 24.0
 var _blackout_factor: float = 0.0
 var _blackout_violation: float = 0.0
+var _flow_last_obj_id: String = ""
+var _flow_stagnant_timer: float = 0.0
 
 # State Cutscene Cinematic Awal (Bima turun dari bus) & Cutscene Cerita GTA-Style
 var _intro_active: bool = false
@@ -522,6 +524,7 @@ func _start_intro_cutscene() -> void:
 				_intro_bima.position = Vector3(-2.0, b0y, 57.85)
 				_intro_bima.rotation.y = PI - 0.30
 				world_root.add_child(_intro_bima)
+				EquipmentRig.apply_bima_skin_tone(_intro_bima)
 				WorldBuilder.attach_backpack_to_character(_intro_bima, false)
 				_intro_bima_anim = WorldBuilder._find_animation_player(_intro_bima)
 				WorldBuilder.play_npc_animation(_intro_bima_anim, "idle")
@@ -927,6 +930,9 @@ func _process(delta: float) -> void:
 		_update_blackout_fog_event(delta)
 	elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5 and QuestManager.ch5_blackout_active:
 		_update_ch5_blackout_entity(delta)
+
+	# Flow Theory: soft-hint monolog Bima otomatis jika pemain tersesat > 55 detik
+	_update_flow_soft_hint(delta)
 
 	# Jumpscare malam (> 20:00) jika keluar dari jalan setapak ke tanah rerumputan!
 	_update_night_grass_jumpscare(delta)
@@ -2514,7 +2520,7 @@ func _update_blackout_fog_event(delta: float) -> void:
 					_start_story_cutscene("ch2_dark_fog_eyes")
 					return
 				_blackout_state = 1
-				_blackout_timer = 3.2
+				_blackout_timer = 3.4
 				_blackout_violation = 0.0
 				AudioManager.play_sfx("res://assets/audio/sfx/amb_bamboo_wind.ogg", -6.0, 0.04)
 				AudioManager.play_voice("res://assets/audio/voices/voice_bima_blackout_fog.ogg")
@@ -2535,11 +2541,13 @@ func _update_blackout_fog_event(delta: float) -> void:
 			_blackout_factor = 1.0
 			_blackout_timer -= delta
 			var horiz_speed: float = Vector2(player.velocity.x, player.velocity.z).length()
+			var viol_grace: float = 0.45 + (0.20 if GameManager.get_qte_bonus_seconds("blackout_fog") > 0.0 else 0.0)
 			if GameManager.flashlight_on or horiz_speed > 0.65:
 				_blackout_violation += delta
-				if _blackout_violation >= 0.45:
+				if _blackout_violation >= viol_grace:
 					_blackout_state = 3
 					_blackout_timer = 2.5
+					GameManager.record_segment_fail("blackout_fog")
 					var msg: String = "Sentermu menyala saat langit gelap total! Sosok gelap langsung menerkammu!" if GameManager.flashlight_on else "Kamu bergerak di tengah kabut gelap total! Sosok gelap langsung menerkammu!"
 					_trigger_instant_jumpscare(28.0, msg)
 			else:
@@ -2547,13 +2555,38 @@ func _update_blackout_fog_event(delta: float) -> void:
 			if _blackout_timer <= 0.0:
 				_blackout_state = 3
 				_blackout_timer = 2.5
-				GameManager.push_notification("Kabut Gelap Mereda", "Langit perlahan terang kembali... kamu berhasil bertahan.", 4.0)
-		3: # Recovery
+				GameManager.reset_segment_fail("blackout_fog")
+				GameManager.push_notification("Kabut Gelap Mereda", "Langit perlahan terang kembali... napasmu sedikit lega.", 4.0)
+		3: # Recovery (Tension-Release Cooldown 52-72 detik agar ritme horor tetap segar)
 			_blackout_factor = maxf(0.0, _blackout_factor - delta * 0.55)
 			_blackout_timer -= delta
 			if _blackout_timer <= 0.0:
 				_blackout_state = 0
-				_blackout_timer = randf_range(40.0, 58.0)
+				_blackout_timer = randf_range(52.0, 72.0)
+
+
+func _update_flow_soft_hint(delta: float) -> void:
+	if GameManager.state != GameManager.GameState.PLAYING or _intro_active or _story_cs_active:
+		return
+	if _ch4_chase != null and _ch4_chase.active:
+		return
+	if player != null and player.input_locked:
+		return
+	var obj: Dictionary = QuestManager.get_active_objective_data()
+	var obj_id: String = str(obj.get("id", ""))
+	if obj_id.is_empty():
+		return
+	if obj_id != _flow_last_obj_id:
+		_flow_last_obj_id = obj_id
+		_flow_stagnant_timer = 0.0
+		return
+	_flow_stagnant_timer += delta
+	if _flow_stagnant_timer >= 55.0:
+		_flow_stagnant_timer = -20.0 # Ulangi tiap 75 detik jika pemain masih tersesat
+		var loc: String = str(obj.get("location_hint", ""))
+		var short_t: String = str(obj.get("short_hud_text", ""))
+		var hint_body: String = ("Bima: \"Kayaknya aku harus menuju ke %s — %s\"" % [loc, short_t]) if not loc.is_empty() else ("Bima: \"Fokus dulu: %s\"" % short_t)
+		GameManager.push_notification("Gumaman Bima", hint_body, 5.0)
 
 
 func _exit_tree() -> void:
@@ -3272,6 +3305,7 @@ func _spawn_story_bima(pos: Vector3, rot_y: float, anim_name: String) -> void:
 	_story_bima.position = pos
 	_story_bima.rotation.y = rot_y
 	world_root.add_child(_story_bima)
+	EquipmentRig.apply_bima_skin_tone(_story_bima)
 	if _should_bima_wear_backpack():
 		WorldBuilder.attach_backpack_to_character(_story_bima, false)
 	_story_bima_anim = WorldBuilder._find_animation_player(_story_bima)
@@ -3469,6 +3503,7 @@ func _spawn_ch4_cutscene_survivors(base_pos: Vector3, _crouched: bool) -> void:
 		if ap != null:
 			WorldBuilder.play_npc_animation(ap, str(sp["anim"]))
 			if bool(sp["is_bima"]):
+				EquipmentRig.apply_bima_skin_tone(act)
 				_cs_ch4_bima_anim = ap
 		_cs_extra_actors.append(act)
 
@@ -3494,6 +3529,8 @@ func _spawn_ch4_fail_sari_actors(_base_pos: Vector3) -> void:
 		act.position = Vector3(p_in.x, TerrainBuilder.height_at(p_in.x, p_in.z, false), p_in.z)
 		act.rotation.y = float(sp["rot"])
 		world_root.add_child(act)
+		if pth.contains("standing_man"):
+			EquipmentRig.apply_bima_skin_tone(act)
 		var ap: AnimationPlayer = WorldBuilder._find_animation_player(act)
 		if ap != null:
 			WorldBuilder.play_npc_animation(ap, str(sp["anim"]))

@@ -1,6 +1,3 @@
-v61 (APK v0.8.1): Fix analog nyangkut maju & kamera terkunci setelah cutscene di Android
+v63 (APK v0.9.1): Warna kulit Bima sawo matang khas Indonesia
 
-- Reset penuh _joy_touch_index, _look_touch_index, dan _virtual_move saat masuk & keluar cutscene (set_cutscene_active) serta saat aplikasi Android kehilangan fokus/pause.
-- Tangkap pelepasan jari (InputEventScreenTouch pressed=false) secara global di _input() tanpa memblokir tombol UI agar finger index tidak pernah nyangkut saat cutscene/modal muncul.
-- Bersihkan _virtual_move secara otomatis saat player.input_locked aktif di scripts/player_controller.gd.
-- Bump SemVer APK patch 0.8.0 -> 0.8.1 (version/code=65).
+- Menambahkan EquipmentRig.apply_bima_skin_tone() untuk memberi warna kulit sawo matang hangat (Body_map & Head_map) pada karakter Bima saat gameplay FPS maupun seluruh cutscene & kejaran Chapter 4 tanpa mengubah file .glb.

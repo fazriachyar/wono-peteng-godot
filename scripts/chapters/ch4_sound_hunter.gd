@@ -203,6 +203,7 @@ func _process(delta: float) -> void:
 			_retreat_timer = 6.5
 			current_state = HunterState.RETREAT
 			# SFX screech hantu berkeliaran dihilangkan sesuai arahan desain Chapter 4
+			GameManager.record_segment_fail("ch4_hunter")
 			GameManager.apply_damage(25.0, "Pemburu Kabut menerkam ke arah suaramu! Jongkok (Sneak) & diam saat ia mendekat.")
 			return
 
@@ -219,7 +220,7 @@ func _process(delta: float) -> void:
 				_head_pivot.rotation.y = sin(_anim_time * 1.4) * 0.25
 
 		HunterState.INVESTIGATE:
-			var remain: float = _move_toward_xz(_target_noise_pos, _chase_speed, delta)
+			var remain: float = _move_toward_xz(_target_noise_pos, _chase_speed * GameManager.get_enemy_speed_multiplier("ch4_hunter"), delta)
 			if _body_pivot != null:
 				_body_pivot.rotation.x = lerpf(_body_pivot.rotation.x, 0.24, delta * 5.0)
 				_body_pivot.position.y = sin(_anim_time * 9.5) * 0.10

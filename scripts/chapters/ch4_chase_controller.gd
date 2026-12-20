@@ -377,6 +377,7 @@ func _set_ghost_anim(anim_name: String, speed_sc: float = 1.0) -> void:
 
 
 func _trigger_chase_failure(reason: String) -> void:
+	GameManager.record_segment_fail("ch4_chase")
 	stop_chase()
 	chase_failed.emit(reason)
 
@@ -462,20 +463,22 @@ func step(delta: float) -> void:
 		if not _qte_mid_done and not _qte_active and bima_z <= 8.0:
 			_qte_active = true
 			_qte_stage = 1
-			_qte_timer = 2.8
+			var q1_dur: float = 2.8 + GameManager.get_qte_bonus_seconds("ch4_chase")
+			_qte_timer = q1_dur
 			_set_ghost_anim("scream", 1.25)
 			AudioManager.play_sfx("res://assets/audio/sfx/ch4_hunter_growl.ogg", -2.0, 0.04)
-			qte_requested.emit("SENTUH CEPAT — LOMPATI CELA REL PATAH!", Vector2(0.50, 0.42), 2.8)
+			qte_requested.emit("SENTUH CEPAT — LOMPATI CELA REL PATAH!", Vector2(0.50, 0.42), q1_dur)
 			_emit_runner_hud()
 
 		# QTE Klimaks gerbang Stasiun Lori (bima_z <= -55.0)
 		if not _qte_done and not _qte_active and bima_z <= -55.0:
 			_qte_active = true
 			_qte_stage = 2
-			_qte_timer = 2.9
+			var q2_dur: float = 2.9 + GameManager.get_qte_bonus_seconds("ch4_chase")
+			_qte_timer = q2_dur
 			_set_ghost_anim("attack_2", 1.30)
 			AudioManager.play_sfx("res://assets/audio/sfx/ch7_boss_roar.ogg", -1.5, 0.04)
-			qte_requested.emit("DOBRAK GERBANG STASIUN LORI!", Vector2(0.50, 0.40), 2.9)
+			qte_requested.emit("DOBRAK GERBANG STASIUN LORI!", Vector2(0.50, 0.40), q2_dur)
 			_emit_runner_hud()
 
 	if _qte_active:
@@ -549,6 +552,7 @@ func step(delta: float) -> void:
 		var total_obs: int = get_total_challenges()
 		var ev_ok: int = _evaded_count
 		stop_chase()
+		GameManager.reset_segment_fail("ch4_chase")
 		chase_finished.emit(ev_ok, total_obs)
 
 
@@ -630,6 +634,8 @@ func _spawn_squad_runners() -> void:
 		actor.name = str(sp["name"])
 		actor.rotation.y = PI
 		_chase_root.add_child(actor)
+		if bool(sp["is_bima"]):
+			EquipmentRig.apply_bima_skin_tone(actor)
 		var ap: AnimationPlayer = WorldBuilder._find_animation_player(actor)
 		var anim_name: String = str(sp["anim"])
 		var base_spd: float = float(sp["speed"])

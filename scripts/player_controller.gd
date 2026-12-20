@@ -440,8 +440,9 @@ func _physics_process(delta: float) -> void:
 
 	var target_cam_h: float = SNEAK_CAMERA_HEIGHT if is_sneaking else CAMERA_HEIGHT
 	_current_cam_height = lerpf(_current_cam_height, target_cam_h, minf(1.0, delta * 9.5))
-	var move_bob_amp: float = (0.024 if sprinting else (0.009 if is_sneaking else 0.016)) if GameManager.flashlight_on else (0.068 if sprinting else (0.018 if is_sneaking else 0.036))
-	var bob_y: float = sin(_bob_time) * move_bob_amp if is_moving else sin(_idle_time * 1.8) * 0.008
+	var fatigue_mult: float = 1.45 if GameManager.stamina < 30.0 else 1.0
+	var move_bob_amp: float = ((0.024 if sprinting else (0.009 if is_sneaking else 0.016)) if GameManager.flashlight_on else (0.068 if sprinting else (0.018 if is_sneaking else 0.036))) * fatigue_mult
+	var bob_y: float = sin(_bob_time) * move_bob_amp if is_moving else sin(_idle_time * (2.9 if GameManager.stamina < 30.0 else 1.8)) * (0.015 if GameManager.stamina < 30.0 else 0.008)
 	var shake_x: float = 0.0
 	var shake_y: float = 0.0
 	if _shake_strength > 0.001:
@@ -473,6 +474,8 @@ func _physics_process(delta: float) -> void:
 				AudioManager.play_sfx("res://assets/audio/sfx/flashlight_click.ogg", -15.0, 0.16)
 		var dim_mult: float = 0.22 if flickered else (0.82 if batt < 15.0 else 1.0)
 		flashlight.light_energy = base_energy * dim_mult
+		var warm_t: float = clampf((20.0 - batt) / 20.0, 0.0, 1.0)
+		flashlight.light_color = Color(1.0, 0.96, 0.89).lerp(Color(1.0, 0.78, 0.52), warm_t)
 		if not GameManager.gfx_low_fx:
 			if _flashlight_spill != null:
 				_flashlight_spill.light_energy = 1.85 * dim_mult
