@@ -19,3 +19,6 @@ Open-Source Audio Credits (Wono Peteng v0.6.0)
 5. sfx_axe_boss_impact.ogg
    Source: Wikimedia Commons (File:Closing_an_old_door.ogg)
    License: Public Domain / CC0
+
+UI Icons (Open-Source MIT):
+- assets/textures/items/item_equipment_bag.png: Derived from Lucide Icons 'backpack.svg' (https://lucide.dev, ISC/MIT License)

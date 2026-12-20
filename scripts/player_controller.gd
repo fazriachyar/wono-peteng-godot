@@ -47,7 +47,7 @@ func _ready() -> void:
 	floor_max_angle = deg_to_rad(52.0)
 	floor_snap_length = 0.25
 	safe_margin = 0.02
-	camera.near = 0.06
+	camera.near = 0.12
 	camera.far = 165.0
 	# Kecualikan Visual Layer 3 (mesh kepala & wajah standing_man) agar kamera FPS tidak terhalang,
 	# namun bayangan tubuh/kepala tetap jatuh di tanah dan tetap terlihat oleh MenuCamera saat cutscene.

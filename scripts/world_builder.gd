@@ -35,7 +35,7 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	var house_lights: Array[OmniLight3D] = []
 	var result: Dictionary = {"house_lights": house_lights, "guardian": null}
 
-	# 1. Jalan Raya Aspal Berkontur (mengikuti tinggi tanah + 0.035m membentang penuh 208m!)
+	# 1. Jalan Raya Aspal Berkontur (mengikuti tinggi tanah + 0.065m membentang penuh 208m!)
 	_build_asphalt_highway(parent)
 
 	# 2. Rumah Dinas Pos Pengawasan Sektor IV (Multi-Ruangan, Triplanar Crisp Textures)
@@ -55,13 +55,13 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	glass_mat.roughness = 0.16
 	glass_mat.metallic = 0.32
 
-	# Fondasi batu & lantai ubin teraso (ukuran 9.2m x 10.6m + teras depan)
-	_spawn_box(parent, "Foundation", Vector3(0.0, base_y + 0.12, 0.2), Vector3(9.4, 0.32, 11.4), concrete_mat, true)
+	# Fondasi batu & lantai ubin teraso (bebas overlap/Z-fighting di Android GLES3)
+	_spawn_box(parent, "Foundation", Vector3(0.0, base_y + 0.10, 0.2), Vector3(9.4, 0.30, 11.4), concrete_mat, true)
 	_spawn_box(parent, "MainFloor", Vector3(0.0, base_y + 0.29, 0.2), Vector3(9.0, 0.08, 11.0), floor_mat, true)
-	# Tangga Beranda Depan & Belakang (visual bertingkat + collider ramp landai agar CharacterBody3D mulus melangkah masuk!)
-	_spawn_box(parent, "Stair1", Vector3(0.0, base_y + 0.07, 6.45), Vector3(3.0, 0.14, 0.48), concrete_mat, false)
-	_spawn_box(parent, "Stair2", Vector3(0.0, base_y + 0.16, 6.05), Vector3(3.0, 0.18, 0.46), concrete_mat, false)
-	_spawn_box(parent, "Stair3", Vector3(0.0, base_y + 0.24, 5.72), Vector3(3.0, 0.18, 0.38), concrete_mat, false)
+	# Tangga Beranda Depan & Belakang (tiap anak tangga terpisah bersih tanpa irisan Z-fighting!)
+	_spawn_box(parent, "Stair1", Vector3(0.0, base_y + 0.055, 6.82), Vector3(3.00, 0.11, 0.36), concrete_mat, false)
+	_spawn_box(parent, "Stair2", Vector3(0.0, base_y + 0.105, 6.44), Vector3(2.98, 0.21, 0.35), concrete_mat, false)
+	_spawn_box(parent, "Stair3", Vector3(0.0, base_y + 0.155, 6.08), Vector3(2.96, 0.31, 0.33), concrete_mat, false)
 	_spawn_walkable_ramp(parent, "FrontPorchRamp", Vector3(0.0, base_y - 0.04, 6.90), Vector3(0.0, base_y + 0.33, 5.55), 3.1)
 	_spawn_box(parent, "BackStair1", Vector3(0.0, base_y + 0.10, -5.95), Vector3(2.4, 0.20, 0.50), concrete_mat, false)
 	_spawn_box(parent, "BackStair2", Vector3(0.0, base_y + 0.22, -5.58), Vector3(2.4, 0.20, 0.42), concrete_mat, false)
@@ -79,9 +79,9 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	_spawn_box(parent, "WallLeft", Vector3(-4.4, fy + 1.65, -0.7), Vector3(0.24, 3.3, 9.2), wall_mat, true)
 	_spawn_box(parent, "WallRight", Vector3(4.4, fy + 1.65, -0.7), Vector3(0.24, 3.3, 9.2), wall_mat, true)
 
-	# Depan (z = +3.8) dengan bukaan Pintu Utama lebar 1.5m di x = 0
-	_spawn_box(parent, "WallFrontL", Vector3(-2.6, fy + 1.65, 3.8), Vector3(3.6, 3.3, 0.24), wall_mat, true)
-	_spawn_box(parent, "WallFrontR", Vector3(2.6, fy + 1.65, 3.8), Vector3(3.6, 3.3, 0.24), wall_mat, true)
+	# Depan (z = +3.8) dengan bukaan Pintu Utama lebar 1.5m di x = 0 (terpotong rapi di sisi dalam WallLeft/Right, bebas Z-fighting sudut)
+	_spawn_box(parent, "WallFrontL", Vector3(-2.54, fy + 1.65, 3.8), Vector3(3.46, 3.28, 0.24), wall_mat, true)
+	_spawn_box(parent, "WallFrontR", Vector3(2.54, fy + 1.65, 3.8), Vector3(3.46, 3.28, 0.24), wall_mat, true)
 	_spawn_box(parent, "WallFrontTop", Vector3(0.0, fy + 2.85, 3.8), Vector3(1.6, 0.9, 0.24), wall_mat, true)
 
 	# === SEKAT MULTI-RUANGAN (4 RUANGAN UTAMA!) ===
@@ -110,11 +110,11 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	_spawn_framed_window(parent, "WinRight1", Vector3(4.56, fy + 1.75, 1.2), 1.6, 1.25, PI * 0.5, wood_mat, glass_mat)
 	_spawn_framed_window(parent, "WinBackL", Vector3(-2.8, fy + 1.75, -5.36), 1.4, 1.15, 0.0, wood_mat, glass_mat)
 
-	# 5) Beranda Depan
+	# 5) Beranda Depan (tiang & pagar menempel bersih tanpa irisan coplanar ke balok/kolom)
 	for px: float in [-4.2, -1.6, 1.6, 4.2]:
-		_spawn_box(parent, "PorchCol_%d" % int(px * 10), Vector3(px, fy + 1.65, 5.45), Vector3(0.22, 3.3, 0.22), wood_mat, true)
-	_spawn_box(parent, "PorchRailL", Vector3(-2.9, fy + 0.92, 5.45), Vector3(2.6, 0.12, 0.14), wood_mat, true)
-	_spawn_box(parent, "PorchRailR", Vector3(2.9, fy + 0.92, 5.45), Vector3(2.6, 0.12, 0.14), wood_mat, true)
+		_spawn_box(parent, "PorchCol_%d" % int(px * 10), Vector3(px, fy + 1.545, 5.45), Vector3(0.22, 3.09, 0.22), wood_mat, true)
+	_spawn_box(parent, "PorchRailL", Vector3(-2.9, fy + 0.92, 5.45), Vector3(2.36, 0.12, 0.14), wood_mat, true)
+	_spawn_box(parent, "PorchRailR", Vector3(2.9, fy + 0.92, 5.45), Vector3(2.36, 0.12, 0.14), wood_mat, true)
 	_spawn_box(parent, "PorchBeamFront", Vector3(0.0, fy + 3.22, 5.45), Vector3(8.8, 0.26, 0.26), aged_wood_mat, false)
 
 	# 6) Plafon Kayu Interior + Atap Pelana Limasan Bertingkat
@@ -246,7 +246,7 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 		Vector3(3.45, fy + 0.72, -0.25), Vector3(1.5, 0.9, 2.1), false, false
 	)
 	_spawn_invisible_interactable(
-		parent, "TornPagesObj", "Periksa Sobekan Kertas di Atas Nakas", "read_torn_pages",
+		parent, "TornPagesObj", "Geledah Nakas Kamar", "read_torn_pages",
 		Vector3(3.66, fy + 0.80, 2.90), Vector3(1.05, 0.95, 1.05), false, false
 	)
 
@@ -354,10 +354,10 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	mud_mat.albedo_color = Color(0.14, 0.10, 0.07)
 	mud_mat.roughness = 0.96
 	var mud_steps: Array[Vector3] = [
-		Vector3(-0.18, fy + 0.015, 4.65),
-		Vector3(0.16, fy + 0.015, 4.95),
-		Vector3(-0.12, fy + 0.015, 5.25),
-		Vector3(0.14, fy + 0.015, 3.85),
+		Vector3(-0.18, fy + 0.022, 4.65),
+		Vector3(0.16, fy + 0.022, 4.95),
+		Vector3(-0.12, fy + 0.022, 5.25),
+		Vector3(0.14, fy + 0.022, 3.85),
 	]
 	var day2_mud_group: Node3D = Node3D.new()
 	day2_mud_group.name = "Day2MudPrints"
@@ -519,16 +519,29 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 		f_col.shape = f_box
 		f_col.position = Vector3(0.0, 0.65, 0.0)
 		f_it.add_child(f_col)
-		# Visual tunggul/pohon kecil + item yang mencolok
-		_spawn_box(f_it, "ForageBase", Vector3(0.0, 0.28, 0.0), Vector3(0.46, 0.56, 0.46), forest_bark_mat, false)
-		var item_mi: MeshInstance3D = MeshInstance3D.new()
-		var item_sp: SphereMesh = SphereMesh.new()
-		item_sp.radius = 0.22 if kind != "berry" else 0.16
-		item_sp.height = 0.44 if kind != "berry" else 0.32
-		item_mi.mesh = item_sp
-		item_mi.position = Vector3(0.0, 0.72, 0.0)
-		item_mi.material_override = berry_mat if kind == "berry" else (honey_mat if kind == "honey" else resin_mat)
-		f_it.add_child(item_mi)
+		# Visual tunggul kayu + model 3D .glb bertekstur PBR organik (bukan bola polos)
+		_spawn_box(f_it, "ForageBase", Vector3(0.0, 0.24, 0.0), Vector3(0.46, 0.48, 0.46), forest_bark_mat, false)
+		var glb_path: String = "res://assets/models/items/item_berry_cluster.glb" if kind == "berry" else ("res://assets/models/items/item_honeycomb.glb" if kind == "honey" else "res://assets/models/items/item_pine_resin.glb")
+		var spawned_glb: bool = false
+		if ResourceLoader.exists(glb_path):
+			var packed_item: PackedScene = ResourceLoader.load(glb_path) as PackedScene
+			if packed_item != null:
+				var item_node: Node3D = packed_item.instantiate() as Node3D
+				if item_node != null:
+					item_node.name = "ForageItemGLB"
+					item_node.position = Vector3(0.0, 0.48, 0.0)
+					item_node.scale = Vector3.ONE * 1.45
+					f_it.add_child(item_node)
+					spawned_glb = true
+		if not spawned_glb:
+			var item_mi: MeshInstance3D = MeshInstance3D.new()
+			var item_sp: SphereMesh = SphereMesh.new()
+			item_sp.radius = 0.20 if kind != "berry" else 0.15
+			item_sp.height = 0.40 if kind != "berry" else 0.30
+			item_mi.mesh = item_sp
+			item_mi.position = Vector3(0.0, 0.68, 0.0)
+			item_mi.material_override = berry_mat if kind == "berry" else (honey_mat if kind == "honey" else resin_mat)
+			f_it.add_child(item_mi)
 
 	# f) 3 Patok Batas Hutan Sektor IV (tersebar lebih luas sesuai map World 1 masif)
 	var patok_coords: Array[Vector2] = [
@@ -620,8 +633,8 @@ static func _build_asphalt_highway(parent: Node3D) -> void:
 	for i: int in range(segs):
 		var x0: float = -road_half_l + float(i) * step_x
 		var x1: float = x0 + step_x
-		var y0: float = maxf(TerrainBuilder.height_at(x0, road_z - road_half_w, false), TerrainBuilder.height_at(x0, road_z + road_half_w, false)) + 0.035
-		var y1: float = maxf(TerrainBuilder.height_at(x1, road_z - road_half_w, false), TerrainBuilder.height_at(x1, road_z + road_half_w, false)) + 0.035
+		var y0: float = maxf(TerrainBuilder.height_at(x0, road_z - road_half_w, false), TerrainBuilder.height_at(x0, road_z + road_half_w, false)) + 0.065
+		var y1: float = maxf(TerrainBuilder.height_at(x1, road_z - road_half_w, false), TerrainBuilder.height_at(x1, road_z + road_half_w, false)) + 0.065
 		var yn0: float = TerrainBuilder.height_at(x0, road_z - road_half_w - shoulder_w, false) - 0.03
 		var yn1: float = TerrainBuilder.height_at(x1, road_z - road_half_w - shoulder_w, false) - 0.03
 		var ys0: float = TerrainBuilder.height_at(x0, road_z + road_half_w + shoulder_w, false) - 0.03
@@ -2064,6 +2077,7 @@ static func _build_detailed_bedroom(
 	else:
 		note_mat.albedo_color = Color(0.86, 0.78, 0.58)
 	note_mesh.material_override = note_mat
+	note_mesh.visible = QuestManager.ch1_torn_pages_found
 	parent.add_child(note_mesh)
 
 	house_lights.append(_spawn_local_light(parent, "BedroomLampLight", Vector3(3.86, fy + 1.15, 2.95), Color(1.0, 0.78, 0.46), 1.35, 8.0))

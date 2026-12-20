@@ -742,20 +742,41 @@ func _spawn_foraging_items(rng: RandomNumberGenerator, is_ch2: bool) -> void:
 		base_mi.material_override = leaf_mat
 		pickup.add_child(base_mi)
 
-		for j: int in range(3):
-			var ox: float = cos(float(j) * 2.1) * 0.13
-			var oz: float = sin(float(j) * 2.1) * 0.13
-			var local_ground_y: float = TerrainBuilder.height_at(wx + ox, wz + oz, is_ch2) - wy
-			var mi: MeshInstance3D = MeshInstance3D.new()
-			var mesh: SphereMesh = SphereMesh.new()
-			mesh.radius = 0.095 + float(j == 0) * 0.025
-			mesh.height = 0.18 + float(j == 0) * 0.04
-			mesh.radial_segments = 8
-			mesh.rings = 4
-			mi.mesh = mesh
-			mi.position = Vector3(ox, local_ground_y + 0.075, oz)
-			mi.material_override = mat
-			pickup.add_child(mi)
+		var item_glb_map: Dictionary = {
+			"berry": "res://assets/models/items/item_berry_cluster.glb",
+			"mushroom": "res://assets/models/items/item_mushroom_cluster.glb",
+			"herb": "res://assets/models/items/item_herb_bundle.glb",
+			"honey": "res://assets/models/items/item_honeycomb.glb",
+			"bamboo_water": "res://assets/models/items/item_bamboo_canteen.glb",
+			"resin": "res://assets/models/items/item_pine_resin.glb",
+		}
+		var glb_res_path: String = str(item_glb_map.get(str(entry["id"]), ""))
+		var spawned_glb: bool = false
+		if not glb_res_path.is_empty() and ResourceLoader.exists(glb_res_path):
+			var packed_f: PackedScene = ResourceLoader.load(glb_res_path) as PackedScene
+			if packed_f != null:
+				var f_node: Node3D = packed_f.instantiate() as Node3D
+				if f_node != null:
+					f_node.position = Vector3(0.0, 0.06, 0.0)
+					f_node.rotation.y = rng.randf_range(0.0, TAU)
+					f_node.scale = Vector3.ONE * 1.35
+					pickup.add_child(f_node)
+					spawned_glb = true
+		if not spawned_glb:
+			for j: int in range(3):
+				var ox: float = cos(float(j) * 2.1) * 0.13
+				var oz: float = sin(float(j) * 2.1) * 0.13
+				var local_ground_y: float = TerrainBuilder.height_at(wx + ox, wz + oz, is_ch2) - wy
+				var mi: MeshInstance3D = MeshInstance3D.new()
+				var mesh: SphereMesh = SphereMesh.new()
+				mesh.radius = 0.095 + float(j == 0) * 0.025
+				mesh.height = 0.18 + float(j == 0) * 0.04
+				mesh.radial_segments = 8
+				mesh.rings = 4
+				mi.mesh = mesh
+				mi.position = Vector3(ox, local_ground_y + 0.075, oz)
+				mi.material_override = mat
+				pickup.add_child(mi)
 
 		var cs: CollisionShape3D = CollisionShape3D.new()
 		var sphere: SphereShape3D = SphereShape3D.new()

@@ -2956,6 +2956,10 @@ func _sync_ch1_day_props() -> void:
 	if bag_vis != null:
 		bag_vis.visible = (day >= 2 or QuestManager.ch1_day1_unpacked)
 
+	var torn_note_vis: Node3D = world_root.get_node_or_null("TornNoteMesh") as Node3D
+	if torn_note_vis != null:
+		torn_note_vis.visible = QuestManager.ch1_torn_pages_found
+
 	var mud_group: Node3D = _day2_mud_group if is_instance_valid(_day2_mud_group) else world_root.get_node_or_null("Day2MudPrints") as Node3D
 	if mud_group != null:
 		mud_group.visible = (day >= 2)

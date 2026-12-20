@@ -90,11 +90,13 @@ var _notif_title: Label
 var _notif_body: Label
 var _notif_timer: float = 0.0
 
-# 5-Slot Hotbar
+# 6-Slot Hotbar (Slot 1-5 item/alat + Slot 6 paling kanan = Menu Equipment & Stat Bima)
 var _hotbar_slot_btns: Array[Button] = []
 var _hotbar_icons: Array[TextureRect] = []
 var _hotbar_badges: Array[Label] = []
-var _hotbar_item_ids: Array[String] = ["flashlight", "", "", "", ""]
+var _hotbar_item_ids: Array[String] = ["flashlight", "", "", "", "", "equipment_menu"]
+var _logbook_reader: LogbookReader = null
+var _equipment_panel: EquipmentPanel = null
 
 # Quest & Phone content nodes
 var _quest_list_vbox: VBoxContainer
@@ -179,8 +181,34 @@ func _ready() -> void:
 	GameManager.horror_pulse.connect(_on_hud_horror_pulse)
 	GameManager.time_changed.connect(_on_time_changed)
 	GameManager.notification_pushed.connect(_on_notification)
+	_logbook_reader = LogbookReader.new()
+	_logbook_reader.name = "LogbookReaderOverlay"
+	_logbook_reader.torn_page_confirmed.connect(_on_logbook_torn_page_confirmed)
+	_logbook_reader.closed.connect(_on_logbook_reader_closed)
+	add_child(_logbook_reader)
+
+	_equipment_panel = EquipmentPanel.new()
+	_equipment_panel.name = "EquipmentPanelOverlay"
+	_equipment_panel.closed.connect(_on_equipment_panel_closed)
+	_equipment_panel.toggle_flashlight_requested.connect(func() -> void:
+		if _player != null:
+			_player.toggle_flashlight()
+	)
+	_equipment_panel.toggle_axe_requested.connect(func() -> void:
+		if _player != null:
+			_player.toggle_axe()
+	)
+	_equipment_panel.open_logbook_requested.connect(func() -> void:
+		_open_logbook_reader(false)
+	)
+	_equipment_panel.use_item_requested.connect(func(item_id: String) -> void:
+		QuestManager.use_consumable_by_id(item_id)
+	)
+	add_child(_equipment_panel)
+
 	QuestManager.quest_updated.connect(_refresh_quest_ui)
 	QuestManager.inventory_updated.connect(_refresh_inventory_ui)
+	QuestManager.logbook_reader_requested.connect(_open_logbook_reader)
 
 	_on_state_changed(GameManager.state)
 	_refresh_quest_ui()
@@ -193,6 +221,8 @@ func bind_player(p: PlayerController) -> void:
 	_player.phone_toggle_requested.connect(toggle_phone)
 	_player.map_toggle_requested.connect(toggle_map_in_phone)
 	_player.equipment_changed.connect(_refresh_inventory_ui)
+	if _equipment_panel != null:
+		_equipment_panel.set_player_ref(_player)
 
 
 func toggle_phone() -> void:
@@ -730,6 +760,14 @@ func _refresh_inventory_ui() -> void:
 			_hotbar_item_ids[slot] = ""
 			_hotbar_icons[slot].texture = null
 			_hotbar_badges[slot].text = ""
+	if _hotbar_icons.size() >= 6:
+		_hotbar_item_ids[5] = "equipment_menu"
+		if ResourceLoader.exists("res://assets/textures/items/item_equipment_bag.png"):
+			_hotbar_icons[5].texture = ResourceLoader.load("res://assets/textures/items/item_equipment_bag.png") as Texture2D
+		_hotbar_badges[5].text = "EQUIP"
+		_hotbar_badges[5].add_theme_color_override("font_color", Color(0.96, 0.84, 0.56))
+	if _equipment_panel != null and _equipment_panel.visible:
+		_equipment_panel.refresh()
 	_update_phone_home_badges()
 
 
@@ -742,9 +780,73 @@ func _on_hotbar_slot_pressed(slot_idx: int) -> void:
 		if _player != null:
 			_player.toggle_axe()
 		return
+	if slot_idx == 5:
+		toggle_equipment_panel()
+		return
 	var item_id: String = _hotbar_item_ids[slot_idx]
 	if not item_id.is_empty():
 		QuestManager.use_consumable_by_id(item_id)
+
+
+func toggle_equipment_panel() -> void:
+	if GameManager.state != GameManager.GameState.PLAYING or _equipment_panel == null:
+		return
+	if _equipment_panel.visible:
+		_equipment_panel.close_panel()
+	else:
+		if _phone_panel != null and _phone_panel.visible:
+			_phone_panel.visible = false
+		if _quest_panel != null and _quest_panel.visible:
+			_quest_panel.visible = false
+		if _logbook_reader != null and _logbook_reader.visible:
+			_logbook_reader.close_book()
+		_reset_joystick()
+		_joy_touch_index = -1
+		_look_touch_index = -1
+		_equipment_panel.open_panel()
+		if _player != null:
+			_player.input_locked = true
+		if not GameManager.is_touch_mode():
+			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
+func _on_equipment_panel_closed() -> void:
+	if GameManager.state == GameManager.GameState.PLAYING:
+		if _player != null:
+			_player.input_locked = false
+		if not GameManager.is_touch_mode():
+			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+func _open_logbook_reader(first_time: bool) -> void:
+	if _logbook_reader == null:
+		return
+	if _phone_panel != null and _phone_panel.visible:
+		_phone_panel.visible = false
+	if _quest_panel != null and _quest_panel.visible:
+		_quest_panel.visible = false
+	if _equipment_panel != null and _equipment_panel.visible:
+		_equipment_panel.visible = false
+	_reset_joystick()
+	_joy_touch_index = -1
+	_look_touch_index = -1
+	_logbook_reader.open_book(first_time)
+	if _player != null:
+		_player.input_locked = true
+	if not GameManager.is_touch_mode():
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
+func _on_logbook_torn_page_confirmed() -> void:
+	QuestManager.complete_logbook_torn_page()
+
+
+func _on_logbook_reader_closed() -> void:
+	if GameManager.state == GameManager.GameState.PLAYING and (_cutscene_overlay == null or not _cutscene_overlay.visible):
+		if _player != null:
+			_player.input_locked = false
+		if not GameManager.is_touch_mode():
+			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
 
 # --- Builders UI ---
@@ -1014,11 +1116,11 @@ func _build_gameplay_hud() -> void:
 	_notif_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	notif_vb.add_child(_notif_body)
 
-	# 6. Bottom-Center 5-Slot Hotbar (Container IGNORE, hanya slot Button yang menerima sentuhan!)
+	# 6. Bottom-Center 6-Slot Hotbar (Slot 1-5 alat/item + Slot 6 paling kanan = Menu Equipment & Stat Bima)
 	var hotbar_bg: PanelContainer = PanelContainer.new()
 	hotbar_bg.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	hotbar_bg.offset_left = -202
-	hotbar_bg.offset_right = 202
+	hotbar_bg.offset_left = -242
+	hotbar_bg.offset_right = 242
 	hotbar_bg.offset_top = -88
 	hotbar_bg.offset_bottom = -14
 	hotbar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1034,11 +1136,12 @@ func _build_gameplay_hud() -> void:
 	_hotbar_slot_btns.clear()
 	_hotbar_icons.clear()
 	_hotbar_badges.clear()
-	for slot_idx: int in range(5):
+	for slot_idx: int in range(6):
 		var slot_btn: Button = Button.new()
 		slot_btn.custom_minimum_size = Vector2(66, 60)
 		slot_btn.focus_mode = Control.FOCUS_NONE
-		var border_col: Color = Color(0.98, 0.82, 0.24, 0.95) if slot_idx == 0 else Color(1, 1, 1, 0.28)
+		var is_equip_slot: bool = (slot_idx == 5)
+		var border_col: Color = Color(0.98, 0.82, 0.24, 0.95) if slot_idx == 0 else (Color(0.86, 0.68, 0.34, 0.92) if is_equip_slot else Color(1, 1, 1, 0.28))
 		slot_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.11, 0.13, 0.15, 0.80), border_col, 8, 2 if slot_idx == 0 else 1))
 		slot_btn.add_theme_stylebox_override("hover", _make_box_style(Color(0.18, 0.20, 0.22, 0.88), Color(1, 1, 1, 0.65), 8, 1))
 		slot_btn.add_theme_stylebox_override("pressed", _make_box_style(Color(0.28, 0.30, 0.32, 0.92), Color(1, 1, 1, 0.90), 8, 2))
@@ -1048,7 +1151,7 @@ func _build_gameplay_hud() -> void:
 		_hud_buttons.append(slot_btn)
 
 		var num_lbl: Label = Label.new()
-		num_lbl.text = str(slot_idx + 1)
+		num_lbl.text = "I" if slot_idx == 5 else str(slot_idx + 1)
 		num_lbl.position = Vector2(5, 2)
 		num_lbl.add_theme_font_size_override("font_size", 11)
 		num_lbl.add_theme_color_override("font_color", Color(0.75, 0.78, 0.80, 0.8))

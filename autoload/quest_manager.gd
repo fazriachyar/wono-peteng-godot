@@ -4,6 +4,7 @@ signal quest_updated()
 signal inventory_updated()
 signal dialogue_logged(speaker: String, text: String)
 signal ch7_boss_attacked()
+signal logbook_reader_requested(first_time: bool)
 
 # === HARI 1: Briefing Pak Hendra, Adaptasi & Rutinitas Pos ===
 var ch1_arrived_post: bool = false
@@ -1575,7 +1576,7 @@ func is_action_available(action_id: String) -> bool:
 		"day1_unpack":
 			return day == 1 and ch1_hendra_briefed and not ch1_day1_unpacked
 		"read_logbook":
-			return day == 1 and ch1_day1_unpacked and not ch1_logbook_read
+			return ch1_day1_unpacked or day >= 2
 		"clear_yard_log_0", "clear_yard_log_1", "clear_yard_log_2", "clear_yard_log_3", "clear_yard_log_4", "clear_yard_log_5":
 			var yi: int = int(action_id.split("_")[3])
 			return day == 1 and ch1_logbook_read and get_yard_log_count() < 5 and yi < ch1_yard_logs_cleared.size() and not ch1_yard_logs_cleared[yi]
@@ -1733,16 +1734,11 @@ func handle_story_action(action_id: String) -> bool:
 			GameManager.cutscene_requested.emit("day1_unpack")
 
 		"read_logbook":
-			if not ch1_day1_unpacked:
+			if not ch1_day1_unpacked and GameManager.current_day == 1:
 				GameManager.push_notification("Taruh Ransel Dulu", "Masuk ke kamar tidur di sebelah kanan dan taruh ranselmu dulu.", 4.0)
 				return false
-			if ch1_logbook_read:
-				GameManager.push_notification("Buku Log Pak Darma", "Tiga halaman terakhir sobek paksa. Lanjutkan tugas aktifmu.", 4.0)
-				return false
-			ch1_logbook_read = true
-			_add_log("Arsip Pak Darma", "Catatan harian mendadak terhenti — 3 halaman terakhir sobek paksa. Bersihkan jalur sekitar pos dulu.")
-			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.04)
-			GameManager.cutscene_requested.emit("read_logbook")
+			logbook_reader_requested.emit(not ch1_logbook_read)
+			return true
 
 		"clear_yard_log_0", "clear_yard_log_1", "clear_yard_log_2", "clear_yard_log_3", "clear_yard_log_4", "clear_yard_log_5":
 			if not ch1_logbook_read:
@@ -2957,3 +2953,14 @@ func deserialize(data: Dictionary) -> void:
 			journal_entries.append(str(entry))
 	quest_updated.emit()
 	inventory_updated.emit()
+
+
+func complete_logbook_torn_page() -> void:
+	if ch1_logbook_read:
+		return
+	ch1_logbook_read = true
+	_add_log("Arsip Pak Darma", "Catatan harian mendadak terhenti — 3 halaman terakhir sobek paksa. Bersihkan jalur sekitar pos dulu.")
+	AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -4.5, 0.04)
+	GameManager.cutscene_requested.emit("read_logbook")
+	quest_updated.emit()
+	GameManager.save_game()
