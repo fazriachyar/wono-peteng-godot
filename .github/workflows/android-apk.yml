@@ -13,7 +13,7 @@ permissions:
 env:
   GODOT_VERSION: "4.8"
   GODOT_RELEASE: "stable"
-  APP_VERSION: "0.10.1"
+  APP_VERSION: "0.10.2"
   APK_NAME: "WonoPeteng.apk"
 
 jobs:
@@ -75,12 +75,17 @@ jobs:
         run: |
           mkdir -p ~/.config/godot
           mkdir -p /tmp/keystore
-          keytool -genkeypair -v \
-            -keystore /tmp/keystore/debug.keystore \
-            -storepass android -keypass android \
-            -alias androiddebugkey \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=Android Debug,O=WonoPeteng,C=ID"
+          if [ -f ".github/debug.keystore" ]; then
+            cp ".github/debug.keystore" /tmp/keystore/debug.keystore
+            echo "Using persistent .github/debug.keystore (update APK tanpa uninstall aktif)"
+          else
+            keytool -genkeypair -v \
+              -keystore /tmp/keystore/debug.keystore \
+              -storepass android -keypass android \
+              -alias androiddebugkey \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=WonoPeteng,C=ID"
+          fi
           for cfg in editor_settings-4.tres editor_settings-4.8.tres; do
             cat <<EOF > ~/.config/godot/${cfg}
           [gd_resource type="EditorSettings" format=3]

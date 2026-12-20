@@ -1,1 +1,1 @@
-v68 (APK v0.10.1): Hujan lebih deras + langit & layar gelap pekat saat hujan, gerimis reda mendadak di Hutan Larangan Ch 2 + voiceline Bima
+v69 (APK v0.10.2): Keystore permanen .github/debug.keystore agar update APK bisa langsung ditimpa tanpa uninstall [full-apk]
