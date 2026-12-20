@@ -1,10 +1,1 @@
-v53 (APK v0.5.2): Fix GLES3 GPU lazy-load for flashlight/axe + Yakuza-style Chapter Title Card Helper & Elder Narrator Voicelines
-
-- Fix equipment GPU lazy-load stutter/pop-in when equipping flashlight or axe:
-  - Add real active-camera frustum GPU prewarm stage in scripts/mobile_hud.gd (_gpu_prewarm_equipment_in_frustum) rendering flashlight.glb, axe.glb, handphone.glb, and standing_man.glb + SpotLight3D for 4 frames behind the opaque loading screen so GLES3 uploads all textures to VRAM and compiles shaders before gameplay starts
-  - Add extra_cull_margin = 4.0 to equipment meshes in scripts/equipment_rig.gd so GPU never culls/evicts them
-- Add reusable zero-texture-gen TitleCardHelper (scripts/ui/title_card_helper.gd):
-  - Yakuza-style black screen with animated crimson ink brush-stroke reveal for CHAPTER 1..7 and chapter title, fading into a second black screen with Location, Date (starting Rabu, 11 November 2026 on Day 1), and Time
-  - Add 7 deep elder-grandfather narrator voicelines (Naruto Ultimate Ninja Storm style) in assets/audio/voices/voice_narrator_ch1..7.ogg
-  - Wire into scripts/main_controller.gd across all chapters (Ch 1-7) and all wake-up sleep transitions (sleep_to_day2..7 show black screen location/date/time card before triggering wake-up cutscene)
-- Includes v0.5.2 README.md, Android APK version 0.5.2 (versionCode 52), new Watchpost Radio HT & Flashlight app icon, and steady hand/axe/flashlight camera sway fix
+v54 (APK v0.5.3): Fix forced chapter start playing Ch 1 intro/voice + minimalist Yakuza title card with Google Fonts (Cinzel, IM Fell English, Special Elite)

@@ -170,7 +170,7 @@ func get_formatted_clock() -> String:
 	return "HARI %d | %02d:%02d" % [current_day, h, m]
 
 
-func start_new_game(play_intro: bool = true) -> void:
+func start_new_game(play_intro: bool = true, initial_chapter: ChapterId = ChapterId.CHAPTER_1) -> void:
 	health = 100.0
 	stamina = 100.0
 	hunger = 100.0
@@ -179,7 +179,7 @@ func start_new_game(play_intro: bool = true) -> void:
 	current_day = 1
 	hour_of_day = 13.00
 	horror_tension = 0.25
-	current_chapter = ChapterId.CHAPTER_1
+	current_chapter = initial_chapter
 	ch2_returned_to_post = false
 	ending_type = ""
 	ch3_choice = ""
@@ -189,13 +189,61 @@ func start_new_game(play_intro: bool = true) -> void:
 	ch6_patok_broken = 0
 	ch6_patok_reinforced = 0
 	reset_forest_loop_state()
-	intro_cutscene_pending = play_intro
+	intro_cutscene_pending = play_intro and initial_chapter == ChapterId.CHAPTER_1
 	QuestManager.reset_all()
+	if int(initial_chapter) >= 2:
+		QuestManager.ch1_supply_collected = true
+		if int(initial_chapter) >= 4:
+			ch3_choice = "save_villagers"
+		if int(initial_chapter) >= 5:
+			ch4_ally_saved = true
+		if int(initial_chapter) >= 6:
+			ch5_archive_1966_found = true
+			ch5_hendra_fate = "saved"
+		if int(initial_chapter) >= 7:
+			ch6_patok_broken = 2
+			ch6_patok_reinforced = 1
+		match initial_chapter:
+			ChapterId.CHAPTER_2:
+				current_day = 7
+				hour_of_day = 21.45
+				horror_tension = 0.72
+			ChapterId.CHAPTER_3:
+				current_day = 7
+				hour_of_day = 23.15
+				horror_tension = 0.72
+			ChapterId.CHAPTER_4:
+				current_day = 8
+				hour_of_day = 0.40
+				horror_tension = 0.78
+			ChapterId.CHAPTER_5:
+				current_day = 8
+				hour_of_day = 2.10
+				horror_tension = 0.80
+			ChapterId.CHAPTER_6:
+				current_day = 8
+				hour_of_day = 3.25
+				horror_tension = 0.85
+			ChapterId.CHAPTER_7:
+				current_day = 8
+				hour_of_day = 4.15
+				horror_tension = 0.92
 	set_state(GameState.PLAYING)
 	chapter_changed.emit(current_chapter)
 	stats_changed.emit(health, stamina, hunger, flashlight_battery)
 	time_changed.emit(current_day, hour_of_day)
+	QuestManager.quest_updated.emit()
 	save_game()
+	if initial_chapter == ChapterId.CHAPTER_2:
+		cutscene_requested.emit("enter_forest")
+	elif initial_chapter == ChapterId.CHAPTER_3:
+		push_notification("Chapter 3 — Dukuh Sela", "Desa Kosong Dukuh Sela gelap dan sunyi. Nyalakan senter & selidiki rumah-rumah kosong untuk menemukan 3 petunjuk awal!", 6.5)
+	elif initial_chapter == ChapterId.CHAPTER_4:
+		push_notification("Chapter 4 — Stasiun Loko Tua", "Selamatkan Sari di gerbong tua timur & periksa mobil dinas Pak Hendra. Waspadai Pemburu Kabut yang peka suara keras!", 6.5)
+	elif initial_chapter == ChapterId.CHAPTER_5:
+		push_notification("Chapter 5 — Pos Lama & Arsip 1966", "Selidiki bangunan Pos Lama yang tersembunyi untuk mengungkap arsip tahun 1966.", 6.5)
+	elif initial_chapter == ChapterId.CHAPTER_6:
+		push_notification("Chapter 6 — Lingkar Tiga Patok", "Tiga patok keramat menentukan keseimbangan segel hutan. Melangkahlah dengan hati-hati.", 6.5)
 
 
 func continue_saved_game() -> bool:

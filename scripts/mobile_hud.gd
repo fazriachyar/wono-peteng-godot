@@ -1843,10 +1843,7 @@ func _build_main_menu() -> void:
 		var dbg_btn_1: Button = _make_debug_chapter_button(ch_lbl_1)
 		dbg_btn_1.pressed.connect(func() -> void:
 			_preload_and_run(func() -> void:
-				GameManager.start_new_game(false)
-				if int(ch_enum_1) >= 2:
-					QuestManager.ch1_supply_collected = true
-					GameManager.transition_to_chapter(ch_enum_1)
+				GameManager.start_new_game(false, ch_enum_1)
 			)
 		)
 		debug_row.add_child(dbg_btn_1)
@@ -1866,21 +1863,7 @@ func _build_main_menu() -> void:
 		var dbg_btn_2: Button = _make_debug_chapter_button(ch_lbl_2)
 		dbg_btn_2.pressed.connect(func() -> void:
 			_preload_and_run(func() -> void:
-				GameManager.start_new_game(false)
-				QuestManager.ch1_supply_collected = true
-				# Seed story flags secara konsisten agar tidak ada plot hole saat skip chapter
-				var ch_idx: int = int(ch_enum_2)
-				if ch_idx >= 4:
-					GameManager.ch3_choice = "save_villagers"
-				if ch_idx >= 5:
-					GameManager.ch4_ally_saved = true
-				if ch_idx >= 6:
-					GameManager.ch5_archive_1966_found = true
-					GameManager.ch5_hendra_fate = "saved"
-				if ch_idx >= 7:
-					GameManager.ch6_patok_broken = 2
-					GameManager.ch6_patok_reinforced = 1
-				GameManager.transition_to_chapter(ch_enum_2)
+				GameManager.start_new_game(false, ch_enum_2)
 			)
 		)
 		debug_row_2.add_child(dbg_btn_2)

@@ -28,6 +28,7 @@ var _ch4_lorry_tween: Tween = null
 var _ch4_chase: Ch4ChaseController = null
 var _title_card: TitleCardHelper = null
 var _last_presented_chapter: int = -1
+var _pending_cutscene_after_title_card: String = ""
 var _cs_monster_node: Node3D = null
 var _cs_monster_anim: AnimationPlayer = null
 var _cs_extra_actors: Array[Node3D] = []
@@ -364,8 +365,10 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 
 func _on_chapter_changed(new_chapter: GameManager.ChapterId) -> void:
 	_rebuild_world(new_chapter)
-	if GameManager.state == GameManager.GameState.PLAYING and _title_card != null and not _title_card.is_active() and not _intro_active and not _story_cs_active:
+	if GameManager.state == GameManager.GameState.PLAYING and _title_card != null and not _intro_active and not _story_cs_active:
 		if _last_presented_chapter != int(new_chapter):
+			if _title_card.is_active():
+				_title_card.cancel()
 			_present_chapter_title_card(new_chapter, Callable())
 
 
@@ -387,6 +390,10 @@ func _present_chapter_title_card(chapter: GameManager.ChapterId, after_cb: Calla
 		func() -> void:
 			if after_cb.is_valid():
 				after_cb.call()
+			elif not _pending_cutscene_after_title_card.is_empty():
+				var queued_cs: String = _pending_cutscene_after_title_card
+				_pending_cutscene_after_title_card = ""
+				_start_story_cutscene(queued_cs)
 			elif GameManager.state == GameManager.GameState.PLAYING and not _intro_active and not _story_cs_active and (_ch4_chase == null or not _ch4_chase.active):
 				if player != null:
 					player.input_locked = false
@@ -397,6 +404,9 @@ func _present_chapter_title_card(chapter: GameManager.ChapterId, after_cb: Calla
 
 
 func _on_cutscene_requested(cutscene_id: String) -> void:
+	if _title_card != null and _title_card.is_active() and not cutscene_id.begins_with("sleep_to_day"):
+		_pending_cutscene_after_title_card = cutscene_id
+		return
 	if cutscene_id.begins_with("sleep_to_day") and _title_card != null and GameManager.state == GameManager.GameState.PLAYING:
 		var wmeta: Dictionary = TitleCardHelper.get_wakeup_meta(cutscene_id)
 		if player != null:
@@ -431,6 +441,7 @@ func _on_state_changed(new_state: GameManager.GameState) -> void:
 		_stop_monster_jumpscare()
 	if is_menu:
 		_last_presented_chapter = -1
+		_pending_cutscene_after_title_card = ""
 		if _title_card != null:
 			_title_card.cancel()
 	if is_menu and _intro_active:

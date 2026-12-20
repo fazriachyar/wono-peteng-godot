@@ -1,14 +1,19 @@
 class_name TitleCardHelper
 extends CanvasLayer
 
-# Helper Reusable Layar Hitam Transisi Chapter (Gaya Kaligrafi Yakuza + Narator Kakek)
+# Helper Reusable Layar Hitam Transisi Chapter (Gaya Minimalis Yakuza + Narator Kakek)
 # & Keterangan Tempat / Waktu / Tanggal (Awal Chapter & Bangun Tidur).
-# - 100% berbasis Control + Tween native (ZERO generate Image/Texture saat runtime -> hemat memori & GPU Android)
+# - 100% berbasis Control + Tween native (ZERO generate Image/Texture saat runtime)
+# - Menggunakan font kustom Google Fonts OFL: Cinzel Bold, IM Fell English, & Special Elite
 # - Mengunci input pemain selama tampil dan mendukung skip halus setelah 1.6 detik.
 
 signal sequence_finished()
 
 const SKIP_UNLOCK_SEC: float = 1.6
+
+const FONT_CHAPTER_NUM_PATH: String = "res://assets/fonts/Cinzel-Bold.ttf"
+const FONT_CHAPTER_TITLE_PATH: String = "res://assets/fonts/IMFellEnglish-Regular.ttf"
+const FONT_LOCATION_PATH: String = "res://assets/fonts/SpecialElite-Regular.ttf"
 
 const DAY_DATES: Array[String] = [
 	"Rabu, 11 November 2026",   # Hari 1 (Hari pertama Bima bekerja)
@@ -29,14 +34,11 @@ var _on_complete: Callable = Callable()
 var _root: Control = null
 var _backdrop: ColorRect = null
 
-# Fase 1: Layar Kaligrafi Chapter (gaya Yakuza)
+# Fase 1: Layar Chapter Minimalis Gaya Yakuza (3 elemen bersih di atas hitam pekat)
 var _chapter_panel: Control = null
-var _ink_bar_top: ColorRect = null
-var _ink_bar_bottom: ColorRect = null
-var _ink_vertical_accent: ColorRect = null
 var _chapter_num_lbl: Label = null
+var _chapter_divider: ColorRect = null
 var _chapter_title_lbl: Label = null
-var _chapter_ornament_lbl: Label = null
 
 # Fase 2: Layar Keterangan Tempat, Tanggal & Waktu
 var _location_panel: Control = null
@@ -49,15 +51,34 @@ var _loc_note_lbl: Label = null
 var _skip_hint_lbl: Label = null
 var _narrator_player: AudioStreamPlayer = null
 
+var _font_chapter_num: Font = null
+var _font_chapter_title: Font = null
+var _font_location: Font = null
+
 
 func _ready() -> void:
 	layer = 96
 	visible = false
+	_load_fonts()
 	_build_ui()
 
 
 func is_active() -> bool:
 	return _active
+
+
+func _load_fonts() -> void:
+	if ResourceLoader.exists(FONT_CHAPTER_NUM_PATH):
+		var base_num: Font = ResourceLoader.load(FONT_CHAPTER_NUM_PATH) as Font
+		if base_num != null:
+			var var_num: FontVariation = FontVariation.new()
+			var_num.base_font = base_num
+			var_num.spacing_glyph = 7
+			_font_chapter_num = var_num
+	if ResourceLoader.exists(FONT_CHAPTER_TITLE_PATH):
+		_font_chapter_title = ResourceLoader.load(FONT_CHAPTER_TITLE_PATH) as Font
+	if ResourceLoader.exists(FONT_LOCATION_PATH):
+		_font_location = ResourceLoader.load(FONT_LOCATION_PATH) as Font
 
 
 static func get_date_for_day(day: int) -> String:
@@ -209,7 +230,7 @@ func _build_ui() -> void:
 	_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	_root.add_child(_backdrop)
 
-	# === FASE 1: YAKUZA CALLIGRAPHY CHAPTER CARD ===
+	# === FASE 1: LAYAR PEMBUKA CHAPTER MINIMALIS ALA YAKUZA ===
 	_chapter_panel = Control.new()
 	_chapter_panel.name = "YakuzaChapterPanel"
 	_chapter_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -223,74 +244,44 @@ func _build_ui() -> void:
 
 	var ch_box: VBoxContainer = VBoxContainer.new()
 	ch_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	ch_box.add_theme_constant_override("separation", 14)
-	ch_box.custom_minimum_size = Vector2(720, 220)
+	ch_box.add_theme_constant_override("separation", 18)
+	ch_box.custom_minimum_size = Vector2(760, 180)
 	ch_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ch_center.add_child(ch_box)
 
-	# Ornamen atas bergaya kaligrafi / cap tinta
-	_chapter_ornament_lbl = Label.new()
-	_chapter_ornament_lbl.text = "—  W O N O   P E T E N G  —"
-	_chapter_ornament_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_chapter_ornament_lbl.add_theme_font_size_override("font_size", 15)
-	_chapter_ornament_lbl.add_theme_color_override("font_color", Color(0.76, 0.16, 0.14, 0.92))
-	_chapter_ornament_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ch_box.add_child(_chapter_ornament_lbl)
-
-	# Garis kuas merah darah atas (sweep horizontal ala Yakuza)
-	_ink_bar_top = ColorRect.new()
-	_ink_bar_top.custom_minimum_size = Vector2(460, 4)
-	_ink_bar_top.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_ink_bar_top.color = Color(0.78, 0.12, 0.10, 0.95)
-	_ink_bar_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ch_box.add_child(_ink_bar_top)
-
-	# Baris utama: aksen kuas vertikal + "CHAPTER X" besar & tegas
-	var title_row: HBoxContainer = HBoxContainer.new()
-	title_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	title_row.add_theme_constant_override("separation", 18)
-	title_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ch_box.add_child(title_row)
-
-	_ink_vertical_accent = ColorRect.new()
-	_ink_vertical_accent.custom_minimum_size = Vector2(7, 64)
-	_ink_vertical_accent.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_ink_vertical_accent.color = Color(0.84, 0.14, 0.11, 1.0)
-	_ink_vertical_accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	title_row.add_child(_ink_vertical_accent)
-
+	# Baris 1: "CHAPTER X" (Cinzel Bold, spasi lebar, simpel & tegas)
 	_chapter_num_lbl = Label.new()
 	_chapter_num_lbl.text = "CHAPTER 1"
 	_chapter_num_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_chapter_num_lbl.add_theme_font_size_override("font_size", 58)
-	_chapter_num_lbl.add_theme_color_override("font_color", Color(0.96, 0.94, 0.89, 1.0))
-	_chapter_num_lbl.add_theme_color_override("font_outline_color", Color(0.32, 0.04, 0.04, 0.95))
-	_chapter_num_lbl.add_theme_constant_override("outline_size", 4)
-	_chapter_num_lbl.add_theme_color_override("font_shadow_color", Color(0.65, 0.08, 0.07, 0.72))
-	_chapter_num_lbl.add_theme_constant_override("shadow_offset_x", 4)
-	_chapter_num_lbl.add_theme_constant_override("shadow_offset_y", 4)
+	if _font_chapter_num != null:
+		_chapter_num_lbl.add_theme_font_override("font", _font_chapter_num)
+	_chapter_num_lbl.add_theme_font_size_override("font_size", 24)
+	_chapter_num_lbl.add_theme_color_override("font_color", Color(0.78, 0.19, 0.16, 0.96))
 	_chapter_num_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	title_row.add_child(_chapter_num_lbl)
+	ch_box.add_child(_chapter_num_lbl)
 
-	# Nama Chapter di bawahnya (efek menulis kaligrafi via visible_ratio)
+	# Garis tipis minimalis pemisah (1 garis saja, bersih ala Yakuza)
+	_chapter_divider = ColorRect.new()
+	_chapter_divider.custom_minimum_size = Vector2(180, 2)
+	_chapter_divider.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_chapter_divider.color = Color(0.72, 0.16, 0.14, 0.85)
+	_chapter_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ch_box.add_child(_chapter_divider)
+
+	# Baris 2: Nama Chapter besar & kuat (IM Fell English, putih tulang kontras)
 	_chapter_title_lbl = Label.new()
 	_chapter_title_lbl.text = "Pos Pengawasan Sektor IV"
 	_chapter_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_chapter_title_lbl.add_theme_font_size_override("font_size", 32)
-	_chapter_title_lbl.add_theme_color_override("font_color", Color(0.88, 0.84, 0.76, 1.0))
-	_chapter_title_lbl.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.95))
-	_chapter_title_lbl.add_theme_constant_override("shadow_offset_x", 2)
+	_chapter_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if _font_chapter_title != null:
+		_chapter_title_lbl.add_theme_font_override("font", _font_chapter_title)
+	_chapter_title_lbl.add_theme_font_size_override("font_size", 54)
+	_chapter_title_lbl.add_theme_color_override("font_color", Color(0.95, 0.93, 0.89, 1.0))
+	_chapter_title_lbl.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.85))
+	_chapter_title_lbl.add_theme_constant_override("shadow_offset_x", 0)
 	_chapter_title_lbl.add_theme_constant_override("shadow_offset_y", 3)
 	_chapter_title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ch_box.add_child(_chapter_title_lbl)
-
-	# Garis kuas bawah tipis
-	_ink_bar_bottom = ColorRect.new()
-	_ink_bar_bottom.custom_minimum_size = Vector2(320, 2)
-	_ink_bar_bottom.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_ink_bar_bottom.color = Color(0.72, 0.66, 0.56, 0.65)
-	_ink_bar_bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ch_box.add_child(_ink_bar_bottom)
 
 	# === FASE 2: LAYAR HITAM KETERANGAN TEMPAT, TANGGAL & WAKTU ===
 	_location_panel = Control.new()
@@ -314,36 +305,44 @@ func _build_ui() -> void:
 	_loc_title_lbl = Label.new()
 	_loc_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_loc_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_loc_title_lbl.add_theme_font_size_override("font_size", 28)
-	_loc_title_lbl.add_theme_color_override("font_color", Color(0.94, 0.92, 0.86, 1.0))
+	if _font_location != null:
+		_loc_title_lbl.add_theme_font_override("font", _font_location)
+	_loc_title_lbl.add_theme_font_size_override("font_size", 26)
+	_loc_title_lbl.add_theme_color_override("font_color", Color(0.94, 0.92, 0.87, 1.0))
 	_loc_title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	loc_box.add_child(_loc_title_lbl)
 
 	_loc_divider = ColorRect.new()
-	_loc_divider.custom_minimum_size = Vector2(260, 2)
+	_loc_divider.custom_minimum_size = Vector2(140, 1)
 	_loc_divider.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_loc_divider.color = Color(0.78, 0.20, 0.16, 0.85)
+	_loc_divider.color = Color(0.75, 0.72, 0.66, 0.55)
 	_loc_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	loc_box.add_child(_loc_divider)
 
 	_loc_date_lbl = Label.new()
 	_loc_date_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_loc_date_lbl.add_theme_font_size_override("font_size", 22)
-	_loc_date_lbl.add_theme_color_override("font_color", Color(0.84, 0.82, 0.76, 0.96))
+	if _font_location != null:
+		_loc_date_lbl.add_theme_font_override("font", _font_location)
+	_loc_date_lbl.add_theme_font_size_override("font_size", 20)
+	_loc_date_lbl.add_theme_color_override("font_color", Color(0.84, 0.82, 0.76, 0.94))
 	_loc_date_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	loc_box.add_child(_loc_date_lbl)
 
 	_loc_time_lbl = Label.new()
 	_loc_time_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_loc_time_lbl.add_theme_font_size_override("font_size", 20)
-	_loc_time_lbl.add_theme_color_override("font_color", Color(0.76, 0.78, 0.82, 0.92))
+	if _font_location != null:
+		_loc_time_lbl.add_theme_font_override("font", _font_location)
+	_loc_time_lbl.add_theme_font_size_override("font_size", 18)
+	_loc_time_lbl.add_theme_color_override("font_color", Color(0.74, 0.74, 0.74, 0.88))
 	_loc_time_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	loc_box.add_child(_loc_time_lbl)
 
 	_loc_note_lbl = Label.new()
 	_loc_note_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_loc_note_lbl.add_theme_font_size_override("font_size", 15)
-	_loc_note_lbl.add_theme_color_override("font_color", Color(0.68, 0.66, 0.62, 0.88))
+	if _font_location != null:
+		_loc_note_lbl.add_theme_font_override("font", _font_location)
+	_loc_note_lbl.add_theme_font_size_override("font_size", 14)
+	_loc_note_lbl.add_theme_color_override("font_color", Color(0.64, 0.62, 0.58, 0.85))
 	_loc_note_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	loc_box.add_child(_loc_note_lbl)
 
@@ -356,8 +355,10 @@ func _build_ui() -> void:
 	_skip_hint_lbl.offset_top = -42
 	_skip_hint_lbl.offset_bottom = -16
 	_skip_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_skip_hint_lbl.add_theme_font_size_override("font_size", 13)
-	_skip_hint_lbl.add_theme_color_override("font_color", Color(0.72, 0.72, 0.72, 0.55))
+	if _font_location != null:
+		_skip_hint_lbl.add_theme_font_override("font", _font_location)
+	_skip_hint_lbl.add_theme_font_size_override("font_size", 12)
+	_skip_hint_lbl.add_theme_color_override("font_color", Color(0.70, 0.70, 0.70, 0.48))
 	_skip_hint_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_skip_hint_lbl.visible = false
 	_root.add_child(_skip_hint_lbl)
@@ -406,17 +407,15 @@ func play_chapter_intro(chapter: GameManager.ChapterId, current_day: int = 1, ho
 	_backdrop.color = Color(0.0, 0.0, 0.0, 1.0)
 	_skip_hint_lbl.visible = false
 
-	# Setup teks Fase 1 (Kaligrafi Yakuza)
+	# Setup teks Fase 1 (Minimalis Yakuza: CHAPTER X -> garis tipis -> Nama Chapter)
 	_chapter_panel.visible = true
 	_chapter_panel.modulate = Color(1.0, 1.0, 1.0, 1.0)
 	_chapter_num_lbl.text = String(meta.get("num_text", "CHAPTER 1"))
 	_chapter_title_lbl.text = String(meta.get("title", "Wono Peteng"))
-	_chapter_num_lbl.visible_ratio = 0.0
+	_chapter_num_lbl.modulate.a = 0.0
+	_chapter_divider.scale = Vector2(0.0, 1.0)
 	_chapter_title_lbl.visible_ratio = 0.0
-	_chapter_ornament_lbl.modulate.a = 0.0
-	_ink_bar_top.scale = Vector2(0.0, 1.0)
-	_ink_bar_bottom.scale = Vector2(0.0, 1.0)
-	_ink_vertical_accent.scale = Vector2(1.0, 0.0)
+	_chapter_title_lbl.modulate.a = 0.0
 
 	# Setup teks Fase 2 (Tempat, Tanggal & Waktu)
 	_location_panel.visible = true
@@ -430,33 +429,28 @@ func play_chapter_intro(chapter: GameManager.ChapterId, current_day: int = 1, ho
 	# Putar voiceline narator kakek-kakek
 	var voice_path: String = String(meta.get("voice", ""))
 	var voice_dur: float = _play_narrator_voice(voice_path)
-	var phase1_hold: float = clampf(voice_dur - 4.2, 3.2, 12.5) if voice_dur > 0.0 else 3.4
+	var phase1_hold: float = clampf(voice_dur - 4.0, 3.0, 12.5) if voice_dur > 0.0 else 3.2
 
-	# Putar SFX dramatis tipis saat cap kuas masuk
-	AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -10.0, 0.02)
-
-	# Rangkaian animasi Tween bersih (Fase 1 -> Fade -> Fase 2 -> Fade Out)
+	# Rangkaian animasi Tween bersih & simpel ala Yakuza
 	_tween = create_tween()
-	# 1. Sweep garis kuas & aksen vertikal ala Yakuza
-	_tween.tween_property(_ink_bar_top, "scale:x", 1.0, 0.48).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	_tween.parallel().tween_property(_ink_vertical_accent, "scale:y", 1.0, 0.42).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	_tween.parallel().tween_property(_chapter_ornament_lbl, "modulate:a", 1.0, 0.55)
-	# 2. Tulis kaligrafi "CHAPTER X"
-	_tween.tween_property(_chapter_num_lbl, "visible_ratio", 1.0, 0.85).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	# 3. Tulis kaligrafi nama chapter di bawahnya + garis bawah
-	_tween.tween_property(_chapter_title_lbl, "visible_ratio", 1.0, 1.15).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	_tween.parallel().tween_property(_ink_bar_bottom, "scale:x", 1.0, 0.70).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	# 4. Tahan selaras dengan narasi kakek
-	_tween.tween_interval(phase1_hold)
-	# 5. Fade out teks Fase 1 di atas layar hitam
-	_tween.tween_property(_chapter_panel, "modulate:a", 0.0, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_tween.tween_interval(0.25)
-	# 6. Fade in Fase 2: Keterangan Tempat, Tanggal & Waktu di layar hitam berikutnya
-	_tween.tween_property(_location_panel, "modulate:a", 1.0, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	_tween.parallel().tween_property(_loc_divider, "scale:x", 1.0, 0.60).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	_tween.tween_interval(2.85)
-	# 7. Fade out ke gameplay / cutscene
-	_tween.tween_property(_root, "modulate:a", 0.0, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	# 1. Munculkan "CHAPTER X" + garis tipis merah
+	_tween.tween_property(_chapter_num_lbl, "modulate:a", 1.0, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_tween.parallel().tween_property(_chapter_divider, "scale:x", 1.0, 0.50).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	# 2. Tulis nama chapter di bawahnya secara halus
+	_tween.tween_property(_chapter_title_lbl, "modulate:a", 1.0, 0.35)
+	_tween.parallel().tween_property(_chapter_title_lbl, "visible_ratio", 1.0, 1.05).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	# 3. Tahan selaras dengan narasi kakek
+	_tween.tween_interval(phase1_hold)
+	# 4. Fade out teks Fase 1 di atas layar hitam
+	_tween.tween_property(_chapter_panel, "modulate:a", 0.0, 0.70).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_tween.tween_interval(0.25)
+	# 5. Fade in Fase 2: Keterangan Tempat, Tanggal & Waktu
+	_tween.tween_property(_location_panel, "modulate:a", 1.0, 0.70).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_tween.parallel().tween_property(_loc_divider, "scale:x", 1.0, 0.55).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	_tween.tween_interval(2.75)
+	# 6. Fade out ke gameplay / cutscene
+	_tween.tween_property(_root, "modulate:a", 0.0, 0.70).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	_tween.tween_callback(_complete_sequence)
 
 
