@@ -13,7 +13,7 @@ permissions:
 env:
   GODOT_VERSION: "4.8"
   GODOT_RELEASE: "stable"
-  APP_VERSION: "0.10.3"
+  APP_VERSION: "0.10.4"
   APK_NAME: "WonoPeteng.apk"
 
 jobs:
@@ -24,6 +24,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - name: Setup Java 17
         uses: actions/setup-java@v4

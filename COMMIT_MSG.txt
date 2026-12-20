@@ -1,1 +1,1 @@
-v70 (APK v0.10.3): Lencana notifikasi di ikon aplikasi HP + grup kontak aplikasi Pesan (daftar kontak & ruang chat terpisah)
+v71 (APK v0.10.4): Fix deteksi [PATCH_ONLY] di GitHub Actions (tambah fetch-depth: 2 agar git diff HEAD~1 bekerja)
