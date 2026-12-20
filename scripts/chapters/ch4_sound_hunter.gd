@@ -148,13 +148,9 @@ func notify_noise(noise_pos: Vector3, loudness: float, source_id: String = "") -
 		_chase_speed = 6.0 if loudness >= 24.0 else 4.6
 		current_state = HunterState.INVESTIGATE
 		if _growl_cooldown <= 0.0:
-			_growl_cooldown = 3.5
-			AudioManager.play_sfx_3d(
-				"res://assets/audio/sfx/ch4_hunter_growl.ogg",
-				global_position, -2.5, 44.0,
-				"res://assets/audio/sfx/sfx_ch4_hunter_screech.ogg"
-			)
-			GameManager.horror_pulse.emit(0.45)
+			_growl_cooldown = 4.0
+			# SFX hantu berkeliaran dihapus agar eksplorasi Chapter 4 tetap atmosferik tanpa spam suara
+			GameManager.horror_pulse.emit(0.35)
 
 
 func _move_toward_xz(target: Vector3, speed: float, delta: float) -> float:
@@ -206,11 +202,7 @@ func _process(delta: float) -> void:
 			_attack_cooldown = 4.5
 			_retreat_timer = 6.5
 			current_state = HunterState.RETREAT
-			AudioManager.play_sfx_3d(
-				"res://assets/audio/sfx/ch4_hunter_growl.ogg",
-				global_position, -1.0, 40.0,
-				"res://assets/audio/sfx/sfx_ch4_hunter_screech.ogg"
-			)
+			# SFX screech hantu berkeliaran dihilangkan sesuai arahan desain Chapter 4
 			GameManager.apply_damage(25.0, "Pemburu Kabut menerkam ke arah suaramu! Jongkok (Sneak) & diam saat ia mendekat.")
 			return
 

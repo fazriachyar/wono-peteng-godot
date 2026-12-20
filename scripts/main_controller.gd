@@ -919,9 +919,11 @@ func _process(delta: float) -> void:
 			GameManager.choose_forest_branch("straight")
 			return
 
-	# Mekanik Stealth/Sneak di Gua Labirin (tanpa hantu patroli!) & Event Kabut Gelap Total di Hutan Larangan
+	# Mekanik Stealth/Sneak di Gua Labirin & Event Kabut Gelap Tiba-Tiba (Hutan Larangan Ch 2 & Stasiun Loko Ch 4!)
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2:
 		_update_cave_stealth(delta)
+		_update_blackout_fog_event(delta)
+	elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_4 and QuestManager.ch4_chase_completed and (_ch4_chase == null or not _ch4_chase.active):
 		_update_blackout_fog_event(delta)
 	elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5 and QuestManager.ch5_blackout_active:
 		_update_ch5_blackout_entity(delta)
@@ -1056,7 +1058,8 @@ func _update_atmosphere(_delta: float) -> void:
 			if _sky_mat != null:
 				_sky_mat.set_shader_parameter("cloud_coverage", 0.92)
 	_update_rain_weather(_delta, is_rainy_night)
-	var blk: float = _blackout_factor if (is_ch2 and not in_menu and not in_cave) else 0.0
+	var is_ch4_explore: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_4 and QuestManager.ch4_chase_completed and (_ch4_chase == null or not _ch4_chase.active))
+	var blk: float = _blackout_factor if ((is_ch2 or is_ch4_explore) and not in_menu and not in_cave) else 0.0
 	if blk > 0.001:
 		sun_light.light_energy = lerpf(sun_light.light_energy, 0.0, blk)
 		env.ambient_light_energy = lerpf(env.ambient_light_energy, 0.015, blk)
@@ -1605,7 +1608,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			else:
 				subtitle = "Bima menerobos kabut mengejar bayangan Pak Hendra: \"Serahkan berkas arsip itu!\"\nLangkah kaki menghilang menuju jalur pelarian gelap..."
 		"ch4_talk_sari":
-			_story_cs_duration = 6.5
+			_story_cs_duration = 13.4
 			var s4y: float = TerrainBuilder.height_at(-15.0, 1.4, false)
 			_story_cs_cam_start = Vector3(-12.0, s4y + 1.56, 0.2)
 			_story_cs_cam_end = Vector3(-12.6, s4y + 1.48, 1.6)
@@ -1613,7 +1616,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_end = Vector3(-15.0, s4y + 1.26, 1.4)
 			subtitle = "Sari: \"Aku yang awasi kabut di arah selatan dan jaga luka Jaka, Bima. Kau periksa mobil dinas & buka jalan terowongan utara — hati-hati jangan buat suara keras!\""
 		"ch4_talk_jaka":
-			_story_cs_duration = 6.8
+			_story_cs_duration = 13.8
 			var j4y: float = TerrainBuilder.height_at(-13.8, 2.6, false)
 			_story_cs_cam_start = Vector3(-11.4, j4y + 1.52, 1.2)
 			_story_cs_cam_end = Vector3(-11.8, j4y + 1.42, 2.6)
@@ -1621,7 +1624,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_end = Vector3(-13.8, j4y + 1.25, 2.6)
 			subtitle = "Jaka: \"Kakiku terkilir parah saat lari tadi... Dengar, di Pos Jaga Rel sisi barat ada tuas wesel. Tarik tuas itu ke jalur utara, lalu dorong lori kayu buat mendobrak gerbang terowongan!\""
 		"ch4_talk_darma":
-			_story_cs_duration = 7.0
+			_story_cs_duration = 12.6
 			var d4y: float = TerrainBuilder.height_at(-15.2, 3.4, false)
 			_story_cs_cam_start = Vector3(-12.2, d4y + 1.62, 2.2)
 			_story_cs_cam_end = Vector3(-12.8, d4y + 1.52, 3.4)
@@ -1629,7 +1632,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_end = Vector3(-15.2, d4y + 1.40, 3.4)
 			subtitle = "Pak Darma: \"Di sisi barat rel selatan ada mobil dinas Pak Hendra yang terperosok. Aku yakin ada peta 3 Patok & rekaman lama di dalamnya — cek dulu sebelum kita bergerak ke terowongan.\""
 		"ch4_tunnel_talk_sari":
-			_story_cs_duration = 5.2
+			_story_cs_duration = 6.4
 			var ts4y: float = TerrainBuilder.height_at(-3.6, -58.6, false)
 			_story_cs_cam_start = Vector3(-1.2, ts4y + 1.58, -56.4)
 			_story_cs_cam_end = Vector3(-2.0, ts4y + 1.50, -57.2)
@@ -1637,7 +1640,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_end = Vector3(-3.6, ts4y + 1.34, -58.6)
 			subtitle = "Sari: \"Gerbangnya akhirnya jebol! Ayo jangan berlama-lama di sini, kita harus segera mencapai Pos Induk Kehutanan!\""
 		"ch4_tunnel_talk_jaka":
-			_story_cs_duration = 5.2
+			_story_cs_duration = 8.6
 			var tj4y: float = TerrainBuilder.height_at(-2.4, -57.8, false)
 			_story_cs_cam_start = Vector3(-0.2, tj4y + 1.56, -55.6)
 			_story_cs_cam_end = Vector3(-1.0, tj4y + 1.48, -56.6)
@@ -1645,7 +1648,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_end = Vector3(-2.4, tj4y + 1.34, -57.8)
 			subtitle = "Jaka: \"Kerja bagus, Bima! Terowongan itu tembus langsung ke belakang Pos Induk Kehutanan. Pak Hendra harus jawab semua ini!\""
 		"ch4_tunnel_talk_darma":
-			_story_cs_duration = 5.2
+			_story_cs_duration = 10.7
 			var td4y: float = TerrainBuilder.height_at(-4.5, -57.2, false)
 			_story_cs_cam_start = Vector3(-2.1, td4y + 1.62, -55.0)
 			_story_cs_cam_end = Vector3(-2.8, td4y + 1.54, -55.8)
@@ -2503,7 +2506,7 @@ func _update_blackout_fog_event(delta: float) -> void:
 			_blackout_factor = maxf(0.0, _blackout_factor - delta * 0.8)
 			_blackout_timer -= delta
 			if _blackout_timer <= 0.0:
-				if not _ch2_dark_fog_cs_played and not _story_cs_active:
+				if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2 and not _ch2_dark_fog_cs_played and not _story_cs_active:
 					_ch2_dark_fog_cs_played = true
 					_blackout_state = 1
 					_blackout_factor = 1.0

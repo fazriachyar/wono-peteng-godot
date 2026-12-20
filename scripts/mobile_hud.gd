@@ -90,13 +90,13 @@ var _notif_title: Label
 var _notif_body: Label
 var _notif_timer: float = 0.0
 
-# 6-Slot Hotbar (Slot 1-5 item/alat + Slot 6 paling kanan = Menu Equipment & Stat Bima)
+# 5-Slot Hotbar (Equipment & Stat Bima kini berada di aplikasi HP)
 var _hotbar_slot_btns: Array[Button] = []
 var _hotbar_icons: Array[TextureRect] = []
 var _hotbar_badges: Array[Label] = []
-var _hotbar_item_ids: Array[String] = ["flashlight", "", "", "", "", "equipment_menu"]
+var _hotbar_item_ids: Array[String] = ["flashlight", "", "", "", ""]
 var _logbook_reader: LogbookReader = null
-var _equipment_panel: EquipmentPanel = null
+var _phone_equip_selected_id: String = ""
 
 # Quest & Phone content nodes
 var _quest_list_vbox: VBoxContainer
@@ -187,25 +187,6 @@ func _ready() -> void:
 	_logbook_reader.closed.connect(_on_logbook_reader_closed)
 	add_child(_logbook_reader)
 
-	_equipment_panel = EquipmentPanel.new()
-	_equipment_panel.name = "EquipmentPanelOverlay"
-	_equipment_panel.closed.connect(_on_equipment_panel_closed)
-	_equipment_panel.toggle_flashlight_requested.connect(func() -> void:
-		if _player != null:
-			_player.toggle_flashlight()
-	)
-	_equipment_panel.toggle_axe_requested.connect(func() -> void:
-		if _player != null:
-			_player.toggle_axe()
-	)
-	_equipment_panel.open_logbook_requested.connect(func() -> void:
-		_open_logbook_reader(false)
-	)
-	_equipment_panel.use_item_requested.connect(func(item_id: String) -> void:
-		QuestManager.use_consumable_by_id(item_id)
-	)
-	add_child(_equipment_panel)
-
 	QuestManager.quest_updated.connect(_refresh_quest_ui)
 	QuestManager.inventory_updated.connect(_refresh_inventory_ui)
 	QuestManager.logbook_reader_requested.connect(_open_logbook_reader)
@@ -221,8 +202,6 @@ func bind_player(p: PlayerController) -> void:
 	_player.phone_toggle_requested.connect(toggle_phone)
 	_player.map_toggle_requested.connect(toggle_map_in_phone)
 	_player.equipment_changed.connect(_refresh_inventory_ui)
-	if _equipment_panel != null:
-		_equipment_panel.set_player_ref(_player)
 
 
 func toggle_phone() -> void:
@@ -760,14 +739,8 @@ func _refresh_inventory_ui() -> void:
 			_hotbar_item_ids[slot] = ""
 			_hotbar_icons[slot].texture = null
 			_hotbar_badges[slot].text = ""
-	if _hotbar_icons.size() >= 6:
-		_hotbar_item_ids[5] = "equipment_menu"
-		if ResourceLoader.exists("res://assets/textures/items/item_equipment_bag.png"):
-			_hotbar_icons[5].texture = ResourceLoader.load("res://assets/textures/items/item_equipment_bag.png") as Texture2D
-		_hotbar_badges[5].text = "EQUIP"
-		_hotbar_badges[5].add_theme_color_override("font_color", Color(0.96, 0.84, 0.56))
-	if _equipment_panel != null and _equipment_panel.visible:
-		_equipment_panel.refresh()
+	if _phone_panel != null and _phone_panel.visible and (_phone_active_app == "equipment" or _phone_active_app == "stats"):
+		_populate_phone_app(_phone_active_app)
 	_update_phone_home_badges()
 
 
@@ -780,42 +753,9 @@ func _on_hotbar_slot_pressed(slot_idx: int) -> void:
 		if _player != null:
 			_player.toggle_axe()
 		return
-	if slot_idx == 5:
-		toggle_equipment_panel()
-		return
 	var item_id: String = _hotbar_item_ids[slot_idx]
 	if not item_id.is_empty():
 		QuestManager.use_consumable_by_id(item_id)
-
-
-func toggle_equipment_panel() -> void:
-	if GameManager.state != GameManager.GameState.PLAYING or _equipment_panel == null:
-		return
-	if _equipment_panel.visible:
-		_equipment_panel.close_panel()
-	else:
-		if _phone_panel != null and _phone_panel.visible:
-			_phone_panel.visible = false
-		if _quest_panel != null and _quest_panel.visible:
-			_quest_panel.visible = false
-		if _logbook_reader != null and _logbook_reader.visible:
-			_logbook_reader.close_book()
-		_reset_joystick()
-		_joy_touch_index = -1
-		_look_touch_index = -1
-		_equipment_panel.open_panel()
-		if _player != null:
-			_player.input_locked = true
-		if not GameManager.is_touch_mode():
-			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
-
-
-func _on_equipment_panel_closed() -> void:
-	if GameManager.state == GameManager.GameState.PLAYING:
-		if _player != null:
-			_player.input_locked = false
-		if not GameManager.is_touch_mode():
-			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
 
 func _open_logbook_reader(first_time: bool) -> void:
@@ -825,8 +765,6 @@ func _open_logbook_reader(first_time: bool) -> void:
 		_phone_panel.visible = false
 	if _quest_panel != null and _quest_panel.visible:
 		_quest_panel.visible = false
-	if _equipment_panel != null and _equipment_panel.visible:
-		_equipment_panel.visible = false
 	_reset_joystick()
 	_joy_touch_index = -1
 	_look_touch_index = -1
@@ -1116,11 +1054,11 @@ func _build_gameplay_hud() -> void:
 	_notif_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	notif_vb.add_child(_notif_body)
 
-	# 6. Bottom-Center 6-Slot Hotbar (Slot 1-5 alat/item + Slot 6 paling kanan = Menu Equipment & Stat Bima)
+	# 6. Bottom-Center 5-Slot Hotbar (Ringkas & tidak memakan tempat; Equipment ada di HP)
 	var hotbar_bg: PanelContainer = PanelContainer.new()
 	hotbar_bg.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	hotbar_bg.offset_left = -242
-	hotbar_bg.offset_right = 242
+	hotbar_bg.offset_left = -202
+	hotbar_bg.offset_right = 202
 	hotbar_bg.offset_top = -88
 	hotbar_bg.offset_bottom = -14
 	hotbar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1136,12 +1074,11 @@ func _build_gameplay_hud() -> void:
 	_hotbar_slot_btns.clear()
 	_hotbar_icons.clear()
 	_hotbar_badges.clear()
-	for slot_idx: int in range(6):
+	for slot_idx: int in range(5):
 		var slot_btn: Button = Button.new()
 		slot_btn.custom_minimum_size = Vector2(66, 60)
 		slot_btn.focus_mode = Control.FOCUS_NONE
-		var is_equip_slot: bool = (slot_idx == 5)
-		var border_col: Color = Color(0.98, 0.82, 0.24, 0.95) if slot_idx == 0 else (Color(0.86, 0.68, 0.34, 0.92) if is_equip_slot else Color(1, 1, 1, 0.28))
+		var border_col: Color = Color(0.98, 0.82, 0.24, 0.95) if slot_idx == 0 else Color(1, 1, 1, 0.28)
 		slot_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.11, 0.13, 0.15, 0.80), border_col, 8, 2 if slot_idx == 0 else 1))
 		slot_btn.add_theme_stylebox_override("hover", _make_box_style(Color(0.18, 0.20, 0.22, 0.88), Color(1, 1, 1, 0.65), 8, 1))
 		slot_btn.add_theme_stylebox_override("pressed", _make_box_style(Color(0.28, 0.30, 0.32, 0.92), Color(1, 1, 1, 0.90), 8, 2))
@@ -1151,7 +1088,7 @@ func _build_gameplay_hud() -> void:
 		_hud_buttons.append(slot_btn)
 
 		var num_lbl: Label = Label.new()
-		num_lbl.text = "I" if slot_idx == 5 else str(slot_idx + 1)
+		num_lbl.text = str(slot_idx + 1)
 		num_lbl.position = Vector2(5, 2)
 		num_lbl.add_theme_font_size_override("font_size", 11)
 		num_lbl.add_theme_color_override("font_color", Color(0.75, 0.78, 0.80, 0.8))
@@ -1497,13 +1434,15 @@ func _build_phone_panel() -> void:
 	app_grid.columns = 3
 	app_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	app_grid.add_theme_constant_override("h_separation", 12)
-	app_grid.add_theme_constant_override("v_separation", 14)
+	app_grid.add_theme_constant_override("v_separation", 8)
 	_phone_home_view.add_child(app_grid)
 
 	var apps: Array[Dictionary] = [
 		{"id": "messages", "label": "Pesan", "icon": "res://assets/textures/ui/app_messages.png"},
 		{"id": "map", "label": "Peta GPS", "icon": "res://assets/textures/ui/app_map.png"},
 		{"id": "tasks", "label": "Tugas", "icon": "res://assets/textures/ui/app_tasks.png"},
+		{"id": "equipment", "label": "Equipment", "icon": "res://assets/textures/ui/app_equipment.png"},
+		{"id": "stats", "label": "Stat Bima", "icon": "res://assets/textures/ui/app_stats.png"},
 		{"id": "contacts", "label": "Kontak", "icon": "res://assets/textures/ui/app_contacts.png"},
 		{"id": "flashlight", "label": "Senter", "icon": "res://assets/textures/ui/app_flashlight.png"},
 		{"id": "notes", "label": "Catatan", "icon": "res://assets/textures/ui/app_notes.png"},
@@ -1516,7 +1455,7 @@ func _build_phone_panel() -> void:
 		app_grid.add_child(tile)
 
 		var icon_btn: Button = Button.new()
-		icon_btn.custom_minimum_size = Vector2(68, 68)
+		icon_btn.custom_minimum_size = Vector2(60, 60)
 		icon_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		icon_btn.add_theme_stylebox_override("normal", _make_box_style(Color(1, 1, 1, 0.08), Color(1, 1, 1, 0.22), 18, 1))
 		icon_btn.add_theme_stylebox_override("hover", _make_box_style(Color(1, 1, 1, 0.18), Color(1, 1, 1, 0.45), 18, 1))
@@ -1758,10 +1697,261 @@ func _populate_phone_app(app_id: String) -> void:
 				)
 				hb.add_child(call_btn)
 				_phone_app_content.add_child(card)
+		"equipment":
+			_phone_app_title.text = "EQUIPMENT & TAS POLHUT"
+			_build_phone_equipment_grid()
+		"stats":
+			_phone_app_title.text = "STAT & KONDISI BIMA"
+			_build_phone_bima_stats()
 		"notes":
 			_phone_app_title.text = "CATATAN INVESTIGASI"
 			for entry: String in QuestManager.journal_entries:
 				_add_phone_info_card("Log Lapangan", entry, Color(0.14, 0.15, 0.22, 0.94))
+
+
+func _build_phone_equipment_grid() -> void:
+	var slot_entries: Array[Dictionary] = []
+	# 1) Senter Taktis
+	slot_entries.append({
+		"id": "flashlight",
+		"name": "Senter Taktis Polhut",
+		"icon": "res://assets/textures/items/item_flashlight.png",
+		"badge": "ON" if GameManager.flashlight_on else "OFF",
+		"effect": "Baterai %d%%  |  Penerangan malam" % int(round(GameManager.flashlight_battery)),
+		"btn": "Matikan" if GameManager.flashlight_on else "Nyalakan",
+		"active": GameManager.flashlight_on,
+	})
+	# 2) Kapak Dinas
+	var axe_unlocked: bool = (_player != null and _player.has_axe()) or QuestManager.ch1_supply_collected or int(GameManager.current_chapter) >= 2
+	if axe_unlocked:
+		var axe_on: bool = (_player != null and _player.is_axe_equipped())
+		slot_entries.append({
+			"id": "axe",
+			"name": "Kapak Dinas Hutan",
+			"icon": "res://assets/textures/items/item_axe.png",
+			"badge": "AKTIF" if axe_on else "SIAP",
+			"effect": "Tebang kayu tumbang & pertahanan",
+			"btn": "Simpan" if axe_on else "Pegang",
+			"active": axe_on,
+		})
+	# 3) Buku Log Pak Darma (jika sudah pernah dibaca)
+	if QuestManager.ch1_logbook_read:
+		slot_entries.append({
+			"id": "logbook",
+			"name": "Buku Log Pak Darma",
+			"icon": "res://assets/textures/phone_icon_notes.png",
+			"badge": "SOP",
+			"effect": "Panduan tugas Polhut & catatan Sektor IV",
+			"btn": "Baca",
+			"active": false,
+		})
+	# 4) Seluruh item konsumsi/inventory yang dimiliki
+	var cons_meta: Dictionary = {
+		"berry": {"name": "Buah Berry Hutan", "icon": "res://assets/textures/items/item_berry.png", "effect": "+18 Lapar | +8 Stamina"},
+		"mushroom": {"name": "Jamur Liar", "icon": "res://assets/textures/items/item_mushroom.png", "effect": "+16 Lapar | +6 HP"},
+		"herb": {"name": "Daun Herbal", "icon": "res://assets/textures/items/item_herb.png", "effect": "+24 HP | +10 Stamina"},
+		"honey": {"name": "Sarang Madu Liar", "icon": "res://assets/textures/items/item_honey.png", "effect": "+28 Lapar | +30 Stamina | +12 HP"},
+		"bamboo_water": {"name": "Air Bambu", "icon": "res://assets/textures/items/item_bamboo_water.png", "effect": "+36 Stamina | +10 Lapar"},
+		"resin": {"name": "Getah Pinus (Resin)", "icon": "res://assets/textures/items/item_resin.png", "effect": "+38% Baterai Senter"},
+	}
+	for cid: String in cons_meta.keys():
+		var qty: int = int(QuestManager.consumables.get(cid, 0))
+		if qty > 0:
+			var m: Dictionary = cons_meta[cid]
+			slot_entries.append({
+				"id": cid,
+				"name": "%s (x%d)" % [str(m["name"]), qty],
+				"icon": str(m["icon"]),
+				"badge": "x%d" % qty,
+				"effect": str(m["effect"]),
+				"btn": "Pakai",
+				"active": false,
+			})
+
+	if _phone_equip_selected_id.is_empty() and not slot_entries.is_empty():
+		_phone_equip_selected_id = str(slot_entries[0]["id"])
+
+	# Grid 4 kolom x 4 baris = 16 kotak logo equipment & tas
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 4
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 7)
+	grid.add_theme_constant_override("v_separation", 7)
+	_phone_app_content.add_child(grid)
+
+	var total_boxes: int = maxi(16, ((slot_entries.size() + 3) / 4) * 4)
+	var selected_entry: Dictionary = {}
+	for idx: int in range(total_boxes):
+		var btn: Button = Button.new()
+		btn.custom_minimum_size = Vector2(56, 56)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.focus_mode = Control.FOCUS_NONE
+		if idx < slot_entries.size():
+			var entry: Dictionary = slot_entries[idx]
+			var eid: String = str(entry["id"])
+			var is_sel: bool = (eid == _phone_equip_selected_id)
+			if is_sel:
+				selected_entry = entry
+			var b_col: Color = Color(0.98, 0.80, 0.28, 0.96) if is_sel else (Color(0.55, 0.85, 0.56, 0.75) if bool(entry["active"]) else Color(1, 1, 1, 0.22))
+			btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.12, 0.14, 0.18, 0.94), b_col, 10, 2 if is_sel else 1))
+			btn.add_theme_stylebox_override("hover", _make_box_style(Color(0.18, 0.21, 0.26, 0.98), Color(0.98, 0.80, 0.28, 0.85), 10, 2))
+			var icon_p: String = str(entry["icon"])
+			if ResourceLoader.exists(icon_p):
+				var tr: TextureRect = TextureRect.new()
+				tr.texture = ResourceLoader.load(icon_p) as Texture2D
+				tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+				tr.offset_left = 7
+				tr.offset_top = 6
+				tr.offset_right = -7
+				tr.offset_bottom = -14
+				tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				btn.add_child(tr)
+			var blbl: Label = Label.new()
+			blbl.text = str(entry["badge"])
+			blbl.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+			blbl.offset_top = -15
+			blbl.offset_bottom = -1
+			blbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			blbl.add_theme_font_size_override("font_size", 10)
+			blbl.add_theme_color_override("font_color", Color(0.98, 0.86, 0.48) if bool(entry["active"]) else Color(0.86, 0.90, 0.92))
+			blbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			btn.add_child(blbl)
+			btn.pressed.connect(func() -> void:
+				_phone_equip_selected_id = eid
+				_populate_phone_app("equipment")
+			)
+		else:
+			btn.disabled = true
+			btn.add_theme_stylebox_override("disabled", _make_box_style(Color(0.08, 0.09, 0.12, 0.55), Color(1, 1, 1, 0.08), 10, 1))
+		grid.add_child(btn)
+
+	if selected_entry.is_empty() and not slot_entries.is_empty():
+		selected_entry = slot_entries[0]
+
+	if not selected_entry.is_empty():
+		var det: PanelContainer = PanelContainer.new()
+		det.add_theme_stylebox_override("panel", _make_box_style(Color(0.11, 0.13, 0.17, 0.96), Color(0.88, 0.70, 0.34, 0.55), 10, 1))
+		_phone_app_content.add_child(det)
+		var dhb: HBoxContainer = HBoxContainer.new()
+		dhb.add_theme_constant_override("separation", 8)
+		det.add_child(dhb)
+		var dvb: VBoxContainer = VBoxContainer.new()
+		dvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		dvb.add_theme_constant_override("separation", 2)
+		dhb.add_child(dvb)
+		var nl: Label = Label.new()
+		nl.text = str(selected_entry["name"])
+		nl.add_theme_font_size_override("font_size", 13)
+		nl.add_theme_color_override("font_color", Color(0.98, 0.92, 0.76))
+		dvb.add_child(nl)
+		var el: Label = Label.new()
+		el.text = str(selected_entry["effect"])
+		el.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		el.add_theme_font_size_override("font_size", 11)
+		el.add_theme_color_override("font_color", Color(0.62, 0.88, 0.68))
+		dvb.add_child(el)
+		var act_btn: Button = Button.new()
+		act_btn.text = str(selected_entry["btn"])
+		act_btn.custom_minimum_size = Vector2(76, 36)
+		act_btn.focus_mode = Control.FOCUS_NONE
+		act_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.22, 0.36, 0.22, 0.96), Color(0.55, 0.88, 0.58, 0.85), 8, 1))
+		act_btn.add_theme_color_override("font_color", Color(0.96, 1.0, 0.96))
+		var sel_id: String = str(selected_entry["id"])
+		act_btn.pressed.connect(func() -> void:
+			if sel_id == "flashlight":
+				if _player != null:
+					_player.toggle_flashlight()
+			elif sel_id == "axe":
+				if _player != null:
+					_player.toggle_axe()
+			elif sel_id == "logbook":
+				_open_logbook_reader(false)
+				return
+			else:
+				QuestManager.use_consumable_by_id(sel_id)
+			_populate_phone_app("equipment")
+		)
+		dhb.add_child(act_btn)
+
+
+func _build_phone_bima_stats() -> void:
+	_add_phone_info_card(
+		"PETUGAS POLHUT — BIMA",
+		"Chapter %d  |  %s" % [int(GameManager.current_chapter), GameManager.get_formatted_clock()],
+		Color(0.16, 0.14, 0.10, 0.95)
+	)
+	var stat_rows: Array[Dictionary] = [
+		{"label": "Kesehatan (HP)", "val": GameManager.health, "txt": "%d / 100" % int(round(GameManager.health)), "col": Color(0.86, 0.26, 0.26)},
+		{"label": "Stamina", "val": GameManager.stamina, "txt": "%d%%" % int(round(GameManager.stamina)), "col": Color(0.24, 0.70, 0.88)},
+		{"label": "Energi / Lapar", "val": GameManager.hunger, "txt": ("%d%%" % int(round(GameManager.hunger))) if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 else "Stabil", "col": Color(0.88, 0.58, 0.22)},
+		{"label": "Baterai Senter", "val": GameManager.flashlight_battery, "txt": "%d%%" % int(round(GameManager.flashlight_battery)), "col": Color(0.95, 0.82, 0.28)},
+	]
+	for sr: Dictionary in stat_rows:
+		var card: PanelContainer = PanelContainer.new()
+		card.add_theme_stylebox_override("panel", _make_box_style(Color(0.10, 0.12, 0.16, 0.94), Color(1, 1, 1, 0.12), 10, 1))
+		_phone_app_content.add_child(card)
+		var vb: VBoxContainer = VBoxContainer.new()
+		vb.add_theme_constant_override("separation", 4)
+		card.add_child(vb)
+		var hb: HBoxContainer = HBoxContainer.new()
+		vb.add_child(hb)
+		var ll: Label = Label.new()
+		ll.text = str(sr["label"])
+		ll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ll.add_theme_font_size_override("font_size", 12)
+		ll.add_theme_color_override("font_color", Color(0.88, 0.90, 0.92))
+		hb.add_child(ll)
+		var vl: Label = Label.new()
+		vl.text = str(sr["txt"])
+		vl.add_theme_font_size_override("font_size", 12)
+		vl.add_theme_color_override("font_color", Color(0.98, 0.92, 0.78))
+		hb.add_child(vl)
+		var bar: ProgressBar = ProgressBar.new()
+		bar.min_value = 0.0
+		bar.max_value = 100.0
+		bar.value = float(sr["val"])
+		bar.show_percentage = false
+		bar.custom_minimum_size = Vector2(0, 10)
+		var bg_sb: StyleBoxFlat = StyleBoxFlat.new()
+		bg_sb.bg_color = Color(0.16, 0.18, 0.22, 0.95)
+		bg_sb.set_corner_radius_all(4)
+		var fl_sb: StyleBoxFlat = StyleBoxFlat.new()
+		fl_sb.bg_color = sr["col"] as Color
+		fl_sb.set_corner_radius_all(4)
+		bar.add_theme_stylebox_override("background", bg_sb)
+		bar.add_theme_stylebox_override("fill", fl_sb)
+		vb.add_child(bar)
+
+	var t: float = GameManager.horror_tension
+	var mental_str: String = "Tenang — Detak jantung normal."
+	var mental_bg: Color = Color(0.12, 0.22, 0.16, 0.94)
+	if t >= 0.78:
+		mental_str = "Sangat Tegang — Detak jantung cepat & napas berat!"
+		mental_bg = Color(0.30, 0.11, 0.11, 0.94)
+	elif t >= 0.52:
+		mental_str = "Waspada Tinggi — Terasa ada yang mengawasi dari kabut."
+		mental_bg = Color(0.28, 0.20, 0.09, 0.94)
+	elif t >= 0.32:
+		mental_str = "Siaga — Lingkungan sekitar mulai terasa janggal."
+		mental_bg = Color(0.18, 0.18, 0.12, 0.94)
+	_add_phone_info_card("KONDISI MENTAL BIMA", mental_str, mental_bg)
+
+	var clues: Array[String] = []
+	if QuestManager.ch1_logbook_read:
+		clues.append("• Buku Log Pak Darma (3 halaman terakhir sobek)")
+	if QuestManager.ch1_torn_pages_found:
+		clues.append("• Sobekan Nakas: Segel Dukuh Sela melemah")
+	if GameManager.ch2_returned_to_post:
+		clues.append("• Buku Log Terakhir Pak Darma (Gua Petilasan)")
+	if GameManager.ch5_archive_1966_found:
+		clues.append("• Berkas Asli Perjanjian 1966")
+	_add_phone_info_card(
+		"ARSIP & BARANG BUKTI",
+		"\n".join(clues) if not clues.is_empty() else "Belum ada arsip khusus yang terkumpul.",
+		Color(0.13, 0.14, 0.20, 0.94)
+	)
 
 
 func _add_phone_info_card(title_txt: String, body_txt: String, bg_col: Color) -> void:

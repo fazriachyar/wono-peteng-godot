@@ -2403,7 +2403,7 @@ func handle_story_action(action_id: String) -> bool:
 			ch4_talked_sari = true
 			if is_ch4_briefing_done():
 				GameManager.ch4_ally_saved = true
-			AudioManager.play_voice("res://assets/audio/voices/voice_sari_ch3.ogg", -1.5)
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch4_talk_sari.ogg", -1.0)
 			_add_log("Sari (Stasiun Loko)", "Sari berjaga di dinding kayu sambil merawat luka Jaka dan mengawasi kabut selatan agar Bima bisa aman mencari petunjuk.")
 			GameManager.cutscene_requested.emit("ch4_talk_sari")
 
@@ -2413,7 +2413,7 @@ func handle_story_action(action_id: String) -> bool:
 			ch4_talked_jaka = true
 			if is_ch4_briefing_done():
 				GameManager.ch4_ally_saved = true
-			AudioManager.play_voice("res://assets/audio/voices/voice_jaka_ch3.ogg", -1.5)
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch4_talk_jaka.ogg", -1.0)
 			_add_log("Jaka (Stasiun Loko)", "Engkel Jaka terkilir saat pelarian. Ia menjelaskan cara kerja tuas wesel di Pos Jaga Rel barat untuk meluruskan jalur lori kayu ke gerbang terowongan.")
 			GameManager.cutscene_requested.emit("ch4_talk_jaka")
 
@@ -2423,7 +2423,7 @@ func handle_story_action(action_id: String) -> bool:
 			ch4_talked_darma = true
 			if is_ch4_briefing_done():
 				GameManager.ch4_ally_saved = true
-			AudioManager.play_voice("res://assets/audio/voices/voice_darma_ch3_confront.ogg", -1.5)
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch4_talk_darma.ogg", -1.0)
 			_add_log("Pak Darma (Stasiun Loko)", "Pak Darma melihat mobil dinas Pak Hendra terperosok di sisi barat rel — mungkin ada peta & rekaman penting di sana. Ia mengingatkan Bima menghindari suara keras.")
 			GameManager.cutscene_requested.emit("ch4_talk_darma")
 
@@ -2431,7 +2431,7 @@ func handle_story_action(action_id: String) -> bool:
 			if ch4_lorry_stage < 3 or ch4_tunnel_talked_sari:
 				return false
 			ch4_tunnel_talked_sari = true
-			AudioManager.play_voice("res://assets/audio/voices/voice_sari_ch3.ogg", -1.5)
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch4_tunnel_sari.ogg", -1.0)
 			_add_log("Sari (Terowongan Utara)", "\"Gerbangnya akhirnya jebol! Ayo jangan berlama-lama di sini, kita harus segera mencapai Pos Induk Kehutanan!\"")
 			GameManager.cutscene_requested.emit("ch4_tunnel_talk_sari")
 
@@ -2439,7 +2439,7 @@ func handle_story_action(action_id: String) -> bool:
 			if ch4_lorry_stage < 3 or ch4_tunnel_talked_jaka:
 				return false
 			ch4_tunnel_talked_jaka = true
-			AudioManager.play_voice("res://assets/audio/voices/voice_jaka_ch3.ogg", -1.5)
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch4_tunnel_jaka.ogg", -1.0)
 			_add_log("Jaka (Terowongan Utara)", "\"Kerja bagus, Bima! Terowongan itu tembus langsung ke belakang Pos Induk Kehutanan. Pak Hendra harus jawab semua ini!\"")
 			GameManager.cutscene_requested.emit("ch4_tunnel_talk_jaka")
 
@@ -2447,7 +2447,7 @@ func handle_story_action(action_id: String) -> bool:
 			if ch4_lorry_stage < 3 or ch4_tunnel_talked_darma:
 				return false
 			ch4_tunnel_talked_darma = true
-			AudioManager.play_voice("res://assets/audio/voices/voice_darma_ch3_confront.ogg", -1.5)
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch4_tunnel_darma.ogg", -1.0)
 			_add_log("Pak Darma (Terowongan Utara)", "\"Berkas asli 1966 ada di Pos Induk di balik terowongan ini. Masuklah dulu, Bima — kami menyusul tepat di belakangmu.\"")
 			GameManager.cutscene_requested.emit("ch4_tunnel_talk_darma")
 
