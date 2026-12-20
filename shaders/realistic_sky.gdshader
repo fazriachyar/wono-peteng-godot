@@ -9,6 +9,7 @@ uniform float day_factor : hint_range(0.0, 1.0) = 1.0;
 uniform float sunset_factor : hint_range(0.0, 1.0) = 0.0;
 uniform float cloud_coverage : hint_range(0.0, 1.0) = 0.56;
 uniform float cloud_speed : hint_range(0.0, 0.05) = 0.0055;
+uniform float rain_darken : hint_range(0.0, 1.0) = 0.0;
 
 float hash21(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
@@ -127,6 +128,11 @@ void sky() {
 
 		sky_col = mix(sky_col, cloud_col, density * 0.94);
 	}
+
+	// Gelapkan langit mendung pekat saat hujan deras / gerimis badai
+	vec3 storm_col = vec3(0.010, 0.016, 0.026);
+	sky_col = mix(sky_col, storm_col, rain_darken * 0.78);
+	sky_col *= mix(1.0, 0.34, rain_darken);
 
 	COLOR = sky_col;
 }

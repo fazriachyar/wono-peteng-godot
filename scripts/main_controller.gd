@@ -81,6 +81,7 @@ var _blackout_factor: float = 0.0
 var _blackout_violation: float = 0.0
 var _flow_last_obj_id: String = ""
 var _flow_stagnant_timer: float = 0.0
+var _ch2_rain_fade_voiced: bool = false
 
 # State Cutscene Cinematic Awal (Bima turun dari bus) & Cutscene Cerita GTA-Style
 var _intro_active: bool = false
@@ -461,6 +462,7 @@ func _on_state_changed(new_state: GameManager.GameState) -> void:
 		_ch1_anomaly_day_done = -1
 		_ch1_anomaly_wait = 0.0
 		_ch1_anomaly_flicker = 0.0
+		_ch2_rain_fade_voiced = false
 		AudioManager.stop_bio_audio()
 		if _title_card != null:
 			_title_card.cancel()
@@ -1057,13 +1059,30 @@ func _update_atmosphere(_delta: float) -> void:
 			var day_mist_boost: float = 1.0 + clampf(float(GameManager.current_day - 2) * 0.12, 0.0, 0.45)
 			base_fog += morning_mist * 0.022 * day_mist_boost
 			env.fog_light_color = env.fog_light_color.lerp(Color(0.72, 0.78, 0.82), morning_mist * 0.78)
-		# Hujan deras malam hari: kabut gelap basah + kilat sesekali
-		if is_rainy_night:
-			base_fog += 0.014
-			env.fog_light_color = env.fog_light_color.lerp(Color(0.04, 0.06, 0.09), 0.72)
-			if _sky_mat != null:
-				_sky_mat.set_shader_parameter("cloud_coverage", 0.92)
-	_update_rain_weather(_delta, is_rainy_night)
+	var ch2_drizzle: float = 0.0
+	if is_ch2 and not in_menu and not in_cave and GameManager.ch2_zone == GameManager.ForestZone.LOOP_FOREST and GameManager.ch2_loop_count == 0:
+		# Gerimis sisa badai Hari 7 di pintu masuk Hutan Larangan (z=-108), lalu reda mendadak saat masuk lebih dalam (z>=-58)
+		ch2_drizzle = clampf((-58.0 - player.global_position.z) / 48.0, 0.0, 1.0) * 0.48
+		if not _ch2_rain_fade_voiced and GameManager.state == GameManager.GameState.PLAYING and not _intro_active and not _story_cs_active and (_title_card == null or not _title_card.is_active()) and player.global_position.z >= -78.0:
+			_ch2_rain_fade_voiced = true
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch2_rain_fade.ogg")
+			GameManager.push_notification("Gumaman Bima", "\"Aneh... baru beberapa langkah masuk hutan, hujannya langsung reda sendiri. Malah jadi sunyi banget begini...\"", 6.5)
+
+	var rain_intensity: float = 1.0 if is_rainy_night else ch2_drizzle
+	if _sky_mat != null:
+		_sky_mat.set_shader_parameter("rain_darken", rain_intensity)
+	if rain_intensity > 0.01:
+		base_fog += 0.016 * rain_intensity
+		sun_light.light_energy *= lerpf(1.0, 0.42, rain_intensity)
+		env.ambient_light_energy *= lerpf(1.0, 0.48, rain_intensity)
+		env.ambient_light_color = env.ambient_light_color.lerp(Color(0.032, 0.045, 0.068), rain_intensity * 0.72)
+		env.fog_light_color = env.fog_light_color.lerp(Color(0.018, 0.028, 0.044), rain_intensity * 0.80)
+		env.tonemap_exposure = lerpf(1.0, 0.76, rain_intensity)
+		if _sky_mat != null:
+			_sky_mat.set_shader_parameter("cloud_coverage", lerpf(0.68, 0.96, rain_intensity))
+	else:
+		env.tonemap_exposure = 1.0
+	_update_rain_weather(_delta, rain_intensity)
 	var is_ch4_explore: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_4 and QuestManager.ch4_chase_completed and (_ch4_chase == null or not _ch4_chase.active))
 	var blk: float = _blackout_factor if ((is_ch2 or is_ch4_explore) and not in_menu and not in_cave) else 0.0
 	if blk > 0.001:
@@ -3217,42 +3236,48 @@ func _setup_rain_particles() -> void:
 		return
 	_rain_particles = GPUParticles3D.new()
 	_rain_particles.name = "NightRainParticles"
-	_rain_particles.amount = 180 if GameManager.gfx_low_fx else 260
-	_rain_particles.lifetime = 0.85
+	_rain_particles.amount = 340 if GameManager.gfx_low_fx else 520
+	_rain_particles.lifetime = 0.78
 	_rain_particles.emitting = false
 	_rain_particles.visibility_aabb = AABB(Vector3(-16.0, -14.0, -16.0), Vector3(32.0, 22.0, 32.0))
 	var pm: ParticleProcessMaterial = ParticleProcessMaterial.new()
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	pm.emission_box_extents = Vector3(9.5, 0.5, 9.5)
-	pm.direction = Vector3(0.08, -1.0, 0.04)
-	pm.spread = 3.0
-	pm.gravity = Vector3(0.0, -18.0, 0.0)
-	pm.initial_velocity_min = 14.0
-	pm.initial_velocity_max = 19.0
+	pm.emission_box_extents = Vector3(8.5, 0.5, 8.5)
+	pm.direction = Vector3(0.09, -1.0, 0.05)
+	pm.spread = 3.5
+	pm.gravity = Vector3(0.0, -22.0, 0.0)
+	pm.initial_velocity_min = 17.0
+	pm.initial_velocity_max = 23.0
 	_rain_particles.process_material = pm
 	var qm: QuadMesh = QuadMesh.new()
-	qm.size = Vector2(0.022, 0.52)
+	qm.size = Vector2(0.025, 0.64)
 	var rmat: StandardMaterial3D = StandardMaterial3D.new()
 	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	rmat.albedo_color = Color(0.76, 0.84, 0.94, 0.42)
+	rmat.albedo_color = Color(0.70, 0.80, 0.92, 0.54)
 	rmat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
 	qm.material = rmat
 	_rain_particles.draw_pass_1 = qm
 	add_child(_rain_particles)
 
 
-func _update_rain_weather(delta: float, should_rain: bool) -> void:
+func _update_rain_weather(delta: float, rain_intensity: float) -> void:
 	if _rain_particles == null or not is_instance_valid(_rain_particles):
 		return
+	var should_rain: bool = rain_intensity > 0.03
+	if should_rain:
+		_rain_particles.amount_ratio = clampf(rain_intensity, 0.14, 1.0)
 	if should_rain != _rain_active:
 		_rain_active = should_rain
 		_rain_particles.emitting = should_rain
 		if should_rain:
-			AudioManager.play_ambient("res://assets/audio/sfx/amb_night_rain.ogg", -11.5)
-		elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.state == GameManager.GameState.PLAYING:
-			var is_n: bool = GameManager.get_night_factor() >= 0.55
-			AudioManager.play_ambient("res://assets/audio/sfx/amb_forest_crickets.ogg" if is_n else "res://assets/audio/sfx/amb_bamboo_wind.ogg", -15.0)
+			AudioManager.play_ambient("res://assets/audio/sfx/amb_night_rain.ogg", lerpf(-23.0, -10.5, rain_intensity))
+		elif GameManager.state == GameManager.GameState.PLAYING:
+			if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1:
+				var is_n: bool = GameManager.get_night_factor() >= 0.55
+				AudioManager.play_ambient("res://assets/audio/sfx/amb_forest_crickets.ogg" if is_n else "res://assets/audio/sfx/amb_bamboo_wind.ogg", -15.0)
+			elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2:
+				AudioManager.play_ambient("res://assets/audio/sfx/amb_bamboo_wind.ogg", -14.5)
 	if should_rain:
 		var anchor_pos: Vector3 = menu_camera.global_position if menu_camera.current else player.global_position
 		# Anti-hujan-masuk-rumah: Pos Sektor IV (atap x in [-5.6..5.6], z in [-6.3..6.5], gudang x in [4.6..7.8], z in [-3.6..0.2])
@@ -3277,8 +3302,12 @@ func _update_rain_weather(delta: float, should_rain: bool) -> void:
 				elif anchor_pos.x >= 5.6:
 					emit_pos.x = maxf(anchor_pos.x, 15.6)
 		_rain_particles.global_position = emit_pos
-		AudioManager.play_ambient("res://assets/audio/sfx/amb_night_rain.ogg", -17.0 if indoors else -11.5)
-		_lightning_timer -= delta
+		var rain_db: float = lerpf(-24.0, -17.0, rain_intensity) if indoors else lerpf(-23.0, -10.0, rain_intensity)
+		AudioManager.play_ambient("res://assets/audio/sfx/amb_night_rain.ogg", rain_db)
+		if rain_intensity >= 0.72:
+			_lightning_timer -= delta
+		else:
+			_lightning_timer = maxf(_lightning_timer, 4.0)
 		if _lightning_timer <= 0.0:
 			_lightning_timer = randf_range(8.5, 17.5)
 			_lightning_flash = 1.0
