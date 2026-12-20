@@ -11,7 +11,8 @@ config_version=5
 [application]
 
 config/name="Wono Peteng"
-config/description="3D Survival Horror Hutan Indonesia - Chapter 1 & Chapter 2"
+config/description="3D Survival Horror Hutan Indonesia — 7 Chapter Playable (v0.5.2)"
+config/version="0.5.2"
 run/main_scene="res://scenes/main.tscn"
 run/max_fps=60
 run/max_fps.mobile=30

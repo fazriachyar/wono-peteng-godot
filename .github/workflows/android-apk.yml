@@ -13,6 +13,7 @@ permissions:
 env:
   GODOT_VERSION: "4.8"
   GODOT_RELEASE: "stable"
+  APP_VERSION: "0.5.2"
   APK_NAME: "WonoPeteng.apk"
 
 jobs:
@@ -112,9 +113,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest-apk
-          name: "Wono Peteng (Latest Android APK)"
+          name: "Wono Peteng v${{ env.APP_VERSION }} (Latest Android APK)"
           body: |
-            Build otomatis Android APK (Godot ${{ env.GODOT_VERSION }} Compatibility / GLES3 + CosmoTreeGen).
+            Build otomatis Android APK **v${{ env.APP_VERSION }}** (Godot ${{ env.GODOT_VERSION }} Compatibility / GLES3 + CosmoTreeGen).
             Commit: `${{ github.sha }}`
             Langsung ketuk **${{ env.APK_NAME }}** di bawah untuk mengunduh & pasang di HP Android.
           files: builds/${{ env.APK_NAME }}
