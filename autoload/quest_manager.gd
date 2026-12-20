@@ -2984,7 +2984,7 @@ func mark_phone_tutorial_app(app_id: String) -> void:
 		return
 	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_1 or not ch1_day1_unpacked:
 		return
-	if app_id not in ["map", "equipment", "stats", "messages", "quest"]:
+	if not (app_id in ["map", "equipment", "stats", "messages", "quest"]):
 		return
 	if not ch1_phone_tutorial_apps.has(app_id):
 		ch1_phone_tutorial_apps.append(app_id)
