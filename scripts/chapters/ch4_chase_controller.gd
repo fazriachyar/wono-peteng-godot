@@ -735,7 +735,16 @@ func _spawn_derailed_lorry_obstacle(center_x: float, oz: float, width_span: floa
 	holder.rotation_degrees = Vector3(0.0, randf_range(-10.0, 10.0), randf_range(-14.0, 14.0))
 	_chase_root.add_child(holder)
 
-	# Bak lori kayu miring & rangka besi karatan (bukan kotak polos)
+	# Lori kayu tergelincir (Blender ch4_timber_lorry.glb, fallback box bila tidak ada)
+	var lorry_glb: Node3D = ChapterHelpers.spawn_glb(
+		holder, "DerailedLorryMesh", "res://assets/models/ch4/ch4_timber_lorry.glb",
+		Vector3.ZERO, Vector3.ZERO, Vector3(clampf(width_span / 2.6, 0.72, 1.35), 0.92, 0.72),
+		{"iron": rust_mat, "wood": timber_mat, "bark": timber_mat}
+	)
+	if lorry_glb != null:
+		return
+
+	# Bak lori kayu miring & rangka besi karatan (fallback)
 	ChapterHelpers.spawn_box(holder, "LorryBed", Vector3(0.0, 0.72, 0.0), Vector3(width_span * 0.86, 0.34, 2.9), rust_mat, false)
 	ChapterHelpers.spawn_box(holder, "LorryWallL", Vector3(-width_span * 0.40, 1.32, 0.0), Vector3(0.18, 1.10, 2.85), timber_mat, false)
 	ChapterHelpers.spawn_box(holder, "LorryWallR", Vector3(width_span * 0.40, 1.32, 0.0), Vector3(0.18, 1.10, 2.85), timber_mat, false)

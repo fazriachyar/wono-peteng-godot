@@ -50,6 +50,8 @@ func get_prompt() -> String:
 		return "Dorong Lori Kayu (Tahap %d/3)" % (stg + 1)
 	if action_id == "ch5_talk_hendra":
 		return "Temui Pak Hendra (Kunci Pendopo)" if QuestManager.ch5_hendra_confessed else "Bicara dengan Pak Hendra"
+	if action_id == "ch7_attack_boss":
+		return "Tebas Penunggu (Kapak)"
 	if action_id == "ch7_seal_altar":
 		if QuestManager.is_ch7_lanterns_done():
 			return "Tebas / Aktifkan Altar Segel (Keputusan Final)"
@@ -95,6 +97,8 @@ func get_interact_context() -> String:
 			return "power"
 		"ch7_seal_altar":
 			return "chop" if QuestManager.is_ch7_lanterns_done() else "inspect"
+		"ch7_attack_boss":
+			return "chop"
 		"ch7_talk_ally", "ch7_talk_hendra", "ch7_talk_darma":
 			return "inspect"
 		_:

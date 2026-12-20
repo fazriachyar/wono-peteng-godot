@@ -3,6 +3,7 @@ extends Node
 signal quest_updated()
 signal inventory_updated()
 signal dialogue_logged(speaker: String, text: String)
+signal ch7_boss_attacked()
 
 # === HARI 1: Briefing Pak Hendra, Adaptasi & Rutinitas Pos ===
 var ch1_arrived_post: bool = false
@@ -111,6 +112,7 @@ var ch6_pursuit_started: bool = false
 
 # === CHAPTER 7: Jantung Wono Peteng (Klimaks Final & 4 Ending) ===
 var ch7_lanterns_lit: Array[bool] = [false, false, false]
+var ch7_boss_defeated: bool = false
 var ch7_darma_talked: bool = false
 var ch7_ally_talked: bool = false
 var ch7_hendra_talked: bool = false
@@ -218,6 +220,7 @@ func reset_all() -> void:
 	ch6_pending_patok_idx = -1
 	ch6_pursuit_started = false
 	ch7_lanterns_lit = [false, false, false]
+	ch7_boss_defeated = false
 	ch7_darma_talked = false
 	ch7_ally_talked = false
 	ch7_hendra_talked = false
@@ -437,22 +440,22 @@ func get_active_objective_data() -> Dictionary:
 		GameManager.ChapterId.CHAPTER_4:
 			if not is_ch4_briefing_done():
 				var next_npc_id: String = "ch4_sari"
-				var next_npc_title: String = "Sari (Tempat Sembunyi)"
-				var next_npc_pos: Vector2 = Vector2(-5.2, 52.4)
+				var next_npc_title: String = "Sari (Depo Loko Tua)"
+				var next_npc_pos: Vector2 = Vector2(-15.0, 1.4)
 				if ch4_talked_sari and not ch4_talked_jaka:
 					next_npc_id = "ch4_jaka"
-					next_npc_title = "Jaka (Tempat Sembunyi)"
-					next_npc_pos = Vector2(-3.3, 53.0)
+					next_npc_title = "Jaka (Depo Loko Tua)"
+					next_npc_pos = Vector2(-13.8, 2.6)
 				elif ch4_talked_sari and ch4_talked_jaka and not ch4_talked_darma:
 					next_npc_id = "ch4_darma"
-					next_npc_title = "Pak Darma (Tempat Sembunyi)"
-					next_npc_pos = Vector2(-4.4, 53.8)
+					next_npc_title = "Pak Darma (Depo Loko Tua)"
+					next_npc_pos = Vector2(-15.2, 3.4)
 				return _make_obj(
 					"ch4_survivor_briefing",
 					next_npc_title,
-					"[Stasiun Loko] Koordinasi dengan penyintas di tempat sembunyi (%d/3)." % get_ch4_briefing_count(),
-					"Kalian berhasil lolos dari kejaran dan bersembunyi di balik dinding kayu barat rel selatan. Bicaralah dengan Sari, Jaka, dan Pak Darma untuk membagi peran sebelum memeriksa area stasiun.",
-					"Tempat Sembunyi Barat Rel (-4.4, 53)",
+					"[Stasiun Loko] Koordinasi dengan penyintas di dekat Depo Loko Tua (%d/3)." % get_ch4_briefing_count(),
+					"Kalian berhasil lolos dari kejaran dan bersembunyi di dekat dinding Depo Loko Tua. Bicaralah dengan Sari, Jaka, dan Pak Darma untuk membagi peran sebelum memeriksa area stasiun.",
+					"Sisi timur Depo Loko Tua (-14.5, 2.2)",
 					next_npc_id,
 					next_npc_pos
 				)
@@ -582,11 +585,13 @@ func get_active_objective_data() -> Dictionary:
 					if not ch7_lanterns_lit[i7]:
 						l_idx7 = i7
 						break
+				var boss_hint_short: String = "Arena aman! Nyalakan 3 Lentera (%d/3)." % get_ch7_lantern_count() if ch7_boss_defeated else "Nyalakan 3 Lentera (%d/3). Sorot senter/tebas Penunggu!" % get_ch7_lantern_count()
+				var boss_hint_detail: String = "Penunggu Wono Peteng telah tumbang! Nyalakan sisa Lentera Penanda Arah (Barat Daya, Tenggara, Utara) untuk membuka Altar Segel." if ch7_boss_defeated else "Wujud Asli Penunggu Wono Peteng berpatroli di sekitar pendopo. Nyalakan ketiga Lentera Penanda Arah (Barat Daya, Tenggara, Utara). Arahkan senter <12m untuk stun 4 detik, lalu dekati & tebas dengan Kapak (waspadai regenerasi HP bila tidak diserang!)."
 				return _make_obj(
 					"ch7_lanterns",
 					l_names7[l_idx7],
-					"[Jantung Wono Peteng] Nyalakan 3 Lentera Penanda Arah (%d/3). Sorot senter <12m untuk stun entitas!" % get_ch7_lantern_count(),
-					"Wujud Asli Penunggu Wono Peteng berpatroli di antara pilar pendopo dan akar beringin. Nyalakan ketiga Lentera Penanda Arah (Barat Daya, Tenggara, Utara) agar Altar Segel terbuka. Arahkan senter tepat ke entitas dalam jarak kurang dari 12 m selama ~1,5 detik untuk menyilaukannya 4 detik (cooldown 10 detik). Matikan senter & jongkok (Sneak) di balik pilar/akar untuk bersembunyi.",
+					"[Jantung Wono Peteng] " + boss_hint_short,
+					boss_hint_detail,
 					l_names7[l_idx7],
 					"",
 					l_pos7[l_idx7]
@@ -1499,6 +1504,8 @@ func is_action_available(action_id: String) -> bool:
 				return not ch7_lanterns_lit[2]
 			"ch7_seal_altar":
 				return true
+			"ch7_attack_boss":
+				return not ch7_boss_defeated
 			"ch7_talk_darma":
 				return not ch7_darma_talked
 			"ch7_talk_ally":
@@ -2663,6 +2670,12 @@ func handle_story_action(action_id: String) -> bool:
 			else:
 				GameManager.push_notification("Lentera Menyala (%d/3)" % get_ch7_lantern_count(), "Cahaya lentera memancing Sang Penunggu! Sorot senter untuk menyilaukannya atau sembunyi di balik akar.", 4.5)
 
+		"ch7_attack_boss":
+			if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_7 or ch7_boss_defeated:
+				return false
+			ch7_boss_attacked.emit()
+			return true
+
 		"ch7_seal_altar":
 			if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_7:
 				return false
@@ -2798,6 +2811,7 @@ func serialize() -> Dictionary:
 		"ch6_patok_states": ch6_patok_states,
 		"ch6_pursuit_started": ch6_pursuit_started,
 		"ch7_lanterns_lit": ch7_lanterns_lit,
+		"ch7_boss_defeated": ch7_boss_defeated,
 		"ch7_darma_talked": ch7_darma_talked,
 		"ch7_ally_talked": ch7_ally_talked,
 		"ch7_hendra_talked": ch7_hendra_talked,
@@ -2911,6 +2925,7 @@ func deserialize(data: Dictionary) -> void:
 		ch7_lanterns_lit = [bool(lanterns7[0]), bool(lanterns7[1]), bool(lanterns7[2])]
 	else:
 		ch7_lanterns_lit = [false, false, false]
+	ch7_boss_defeated = bool(data.get("ch7_boss_defeated", false))
 	ch7_darma_talked = bool(data.get("ch7_darma_talked", false))
 	ch7_ally_talked = bool(data.get("ch7_ally_talked", false))
 	ch7_hendra_talked = bool(data.get("ch7_hendra_talked", false))

@@ -12,9 +12,16 @@ enum BossState {
 	HUNT,
 	STUNNED,
 	RETREAT,
+	RECOVER,
+	DEAD,
 }
 
+signal boss_defeated()
+
 var current_state: BossState = BossState.PATROL
+var max_hp: float = 100.0
+var current_hp: float = 100.0
+var hit_cooldown: float = 0.0
 var flash_exposure: float = 0.0
 var stun_timer: float = 0.0
 var stun_cooldown: float = 0.0
@@ -30,16 +37,35 @@ var _roar_cooldown: float = 4.0
 var _attack_cooldown: float = 0.0
 var _anim_time: float = 0.0
 var _stun_notified: bool = false
+var _time_since_last_hit: float = 0.0
+var _hit_react_timer: float = 0.0
+var _is_recovering: bool = false
+var _recover_sfx_timer: float = 0.0
 
 var _body_pivot: Node3D = null
 var _head_pivot: Node3D = null
 var _eye_mat: StandardMaterial3D = null
 var _monster_anim: AnimationPlayer = null
-var _monster_anim_name: String = "" 
+var _monster_anim_name: String = ""
+var _hit_interact: Interactable = null
+var _hp_bar_root: Node3D = null
+var _hp_fill_pivot: Node3D = null
+var _hp_fill_mat: StandardMaterial3D = null
 
 
 func _ready() -> void:
 	_build_boss_mesh()
+	_build_hit_interactable()
+	_build_healthbar_3d()
+	if QuestManager.ch7_boss_defeated:
+		current_hp = 0.0
+		current_state = BossState.DEAD
+		if is_instance_valid(_hp_bar_root):
+			_hp_bar_root.visible = false
+		if is_instance_valid(_hit_interact):
+			_hit_interact.visible = false
+			_hit_interact.collision_layer = 0
+		_play_death_once()
 
 
 func bind_player(p: PlayerController) -> void:
@@ -189,6 +215,203 @@ func _build_boss_mesh() -> void:
 		_head_pivot.add_child(eye)
 
 
+func _build_hit_interactable() -> void:
+	_hit_interact = Interactable.new()
+	_hit_interact.name = "BossHitInteract"
+	_hit_interact.prompt_label = "Tebas Penunggu (Kapak)"
+	_hit_interact.action_id = "ch7_attack_boss"
+	_hit_interact.interact_context = "chop"
+	_hit_interact.one_shot = false
+	_hit_interact.disappear_on_use = false
+	_hit_interact.interact_radius = 3.85
+	_hit_interact.position = Vector3(0.0, 1.45, 0.0)
+	var cs: CollisionShape3D = CollisionShape3D.new()
+	var cap: CapsuleShape3D = CapsuleShape3D.new()
+	cap.radius = 1.05
+	cap.height = 2.85
+	cs.shape = cap
+	_hit_interact.add_child(cs)
+	add_child(_hit_interact)
+
+
+func _build_healthbar_3d() -> void:
+	_hp_bar_root = Node3D.new()
+	_hp_bar_root.name = "BossHealthBar3D"
+	_hp_bar_root.position = Vector3(0.0, 3.05, 0.0)
+	add_child(_hp_bar_root)
+
+	var border_mat: StandardMaterial3D = StandardMaterial3D.new()
+	border_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	border_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	border_mat.albedo_color = Color(0.24, 0.05, 0.05, 0.92)
+	border_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var border_mi: MeshInstance3D = MeshInstance3D.new()
+	border_mi.name = "HpBorder"
+	var border_q: QuadMesh = QuadMesh.new()
+	border_q.size = Vector2(1.54, 0.22)
+	border_mi.mesh = border_q
+	border_mi.position = Vector3(0.0, 0.0, -0.004)
+	border_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	border_mi.material_override = border_mat
+	_hp_bar_root.add_child(border_mi)
+
+	var bg_mat: StandardMaterial3D = StandardMaterial3D.new()
+	bg_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bg_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bg_mat.albedo_color = Color(0.05, 0.04, 0.05, 0.90)
+	bg_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var bg_mi: MeshInstance3D = MeshInstance3D.new()
+	bg_mi.name = "HpBg"
+	var bg_q: QuadMesh = QuadMesh.new()
+	bg_q.size = Vector2(1.46, 0.16)
+	bg_mi.mesh = bg_q
+	bg_mi.position = Vector3(0.0, 0.0, 0.0)
+	bg_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bg_mi.material_override = bg_mat
+	_hp_bar_root.add_child(bg_mi)
+
+	_hp_fill_pivot = Node3D.new()
+	_hp_fill_pivot.name = "HpFillPivot"
+	_hp_fill_pivot.position = Vector3(-0.70, 0.0, 0.008)
+	_hp_bar_root.add_child(_hp_fill_pivot)
+
+	_hp_fill_mat = StandardMaterial3D.new()
+	_hp_fill_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_hp_fill_mat.albedo_color = Color(0.88, 0.12, 0.10)
+	_hp_fill_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var fill_mi: MeshInstance3D = MeshInstance3D.new()
+	fill_mi.name = "HpFill"
+	var fill_q: QuadMesh = QuadMesh.new()
+	fill_q.size = Vector2(1.40, 0.11)
+	fill_mi.mesh = fill_q
+	fill_mi.position = Vector3(0.70, 0.0, 0.0)
+	fill_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fill_mi.material_override = _hp_fill_mat
+	_hp_fill_pivot.add_child(fill_mi)
+
+
+func _update_healthbar_3d() -> void:
+	if _hp_bar_root == null or not is_instance_valid(_hp_bar_root):
+		return
+	if current_state == BossState.DEAD:
+		_hp_bar_root.visible = false
+		return
+	_hp_bar_root.visible = true
+	var vp: Viewport = get_viewport()
+	if vp != null:
+		var cam: Camera3D = vp.get_camera_3d()
+		if cam != null:
+			var target: Vector3 = _hp_bar_root.global_position * 2.0 - cam.global_position
+			target.y = _hp_bar_root.global_position.y
+			if _hp_bar_root.global_position.distance_squared_to(target) > 0.001:
+				_hp_bar_root.look_at(target, Vector3.UP)
+	var ratio: float = clampf(current_hp / maxf(1.0, max_hp), 0.0, 1.0)
+	if _hp_fill_pivot != null:
+		_hp_fill_pivot.scale.x = maxf(0.001, ratio)
+		_hp_fill_pivot.scale.y = (1.0 + sin(_anim_time * 9.0) * 0.20) if _is_recovering else 1.0
+	if _hp_fill_mat != null:
+		if _is_recovering:
+			var pulse: float = 0.5 + 0.5 * sin(_anim_time * 9.0)
+			_hp_fill_mat.albedo_color = Color(0.95, 0.34, 0.12).lerp(Color(0.28, 0.96, 0.44), pulse)
+		else:
+			_hp_fill_mat.albedo_color = Color(0.88, 0.12, 0.10)
+
+
+func receive_axe_hit(attacker_pos: Vector3) -> bool:
+	if current_state == BossState.DEAD or hit_cooldown > 0.0:
+		return false
+	hit_cooldown = 0.90
+	var was_stunned: bool = (current_state == BossState.STUNNED)
+	var was_recovering: bool = _is_recovering or (current_state == BossState.RECOVER)
+	var dmg: float = 18.0 if was_stunned else 13.5
+	current_hp = maxf(0.0, current_hp - dmg)
+	_time_since_last_hit = 0.0
+	_is_recovering = false
+	if current_state == BossState.RECOVER:
+		current_state = BossState.HUNT
+	_hit_react_timer = 0.55
+
+	# Knockback ringan menjauh dari tebasan pemain
+	var away: Vector3 = Vector3(global_position.x - attacker_pos.x, 0.0, global_position.z - attacker_pos.z)
+	if away.length_squared() < 0.001:
+		away = Vector3(0.0, 0.0, -1.0)
+	away = away.normalized()
+	var next_x: float = global_position.x + away.x * 0.75
+	var next_z: float = global_position.z + away.z * 0.75
+	var r2: float = next_x * next_x + next_z * next_z
+	if r2 > 36.0 * 36.0:
+		var scale_back: float = 36.0 / sqrt(r2)
+		next_x *= scale_back
+		next_z *= scale_back
+	global_position = Vector3(next_x, TerrainBuilder.height_at(next_x, next_z, false), next_z)
+
+	AudioManager.play_sfx("res://assets/audio/sfx/wood_chop.ogg", -1.5, 0.08)
+	_play_roar_3d(-2.0)
+	GameManager.horror_pulse.emit(0.52)
+
+	if _monster_anim != null and is_instance_valid(_monster_anim):
+		_monster_anim_name = ""
+		_set_boss_anim("reaction_hit", 1.15)
+		_monster_anim.seek(0.0, true)
+
+	if current_hp <= 0.0:
+		_die()
+	elif was_recovering:
+		GameManager.push_notification(
+			"Regenerasi Digagalkan!",
+			"Tebasan kapak menghentikan pemulihan Penunggu! (-%.0f HP)" % dmg,
+			2.6
+		)
+	_update_healthbar_3d()
+	return true
+
+
+func _play_death_once() -> void:
+	if _monster_anim == null or not is_instance_valid(_monster_anim):
+		return
+	var anim_list: PackedStringArray = _monster_anim.get_animation_list()
+	var chosen: String = ""
+	for a: String in anim_list:
+		if a.to_lower() == "death":
+			chosen = a
+			break
+	if chosen.is_empty():
+		for a: String in anim_list:
+			if a.to_lower().contains("death"):
+				chosen = a
+				break
+	if not chosen.is_empty():
+		var anim_res: Animation = _monster_anim.get_animation(chosen)
+		if anim_res != null:
+			anim_res.loop_mode = Animation.LOOP_NONE
+		_monster_anim_name = chosen
+		_monster_anim.speed_scale = 1.0
+		_monster_anim.play(chosen, 0.15)
+
+
+func _die() -> void:
+	current_state = BossState.DEAD
+	current_hp = 0.0
+	_is_recovering = false
+	_hit_react_timer = 0.0
+	_play_death_once()
+	if is_instance_valid(_hp_bar_root):
+		_hp_bar_root.visible = false
+	if is_instance_valid(_hit_interact):
+		_hit_interact.visible = false
+		_hit_interact.collision_layer = 0
+	QuestManager.ch7_boss_defeated = true
+	boss_defeated.emit()
+	QuestManager.quest_updated.emit()
+	GameManager.horror_pulse.emit(0.75)
+	_play_roar_3d(-0.5)
+	GameManager.push_notification(
+		"Penunggu Wono Peteng Tumbang!",
+		"Ancaman terhenti! Nyalakan sisa Lentera dan aktifkan Altar Segel di tengah Pendopo.",
+		5.5
+	)
+
+
 func _has_line_of_sight(from_pos: Vector3, to_pos: Vector3) -> bool:
 	var w3d: World3D = get_world_3d()
 	if w3d == null:
@@ -310,10 +533,43 @@ func _play_roar_3d(volume_db: float = -2.5, fallback_sfx: String = "res://assets
 func _process(delta: float) -> void:
 	_anim_time += delta
 	stun_cooldown = maxf(0.0, stun_cooldown - delta)
+	hit_cooldown = maxf(0.0, hit_cooldown - delta)
+	_hit_react_timer = maxf(0.0, _hit_react_timer - delta)
 	_roar_cooldown = maxf(0.0, _roar_cooldown - delta)
 	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
+	_recover_sfx_timer = maxf(0.0, _recover_sfx_timer - delta)
+	_update_healthbar_3d()
+
+	if current_state == BossState.DEAD:
+		return
 
 	if GameManager.state != GameManager.GameState.PLAYING or _player == null or _player.input_locked:
+		return
+
+	# Regenerasi HP otomatis jika tidak diserang >= 5.5 detik atau saat mundur
+	if current_hp < max_hp and current_state != BossState.STUNNED and _hit_react_timer <= 0.0:
+		_time_since_last_hit += delta
+		if _time_since_last_hit >= 5.5 or current_state == BossState.RETREAT:
+			_is_recovering = true
+			if _time_since_last_hit >= 5.5 and current_state == BossState.PATROL:
+				current_state = BossState.RECOVER
+			current_hp = minf(max_hp, current_hp + 5.2 * delta)
+			if _recover_sfx_timer <= 0.0:
+				_recover_sfx_timer = 3.8
+				_play_roar_3d(-8.0, "res://assets/audio/sfx/ghost_whisper_far.ogg")
+			if current_hp >= max_hp:
+				_is_recovering = false
+				if current_state == BossState.RECOVER:
+					current_state = BossState.PATROL
+		else:
+			_is_recovering = false
+	else:
+		_is_recovering = false
+
+	# Stagger sejenak saat terkena tebasan kapak
+	if _hit_react_timer > 0.0:
+		if _monster_anim != null:
+			_set_boss_anim("reaction_hit", 1.15)
 		return
 
 	# Efek animasi mata saat normal vs stunned
@@ -322,6 +578,10 @@ func _process(delta: float) -> void:
 			var blink: float = 0.5 + 0.5 * sin(_anim_time * 24.0)
 			_eye_mat.emission = Color(1.0, 0.92, 0.58)
 			_eye_mat.emission_energy_multiplier = 1.6 + blink * 3.8
+		elif _is_recovering:
+			var r_blink: float = 0.5 + 0.5 * sin(_anim_time * 10.0)
+			_eye_mat.emission = Color(0.32, 0.95, 0.45)
+			_eye_mat.emission_energy_multiplier = 2.8 + r_blink * 2.2
 		else:
 			_eye_mat.emission = Color(0.95, 0.16, 0.12)
 			_eye_mat.emission_energy_multiplier = 3.8 + flash_exposure * 2.2
@@ -349,6 +609,13 @@ func _process(delta: float) -> void:
 			var away_pt: Vector3 = _pick_farthest_patrol_point()
 			_move_toward_xz(away_pt, patrol_speed * 1.35, delta)
 			if _retreat_timer <= 0.0:
+				current_state = BossState.PATROL
+		BossState.RECOVER:
+			if dist_xz < 5.0 and can_detect_player():
+				_is_recovering = false
+				current_state = BossState.HUNT
+			elif current_hp >= max_hp:
+				_is_recovering = false
 				current_state = BossState.PATROL
 		BossState.HUNT:
 			if can_detect_player():
@@ -383,6 +650,8 @@ func _process(delta: float) -> void:
 	if _monster_anim != null:
 		if current_state == BossState.STUNNED:
 			_set_boss_anim("reaction_hit", 1.0)
+		elif current_state == BossState.RECOVER:
+			_set_boss_anim("scream", 0.72)
 		elif current_state == BossState.HUNT:
 			_set_boss_anim("run", 1.35)
 		elif current_state == BossState.RETREAT:

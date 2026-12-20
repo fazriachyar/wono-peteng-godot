@@ -19,61 +19,90 @@ static func build(world_root: Node3D) -> void:
 		"hq_lights": [],
 	}
 
-	# Material dengan fallback aman (tanpa membuat aset baru!)
+	# Material terkalibrasi Chapter 5 — tekstur Gemini 512x512 (albedo 0.84–0.94 agar detail hidup di cahaya malam/senter!)
 	var office_wall_mat: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/ch5_office_plaster_80s.jpg",
 		"res://assets/textures/ch5_office_wall.png",
-		"res://assets/textures/village_house_wall.png",
-		Color(0.74, 0.72, 0.66), 0.92, 0.0, Vector3(2.4, 1.8, 1.0), true
+		Color(0.92, 0.90, 0.86), 0.88, 0.0, Vector3(0.45, 0.45, 1.0), true
 	)
 	var tile_floor_mat: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/ch5_ceramic_tile_80s.jpg",
 		"res://assets/textures/ch5_tile_floor.png",
-		"res://assets/textures/forest_ground.png",
-		Color(0.68, 0.68, 0.64), 0.78, 0.0, Vector3(4.5, 4.5, 1.0), true
+		Color(0.90, 0.90, 0.86), 0.72, 0.04, Vector3(0.55, 0.55, 1.0), true
 	)
 	var wood_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/wood_teak.png",
-		"res://assets/textures/wood_teak.png",
-		Color(0.56, 0.44, 0.34), 0.88, 0.0, Vector3(2.0, 2.0, 1.0), true,
+		"res://assets/textures/furniture_table_wood.png",
+		Color(0.88, 0.80, 0.72), 0.76, 0.0, Vector3(1.8, 1.8, 1.0), true,
 		"res://assets/textures/wood_teak_normal.png",
-		"res://assets/textures/wood_teak_normal.png"
+		"res://assets/textures/furniture_table_wood_normal.png"
 	)
 	var door_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/village_door_wood.png",
 		"res://assets/textures/village_door_wood.png",
-		Color(0.52, 0.38, 0.28), 0.86, 0.0, Vector3.ONE
+		Color(0.84, 0.74, 0.64), 0.80, 0.0, Vector3.ONE
 	)
 	var metal_mat: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/ch5_metal_cabinet.jpg",
 		"res://assets/textures/rusted_metal.png",
-		"res://assets/textures/rusted_metal.png",
-		Color(0.48, 0.45, 0.42), 0.82, 0.35, Vector3(2.2, 2.0, 1.0), true,
-		"res://assets/textures/rusted_metal_normal.png",
+		Color(0.88, 0.90, 0.86), 0.66, 0.42, Vector3(1.2, 1.2, 1.0), true,
+		"",
 		"res://assets/textures/rusted_metal_normal.png"
+	)
+	var jeep_mat: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/ch4_service_jeep_paint.jpg",
+		"res://assets/textures/rusted_metal.png",
+		Color(0.90, 0.92, 0.88), 0.58, 0.30, Vector3(1.2, 1.2, 1.0), true
 	)
 	var asphalt_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/asphalt_road.png",
 		"res://assets/textures/mossy_boulder.png",
-		Color(0.58, 0.58, 0.56), 0.92, 0.0, Vector3(4.0, 4.0, 1.0), true,
+		Color(0.82, 0.82, 0.80), 0.90, 0.0, Vector3(0.35, 0.35, 1.0), true,
 		"res://assets/textures/asphalt_road_normal.png",
 		"res://assets/textures/mossy_boulder_normal.png"
 	)
 	var bark_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/mossy_bark.png",
 		"res://assets/textures/mossy_bark.png",
-		Color(0.46, 0.48, 0.42), 0.95, 0.0, Vector3(2.0, 2.0, 1.0), true
+		Color(0.68, 0.70, 0.64), 0.94, 0.0, Vector3(2.0, 2.0, 1.0), true
 	)
+	var dark_trim_mat: StandardMaterial3D = StandardMaterial3D.new()
+	dark_trim_mat.albedo_color = Color(0.18, 0.21, 0.19)
+	dark_trim_mat.roughness = 0.78
+	var glass_mat: StandardMaterial3D = StandardMaterial3D.new()
+	glass_mat.albedo_color = Color(0.18, 0.26, 0.28)
+	glass_mat.roughness = 0.16
+	glass_mat.metallic = 0.45
+	var paper_mat: StandardMaterial3D = StandardMaterial3D.new()
+	paper_mat.albedo_color = Color(0.88, 0.84, 0.72)
+	paper_mat.roughness = 0.90
 	var key_mat: StandardMaterial3D = StandardMaterial3D.new()
 	key_mat.albedo_color = Color(0.95, 0.78, 0.26)
 	key_mat.metallic = 0.75
 	key_mat.roughness = 0.28
 	var doc_mat: StandardMaterial3D = StandardMaterial3D.new()
-	doc_mat.albedo_color = Color(0.84, 0.76, 0.58)
-	doc_mat.roughness = 0.92
+	doc_mat.albedo_color = Color(0.86, 0.78, 0.60)
+	doc_mat.roughness = 0.90
 	var supply_batt_mat: StandardMaterial3D = StandardMaterial3D.new()
 	supply_batt_mat.albedo_color = Color(0.22, 0.52, 0.78)
 	supply_batt_mat.roughness = 0.45
 	var supply_med_mat: StandardMaterial3D = StandardMaterial3D.new()
 	supply_med_mat.albedo_color = Color(0.86, 0.20, 0.18)
 	supply_med_mat.roughness = 0.52
+	var neon_glow_mat: StandardMaterial3D = StandardMaterial3D.new()
+	neon_glow_mat.albedo_color = Color(0.98, 0.96, 0.86)
+	neon_glow_mat.emission_enabled = true
+	neon_glow_mat.emission = Color(1.0, 0.94, 0.78)
+	neon_glow_mat.emission_energy_multiplier = 2.0
+	var furn_overrides: Dictionary = {
+		"wood": wood_mat,
+		"metal": metal_mat,
+		"dark": dark_trim_mat,
+		"glass": glass_mat,
+		"paper": paper_mat,
+		"jeep": jeep_mat,
+		"glow": neon_glow_mat,
+	}
 
 	# === 1. STRUKTUR GEDUNG POS INDUK (x: -12..12, z: -12..12, tinggi 3.4m) ===
 	var bldg: Node3D = Node3D.new()
@@ -145,18 +174,35 @@ static func build(world_root: Node3D) -> void:
 		Vector3(3.0, 0.32, -4.62), 1.44, 2.28, PI * 0.5, -95.0, door_mat, wood_mat
 	)
 
-	# === 3. PERABOTAN & OBJEK TIAP RUANGAN ===
-	# A. Lobi & Meja Piket
-	ChapterHelpers.spawn_box(bldg, "LobbyDutyDesk", Vector3(-1.55, 0.72, 8.6), Vector3(1.8, 0.80, 0.82), wood_mat, true)
-	ChapterHelpers.spawn_info_sign(
-		hq_root, "Ch5HQFrontSign",
-		Vector3(4.2, base_y, 15.8),
-		"POS INDUK KEHUTANAN", "Masuk lobi — temui Pak Hendra di Ruang Radio Pusat (kiri)", wood_mat
-	)
+	# === 3. PERABOTAN BLENDER (.GLB), ARSITEKTUR & OBJEK TIAP RUANGAN ===
+	# Kanopi teras depan, pilaster sudut, jendela berkisi, & lampu neon gantung era 80-an
+	ChapterHelpers.spawn_box(bldg, "EntranceCanopy", Vector3(0.0, 3.12, 13.55), Vector3(5.6, 0.22, 3.2), metal_mat, false)
+	for cx_p: float in [-2.4, 2.4]:
+		ChapterHelpers.spawn_box(bldg, "CanopyPost_%d" % int(cx_p * 10), Vector3(cx_p, 1.60, 14.8), Vector3(0.24, 3.0, 0.24), dark_trim_mat, true)
+	for wx_p: float in [-7.8, -4.4, 4.4, 7.8]:
+		ChapterHelpers.spawn_glb(bldg, "WinSouth_%d" % int(wx_p * 10), "res://assets/models/ch5/ch5_window_grate.glb", Vector3(wx_p, 2.02, 12.14), Vector3.ZERO, Vector3.ONE, furn_overrides)
+		ChapterHelpers.spawn_glb(bldg, "WinNorth_%d" % int(wx_p * 10), "res://assets/models/ch5/ch5_window_grate.glb", Vector3(wx_p, 2.02, -12.14), Vector3(0.0, 180.0, 0.0), Vector3.ONE, furn_overrides)
+	for wz_p: float in [-6.5, 6.0]:
+		ChapterHelpers.spawn_glb(bldg, "WinWest_%d" % int(wz_p * 10), "res://assets/models/ch5/ch5_window_grate.glb", Vector3(-12.14, 2.02, wz_p), Vector3(0.0, -90.0, 0.0), Vector3.ONE, furn_overrides)
+		ChapterHelpers.spawn_glb(bldg, "WinEast_%d" % int(wz_p * 10), "res://assets/models/ch5/ch5_window_grate.glb", Vector3(12.14, 2.02, wz_p), Vector3(0.0, 90.0, 0.0), Vector3.ONE, furn_overrides)
+	for px_c: float in [-12.0, -6.0, 6.0, 12.0]:
+		ChapterHelpers.spawn_box(bldg, "PilasterS_%d" % int(px_c), Vector3(px_c, wy, 12.10), Vector3(0.38, h_wall, 0.14), dark_trim_mat, false)
+		ChapterHelpers.spawn_box(bldg, "PilasterN_%d" % int(px_c), Vector3(px_c, wy, -12.10), Vector3(0.38, h_wall, 0.14), dark_trim_mat, false)
+	for lp_v: Vector3 in [Vector3(0.0, 3.55, 7.5), Vector3(0.0, 3.55, -3.5), Vector3(-7.5, 3.55, 6.0), Vector3(7.6, 3.55, 5.4), Vector3(-7.5, 3.55, -6.0)]:
+		ChapterHelpers.spawn_glb(bldg, "NeonFix_%d_%d" % [int(lp_v.x), int(lp_v.z)], "res://assets/models/ch5/ch5_neon_fixture.glb", lp_v, Vector3.ZERO, Vector3.ONE, furn_overrides)
 
-	# B. Ruang Radio Pusat (Pak Hendra bersembunyi!)
-	ChapterHelpers.spawn_box(bldg, "RadioConsole", Vector3(-10.2, 0.82, 6.2), Vector3(1.6, 1.0, 4.4), metal_mat, true)
-	ChapterHelpers.spawn_box(bldg, "RadioRack", Vector3(-10.8, 1.45, 2.2), Vector3(1.1, 2.2, 1.8), metal_mat, true)
+	# A. Lobi & Meja Piket (Blender ch5_reception_desk.glb + kursi + papan peta)
+	ChapterHelpers.spawn_glb(bldg, "LobbyDutyDeskModel", "res://assets/models/ch5/ch5_reception_desk.glb", Vector3(-1.55, 0.32, 8.6), Vector3.ZERO, Vector3.ONE, furn_overrides)
+	WorldBuilder._spawn_invisible_collider(bldg, "LobbyDutyDeskCol", Vector3(-1.55, 0.72, 8.6), Vector3(1.85, 0.85, 0.85))
+	ChapterHelpers.spawn_glb(bldg, "LobbyChairModel", "res://assets/models/ch5/ch5_office_chair.glb", Vector3(-1.55, 0.32, 7.75), Vector3(0.0, 180.0, 0.0), Vector3.ONE, furn_overrides)
+	ChapterHelpers.spawn_glb(bldg, "LobbyMapBoard", "res://assets/models/ch5/ch5_wall_board.glb", Vector3(2.82, 2.05, 8.8), Vector3(0.0, -90.0, 0.0), Vector3.ONE, furn_overrides)
+
+	# B. Ruang Radio Pusat (Pak Hendra bersembunyi! Blender console & telecom rack)
+	ChapterHelpers.spawn_glb(bldg, "RadioConsoleModel", "res://assets/models/ch5/ch5_radio_console.glb", Vector3(-10.2, 0.32, 6.2), Vector3.ZERO, Vector3.ONE, furn_overrides)
+	WorldBuilder._spawn_invisible_collider(bldg, "RadioConsoleCol", Vector3(-10.2, 0.82, 6.2), Vector3(1.6, 1.0, 4.4))
+	ChapterHelpers.spawn_glb(bldg, "RadioRackModel", "res://assets/models/ch5/ch5_radio_rack.glb", Vector3(-10.8, 0.32, 2.2), Vector3.ZERO, Vector3.ONE, furn_overrides)
+	WorldBuilder._spawn_invisible_collider(bldg, "RadioRackCol", Vector3(-10.8, 1.40, 2.2), Vector3(1.05, 2.2, 1.75))
+	ChapterHelpers.spawn_glb(bldg, "RadioMapBoard", "res://assets/models/ch5/ch5_wall_board.glb", Vector3(-7.4, 2.05, 0.18), Vector3.ZERO, Vector3.ONE, furn_overrides)
 	var hendra_pos: Vector3 = Vector3(-8.2, fy, 6.2)
 	var hendra_info: Dictionary = ChapterHelpers.spawn_npc(
 		hq_root, "Ch5PakHendra", "res://assets/models/npcs/npc_pak_hendra.glb",
@@ -168,36 +214,44 @@ static func build(world_root: Node3D) -> void:
 		h_int.one_shot = false
 	refs["hendra"] = hendra_info
 
-	# C. Ruang Rapat Lama (berisi Kunci Ruang Arsip!)
-	ChapterHelpers.spawn_box(bldg, "MeetingTable", Vector3(7.6, 0.72, 5.4), Vector3(4.6, 0.78, 1.8), wood_mat, true)
+	# C. Ruang Rapat Lama (berisi Kunci Ruang Arsip! Blender table, chairs, wall board)
+	ChapterHelpers.spawn_glb(bldg, "MeetingTableModel", "res://assets/models/ch5/ch5_meeting_table.glb", Vector3(7.6, 0.32, 5.4), Vector3.ZERO, Vector3.ONE, furn_overrides)
+	WorldBuilder._spawn_invisible_collider(bldg, "MeetingTableCol", Vector3(7.6, 0.72, 5.4), Vector3(4.6, 0.78, 1.8))
+	ChapterHelpers.spawn_glb(bldg, "MeetingBoard", "res://assets/models/ch5/ch5_wall_board.glb", Vector3(7.6, 2.05, 0.18), Vector3.ZERO, Vector3.ONE, furn_overrides)
 	for ci: int in range(3):
-		ChapterHelpers.spawn_box(bldg, "MeetChairN_%d" % ci, Vector3(6.0 + float(ci) * 1.6, 0.56, 3.8), Vector3(0.55, 0.52, 0.55), wood_mat, false)
-		ChapterHelpers.spawn_box(bldg, "MeetChairS_%d" % ci, Vector3(6.0 + float(ci) * 1.6, 0.56, 7.0), Vector3(0.55, 0.52, 0.55), wood_mat, false)
+		ChapterHelpers.spawn_glb(bldg, "MeetChairN_%d" % ci, "res://assets/models/ch5/ch5_office_chair.glb", Vector3(6.0 + float(ci) * 1.6, 0.32, 3.8), Vector3(0.0, 180.0, 0.0), Vector3.ONE, furn_overrides)
+		ChapterHelpers.spawn_glb(bldg, "MeetChairS_%d" % ci, "res://assets/models/ch5/ch5_office_chair.glb", Vector3(6.0 + float(ci) * 1.6, 0.32, 7.0), Vector3.ZERO, Vector3.ONE, furn_overrides)
 	ChapterHelpers.spawn_interactable(
 		bldg, "Ch5ArchiveKeyObj", "Ambil Kunci Ruang Arsip", "ch5_archive_key",
-		Vector3(7.6, 1.24, 5.4), Vector3(0.36, 0.14, 0.24), key_mat, true, true
+		Vector3(7.6, 1.18, 5.4), Vector3(0.36, 0.14, 0.24), key_mat, true, true
 	)
 
 	# D. Ruang Arsip Terkunci (berisi Berkas Asli Perjanjian 1966!)
 	WorldBuilder._try_spawn_glb(bldg, "res://assets/models/archive_bookshelf.glb", Vector3(-11.2, 0.32, -6.5), Vector3.ONE, PI)
-	ChapterHelpers.spawn_box(bldg, "ArchiveShelfFallback", Vector3(-11.1, 1.32, -3.2), Vector3(0.7, 2.0, 2.4), wood_mat, true)
-	ChapterHelpers.spawn_box(bldg, "ArchiveMainDesk", Vector3(-8.2, 0.72, -6.5), Vector3(1.8, 0.80, 1.0), wood_mat, true)
+	ChapterHelpers.spawn_glb(bldg, "ArchiveCabinetModel", "res://assets/models/ch5/ch5_archive_cabinet.glb", Vector3(-11.1, 0.32, -3.2), Vector3.ZERO, Vector3.ONE, furn_overrides)
+	WorldBuilder._spawn_invisible_collider(bldg, "ArchiveCabinetCol", Vector3(-11.1, 1.32, -3.2), Vector3(0.7, 2.0, 2.3))
+	ChapterHelpers.spawn_glb(bldg, "ArchiveMainDeskModel", "res://assets/models/ch5/ch5_reception_desk.glb", Vector3(-8.2, 0.32, -6.5), Vector3.ZERO, Vector3.ONE, furn_overrides)
+	WorldBuilder._spawn_invisible_collider(bldg, "ArchiveMainDeskCol", Vector3(-8.2, 0.72, -6.5), Vector3(1.8, 0.80, 0.90))
 	ChapterHelpers.spawn_interactable(
 		bldg, "Ch5Archive1966Obj", "Baca Berkas Asli Perjanjian 1966", "ch5_archive_1966",
 		Vector3(-8.2, 1.24, -6.5), Vector3(0.58, 0.18, 0.42), doc_mat, true, false
 	)
 
-	# E. Gudang Peralatan (Baterai Senter & Kotak P3K)
-	ChapterHelpers.spawn_box(bldg, "StorageRackA", Vector3(10.2, 1.22, -4.5), Vector3(1.2, 1.8, 2.4), metal_mat, true)
-	ChapterHelpers.spawn_box(bldg, "StorageRackB", Vector3(10.2, 1.22, -8.0), Vector3(1.2, 1.8, 2.4), metal_mat, true)
-	ChapterHelpers.spawn_interactable(
+	# E. Gudang Peralatan (Rak Arsip/Besi + Baterai Senter & Kotak P3K GLB!)
+	ChapterHelpers.spawn_glb(bldg, "StorageRackAModel", "res://assets/models/ch5/ch5_archive_cabinet.glb", Vector3(10.2, 0.32, -4.5), Vector3(0.0, 180.0, 0.0), Vector3.ONE, furn_overrides)
+	WorldBuilder._spawn_invisible_collider(bldg, "StorageRackACol", Vector3(10.2, 1.32, -4.5), Vector3(0.75, 2.0, 2.35))
+	ChapterHelpers.spawn_glb(bldg, "StorageRackBModel", "res://assets/models/ch5/ch5_archive_cabinet.glb", Vector3(10.2, 0.32, -8.0), Vector3(0.0, 180.0, 0.0), Vector3.ONE, furn_overrides)
+	WorldBuilder._spawn_invisible_collider(bldg, "StorageRackBCol", Vector3(10.2, 1.32, -8.0), Vector3(0.75, 2.0, 2.35))
+	var batt_obj: Interactable = ChapterHelpers.spawn_interactable(
 		bldg, "Ch5BatteryObj", "Ambil Baterai Senter Cadangan", "ch5_pickup_battery",
-		Vector3(8.5, 0.95, -4.5), Vector3(0.42, 0.34, 0.42), supply_batt_mat, true, true
+		Vector3(8.5, 0.56, -4.5), Vector3(0.42, 0.34, 0.42), null, true, true
 	)
-	ChapterHelpers.spawn_interactable(
+	ChapterHelpers.spawn_glb(batt_obj, "BatteryMesh", "res://assets/models/ch5/ch5_battery_pack.glb", Vector3(0.0, -0.22, 0.0), Vector3.ZERO, Vector3.ONE, furn_overrides)
+	var med_obj: Interactable = ChapterHelpers.spawn_interactable(
 		bldg, "Ch5MedkitObj", "Ambil Kotak P3K", "ch5_pickup_medkit",
-		Vector3(8.5, 0.95, -7.8), Vector3(0.52, 0.36, 0.38), supply_med_mat, true, true
+		Vector3(8.5, 0.56, -7.8), Vector3(0.52, 0.36, 0.38), null, true, true
 	)
+	ChapterHelpers.spawn_glb(med_obj, "MedkitMesh", "res://assets/models/ch5/ch5_medkit_box.glb", Vector3(0.0, -0.22, 0.0), Vector3.ZERO, Vector3.ONE, furn_overrides)
 
 	# === 4. TEPAT 3 OMNI LIGHT 3D INDOOR (semua mati saat Event Blackout!) ===
 	var hq_lights: Array[OmniLight3D] = []
@@ -210,7 +264,7 @@ static func build(world_root: Node3D) -> void:
 	var lot_y: float = TerrainBuilder.height_at(0.0, -29.0, false)
 	ChapterHelpers.spawn_box(hq_root, "NorthParkingLot", Vector3(0.0, lot_y + 0.04, -29.0), Vector3(46.0, 0.08, 34.0), asphalt_mat, true)
 
-	# 2 rangka mobil dinas tua terbengkalai di halaman parkir
+	# 2 mobil dinas Perhutani 4x4 terbengkalai di halaman parkir (Blender ch5_service_car.glb!)
 	for c_idx: int in range(2):
 		var cx: float = -10.5 if c_idx == 0 else 10.5
 		var cz: float = -24.0 if c_idx == 0 else -32.0
@@ -219,8 +273,8 @@ static func build(world_root: Node3D) -> void:
 		c_node.position = Vector3(cx, lot_y + 0.08, cz)
 		c_node.rotation_degrees.y = 14.0 if c_idx == 0 else -18.0
 		hq_root.add_child(c_node)
-		ChapterHelpers.spawn_box(c_node, "Body", Vector3(0.0, 0.65, 0.0), Vector3(2.1, 0.82, 4.4), metal_mat, true)
-		ChapterHelpers.spawn_box(c_node, "Cabin", Vector3(0.0, 1.35, -0.3), Vector3(1.9, 0.74, 2.5), metal_mat, true)
+		ChapterHelpers.spawn_glb(c_node, "ServiceCarMesh", "res://assets/models/ch5/ch5_service_car.glb", Vector3.ZERO, Vector3.ZERO, Vector3.ONE, furn_overrides)
+		WorldBuilder._spawn_invisible_collider(c_node, "ServiceCarCol", Vector3(0.0, 0.95, 0.0), Vector3(2.15, 1.9, 4.5))
 
 	# MultiMesh tiang pagar halaman parkir (1 draw call!)
 	var fence_xforms: Array[Transform3D] = []

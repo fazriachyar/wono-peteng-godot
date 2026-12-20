@@ -227,8 +227,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif is_axe_equipped() and equipment_rig != null:
 				equipment_rig.trigger_swing(true)
 				AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -8.0, 0.10)
-				# Tebasan kapak langsung mengaktifkan Altar Segel Chapter 7 bila sedang dibidik
-				if _current_target != null and is_instance_valid(_current_target) and _current_target.action_id == "ch7_seal_altar" and _current_target.can_interact():
+				# Tebasan kapak langsung mengenai Boss Ch7 atau mengaktifkan Altar Segel bila sedang dibidik
+				if _current_target != null and is_instance_valid(_current_target) and (_current_target.action_id == "ch7_seal_altar" or _current_target.action_id == "ch7_attack_boss") and _current_target.can_interact():
 					_current_target.interact()
 					_update_interact_target()
 
@@ -336,7 +336,7 @@ func trigger_interact() -> void:
 		return
 	if _current_target != null and is_instance_valid(_current_target) and _current_target.can_interact():
 		var is_chop: bool = _current_target.action_id.begins_with("clear_yard_log_") or _current_target.action_id.begins_with("clear_patrol_log_") or _current_target.action_id.begins_with("clear_extra_log_")
-		if _current_target.action_id == "ch7_seal_altar" and QuestManager.is_ch7_lanterns_done():
+		if (_current_target.action_id == "ch7_seal_altar" and QuestManager.is_ch7_lanterns_done()) or _current_target.action_id == "ch7_attack_boss":
 			is_chop = true
 		if is_chop and equipment_rig != null:
 			GameManager.flashlight_on = false
@@ -564,7 +564,8 @@ func _update_interact_target() -> void:
 				continue
 			var to_item: Vector3 = item.global_position - cam_pos
 			var dist: float = to_item.length()
-			if dist > minf(item.interact_radius, 3.6):
+			var max_r: float = 3.85 if item.action_id == "ch7_attack_boss" else minf(item.interact_radius, 3.6)
+			if dist > max_r:
 				continue
 			var dot: float = cam_fwd.dot(to_item.normalized())
 			if dot < 0.45 and dist > 1.65:

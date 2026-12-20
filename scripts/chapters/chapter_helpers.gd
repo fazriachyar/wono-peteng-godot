@@ -287,40 +287,54 @@ static func spawn_npc(
 	}
 
 
-static func spawn_info_sign(
+static func spawn_glb(
 	parent: Node3D,
 	node_name: String,
+	glb_path: String,
 	pos: Vector3,
-	title: String,
-	subtitle: String,
-	wood_mat: Material
+	rot_deg: Vector3 = Vector3.ZERO,
+	scale_vec: Vector3 = Vector3.ONE,
+	mat_overrides: Dictionary = {}
 ) -> Node3D:
-	var root: Node3D = Node3D.new()
-	root.name = node_name
-	root.position = pos
-	parent.add_child(root)
+	if not ResourceLoader.exists(glb_path):
+		return null
+	var packed: PackedScene = ResourceLoader.load(glb_path) as PackedScene
+	if packed == null:
+		return null
+	var inst: Node = packed.instantiate()
+	if not (inst is Node3D):
+		inst.queue_free()
+		return null
+	var root_n: Node3D = inst as Node3D
+	root_n.name = node_name
+	root_n.position = pos
+	root_n.rotation_degrees = rot_deg
+	root_n.scale = scale_vec
+	parent.add_child(root_n)
 
-	spawn_box(root, "PostL", Vector3(-1.35, 1.15, 0.0), Vector3(0.16, 2.3, 0.16), wood_mat, true)
-	spawn_box(root, "PostR", Vector3(1.35, 1.15, 0.0), Vector3(0.16, 2.3, 0.16), wood_mat, true)
-	spawn_box(root, "Board", Vector3(0.0, 1.85, 0.0), Vector3(3.15, 1.05, 0.10), wood_mat, false)
-
-	var t_lbl: Label3D = Label3D.new()
-	t_lbl.text = title
-	t_lbl.font_size = 38
-	t_lbl.pixel_size = 0.0055
-	t_lbl.modulate = Color(1.0, 0.84, 0.42)
-	t_lbl.outline_size = 10
-	t_lbl.position = Vector3(0.0, 2.02, 0.07)
-	root.add_child(t_lbl)
-
-	var s_lbl: Label3D = Label3D.new()
-	s_lbl.text = subtitle
-	s_lbl.font_size = 24
-	s_lbl.pixel_size = 0.0050
-	s_lbl.modulate = Color(0.90, 0.90, 0.84)
-	s_lbl.outline_size = 8
-	s_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	s_lbl.width = 520.0
-	s_lbl.position = Vector3(0.0, 1.66, 0.07)
-	root.add_child(s_lbl)
-	return root
+	if not mat_overrides.is_empty():
+		var stack: Array[Node] = [root_n]
+		while not stack.is_empty():
+			var cur: Node = stack.pop_back()
+			if cur is MeshInstance3D:
+				var mi: MeshInstance3D = cur as MeshInstance3D
+				if mi.mesh != null:
+					for s_i: int in range(mi.mesh.get_surface_count()):
+						var mat: Material = mi.get_active_material(s_i)
+						var mname: String = mat.resource_name.to_lower() if mat != null else ""
+						var applied: bool = false
+						for k: Variant in mat_overrides.keys():
+							var key_str: String = str(k).to_lower()
+							if mname == key_str:
+								mi.set_surface_override_material(s_i, mat_overrides[k] as Material)
+								applied = true
+								break
+						if not applied:
+							for k: Variant in mat_overrides.keys():
+								var key_str: String = str(k).to_lower()
+								if not key_str.is_empty() and mname.contains(key_str):
+									mi.set_surface_override_material(s_i, mat_overrides[k] as Material)
+									break
+			for ch: Node in cur.get_children():
+				stack.append(ch)
+	return root_n

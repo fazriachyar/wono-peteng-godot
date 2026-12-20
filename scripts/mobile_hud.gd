@@ -35,6 +35,8 @@ var _gameplay_hud: Control
 var _touch_layer: Control
 var _pause_panel: Control
 var _settings_panel: Control
+var _credits_panel: Control
+var _credits_scroll: ScrollContainer
 var _settings_tab_active: String = "grafis"
 var _tab_gfx_btn: Button
 var _tab_audio_btn: Button
@@ -158,6 +160,7 @@ func _ready() -> void:
 	_build_main_menu()
 	_build_pause_panel()
 	_build_settings_panel()
+	_build_credits_panel()
 	_build_perf_overlay()
 	_build_ending_panel()
 	_build_decision_panel()
@@ -386,6 +389,8 @@ func _reset_joystick() -> void:
 
 func _on_state_changed(new_state: GameManager.GameState) -> void:
 	_main_menu_panel.visible = (new_state == GameManager.GameState.MAIN_MENU)
+	if _credits_panel != null and new_state != GameManager.GameState.MAIN_MENU:
+		_credits_panel.visible = false
 	_gameplay_hud.visible = (not _cutscene_active) and (new_state == GameManager.GameState.PLAYING or new_state == GameManager.GameState.PAUSED)
 	_pause_panel.visible = (new_state == GameManager.GameState.PAUSED)
 	_ending_panel.visible = (new_state == GameManager.GameState.ENDING)
@@ -1891,6 +1896,11 @@ func _build_main_menu() -> void:
 	gfx_btn_mm.pressed.connect(func() -> void: _open_settings_panel())
 	vb.add_child(gfx_btn_mm)
 
+	var credits_btn_mm: Button = _make_menu_button("Credits", false)
+	credits_btn_mm.name = "MainMenuCreditsBtn"
+	credits_btn_mm.pressed.connect(func() -> void: _open_credits_panel())
+	vb.add_child(credits_btn_mm)
+
 	var quit_btn: Button = _make_menu_button("Keluar Game", false)
 	quit_btn.pressed.connect(func() -> void: get_tree().quit())
 	vb.add_child(quit_btn)
@@ -2910,6 +2920,175 @@ func _build_settings_panel() -> void:
 	)
 	root_vb.add_child(close_btn)
 	_refresh_settings_ui()
+
+
+func _open_credits_panel() -> void:
+	if _credits_panel == null:
+		return
+	if _settings_panel != null:
+		_settings_panel.visible = false
+	if _credits_scroll != null:
+		_credits_scroll.scroll_vertical = 0
+	_credits_panel.visible = true
+
+
+func _add_credits_section_header(parent: VBoxContainer, text_str: String) -> void:
+	var lbl: Label = Label.new()
+	lbl.text = text_str
+	lbl.add_theme_font_size_override("font_size", 12)
+	lbl.add_theme_color_override("font_color", Color(0.92, 0.68, 0.34))
+	parent.add_child(lbl)
+
+
+func _add_credits_entry(parent: VBoxContainer, creator: String, detail: String) -> void:
+	var card: PanelContainer = PanelContainer.new()
+	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.085, 0.092, 0.105, 0.90), Color(0.45, 0.38, 0.30, 0.42), 8, 1))
+	parent.add_child(card)
+
+	var pad: MarginContainer = MarginContainer.new()
+	pad.add_theme_constant_override("margin_left", 12)
+	pad.add_theme_constant_override("margin_right", 12)
+	pad.add_theme_constant_override("margin_top", 8)
+	pad.add_theme_constant_override("margin_bottom", 8)
+	card.add_child(pad)
+
+	var vb_e: VBoxContainer = VBoxContainer.new()
+	vb_e.add_theme_constant_override("separation", 2)
+	pad.add_child(vb_e)
+
+	var name_lbl: Label = Label.new()
+	name_lbl.text = creator
+	name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_lbl.add_theme_font_size_override("font_size", 15)
+	name_lbl.add_theme_color_override("font_color", Color(0.96, 0.93, 0.87))
+	vb_e.add_child(name_lbl)
+
+	var desc_lbl: Label = Label.new()
+	desc_lbl.text = detail
+	desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc_lbl.add_theme_font_size_override("font_size", 12)
+	desc_lbl.add_theme_color_override("font_color", Color(0.75, 0.78, 0.80))
+	vb_e.add_child(desc_lbl)
+
+
+func _build_credits_panel() -> void:
+	_credits_panel = Control.new()
+	_credits_panel.name = "CreditsPanel"
+	_credits_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_credits_panel.visible = false
+	add_child(_credits_panel)
+
+	var dim: ColorRect = ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.015, 0.02, 0.025, 0.84)
+	_credits_panel.add_child(dim)
+
+	var card: PanelContainer = PanelContainer.new()
+	card.set_anchors_preset(Control.PRESET_CENTER)
+	card.offset_left = -300
+	card.offset_right = 300
+	card.offset_top = -245
+	card.offset_bottom = 245
+	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.055, 0.06, 0.07, 0.97), Color(0.86, 0.60, 0.28, 0.82), 16, 2))
+	_credits_panel.add_child(card)
+
+	var margin: MarginContainer = MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 20)
+	margin.add_theme_constant_override("margin_right", 20)
+	margin.add_theme_constant_override("margin_top", 16)
+	margin.add_theme_constant_override("margin_bottom", 16)
+	card.add_child(margin)
+
+	var root_vb: VBoxContainer = VBoxContainer.new()
+	root_vb.add_theme_constant_override("separation", 10)
+	margin.add_child(root_vb)
+
+	var title: Label = Label.new()
+	title.text = "CREDITS — WONO PETENG"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 20)
+	title.add_theme_color_override("font_color", Color(0.95, 0.76, 0.42))
+	root_vb.add_child(title)
+
+	_credits_scroll = ScrollContainer.new()
+	_credits_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_credits_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_apply_touch_scrollbar(_credits_scroll)
+	root_vb.add_child(_credits_scroll)
+
+	var content: VBoxContainer = VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 10)
+	_credits_scroll.add_child(content)
+
+	# 1. Paling Atas: Kreator & Pengembang Utama (Fazri & Nabila)
+	var hero_card: PanelContainer = PanelContainer.new()
+	hero_card.add_theme_stylebox_override("panel", _make_box_style(Color(0.18, 0.12, 0.06, 0.94), Color(0.94, 0.68, 0.30, 0.88), 10, 2))
+	content.add_child(hero_card)
+
+	var hero_pad: MarginContainer = MarginContainer.new()
+	hero_pad.add_theme_constant_override("margin_left", 14)
+	hero_pad.add_theme_constant_override("margin_right", 14)
+	hero_pad.add_theme_constant_override("margin_top", 12)
+	hero_pad.add_theme_constant_override("margin_bottom", 12)
+	hero_card.add_child(hero_pad)
+
+	var hero_vb: VBoxContainer = VBoxContainer.new()
+	hero_vb.add_theme_constant_override("separation", 4)
+	hero_pad.add_child(hero_vb)
+
+	var hero_tag: Label = Label.new()
+	hero_tag.text = "KREATOR & PENGEMBANG UTAMA"
+	hero_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hero_tag.add_theme_font_size_override("font_size", 11)
+	hero_tag.add_theme_color_override("font_color", Color(0.95, 0.72, 0.36))
+	hero_vb.add_child(hero_tag)
+
+	var hero_names: Label = Label.new()
+	hero_names.text = "Fazri & Nabila"
+	hero_names.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hero_names.add_theme_font_size_override("font_size", 22)
+	hero_names.add_theme_color_override("font_color", Color(0.98, 0.95, 0.88))
+	hero_vb.add_child(hero_names)
+
+	var hero_sub: Label = Label.new()
+	hero_sub.text = "FaNa Interactive — Game Design, Programming, Story & Direction"
+	hero_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hero_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hero_sub.add_theme_font_size_override("font_size", 12)
+	hero_sub.add_theme_color_override("font_color", Color(0.86, 0.82, 0.74))
+	hero_vb.add_child(hero_sub)
+
+	# 2. Pemilik Aset 3D (.GLB) & Animasi
+	_add_credits_section_header(content, "PEMILIK ASET 3D (.GLB) & ANIMASI")
+	_add_credits_entry(content, "zhuoyi0904", "Standing Man (standing_man.glb — karakter utama Bima) · Sketchfab (CC-BY-4.0)")
+	_add_credits_entry(content, "MaX3Dd", "Lumberjack Axe Low-poly (axe.glb — kapak) · Sketchfab Standard")
+	_add_credits_entry(content, "Brandon Baldwin (Fecalmancer)", "Flashlight (flashlight.glb — senter) · Sketchfab (CC-BY-4.0)")
+	_add_credits_entry(content, "fawnswing", "Handphone Xiaomi Redmi Note 11 (handphone.glb — ponsel) · Sketchfab (CC-BY-4.0)")
+	_add_credits_entry(content, "Hamza Sajid (00amza)", "Citizen NPC Pack (npc_pak_hendra.glb, npc_sari.glb, npc_jaka.glb, npc_pak_darma.glb) · Sketchfab")
+	_add_credits_entry(content, "Regulator (@A2555)", "Creepy Monster (creepy_monster.glb — Penunggu Wono Peteng) · Sketchfab")
+	_add_credits_entry(content, "Adobe Mixamo", "Character Rigging & Animations (animasi Bima cutscene, NPC, & Monster)")
+	_add_credits_entry(content, "FaNa Interactive (Fazri & Nabila)", "Custom 3D Environment & Props (.glb) — genset, fuel_jerrycan, bima_backpack, radio_ht, darma_logbook, archive_bookshelf, serta aset Stasiun Loko Ch 4 & Kantor Pusat Ch 5 (Blender)")
+
+	# 3. Aset Audio Gratis (CC0 / Open-Licensed)
+	_add_credits_section_header(content, "ASET AUDIO GRATIS (CC0 — OPENGAMEART)")
+	_add_credits_entry(content, "Ted Kerr (Wolfgang_)", "Crickets Ambient Noise - loopable (suara jangkrik malam) · CC0")
+	_add_credits_entry(content, "LokiF", "Swamp Environment Audio (suasana malam rawa & hutan) · CC0")
+	_add_credits_entry(content, "rubberduck", "80 CC0 Creature SFX (clicking, shriek, growl monster) · CC0")
+	_add_credits_entry(content, "trazzz123", "CC0 Deep Monster Roar (raungan sub-bass monster) · CC0")
+	_add_credits_entry(content, "Ogrebane", "Monster Sound Effects 2 (eraman & geraman buas) · CC0")
+	_add_credits_entry(content, "psychhead_", "Horror Hit Soundpack 1 (impact & stinger jumpscare) · CC0")
+
+	# 4. Engine & Teknologi
+	_add_credits_section_header(content, "ENGINE & TEKNOLOGI")
+	_add_credits_entry(content, "Godot Engine 4.8", "GL Compatibility / OpenGL ES 3.0 Renderer")
+
+	var close_btn: Button = _make_menu_button("Tutup", true)
+	close_btn.name = "CreditsCloseBtn"
+	close_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	close_btn.custom_minimum_size = Vector2(0, 44)
+	close_btn.pressed.connect(func() -> void: _credits_panel.visible = false)
+	root_vb.add_child(close_btn)
 
 
 func _build_qte_overlay() -> void:

@@ -91,7 +91,7 @@ static func get_chapter_landmarks() -> Array[Dictionary]:
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_4:
 		return [
 			{"name": "Gerbang Rel Selatan", "pos": Vector2(0.0, 68.0)},
-			{"name": "Persembunyian Penyintas", "pos": Vector2(-4.4, 53.0)},
+			{"name": "Persembunyian Penyintas (Depo)", "pos": Vector2(-14.5, 2.2)},
 			{"name": "Mobil Dinas Terperosok", "pos": Vector2(-16.5, 36.0)},
 			{"name": "Depo Loko Tua", "pos": Vector2(-24.0, -4.0)},
 			{"name": "Gerbong #1", "pos": Vector2(20.0, 8.0)},

@@ -350,7 +350,6 @@ static func build(world_root: Node3D) -> void:
 	ChapterHelpers.spawn_box(hub, "SouthGatePillarL", Vector3(-3.2, gy_s + 2.5, 39.0), Vector3(1.0, 5.0, 1.0), cliff_mat, true)
 	ChapterHelpers.spawn_box(hub, "SouthGatePillarR", Vector3(3.2, gy_s + 2.5, 39.0), Vector3(1.0, 5.0, 1.0), cliff_mat, true)
 	ChapterHelpers.spawn_box(hub, "SouthGateLintel", Vector3(0.0, gy_s + 4.9, 39.0), Vector3(8.0, 0.9, 1.1), cliff_mat, false)
-	ChapterHelpers.spawn_info_sign(hub, "Ch7Sign", Vector3(-4.6, gy_s, 33.8), "JANTUNG WONO PETENG", "Nyalakan 3 Lentera. Sorot senter <12m untuk stun!", wood_mat)
 
 	# === 6. NPC SEKUTU DINAMIS + PAK DARMA TERIKAT ===
 	var npcs: Dictionary = {}

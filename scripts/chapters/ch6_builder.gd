@@ -72,17 +72,11 @@ static func build(world_root: Node3D) -> void:
 	swamp_water.material_override = water_mat
 	root6.add_child(swamp_water)
 
-	# 2. Gerbang Masuk Selatan (0, 58) + Papan Petunjuk
+	# 2. Gerbang Masuk Selatan (0, 58)
 	var south_y: float = TerrainBuilder.height_at(0.0, 58.0, false)
 	ChapterHelpers.spawn_box(root6, "Ch6SouthGatePostL", Vector3(-3.2, south_y + 1.9, 59.0), Vector3(0.55, 3.8, 0.55), wood_mat, true)
 	ChapterHelpers.spawn_box(root6, "Ch6SouthGatePostR", Vector3(3.2, south_y + 1.9, 59.0), Vector3(0.55, 3.8, 0.55), wood_mat, true)
 	ChapterHelpers.spawn_box(root6, "Ch6SouthGateBeam", Vector3(0.0, south_y + 3.65, 59.0), Vector3(7.4, 0.45, 0.65), wood_mat, true)
-	ChapterHelpers.spawn_info_sign(
-		root6, "Ch6WelcomeSign", Vector3(2.8, south_y, 52.5),
-		"RAWA PAKU BUMI — CHAPTER 6",
-		"Temui 3 Petilasan (Barat, Tengah, Timur). Patahkan atau Perkuat tiap Patok sebelum menuju Gerbang Pendopo Utara.",
-		bark_mat
-	)
 
 	# 3. Jembatan papan kayu rawa menghubungkan Spawn -> Tengah, Barat, Timur, dan Utara
 	_build_boardwalk(root6, Vector2(0.0, 54.0), Vector2(0.0, -2.0), wood_mat)

@@ -15,16 +15,16 @@ static func build(world_root: Node3D) -> void:
 
 	var refs: Dictionary = {}
 
-	# Material terkalibrasi Chapter 4 — tekstur khusus ruangan, mesin lokomotif, gerbong kayu, lantai beton, & mobil dinas!
+	# Material terkalibrasi Chapter 4 — tekstur Gemini 512x512 (albedo 0.82–0.95)
 	var depot_wall_mat: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/ch4_depot_brick_aged.jpg",
 		"res://assets/textures/ch4_depot_wall.png",
-		"res://assets/textures/village_house_wall.png",
-		Color(0.90, 0.86, 0.82), 0.90, 0.0, Vector3(2.2, 1.8, 1.0), true
+		Color(0.92, 0.89, 0.86), 0.88, 0.0, Vector3(0.55, 0.55, 1.0), true
 	)
 	var signal_wall_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/ch4_signal_wall.png",
-		"res://assets/textures/ch4_depot_wall.png",
-		Color(0.92, 0.92, 0.88), 0.90, 0.0, Vector3(1.8, 1.6, 1.0), true
+		"res://assets/textures/ch4_depot_brick_aged.jpg",
+		Color(0.92, 0.92, 0.88), 0.88, 0.0, Vector3(1.8, 1.6, 1.0), true
 	)
 	var depot_floor_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/ch4_depot_floor.png",
@@ -37,26 +37,32 @@ static func build(world_root: Node3D) -> void:
 		Color(0.92, 0.88, 0.84), 0.86, 0.08, Vector3(1.8, 1.6, 1.0), true
 	)
 	var metal_rust_mat: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/ch4_loco_iron_oil.jpg",
 		"res://assets/textures/ch4_loco_machinery.png",
+		Color(0.92, 0.90, 0.88), 0.68, 0.50, Vector3(0.75, 0.75, 1.0), true,
+		"", "res://assets/textures/rusted_metal_normal.png"
+	)
+	var rust_accent_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/rusted_metal.png",
-		Color(0.92, 0.90, 0.88), 0.72, 0.42, Vector3(2.2, 2.0, 1.0), true,
+		"res://assets/textures/ch4_loco_machinery.png",
+		Color(0.88, 0.76, 0.68), 0.78, 0.35, Vector3(1.5, 1.5, 1.0), true,
 		"", "res://assets/textures/rusted_metal_normal.png"
 	)
 	var tunnel_stone_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/ch4_tunnel_stone.png",
 		"res://assets/textures/cliff_rock_dark.png",
-		Color(0.82, 0.84, 0.86), 0.92, 0.0, Vector3(2.4, 2.2, 1.0), true,
+		Color(0.84, 0.86, 0.88), 0.92, 0.0, Vector3(2.4, 2.2, 1.0), true,
 		"", "res://assets/textures/cliff_rock_dark_normal.png"
 	)
 	var door_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/village_door_wood.png",
 		"res://assets/textures/village_door_wood.png",
-		Color(0.84, 0.74, 0.66), 0.85, 0.0, Vector3.ONE
+		Color(0.86, 0.76, 0.68), 0.84, 0.0, Vector3.ONE
 	)
 	var bark_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/mossy_bark.png",
 		"res://assets/textures/mossy_bark.png",
-		Color(0.76, 0.78, 0.72), 0.93, 0.0, Vector3(2.0, 2.0, 1.0), true,
+		Color(0.78, 0.80, 0.74), 0.93, 0.0, Vector3(2.0, 2.0, 1.0), true,
 		"res://assets/textures/mossy_bark_normal.png",
 		"res://assets/textures/mossy_bark_normal.png"
 	)
@@ -64,25 +70,29 @@ static func build(world_root: Node3D) -> void:
 	var roof_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/house_roof_tile.png",
 		"res://assets/textures/house_roof_tile.png",
-		Color(0.80, 0.72, 0.64), 0.88, 0.0, Vector3(3.2, 2.4, 1.0), true,
+		Color(0.82, 0.74, 0.66), 0.88, 0.0, Vector3(3.2, 2.4, 1.0), true,
 		"res://assets/textures/house_roof_tile_normal.png",
 		"res://assets/textures/house_roof_tile_normal.png"
 	)
 	var car_dark_mat: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/ch4_service_jeep_paint.jpg",
 		"res://assets/textures/ch4_car_body.png",
-		"res://assets/textures/rusted_metal.png",
-		Color(0.94, 0.96, 0.94), 0.58, 0.30, Vector3(1.6, 1.4, 1.0), true,
+		Color(0.94, 0.96, 0.94), 0.56, 0.30, Vector3(0.85, 0.85, 1.0), true,
 		"", "res://assets/textures/rusted_metal_normal.png"
 	)
-	var car_tire_mat: StandardMaterial3D = StandardMaterial3D.new()
-	car_tire_mat.albedo_color = Color(0.11, 0.11, 0.12)
-	car_tire_mat.roughness = 0.90
-	car_tire_mat.metallic = 0.05
-
 	var glass_mat: StandardMaterial3D = StandardMaterial3D.new()
-	glass_mat.albedo_color = Color(0.12, 0.18, 0.21)
+	glass_mat.albedo_color = Color(0.14, 0.20, 0.23)
 	glass_mat.roughness = 0.16
 	glass_mat.metallic = 0.45
+	var ch4_overrides: Dictionary = {
+		"jeep": car_dark_mat,
+		"iron": metal_rust_mat,
+		"rust": rust_accent_mat,
+		"wood": rusty_rail_mat,
+		"bark": bark_mat,
+		"stone": tunnel_stone_mat,
+		"glass": glass_mat,
+	}
 
 	# === 1. MULTIMESH JALUR REL LORI & SEMAK LIAR (3 DRAW CALLS TOTAL!) ===
 	_build_rail_multimeshes(station, rusty_rail_mat, metal_rust_mat)
@@ -95,28 +105,16 @@ static func build(world_root: Node3D) -> void:
 	ChapterHelpers.spawn_box(gate_s, "PostL", Vector3(-3.2, 2.2, 0.0), Vector3(0.48, 4.4, 0.48), bark_mat, true)
 	ChapterHelpers.spawn_box(gate_s, "PostR", Vector3(3.2, 2.2, 0.0), Vector3(0.48, 4.4, 0.48), bark_mat, true)
 	ChapterHelpers.spawn_box(gate_s, "Header", Vector3(0.0, 4.2, 0.0), Vector3(7.4, 0.46, 0.46), rusty_rail_mat, false)
-	ChapterHelpers.spawn_info_sign(
-		station, "Ch4WelcomeSign",
-		Vector3(3.8, TerrainBuilder.height_at(3.8, 63.0, false), 63.0),
-		"STASIUN LOKO TUA", "Jalur Kayu Sektor IV — Awas Pemburu Kabut (peka suara keras!)", rusty_rail_mat
-	)
 
-	# === 3. MOBIL DINAS PAK HENDRA TERPEROSOK (Sisi Barat Rel: -16.5, 36.0) + OmniLight3D #1 ===
+	# === 3. MOBIL DINAS PAK HENDRA TERPEROSOK (Blender ch4_sunken_jeep.glb!) + OmniLight3D #1 ===
 	var car_y: float = TerrainBuilder.height_at(-16.5, 36.0, false)
 	var car: Node3D = Node3D.new()
 	car.name = "Ch4SunkenServiceCar"
-	car.position = Vector3(-16.5, car_y + 0.05, 36.0)
+	car.position = Vector3(-16.5, car_y + 0.02, 36.0)
 	car.rotation_degrees = Vector3(4.0, 28.0, -9.5)
 	station.add_child(car)
-	ChapterHelpers.spawn_box(car, "CarChassis", Vector3(0.0, 0.65, 0.0), Vector3(2.15, 0.85, 4.6), car_dark_mat, true)
-	ChapterHelpers.spawn_box(car, "CarCabin", Vector3(0.0, 1.38, -0.35), Vector3(1.98, 0.78, 2.65), car_dark_mat, true)
-	ChapterHelpers.spawn_box(car, "CarWindshield", Vector3(0.0, 1.38, 0.99), Vector3(1.82, 0.62, 0.08), glass_mat, false)
-	for wx: float in [-1.08, 1.08]:
-		for wz: float in [-1.45, 1.45]:
-			ChapterHelpers.spawn_box(car, "Wheel_%d_%d" % [int(wx * 10), int(wz * 10)], Vector3(wx, 0.36, wz), Vector3(0.32, 0.72, 0.72), car_tire_mat, false)
-	# Pintu samping mobil miring terbuka + OmniLight3D #1 lampu darurat redup
-	var open_car_door: MeshInstance3D = ChapterHelpers.spawn_box(car, "CarDoorOpen", Vector3(1.38, 0.92, 0.15), Vector3(0.08, 0.92, 1.05), car_dark_mat, false)
-	open_car_door.rotation_degrees.y = -48.0
+	ChapterHelpers.spawn_glb(car, "SunkenJeepMesh", "res://assets/models/ch4/ch4_sunken_jeep.glb", Vector3.ZERO, Vector3.ZERO, Vector3.ONE, ch4_overrides)
+	WorldBuilder._spawn_invisible_collider(car, "SunkenJeepCol", Vector3(0.0, 0.95, 0.0), Vector3(2.15, 1.85, 4.55))
 	ChapterHelpers.spawn_local_light(car, "CarHazardLight", Vector3(0.85, 1.05, 2.65), Color(1.0, 0.56, 0.18), 1.45, 14.0)
 	ChapterHelpers.spawn_interactable(
 		car, "Ch4CarArchiveObj", "Periksa Peta 3 Patok & Kaset Rekaman 1996", "ch4_car_archive",
@@ -145,10 +143,17 @@ static func build(world_root: Node3D) -> void:
 	d_roof_l.rotation_degrees.z = 18.0
 	var d_roof_r: MeshInstance3D = ChapterHelpers.spawn_box(depot, "DepotRoofR", Vector3(3.2, 4.95, 0.0), Vector3(7.4, 0.22, 17.2), roof_mat, false)
 	d_roof_r.rotation_degrees.z = -18.0
-	# Rangka lokomotif tua mangkrak di dalam depo
-	ChapterHelpers.spawn_box(depot, "OldLocoBase", Vector3(-1.4, 0.85, -1.5), Vector3(2.8, 1.1, 8.6), metal_rust_mat, true)
-	ChapterHelpers.spawn_box(depot, "OldLocoBoiler", Vector3(-1.4, 2.05, 0.2), Vector3(2.1, 1.6, 4.6), metal_rust_mat, true)
-	ChapterHelpers.spawn_box(depot, "OldLocoCab", Vector3(-1.4, 2.45, -3.6), Vector3(2.7, 2.2, 3.0), rusty_rail_mat, true)
+	# Lokomotif uap/diesel tua berkarat di dalam depo (Blender ch4_old_locomotive.glb!)
+	ChapterHelpers.spawn_glb(depot, "OldLocomotiveMesh", "res://assets/models/ch4/ch4_old_locomotive.glb", Vector3(-1.4, 0.32, -1.2), Vector3.ZERO, Vector3.ONE, ch4_overrides)
+	WorldBuilder._spawn_invisible_collider(depot, "OldLocoCol", Vector3(-1.4, 1.85, -1.2), Vector3(2.8, 3.1, 8.6))
+	# Jendela industri besi di sisi depo
+	for dwz: float in [-4.5, 4.5]:
+		ChapterHelpers.spawn_glb(depot, "DepotWinE_%d" % int(dwz), "res://assets/models/ch4/ch4_depot_window.glb", Vector3(6.05, 2.35, dwz), Vector3(0.0, 90.0, 0.0), Vector3.ONE, ch4_overrides)
+		ChapterHelpers.spawn_glb(depot, "DepotWinW_%d" % int(dwz), "res://assets/models/ch4/ch4_depot_window.glb", Vector3(-6.05, 2.35, dwz), Vector3(0.0, -90.0, 0.0), Vector3.ONE, ch4_overrides)
+	# Pilaster bata penguat sudut depo
+	for px_d: float in [-5.95, 5.95]:
+		for pz_d: float in [-7.95, 7.95]:
+			ChapterHelpers.spawn_box(depot, "DepotPil_%d_%d" % [int(px_d), int(pz_d)], Vector3(px_d, 2.32, pz_d), Vector3(0.52, 4.15, 0.52), stone_mat, false)
 	# 2 pintu depo yang bisa dibuka (DoorInteractable)
 	ChapterHelpers.spawn_hinged_door(
 		depot, "Ch4DepotFrontDoor", "Pintu Depo Loko",
@@ -165,31 +170,31 @@ static func build(world_root: Node3D) -> void:
 	_build_rusty_carriage(station, "Ch4CarriageEast1", Vector3(20.0, TerrainBuilder.height_at(20.0, 8.0, false), 8.0), rusty_rail_mat, metal_rust_mat, door_mat, bark_mat, "Ch4Carriage1Door", "Pintu Gerbong #1")
 	_build_rusty_carriage(station, "Ch4CarriageEast2", Vector3(20.0, TerrainBuilder.height_at(20.0, -16.0, false), -16.0), rusty_rail_mat, metal_rust_mat, door_mat, bark_mat, "Ch4Carriage2Door", "Pintu Gerbong #2")
 
-	# === 5B. TEMPAT PERSEMBUNYIAN PENYINTAS (Sisi Barat Rel Selatan — Seluruh 3 NPC Hadir!) ===
-	var shelter_y: float = TerrainBuilder.height_at(-5.8, 53.2, false)
+	# === 5B. TEMPAT PERSEMBUNYIAN PENYINTAS (Sisi Timur Depo Loko Tua — Area Inti Stasiun!) ===
+	var shelter_y: float = TerrainBuilder.height_at(-15.8, 2.4, false)
 	var shelter: Node3D = Node3D.new()
 	shelter.name = "Ch4SurvivorShelter"
-	shelter.position = Vector3(-5.8, shelter_y, 53.2)
+	shelter.position = Vector3(-15.8, shelter_y, 2.4)
 	station.add_child(shelter)
-	ChapterHelpers.spawn_box(shelter, "ShelterWallBack", Vector3(-0.85, 1.05, 0.0), Vector3(0.24, 2.1, 4.4), rusty_rail_mat, true)
-	ChapterHelpers.spawn_box(shelter, "ShelterWallSouth", Vector3(0.35, 0.90, 2.12), Vector3(2.4, 1.8, 0.24), rusty_rail_mat, true)
+	ChapterHelpers.spawn_box(shelter, "ShelterWallBack", Vector3(-0.90, 1.05, 0.0), Vector3(0.24, 2.1, 4.4), rusty_rail_mat, true)
+	ChapterHelpers.spawn_box(shelter, "ShelterWallSouth", Vector3(0.30, 0.90, 2.12), Vector3(2.4, 1.8, 0.24), rusty_rail_mat, true)
 	ChapterHelpers.spawn_box(shelter, "ShelterPostN", Vector3(1.10, 1.12, -2.05), Vector3(0.18, 2.24, 0.18), bark_mat, true)
-	var shelter_roof: MeshInstance3D = ChapterHelpers.spawn_box(shelter, "ShelterRoof", Vector3(0.20, 2.24, 0.0), Vector3(2.75, 0.14, 4.85), metal_rust_mat, false)
+	var shelter_roof: MeshInstance3D = ChapterHelpers.spawn_box(shelter, "ShelterRoof", Vector3(0.15, 2.24, 0.0), Vector3(2.75, 0.14, 4.85), metal_rust_mat, false)
 	shelter_roof.rotation_degrees.z = -8.0
 
-	var sari_pos: Vector3 = Vector3(-5.2, TerrainBuilder.height_at(-5.2, 52.4, false), 52.4)
+	var sari_pos: Vector3 = Vector3(-15.0, TerrainBuilder.height_at(-15.0, 1.4, false), 1.4)
 	var sari_info: Dictionary = ChapterHelpers.spawn_npc(
 		station, "Ch4SariNPC", "res://assets/models/npcs/npc_sari.glb",
-		sari_pos, 75.0, "crouching_idle",
+		sari_pos, 65.0, "crouching_idle",
 		"Koordinasi dengan Sari", "ch4_talk_sari", 0.98, "ch4_sari"
 	)
-	var jaka_pos: Vector3 = Vector3(-3.3, TerrainBuilder.height_at(-3.3, 53.0, false), 53.0)
+	var jaka_pos: Vector3 = Vector3(-13.8, TerrainBuilder.height_at(-13.8, 2.6, false), 2.6)
 	var jaka_info: Dictionary = ChapterHelpers.spawn_npc(
 		station, "Ch4JakaNPC", "res://assets/models/npcs/npc_jaka.glb",
-		jaka_pos, 40.0, "injured_idle",
+		jaka_pos, 35.0, "injured_idle",
 		"Koordinasi dengan Jaka", "ch4_talk_jaka", 0.98, "ch4_jaka"
 	)
-	var darma_pos: Vector3 = Vector3(-4.4, TerrainBuilder.height_at(-4.4, 53.8, false), 53.8)
+	var darma_pos: Vector3 = Vector3(-15.2, TerrainBuilder.height_at(-15.2, 3.4, false), 3.4)
 	var darma_info: Dictionary = ChapterHelpers.spawn_npc(
 		station, "Ch4DarmaNPC", "res://assets/models/npcs/npc_pak_darma.glb",
 		darma_pos, 55.0, "disappointed",
@@ -240,42 +245,32 @@ static func build(world_root: Node3D) -> void:
 	# OmniLight3D #3: lampu sinyal hijau-amber redup di pos jaga
 	ChapterHelpers.spawn_local_light(sig_box, "SignalBoxLamp", Vector3(1.2, 2.6, 0.0), Color(0.68, 0.92, 0.58), 1.35, 14.0)
 
-	# Tuas Pemindah Jalur Rel di depan/dalam pos jaga
-	ChapterHelpers.spawn_box(sig_box, "LeverBase", Vector3(0.8, 0.52, -0.9), Vector3(0.75, 0.42, 0.55), metal_rust_mat, true)
+	# Jendela industri pada Pos Jaga Rel
+	ChapterHelpers.spawn_glb(sig_box, "SBWinN", "res://assets/models/ch4/ch4_depot_window.glb", Vector3(0.0, 1.92, -2.28), Vector3(0.0, 180.0, 0.0), Vector3(0.85, 0.85, 0.85), ch4_overrides)
+	ChapterHelpers.spawn_glb(sig_box, "SBWinS", "res://assets/models/ch4/ch4_depot_window.glb", Vector3(0.0, 1.92, 2.28), Vector3.ZERO, Vector3(0.85, 0.85, 0.85), ch4_overrides)
+	# Tuas Pemindah Jalur Rel di depan/dalam pos jaga (Blender ch4_rail_lever_base + arm!)
+	ChapterHelpers.spawn_glb(sig_box, "LeverBaseMesh", "res://assets/models/ch4/ch4_rail_lever_base.glb", Vector3(0.8, 0.32, -0.9), Vector3.ZERO, Vector3.ONE, ch4_overrides)
+	WorldBuilder._spawn_invisible_collider(sig_box, "LeverBaseCol", Vector3(0.8, 0.56, -0.9), Vector3(0.75, 0.50, 0.62))
 	var lever_pivot: Node3D = Node3D.new()
 	lever_pivot.name = "Ch4LeverPivot"
-	lever_pivot.position = Vector3(0.8, 0.68, -0.9)
+	lever_pivot.position = Vector3(0.8, 0.60, -0.9)
 	lever_pivot.rotation_degrees.x = -32.0
 	sig_box.add_child(lever_pivot)
-	ChapterHelpers.spawn_box(lever_pivot, "LeverStick", Vector3(0.0, 0.55, 0.0), Vector3(0.09, 1.15, 0.09), metal_rust_mat, false)
-	var lever_handle: StandardMaterial3D = StandardMaterial3D.new()
-	lever_handle.albedo_color = Color(0.82, 0.22, 0.16)
-	lever_handle.roughness = 0.55
-	ChapterHelpers.spawn_box(lever_pivot, "LeverKnob", Vector3(0.0, 1.12, 0.0), Vector3(0.24, 0.16, 0.16), lever_handle, false)
+	ChapterHelpers.spawn_glb(lever_pivot, "LeverArmMesh", "res://assets/models/ch4/ch4_rail_lever_arm.glb", Vector3.ZERO, Vector3.ZERO, Vector3.ONE, ch4_overrides)
 	ChapterHelpers.spawn_interactable(
 		sig_box, "Ch4LeverSwitchObj", "Tarik Tuas Pemindah Jalur Rel", "ch4_lever_switch",
 		Vector3(0.8, 1.05, -0.9), Vector3(0.95, 1.35, 0.95), null, true, false
 	)
 	refs["lever_pivot"] = lever_pivot
 
-	# === 7. LORI KAYU DI REL UTAMA (Ch4TimberLorry) — 3 Tahap Dorong ===
+	# === 7. LORI KAYU DI REL UTAMA (Ch4TimberLorry — Blender ch4_timber_lorry.glb!) — 3 Tahap Dorong ===
 	var lorry_y: float = TerrainBuilder.height_at(0.0, -18.0, false)
 	var lorry: Node3D = Node3D.new()
 	lorry.name = "Ch4TimberLorry"
 	lorry.position = Vector3(0.0, lorry_y + 0.16, -18.0)
 	station.add_child(lorry)
-	ChapterHelpers.spawn_box(lorry, "LorryDeck", Vector3(0.0, 0.52, 0.0), Vector3(2.25, 0.22, 4.4), rusty_rail_mat, true)
-	for lx: float in [-0.82, 0.82]:
-		for lz: float in [-1.45, 1.45]:
-			ChapterHelpers.spawn_box(lorry, "LorryWheel_%d_%d" % [int(lx * 10), int(lz * 10)], Vector3(lx, 0.24, lz), Vector3(0.18, 0.48, 0.48), metal_rust_mat, false)
-	# Tumpukan kayu gelondongan berat untuk mendobrak gerbang besi
-	for row_i: int in range(2):
-		for col_i: int in range(2):
-			ChapterHelpers.spawn_box(
-				lorry, "Timber_%d_%d" % [row_i, col_i],
-				Vector3(-0.48 + float(col_i) * 0.96, 0.96 + float(row_i) * 0.58, -0.25),
-				Vector3(0.62, 0.54, 4.85), bark_mat, true
-			)
+	ChapterHelpers.spawn_glb(lorry, "TimberLorryMesh", "res://assets/models/ch4/ch4_timber_lorry.glb", Vector3.ZERO, Vector3.ZERO, Vector3.ONE, ch4_overrides)
+	WorldBuilder._spawn_invisible_collider(lorry, "TimberLorryCol", Vector3(0.0, 0.95, 0.0), Vector3(2.25, 1.65, 4.65))
 	var lorry_int: Interactable = ChapterHelpers.spawn_interactable(
 		lorry, "Ch4LorryPushObj", "Dorong Lori Kayu (Tahap 1/3)", "ch4_lorry_push",
 		Vector3(0.0, 1.05, 2.55), Vector3(1.9, 1.6, 1.4), null, false, false
@@ -283,7 +278,7 @@ static func build(world_root: Node3D) -> void:
 	refs["lorry"] = lorry
 	refs["lorry_interact"] = lorry_int
 
-	# === 8. TEROWONGAN BATU & GERBANG BESI TUA (z = -67..-82) + OmniLight3D #4 ===
+	# === 8. TEROWONGAN BATU & GERBANG BESI TUA (z = -67..-82) + Blender arch + OmniLight3D #4 ===
 	var tun_y: float = TerrainBuilder.height_at(0.0, -67.0, false)
 	var tunnel: Node3D = Node3D.new()
 	tunnel.name = "Ch4StoneTunnel"
@@ -292,6 +287,7 @@ static func build(world_root: Node3D) -> void:
 	ChapterHelpers.spawn_box(tunnel, "PortalL", Vector3(-3.8, 3.0, 0.0), Vector3(2.8, 6.0, 3.2), tunnel_stone_mat, true)
 	ChapterHelpers.spawn_box(tunnel, "PortalR", Vector3(3.8, 3.0, 0.0), Vector3(2.8, 6.0, 3.2), tunnel_stone_mat, true)
 	ChapterHelpers.spawn_box(tunnel, "PortalTop", Vector3(0.0, 5.1, 0.0), Vector3(10.4, 2.2, 3.4), tunnel_stone_mat, true)
+	ChapterHelpers.spawn_glb(tunnel, "TunnelPortalArchMesh", "res://assets/models/ch4/ch4_tunnel_arch.glb", Vector3.ZERO, Vector3.ZERO, Vector3.ONE, ch4_overrides)
 	ChapterHelpers.spawn_box(tunnel, "TunnelWallL", Vector3(-3.4, 2.4, -7.8), Vector3(1.4, 4.8, 15.6), tunnel_stone_mat, true)
 	ChapterHelpers.spawn_box(tunnel, "TunnelWallR", Vector3(3.4, 2.4, -7.8), Vector3(1.4, 4.8, 15.6), tunnel_stone_mat, true)
 	ChapterHelpers.spawn_box(tunnel, "TunnelCeiling", Vector3(0.0, 4.7, -7.8), Vector3(8.2, 1.2, 15.6), tunnel_stone_mat, true)
@@ -371,6 +367,7 @@ static func _build_rusty_carriage(
 	ChapterHelpers.spawn_wall(car, "WallWestN", Vector3(-1.92, 1.88, -2.75), 3.9, 2.7, 0.18, 90.0, wood_mat, true)
 	ChapterHelpers.spawn_wall(car, "WallWestTop", Vector3(-1.92, 2.95, 0.0), 1.6, 0.56, 0.18, 90.0, wood_mat, true)
 	ChapterHelpers.spawn_box(car, "CarRoof", Vector3(0.0, 3.32, 0.0), Vector3(4.4, 0.18, 10.2), metal_mat, false)
+	ChapterHelpers.spawn_glb(car, "CarriageFrameMesh", "res://assets/models/ch4/ch4_carriage_frame.glb", Vector3.ZERO, Vector3.ZERO, Vector3.ONE, {"iron": metal_mat, "wood": wood_mat})
 
 	ChapterHelpers.spawn_hinged_door(
 		car, door_name, door_label,
