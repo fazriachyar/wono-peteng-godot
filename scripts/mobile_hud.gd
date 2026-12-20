@@ -12,6 +12,7 @@ signal cutscene_choice_selected(choice_id: String)
 var _player: PlayerController = null
 var _cutscene_active: bool = false
 var _cutscene_overlay: Control = null
+var _cutscene_skip_btn: Button = null
 var _cutscene_sub_label: Label = null
 var _cutscene_chat_panel: PanelContainer = null
 var _cutscene_chat_sender: Label = null
@@ -1843,7 +1844,7 @@ func _build_main_menu() -> void:
 		var dbg_btn_1: Button = _make_debug_chapter_button(ch_lbl_1)
 		dbg_btn_1.pressed.connect(func() -> void:
 			_preload_and_run(func() -> void:
-				GameManager.start_new_game(false, ch_enum_1)
+				GameManager.start_new_game(ch_enum_1 == GameManager.ChapterId.CHAPTER_1, ch_enum_1)
 			)
 		)
 		debug_row.add_child(dbg_btn_1)
@@ -2357,6 +2358,7 @@ func _build_cutscene_overlay() -> void:
 	cvb.add_child(_cutscene_chat_vbox)
 
 	var skip_btn: Button = Button.new()
+	_cutscene_skip_btn = skip_btn
 	skip_btn.text = "Lewati Cutscene >>"
 	skip_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	skip_btn.offset_left = -196
@@ -2402,10 +2404,12 @@ func _build_cutscene_overlay() -> void:
 	ch_vb.add_child(_cutscene_choice_vbox)
 
 
-func set_cutscene_active(active: bool, subtitle_text: String = "") -> void:
+func set_cutscene_active(active: bool, subtitle_text: String = "", allow_skip: bool = true) -> void:
 	_cutscene_active = active
 	if _cutscene_overlay != null:
 		_cutscene_overlay.visible = active
+	if _cutscene_skip_btn != null:
+		_cutscene_skip_btn.visible = active and allow_skip
 	if not subtitle_text.is_empty() and _cutscene_sub_label != null:
 		_cutscene_sub_label.text = subtitle_text
 	if not active:

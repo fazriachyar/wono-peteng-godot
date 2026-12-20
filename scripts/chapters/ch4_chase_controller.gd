@@ -41,6 +41,8 @@ var _ghost_anim: AnimationPlayer = null
 var _ghost_current_anim: String = ""
 var _ghost_light: OmniLight3D = null
 var _squad_light: OmniLight3D = null
+var _bima_headlamp: SpotLight3D = null
+var _ahead_track_light: OmniLight3D = null
 var _chase_cam: Camera3D = null
 
 var _track_z: float = TRACK_START_Z
@@ -193,6 +195,8 @@ func stop_chase() -> void:
 	_ghost_attack_timer = 0.0
 	_ghost_light = null
 	_squad_light = null
+	_bima_headlamp = null
+	_ahead_track_light = null
 	if _chase_root != null and is_instance_valid(_chase_root):
 		_chase_root.queue_free()
 	_chase_root = null
@@ -645,14 +649,35 @@ func _spawn_squad_runners() -> void:
 			"jump_delay_y": 0.0,
 		})
 
-	# Cahaya bulan lembut agar siluet para pelari & rintangan kayu/batu terbaca jelas tanpa warna arcade
+	# Cahaya bulan lembut agar siluet para pelari & tanah sekitar terbaca jelas tanpa warna arcade
 	_squad_light = OmniLight3D.new()
 	_squad_light.name = "Ch4SquadMoonKeyLight"
-	_squad_light.light_color = Color(0.76, 0.80, 0.88)
-	_squad_light.light_energy = 1.15
-	_squad_light.omni_range = 16.0
+	_squad_light.light_color = Color(0.78, 0.82, 0.90)
+	_squad_light.light_energy = 1.55
+	_squad_light.omni_range = 20.0
 	_squad_light.shadow_enabled = false
 	_chase_root.add_child(_squad_light)
+
+	# Senter depan Bima (SpotLight3D menghadap lurus -Z) agar obstacle di depan terlihat jelas saat berlari
+	_bima_headlamp = SpotLight3D.new()
+	_bima_headlamp.name = "Ch4BimaRunnerFlashlight"
+	_bima_headlamp.light_color = Color(1.0, 0.95, 0.84)
+	_bima_headlamp.light_energy = 4.2
+	_bima_headlamp.spot_range = 34.0
+	_bima_headlamp.spot_angle = 44.0
+	_bima_headlamp.spot_attenuation = 0.85
+	_bima_headlamp.shadow_enabled = false
+	_bima_headlamp.rotation_degrees = Vector3(-9.0, 0.0, 0.0)
+	_chase_root.add_child(_bima_headlamp)
+
+	# Cahaya bantu jalur depan (~12.5m di depan Bima) agar siluet batang kayu, gerbong, & gapura lapuk mudah terbaca
+	_ahead_track_light = OmniLight3D.new()
+	_ahead_track_light.name = "Ch4AheadObstacleFillLight"
+	_ahead_track_light.light_color = Color(0.85, 0.88, 0.94)
+	_ahead_track_light.light_energy = 1.65
+	_ahead_track_light.omni_range = 24.0
+	_ahead_track_light.shadow_enabled = false
+	_chase_root.add_child(_ahead_track_light)
 
 
 func _spawn_angry_ghost() -> void:
@@ -1077,6 +1102,15 @@ func _update_transforms(delta: float) -> void:
 
 	if _squad_light != null and is_instance_valid(_squad_light):
 		_squad_light.position = Vector3(_lane_x, squad_y + 3.6, _track_z - 3.2)
+	if _bima_headlamp != null and is_instance_valid(_bima_headlamp):
+		var bima_z_now: float = _track_z + BIMA_Z_OFFSET
+		var bima_y_now: float = TerrainBuilder.height_at(_lane_x, bima_z_now, false) + _jump_y
+		var duck_drop: float = 0.45 if _duck_timer > 0.0 else 0.0
+		_bima_headlamp.position = Vector3(_lane_x, bima_y_now + 1.42 - duck_drop, bima_z_now - 0.35)
+	if _ahead_track_light != null and is_instance_valid(_ahead_track_light):
+		var ahead_z: float = _track_z - 12.5
+		var ahead_y: float = TerrainBuilder.height_at(_lane_x * 0.5, ahead_z, false)
+		_ahead_track_light.position = Vector3(_lane_x * 0.5, ahead_y + 3.1, ahead_z)
 
 	if _ghost_node != null and is_instance_valid(_ghost_node):
 		var gx: float = _lane_x * 0.55 + sin(_elapsed * 3.4) * 0.65

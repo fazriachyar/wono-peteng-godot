@@ -286,8 +286,15 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 			AudioManager.play_ambient("res://assets/audio/sfx/amb_ch4_station_wind.ogg", -13.5, "res://assets/audio/sfx/amb_old_wood_creak.ogg")
 			_sync_ch4_props(true)
 			if not QuestManager.ch4_chase_completed and _ch4_chase != null:
-				if GameManager.state == GameManager.GameState.PLAYING and _title_card != null and _last_presented_chapter != int(GameManager.ChapterId.CHAPTER_4):
-					_present_chapter_title_card(GameManager.ChapterId.CHAPTER_4, Callable(self, "_start_ch4_blockbuster_chase"))
+				if GameManager.state == GameManager.GameState.PLAYING and _title_card != null:
+					if _last_presented_chapter != int(GameManager.ChapterId.CHAPTER_4):
+						if _title_card.is_active():
+							_title_card.cancel()
+						_present_chapter_title_card(GameManager.ChapterId.CHAPTER_4, Callable(self, "_start_ch4_blockbuster_chase"))
+					elif _title_card.is_active():
+						_pending_cutscene_after_title_card = "__ch4_chase__"
+					else:
+						call_deferred("_start_ch4_blockbuster_chase")
 				else:
 					call_deferred("_start_ch4_blockbuster_chase")
 			else:
@@ -393,7 +400,10 @@ func _present_chapter_title_card(chapter: GameManager.ChapterId, after_cb: Calla
 			elif not _pending_cutscene_after_title_card.is_empty():
 				var queued_cs: String = _pending_cutscene_after_title_card
 				_pending_cutscene_after_title_card = ""
-				_start_story_cutscene(queued_cs)
+				if queued_cs == "__ch4_chase__":
+					_start_ch4_blockbuster_chase()
+				else:
+					_start_story_cutscene(queued_cs)
 			elif GameManager.state == GameManager.GameState.PLAYING and not _intro_active and not _story_cs_active and (_ch4_chase == null or not _ch4_chase.active):
 				if player != null:
 					player.input_locked = false
@@ -472,7 +482,8 @@ func _on_state_changed(new_state: GameManager.GameState) -> void:
 	if is_menu:
 		AudioManager.play_music("res://assets/audio/music/music_main_menu.ogg", -15.0)
 	elif new_state == GameManager.GameState.PLAYING and _title_card != null and not _title_card.is_active() and not _intro_active and not _story_cs_active and not is_ch4_chase and not GameManager.intro_cutscene_pending:
-		if _last_presented_chapter != int(GameManager.current_chapter):
+		var defer_ch4_chase: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_4 and not QuestManager.ch4_chase_completed)
+		if not defer_ch4_chase and _last_presented_chapter != int(GameManager.current_chapter):
 			_present_chapter_title_card(GameManager.current_chapter, Callable())
 
 
@@ -1119,15 +1130,13 @@ func _update_atmosphere(_delta: float) -> void:
 
 
 func _on_skip_any_cutscene() -> void:
+	if _ch4_chase != null and _ch4_chase.active:
+		return
 	AudioManager.stop_voice()
 	if _intro_active:
 		_finish_intro_cutscene()
 	elif _story_cs_active:
 		_finish_story_cutscene()
-	elif _ch4_chase != null and _ch4_chase.active:
-		var total_c: int = _ch4_chase.get_total_challenges()
-		_ch4_chase.stop_chase()
-		_on_ch4_chase_finished(total_c, total_c)
 
 
 func _start_story_cutscene(cutscene_id: String) -> void:
@@ -3354,7 +3363,7 @@ func _start_ch4_blockbuster_chase() -> void:
 		if mobile_hud.has_method("set_runner_controls_visible"):
 			mobile_hud.call("set_runner_controls_visible", false)
 		if mobile_hud.has_method("set_cutscene_active"):
-			mobile_hud.call("set_cutscene_active", true, "CHAPTER 4 — PELARIAN DARI DESA SELA! Bima, Pak Darma, Sari & Jaka dikejar Hantu Marah menuju Stasiun Lori Tua!")
+			mobile_hud.call("set_cutscene_active", true, "CHAPTER 4 — PELARIAN DARI DESA SELA! Bima, Pak Darma, Sari & Jaka dikejar Hantu Marah menuju Stasiun Lori Tua!", false)
 	_ch4_chase.start_chase(world_root, menu_camera)
 
 
