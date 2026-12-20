@@ -365,7 +365,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
-	if not GameManager.is_touch_mode() or _phone_panel.visible or _quest_panel.visible or _cutscene_active:
+	var logbook_open: bool = (_logbook_reader != null and _logbook_reader.visible)
+	if not GameManager.is_touch_mode() or _phone_panel.visible or _quest_panel.visible or _cutscene_active or logbook_open:
 		return
 
 	var view_w: float = get_viewport_rect().size.x
@@ -411,8 +412,32 @@ func _update_joystick(touch_pos: Vector2) -> void:
 		_player.set_virtual_move(norm)
 
 
+func _input(event: InputEvent) -> void:
+	# Selalu tangkap pelepasan jari (touch up) meski cutscene/UI sedang aktif agar analog & kamera tidak pernah macet!
+	if event is InputEventScreenTouch:
+		var st: InputEventScreenTouch = event
+		if not st.pressed:
+			if st.index == _joy_touch_index:
+				_joy_touch_index = -1
+				_reset_joystick()
+			if st.index == _look_touch_index:
+				_look_touch_index = -1
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+		_reset_all_touch_inputs()
+
+
+func _reset_all_touch_inputs() -> void:
+	_joy_touch_index = -1
+	_look_touch_index = -1
+	_reset_joystick()
+
+
 func _reset_joystick() -> void:
-	_joy_knob.position = (_joy_base.size - _joy_knob.size) * 0.5
+	if _joy_knob != null and _joy_base != null:
+		_joy_knob.position = (_joy_base.size - _joy_knob.size) * 0.5
 	if _player != null:
 		_player.set_virtual_move(Vector2.ZERO)
 
@@ -2746,6 +2771,7 @@ func _build_cutscene_overlay() -> void:
 
 func set_cutscene_active(active: bool, subtitle_text: String = "", allow_skip: bool = true) -> void:
 	_cutscene_active = active
+	_reset_all_touch_inputs()
 	if _cutscene_overlay != null:
 		_cutscene_overlay.visible = active
 	if _cutscene_skip_btn != null:

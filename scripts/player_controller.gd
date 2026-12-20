@@ -373,6 +373,7 @@ func _physics_process(delta: float) -> void:
 
 	_idle_time += delta
 	if input_locked:
+		_virtual_move = Vector2.ZERO
 		velocity = Vector3.ZERO
 		if equipment_rig != null:
 			equipment_rig.update_animation(delta, false, false, _pitch, 0.0)

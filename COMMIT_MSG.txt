@@ -1,5 +1,6 @@
-v58 (APK v0.6.2): Hotfix GDScript parse error QuestManager & play_voice_sequence Array typing
+v61 (APK v0.8.1): Fix analog nyangkut maju & kamera terkunci setelah cutscene di Android
 
-- Fix unescaped double quotes pada 3 panggilan push_notification() Radio HT Hari 3-5 di autoload/quest_manager.gd yang menyebabkan Autoload QuestManager gagal load saat boot APK v0.6.1.
-- Perbaiki tipe parameter AudioManager.play_voice_sequence(paths: Array) agar pemanggilan array literal dari quest_manager.gd aman di Godot 4.8 strict typing.
-- Bump patch version APK v0.6.1 -> v0.6.2 (version/code=62).
+- Reset penuh _joy_touch_index, _look_touch_index, dan _virtual_move saat masuk & keluar cutscene (set_cutscene_active) serta saat aplikasi Android kehilangan fokus/pause.
+- Tangkap pelepasan jari (InputEventScreenTouch pressed=false) secara global di _input() tanpa memblokir tombol UI agar finger index tidak pernah nyangkut saat cutscene/modal muncul.
+- Bersihkan _virtual_move secara otomatis saat player.input_locked aktif di scripts/player_controller.gd.
+- Bump SemVer APK patch 0.8.0 -> 0.8.1 (version/code=65).
