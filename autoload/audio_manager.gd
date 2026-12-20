@@ -176,9 +176,10 @@ func play_voice(path: String, volume_db: float = -1.5, fallback_path: String = "
 	_voice_player.play()
 
 
-func play_voice_sequence(paths: Array[String], volume_db: float = -1.5) -> void:
+func play_voice_sequence(paths: Array, volume_db: float = -1.5) -> void:
 	_voice_queue.clear()
-	for p: String in paths:
+	for item in paths:
+		var p: String = str(item)
 		if not p.is_empty():
 			_voice_queue.append(p)
 	_voice_queue_vol_db = volume_db

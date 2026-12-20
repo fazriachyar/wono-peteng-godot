@@ -2000,14 +2000,14 @@ func handle_story_action(action_id: String) -> bool:
 				AudioManager.play_sfx("res://assets/audio/sfx/crt_static.ogg", -6.0, 0.04)
 				AudioManager.play_voice("res://assets/audio/voices/voice_bima_ht_day3_static.ogg", -0.5)
 				_add_log("Laporan Hari 3 (Radio HT)", "Frekuensi penuh statis & suara samar yang meniru panggilan petugas. Tidurlah di kamar menuju Hari 4.")
-				GameManager.push_notification("Radio HT Hari 3", "Bima: "Cuma suara kresek-kresek... seperti ada yang menirukan suaraku."", 5.5)
+				GameManager.push_notification("Radio HT Hari 3", "Bima: \"Cuma suara kresek-kresek... seperti ada yang menirukan suaraku.\"", 5.5)
 			elif GameManager.current_day == 4 and ch1_day4_rain_genset_checked and not ch1_day4_radio_done:
 				ch1_day4_radio_done = true
 				AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -4.0, 0.02)
 				AudioManager.play_sfx("res://assets/audio/sfx/crt_static.ogg", -5.5, 0.04)
 				AudioManager.play_voice("res://assets/audio/voices/voice_bima_ht_day4_static.ogg", -0.5)
 				_add_log("Laporan Hari 4 (Hujan Deras)", "Sinyal tertutup badai hujan. Tidurlah di kamar tidur untuk memulihkan tenaga.")
-				GameManager.push_notification("Radio HT Hari 4 (Badai)", "Bima: "Kresek-kresek terus ketutup badai... terpaksa istirahat dulu malam ini."", 5.5)
+				GameManager.push_notification("Radio HT Hari 4 (Badai)", "Bima: \"Kresek-kresek terus ketutup badai... terpaksa istirahat dulu malam ini.\"", 5.5)
 			elif GameManager.current_day == 5 and ch1_day5_door_locked and not ch1_day5_radio_done:
 				ch1_day5_radio_done = true
 				AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -4.0, 0.02)
@@ -2015,7 +2015,7 @@ func handle_story_action(action_id: String) -> bool:
 				AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -5.0, 0.04)
 				AudioManager.play_voice("res://assets/audio/voices/voice_bima_ht_day5_static.ogg", -0.5)
 				_add_log("Laporan Hari 5 (Teror Hujan)", "Tidak ada jawaban dari kantor pusat, hanya bisikan dingin lewat speaker HT. Cobalah beristirahat di kamar.")
-				GameManager.push_notification("Radio HT Hari 5", "Bima: "Cuma suara kresek-kresek sama bisikan dingin... radio ini tidak beres."", 5.5)
+				GameManager.push_notification("Radio HT Hari 5", "Bima: \"Cuma suara kresek-kresek sama bisikan dingin... radio ini tidak beres.\"", 5.5)
 			else:
 				GameManager.push_notification("Radio HT", "Selesaikan tugas aktif & tunggu jam laporan malam sebelum menggunakan Radio HT.", 4.0)
 				return false

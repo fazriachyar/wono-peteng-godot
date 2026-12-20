@@ -1,1 +1,5 @@
-v57 (APK v0.6.1): Add 7 Bima Chapter 1 Radio HT response & static/kresek-kresek reaction voicelines across Days 1-7
+v58 (APK v0.6.2): Hotfix GDScript parse error QuestManager & play_voice_sequence Array typing
+
+- Fix unescaped double quotes pada 3 panggilan push_notification() Radio HT Hari 3-5 di autoload/quest_manager.gd yang menyebabkan Autoload QuestManager gagal load saat boot APK v0.6.1.
+- Perbaiki tipe parameter AudioManager.play_voice_sequence(paths: Array) agar pemanggilan array literal dari quest_manager.gd aman di Godot 4.8 strict typing.
+- Bump patch version APK v0.6.1 -> v0.6.2 (version/code=62).
