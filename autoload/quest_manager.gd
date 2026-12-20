@@ -1746,10 +1746,7 @@ func handle_story_action(action_id: String) -> bool:
 			ch1_day1_unpacked = true
 			AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -9.0)
 			_add_log("Hari 1 — Kamar Pos", "Ransel diletakkan di kamar tidur. Cek pesan & fitur HP Bima (Peta GPS, Equipment, Stat) sebelum membaca Buku Log.")
-			add_phone_message(
-				"Pak Hendra (Kepala Sektor)",
-				"Bima, sebelum patroli pastikan kamu paham fitur HP tugas: buka Peta GPS untuk arah lokasi, Equipment untuk senter/kapak/persediaan, dan Stat Bima untuk pantau tenaga, lapar & baterai senter. Buka minimal 2 aplikasi sekarang biar terbiasa!"
-			)
+			GameManager.push_notification("Pesan Pak Hendra (HP)", "Buka ikon HP berkedip di pojok kanan atas untuk mengenal Peta GPS, Equipment & Stat.", 5.5)
 			GameManager.cutscene_requested.emit("day1_unpack")
 
 		"read_logbook":

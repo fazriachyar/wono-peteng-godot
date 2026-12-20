@@ -724,6 +724,8 @@ func _refresh_phone_messages() -> void:
 		{"sender": "Pak Hendra (Kepala Sektor)", "text": "Bima, sudah turun dari bus di KM 14? Saya menunggu di depan beranda Pos Sektor IV untuk briefing singkat.", "mine": false},
 		{"sender": "Pak Hendra (Kepala Sektor)", "text": "Pak Darma mendadak cuti tanpa serah terima. Segera temui saya begitu sampai di depan pos.", "mine": false},
 	]
+	if QuestManager.ch1_day1_unpacked:
+		messages.append({"sender": "Pak Hendra (Kepala Sektor)", "text": "Bima, sebelum patroli pastikan kamu paham fitur HP tugas: buka Peta GPS untuk arah lokasi, Equipment untuk senter/kapak/persediaan, dan Stat Bima untuk pantau tenaga, lapar & baterai senter. Buka minimal 2 aplikasi sekarang biar terbiasa!", "mine": false})
 	if QuestManager.ch1_logbook_read:
 		messages.append({"sender": "Bima", "text": "Buku log sudah saya cek, Pak. Tapi 3 halaman terakhirnya sobek paksa.", "mine": true})
 	if QuestManager.ch1_genset_running:

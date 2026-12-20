@@ -13,7 +13,7 @@ permissions:
 env:
   GODOT_VERSION: "4.8"
   GODOT_RELEASE: "stable"
-  APP_VERSION: "0.9.3"
+  APP_VERSION: "0.9.4"
   APK_NAME: "WonoPeteng.apk"
 
 jobs:
@@ -100,7 +100,11 @@ jobs:
 
       - name: Validate Project & Autoloads (Headless Boot)
         run: |
-          /tmp/godot-bin/godot --headless --path . --quit
+          /tmp/godot-bin/godot --headless --path . --quit 2>&1 | tee /tmp/godot_boot.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script" /tmp/godot_boot.log; then
+            echo "::error::Godot script compile/boot error detected! Blocking broken APK release."
+            exit 1
+          fi
 
       - name: Export Android APK
         run: |

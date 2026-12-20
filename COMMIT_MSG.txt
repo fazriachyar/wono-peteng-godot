@@ -1,1 +1,1 @@
-v65 (APK v0.9.3): Fix error parse GDScript 'not in' di quest_manager.gd yang bikin QuestManager gagal load saat boot
+v66 (APK v0.9.4): Fix fungsi add_phone_message() tidak ada di quest_manager.gd yang bikin QuestManager gagal compile saat boot + gate error CI
