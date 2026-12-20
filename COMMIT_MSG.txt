@@ -1,3 +1,1 @@
-v63 (APK v0.9.1): Warna kulit Bima sawo matang khas Indonesia
-
-- Menambahkan EquipmentRig.apply_bima_skin_tone() untuk memberi warna kulit sawo matang hangat (Body_map & Head_map) pada karakter Bima saat gameplay FPS maupun seluruh cutscene & kejaran Chapter 4 tanpa mengubah file .glb.
+v64 (APK v0.9.2): Fix error indentasi equipment_rig.gd yang bikin layar menu utama & dunia 3D tidak ter-load di Android

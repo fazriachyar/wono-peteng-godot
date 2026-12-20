@@ -202,7 +202,7 @@ func setup_rig(character_root: Node3D = null) -> void:
 		_skeleton = _find_first_typed(_character_root, "Skeleton3D") as Skeleton3D
 		_anim_player = _find_first_typed(_character_root, "AnimationPlayer") as AnimationPlayer
 		_configure_character_meshes(_character_root)
-	apply_bima_skin_tone(_character_root)
+		apply_bima_skin_tone(_character_root)
 		_resolve_skeleton_bones()
 		_setup_character_animations()
 
