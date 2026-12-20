@@ -291,6 +291,7 @@ func rotate_look(yaw_delta: float, pitch_delta: float) -> void:
 	_pitch = clampf(_pitch + pitch_delta, deg_to_rad(-78.0), deg_to_rad(78.0))
 	head.rotation.x = _pitch
 	if equipment_rig != null:
+		equipment_rig.set_look_pitch(_pitch)
 		equipment_rig.add_look_sway(yaw_delta, pitch_delta)
 
 
@@ -360,6 +361,9 @@ func teleport_to(pos: Vector3, yaw_rad: float = 0.0) -> void:
 	rotation.y = yaw_rad
 	_pitch = 0.0
 	head.rotation.x = 0.0
+	if equipment_rig != null:
+		equipment_rig.set_look_pitch(0.0)
+		equipment_rig.reset_look_sway()
 
 
 func _physics_process(delta: float) -> void:

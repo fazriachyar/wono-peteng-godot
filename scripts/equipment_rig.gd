@@ -229,6 +229,8 @@ func _process(delta: float) -> void:
 		return
 	if not _is_setup:
 		return
+	# Decay sway di render-frame agar mulus bebas jitter saat swipe kamera/tengok kanan-kiri
+	_sway_lag = _sway_lag.lerp(Vector2.ZERO, 1.0 - exp(-delta * 18.0))
 	sync_item_offsets()
 	_apply_procedural_skeleton_pose(delta)
 
@@ -334,8 +336,17 @@ func trigger_swing(is_axe_chop: bool = false) -> void:
 
 
 func add_look_sway(yaw_delta: float, pitch_delta: float) -> void:
-	_sway_lag.x = clampf(_sway_lag.x + yaw_delta * 0.45, -0.045, 0.045)
-	_sway_lag.y = clampf(_sway_lag.y + pitch_delta * 0.35, -0.035, 0.035)
+	# Inersia mikro sangat kecil agar tangan tetap steady saat menoleh kanan-kiri / swipe kamera
+	_sway_lag.x = clampf(_sway_lag.x + yaw_delta * 0.08, -0.012, 0.012)
+	_sway_lag.y = clampf(_sway_lag.y + pitch_delta * 0.06, -0.010, 0.010)
+
+
+func set_look_pitch(pitch_rad: float) -> void:
+	_look_pitch = pitch_rad
+
+
+func reset_look_sway() -> void:
+	_sway_lag = Vector2.ZERO
 
 
 func update_animation(delta: float, is_moving: bool, is_sprinting: bool, look_pitch: float = 0.0, head_bob_y: float = 0.0) -> void:
@@ -350,7 +361,6 @@ func update_animation(delta: float, is_moving: bool, is_sprinting: bool, look_pi
 		_walk_cycle_time += delta * (10.5 if is_sprinting else 6.8)
 	_move_blend = move_toward(_move_blend, 1.0 if is_moving else 0.0, delta * 8.0)
 	_sprint_blend = move_toward(_sprint_blend, 1.0 if (is_moving and is_sprinting) else 0.0, delta * 7.0)
-	_sway_lag = _sway_lag.lerp(Vector2.ZERO, minf(1.0, delta * 9.5))
 
 	_update_locomotion_clip(is_moving, is_sprinting)
 
@@ -861,8 +871,8 @@ func _apply_procedural_skeleton_pose(delta: float) -> void:
 	var bob_x: float = cos(_bob_time * 0.5) * (2.6 if _is_sprinting else 1.4) if _is_moving else sin(_idle_time * 1.35) * 0.45
 	var bob_y: float = absf(sin(_bob_time * 0.5)) * (-2.4 if _is_sprinting else -1.2) if _is_moving else cos(_idle_time * 1.85) * 0.55
 	var pitch_follow_deg: float = clampf(rad_to_deg(_look_pitch) * 0.68, -48.0, 48.0)
-	var sway_yaw_deg: float = rad_to_deg(_sway_lag.x) * 42.0
-	var sway_pitch_deg: float = rad_to_deg(_sway_lag.y) * 38.0
+	var sway_yaw_deg: float = clampf(rad_to_deg(_sway_lag.x) * 1.8, -1.5, 1.5)
+	var sway_pitch_deg: float = clampf(rad_to_deg(_sway_lag.y) * 1.5, -1.2, 1.2)
 
 	if right_weight > 0.005:
 		var is_axe: bool = (active_right_equip == RightEquip.AXE)
@@ -872,8 +882,8 @@ func _apply_procedural_skeleton_pose(delta: float) -> void:
 		var hand_deg: Vector3 = Vector3(2.0, -1.0, 1.0) if is_axe else Vector3(2.0, 4.0, 42.0)
 
 		if is_axe:
-			arm_deg += Vector3(-pitch_follow_deg * 0.65 + bob_y - sway_pitch_deg, sway_yaw_deg, -pitch_follow_deg * 0.45 + bob_x)
-			forearm_deg += Vector3(-pitch_follow_deg * 0.25 + bob_y * 0.5, -sway_yaw_deg * 0.5, 0.0)
+			arm_deg += Vector3(-pitch_follow_deg * 0.65 + bob_y - sway_pitch_deg * 0.6, sway_yaw_deg * 0.6, -pitch_follow_deg * 0.45 + bob_x)
+			forearm_deg += Vector3(-pitch_follow_deg * 0.25 + bob_y * 0.5, -sway_yaw_deg * 0.25, 0.0)
 		else:
 			# Senter tetap steady saat berjalan/berlari: hanya breathing mikro + kompensasi bob kamera
 			var breath_x: float = sin(_idle_time * 1.45) * 0.22
