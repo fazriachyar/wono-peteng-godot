@@ -93,7 +93,7 @@ static func get_chapter_meta(chapter: GameManager.ChapterId, current_day: int = 
 	match chapter:
 		GameManager.ChapterId.CHAPTER_1:
 			return {
-				"num_text": "CHAPTER 1",
+				"num_text": "BAB 1",
 				"title": "Pos Pengawasan Sektor IV",
 				"location": "Halte Desa — Pos Pengawasan Sektor IV, Wono Peteng",
 				"date": get_date_for_day(maxi(1, current_day)),
@@ -102,7 +102,7 @@ static func get_chapter_meta(chapter: GameManager.ChapterId, current_day: int = 
 			}
 		GameManager.ChapterId.CHAPTER_2:
 			return {
-				"num_text": "CHAPTER 2",
+				"num_text": "BAB 2",
 				"title": "Hutan Larangan",
 				"location": "Jalur Utara — Hutan Larangan Wono Peteng",
 				"date": get_date_for_day(7),
@@ -111,7 +111,7 @@ static func get_chapter_meta(chapter: GameManager.ChapterId, current_day: int = 
 			}
 		GameManager.ChapterId.CHAPTER_3:
 			return {
-				"num_text": "CHAPTER 3",
+				"num_text": "BAB 3",
 				"title": "Desa Kosong Dukuh Sela",
 				"location": "Gerbang Selatan — Dukuh Sela",
 				"date": get_date_for_day(7),
@@ -120,7 +120,7 @@ static func get_chapter_meta(chapter: GameManager.ChapterId, current_day: int = 
 			}
 		GameManager.ChapterId.CHAPTER_4:
 			return {
-				"num_text": "CHAPTER 4",
+				"num_text": "BAB 4",
 				"title": "Stasiun Loko Tua",
 				"location": "Jalur Rel Lori — Stasiun Loko Tua",
 				"date": get_date_for_day(8),
@@ -129,7 +129,7 @@ static func get_chapter_meta(chapter: GameManager.ChapterId, current_day: int = 
 			}
 		GameManager.ChapterId.CHAPTER_5:
 			return {
-				"num_text": "CHAPTER 5",
+				"num_text": "BAB 5",
 				"title": "Pos Induk Kehutanan",
 				"location": "Gedung Arsip Lama — Pos Induk Kehutanan",
 				"date": get_date_for_day(8),
@@ -138,7 +138,7 @@ static func get_chapter_meta(chapter: GameManager.ChapterId, current_day: int = 
 			}
 		GameManager.ChapterId.CHAPTER_6:
 			return {
-				"num_text": "CHAPTER 6",
+				"num_text": "BAB 6",
 				"title": "Rawa Paku Bumi",
 				"location": "Lingkar Tiga Patok — Rawa Paku Bumi",
 				"date": get_date_for_day(8),
@@ -147,7 +147,7 @@ static func get_chapter_meta(chapter: GameManager.ChapterId, current_day: int = 
 			}
 		GameManager.ChapterId.CHAPTER_7:
 			return {
-				"num_text": "CHAPTER 7",
+				"num_text": "BAB 7",
 				"title": "Jantung Wono Peteng",
 				"location": "Pendopo Altar Segel — Jantung Wono Peteng",
 				"date": get_date_for_day(8),
@@ -155,7 +155,7 @@ static func get_chapter_meta(chapter: GameManager.ChapterId, current_day: int = 
 				"voice": "res://assets/audio/voices/voice_narrator_ch7.ogg",
 			}
 	return {
-		"num_text": "CHAPTER 1",
+		"num_text": "BAB 1",
 		"title": "Wono Peteng",
 		"location": "Pos Sektor IV — Wono Peteng",
 		"date": get_date_for_day(1),
@@ -251,7 +251,7 @@ func _build_ui() -> void:
 
 	# Baris 1: "CHAPTER X" (Cinzel Bold, spasi lebar, simpel & tegas)
 	_chapter_num_lbl = Label.new()
-	_chapter_num_lbl.text = "CHAPTER 1"
+	_chapter_num_lbl.text = "BAB 1"
 	_chapter_num_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if _font_chapter_num != null:
 		_chapter_num_lbl.add_theme_font_override("font", _font_chapter_num)
@@ -410,7 +410,7 @@ func play_chapter_intro(chapter: GameManager.ChapterId, current_day: int = 1, ho
 	# Setup teks Fase 1 (Minimalis Yakuza: CHAPTER X -> garis tipis -> Nama Chapter)
 	_chapter_panel.visible = true
 	_chapter_panel.modulate = Color(1.0, 1.0, 1.0, 1.0)
-	_chapter_num_lbl.text = String(meta.get("num_text", "CHAPTER 1"))
+	_chapter_num_lbl.text = String(meta.get("num_text", "BAB 1"))
 	_chapter_title_lbl.text = String(meta.get("title", "Wono Peteng"))
 	_chapter_num_lbl.modulate.a = 0.0
 	_chapter_divider.scale = Vector2(0.0, 1.0)

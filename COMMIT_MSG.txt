@@ -1,1 +1,1 @@
-v71 (APK v0.10.4): Fix deteksi [PATCH_ONLY] di GitHub Actions (tambah fetch-depth: 2 agar git diff HEAD~1 bekerja)
+v72 (APK v0.10.5): Ganti tulisan pembukaan CHAPTER menjadi BAB agar sinkron dengan voiceline

@@ -1464,7 +1464,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_start = Vector3(0.0, fy2 + 1.6, -108.0)
 			_story_cs_look_end = Vector3(0.0, fy2 + 2.4, -76.0)
 			AudioManager.play_voice("res://assets/audio/voices/voice_bima_enter_forest.ogg")
-			subtitle = "CHAPTER 2 — HUTAN LARANGAN.\nKabut tebal langsung menelan Gerbang Selatan. Bima melangkah masuk mencari petunjuk Pak Darma..."
+			subtitle = "BAB 2 — HUTAN LARANGAN.\nKabut tebal langsung menelan Gerbang Selatan. Bima melangkah masuk mencari petunjuk Pak Darma..."
 		"arrive_biome":
 			_story_cs_duration = 10.5
 			var by2: float = TerrainBuilder.height_at(0.0, -105.0, true)
@@ -2146,7 +2146,7 @@ func _update_story_cutscene(delta: float) -> void:
 						_story_cs_look_end = Vector3(0.0, py7 + 1.44, 6.4)
 						AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day7_morning_climax.ogg", -1.2)
 						if mobile_hud.has_method("set_cutscene_subtitle"):
-							mobile_hud.call("set_cutscene_subtitle", "HARI 7 — 08:00 WIB (KLIMAKS CHAPTER 1). Bima: \"Tepat seminggu aku terkurung di Pos Sektor IV... malam ini setelah panggilan darurat terakhir, aku sendiri yang akan masuk Hutan Larangan mencari Pak Darma!\"")
+							mobile_hud.call("set_cutscene_subtitle", "HARI 7 — 08:00 WIB (KLIMAKS BAB 1). Bima: \"Tepat seminggu aku terkurung di Pos Sektor IV... malam ini setelah panggilan darurat terakhir, aku sendiri yang akan masuk Hutan Larangan mencari Pak Darma!\"")
 		elif _story_cs_time < 4.6:
 			fade_a = clampf(1.0 - (_story_cs_time - 3.2) / 1.4, 0.0, 1.0)
 		else:
@@ -3453,7 +3453,7 @@ func _start_ch4_blockbuster_chase() -> void:
 		if mobile_hud.has_method("set_runner_controls_visible"):
 			mobile_hud.call("set_runner_controls_visible", false)
 		if mobile_hud.has_method("set_cutscene_active"):
-			mobile_hud.call("set_cutscene_active", true, "CHAPTER 4 — PELARIAN DARI DESA SELA! Bima, Pak Darma, Sari & Jaka dikejar Hantu Marah menuju Stasiun Lori Tua!", false)
+			mobile_hud.call("set_cutscene_active", true, "BAB 4 — PELARIAN DARI DESA SELA! Bima, Pak Darma, Sari & Jaka dikejar Hantu Marah menuju Stasiun Lori Tua!", false)
 	_ch4_chase.start_chase(world_root, menu_camera)
 
 
