@@ -185,7 +185,7 @@ func has_axe() -> bool:
 
 
 func is_axe_equipped() -> bool:
-	return equipment_rig != null and equipment_rig.active_right_equip == EquipmentRig.RightEquip.AXE
+	return equipment_rig != null and equipment_rig.get_target_right_equip() == EquipmentRig.RightEquip.AXE
 
 
 func play_body_action(clip_name: String, duration: float = 0.85) -> void:
@@ -338,6 +338,16 @@ func unequip_right_item() -> void:
 		_apply_flashlight_state()
 	if equipment_rig != null:
 		equipment_rig.request_right_equip(EquipmentRig.RightEquip.NONE)
+	equipment_changed.emit()
+
+
+func force_unequip_all() -> void:
+	_phone_open = false
+	if GameManager.flashlight_on:
+		GameManager.flashlight_on = false
+		_apply_flashlight_state()
+	if equipment_rig != null:
+		equipment_rig.force_unequip_all()
 	equipment_changed.emit()
 
 

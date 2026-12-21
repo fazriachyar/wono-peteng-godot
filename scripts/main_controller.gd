@@ -538,6 +538,7 @@ func _start_intro_cutscene() -> void:
 	_intro_time = 0.0
 	_intro_stage = 0
 	player.input_locked = true
+	player.force_unequip_all()
 	player.visible = false
 	menu_camera.current = true
 	player.camera.current = false
@@ -1239,9 +1240,11 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 	_sleep_target_hour = -1.0
 	player.input_locked = true
 	player.set_sneaking(false)
+	player.force_unequip_all()
+	if mobile_hud != null and mobile_hud.has_method("close_phone_if_open"):
+		mobile_hud.call("close_phone_if_open")
 	if cutscene_id.begins_with("ch4_") and player != null:
 		player.visible = false
-		player.unequip_right_item()
 	menu_camera.current = true
 	player.camera.current = false
 	if not GameManager.is_touch_mode():

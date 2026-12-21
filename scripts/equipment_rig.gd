@@ -131,6 +131,8 @@ var _jump_loop_anim_name: StringName = &""
 var _jump_land_anim_name: StringName = &""
 var _action_anim_name: StringName = &""
 var _action_anim_timer: float = 0.0
+var _was_right_equipped: bool = false
+var _was_left_equipped: bool = false
 
 var _swing_timer: float = 0.0
 var _swing_duration: float = 0.36
@@ -334,9 +336,71 @@ func get_flashlight_muzzle_global_position() -> Vector3:
 	return global_position
 
 
+func _reset_bone_to_rest(bone_idx: int) -> void:
+	if _skeleton == null or bone_idx < 0:
+		return
+	_skeleton.set_bone_pose_rotation(bone_idx, _skeleton.get_bone_rest(bone_idx).basis.get_rotation_quaternion())
+
+
+func _reset_right_hand_bones(include_arm: bool = true) -> void:
+	if _skeleton == null:
+		return
+	if include_arm:
+		_reset_bone_to_rest(_right_shoulder_idx)
+		_reset_bone_to_rest(_right_arm_idx)
+		_reset_bone_to_rest(_right_forearm_idx)
+		_reset_bone_to_rest(_right_hand_idx)
+	for idx: int in _right_finger_idxs:
+		_reset_bone_to_rest(idx)
+
+
+func _reset_left_hand_bones(include_arm: bool = true) -> void:
+	if _skeleton == null:
+		return
+	if include_arm:
+		_reset_bone_to_rest(_left_shoulder_idx)
+		_reset_bone_to_rest(_left_arm_idx)
+		_reset_bone_to_rest(_left_forearm_idx)
+		_reset_bone_to_rest(_left_hand_idx)
+	for idx: int in _left_finger_idxs:
+		_reset_bone_to_rest(idx)
+
+
+func get_target_right_equip() -> RightEquip:
+	return _target_right_equip
+
+
+func force_unequip_all() -> void:
+	if _prewarm_active:
+		end_prewarm()
+	active_right_equip = RightEquip.NONE
+	_target_right_equip = RightEquip.NONE
+	_swap_phase = SwapPhase.IDLE
+	_swap_t = 0.0
+	_swing_timer = 0.0
+	_swing_is_axe = false
+	_action_anim_timer = 0.0
+	_action_anim_name = &""
+	_phone_open = false
+	_phone_blend = 0.0
+	_was_right_equipped = false
+	_was_left_equipped = false
+	_apply_right_socket_visibility(RightEquip.NONE)
+	_apply_left_socket_visibility(false)
+	_reset_right_hand_bones(true)
+	_reset_left_hand_bones(true)
+
+
 func request_right_equip(new_equip: RightEquip) -> void:
 	if _prewarm_active:
 		end_prewarm()
+	if new_equip == RightEquip.NONE:
+		_swing_timer = 0.0
+		_swing_is_axe = false
+		if _action_anim_name == &"ual/TreeChopping" or _action_anim_name == &"TreeChopping":
+			_action_anim_timer = 0.0
+			_action_anim_name = &""
+			_current_anim_name = &""
 	if new_equip == _target_right_equip and (_swap_phase != SwapPhase.IDLE or active_right_equip == new_equip):
 		return
 	_target_right_equip = new_equip
@@ -682,10 +746,11 @@ func _attach_shared_ual_to_bima() -> void:
 	var norm_to_dst: Dictionary = {}
 	for i: int in range(_skeleton.get_bone_count()):
 		var bn: String = _skeleton.get_bone_name(i)
-		var parts: PackedStringArray = _normalize_bone_key(bn).split("_")
-		if parts.size() > 1 and parts[parts.size() - 1].is_valid_int():
-			parts.remove_at(parts.size() - 1)
-		norm_to_dst["_".join(parts)] = i
+		var raw_parts: PackedStringArray = bn.split("_")
+		if raw_parts.size() > 1 and raw_parts[raw_parts.size() - 1].is_valid_int():
+			raw_parts.remove_at(raw_parts.size() - 1)
+		var clean_bn: String = "_".join(raw_parts)
+		norm_to_dst[_normalize_bone_key(clean_bn)] = i
 
 	var src_to_dst: Dictionary = {}
 	var c_map: Dictionary = {}
@@ -1049,6 +1114,8 @@ func _apply_procedural_skeleton_pose(delta: float) -> void:
 			if active_right_equip == RightEquip.NONE:
 				_swap_phase = SwapPhase.IDLE
 				raise_factor = 0.0
+				_was_right_equipped = false
+				_reset_right_hand_bones(true)
 			else:
 				_swap_phase = SwapPhase.RAISING
 				_swap_t = 0.0
@@ -1111,6 +1178,7 @@ func _apply_procedural_skeleton_pose(delta: float) -> void:
 	var sway_pitch_deg: float = clampf(rad_to_deg(_sway_lag.y) * 1.5, -1.2, 1.2)
 
 	if right_weight > 0.005:
+		_was_right_equipped = true
 		var is_axe: bool = (active_right_equip == RightEquip.AXE)
 		var sh_deg: Vector3 = Vector3(0.0, 0.0, 1.0) if is_axe else Vector3.ZERO
 		var arm_deg: Vector3 = Vector3(43.0, 9.0, -44.0) if is_axe else Vector3(42.0, 2.0, -58.0)
@@ -1143,8 +1211,16 @@ func _apply_procedural_skeleton_pose(delta: float) -> void:
 		else:
 			_apply_right_flashlight_finger_pose(w_r)
 
+	else:
+		if _was_right_equipped:
+			_was_right_equipped = false
+			_reset_right_hand_bones(true)
+		else:
+			_reset_right_hand_bones(false)
+
 	# 5. Pose lengan kiri mengangkat HP saat dibuka
 	if phone_weight > 0.005:
+		_was_left_equipped = true
 		var w_l: float = clampf(phone_weight, 0.0, 1.0)
 		var breathe_deg: float = sin(_idle_time * 1.6) * 0.55 + (sin(_bob_time * 0.5) * 0.85 if _is_moving else 0.0)
 		_blend_bone_rest_euler(_left_shoulder_idx, Vector3.ZERO, w_l)
@@ -1152,6 +1228,13 @@ func _apply_procedural_skeleton_pose(delta: float) -> void:
 		_blend_bone_rest_euler(_left_forearm_idx, Vector3(48.0, -83.0, 28.0), w_l)
 		_blend_bone_rest_euler(_left_hand_idx, Vector3(26.0, 0.0, 1.0), w_l)
 		_apply_left_phone_finger_pose(w_l)
+
+	else:
+		if _was_left_equipped:
+			_was_left_equipped = false
+			_reset_left_hand_bones(true)
+		else:
+			_reset_left_hand_bones(false)
 
 	# 6. Procedural walk stride ringan pada kaki jika GLB hanya punya animasi Idle (mixamo.com)
 	if _walk_anim_name == &"" and _run_anim_name == &"" and _move_blend > 0.01:

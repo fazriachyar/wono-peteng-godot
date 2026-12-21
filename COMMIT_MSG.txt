@@ -1,1 +1,1 @@
-v94 (0.28.0): paket 19 animasi Bima gameplay anti-geser jari (walk/sprint/crouch/jump/pickup/chest/consume/fixing/chop/hit) + warga duduk di Warung & Halte Kalirejo [PATCH_ONLY]
+v95: Fix unequip cutscene & stuck axe hand pose + fix torn NPC meshes [PATCH_ONLY]
