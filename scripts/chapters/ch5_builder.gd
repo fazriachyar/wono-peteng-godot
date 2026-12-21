@@ -154,14 +154,27 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 		ChapterHelpers.spawn_wall(bldg, "Corr_%s_HdrN" % tag, Vector3(side_x, 0.32 + 2.86, -5.28), 1.56, 1.12, 0.24, 90.0, office_wall_mat, true)
 
 	# === 2. SELURUH 6 PINTU RUANGAN (DoorInteractable, width 1.44m di bukaan 1.56m) ===
-	ChapterHelpers.spawn_hinged_door(
-		bldg, "Ch5MainEntranceDoor", "Pintu Utama Pos Induk",
+	var main_entrance_door: DoorInteractable = ChapterHelpers.spawn_hinged_door(
+		bldg, "Ch5MainEntranceDoor", "Pintu Utama Kantor Dinas" if is_ch1_day_mode else "Pintu Utama Pos Induk",
 		Vector3(-0.72, 0.32, 12.0), 1.44, 2.28, 0.0, -95.0, door_mat, wood_mat
 	)
-	ChapterHelpers.spawn_hinged_door(
+	var north_exit_door: DoorInteractable = ChapterHelpers.spawn_hinged_door(
 		bldg, "Ch5NorthExitDoor", "Pintu Parkir Utara",
 		Vector3(-0.72, 0.32, -12.0), 1.44, 2.28, 0.0, 95.0, door_mat, wood_mat
 	)
+	if is_ch1_day_mode:
+		main_entrance_door.required_unlock_action = "ch1_day5_office"
+		north_exit_door.required_unlock_action = "ch1_day5_office"
+		if GameManager.current_day < 5:
+			var closed_lbl: Label3D = Label3D.new()
+			closed_lbl.name = "Day4ClosedNotice"
+			closed_lbl.text = "KANTOR DINAS TUTUP\nJADWAL KUNJUNGAN: HARI 5"
+			closed_lbl.font_size = 24
+			closed_lbl.pixel_size = 0.0048
+			closed_lbl.modulate = Color(1.0, 0.84, 0.45)
+			closed_lbl.outline_size = 8
+			closed_lbl.position = Vector3(0.0, 2.02, 12.22)
+			bldg.add_child(closed_lbl)
 	ChapterHelpers.spawn_hinged_door(
 		bldg, "Ch5RadioRoomDoor", "Pintu Ruang Radio Pusat",
 		Vector3(-3.0, 0.32, 6.44), 1.44, 2.28, PI * 0.5, 95.0, door_mat, wood_mat

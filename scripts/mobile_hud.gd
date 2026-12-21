@@ -1859,13 +1859,20 @@ func _build_phone_panel() -> void:
 	_phone_torch_status.add_theme_color_override("font_color", Color(0.92, 0.78, 0.42))
 	clock_widget.add_child(_phone_torch_status)
 
-	# Grid 3x2 Aplikasi Android
+	# Grid 4 kolom Aplikasi Android dalam ScrollContainer agar 10 ikon (termasuk Lencana) muat rapi tanpa overflow
+	var home_scroll: ScrollContainer = ScrollContainer.new()
+	home_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	home_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	home_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_apply_touch_scrollbar(home_scroll)
+	_phone_home_view.add_child(home_scroll)
+
 	var app_grid: GridContainer = GridContainer.new()
-	app_grid.columns = 3
-	app_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	app_grid.add_theme_constant_override("h_separation", 12)
-	app_grid.add_theme_constant_override("v_separation", 8)
-	_phone_home_view.add_child(app_grid)
+	app_grid.columns = 4
+	app_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	app_grid.add_theme_constant_override("h_separation", 6)
+	app_grid.add_theme_constant_override("v_separation", 6)
+	home_scroll.add_child(app_grid)
 
 	var apps: Array[Dictionary] = [
 		{"id": "messages", "label": "Pesan", "icon": "res://assets/textures/ui/app_messages.png"},
@@ -1876,18 +1883,18 @@ func _build_phone_panel() -> void:
 		{"id": "contacts", "label": "Kontak", "icon": "res://assets/textures/ui/app_contacts.png"},
 		{"id": "flashlight", "label": "Senter", "icon": "res://assets/textures/ui/app_flashlight.png"},
 		{"id": "notes", "label": "Catatan", "icon": "res://assets/textures/ui/app_notes.png"},
-		{"id": "archives", "label": "Arsip Foto", "icon": "res://assets/textures/photo_1996_polhut.png"},
+		{"id": "archives", "label": "Galeri", "icon": "res://assets/textures/ui/app_gallery.png"},
 		{"id": "achievements", "label": "Lencana", "icon": "res://assets/textures/ui/achievement_crest.png"},
 	]
 	for app_def: Dictionary in apps:
 		var tile: VBoxContainer = VBoxContainer.new()
 		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tile.alignment = BoxContainer.ALIGNMENT_CENTER
-		tile.add_theme_constant_override("separation", 4)
+		tile.add_theme_constant_override("separation", 3)
 		app_grid.add_child(tile)
 
 		var icon_btn: Button = Button.new()
-		icon_btn.custom_minimum_size = Vector2(60, 60)
+		icon_btn.custom_minimum_size = Vector2(50, 50)
 		icon_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		icon_btn.add_theme_stylebox_override("normal", _make_box_style(Color(1, 1, 1, 0.08), Color(1, 1, 1, 0.22), 18, 1))
 		icon_btn.add_theme_stylebox_override("hover", _make_box_style(Color(1, 1, 1, 0.18), Color(1, 1, 1, 0.45), 18, 1))
@@ -1936,7 +1943,7 @@ func _build_phone_panel() -> void:
 		var lbl: Label = Label.new()
 		lbl.text = str(app_def["label"])
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lbl.add_theme_font_size_override("font_size", 12)
+		lbl.add_theme_font_size_override("font_size", 10)
 		lbl.add_theme_color_override("font_color", Color(0.95, 0.97, 0.98))
 		tile.add_child(lbl)
 

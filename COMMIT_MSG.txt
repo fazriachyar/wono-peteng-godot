@@ -1,1 +1,1 @@
-feat(v89): map penghubung Bab 2B Jalur Jurang Kabut, jembatan gantung Blender bergoyang, peta Dukuh Sela & SFX angin CC0 (v0.23.0 / code 93)
+fix(v90): bersihkan rumput warung & parkiran kantor dinas, kunci kantor dinas di Hari 4, ikon Galeri baru & rapikan grid HP Bima anti-overflow (v0.24.0 / code 94)

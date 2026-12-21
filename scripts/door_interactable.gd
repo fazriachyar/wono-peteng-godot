@@ -19,11 +19,15 @@ func _ready() -> void:
 func _is_locked() -> bool:
 	if required_unlock_action == "ch5_archive_key":
 		return not QuestManager.ch5_archive_key_found
+	if required_unlock_action == "ch1_day5_office":
+		return GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.current_day < 5
 	return false
 
 
 func get_prompt() -> String:
 	if _is_locked():
+		if required_unlock_action == "ch1_day5_office":
+			return "%s (Tutup — Kunjungan Resmi Hari 5)" % prompt_label
 		return "%s (Terkunci — Cari Kunci di Ruang Rapat)" % prompt_label
 	return "Tutup " + prompt_label if is_open else "Buka " + prompt_label
 
@@ -69,7 +73,10 @@ func set_door_ajar(angle_deg: float, instant: bool = true) -> void:
 func interact() -> void:
 	if _is_locked():
 		AudioManager.play_sfx("res://assets/audio/sfx/door_lock.ogg", -4.0, 0.03)
-		GameManager.push_notification("Ruang Arsip Terkunci", "Cari Kunci Ruang Arsip di Ruang Rapat Lama terlebih dahulu.", 4.5)
+		if required_unlock_action == "ch1_day5_office":
+			GameManager.push_notification("Kantor Dinas Sedang Tutup", "Akses Kantor Dinas Kehutanan baru dibuka pada jadwal kunjungan resmi Hari ke-5.", 4.5)
+		else:
+			GameManager.push_notification("Ruang Arsip Terkunci", "Cari Kunci Ruang Arsip di Ruang Rapat Lama terlebih dahulu.", 4.5)
 		return
 	AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.0, 0.08)
 	var loudness: float = 24.0
