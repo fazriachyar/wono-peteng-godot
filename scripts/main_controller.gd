@@ -43,6 +43,8 @@ var _ch6_refs: Dictionary = {}
 var _ch6_pursuit_triggered: bool = false
 var _ch7_refs: Dictionary = {}
 var _ch1_hendra: Dictionary = {}
+var _ch1_sub_npcs: Dictionary = {}
+var _ch1_transit_bus: Node3D = null
 var _genset_obj: Node3D = null
 var _fuel_obj: Interactable = null
 var _patok_claw_groups: Array[Node3D] = []
@@ -124,6 +126,7 @@ func _ready() -> void:
 	GameManager.state_changed.connect(_on_state_changed)
 	GameManager.chapter_changed.connect(_on_chapter_changed)
 	GameManager.forest_zone_changed.connect(_on_forest_zone_changed)
+	GameManager.ch1_sub_zone_changed.connect(_on_ch1_sub_zone_changed)
 	GameManager.cutscene_requested.connect(_on_cutscene_requested)
 	QuestManager.quest_updated.connect(_sync_ch1_day_props)
 	QuestManager.ch7_boss_attacked.connect(_on_ch7_boss_attacked)
@@ -222,6 +225,8 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 		_ch4_lorry_tween.kill()
 	_ch4_lorry_tween = null
 	_ch1_hendra = {}
+	_ch1_sub_npcs = {}
+	_ch1_transit_bus = null
 	_genset_obj = null
 	_fuel_obj = null
 	_clear_ch2_red_eyes()
@@ -266,6 +271,7 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	_day3_road_group = built.get("day3_road_group", null) as Node3D
 	_ch3_npcs = built.get("npcs", {}) if built.has("npcs") and built["npcs"] is Dictionary else {}
 	_ch1_hendra = built.get("ch1_hendra", {}) if built.has("ch1_hendra") and built["ch1_hendra"] is Dictionary else {}
+	_ch1_sub_npcs = built.get("ch1_sub_npcs", {}) if built.has("ch1_sub_npcs") and built["ch1_sub_npcs"] is Dictionary else {}
 	_genset_obj = built.get("genset_obj", null) as Node3D
 	_fuel_obj = built.get("fuel_obj", null) as Interactable
 	_patok_claw_groups.clear()
@@ -367,7 +373,13 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 				amb_path = "res://assets/audio/sfx/amb_bamboo_wind.ogg"
 		AudioManager.play_ambient(amb_path, -13.0)
 	else:
-		if GameManager.ch2_returned_to_post:
+		if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA:
+			var dy_s: float = TerrainBuilder.height_at(-1.5, 11.4, false)
+			player.teleport_to(Vector3(-1.5, dy_s + 0.14, 11.4), 0.0)
+		elif GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS:
+			var oy_s: float = TerrainBuilder.height_at(-1.5, 11.4, false)
+			player.teleport_to(Vector3(-1.5, oy_s + 0.14, 11.4), 0.0)
+		elif GameManager.ch2_returned_to_post:
 			var ry: float = TerrainBuilder.height_at(0.0, 8.2, false)
 			player.teleport_to(Vector3(0.0, ry + 0.12, 8.2), 0.0)
 		else:
@@ -443,6 +455,11 @@ func _on_cutscene_requested(cutscene_id: String) -> void:
 func _on_forest_zone_changed(_zone: GameManager.ForestZone, _loop_count: int) -> void:
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2:
 		_rebuild_world(GameManager.ChapterId.CHAPTER_2)
+
+
+func _on_ch1_sub_zone_changed(_new_zone: GameManager.Ch1SubZone) -> void:
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1:
+		_rebuild_world(GameManager.ChapterId.CHAPTER_1)
 
 
 func _should_bima_wear_backpack() -> bool:
@@ -1424,6 +1441,103 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_end = bl_pos + Vector3(0.0, 1.38, 0.0)
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day3_looting_done.ogg", -1.5)
 			subtitle = "Bima: \"Syukurlah... buah hutan, madu liar, dan getah pinus sudah terkumpul di ransel. Tinggal pakai dari slot bawah kalau lapar atau baterai senter menipis.\""
+		"ch1_bus_to_desa":
+			_story_cs_duration = 16.0
+			var hy_b4: float = TerrainBuilder.height_at(-2.2, 58.0, false)
+			_ch1_transit_bus = _build_intro_bus()
+			_ch1_transit_bus.position = Vector3(-28.0, TerrainBuilder.height_at(-28.0, 54.6, false) + 0.06, 54.6)
+			world_root.add_child(_ch1_transit_bus)
+			_story_cs_cam_start = Vector3(-5.8, hy_b4 + 1.85, 61.2)
+			_story_cs_cam_end = Vector3(1.8, hy_b4 + 1.75, 59.8)
+			_story_cs_look_start = Vector3(-6.0, hy_b4 + 1.4, 54.6)
+			_story_cs_look_end = Vector3(-1.8, hy_b4 + 1.4, 54.6)
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_bus_depart.ogg", -1.2)
+			subtitle = "Bima: \"Busi genset cadangan di pos sudah habis, dan langit mulai mendung. Aku harus naik bus antar-desa ke Warung Desa Kalirejo...\""
+		"ch1_day4_desa_meet":
+			_story_cs_duration = 81.5
+			var wy4: float = TerrainBuilder.height_at(0.0, -4.4, false)
+			_spawn_story_bima(Vector3(0.0, wy4, -1.6), PI, "idle")
+			_story_cs_cam_start = Vector3(-3.4, wy4 + 1.65, -0.8)
+			_story_cs_cam_end = Vector3(3.2, wy4 + 1.58, -1.0)
+			_story_cs_look_start = Vector3(0.0, wy4 + 1.38, -4.4)
+			_story_cs_look_end = Vector3(0.0, wy4 + 1.38, -4.2)
+			if _ch1_sub_npcs.has("jaka") and _ch1_sub_npcs["jaka"] is Dictionary:
+				WorldBuilder.play_npc_animation(_ch1_sub_npcs["jaka"].get("anim", null) as AnimationPlayer, "talking")
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_desa_meet.ogg", -1.0)
+			subtitle = "Jaka: \"Eh, Mas Bima! Petugas baru yang gantiin Pak Darma di Sektor IV, kan? Ini busi genset sama kopi cadangan yang kemarin dipesan...\""
+		"ch1_bus_to_office":
+			_story_cs_duration = 15.0
+			var hy_b5: float = TerrainBuilder.height_at(-2.2, 58.0, false)
+			_ch1_transit_bus = _build_intro_bus()
+			_ch1_transit_bus.position = Vector3(-28.0, TerrainBuilder.height_at(-28.0, 54.6, false) + 0.06, 54.6)
+			world_root.add_child(_ch1_transit_bus)
+			_story_cs_cam_start = Vector3(-5.8, hy_b5 + 1.85, 61.2)
+			_story_cs_cam_end = Vector3(1.8, hy_b5 + 1.75, 59.8)
+			_story_cs_look_start = Vector3(-6.0, hy_b5 + 1.4, 54.6)
+			_story_cs_look_end = Vector3(-1.8, hy_b5 + 1.4, 54.6)
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day5_bus_office.ogg", -1.2)
+			subtitle = "Bima: \"Semalam hujan deras dan antena sempat goyah lagi. Mumpung bus pagi masih lewat, aku mau ke Kantor Dinas tanya langsung ke Pak Hendra soal Pak Darma.\""
+		"ch1_day5_hendra_office":
+			_story_cs_duration = 67.5
+			var oy5: float = TerrainBuilder.height_at(-0.6, -6.2, false)
+			_spawn_story_bima(Vector3(-0.6, oy5, -3.8), PI, "idle")
+			_story_cs_cam_start = Vector3(-3.0, oy5 + 1.65, -3.4)
+			_story_cs_cam_end = Vector3(2.4, oy5 + 1.60, -3.6)
+			_story_cs_look_start = Vector3(-0.6, oy5 + 1.42, -6.2)
+			_story_cs_look_end = Vector3(-0.6, oy5 + 1.40, -5.6)
+			if _ch1_sub_npcs.has("hendra") and _ch1_sub_npcs["hendra"] is Dictionary:
+				WorldBuilder.play_npc_animation(_ch1_sub_npcs["hendra"].get("anim", null) as AnimationPlayer, "talking")
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day5_hendra_office.ogg", -1.0)
+			subtitle = "Pak Hendra: \"Loh, Bima! Ada angin apa jauh-jauh naik bus ke Kantor Dinas siang-siang begini? Duduk dulu, kamu kelihatan capek sekali...\""
+		"ch1_day5_darma_desk":
+			_story_cs_duration = 37.0
+			var dy5: float = TerrainBuilder.height_at(3.6, -6.6, false)
+			_story_cs_cam_start = Vector3(1.6, dy5 + 1.62, -5.2)
+			_story_cs_cam_end = Vector3(3.1, dy5 + 1.42, -5.7)
+			_story_cs_look_start = Vector3(3.6, dy5 + 1.15, -6.6)
+			_story_cs_look_end = Vector3(3.8, dy5 + 1.16, -6.65)
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day5_darma_desk.ogg", -1.0)
+			subtitle = "Bima: \"Mumpung Pak Hendra keluar... ini meja kerja lama Pak Darma. Sebentar, di bawah map ini ada foto lama tahun 1996...\""
+		"ch1_bus_return_post":
+			_story_cs_duration = 5.2
+			var hy_r: float = TerrainBuilder.height_at(-2.0, 12.2, false)
+			_ch1_transit_bus = _build_intro_bus()
+			_ch1_transit_bus.position = Vector3(-22.0, TerrainBuilder.height_at(-22.0, 9.0, false) + 0.06, 9.0)
+			world_root.add_child(_ch1_transit_bus)
+			_story_cs_cam_start = Vector3(-5.2, hy_r + 1.75, 14.2)
+			_story_cs_cam_end = Vector3(1.5, hy_r + 1.70, 13.6)
+			_story_cs_look_start = Vector3(-4.0, hy_r + 1.4, 9.0)
+			_story_cs_look_end = Vector3(-1.5, hy_r + 1.4, 9.0)
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_bus_return.ogg", -1.0)
+			subtitle = "Bima: \"Bus arah utara sudah datang. Saatnya kembali ke Pos Sektor IV sebelum hari makin gelap.\""
+		"ch1_day6_halte_note":
+			_story_cs_duration = 27.8
+			var hy6: float = TerrainBuilder.height_at(-2.2, 58.6, false)
+			_story_cs_cam_start = Vector3(-5.0, hy6 + 1.65, 55.2)
+			_story_cs_cam_end = Vector3(-1.2, hy6 + 1.32, 57.1)
+			_story_cs_look_start = Vector3(-2.2, hy6 + 0.95, 58.9)
+			_story_cs_look_end = Vector3(-2.2, hy6 + 0.65, 59.0)
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day6_halte_note.ogg", -1.0)
+			subtitle = "Bima: \"Halte ini kosong melompong... jalan raya sudah tertutup pohon raksasa dan kabut pekat, tidak ada lagi bus yang bisa lewat ke sini...\""
+		"ch1_day7_halte_fog":
+			_story_cs_duration = 20.8
+			var hy7: float = TerrainBuilder.height_at(-2.2, 58.6, false)
+			_story_cs_cam_start = Vector3(-4.8, hy7 + 1.75, 54.0)
+			_story_cs_cam_end = Vector3(2.4, hy7 + 1.85, 55.4)
+			_story_cs_look_start = Vector3(-2.2, hy7 + 1.3, 58.6)
+			_story_cs_look_end = Vector3(6.0, hy7 + 1.2, 56.0)
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day7_halte_fog.ogg", -1.0)
+			subtitle = "Bima: \"Sudah hari ketujuh... halte ini benar-benar mati. Kabutnya makin tebal sampai ujung aspal tidak terlihat lagi.\""
+		"ch1_day7_gate_check":
+			_story_cs_duration = 20.8
+			var gy7: float = TerrainBuilder.height_at(0.0, -77.1, false)
+			_story_cs_cam_start = Vector3(-3.2, gy7 + 1.65, -72.8)
+			_story_cs_cam_end = Vector3(2.6, gy7 + 1.75, -73.4)
+			_story_cs_look_start = Vector3(0.0, gy7 + 1.55, -77.1)
+			_story_cs_look_end = Vector3(0.0, gy7 + 1.70, -79.5)
+			AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -7.0, 0.04)
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day7_gate_check.ogg", -1.0)
+			subtitle = "Bima: \"Gembok Gerbang Hutan Larangan ini masih terkunci rapat di siang hari... tapi lihat, bekas cakaran di tiang besinya masih sangat baru.\""
 		"day4_rain_watch":
 			_story_cs_duration = 30.2
 			var py4: float = TerrainBuilder.height_at(0.0, 6.2, false)
@@ -2190,6 +2304,76 @@ func _update_story_cutscene(delta: float) -> void:
 		var wake_ease: float = wake_t * wake_t * (3.0 - 2.0 * wake_t)
 		menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, wake_ease)
 		menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, wake_ease), Vector3.UP)
+	elif _story_cs_id == "ch1_bus_to_desa" or _story_cs_id == "ch1_bus_to_office" or _story_cs_id == "ch1_bus_return_post":
+		if is_instance_valid(_ch1_transit_bus):
+			var bt: float = clampf(_story_cs_time / 4.2, 0.0, 1.0)
+			var be: float = 1.0 - pow(1.0 - bt, 3.0)
+			var target_z: float = 9.0 if _story_cs_id == "ch1_bus_return_post" else 54.6
+			var bx: float = lerpf(-26.0, -1.8, be)
+			_ch1_transit_bus.position = Vector3(bx, TerrainBuilder.height_at(bx, target_z, false) + 0.06, target_z)
+		menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, ease_t)
+		menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, ease_t), Vector3.UP)
+		if _story_cs_time >= (_story_cs_duration - 1.2) and mobile_hud.has_method("set_cutscene_fade"):
+			mobile_hud.call("set_cutscene_fade", clampf((_story_cs_time - (_story_cs_duration - 1.2)) / 1.1, 0.0, 1.0))
+	elif _story_cs_id == "ch1_day4_desa_meet":
+		menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, ease_t)
+		menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, ease_t), Vector3.UP)
+		if _story_cs_time >= 17.5 and _story_cs_beat < 1:
+			_story_cs_beat = 1
+			if _ch1_sub_npcs.has("jaka") and _ch1_sub_npcs["jaka"] is Dictionary:
+				WorldBuilder.play_npc_animation(_ch1_sub_npcs["jaka"].get("anim", null) as AnimationPlayer, "idle")
+			if _ch1_sub_npcs.has("sari") and _ch1_sub_npcs["sari"] is Dictionary:
+				WorldBuilder.play_npc_animation(_ch1_sub_npcs["sari"].get("anim", null) as AnimationPlayer, "talking")
+			if mobile_hud.has_method("set_cutscene_subtitle"):
+				mobile_hud.call("set_cutscene_subtitle", "Sari: \"Kenalin, aku Sari. Aku ke sini mau ketemu Pak Darma untuk wawancara soal sejarah Dukuh Sela, tapi nomornya mendadak mati total...\"")
+		if _story_cs_time >= 34.0 and _story_cs_beat < 2:
+			_story_cs_beat = 2
+			if _ch1_sub_npcs.has("jaka") and _ch1_sub_npcs["jaka"] is Dictionary:
+				WorldBuilder.play_npc_animation(_ch1_sub_npcs["jaka"].get("anim", null) as AnimationPlayer, "talking")
+			if mobile_hud.has_method("set_cutscene_subtitle"):
+				mobile_hud.call("set_cutscene_subtitle", "Jaka: \"Pak Darma nggak pernah ninggalin pos tanpa pamit. Apalagi kabut dari hutan utara turun makin cepat dan suara kentongan sering terdengar tengah malam.\"")
+		if _story_cs_time >= 47.0 and _story_cs_beat < 3:
+			_story_cs_beat = 3
+			if mobile_hud.has_method("set_cutscene_subtitle"):
+				mobile_hud.call("set_cutscene_subtitle", "Sari: \"Mas Bima, boleh kita tukar nomor HP? Kalau ada kejanggalan di pos atau kabar soal Pak Darma, tolong langsung kabari aku ya.\"")
+		if _story_cs_time >= 63.2 and not _story_cs_voice_played:
+			_story_cs_voice_played = true
+			if is_instance_valid(_story_bima_anim):
+				WorldBuilder.play_npc_animation(_story_bima_anim, "talking")
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_bima_desa_reply.ogg", -1.0)
+			if mobile_hud.has_method("set_cutscene_subtitle"):
+				mobile_hud.call("set_cutscene_subtitle", "Bima: \"Terima kasih banyak, Jaka, Mbak Sari. Nomor kalian sudah kusimpan di HP dinas. Aku harus naik bus sore balik ke pos sebelum hujan deras turun.\"")
+	elif _story_cs_id == "ch1_day5_hendra_office":
+		menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, ease_t)
+		menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, ease_t), Vector3.UP)
+		if _story_cs_time >= 14.0 and _story_cs_beat < 1:
+			_story_cs_beat = 1
+			if is_instance_valid(_story_bima_anim):
+				WorldBuilder.play_npc_animation(_story_bima_anim, "talking")
+			if mobile_hud.has_method("set_cutscene_subtitle"):
+				mobile_hud.call("set_cutscene_subtitle", "Bima: \"Maaf Pak, di desa tadi warga dan peneliti bernama Sari bilang Pak Darma menghilang tanpa kabar, dan saya seperti dengar suara beliau di HT.\"")
+		if _story_cs_time >= 28.0 and _story_cs_beat < 2:
+			_story_cs_beat = 2
+			if mobile_hud.has_method("set_cutscene_subtitle"):
+				mobile_hud.call("set_cutscene_subtitle", "Pak Hendra: \"Kamu terlalu banyak mendengar cerita mistis warga. Pak Darma sedang cuti berobat, berkas cutinya saya sendiri yang tanda tangani.\"")
+		if _story_cs_time >= 46.0 and _story_cs_beat < 3:
+			_story_cs_beat = 3
+			if mobile_hud.has_method("set_cutscene_subtitle"):
+				mobile_hud.call("set_cutscene_subtitle", "Pak Hendra: \"Cukup, Bima! Fokus saja jaga pos. Jangan ikut campur urusan Sari atau jalur utara. Tunggu sebentar, saya ambil surat tugas di ruang arsip belakang.\"")
+	elif _story_cs_id == "ch1_day5_darma_desk":
+		menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, ease_t)
+		menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, ease_t), Vector3.UP)
+		if _story_cs_time >= 15.0 and _story_cs_beat < 1:
+			_story_cs_beat = 1
+			if mobile_hud.has_method("set_cutscene_subtitle"):
+				mobile_hud.call("set_cutscene_subtitle", "Memo Pak Darma: \"Hendra berbohong, aku tidak cuti. Kalau terjadi apa-apa, periksa sobekan catatanku di atas nakas kamar tidur Pos Sektor IV!\"")
+	elif _story_cs_id == "ch1_day6_halte_note":
+		menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, ease_t)
+		menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, ease_t), Vector3.UP)
+		if _story_cs_time >= 12.5 and _story_cs_beat < 1:
+			_story_cs_beat = 1
+			if mobile_hud.has_method("set_cutscene_subtitle"):
+				mobile_hud.call("set_cutscene_subtitle", "Catatan Jaka: \"Mas Bima, aku dan Mbak Sari nekat masuk lewat jalan setapak utara mencari jejak Pak Darma sebelum jalan tertutup total...\"")
 	elif _story_cs_id == "day2_antenna":
 		var cam_t_a: float = clampf(_story_cs_time / 5.2, 0.0, 1.0)
 		var cam_e_a: float = cam_t_a * cam_t_a * (3.0 - 2.0 * cam_t_a)
@@ -2434,6 +2618,70 @@ func _finish_story_cutscene() -> void:
 		var is_night_end: bool = _wait_target_hour >= 19.0
 		AudioManager.play_music("res://assets/audio/music/music_ch1_night.ogg" if is_night_end else "res://assets/audio/music/music_ch1_day.ogg", -15.5)
 		AudioManager.play_ambient("res://assets/audio/sfx/amb_forest_crickets.ogg" if is_night_end else "res://assets/audio/sfx/amb_bamboo_wind.ogg", -15.0)
+	elif finished_id == "ch1_bus_to_desa":
+		if is_instance_valid(_ch1_transit_bus):
+			_ch1_transit_bus.queue_free()
+		_ch1_transit_bus = null
+		GameManager.hour_of_day = clampf(GameManager.hour_of_day + 0.50, 10.0, 16.0)
+		GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
+		GameManager.set_ch1_sub_zone(GameManager.Ch1SubZone.DESA_PENYANGGA)
+		if _title_card != null:
+			_title_card.play_location_card(
+				"Warung & Halte Desa Kalirejo",
+				TitleCardHelper.get_date_for_day(GameManager.current_day),
+				"13:15 WIB",
+				"Perbatasan Selatan Sektor IV",
+				Callable()
+			)
+	elif finished_id == "ch1_day4_desa_meet":
+		if _ch1_sub_npcs.has("jaka") and _ch1_sub_npcs["jaka"] is Dictionary:
+			WorldBuilder.play_npc_animation(_ch1_sub_npcs["jaka"].get("anim", null) as AnimationPlayer, "idle")
+		if _ch1_sub_npcs.has("sari") and _ch1_sub_npcs["sari"] is Dictionary:
+			WorldBuilder.play_npc_animation(_ch1_sub_npcs["sari"].get("anim", null) as AnimationPlayer, "idle")
+		GameManager.push_notification("Kontak Baru & Pesan HP", "Nomor Sari & Jaka tersimpan di aplikasi Pesan HP. Kembali ke halte untuk naik bus sore ke Pos Sektor IV!", 6.0)
+	elif finished_id == "ch1_bus_to_office":
+		if is_instance_valid(_ch1_transit_bus):
+			_ch1_transit_bus.queue_free()
+		_ch1_transit_bus = null
+		GameManager.hour_of_day = clampf(GameManager.hour_of_day + 0.55, 10.0, 15.5)
+		GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
+		GameManager.set_ch1_sub_zone(GameManager.Ch1SubZone.KANTOR_DINAS)
+		if _title_card != null:
+			_title_card.play_location_card(
+				"Kantor Dinas Kehutanan — Sektor IV",
+				TitleCardHelper.get_date_for_day(GameManager.current_day),
+				"11:30 WIB",
+				"Gedung Administrasi Kehutanan",
+				Callable()
+			)
+	elif finished_id == "ch1_day5_hendra_office":
+		if _ch1_sub_npcs.has("hendra") and _ch1_sub_npcs["hendra"] is Dictionary:
+			var h_nd_off: Node3D = _ch1_sub_npcs["hendra"].get("node", null) as Node3D
+			var h_in_off: Interactable = _ch1_sub_npcs["hendra"].get("interact", null) as Interactable
+			if is_instance_valid(h_nd_off):
+				h_nd_off.visible = false
+			if is_instance_valid(h_in_off):
+				h_in_off.collision_layer = 0
+		GameManager.push_notification("Kesempatan Investigasi", "Pak Hendra keluar ke ruang arsip belakang. Cepat periksa meja kerja lama Pak Darma di sisi kanan ruangan!", 6.0)
+	elif finished_id == "ch1_day5_darma_desk":
+		GameManager.push_notification("Bukti Ditemukan!", "Foto 1996 & memo Pak Darma mengarah ke nakas kamar tidur Pos Sektor IV. Cepat naik bus kembali ke pos!", 6.0)
+	elif finished_id == "ch1_bus_return_post":
+		if is_instance_valid(_ch1_transit_bus):
+			_ch1_transit_bus.queue_free()
+		_ch1_transit_bus = null
+		GameManager.set_ch1_sub_zone(GameManager.Ch1SubZone.POS_SEKTOR_IV)
+		if _title_card != null:
+			_title_card.play_location_card(
+				"Pos Pengawasan Sektor IV — Wono Peteng",
+				TitleCardHelper.get_date_for_day(GameManager.current_day),
+				"16:20 WIB",
+				"Kembali dari Perjalanan Bus",
+				Callable()
+			)
+		if GameManager.current_day == 5:
+			GameManager.push_notification("Pesan Baru dari Sari & Jaka", "Sari & Jaka mengirim pesan di HP: mereka bergerak ke jalur utara mencari jejak Pak Darma!", 6.5)
+	elif finished_id == "ch1_day6_halte_note":
+		GameManager.push_notification("Pesan Sari Terputus!", "Pesan terakhir Sari masuk terpotong sebelum sinyal mati total. Kembali ke dapur pos untuk mengemas bekal darurat!", 6.0)
 	elif finished_id.begins_with("sleep_to_day"):
 		_sleep_waiting_title_card = false
 		_sleep_card_shown = false
@@ -3839,6 +4087,10 @@ func _get_current_location_label() -> String:
 	var p: Vector3 = player.global_position if player != null and is_instance_valid(player) else Vector3.ZERO
 	match GameManager.current_chapter:
 		GameManager.ChapterId.CHAPTER_1:
+			if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA:
+				return "Warung & Desa Kalirejo"
+			if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS:
+				return "Kantor Dinas Kehutanan"
 			if absf(p.x) <= 6.2 and p.z >= -6.5 and p.z <= 6.5:
 				return "Di Dalam Pos Sektor IV"
 			if p.z > 42.0:

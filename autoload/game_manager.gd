@@ -24,9 +24,16 @@ enum ForestZone {
 	RIMBA_PEMBALAK = 3,
 }
 
+enum Ch1SubZone {
+	POS_SEKTOR_IV = 0,
+	DESA_PENYANGGA = 1,
+	KANTOR_DINAS = 2,
+}
+
 signal state_changed(new_state: GameState)
 signal chapter_changed(new_chapter: ChapterId)
 signal forest_zone_changed(zone: ForestZone, loop_count: int)
+signal ch1_sub_zone_changed(new_zone: Ch1SubZone)
 signal stats_changed(health: float, stamina: float, hunger: float, battery: float)
 signal time_changed(day: int, hour: float)
 signal notification_pushed(title: String, body: String, duration: float)
@@ -42,6 +49,7 @@ const SETTINGS_PATH: String = "user://wono_peteng_settings.json"
 var state: GameState = GameState.MAIN_MENU
 var current_chapter: ChapterId = ChapterId.CHAPTER_1
 var ch2_zone: ForestZone = ForestZone.LOOP_FOREST
+var ch1_sub_zone: Ch1SubZone = Ch1SubZone.POS_SEKTOR_IV
 var ch2_loop_count: int = 0
 var ch2_loop_target: int = 3
 var ch2_locked_branch: String = ""
@@ -324,6 +332,13 @@ func load_game_from_slot(slot: int) -> bool:
 			current_chapter = ChapterId.CHAPTER_7
 		_:
 			current_chapter = ChapterId.CHAPTER_1
+	match clampi(int(data.get("ch1_sub_zone", 0)), 0, 2):
+		1:
+			ch1_sub_zone = Ch1SubZone.DESA_PENYANGGA
+		2:
+			ch1_sub_zone = Ch1SubZone.KANTOR_DINAS
+		_:
+			ch1_sub_zone = Ch1SubZone.POS_SEKTOR_IV
 	match clampi(int(data.get("ch2_zone", 0)), 0, 3):
 		1:
 			ch2_zone = ForestZone.JURANG_AKAR
@@ -332,7 +347,8 @@ func load_game_from_slot(slot: int) -> bool:
 		3:
 			ch2_zone = ForestZone.RIMBA_PEMBALAK
 		_:
-			ch2_zone = ForestZone.LOOP_FOREST
+			ch1_sub_zone = Ch1SubZone.POS_SEKTOR_IV
+	ch2_zone = ForestZone.LOOP_FOREST
 	ch2_loop_count = int(data.get("ch2_loop_count", 0))
 	ch2_loop_target = int(data.get("ch2_loop_target", 3))
 	ch2_locked_branch = str(data.get("ch2_locked_branch", ""))
@@ -409,6 +425,7 @@ func save_game_to_slot(slot: int = -1) -> bool:
 		"day": current_day,
 		"hour": hour_of_day,
 		"chapter": int(current_chapter),
+		"ch1_sub_zone": int(ch1_sub_zone),
 		"ch2_zone": int(ch2_zone),
 		"ch2_loop_count": ch2_loop_count,
 		"ch2_loop_target": ch2_loop_target,
@@ -623,6 +640,7 @@ func get_enemy_speed_multiplier(seg_id: String) -> float:
 
 
 func reset_forest_loop_state() -> void:
+	ch1_sub_zone = Ch1SubZone.POS_SEKTOR_IV
 	ch2_zone = ForestZone.LOOP_FOREST
 	ch2_loop_count = 0
 	ch2_loop_target = randi_range(2, 3)
@@ -633,6 +651,7 @@ func reset_forest_loop_state() -> void:
 
 
 func return_to_forest_crossroads() -> void:
+	ch1_sub_zone = Ch1SubZone.POS_SEKTOR_IV
 	ch2_zone = ForestZone.LOOP_FOREST
 	ch2_loop_count = 0
 	ch2_loop_target = 1 # Setelah bioma pertama, cukup 1 loop pendek agar eksplorasi bioma berikutnya tetap seru
@@ -823,3 +842,22 @@ func load_graphics_settings() -> void:
 
 func set_flashlight(on: bool) -> void:
 	flashlight_on = on
+
+
+func set_ch1_sub_zone(new_zone: Ch1SubZone) -> void:
+	if current_chapter != ChapterId.CHAPTER_1:
+		return
+	if ch1_sub_zone == new_zone:
+		return
+	ch1_sub_zone = new_zone
+	ch1_sub_zone_changed.emit(ch1_sub_zone)
+
+
+func get_ch1_sub_zone_name() -> String:
+	match ch1_sub_zone:
+		Ch1SubZone.DESA_PENYANGGA:
+			return "Warung & Desa Kalirejo"
+		Ch1SubZone.KANTOR_DINAS:
+			return "Kantor Dinas Kehutanan"
+		_:
+			return "Pos Pengawasan Sektor IV"

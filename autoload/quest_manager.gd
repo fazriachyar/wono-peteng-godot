@@ -61,6 +61,14 @@ var ch1_road_checked: bool = false
 var ch1_day3_supplies_packed: bool = false
 var ch1_torn_pages_found: bool = false
 var ch1_day6_slept: bool = false
+var ch1_day4_desa_visited: bool = false
+var ch1_day4_returned_post: bool = false
+var ch1_day5_office_visited: bool = false
+var ch1_day5_darma_desk_checked: bool = false
+var ch1_day5_returned_post: bool = false
+var ch1_day6_halte_note_found: bool = false
+var ch1_day7_halte_checked: bool = false
+var ch1_day7_gate_checked: bool = false
 
 # === HARI 7: Klimaks Chapter 1 — Malam Tanpa Kembali ===
 var ch1_day7_coffee_done: bool = false
@@ -184,6 +192,14 @@ func reset_all() -> void:
 	ch1_day3_supplies_packed = false
 	ch1_torn_pages_found = false
 	ch1_day6_slept = false
+	ch1_day4_desa_visited = false
+	ch1_day4_returned_post = false
+	ch1_day5_office_visited = false
+	ch1_day5_darma_desk_checked = false
+	ch1_day5_returned_post = false
+	ch1_day6_halte_note_found = false
+	ch1_day7_halte_checked = false
+	ch1_day7_gate_checked = false
 
 	ch1_day7_coffee_done = false
 	ch1_day3_waited_night = false
@@ -385,9 +401,9 @@ func get_wait_prompt_label() -> String:
 		return "Berjaga di Pos hingga Malam (21:00)"
 	if day == 3 and get_day3_extra_log_count() >= 2 and not ch1_day3_waited_d3_night:
 		return "Berjaga di Pos hingga Malam (20:30)"
-	if day == 4 and get_day4_extra_log_count() >= 2 and not ch1_day4_waited_rain:
+	if day == 4 and ch1_day4_returned_post and not ch1_day4_waited_rain:
 		return "Berjaga hingga Malam Hujan (20:15)"
-	if day == 5 and ch1_day5_antenna_checked and not ch1_day5_waited_rain:
+	if day == 5 and ch1_day5_returned_post and not ch1_day5_waited_rain:
 		return "Berjaga hingga Malam Hujan Deras (20:30)"
 	if day >= 7 and ch1_day7_coffee_done and not ch1_day3_waited_night:
 		return "Berjaga di Pos hingga Malam Puncak (20:15)"
@@ -1026,6 +1042,36 @@ func get_active_objective_data() -> Dictionary:
 				"",
 				e4_coords[e4_i]
 			)
+		if not ch1_day4_desa_visited:
+			if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA:
+				return _make_obj(
+					"day4_talk_sari_jaka",
+					"Jaka & Sari (Warung Desa)",
+					"[Hari 4] Temui Jaka & Sari di Warung Desa Kalirejo untuk ambil busi genset & bertukar kabar.",
+					"Kamu sudah tiba di Desa Kalirejo. Hampiri Jaka dan Sari di depan warung untuk mengambil suku cadang genset sekaligus menanyakan kabar Pak Darma.",
+					"Depan Warung Desa Kalirejo",
+					"",
+					Vector2(0.0, -5.5)
+				)
+			return _make_obj(
+				"ch1_bus_to_desa",
+				"Halte Bus Sektor IV KM 14",
+				"[Hari 4] Jalan ke Halte KM 14 & naik bus ke Warung Desa Kalirejo ambil busi genset.",
+				"Busi cadangan genset habis. Mumpung masih siang, jalan ke Halte Sektor IV di pinggir jalan aspal selatan dan naik bus antar-desa ke Desa Kalirejo.",
+				"Halte Sektor IV (jalan aspal selatan)",
+				"",
+				Vector2(-2.2, 58.0)
+			)
+		if not ch1_day4_returned_post:
+			return _make_obj(
+				"ch1_bus_return_post",
+				"Halte Bus Desa Kalirejo",
+				"[Hari 4] Naik bus sore kembali ke Pos Sektor IV sebelum badai hujan turun.",
+				"Busi genset sudah didapat dan kontak Sari serta Jaka sudah tersimpan di HP. Kembali ke halte dan naik bus arah utara pulang ke Pos Sektor IV.",
+				"Halte Desa Kalirejo (pinggir jalan)",
+				"",
+				Vector2(-2.0, 12.0)
+			)
 		if not ch1_day4_waited_rain:
 			return _make_obj(
 				"wait_day4_rain",
@@ -1077,6 +1123,46 @@ func get_active_objective_data() -> Dictionary:
 				"Sisi kanan luar Pos Sektor IV",
 				"",
 				Vector2(4.85, 2.2)
+			)
+		if not ch1_day5_office_visited:
+			if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS:
+				return _make_obj(
+					"day5_talk_hendra_office",
+					"Pak Hendra (Kantor Dinas)",
+					"[Hari 5] Masuk ke Kantor Dinas Kehutanan dan temui Pak Hendra.",
+					"Kamu tiba di Kantor Dinas Kehutanan. Masuk ke ruang utama dan tanyakan langsung soal kabar Pak Darma kepada Pak Hendra.",
+					"Ruang Utama Kantor Dinas",
+					"",
+					Vector2(0.0, -7.0)
+				)
+			return _make_obj(
+				"ch1_bus_to_office",
+				"Halte Bus Sektor IV KM 14",
+				"[Hari 5] Naik bus dari Halte KM 14 menuju Kantor Dinas Kehutanan menemui Pak Hendra.",
+				"Cerita Sari & Jaka makin janggal. Mumpung bus pagi masih beroperasi, pergi ke Halte KM 14 untuk naik bus ke Kantor Dinas Kehutanan.",
+				"Halte Sektor IV (jalan aspal selatan)",
+				"",
+				Vector2(-2.2, 58.0)
+			)
+		if not ch1_day5_darma_desk_checked:
+			return _make_obj(
+				"day5_check_darma_desk",
+				"Meja Kerja Lama Pak Darma",
+				"[Hari 5] Mumpung Pak Hendra keluar, periksa meja kerja lama Pak Darma!",
+				"Pak Hendra tampak defensif saat ditanya soal Dukuh Sela dan keluar mengambil berkas. Cepat periksa map di atas meja kerja lama Pak Darma di sisi kanan ruangan!",
+				"Sisi kanan ruang Kantor Dinas",
+				"",
+				Vector2(3.6, -6.4)
+			)
+		if not ch1_day5_returned_post:
+			return _make_obj(
+				"ch1_bus_return_post",
+				"Halte Bus Kantor Dinas",
+				"[Hari 5] Cepat naik bus kembali ke Pos Sektor IV sebelum Pak Hendra curiga!",
+				"Foto 1996 & memo Pak Darma membuktikan Pak Hendra berbohong! Segera keluar ke halte dan naik bus pulang ke Pos Sektor IV.",
+				"Halte Kantor Dinas (depan gedung)",
+				"",
+				Vector2(-2.0, 12.0)
 			)
 		if not ch1_day5_waited_rain:
 			return _make_obj(
@@ -1140,6 +1226,16 @@ func get_active_objective_data() -> Dictionary:
 				"",
 				Vector2(14.5, 52.0)
 			)
+		if not ch1_day6_halte_note_found:
+			return _make_obj(
+				"day6_check_halte_note",
+				"Bangku Halte Sektor IV",
+				"[Hari 6] Jalur bus putus! Periksa tas & catatan tertinggal di bangku Halte Sektor IV.",
+				"Pohon raksasa memutus jalan raya dan tidak ada lagi bus yang bisa melintas. Di bangku Halte Sektor IV tampak tas kain & catatan tergesa-gesa milik Jaka.",
+				"Halte Sektor IV (seberang jalan aspal)",
+				"",
+				Vector2(-2.2, 58.0)
+			)
 		if not ch1_day3_supplies_packed:
 			return _make_obj(
 				"day3_supplies",
@@ -1172,6 +1268,26 @@ func get_active_objective_data() -> Dictionary:
 			)
 
 		# --- HARI 7: KLIMAKS CHAPTER 1 — Malam Tanpa Kembali ---
+		if not ch1_day7_halte_checked:
+			return _make_obj(
+				"day7_check_halte_fog",
+				"Halte Sektor IV (Berkabut)",
+				"[Hari 7] Cek terakhir Halte Sektor IV di jalan selatan yang tertutup kabut pekat.",
+				"Genap 7 hari terkurung. Pastikan sekali lagi kondisi Halte Sektor IV di selatan apakah ada harapan bantuan atau bus yang bisa menembus kabut.",
+				"Halte Sektor IV (jalan aspal selatan)",
+				"",
+				Vector2(-2.2, 58.0)
+			)
+		if not ch1_day7_gate_checked:
+			return _make_obj(
+				"day7_check_north_gate",
+				"Gerbang Hutan Larangan (Utara)",
+				"[Hari 7] Periksa gembok & bekas cakaran baru di Gerbang Utara Hutan Larangan.",
+				"Tidak ada jalan keluar dari selatan. Periksa kondisi Gerbang Utara di ujung halaman pos sebelum bersiap menghadapi malam ketujuh.",
+				"Gerbang Utara (-Z, 77 m dari pos)",
+				"",
+				Vector2(0.0, -76.5)
+			)
 		if not ch1_day7_coffee_done:
 			return _make_obj(
 				"day7_coffee",
@@ -1614,9 +1730,9 @@ func is_action_available(action_id: String) -> bool:
 				return true
 			if day == 3 and get_day3_extra_log_count() >= 2 and not ch1_day3_waited_d3_night:
 				return true
-			if day == 4 and get_day4_extra_log_count() >= 2 and not ch1_day4_waited_rain:
+			if day == 4 and ch1_day4_returned_post and not ch1_day4_waited_rain:
 				return true
-			if day == 5 and ch1_day5_antenna_checked and not ch1_day5_waited_rain:
+			if day == 5 and ch1_day5_returned_post and not ch1_day5_waited_rain:
 				return true
 			if day >= 7 and ch1_day7_coffee_done and not ch1_day3_waited_night:
 				return true
@@ -1702,9 +1818,88 @@ func is_action_available(action_id: String) -> bool:
 		"check_road_blocked":
 			return day == 6 and ch1_day3_genset_checked and not ch1_road_checked
 		"pack_emergency_supplies":
-			return day == 6 and ch1_road_checked and not ch1_day3_supplies_packed
+			return day == 6 and ch1_day6_halte_note_found and not ch1_day3_supplies_packed
 		"read_torn_pages":
 			return day == 6 and ch1_day3_supplies_packed and not ch1_torn_pages_found
+		"ch1_bus_to_desa":
+			return day == 4 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV and get_day4_extra_log_count() >= 2 and not ch1_day4_desa_visited
+		"day4_talk_sari_jaka":
+			return day == 4 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA and not ch1_day4_desa_visited
+		"ch1_bus_to_office":
+			return day == 5 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV and ch1_day5_antenna_checked and not ch1_day5_office_visited
+		"day5_talk_hendra_office":
+			return day == 5 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS and not ch1_day5_office_visited
+		"day5_check_darma_desk":
+			return day == 5 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS and ch1_day5_office_visited and not ch1_day5_darma_desk_checked
+		"ch1_bus_return_post":
+			return (day == 4 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA and ch1_day4_desa_visited and not ch1_day4_returned_post) or (day == 5 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS and ch1_day5_darma_desk_checked and not ch1_day5_returned_post)
+		"day6_check_halte_note":
+			return day == 6 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV and ch1_road_checked and not ch1_day6_halte_note_found
+		"day7_check_halte_fog":
+			return day == 7 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV and not ch1_day7_halte_checked
+		"day7_check_north_gate":
+			return day == 7 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV and ch1_day7_halte_checked and not ch1_day7_gate_checked
+		"ch1_bus_to_desa":
+			if GameManager.current_day != 4 or get_day4_extra_log_count() < 2 or ch1_day4_desa_visited:
+				return false
+			GameManager.cutscene_requested.emit("ch1_bus_to_desa")
+		"day4_talk_sari_jaka":
+			if ch1_day4_desa_visited:
+				return false
+			ch1_day4_desa_visited = true
+			add_consumable("herb_tea", 1)
+			_add_log("Hari 4 — Warung Desa Kalirejo", "Bertemu Jaka & Sari di Desa Kalirejo. Busi genset cadangan didapat, nomor HP Sari & Jaka tersimpan. Sari mencari Pak Darma yang mendadak hilang sebelum wawancara soal Dukuh Sela.")
+			GameManager.cutscene_requested.emit("ch1_day4_desa_meet")
+		"ch1_bus_to_office":
+			if GameManager.current_day != 5 or not ch1_day5_antenna_checked or ch1_day5_office_visited:
+				return false
+			GameManager.cutscene_requested.emit("ch1_bus_to_office")
+		"day5_talk_hendra_office":
+			if ch1_day5_office_visited:
+				return false
+			ch1_day5_office_visited = true
+			_add_log("Hari 5 — Kantor Dinas Kehutanan", "Pak Hendra bersikeras Pak Darma hanya cuti berobat dan melarang Bima ikut campur urusan Sari maupun Dukuh Sela. Ia keluar sebentar mengambil surat tugas.")
+			GameManager.cutscene_requested.emit("ch1_day5_hendra_office")
+		"day5_check_darma_desk":
+			if not ch1_day5_office_visited or ch1_day5_darma_desk_checked:
+				return false
+			ch1_day5_darma_desk_checked = true
+			GameManager.horror_tension = minf(1.0, GameManager.horror_tension + 0.14)
+			_add_log("Hari 5 — Meja Pak Darma", "Menemukan foto tahun 1996 (Pak Hendra, Pak Darma & petugas lama di depan gerbang batu) serta memo Pak Darma: 'Hendra berbohong, aku tidak cuti. Cek nakas kamar tidur Pos Sektor IV!'")
+			GameManager.cutscene_requested.emit("ch1_day5_darma_desk")
+		"ch1_bus_return_post":
+			if GameManager.current_day == 4 and ch1_day4_desa_visited and not ch1_day4_returned_post:
+				ch1_day4_returned_post = true
+				GameManager.hour_of_day = clampf(GameManager.hour_of_day + 0.75, 14.0, 17.5)
+				GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
+				GameManager.cutscene_requested.emit("ch1_bus_return_post")
+			elif GameManager.current_day == 5 and ch1_day5_darma_desk_checked and not ch1_day5_returned_post:
+				ch1_day5_returned_post = true
+				GameManager.hour_of_day = clampf(GameManager.hour_of_day + 0.75, 14.0, 17.5)
+				GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
+				GameManager.cutscene_requested.emit("ch1_bus_return_post")
+			else:
+				return false
+		"day6_check_halte_note":
+			if GameManager.current_day != 6 or not ch1_road_checked or ch1_day6_halte_note_found:
+				return false
+			ch1_day6_halte_note_found = true
+			GameManager.horror_tension = minf(1.0, GameManager.horror_tension + 0.12)
+			_add_log("Hari 6 — Catatan Jaka di Halte", "Bus berhenti beroperasi total. Di bangku halte ditemukan tas kain & catatan Jaka: ia dan Sari nekat masuk lewat jalan setapak utara mencari Pak Darma sebelum jalan tertutup.")
+			GameManager.cutscene_requested.emit("ch1_day6_halte_note")
+		"day7_check_halte_fog":
+			if GameManager.current_day != 7 or ch1_day7_halte_checked:
+				return false
+			ch1_day7_halte_checked = true
+			_add_log("Hari 7 — Halte Mati", "Halte Sektor IV diselimuti kabut tebal tanpa satu pun kendaraan melintas. Tidak ada jalan pulang ke selatan.")
+			GameManager.cutscene_requested.emit("ch1_day7_halte_fog")
+		"day7_check_north_gate":
+			if GameManager.current_day != 7 or not ch1_day7_halte_checked or ch1_day7_gate_checked:
+				return false
+			ch1_day7_gate_checked = true
+			GameManager.horror_tension = minf(1.0, GameManager.horror_tension + 0.14)
+			_add_log("Hari 7 — Gerbang Utara", "Gembok Gerbang Hutan Larangan masih terkunci di siang hari, namun penuh bekas cakaran baru dan suara bisikan dari balik kabut.")
+			GameManager.cutscene_requested.emit("ch1_day7_gate_check")
 		"enter_chapter_2":
 			return day >= 7 and ch1_day3_radio_done
 		_:
@@ -1872,13 +2067,13 @@ func handle_story_action(action_id: String) -> bool:
 				pending_wait_target_hour = maxf(GameManager.hour_of_day + 0.1, 20.50)
 				pending_wait_label = "Bima berjaga di pos hingga malam Hari 3 (20:30)..."
 				_add_log("Hari 3 — Malam", "Malam Hari 3 tiba. Saatnya lapor harian lewat Radio HT.")
-			elif day == 4 and get_day4_extra_log_count() >= 2 and not ch1_day4_waited_rain:
+			elif day == 4 and ch1_day4_returned_post and not ch1_day4_waited_rain:
 				ch1_day4_waited_rain = true
 				GameManager.hour_of_day = 20.25
 				GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
 				_add_log("Hari 4 — Malam Hujan Deras", "Hujan deras & petir mengguyur pos! Lampu berkedip dan genset tersendat — wajib keluar cek genset di tengah hujan!")
 				custom_cs = "day4_rain_watch"
-			elif day == 5 and ch1_day5_antenna_checked and not ch1_day5_waited_rain:
+			elif day == 5 and ch1_day5_returned_post and not ch1_day5_waited_rain:
 				ch1_day5_waited_rain = true
 				GameManager.hour_of_day = 20.50
 				GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
@@ -2806,6 +3001,14 @@ func serialize() -> Dictionary:
 		"ch1_day5_radio_done": ch1_day5_radio_done,
 		"ch1_day5_slept": ch1_day5_slept,
 		"ch1_day6_slept": ch1_day6_slept,
+		"ch1_day4_desa_visited": ch1_day4_desa_visited,
+		"ch1_day4_returned_post": ch1_day4_returned_post,
+		"ch1_day5_office_visited": ch1_day5_office_visited,
+		"ch1_day5_darma_desk_checked": ch1_day5_darma_desk_checked,
+		"ch1_day5_returned_post": ch1_day5_returned_post,
+		"ch1_day6_halte_note_found": ch1_day6_halte_note_found,
+		"ch1_day7_halte_checked": ch1_day7_halte_checked,
+		"ch1_day7_gate_checked": ch1_day7_gate_checked,
 		"ch1_day7_coffee_done": ch1_day7_coffee_done,
 		"ch1_day3_genset_checked": ch1_day3_genset_checked,
 		"ch1_road_checked": ch1_road_checked,
@@ -2913,6 +3116,14 @@ func deserialize(data: Dictionary) -> void:
 	ch1_day5_radio_done = bool(data.get("ch1_day5_radio_done", false))
 	ch1_day5_slept = bool(data.get("ch1_day5_slept", false))
 	ch1_day6_slept = bool(data.get("ch1_day6_slept", false))
+	ch1_day4_desa_visited = bool(data.get("ch1_day4_desa_visited", false))
+	ch1_day4_returned_post = bool(data.get("ch1_day4_returned_post", false))
+	ch1_day5_office_visited = bool(data.get("ch1_day5_office_visited", false))
+	ch1_day5_darma_desk_checked = bool(data.get("ch1_day5_darma_desk_checked", false))
+	ch1_day5_returned_post = bool(data.get("ch1_day5_returned_post", false))
+	ch1_day6_halte_note_found = bool(data.get("ch1_day6_halte_note_found", false))
+	ch1_day7_halte_checked = bool(data.get("ch1_day7_halte_checked", false))
+	ch1_day7_gate_checked = bool(data.get("ch1_day7_gate_checked", false))
 	ch1_day7_coffee_done = bool(data.get("ch1_day7_coffee_done", false))
 	ch1_day3_genset_checked = bool(data.get("ch1_day3_genset_checked", false))
 	ch1_road_checked = bool(data.get("ch1_road_checked", false))

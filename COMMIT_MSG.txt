@@ -1,1 +1,1 @@
-feat: v77 (APK v0.12.0) otomatis cek update patch PCK/APK setelah splashscreen di Main Menu [PATCH_ONLY]
+v78 (APK 0.13.0): Chapter 1 Days 4-7 story + Desa Kalirejo & Kantor Dinas sub-zones, custom building textures, bus transit, 10 full-voiceline cutscenes [APK_REQUIRED]

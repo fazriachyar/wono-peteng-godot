@@ -819,6 +819,42 @@ func _get_phone_message_threads() -> Array[Dictionary]:
 			],
 		})
 
+	# 2b. Sari (Peneliti Dukuh Sela — terbuka setelah kenalan di Warung Desa Hari 4)
+	if QuestManager.ch1_day4_desa_visited:
+		var sari_msgs: Array[Dictionary] = [
+			{"sender": "Sari", "text": "Halo Mas Bima! Ini nomorku ya. Makasih tadi sudah sempat ngobrol di Warung Desa Kalirejo.", "mine": false},
+			{"sender": "Bima", "text": "Siap Mbak Sari, nomornya sudah saya simpan. Kabari kalau ada info baru soal Pak Darma.", "mine": true},
+		]
+		if QuestManager.ch1_day5_returned_post:
+			sari_msgs.append({"sender": "Sari", "text": "Bim, sinyal di desa mulai kacau. Aku sama Jaka mau coba jalan ke jalur pinggiran utara sebelum gelap, ada warga lihat jejak sepatu dinas Pak Darma mengarah ke Dukuh Sela!", "mine": false})
+		if QuestManager.ch1_day6_halte_note_found:
+			sari_msgs.append({"sender": "Sari", "text": "Bim, kami nemu gapura batu tua di utara tapi kabutnya mendadak pekat banget dan ada suara...", "mine": false})
+			sari_msgs.append({"sender": "SISTEM", "text": "[Koneksi terputus — Pesan terakhir Sari gagal dimuat penuh]", "mine": false})
+		threads.append({
+			"id": "sari_peneliti",
+			"name": "Sari",
+			"role": "Peneliti · Sejarah Dukuh Sela",
+			"initials": "SR",
+			"avatar_color": Color(0.62, 0.28, 0.56, 1.0),
+			"messages": sari_msgs,
+		})
+
+	# 2c. Jaka (Pemuda Desa Kalirejo — terbuka setelah Hari 4)
+	if QuestManager.ch1_day4_desa_visited:
+		var jaka_msgs: Array[Dictionary] = [
+			{"sender": "Jaka", "text": "Mas Bima, ini nomor Jaka yang di warung tadi. Jangan lupa busi gensetnya dicek ya, langit arah Sektor IV udah item banget.", "mine": false},
+		]
+		if QuestManager.ch1_day5_returned_post:
+			jaka_msgs.append({"sender": "Jaka", "text": "Mas, sopir bus bilang besok kemungkinan nggak berani lewat jalur Sektor IV lagi. Aku nemenin Mbak Sari cek jalur utara dulu ya Mas, hati-hati di pos!", "mine": false})
+		threads.append({
+			"id": "jaka_desa",
+			"name": "Jaka",
+			"role": "Warga Desa Kalirejo",
+			"initials": "JK",
+			"avatar_color": Color(0.24, 0.56, 0.42, 1.0),
+			"messages": jaka_msgs,
+		})
+
 	# 3. Info Jaringan / Sistem Darurat
 	if QuestManager.ch1_road_checked:
 		threads.append({
