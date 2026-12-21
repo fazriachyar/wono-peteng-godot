@@ -2604,10 +2604,12 @@ func _build_main_menu() -> void:
 		logo_btn.flat = true
 		logo_btn.focus_mode = Control.FOCUS_NONE
 		logo_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-		logo_btn.offset_left = -184
-		logo_btn.offset_right = -24
-		logo_btn.offset_top = -104
-		logo_btn.offset_bottom = -18
+		logo_btn.offset_left = -196
+		logo_btn.offset_right = -14
+		logo_btn.offset_top = -114
+		logo_btn.offset_bottom = -10
+		logo_btn.mouse_filter = Control.MOUSE_FILTER_STOP
+		logo_btn.z_index = 10
 		var empty_sb: StyleBoxEmpty = StyleBoxEmpty.new()
 		logo_btn.add_theme_stylebox_override("normal", empty_sb)
 		logo_btn.add_theme_stylebox_override("hover", empty_sb)
@@ -4821,7 +4823,7 @@ func _on_save_slot_confirmed(slot: int, action: String) -> void:
 
 
 func _on_fana_logo_tapped(logo_rect: TextureRect) -> void:
-	if GameManager.current_state != GameManager.GameState.MAIN_MENU:
+	if GameManager.state != GameManager.GameState.MAIN_MENU:
 		return
 	var now_ms: int = Time.get_ticks_msec()
 	if _fana_logo_last_tap_ms > 0 and (now_ms - _fana_logo_last_tap_ms) > 4000:

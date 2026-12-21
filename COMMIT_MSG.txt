@@ -1,1 +1,1 @@
-fix: v75 (APK v0.11.2) popup loading minimalis tanpa daftar aset + perbaiki urutan cutscene tidur Chapter 1 bebas kedip HUD [PATCH_ONLY]
+fix: v76 (APK v0.11.3) perbaiki bug tap 11x logo FaNa Interactive (GameManager.state) + perlebar area sentuh popup Debug Mode [PATCH_ONLY]
