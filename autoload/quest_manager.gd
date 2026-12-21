@@ -1839,67 +1839,6 @@ func is_action_available(action_id: String) -> bool:
 			return day == 7 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV and not ch1_day7_halte_checked
 		"day7_check_north_gate":
 			return day == 7 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV and ch1_day7_halte_checked and not ch1_day7_gate_checked
-		"ch1_bus_to_desa":
-			if GameManager.current_day != 4 or get_day4_extra_log_count() < 2 or ch1_day4_desa_visited:
-				return false
-			GameManager.cutscene_requested.emit("ch1_bus_to_desa")
-		"day4_talk_sari_jaka":
-			if ch1_day4_desa_visited:
-				return false
-			ch1_day4_desa_visited = true
-			add_consumable("herb_tea", 1)
-			_add_log("Hari 4 — Warung Desa Kalirejo", "Bertemu Jaka & Sari di Desa Kalirejo. Busi genset cadangan didapat, nomor HP Sari & Jaka tersimpan. Sari mencari Pak Darma yang mendadak hilang sebelum wawancara soal Dukuh Sela.")
-			GameManager.cutscene_requested.emit("ch1_day4_desa_meet")
-		"ch1_bus_to_office":
-			if GameManager.current_day != 5 or not ch1_day5_antenna_checked or ch1_day5_office_visited:
-				return false
-			GameManager.cutscene_requested.emit("ch1_bus_to_office")
-		"day5_talk_hendra_office":
-			if ch1_day5_office_visited:
-				return false
-			ch1_day5_office_visited = true
-			_add_log("Hari 5 — Kantor Dinas Kehutanan", "Pak Hendra bersikeras Pak Darma hanya cuti berobat dan melarang Bima ikut campur urusan Sari maupun Dukuh Sela. Ia keluar sebentar mengambil surat tugas.")
-			GameManager.cutscene_requested.emit("ch1_day5_hendra_office")
-		"day5_check_darma_desk":
-			if not ch1_day5_office_visited or ch1_day5_darma_desk_checked:
-				return false
-			ch1_day5_darma_desk_checked = true
-			GameManager.horror_tension = minf(1.0, GameManager.horror_tension + 0.14)
-			_add_log("Hari 5 — Meja Pak Darma", "Menemukan foto tahun 1996 (Pak Hendra, Pak Darma & petugas lama di depan gerbang batu) serta memo Pak Darma: 'Hendra berbohong, aku tidak cuti. Cek nakas kamar tidur Pos Sektor IV!'")
-			GameManager.cutscene_requested.emit("ch1_day5_darma_desk")
-		"ch1_bus_return_post":
-			if GameManager.current_day == 4 and ch1_day4_desa_visited and not ch1_day4_returned_post:
-				ch1_day4_returned_post = true
-				GameManager.hour_of_day = clampf(GameManager.hour_of_day + 0.75, 14.0, 17.5)
-				GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
-				GameManager.cutscene_requested.emit("ch1_bus_return_post")
-			elif GameManager.current_day == 5 and ch1_day5_darma_desk_checked and not ch1_day5_returned_post:
-				ch1_day5_returned_post = true
-				GameManager.hour_of_day = clampf(GameManager.hour_of_day + 0.75, 14.0, 17.5)
-				GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
-				GameManager.cutscene_requested.emit("ch1_bus_return_post")
-			else:
-				return false
-		"day6_check_halte_note":
-			if GameManager.current_day != 6 or not ch1_road_checked or ch1_day6_halte_note_found:
-				return false
-			ch1_day6_halte_note_found = true
-			GameManager.horror_tension = minf(1.0, GameManager.horror_tension + 0.12)
-			_add_log("Hari 6 — Catatan Jaka di Halte", "Bus berhenti beroperasi total. Di bangku halte ditemukan tas kain & catatan Jaka: ia dan Sari nekat masuk lewat jalan setapak utara mencari Pak Darma sebelum jalan tertutup.")
-			GameManager.cutscene_requested.emit("ch1_day6_halte_note")
-		"day7_check_halte_fog":
-			if GameManager.current_day != 7 or ch1_day7_halte_checked:
-				return false
-			ch1_day7_halte_checked = true
-			_add_log("Hari 7 — Halte Mati", "Halte Sektor IV diselimuti kabut tebal tanpa satu pun kendaraan melintas. Tidak ada jalan pulang ke selatan.")
-			GameManager.cutscene_requested.emit("ch1_day7_halte_fog")
-		"day7_check_north_gate":
-			if GameManager.current_day != 7 or not ch1_day7_halte_checked or ch1_day7_gate_checked:
-				return false
-			ch1_day7_gate_checked = true
-			GameManager.horror_tension = minf(1.0, GameManager.horror_tension + 0.14)
-			_add_log("Hari 7 — Gerbang Utara", "Gembok Gerbang Hutan Larangan masih terkunci di siang hari, namun penuh bekas cakaran baru dan suara bisikan dari balik kabut.")
-			GameManager.cutscene_requested.emit("ch1_day7_gate_check")
 		"enter_chapter_2":
 			return day >= 7 and ch1_day3_radio_done
 		_:
@@ -2405,6 +2344,69 @@ func handle_story_action(action_id: String) -> bool:
 				7.0
 			)
 			GameManager.cutscene_requested.emit("day3_torn_pages")
+
+		# === HARI 4-7: Transit Bus, Desa Kalirejo, Kantor Dinas & Halte ===
+		"ch1_bus_to_desa":
+			if GameManager.current_day != 4 or get_day4_extra_log_count() < 2 or ch1_day4_desa_visited:
+				return false
+			GameManager.cutscene_requested.emit("ch1_bus_to_desa")
+		"day4_talk_sari_jaka":
+			if ch1_day4_desa_visited:
+				return false
+			ch1_day4_desa_visited = true
+			add_consumable("herb", 1)
+			_add_log("Hari 4 — Warung Desa Kalirejo", "Bertemu Jaka & Sari di Desa Kalirejo. Busi genset cadangan didapat, nomor HP Sari & Jaka tersimpan. Sari mencari Pak Darma yang mendadak hilang sebelum wawancara soal Dukuh Sela.")
+			GameManager.cutscene_requested.emit("ch1_day4_desa_meet")
+		"ch1_bus_to_office":
+			if GameManager.current_day != 5 or not ch1_day5_antenna_checked or ch1_day5_office_visited:
+				return false
+			GameManager.cutscene_requested.emit("ch1_bus_to_office")
+		"day5_talk_hendra_office":
+			if ch1_day5_office_visited:
+				return false
+			ch1_day5_office_visited = true
+			_add_log("Hari 5 — Kantor Dinas Kehutanan", "Pak Hendra bersikeras Pak Darma hanya cuti berobat dan melarang Bima ikut campur urusan Sari maupun Dukuh Sela. Ia keluar sebentar mengambil surat tugas.")
+			GameManager.cutscene_requested.emit("ch1_day5_hendra_office")
+		"day5_check_darma_desk":
+			if not ch1_day5_office_visited or ch1_day5_darma_desk_checked:
+				return false
+			ch1_day5_darma_desk_checked = true
+			GameManager.horror_tension = minf(1.0, GameManager.horror_tension + 0.14)
+			_add_log("Hari 5 — Meja Pak Darma", "Menemukan foto tahun 1996 (Pak Hendra, Pak Darma & petugas lama di depan gerbang batu) serta memo Pak Darma: 'Hendra berbohong, aku tidak cuti. Cek nakas kamar tidur Pos Sektor IV!'")
+			GameManager.cutscene_requested.emit("ch1_day5_darma_desk")
+		"ch1_bus_return_post":
+			if GameManager.current_day == 4 and ch1_day4_desa_visited and not ch1_day4_returned_post:
+				ch1_day4_returned_post = true
+				GameManager.hour_of_day = clampf(GameManager.hour_of_day + 0.75, 14.0, 17.5)
+				GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
+				GameManager.cutscene_requested.emit("ch1_bus_return_post")
+			elif GameManager.current_day == 5 and ch1_day5_darma_desk_checked and not ch1_day5_returned_post:
+				ch1_day5_returned_post = true
+				GameManager.hour_of_day = clampf(GameManager.hour_of_day + 0.75, 14.0, 17.5)
+				GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
+				GameManager.cutscene_requested.emit("ch1_bus_return_post")
+			else:
+				return false
+		"day6_check_halte_note":
+			if GameManager.current_day != 6 or not ch1_road_checked or ch1_day6_halte_note_found:
+				return false
+			ch1_day6_halte_note_found = true
+			GameManager.horror_tension = minf(1.0, GameManager.horror_tension + 0.12)
+			_add_log("Hari 6 — Catatan Jaka di Halte", "Bus berhenti beroperasi total. Di bangku halte ditemukan tas kain & catatan Jaka: ia dan Sari nekat masuk lewat jalan setapak utara mencari Pak Darma sebelum jalan tertutup.")
+			GameManager.cutscene_requested.emit("ch1_day6_halte_note")
+		"day7_check_halte_fog":
+			if GameManager.current_day != 7 or ch1_day7_halte_checked:
+				return false
+			ch1_day7_halte_checked = true
+			_add_log("Hari 7 — Halte Mati", "Halte Sektor IV diselimuti kabut tebal tanpa satu pun kendaraan melintas. Tidak ada jalan pulang ke selatan.")
+			GameManager.cutscene_requested.emit("ch1_day7_halte_fog")
+		"day7_check_north_gate":
+			if GameManager.current_day != 7 or not ch1_day7_halte_checked or ch1_day7_gate_checked:
+				return false
+			ch1_day7_gate_checked = true
+			GameManager.horror_tension = minf(1.0, GameManager.horror_tension + 0.14)
+			_add_log("Hari 7 — Gerbang Utara", "Gembok Gerbang Hutan Larangan masih terkunci di siang hari, namun penuh bekas cakaran baru dan suara bisikan dari balik kabut.")
+			GameManager.cutscene_requested.emit("ch1_day7_gate_check")
 
 		"enter_chapter_2":
 			if GameManager.ch2_returned_to_post:
