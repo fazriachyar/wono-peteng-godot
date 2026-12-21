@@ -109,6 +109,7 @@ const DEFINITIONS: Array[Dictionary] = [
 
 var unlocked: Dictionary = {}
 var unlocked_endings: Dictionary = {}
+var shown_popups: Dictionary = {}
 
 # Statistik sesi (run) berjalan — ikut disimpan & dipulihkan lewat save slot
 var run_play_time_sec: float = 0.0
@@ -192,20 +193,25 @@ func get_badge_atlas(col: int, row: int) -> Texture2D:
 	return at
 
 
-func unlock(ach_id: String) -> void:
+func unlock(ach_id: String, emit_toast: bool = true) -> Dictionary:
 	if is_unlocked(ach_id):
-		return
+		return {}
 	var found: Dictionary = {}
 	for d: Dictionary in DEFINITIONS:
 		if str(d.get("id", "")) == ach_id:
 			found = d
 			break
 	if found.is_empty():
-		return
+		return {}
 	unlocked[ach_id] = true
+	var should_toast: bool = emit_toast and not bool(shown_popups.get(ach_id, false))
+	if should_toast:
+		shown_popups[ach_id] = true
 	_save_persistent()
-	achievement_unlocked.emit(found)
+	if should_toast:
+		achievement_unlocked.emit(found)
 	achievements_changed.emit()
+	return found
 
 
 func record_coffee() -> void:
@@ -260,17 +266,44 @@ func on_game_completed(ending_type: String) -> void:
 	if not ending_type.is_empty():
 		unlocked_endings[ending_type] = true
 		_save_persistent()
+	var newly_unlocked: Array[Dictionary] = []
 	if ending_type == "break_pact":
-		unlock("true_dawn")
+		var a1: Dictionary = unlock("true_dawn", false)
+		if not a1.is_empty():
+			newly_unlocked.append(a1)
 	if run_play_time_sec > 0.0 and run_play_time_sec < 3600.0:
-		unlock("speedrunner")
+		var a2: Dictionary = unlock("speedrunner", false)
+		if not a2.is_empty():
+			newly_unlocked.append(a2)
 	if run_doors_closed == 0:
-		unlock("open_door")
+		var a3: Dictionary = unlock("open_door", false)
+		if not a3.is_empty():
+			newly_unlocked.append(a3)
 	if unlocked_endings.has("break_pact") \
 		and unlocked_endings.has("replace_keeper") \
 		and unlocked_endings.has("cover_up") \
 		and unlocked_endings.has("wono_peteng_rises"):
-		unlock("completionist")
+		var a4: Dictionary = unlock("completionist", false)
+		if not a4.is_empty():
+			newly_unlocked.append(a4)
+	if not newly_unlocked.is_empty():
+		var fresh_toasts: Array[Dictionary] = []
+		for item: Dictionary in newly_unlocked:
+			var aid: String = str(item.get("id", ""))
+			if not bool(shown_popups.get(aid, false)):
+				shown_popups[aid] = true
+				fresh_toasts.append(item)
+		_save_persistent()
+		if fresh_toasts.size() == 1:
+			achievement_unlocked.emit(fresh_toasts[0])
+		elif fresh_toasts.size() > 1:
+			var combined: Dictionary = fresh_toasts[0].duplicate()
+			var names: PackedStringArray = PackedStringArray()
+			for ft: Dictionary in fresh_toasts:
+				names.append(str(ft.get("name", "")))
+			combined["name"] = "%s (+%d Lainnya)" % [str(fresh_toasts[0].get("name", "")), fresh_toasts.size() - 1]
+			combined["desc"] = "Terbuka: %s" % ", ".join(names)
+			achievement_unlocked.emit(combined)
 	achievements_changed.emit()
 
 
@@ -286,6 +319,7 @@ func _save_persistent() -> void:
 	var payload: Dictionary = {
 		"unlocked": unlocked,
 		"unlocked_endings": unlocked_endings,
+		"shown_popups": shown_popups,
 	}
 	var f: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f != null:
@@ -308,3 +342,9 @@ func _load_persistent() -> void:
 			unlocked = (d["unlocked"] as Dictionary).duplicate()
 		if d.get("unlocked_endings", null) is Dictionary:
 			unlocked_endings = (d["unlocked_endings"] as Dictionary).duplicate()
+		if d.get("shown_popups", null) is Dictionary:
+			shown_popups = (d["shown_popups"] as Dictionary).duplicate()
+		# Pastikan semua achievement yang sudah pernah terbuka tidak pernah pop-up ulang
+		for k: Variant in unlocked.keys():
+			if bool(unlocked.get(k, false)):
+				shown_popups[str(k)] = true

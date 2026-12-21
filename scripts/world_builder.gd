@@ -3574,12 +3574,16 @@ static func _spawn_forest_mushrooms(parent: Node3D) -> void:
 		Vector2(-15.0, 31.0), Vector2(14.5, 32.5), Vector2(-9.0, 38.0), Vector2(9.2, 39.0),
 	]
 	for i: int in range(spots.size()):
+		var spot_key: String = "posko_d%d_m%d" % [GameManager.current_day, i]
+		if QuestManager.is_mushroom_harvested(spot_key):
+			continue
 		var sp: Vector2 = spots[i]
 		var sy: float = TerrainBuilder.height_at(sp.x, sp.y, false)
-		var cluster: Node3D = Node3D.new()
-		cluster.name = "MushroomCluster_%d" % i
-		cluster.position = Vector3(sp.x, sy, sp.y)
-		mush_root.add_child(cluster)
+		var inter: Interactable = _spawn_invisible_interactable(
+			mush_root, "MushroomPick_%d" % i, "Ambil Jamur Hutan", "harvest_mushroom:" + spot_key,
+			Vector3(sp.x, sy, sp.y), Vector3(0.85, 0.70, 0.85), true, true
+		)
+		inter.interact_radius = 2.8
 		for k: int in range(3):
 			var ox: float = (float(k) - 1.0) * 0.16
 			var oz: float = 0.11 if (k % 2 == 0) else -0.10
@@ -3592,7 +3596,7 @@ static func _spawn_forest_mushrooms(parent: Node3D) -> void:
 			stem.mesh = scyl
 			stem.position = Vector3(ox, 0.07 * sc, oz)
 			stem.material_override = stem_mat
-			cluster.add_child(stem)
+			inter.add_child(stem)
 			var cap: MeshInstance3D = MeshInstance3D.new()
 			var csph: SphereMesh = SphereMesh.new()
 			csph.radius = 0.11 * sc
@@ -3600,9 +3604,4 @@ static func _spawn_forest_mushrooms(parent: Node3D) -> void:
 			cap.mesh = csph
 			cap.position = Vector3(ox, 0.15 * sc, oz)
 			cap.material_override = cap_mat
-			cluster.add_child(cap)
-		var inter: Interactable = _spawn_invisible_interactable(
-			cluster, "MushroomPick_%d" % i, "Ambil Jamur Hutan", "harvest_mushroom",
-			Vector3(0.0, 0.25, 0.0), Vector3(0.85, 0.70, 0.85), false, false
-		)
-		inter.interact_radius = 2.8
+			inter.add_child(cap)

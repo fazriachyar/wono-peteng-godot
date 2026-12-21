@@ -16,6 +16,7 @@ var ch1_phone_tutorial_done: bool = false
 var ch1_phone_tutorial_apps: Array[String] = []
 var ch1_logbook_read: bool = false
 var ch1_notice_board_inspected: bool = false
+var harvested_mushrooms: Dictionary = {}
 var ch1_yard_logs_cleared: Array[bool] = [false, false, false, false, false, false]
 var ch1_day1_coffee_done: bool = false
 var ch1_day1_waited_dusk: bool = false
@@ -158,6 +159,7 @@ func reset_all() -> void:
 	ch1_phone_tutorial_apps.clear()
 	ch1_logbook_read = false
 	ch1_notice_board_inspected = false
+	harvested_mushrooms.clear()
 	ch1_yard_logs_cleared = [false, false, false, false, false, false]
 	ch1_day1_coffee_done = false
 	ch1_day1_waited_dusk = false
@@ -1624,7 +1626,13 @@ func use_selected_consumable() -> bool:
 	return true
 
 
+func is_mushroom_harvested(spot_key: String) -> bool:
+	return bool(harvested_mushrooms.get(spot_key, false))
+
+
 func is_action_available(action_id: String) -> bool:
+	if action_id.begins_with("harvest_mushroom:"):
+		return not is_mushroom_harvested(action_id.substr(17))
 	if action_id.is_empty():
 		return true
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_4:
@@ -1878,7 +1886,7 @@ func is_action_available(action_id: String) -> bool:
 			return (day == 4 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA and not ch1_day4_desa_visited) or (day == 5 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV and ch1_day5_darma_desk_checked and not ch1_day5_warned_sari_jaka)
 		"inspect_notice_board":
 			return GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV
-		"harvest_mushroom":
+		"harvest_mushroom", "forage_mushroom":
 			return true
 		"day4_shop_warung":
 			return (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV) or GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5
@@ -1903,6 +1911,16 @@ func is_action_available(action_id: String) -> bool:
 
 
 func handle_story_action(action_id: String) -> bool:
+	if action_id.begins_with("harvest_mushroom:"):
+		var m_key: String = action_id.substr(17)
+		if is_mushroom_harvested(m_key):
+			return false
+		harvested_mushrooms[m_key] = true
+		add_consumable("mushroom", 1)
+		AchievementManager.record_mushroom(1)
+		AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -8.0, 0.12)
+		GameManager.push_notification("Jamur Hutan (+1)", "Jamur hutan masuk ke tas.", 2.2)
+		return true
 	match action_id:
 		# === HARI 1 ===
 		"arrive_post":
@@ -2473,11 +2491,11 @@ func handle_story_action(action_id: String) -> bool:
 			notice_board_opened.emit()
 			quest_updated.emit()
 			return true
-		"harvest_mushroom":
+		"harvest_mushroom", "forage_mushroom":
 			add_consumable("mushroom", 1)
 			AchievementManager.record_mushroom(1)
 			AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -8.0, 0.12)
-			GameManager.push_notification("Jamur Hutan (+1)", "Terkumpul %d jamur hutan di sesi ini (100 untuk Mycologist)." % AchievementManager.run_mushrooms_collected, 2.6)
+			GameManager.push_notification("Jamur Hutan (+1)", "Jamur hutan masuk ke tas.", 2.2)
 			return true
 		"day4_shop_warung":
 			warung_shop_requested.emit()
@@ -3123,6 +3141,7 @@ func serialize() -> Dictionary:
 		"ch1_logbook_read": ch1_logbook_read,
 		"ch1_notice_board_inspected": ch1_notice_board_inspected,
 		"ach_run_stats": AchievementManager.serialize_run_stats(),
+		"harvested_mushrooms": harvested_mushrooms.duplicate(),
 		"ch1_yard_logs_cleared": ch1_yard_logs_cleared,
 		"ch1_day1_coffee_done": ch1_day1_coffee_done,
 		"ch1_day1_waited_dusk": ch1_day1_waited_dusk,
@@ -3228,6 +3247,10 @@ func deserialize(data: Dictionary) -> void:
 	ch1_notice_board_inspected = bool(data.get("ch1_notice_board_inspected", false))
 	if data.get("ach_run_stats", null) is Dictionary:
 		AchievementManager.deserialize_run_stats(data["ach_run_stats"] as Dictionary)
+	if data.get("harvested_mushrooms", null) is Dictionary:
+		harvested_mushrooms = (data["harvested_mushrooms"] as Dictionary).duplicate()
+	else:
+		harvested_mushrooms.clear()
 	var ylogs: Variant = data.get("ch1_yard_logs_cleared", [false, false, false, false, false, false])
 	if ylogs is Array and ylogs.size() >= 3:
 		ch1_yard_logs_cleared = [false, false, false, false, false, false]

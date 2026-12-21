@@ -1,1 +1,1 @@
-v0.34.0 (code 104) [PATCH_ONLY]: Fix tombol & gerbang masuk Dukuh Sela (Bab 2B), tekstur beton penyangga & dasar jurang Gemini, serta kabut jurang organik
+v0.35.0 (code 105) [PATCH_ONLY]: Fix pop-up achievement muncul 1x saja (tanpa spam/beruntun) & fix unlimited jamur sekitar Posko 4 (one-shot + hilang + tersimpan di save)

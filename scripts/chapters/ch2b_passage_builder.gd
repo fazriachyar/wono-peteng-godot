@@ -333,7 +333,7 @@ static func _build_mushroom_hollow(parent: Node3D, rock_mat: Material, bark_mat:
 		m_node.prompt_label = "Petik Jamur Hutan"
 		m_node.interact_radius = 2.6
 		m_node.one_shot = true
-		m_node.disappear_on_interact = true
+		m_node.disappear_on_use = true
 		var m_cs: CollisionShape3D = CollisionShape3D.new()
 		var m_box: BoxShape3D = BoxShape3D.new()
 		m_box.size = Vector3(0.65, 0.55, 0.65)
@@ -474,7 +474,7 @@ static func _build_dukuh_sela_gapura(parent: Node3D, pos: Vector3, rock_mat: Mat
 	enter_node.prompt_label = "Masuk Desa Kosong Dukuh Sela"
 	enter_node.interact_radius = 5.5
 	enter_node.one_shot = false
-	enter_node.disappear_on_interact = false
+	enter_node.disappear_on_use = false
 	var gate_cs: CollisionShape3D = CollisionShape3D.new()
 	var gate_box: BoxShape3D = BoxShape3D.new()
 	gate_box.size = Vector3(5.8, 3.6, 2.8)

@@ -399,6 +399,7 @@ func _process(delta: float) -> void:
 		_ach_toast_timer = maxf(0.0, _ach_toast_timer - delta)
 		if _ach_toast_timer <= 0.0 and _ach_toast_panel != null:
 			_ach_toast_panel.visible = false
+			_ach_toast_batch_count = 0
 	if _qte_active and _qte_overlay != null and _qte_overlay.visible:
 		_qte_time_left = maxf(0.0, _qte_time_left - delta)
 		if _qte_ring_bar != null and _qte_duration > 0.01:
@@ -3267,6 +3268,7 @@ var _ach_toast_icon: TextureRect = null
 var _ach_toast_title: Label = null
 var _ach_toast_desc: Label = null
 var _ach_toast_timer: float = 0.0
+var _ach_toast_batch_count: int = 0
 
 
 func show_photo_evidence(tex_path: String, caption: String, closable: bool = false) -> void:
@@ -3572,7 +3574,9 @@ func _refresh_achievements_ui() -> void:
 
 
 func _on_achievement_unlocked(ach_data: Dictionary) -> void:
-	AudioManager.play_sfx("res://assets/audio/sfx/seal_ritual_drone.ogg", -6.0, 0.08)
+	var already_visible: bool = (_ach_toast_panel != null and _ach_toast_panel.visible and _ach_toast_timer > 0.0)
+	if not already_visible:
+		AudioManager.play_sfx("res://assets/audio/sfx/seal_ritual_drone.ogg", -6.0, 0.08)
 	if _ach_toast_panel == null:
 		_ach_toast_panel = PanelContainer.new()
 		_ach_toast_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -3615,11 +3619,16 @@ func _on_achievement_unlocked(ach_data: Dictionary) -> void:
 		_ach_toast_desc.add_theme_color_override("font_color", Color(0.92, 0.92, 0.94))
 		_ach_toast_desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tvb2.add_child(_ach_toast_desc)
+	_ach_toast_batch_count += 1
 	_ach_toast_icon.texture = AchievementManager.get_badge_atlas(int(ach_data.get("col", 0)), int(ach_data.get("row", 0)))
-	_ach_toast_title.text = "ACHIEVEMENT UNLOCKED — %s" % str(ach_data.get("name", ""))
-	_ach_toast_desc.text = str(ach_data.get("desc", ""))
+	if _ach_toast_batch_count <= 1:
+		_ach_toast_title.text = "ACHIEVEMENT UNLOCKED — %s" % str(ach_data.get("name", ""))
+		_ach_toast_desc.text = str(ach_data.get("desc", ""))
+	else:
+		_ach_toast_title.text = "ACHIEVEMENT UNLOCKED (+%d)" % _ach_toast_batch_count
+		_ach_toast_desc.text = "%s — cek menu Lencana untuk detail." % str(ach_data.get("name", ""))
 	_ach_toast_panel.visible = true
-	_ach_toast_timer = 5.2
+	_ach_toast_timer = 4.6
 	_refresh_achievements_ui()
 
 
