@@ -1,1 +1,1 @@
-fix: v79 (APK 0.13.1) deteksi tag [APK_REQUIRED] di CI + tombol Debug Mode ke Desa Kalirejo & Kantor Dinas (code 83) [APK_REQUIRED]
+feat: v80 (APK 0.14.0) jalan raya World 1 anti-clipping di Desa Kalirejo & Kantor Dinas, Kantor Dinas pakai aset/tekstur Bab 5, toko supply Warung Kalirejo, busi genset masuk inventory, dan fix posisi tombol Debug Mode [PATCH_ONLY]

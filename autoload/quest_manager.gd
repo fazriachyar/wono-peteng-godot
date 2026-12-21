@@ -5,6 +5,7 @@ signal inventory_updated()
 signal dialogue_logged(speaker: String, text: String)
 signal ch7_boss_attacked()
 signal logbook_reader_requested(first_time: bool)
+signal warung_shop_requested()
 
 # === HARI 1: Briefing Pak Hendra, Adaptasi & Rutinitas Pos ===
 var ch1_arrived_post: bool = false
@@ -62,6 +63,8 @@ var ch1_day3_supplies_packed: bool = false
 var ch1_torn_pages_found: bool = false
 var ch1_day6_slept: bool = false
 var ch1_day4_desa_visited: bool = false
+var ch1_busi_collected: bool = false
+var rupiah: int = 150000
 var ch1_day4_returned_post: bool = false
 var ch1_day5_office_visited: bool = false
 var ch1_day5_darma_desk_checked: bool = false
@@ -193,6 +196,8 @@ func reset_all() -> void:
 	ch1_torn_pages_found = false
 	ch1_day6_slept = false
 	ch1_day4_desa_visited = false
+	ch1_busi_collected = false
+	rupiah = 150000
 	ch1_day4_returned_post = false
 	ch1_day5_office_visited = false
 	ch1_day5_darma_desk_checked = false
@@ -1825,6 +1830,8 @@ func is_action_available(action_id: String) -> bool:
 			return day == 4 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV and get_day4_extra_log_count() >= 2 and not ch1_day4_desa_visited
 		"day4_talk_sari_jaka":
 			return day == 4 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA and not ch1_day4_desa_visited
+		"day4_shop_warung":
+			return GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA
 		"ch1_bus_to_office":
 			return day == 5 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV and ch1_day5_antenna_checked and not ch1_day5_office_visited
 		"day5_talk_hendra_office":
@@ -2354,9 +2361,15 @@ func handle_story_action(action_id: String) -> bool:
 			if ch1_day4_desa_visited:
 				return false
 			ch1_day4_desa_visited = true
+			ch1_busi_collected = true
 			add_consumable("herb", 1)
-			_add_log("Hari 4 — Warung Desa Kalirejo", "Bertemu Jaka & Sari di Desa Kalirejo. Busi genset cadangan didapat, nomor HP Sari & Jaka tersimpan. Sari mencari Pak Darma yang mendadak hilang sebelum wawancara soal Dukuh Sela.")
+			inventory_updated.emit()
+			_add_log("Hari 4 — Warung Desa Kalirejo", "Bertemu Jaka & Sari di Desa Kalirejo. Busi genset cadangan masuk ke Inventory HP, nomor HP Sari & Jaka tersimpan. Sari mencari Pak Darma yang mendadak hilang sebelum wawancara soal Dukuh Sela.")
+			GameManager.push_notification("Item Kunci Didapat", "Busi Genset Cadangan disimpan ke Inventory (Equipment HP).", 4.2)
 			GameManager.cutscene_requested.emit("ch1_day4_desa_meet")
+		"day4_shop_warung":
+			warung_shop_requested.emit()
+			return true
 		"ch1_bus_to_office":
 			if GameManager.current_day != 5 or not ch1_day5_antenna_checked or ch1_day5_office_visited:
 				return false
@@ -3004,6 +3017,8 @@ func serialize() -> Dictionary:
 		"ch1_day5_slept": ch1_day5_slept,
 		"ch1_day6_slept": ch1_day6_slept,
 		"ch1_day4_desa_visited": ch1_day4_desa_visited,
+		"ch1_busi_collected": ch1_busi_collected,
+		"rupiah": rupiah,
 		"ch1_day4_returned_post": ch1_day4_returned_post,
 		"ch1_day5_office_visited": ch1_day5_office_visited,
 		"ch1_day5_darma_desk_checked": ch1_day5_darma_desk_checked,
@@ -3119,6 +3134,8 @@ func deserialize(data: Dictionary) -> void:
 	ch1_day5_slept = bool(data.get("ch1_day5_slept", false))
 	ch1_day6_slept = bool(data.get("ch1_day6_slept", false))
 	ch1_day4_desa_visited = bool(data.get("ch1_day4_desa_visited", false))
+	ch1_busi_collected = bool(data.get("ch1_busi_collected", false))
+	rupiah = int(data.get("rupiah", 150000))
 	ch1_day4_returned_post = bool(data.get("ch1_day4_returned_post", false))
 	ch1_day5_office_visited = bool(data.get("ch1_day5_office_visited", false))
 	ch1_day5_darma_desk_checked = bool(data.get("ch1_day5_darma_desk_checked", false))
@@ -3218,3 +3235,19 @@ func complete_logbook_torn_page() -> void:
 	GameManager.cutscene_requested.emit("read_logbook")
 	quest_updated.emit()
 	GameManager.save_game()
+
+
+func buy_warung_item(item_id: String, price: int, label: String) -> bool:
+	if rupiah < price:
+		GameManager.push_notification("Uang Tidak Cukup", "Saldo tersisa Rp %d. Butuh Rp %d untuk %s." % [rupiah, price, label], 3.0)
+		return false
+	rupiah -= price
+	if item_id == "battery":
+		GameManager.flashlight_battery = minf(100.0, GameManager.flashlight_battery + 50.0)
+		GameManager.stats_changed.emit()
+	else:
+		add_consumable(item_id, 1)
+	AudioManager.play_sfx("res://assets/audio/sfx/sfx_ui_click.ogg", -6.0, 0.03)
+	GameManager.push_notification("Pembelian Berhasil", "Membeli %s (Rp %d). Sisa saldo: Rp %d." % [label, price, rupiah], 3.2)
+	inventory_updated.emit()
+	return true

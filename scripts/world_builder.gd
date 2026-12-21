@@ -648,11 +648,12 @@ static func _build_forbidden_gate(
 
 
 static func _build_asphalt_highway(parent: Node3D) -> void:
-	# Jalan raya aspal rata menapak tanah (+0.035m) membentang penuh 208m di World 1 masif
-	var road_z: float = 52.0
-	var road_half_w: float = 4.1
+	_build_asphalt_highway_at(parent, 52.0, 4.1, 104.0, "")
+
+
+static func _build_asphalt_highway_at(parent: Node3D, road_z: float, road_half_w: float = 4.1, road_half_l: float = 104.0, name_prefix: String = "") -> void:
+	# Jalan raya aspal World 1 mengikuti kontur tanah (SurfaceTool + bahu jalan + marka putus-putus + tiang listrik)
 	var shoulder_w: float = 0.55
-	var road_half_l: float = 104.0
 	var segs: int = 64
 
 	var st: SurfaceTool = SurfaceTool.new()
@@ -685,7 +686,7 @@ static func _build_asphalt_highway(parent: Node3D) -> void:
 
 	var road_mesh: ArrayMesh = st.commit()
 	var road_mi: MeshInstance3D = MeshInstance3D.new()
-	road_mi.name = "AsphaltHighway"
+	road_mi.name = "%sAsphaltHighway" % name_prefix
 	road_mi.mesh = road_mesh
 	road_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var road_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/asphalt_road.png", Color(0.86, 0.87, 0.89), 0.90, 0.28)
@@ -695,19 +696,29 @@ static func _build_asphalt_highway(parent: Node3D) -> void:
 	var stripe_mat: StandardMaterial3D = StandardMaterial3D.new()
 	stripe_mat.albedo_color = Color(0.84, 0.82, 0.72)
 	stripe_mat.roughness = 0.85
-	for sx_idx: int in range(-16, 17):
+	var dash_range: int = int(road_half_l / 6.0)
+	for sx_idx: int in range(-dash_range, dash_range + 1):
 		var sx: float = float(sx_idx) * 6.0
-		var sy: float = TerrainBuilder.height_at(sx, road_z, false) + 0.055
-		_spawn_box(parent, "RoadDash_%d" % sx_idx, Vector3(sx, sy, road_z), Vector3(2.8, 0.025, 0.22), stripe_mat, false)
+		var sy: float = maxf(TerrainBuilder.height_at(sx, road_z - road_half_w, false), TerrainBuilder.height_at(sx, road_z + road_half_w, false)) + 0.08
+		_spawn_box(parent, "%sRoadDash_%d" % [name_prefix, sx_idx], Vector3(sx, sy, road_z), Vector3(2.8, 0.025, 0.22), stripe_mat, false)
 
 	var pole_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/village_wood_aged.png", Color(0.28, 0.20, 0.14), 0.92, 0.6)
 	var stone_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/weathered_wall.png", Color(0.86, 0.84, 0.78), 0.90, 0.90)
+	if not name_prefix.is_empty():
+		# Kanstin/bahu beton tipis di kedua sisi jalan sub-zona agar tepi aspal terlihat rapi
+		var curb_y: float = TerrainBuilder.height_at(0.0, road_z, false) + 0.07
+		_spawn_box(parent, "%sCurbN" % name_prefix, Vector3(0.0, curb_y, road_z - road_half_w - 0.14), Vector3(52.0, 0.14, 0.26), stone_mat, true)
+		_spawn_box(parent, "%sCurbS" % name_prefix, Vector3(0.0, curb_y, road_z + road_half_w + 0.14), Vector3(52.0, 0.14, 0.26), stone_mat, true)
 	for px: float in [-72.0, -56.0, -40.0, -24.0, -8.0, 8.0, 24.0, 40.0, 56.0, 72.0]:
-		var py: float = TerrainBuilder.height_at(px, road_z - 4.8, false)
-		_spawn_box(parent, "PowerPole_%d" % int(px), Vector3(px, py + 3.8, road_z - 4.8), Vector3(0.26, 7.6, 0.26), pole_mat, true)
-		_spawn_box(parent, "PowerCross_%d" % int(px), Vector3(px, py + 6.9, road_z - 4.8), Vector3(1.8, 0.16, 0.16), pole_mat, false)
-	var km_y: float = TerrainBuilder.height_at(6.2, road_z - 4.5, false)
-	_spawn_box(parent, "KmStone14", Vector3(6.2, km_y + 0.55, road_z - 4.5), Vector3(0.42, 1.1, 0.24), stone_mat, true)
+		if absf(px) > road_half_l - 8.0:
+			continue
+		var pole_z: float = road_z - (road_half_w + 0.85)
+		var py: float = TerrainBuilder.height_at(px, pole_z, false)
+		_spawn_box(parent, "%sPowerPole_%d" % [name_prefix, int(px)], Vector3(px, py + 3.8, pole_z), Vector3(0.26, 7.6, 0.26), pole_mat, true)
+		_spawn_box(parent, "%sPowerCross_%d" % [name_prefix, int(px)], Vector3(px, py + 6.9, pole_z), Vector3(1.8, 0.16, 0.16), pole_mat, false)
+	if name_prefix.is_empty():
+		var km_y: float = TerrainBuilder.height_at(6.2, road_z - 4.5, false)
+		_spawn_box(parent, "KmStone14", Vector3(6.2, km_y + 0.55, road_z - 4.5), Vector3(0.42, 1.1, 0.24), stone_mat, true)
 
 
 static func build_chapter_2(parent: Node3D) -> Dictionary:
@@ -3393,7 +3404,6 @@ static func build_ch1_desa_penyangga(parent: Node3D) -> Dictionary:
 	var result: Dictionary = {"house_lights": house_lights, "guardian": null, "ch1_sub_npcs": {}}
 
 	var base_y: float = TerrainBuilder.height_at(0.0, 0.0, false)
-	var asphalt_mat: StandardMaterial3D = _make_mat("res://assets/textures/asphalt_road.png", "", Color(0.32, 0.33, 0.35), 0.90, 0.0, Vector3(16.0, 2.0, 1.0))
 	var wood_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/wood_teak.png", Color(0.84, 0.72, 0.56), 0.85, 0.50)
 	var dark_wood_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/wood_teak.png", Color(0.42, 0.30, 0.20), 0.86, 0.50)
 	var wall_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/house_wall_ext.png", Color(0.94, 0.91, 0.84), 0.90, 0.36)
@@ -3417,8 +3427,11 @@ static func build_ch1_desa_penyangga(parent: Node3D) -> Dictionary:
 	ceramic_mat.albedo_color = Color(0.92, 0.90, 0.84)
 	ceramic_mat.roughness = 0.35
 
-	# Jalan aspal Desa Kalirejo membentang timur-barat di z = 9.0 + bahu jalan
-	_spawn_box(parent, "DesaRoad", Vector3(0.0, base_y + 0.04, 9.0), Vector3(120.0, 0.08, 6.2), asphalt_mat, true)
+	# Jalan raya aspal World 1 membentang timur-barat di z = 9.0 (anti-clipping + marka + kanstin)
+	_build_asphalt_highway_at(parent, 9.0, 3.8, 100.0, "Desa")
+	# Trotoar/jalan setapak beton menghubungkan Warung & Halte ke tepi jalan raya
+	_spawn_box(parent, "DesaWalkwayWarung", Vector3(0.0, base_y + 0.05, 0.4), Vector3(6.8, 0.10, 9.6), conc_mat, true)
+	_spawn_box(parent, "DesaTrashBin", Vector3(0.95, base_y + 0.42, 12.8), Vector3(0.46, 0.84, 0.46), metal_mat, true)
 
 	# Halte Bus Desa Kalirejo di z = 13.4 menghadap utara ke Warung
 	var hy: float = TerrainBuilder.height_at(-2.0, 13.4, false)
@@ -3482,6 +3495,11 @@ static func build_ch1_desa_penyangga(parent: Node3D) -> Dictionary:
 	_spawn_box(parent, "SpareBusiBox", Vector3(-0.42, wy + 0.93, -6.6), Vector3(0.45, 0.28, 0.34), crate_mat, false)
 	_spawn_box(parent, "CoffeeCup1", Vector3(0.32, wy + 0.86, -6.52), Vector3(0.11, 0.13, 0.11), ceramic_mat, false)
 	_spawn_box(parent, "CoffeeCup2", Vector3(0.55, wy + 0.86, -6.72), Vector3(0.11, 0.13, 0.11), ceramic_mat, false)
+	# Interaksi Beli Supply di meja konter/etalase Warung Desa Kalirejo
+	_spawn_invisible_interactable(
+		parent, "WarungShopObj", "Beli Supply di Warung Desa Kalirejo", "day4_shop_warung",
+		Vector3(1.8, wy + 1.25, -8.35), Vector3(3.6, 2.2, 1.9), false, false
+	)
 	# Tumpukan peti minuman & galon di samping kiri warung
 	_spawn_box(parent, "WarungCrate1", Vector3(-4.5, wy + 0.45, -7.8), Vector3(0.68, 0.55, 0.68), crate_mat, true)
 	_spawn_box(parent, "WarungCrate2", Vector3(-4.45, wy + 1.0, -7.78), Vector3(0.64, 0.52, 0.64), crate_mat, false)
@@ -3538,97 +3556,163 @@ static func build_ch1_kantor_dinas(parent: Node3D) -> Dictionary:
 	var result: Dictionary = {"house_lights": house_lights, "guardian": null, "ch1_sub_npcs": {}}
 
 	var base_y: float = TerrainBuilder.height_at(0.0, 0.0, false)
-	var asphalt_mat: StandardMaterial3D = _make_mat("res://assets/textures/asphalt_road.png", "", Color(0.30, 0.31, 0.34), 0.90, 0.0, Vector3(16.0, 2.0, 1.0))
-	var wall_ext: StandardMaterial3D = _triplanar_mat("res://assets/textures/house_wall_ext.png", Color(0.93, 0.94, 0.90), 0.88, 0.36)
-	var wall_int: StandardMaterial3D = _triplanar_mat("res://assets/textures/house_wall_int.png", Color(0.90, 0.91, 0.88), 0.86, 0.40)
-	var wood_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/wood_teak.png", Color(0.76, 0.62, 0.46), 0.82, 0.50)
-	var dark_wood_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/wood_teak.png", Color(0.38, 0.28, 0.18), 0.85, 0.50)
-	var roof_mat: StandardMaterial3D = _make_mat("res://assets/textures/kalirejo_clay_roof.png", "", Color(0.72, 0.78, 0.72), 0.84, 0.08, Vector3(6.0, 4.5, 1.0))
-	var conc_mat: StandardMaterial3D = _make_mat("res://assets/textures/weathered_wall.png", "", Color(0.70, 0.70, 0.68), 0.90, 0.0, Vector3(3.0, 2.0, 1.0))
-	var metal_mat: StandardMaterial3D = _make_mat("res://assets/textures/rusted_metal.png", "", Color(0.20, 0.34, 0.24), 0.72, 0.45, Vector3(2.0, 2.0, 1.0))
+	var oy: float = TerrainBuilder.height_at(0.0, -7.5, false)
+
+	# Material identik dengan Chapter 5 — Pos Induk Kehutanan (Ch5Builder)
+	var office_wall_mat: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/ch5_office_plaster_80s.jpg",
+		"res://assets/textures/ch5_office_wall.png",
+		Color(0.92, 0.90, 0.86), 0.88, 0.0, Vector3(0.45, 0.45, 1.0), true
+	)
+	var tile_floor_mat: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/ch5_ceramic_tile_80s.jpg",
+		"res://assets/textures/ch5_tile_floor.png",
+		Color(0.90, 0.90, 0.86), 0.72, 0.04, Vector3(0.55, 0.55, 1.0), true
+	)
+	var wood_mat: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/wood_teak.png",
+		"res://assets/textures/furniture_table_wood.png",
+		Color(0.88, 0.80, 0.72), 0.76, 0.0, Vector3(1.8, 1.8, 1.0), true,
+		"res://assets/textures/wood_teak_normal.png",
+		"res://assets/textures/furniture_table_wood_normal.png"
+	)
+	var door_mat: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/village_door_wood.png",
+		"res://assets/textures/village_door_wood.png",
+		Color(0.84, 0.74, 0.64), 0.80, 0.0, Vector3.ONE
+	)
+	var metal_mat: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/ch5_metal_cabinet.jpg",
+		"res://assets/textures/rusted_metal.png",
+		Color(0.88, 0.90, 0.86), 0.66, 0.42, Vector3(1.2, 1.2, 1.0), true,
+		"",
+		"res://assets/textures/rusted_metal_normal.png"
+	)
+	var conc_mat: StandardMaterial3D = _make_mat("res://assets/textures/weathered_wall.png", "", Color(0.76, 0.76, 0.74), 0.90, 0.0, Vector3(3.0, 2.0, 1.0))
 	var office_sign_mat: StandardMaterial3D = _make_mat("res://assets/textures/kantor_dinas_sign.png", "", Color(1.0, 1.0, 1.0), 0.64, 0.12, Vector3.ONE)
+	var dark_trim_mat: StandardMaterial3D = StandardMaterial3D.new()
+	dark_trim_mat.albedo_color = Color(0.18, 0.21, 0.19)
+	dark_trim_mat.roughness = 0.78
+	var glass_mat: StandardMaterial3D = StandardMaterial3D.new()
+	glass_mat.albedo_color = Color(0.18, 0.26, 0.28)
+	glass_mat.roughness = 0.16
+	glass_mat.metallic = 0.45
+	var paper_mat: StandardMaterial3D = StandardMaterial3D.new()
+	paper_mat.albedo_color = Color(0.88, 0.84, 0.72)
+	paper_mat.roughness = 0.90
 	var folder_mat: StandardMaterial3D = StandardMaterial3D.new()
 	folder_mat.albedo_color = Color(0.88, 0.74, 0.34)
 	folder_mat.roughness = 0.72
-	var window_mat: StandardMaterial3D = StandardMaterial3D.new()
-	window_mat.albedo_color = Color(0.28, 0.40, 0.48)
-	window_mat.roughness = 0.18
-	window_mat.metallic = 0.35
+	var neon_glow_mat: StandardMaterial3D = StandardMaterial3D.new()
+	neon_glow_mat.albedo_color = Color(0.98, 0.96, 0.86)
+	neon_glow_mat.emission_enabled = true
+	neon_glow_mat.emission = Color(1.0, 0.94, 0.78)
+	neon_glow_mat.emission_energy_multiplier = 1.8
 	var flag_red: StandardMaterial3D = StandardMaterial3D.new()
 	flag_red.albedo_color = Color(0.84, 0.12, 0.12)
 	flag_red.roughness = 0.82
 	var flag_white: StandardMaterial3D = StandardMaterial3D.new()
 	flag_white.albedo_color = Color(0.96, 0.96, 0.96)
 	flag_white.roughness = 0.82
+	var furn_overrides: Dictionary = {
+		"wood": wood_mat,
+		"metal": metal_mat,
+		"dark": dark_trim_mat,
+		"glass": glass_mat,
+		"paper": paper_mat,
+		"glow": neon_glow_mat,
+	}
 
-	# Jalan aspal & Halte Kantor Dinas di z = 13.4
-	_spawn_box(parent, "OfficeRoad", Vector3(0.0, base_y + 0.04, 9.0), Vector3(120.0, 0.08, 6.2), asphalt_mat, true)
+	# Jalan raya aspal World 1 di z = 9.0 + Halte Kantor Dinas di z = 13.4
+	_build_asphalt_highway_at(parent, 9.0, 3.8, 100.0, "Office")
 	var hy: float = TerrainBuilder.height_at(-2.0, 13.4, false)
 	_spawn_box(parent, "OfficeHaltePad", Vector3(-2.0, hy + 0.08, 13.4), Vector3(4.8, 0.16, 2.4), conc_mat, true)
 	_spawn_box(parent, "OfficeHalteBack", Vector3(-2.0, hy + 1.32, 14.5), Vector3(4.4, 2.3, 0.12), metal_mat, true)
 	_spawn_box(parent, "OfficeHalteBench", Vector3(-2.0, hy + 0.55, 14.0), Vector3(3.4, 0.10, 0.52), wood_mat, true)
 	_spawn_box(parent, "OfficeHalteRoof", Vector3(-2.0, hy + 2.68, 13.4), Vector3(5.0, 0.12, 2.8), metal_mat, false)
 	for px: float in [-4.0, 0.0]:
-		_spawn_box(parent, "OfficeHaltePost_%.0f" % px, Vector3(px, hy + 1.35, 12.4), Vector3(0.12, 2.55, 0.12), metal_mat, true)
+		_spawn_box(parent, "OfficeHaltePost_%.0f" % px, Vector3(px, hy + 1.35, 12.4), Vector3(0.12, 2.55, 0.12), dark_trim_mat, true)
 	_spawn_invisible_interactable(
 		parent, "OfficeBusReturnObj", "Naik Bus Kembali ke Pos Sektor IV", "ch1_bus_return_post",
 		Vector3(-2.0, hy + 1.2, 12.5), Vector3(4.5, 2.4, 2.8), false, false
 	)
+	# Jalan setapak beton rapi dari pintu masuk Kantor Dinas ke tepi jalan raya
+	_spawn_box(parent, "OfficeWalkway", Vector3(0.0, base_y + 0.05, 1.4), Vector3(5.2, 0.10, 7.6), conc_mat, true)
 
-	# Gedung Kantor Dinas Kehutanan Sektor IV (versi siang hari rapi, pintu depan terbuka lebar)
-	var oy: float = TerrainBuilder.height_at(0.0, -7.5, false)
-	_spawn_box(parent, "OfficeFloor", Vector3(0.0, oy + 0.14, -7.2), Vector3(14.0, 0.28, 11.4), conc_mat, true)
-	_spawn_box(parent, "OfficeBackWall", Vector3(0.0, oy + 2.05, -12.6), Vector3(13.4, 3.8, 0.24), wall_int, true)
-	_spawn_box(parent, "OfficeLeftWall", Vector3(-6.6, oy + 2.05, -7.5), Vector3(0.24, 3.8, 10.4), wall_ext, true)
-	_spawn_box(parent, "OfficeRightWall", Vector3(6.6, oy + 2.05, -7.5), Vector3(0.24, 3.8, 10.4), wall_ext, true)
-	# Dinding depan dengan pintu masuk tengah terbuka (x = -1.8..+1.8) + kusen & jendela kaca
-	_spawn_box(parent, "OfficeFrontL", Vector3(-4.2, oy + 2.05, -2.4), Vector3(4.8, 3.8, 0.24), wall_ext, true)
-	_spawn_box(parent, "OfficeFrontR", Vector3(4.2, oy + 2.05, -2.4), Vector3(4.8, 3.8, 0.24), wall_ext, true)
-	_spawn_box(parent, "OfficeFrontTop", Vector3(0.0, oy + 3.45, -2.4), Vector3(3.6, 1.0, 0.24), wall_ext, true)
-	for wx: float in [-4.2, 4.2]:
-		_spawn_box(parent, "OfficeWinFrame_%.1f" % wx, Vector3(wx, oy + 2.0, -2.26), Vector3(2.2, 1.38, 0.08), dark_wood_mat, false)
-		_spawn_box(parent, "OfficeWinGlass_%.1f" % wx, Vector3(wx, oy + 2.0, -2.24), Vector3(1.98, 1.18, 0.05), window_mat, false)
-	# Atap limas/pelana Kantor Dinas
-	var off_roof_f: MeshInstance3D = _spawn_box(parent, "OfficeRoofFront", Vector3(0.0, oy + 4.70, -4.6), Vector3(15.2, 0.28, 6.8), roof_mat, false)
-	off_roof_f.rotation_degrees.x = 16.0
-	var off_roof_b: MeshInstance3D = _spawn_box(parent, "OfficeRoofBack", Vector3(0.0, oy + 4.70, -10.4), Vector3(15.2, 0.28, 6.8), roof_mat, false)
-	off_roof_b.rotation_degrees.x = -16.0
-	_spawn_box(parent, "OfficeRoofRidge", Vector3(0.0, oy + 5.65, -7.5), Vector3(15.3, 0.30, 0.40), metal_mat, false)
+	# Gedung Kantor Dinas Kehutanan Sektor IV — struktur & tekstur sama persis dengan Pos Induk Bab 5
+	var h_wall: float = 3.6
+	var wy: float = oy + 0.30 + h_wall * 0.5
+	ChapterHelpers.spawn_box(parent, "OfficeFloor", Vector3(0.0, oy + 0.15, -7.5), Vector3(14.8, 0.30, 11.2), tile_floor_mat, true)
+	ChapterHelpers.spawn_box(parent, "OfficeRoof", Vector3(0.0, oy + 4.02, -7.5), Vector3(16.0, 0.24, 12.6), metal_mat, true)
+	_spawn_walkable_ramp(parent, "OfficeEntranceRamp", Vector3(0.0, base_y - 0.02, -0.4), Vector3(0.0, oy + 0.31, -2.1), 3.2)
 
-	# Papan nama resmi "DINAS KEHUTANAN — KANTOR SEKTOR IV WONO PETENG" (Gemini Image) di atas pintu & halaman
-	_spawn_box(parent, "OfficeMainSignFrame", Vector3(0.0, oy + 3.52, -2.24), Vector3(5.6, 1.24, 0.08), metal_mat, false)
-	_spawn_textured_quad(parent, "OfficeMainSignFront", Vector3(0.0, oy + 3.52, -2.18), Vector2(5.42, 1.12), 0.0, office_sign_mat)
-	# Papan plang berdiri di halaman depan kanan + tiang bendera Merah Putih di halaman kiri
-	_spawn_box(parent, "OfficeYardPostL", Vector3(3.8, oy + 1.1, 2.2), Vector3(0.10, 2.2, 0.10), metal_mat, true)
-	_spawn_box(parent, "OfficeYardPostR", Vector3(7.0, oy + 1.1, 2.2), Vector3(0.10, 2.2, 0.10), metal_mat, true)
-	_spawn_box(parent, "OfficeYardSignFrame", Vector3(5.4, oy + 1.75, 2.2), Vector3(3.4, 0.88, 0.09), metal_mat, false)
-	_spawn_textured_quad(parent, "OfficeYardSignFront", Vector3(5.4, oy + 1.75, 2.26), Vector2(3.26, 0.78), 0.0, office_sign_mat)
-	_spawn_box(parent, "OfficeFlagBase", Vector3(-5.2, oy + 0.22, 2.2), Vector3(0.9, 0.44, 0.9), conc_mat, true)
-	_spawn_box(parent, "OfficeFlagPole", Vector3(-5.2, oy + 3.4, 2.2), Vector3(0.08, 6.2, 0.08), conc_mat, true)
-	_spawn_box(parent, "OfficeFlagRed", Vector3(-4.52, oy + 6.15, 2.2), Vector3(1.26, 0.36, 0.03), flag_red, false)
-	_spawn_box(parent, "OfficeFlagWhite", Vector3(-4.52, oy + 5.79, 2.2), Vector3(1.26, 0.36, 0.03), flag_white, false)
+	# Dinding plester 80-an + bukaan pintu utama tengah + pilaster sudut gelap
+	ChapterHelpers.spawn_wall(parent, "OfficeBackWall", Vector3(0.0, wy, -12.8), 14.4, h_wall, 0.28, 0.0, office_wall_mat, true)
+	ChapterHelpers.spawn_wall(parent, "OfficeLeftWall", Vector3(-7.1, wy, -7.5), 10.6, h_wall, 0.28, 90.0, office_wall_mat, true)
+	ChapterHelpers.spawn_wall(parent, "OfficeRightWall", Vector3(7.1, wy, -7.5), 10.6, h_wall, 0.28, 90.0, office_wall_mat, true)
+	ChapterHelpers.spawn_wall(parent, "OfficeFrontL", Vector3(-4.4, wy, -2.2), 5.4, h_wall, 0.28, 0.0, office_wall_mat, true)
+	ChapterHelpers.spawn_wall(parent, "OfficeFrontR", Vector3(4.4, wy, -2.2), 5.4, h_wall, 0.28, 0.0, office_wall_mat, true)
+	ChapterHelpers.spawn_wall(parent, "OfficeFrontHdr", Vector3(0.0, oy + 0.30 + 3.05, -2.2), 3.4, 1.10, 0.28, 0.0, office_wall_mat, true)
+	# Kusen pintu kayu terbuka kiri-kanan
+	ChapterHelpers.spawn_box(parent, "OfficeDoorLeafL", Vector3(-1.62, oy + 1.48, -2.8), Vector3(0.08, 2.34, 1.15), door_mat, false)
+	ChapterHelpers.spawn_box(parent, "OfficeDoorLeafR", Vector3(1.62, oy + 1.48, -2.8), Vector3(0.08, 2.34, 1.15), door_mat, false)
+	# Kanopi pintu masuk & pilaster sudut identik Bab 5
+	ChapterHelpers.spawn_box(parent, "OfficeCanopy", Vector3(0.0, oy + 3.22, -0.7), Vector3(5.6, 0.22, 3.0), metal_mat, false)
+	for cx_p: float in [-2.4, 2.4]:
+		ChapterHelpers.spawn_box(parent, "OfficeCanopyPost_%d" % int(cx_p * 10), Vector3(cx_p, oy + 1.65, 0.55), Vector3(0.22, 3.1, 0.22), dark_trim_mat, true)
+	for px_c: float in [-7.1, -3.5, 3.5, 7.1]:
+		ChapterHelpers.spawn_box(parent, "OfficePilasterF_%d" % int(px_c * 10), Vector3(px_c, wy, -2.08), Vector3(0.36, h_wall, 0.14), dark_trim_mat, false)
+		ChapterHelpers.spawn_box(parent, "OfficePilasterB_%d" % int(px_c * 10), Vector3(px_c, wy, -12.92), Vector3(0.36, h_wall, 0.14), dark_trim_mat, false)
 
-	# Meja Pak Hendra (kiri-tengah) & Lemari Arsip
-	_spawn_box(parent, "HendraDesk", Vector3(-1.8, oy + 0.62, -7.8), Vector3(2.4, 0.96, 1.1), wood_mat, true)
-	_spawn_box(parent, "OfficeCabinet1", Vector3(-5.6, oy + 1.35, -11.4), Vector3(1.2, 2.4, 0.65), metal_mat, true)
-	_spawn_box(parent, "OfficeCabinet2", Vector3(-4.1, oy + 1.35, -11.4), Vector3(1.2, 2.4, 0.65), metal_mat, true)
+	# Jendela berkisi & lampu neon gantung GLB dari Bab 5
+	for wx_p: float in [-4.6, 4.6]:
+		ChapterHelpers.spawn_glb(parent, "OfficeWinF_%d" % int(wx_p * 10), "res://assets/models/ch5/ch5_window_grate.glb", Vector3(wx_p, oy + 2.02, -2.06), Vector3.ZERO, Vector3.ONE, furn_overrides)
+		ChapterHelpers.spawn_glb(parent, "OfficeWinB_%d" % int(wx_p * 10), "res://assets/models/ch5/ch5_window_grate.glb", Vector3(wx_p, oy + 2.02, -12.94), Vector3(0.0, 180.0, 0.0), Vector3.ONE, furn_overrides)
+	ChapterHelpers.spawn_glb(parent, "OfficeWinW", "res://assets/models/ch5/ch5_window_grate.glb", Vector3(-7.24, oy + 2.02, -7.5), Vector3(0.0, -90.0, 0.0), Vector3.ONE, furn_overrides)
+	ChapterHelpers.spawn_glb(parent, "OfficeWinE", "res://assets/models/ch5/ch5_window_grate.glb", Vector3(7.24, oy + 2.02, -7.5), Vector3(0.0, 90.0, 0.0), Vector3.ONE, furn_overrides)
+	for lp_v: Vector3 in [Vector3(-2.6, oy + 3.68, -7.4), Vector3(2.8, oy + 3.68, -7.4)]:
+		ChapterHelpers.spawn_glb(parent, "OfficeNeon_%d" % int(lp_v.x * 10), "res://assets/models/ch5/ch5_neon_fixture.glb", lp_v, Vector3.ZERO, Vector3.ONE, furn_overrides)
+
+	# Papan nama resmi "DINAS KEHUTANAN — KANTOR SEKTOR IV WONO PETENG" + tiang bendera Merah Putih
+	_spawn_box(parent, "OfficeMainSignFrame", Vector3(0.0, oy + 3.64, -2.02), Vector3(5.6, 1.24, 0.08), dark_trim_mat, false)
+	_spawn_textured_quad(parent, "OfficeMainSignFront", Vector3(0.0, oy + 3.64, -1.96), Vector2(5.42, 1.12), 0.0, office_sign_mat)
+	_spawn_box(parent, "OfficeYardPostL", Vector3(3.8, base_y + 1.1, 2.8), Vector3(0.10, 2.2, 0.10), dark_trim_mat, true)
+	_spawn_box(parent, "OfficeYardPostR", Vector3(7.0, base_y + 1.1, 2.8), Vector3(0.10, 2.2, 0.10), dark_trim_mat, true)
+	_spawn_box(parent, "OfficeYardSignFrame", Vector3(5.4, base_y + 1.75, 2.8), Vector3(3.4, 0.88, 0.09), dark_trim_mat, false)
+	_spawn_textured_quad(parent, "OfficeYardSignFront", Vector3(5.4, base_y + 1.75, 2.86), Vector2(3.26, 0.78), 0.0, office_sign_mat)
+	_spawn_box(parent, "OfficeFlagBase", Vector3(-5.2, base_y + 0.22, 2.8), Vector3(0.9, 0.44, 0.9), conc_mat, true)
+	_spawn_box(parent, "OfficeFlagPole", Vector3(-5.2, base_y + 3.4, 2.8), Vector3(0.08, 6.2, 0.08), conc_mat, true)
+	_spawn_box(parent, "OfficeFlagRed", Vector3(-4.52, base_y + 6.15, 2.8), Vector3(1.26, 0.36, 0.03), flag_red, false)
+	_spawn_box(parent, "OfficeFlagWhite", Vector3(-4.52, base_y + 5.79, 2.8), Vector3(1.26, 0.36, 0.03), flag_white, false)
+
+	# Perabotan GLB identik Bab 5: Meja Pak Hendra, Lemari Arsip, Papan Peta, & Meja Lama Pak Darma
+	ChapterHelpers.spawn_glb(parent, "HendraDeskModel", "res://assets/models/ch5/ch5_reception_desk.glb", Vector3(-2.4, oy + 0.30, -8.2), Vector3.ZERO, Vector3.ONE, furn_overrides)
+	_spawn_invisible_collider(parent, "HendraDeskCol", Vector3(-2.4, oy + 0.72, -8.2), Vector3(1.85, 0.85, 0.85))
+	ChapterHelpers.spawn_glb(parent, "HendraChairModel", "res://assets/models/ch5/ch5_office_chair.glb", Vector3(-2.4, oy + 0.30, -9.1), Vector3(0.0, 180.0, 0.0), Vector3.ONE, furn_overrides)
+	ChapterHelpers.spawn_glb(parent, "OfficeCabinet1Model", "res://assets/models/ch5/ch5_archive_cabinet.glb", Vector3(-5.9, oy + 0.30, -11.4), Vector3.ZERO, Vector3.ONE, furn_overrides)
+	_spawn_invisible_collider(parent, "OfficeCabinet1Col", Vector3(-5.9, oy + 1.30, -11.4), Vector3(0.75, 2.0, 2.35))
+	ChapterHelpers.spawn_glb(parent, "OfficeCabinet2Model", "res://assets/models/ch5/ch5_archive_cabinet.glb", Vector3(-5.9, oy + 0.30, -8.6), Vector3.ZERO, Vector3.ONE, furn_overrides)
+	_spawn_invisible_collider(parent, "OfficeCabinet2Col", Vector3(-5.9, oy + 1.30, -8.6), Vector3(0.75, 2.0, 2.35))
+	ChapterHelpers.spawn_glb(parent, "OfficeMapBoard", "res://assets/models/ch5/ch5_wall_board.glb", Vector3(0.0, oy + 2.05, -12.6), Vector3.ZERO, Vector3.ONE, furn_overrides)
 
 	# Meja Kerja Lama Pak Darma (kanan ruangan) + Map Kuning & Foto 1996
-	_spawn_box(parent, "DarmaOldDesk", Vector3(3.6, oy + 0.62, -6.6), Vector3(2.2, 0.96, 1.05), wood_mat, true)
-	_spawn_box(parent, "DarmaFolder1996", Vector3(3.4, oy + 1.13, -6.55), Vector3(0.42, 0.05, 0.32), folder_mat, false)
-	_spawn_box(parent, "DarmaPhotoFrame", Vector3(4.1, oy + 1.24, -6.8), Vector3(0.26, 0.24, 0.05), wood_mat, false)
+	ChapterHelpers.spawn_glb(parent, "DarmaOldDeskModel", "res://assets/models/ch5/ch5_reception_desk.glb", Vector3(3.8, oy + 0.30, -7.2), Vector3.ZERO, Vector3.ONE, furn_overrides)
+	_spawn_invisible_collider(parent, "DarmaOldDeskCol", Vector3(3.8, oy + 0.72, -7.2), Vector3(1.85, 0.85, 0.85))
+	ChapterHelpers.spawn_glb(parent, "DarmaChairModel", "res://assets/models/ch5/ch5_office_chair.glb", Vector3(3.8, oy + 0.30, -8.1), Vector3(0.0, 180.0, 0.0), Vector3.ONE, furn_overrides)
+	_spawn_box(parent, "DarmaFolder1996", Vector3(3.55, oy + 1.15, -7.15), Vector3(0.42, 0.05, 0.32), folder_mat, false)
+	_spawn_box(parent, "DarmaPhotoFrame", Vector3(4.25, oy + 1.24, -7.35), Vector3(0.26, 0.24, 0.05), wood_mat, false)
 	_spawn_invisible_interactable(
 		parent, "DarmaDeskInspectObj", "Periksa Meja Kerja Lama Pak Darma", "day5_check_darma_desk",
-		Vector3(3.6, oy + 1.2, -6.5), Vector3(2.6, 2.0, 2.0), false, false
+		Vector3(3.8, oy + 1.25, -7.1), Vector3(2.6, 2.0, 2.0), false, false
 	)
 
-	var ol1: OmniLight3D = _spawn_local_light(parent, "OfficeCeilingL", Vector3(-2.4, oy + 3.55, -7.4), Color(1.0, 0.96, 0.88), 2.6, 16.0)
-	var ol2: OmniLight3D = _spawn_local_light(parent, "OfficeCeilingR", Vector3(2.8, oy + 3.55, -7.4), Color(1.0, 0.94, 0.84), 2.4, 15.0)
+	var ol1: OmniLight3D = _spawn_local_light(parent, "OfficeCeilingL", Vector3(-2.6, oy + 3.45, -7.4), Color(1.0, 0.96, 0.88), 2.5, 16.0)
+	var ol2: OmniLight3D = _spawn_local_light(parent, "OfficeCeilingR", Vector3(2.8, oy + 3.45, -7.4), Color(1.0, 0.94, 0.84), 2.3, 15.0)
 	house_lights.append(ol1)
 	house_lights.append(ol2)
 
 	# NPC Pak Hendra di Kantor Dinas (sembunyikan otomatis setelah ia keluar ruangan ke ruang arsip)
-	var hendra_pos: Vector3 = Vector3(-0.6, TerrainBuilder.height_at(-0.6, -6.2, false), -6.2)
+	var hendra_pos: Vector3 = Vector3(-0.6, oy + 0.30, -6.2)
 	var hendra_d: Dictionary = _spawn_animated_npc(
 		parent, "NPC_PakHendra_Office", "res://assets/models/npcs/npc_pak_hendra.glb",
 		hendra_pos, 0.0, "idle",

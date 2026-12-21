@@ -50,6 +50,8 @@ var _update_menu_btn: Button = null
 var _update_action_mode: String = "check"
 var _save_slot_panel: Control = null
 var _debug_popup_panel: Control = null
+var _warung_shop_panel: Control = null
+var _warung_saldo_label: Label = null
 var _fana_logo_tap_count: int = 0
 var _fana_logo_last_tap_ms: int = 0
 var _save_slot_title_lbl: Label = null
@@ -209,6 +211,7 @@ func _ready() -> void:
 	_build_update_panel()
 	_build_save_slot_panel()
 	_build_debug_popup_panel()
+	_build_warung_shop_panel()
 	_build_perf_overlay()
 	_build_ending_panel()
 	_build_decision_panel()
@@ -233,6 +236,7 @@ func _ready() -> void:
 	QuestManager.quest_updated.connect(_refresh_quest_ui)
 	QuestManager.inventory_updated.connect(_refresh_inventory_ui)
 	QuestManager.logbook_reader_requested.connect(_open_logbook_reader)
+	QuestManager.warung_shop_requested.connect(_open_warung_shop)
 	PatchLoader.status_changed.connect(_on_patch_status_changed)
 	PatchLoader.update_check_finished.connect(_on_patch_check_finished)
 	PatchLoader.download_progress.connect(_on_patch_download_progress)
@@ -2207,6 +2211,17 @@ func _build_phone_equipment_grid() -> void:
 			"btn": "Baca",
 			"active": false,
 		})
+	# 3b) Busi Genset Cadangan (item kunci dari Jaka di Desa Kalirejo)
+	if QuestManager.ch1_busi_collected:
+		slot_entries.append({
+			"id": "busi_genset",
+			"name": "Busi Genset Cadangan",
+			"icon": "res://assets/textures/items/item_equipment_bag.png",
+			"badge": "KUNCI",
+			"effect": "Komponen cadangan dari Jaka untuk genset Pos Sektor IV",
+			"btn": "Info",
+			"active": false,
+		})
 	# 4) Seluruh item konsumsi/inventory yang dimiliki
 	var cons_meta: Dictionary = {
 		"berry": {"name": "Buah Berry Hutan", "icon": "res://assets/textures/items/item_berry.png", "effect": "+18 Lapar | +8 Stamina"},
@@ -2330,6 +2345,9 @@ func _build_phone_equipment_grid() -> void:
 					_player.toggle_axe()
 			elif sel_id == "logbook":
 				_open_logbook_reader(false)
+				return
+			elif sel_id == "busi_genset":
+				GameManager.push_notification("Busi Genset Cadangan", "Simpan untuk cadangan genset Pos Sektor IV.", 3.4)
 				return
 			else:
 				QuestManager.use_consumable_by_id(sel_id)
@@ -4478,26 +4496,6 @@ func _build_update_panel() -> void:
 	)
 	btn_row.add_child(_update_recheck_btn)
 
-	var row_3: HBoxContainer = HBoxContainer.new()
-	row_3.add_theme_constant_override("separation", 8)
-	vb.add_child(row_3)
-
-	for sub_entry: Array in [
-		["Bab 1 H4 (Desa Kalirejo)", GameManager.Ch1SubZone.DESA_PENYANGGA],
-		["Bab 1 H5 (Kantor Dinas)", GameManager.Ch1SubZone.KANTOR_DINAS],
-	]:
-		var sub_lbl_txt: String = str(sub_entry[0])
-		var sub_zone_enum: GameManager.Ch1SubZone = sub_entry[1] as GameManager.Ch1SubZone
-		var dbg_btn_3: Button = _make_debug_chapter_button(sub_lbl_txt)
-		dbg_btn_3.custom_minimum_size = Vector2(0, 44)
-		dbg_btn_3.pressed.connect(func() -> void:
-			_close_debug_popup_panel()
-			_preload_and_run(func() -> void:
-				GameManager.start_debug_ch1_sub_zone(sub_zone_enum)
-			)
-		)
-		row_3.add_child(dbg_btn_3)
-
 	var close_btn: Button = _make_menu_button("Tutup", false)
 	close_btn.pressed.connect(func() -> void:
 		if not PatchLoader.is_busy():
@@ -5035,6 +5033,26 @@ func _build_debug_popup_panel() -> void:
 		)
 		row_2.add_child(dbg_btn_2)
 
+	var row_3: HBoxContainer = HBoxContainer.new()
+	row_3.add_theme_constant_override("separation", 8)
+	vb.add_child(row_3)
+
+	for sub_entry: Array in [
+		["Bab 1 H4 (Desa Kalirejo)", GameManager.Ch1SubZone.DESA_PENYANGGA],
+		["Bab 1 H5 (Kantor Dinas)", GameManager.Ch1SubZone.KANTOR_DINAS],
+	]:
+		var sub_lbl_txt: String = str(sub_entry[0])
+		var sub_zone_enum: GameManager.Ch1SubZone = sub_entry[1] as GameManager.Ch1SubZone
+		var dbg_btn_3: Button = _make_debug_chapter_button(sub_lbl_txt)
+		dbg_btn_3.custom_minimum_size = Vector2(0, 44)
+		dbg_btn_3.pressed.connect(func() -> void:
+			_close_debug_popup_panel()
+			_preload_and_run(func() -> void:
+				GameManager.start_debug_ch1_sub_zone(sub_zone_enum)
+			)
+		)
+		row_3.add_child(dbg_btn_3)
+
 	var close_btn: Button = _make_menu_button("Tutup", false)
 	close_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	close_btn.custom_minimum_size = Vector2(0, 44)
@@ -5051,3 +5069,105 @@ func _open_debug_popup_panel() -> void:
 func _close_debug_popup_panel() -> void:
 	if is_instance_valid(_debug_popup_panel):
 		_debug_popup_panel.visible = false
+
+
+func _build_warung_shop_panel() -> void:
+	_warung_shop_panel = Control.new()
+	_warung_shop_panel.name = "WarungShopPanel"
+	_warung_shop_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_warung_shop_panel.visible = false
+	_warung_shop_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_warung_shop_panel)
+
+	var backdrop: ColorRect = ColorRect.new()
+	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	backdrop.color = Color(0.02, 0.025, 0.03, 0.72)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	backdrop.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and ev.pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			_warung_shop_panel.visible = false
+	)
+	_warung_shop_panel.add_child(backdrop)
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_warung_shop_panel.add_child(center)
+
+	var card: PanelContainer = PanelContainer.new()
+	card.custom_minimum_size = Vector2(460, 0)
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.08, 0.07, 0.05, 0.97), Color(0.88, 0.68, 0.34, 0.85), 14, 2))
+	center.add_child(card)
+
+	var m: MarginContainer = MarginContainer.new()
+	m.add_theme_constant_override("margin_left", 20)
+	m.add_theme_constant_override("margin_right", 20)
+	m.add_theme_constant_override("margin_top", 18)
+	m.add_theme_constant_override("margin_bottom", 18)
+	card.add_child(m)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	m.add_child(vb)
+
+	var title_lbl: Label = Label.new()
+	title_lbl.text = "WARUNG KOPI & KELONTONG KALIREJO"
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_lbl.add_theme_font_size_override("font_size", 17)
+	title_lbl.add_theme_color_override("font_color", Color(0.98, 0.82, 0.44))
+	vb.add_child(title_lbl)
+
+	_warung_saldo_label = Label.new()
+	_warung_saldo_label.text = "Uang Saku Dinas: Rp %d" % QuestManager.rupiah
+	_warung_saldo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_warung_saldo_label.add_theme_font_size_override("font_size", 13)
+	_warung_saldo_label.add_theme_color_override("font_color", Color(0.68, 0.92, 0.72))
+	vb.add_child(_warung_saldo_label)
+
+	var items: Array = [
+		["berry", "Buah Berry Hutan (+18 Lapar)", 15000],
+		["herb", "Daun Herbal (+24 HP | +10 Stamina)", 20000],
+		["bamboo_water", "Air Bambu (+36 Stamina)", 15000],
+		["honey", "Sarang Madu Liar (+28 Lapar | +30 Stm)", 35000],
+		["resin", "Getah Pinus (+38% Baterai)", 25000],
+		["battery", "Baterai Senter (+50% Langsung)", 30000],
+	]
+	for entry: Array in items:
+		var item_id: String = str(entry[0])
+		var item_label: String = str(entry[1])
+		var item_price: int = int(entry[2])
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		vb.add_child(row)
+		var lbl: Label = Label.new()
+		lbl.text = "%s\nRp %d" % [item_label, item_price]
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl.add_theme_font_size_override("font_size", 12)
+		lbl.add_theme_color_override("font_color", Color(0.92, 0.90, 0.86))
+		row.add_child(lbl)
+		var buy_btn: Button = _make_menu_button("Beli", true)
+		buy_btn.custom_minimum_size = Vector2(82, 38)
+		buy_btn.pressed.connect(func() -> void:
+			QuestManager.buy_warung_item(item_id, item_price, item_label)
+			_refresh_warung_shop()
+		)
+		row.add_child(buy_btn)
+
+	var close_btn: Button = _make_menu_button("Tutup Warung", false)
+	close_btn.pressed.connect(func() -> void:
+		_warung_shop_panel.visible = false
+	)
+	vb.add_child(close_btn)
+
+
+func _open_warung_shop() -> void:
+	if _warung_shop_panel == null:
+		return
+	_refresh_warung_shop()
+	_warung_shop_panel.visible = true
+
+
+func _refresh_warung_shop() -> void:
+	if _warung_saldo_label != null:
+		_warung_saldo_label.text = "Uang Saku Dinas: Rp %d" % QuestManager.rupiah

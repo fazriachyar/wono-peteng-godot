@@ -260,6 +260,7 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	TerrainBuilder.ch2_biome = int(GameManager.ch2_zone) if is_ch2 else 0
 	TerrainBuilder.is_ch3_village = is_ch3
 	TerrainBuilder.active_chapter = int(chapter)
+	TerrainBuilder.ch1_sub_zone_id = int(GameManager.ch1_sub_zone) if chapter == GameManager.ChapterId.CHAPTER_1 else 0
 	TerrainBuilder.build_terrain(world_root, is_ch2)
 	var built: Dictionary = WorldBuilder.build_chapter(chapter, world_root)
 	if forest_spawner != null and forest_spawner.has_method("populate_forest"):
