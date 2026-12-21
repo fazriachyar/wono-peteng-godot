@@ -188,6 +188,11 @@ func is_axe_equipped() -> bool:
 	return equipment_rig != null and equipment_rig.active_right_equip == EquipmentRig.RightEquip.AXE
 
 
+func play_body_action(clip_name: String, duration: float = 0.85) -> void:
+	if equipment_rig != null:
+		equipment_rig.play_body_action(clip_name, duration)
+
+
 func set_phone_open(opened: bool) -> void:
 	_phone_open = opened
 	if equipment_rig != null:
@@ -257,6 +262,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				var owned: Array[String] = QuestManager.get_owned_consumable_list()
 				if slot_idx < owned.size():
 					QuestManager.use_consumable_by_id(owned[slot_idx])
+					play_body_action("Consume", 0.95)
 
 
 func set_virtual_move(vec: Vector2) -> void:
@@ -512,7 +518,7 @@ func _physics_process(delta: float) -> void:
 		equipment_changed.emit()
 
 	if equipment_rig != null:
-		equipment_rig.update_animation(delta, is_moving, sprinting, _pitch, bob_y)
+		equipment_rig.update_animation(delta, is_moving, sprinting, _pitch, bob_y, is_sneaking, not is_on_floor())
 
 	# Flashlight sync & low-battery flicker (mode Hemat: 1 SpotLight3D saja agar ringan di Android GLES3)
 	_apply_flashlight_state()

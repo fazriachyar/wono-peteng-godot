@@ -4351,8 +4351,10 @@ func _update_dynamic_npcs(delta: float) -> void:
 		var npc: Node3D = n as Node3D
 		if npc == null or not is_instance_valid(npc) or not npc.visible:
 			continue
-		var target_yaw: float = float(npc.get_meta("target_yaw", npc.rotation.y))
-		npc.rotation.y = lerp_angle(npc.rotation.y, target_yaw, minf(delta * 5.0, 1.0))
+		var is_seated: bool = str(npc.get_meta("talk_anim", "")).begins_with("Sitting")
+		if not is_seated:
+			var target_yaw: float = float(npc.get_meta("target_yaw", npc.rotation.y))
+			npc.rotation.y = lerp_angle(npc.rotation.y, target_yaw, minf(delta * 5.0, 1.0))
 
 		var talk_t: float = float(npc.get_meta("talk_timer", 0.0))
 		if talk_t > 0.0:

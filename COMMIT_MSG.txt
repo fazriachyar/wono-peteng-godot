@@ -1,1 +1,1 @@
-v93 (0.27.0): rotasi pose dinamis NPC otomatis, reaksi menoleh & bicara, serta reaksi siluet Zombie_Scratch [PATCH_ONLY]
+v94 (0.28.0): paket 19 animasi Bima gameplay anti-geser jari (walk/sprint/crouch/jump/pickup/chest/consume/fixing/chop/hit) + warga duduk di Warung & Halte Kalirejo [PATCH_ONLY]

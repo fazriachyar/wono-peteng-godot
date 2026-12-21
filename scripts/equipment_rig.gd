@@ -121,6 +121,16 @@ var _look_pitch: float = 0.0
 var _head_bob_y: float = 0.0
 var _is_moving: bool = false
 var _is_sprinting: bool = false
+var _is_crouching: bool = false
+var _is_airborne: bool = false
+var _was_airborne: bool = false
+var _crouch_idle_anim_name: StringName = &""
+var _crouch_walk_anim_name: StringName = &""
+var _jump_start_anim_name: StringName = &""
+var _jump_loop_anim_name: StringName = &""
+var _jump_land_anim_name: StringName = &""
+var _action_anim_name: StringName = &""
+var _action_anim_timer: float = 0.0
 
 var _swing_timer: float = 0.0
 var _swing_duration: float = 0.36
@@ -355,6 +365,26 @@ func trigger_swing(is_axe_chop: bool = false) -> void:
 	_swing_is_axe = is_axe_chop or (active_right_equip == RightEquip.AXE)
 	_swing_duration = 0.36 if _swing_is_axe else 0.24
 	_swing_timer = _swing_duration
+	if _swing_is_axe:
+		play_body_action("TreeChopping", 0.52)
+
+
+func play_body_action(clip_name: String, duration: float = 0.85) -> void:
+	if _anim_player == null or Engine.is_editor_hint():
+		return
+	var target: StringName = StringName("ual/" + clip_name)
+	if not _anim_player.has_animation(target):
+		target = StringName(clip_name)
+	if not _anim_player.has_animation(target):
+		return
+	var anim_res: Animation = _anim_player.get_animation(target)
+	if anim_res != null:
+		anim_res.loop_mode = Animation.LOOP_NONE
+	_action_anim_name = target
+	_action_anim_timer = maxf(0.25, duration)
+	_current_anim_name = target
+	_anim_player.speed_scale = 1.0
+	_anim_player.play(target, 0.16)
 
 
 func add_look_sway(yaw_delta: float, pitch_delta: float) -> void:
@@ -371,10 +401,21 @@ func reset_look_sway() -> void:
 	_sway_lag = Vector2.ZERO
 
 
-func update_animation(delta: float, is_moving: bool, is_sprinting: bool, look_pitch: float = 0.0, head_bob_y: float = 0.0) -> void:
+func update_animation(delta: float, is_moving: bool, is_sprinting: bool, look_pitch: float = 0.0, head_bob_y: float = 0.0, is_crouching: bool = false, is_airborne: bool = false) -> void:
 	_idle_time += delta
 	_is_moving = is_moving
 	_is_sprinting = is_sprinting
+	_is_crouching = is_crouching
+	var landed_now: bool = _was_airborne and not is_airborne
+	_was_airborne = is_airborne
+	_is_airborne = is_airborne
+	if landed_now and _action_anim_timer <= 0.0 and _jump_land_anim_name != &"":
+		play_body_action("Jump_Land", 0.34)
+	if _action_anim_timer > 0.0:
+		_action_anim_timer = maxf(0.0, _action_anim_timer - delta)
+		if _action_anim_timer <= 0.0:
+			_action_anim_name = &""
+			_current_anim_name = &""
 	_look_pitch = look_pitch
 	_head_bob_y = head_bob_y if delta <= 0.0 else lerpf(_head_bob_y, head_bob_y, minf(1.0, delta * 24.0))
 
@@ -614,9 +655,116 @@ func _collect_finger_bones(side_token: String, out_list: Array[int]) -> void:
 				break
 
 
+func _attach_shared_ual_to_bima() -> void:
+	if Engine.is_editor_hint() or _anim_player == null or _skeleton == null:
+		return
+	if _anim_player.has_animation_library("ual"):
+		return
+	var ual_path: String = "res://assets/models/npcs/npc_shared_anims.glb"
+	if not ResourceLoader.exists(ual_path):
+		return
+	var packed: PackedScene = ResourceLoader.load(ual_path) as PackedScene
+	if packed == null:
+		return
+	var tmp: Node = packed.instantiate()
+	if tmp == null:
+		return
+	var src_ap: AnimationPlayer = _find_first_typed(tmp, "AnimationPlayer") as AnimationPlayer
+	var src_skel: Skeleton3D = _find_first_typed(tmp, "Skeleton3D") as Skeleton3D
+	if src_ap == null or src_skel == null or not src_ap.has_animation_library(""):
+		tmp.free()
+		return
+	var ap_root: Node = _anim_player.get_node_or_null(_anim_player.root_node)
+	if ap_root == null:
+		tmp.free()
+		return
+	var dst_skel_path: NodePath = ap_root.get_path_to(_skeleton)
+	var norm_to_dst: Dictionary = {}
+	for i: int in range(_skeleton.get_bone_count()):
+		var bn: String = _skeleton.get_bone_name(i)
+		var parts: PackedStringArray = _normalize_bone_key(bn).split("_")
+		if parts.size() > 1 and parts[parts.size() - 1].is_valid_int():
+			parts.remove_at(parts.size() - 1)
+		norm_to_dst["_".join(parts)] = i
+
+	var src_to_dst: Dictionary = {}
+	var c_map: Dictionary = {}
+	for si: int in range(src_skel.get_bone_count()):
+		var sbn: String = src_skel.get_bone_name(si)
+		var nk: String = _normalize_bone_key(sbn)
+		# Pengaman ganda: JANGAN pernah menyentuh tulang jari Bima agar genggaman senter/HP/kapak 100% presisi
+		if nk.contains("thumb") or nk.contains("index") or nk.contains("middle") or nk.contains("ring") or nk.contains("pinky"):
+			continue
+		if not norm_to_dst.has(nk):
+			continue
+		var di: int = int(norm_to_dst[nk])
+		var dbn: String = _skeleton.get_bone_name(di)
+		src_to_dst[sbn] = dbn
+		var q_dst_g: Quaternion = _skeleton.get_bone_global_rest(di).basis.get_rotation_quaternion()
+		var q_src_g: Quaternion = src_skel.get_bone_global_rest(si).basis.get_rotation_quaternion()
+		c_map[dbn] = q_dst_g.inverse() * q_src_g
+
+	var src_lib: AnimationLibrary = src_ap.get_animation_library("")
+	var out_lib: AnimationLibrary = AnimationLibrary.new()
+	const BIMA_CLIPS: PackedStringArray = [
+		"Idle", "Walk", "Jog_Fwd", "Sprint", "Crouch_Idle", "Crouch_Fwd",
+		"Jump_Start", "Jump", "Jump_Land", "Interact", "PickUp_Table",
+		"Chest_Open", "Consume", "Fixing_Kneeling", "TreeChopping",
+		"Hit_Chest", "Hit_Knockback", "Death01", "LayToIdle"
+	]
+	for cname: String in BIMA_CLIPS:
+		if not src_lib.has_animation(cname):
+			continue
+		var src_anim: Animation = src_lib.get_animation(cname)
+		var anim: Animation = Animation.new()
+		anim.length = src_anim.length
+		anim.loop_mode = src_anim.loop_mode
+		for t: int in range(src_anim.get_track_count()):
+			var ttype: Animation.TrackType = src_anim.track_get_type(t)
+			if ttype != Animation.TYPE_ROTATION_3D and ttype != Animation.TYPE_POSITION_3D:
+				continue
+			var tpath: NodePath = src_anim.track_get_path(t)
+			if tpath.get_subname_count() < 1:
+				continue
+			var sbn: String = String(tpath.get_subname(0))
+			if not src_to_dst.has(sbn):
+				continue
+			var dbn: String = str(src_to_dst[sbn])
+			var di: int = _skeleton.find_bone(dbn)
+			var pi: int = _skeleton.get_bone_parent(di)
+			var q_cp: Quaternion = Quaternion.IDENTITY
+			if pi >= 0:
+				var pbn: String = _skeleton.get_bone_name(pi)
+				if c_map.has(pbn):
+					q_cp = c_map[pbn] as Quaternion
+			var q_cb: Quaternion = c_map[dbn] as Quaternion
+			var q_cb_inv: Quaternion = q_cb.inverse()
+			var nt: int = anim.add_track(ttype)
+			anim.track_set_path(nt, NodePath(String(dst_skel_path) + ":" + dbn))
+			anim.track_set_interpolation_type(nt, src_anim.track_get_interpolation_type(t))
+			if ttype == Animation.TYPE_ROTATION_3D:
+				for k: int in range(src_anim.track_get_key_count(t)):
+					var kt: float = src_anim.track_get_key_time(t, k)
+					var q_val: Quaternion = src_anim.track_get_key_value(t, k) as Quaternion
+					anim.rotation_track_insert_key(nt, kt, (q_cp * q_val * q_cb_inv).normalized())
+			else:
+				var si_b: int = src_skel.find_bone(sbn)
+				var src_r: Vector3 = src_skel.get_bone_rest(si_b).origin
+				var dst_r: Vector3 = _skeleton.get_bone_rest(di).origin
+				var p_scale: float = dst_r.length() / maxf(src_r.length(), 0.001)
+				for k: int in range(src_anim.track_get_key_count(t)):
+					var kt: float = src_anim.track_get_key_time(t, k)
+					var v_val: Vector3 = src_anim.track_get_key_value(t, k) as Vector3
+					anim.position_track_insert_key(nt, kt, dst_r + (q_cp * ((v_val - src_r) * p_scale)))
+		out_lib.add_animation(cname, anim)
+	_anim_player.add_animation_library("ual", out_lib)
+	tmp.free()
+
+
 func _setup_character_animations() -> void:
 	if Engine.is_editor_hint() or _anim_player == null:
 		return
+	_attach_shared_ual_to_bima()
 	var anim_list: PackedStringArray = _anim_player.get_animation_list()
 	if anim_list.is_empty():
 		return
@@ -637,6 +785,23 @@ func _setup_character_animations() -> void:
 		elif lower.contains("run") or lower.contains("sprint"):
 			_run_anim_name = aname
 
+	if _anim_player.has_animation(&"ual/Idle"):
+		_idle_anim_name = &"ual/Idle"
+	if _anim_player.has_animation(&"ual/Walk"):
+		_walk_anim_name = &"ual/Walk"
+	if _anim_player.has_animation(&"ual/Sprint"):
+		_run_anim_name = &"ual/Sprint"
+	if _anim_player.has_animation(&"ual/Crouch_Idle"):
+		_crouch_idle_anim_name = &"ual/Crouch_Idle"
+	if _anim_player.has_animation(&"ual/Crouch_Fwd"):
+		_crouch_walk_anim_name = &"ual/Crouch_Fwd"
+	if _anim_player.has_animation(&"ual/Jump_Start"):
+		_jump_start_anim_name = &"ual/Jump_Start"
+	if _anim_player.has_animation(&"ual/Jump"):
+		_jump_loop_anim_name = &"ual/Jump"
+	if _anim_player.has_animation(&"ual/Jump_Land"):
+		_jump_land_anim_name = &"ual/Jump_Land"
+
 	if _idle_anim_name == &"":
 		_idle_anim_name = first_valid
 	if _idle_anim_name != &"":
@@ -645,11 +810,18 @@ func _setup_character_animations() -> void:
 
 
 func _update_locomotion_clip(is_moving: bool, is_sprinting: bool) -> void:
-	if _anim_player == null:
+	if _anim_player == null or _action_anim_timer > 0.0:
 		return
 	var desired: StringName = _idle_anim_name
 	var speed_scale: float = 1.0
-	if is_moving:
+	if _is_airborne and _jump_loop_anim_name != &"":
+		desired = _jump_loop_anim_name
+	elif _is_crouching:
+		if is_moving and _crouch_walk_anim_name != &"":
+			desired = _crouch_walk_anim_name
+		elif _crouch_idle_anim_name != &"":
+			desired = _crouch_idle_anim_name
+	elif is_moving:
 		if is_sprinting and _run_anim_name != &"":
 			desired = _run_anim_name
 		elif _walk_anim_name != &"":

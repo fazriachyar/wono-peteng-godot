@@ -132,6 +132,9 @@ func interact() -> void:
 
 	if not consumable_id.is_empty():
 		QuestManager.add_consumable(consumable_id, 1)
+		var pl_c: Array[Node] = get_tree().get_nodes_in_group("player")
+		if not pl_c.is_empty() and pl_c[0].has_method("play_body_action"):
+			pl_c[0].call("play_body_action", "PickUp_Table", 0.72)
 		AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -6.0)
 		GameManager.push_notification("Item Hutan Diambil", "%s masuk ke tas." % consumable_label, 2.8)
 		used = true
@@ -155,6 +158,17 @@ func interact() -> void:
 				var ap_npc: AnimationPlayer = WorldBuilder._find_animation_player(npc_holder)
 				if ap_npc != null:
 					WorldBuilder.play_npc_animation(ap_npc, str(npc_holder.get_meta("talk_anim", "Idle_Talking")), true)
+			var pl_a: Array[Node] = get_tree().get_nodes_in_group("player")
+			if not pl_a.is_empty() and pl_a[0].has_method("play_body_action") and not action_id.begins_with("npc_talk_"):
+				var aid_l: String = action_id.to_lower()
+				if aid_l.contains("desk") or aid_l.contains("arsip") or aid_l.contains("chest") or aid_l.contains("laci") or aid_l.contains("kotak"):
+					pl_a[0].call("play_body_action", "Chest_Open", 0.90)
+				elif aid_l.contains("antenna") or aid_l.contains("patok") or aid_l.contains("fix") or aid_l.contains("repair"):
+					pl_a[0].call("play_body_action", "Fixing_Kneeling", 1.15)
+				elif aid_l.contains("harvest") or aid_l.contains("pickup") or aid_l.contains("take") or aid_l.contains("note") or aid_l.contains("key") or aid_l.contains("kunci") or aid_l.contains("baterai"):
+					pl_a[0].call("play_body_action", "PickUp_Table", 0.72)
+				else:
+					pl_a[0].call("play_body_action", "Interact", 0.65)
 			if one_shot:
 				used = true
 			if disappear_on_use:
