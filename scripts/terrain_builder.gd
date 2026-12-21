@@ -245,8 +245,8 @@ static func height_at(x: float, z: float, is_ch2: bool) -> float:
 			return w4 * flat4 + rim4 * smoothstep(26.0, 76.0, maxf(absf(x), absf(z)))
 		if active_chapter == 5:
 			# Chapter 5 — Pos Induk Kehutanan & Halaman Parkir (~140x140m)
-			var dx5: float = maxf(absf(x) - 26.0, 0.0)
-			var dz5: float = maxf(z - 28.0, maxf(-50.0 - z, 0.0))
+			var dx5: float = maxf(absf(x) - 34.0, 0.0)
+			var dz5: float = maxf(z - 46.0, maxf(-50.0 - z, 0.0))
 			var hq_flat: float = smoothstep(0.0, 10.0, Vector2(dx5, dz5).length())
 			var w5: float = _noise_hills.get_noise_2d(x * 0.72, z * 0.72) * 1.8 + _noise_micro.get_noise_2d(x, z) * 0.25
 			var rim5: float = smoothstep(54.0, 82.0, maxf(absf(x), absf(z))) * 14.0
@@ -280,13 +280,13 @@ static func height_at(x: float, z: float, is_ch2: bool) -> float:
 			var rim6: float = smoothstep(76.0, 104.0, maxf(absf(x), absf(z))) * 15.0
 			return flat6 * swamp_n + rim6
 		if active_chapter == 1 and ch1_sub_zone_id != 0:
-			# Sub-zona Bab 1 (Desa Kalirejo & Kantor Dinas): ratakan koridor jalan raya (z = 9.0) & halaman bangunan
-			var sub_road_flat: float = smoothstep(0.0, 4.5, maxf(absf(z - 9.0) - 5.2, 0.0))
-			var dx_sub: float = maxf(absf(x) - 26.0, 0.0)
-			var dz_sub: float = maxf(z - 17.0, maxf(-18.0 - z, 0.0))
-			var sub_pad_flat: float = smoothstep(0.0, 6.5, Vector2(dx_sub, dz_sub).length())
+			# World gabungan luas Bab 1 (Utara: Kantor Dinas, Tengah: Jalan Raya z=9.0, Selatan: Halte + Warung + Rumah Warga Kalirejo)
+			var sub_road_flat: float = smoothstep(0.0, 4.5, maxf(absf(z - 9.0) - 5.5, 0.0))
+			var dx_sub: float = maxf(absf(x) - 42.0, 0.0)
+			var dz_sub: float = maxf(z - 38.0, maxf(-20.0 - z, 0.0))
+			var sub_pad_flat: float = smoothstep(0.0, 7.5, Vector2(dx_sub, dz_sub).length())
 			var sub_hills: float = _noise_hills.get_noise_2d(x * 0.72, z * 0.72) * 3.8 + _noise_micro.get_noise_2d(x, z) * 0.35
-			var sub_rim: float = smoothstep(56.0, 96.0, maxf(absf(x), absf(z))) * 11.5
+			var sub_rim: float = smoothstep(66.0, 102.0, maxf(absf(x), absf(z))) * 11.5
 			return (sub_hills + sub_rim) * sub_road_flat * sub_pad_flat
 		# Chapter 1 Masif (220x220m): Pos Sektor IV datar di (0, 0), jalan aspal di z = 52,
 		# gerbang Hutan Larangan jauh di utara (z = -78), dikelilingi lembah & perbukitan luas

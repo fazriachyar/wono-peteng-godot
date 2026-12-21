@@ -1831,7 +1831,7 @@ func is_action_available(action_id: String) -> bool:
 		"day4_talk_sari_jaka":
 			return day == 4 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA and not ch1_day4_desa_visited
 		"day4_shop_warung":
-			return GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA
+			return (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV) or GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5
 		"ch1_bus_to_office":
 			return day == 5 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV and ch1_day5_antenna_checked and not ch1_day5_office_visited
 		"day5_talk_hendra_office":

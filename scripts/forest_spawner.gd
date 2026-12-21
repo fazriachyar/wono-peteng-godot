@@ -603,7 +603,7 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 			return true
 	else:
 		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV:
-			if (z >= 4.0 and z <= 18.0) or (absf(x) <= 27.0 and z >= -19.5 and z <= 18.0):
+			if (z >= 3.0 and z <= 15.5) or (absf(x) <= 44.0 and z >= -21.0 and z <= 40.0):
 				return true
 		if TerrainBuilder.is_ch3_village:
 			if TerrainBuilder.ch3_road_dist(x, z) < 3.6:

@@ -322,4 +322,32 @@ static func build(world_root: Node3D) -> void:
 	hq_root.add_child(entity)
 	refs["parking_entity"] = entity
 
+	# === 6. SEBERANG SELATAN POS INDUK (z = 26..38): JALAN RAYA, HALTE & WARUNG KALIREJO (PREP CHAPTER 6) ===
+	WorldBuilder._build_asphalt_highway_at(hq_root, 24.0, 3.8, 92.0, "Ch5South")
+	var ch5_hy: float = TerrainBuilder.height_at(-4.0, 29.4, false)
+	ChapterHelpers.spawn_box(hq_root, "Ch5HaltePad", Vector3(-4.0, ch5_hy + 0.08, 29.4), Vector3(4.8, 0.16, 2.4), metal_mat, true)
+	ChapterHelpers.spawn_box(hq_root, "Ch5HalteBack", Vector3(-4.0, ch5_hy + 1.32, 30.5), Vector3(4.4, 2.3, 0.12), metal_mat, true)
+	ChapterHelpers.spawn_box(hq_root, "Ch5HalteRoof", Vector3(-4.0, ch5_hy + 2.68, 29.4), Vector3(5.0, 0.12, 2.8), metal_mat, false)
+	var ch5_wy: float = TerrainBuilder.height_at(0.0, 36.5, false)
+	var ch5_warung: Node3D = Node3D.new()
+	ch5_warung.name = "Ch5WarungKalirejo"
+	ch5_warung.position = Vector3(0.0, ch5_wy, 36.5)
+	ch5_warung.rotation_degrees.y = 180.0
+	hq_root.add_child(ch5_warung)
+	var ch5_wall_w: StandardMaterial3D = WorldBuilder._triplanar_mat("res://assets/textures/house_wall_ext.png", Color(0.84, 0.80, 0.74), 0.90, 0.36)
+	var ch5_roof_w: StandardMaterial3D = WorldBuilder._make_mat("res://assets/textures/kalirejo_clay_roof.png", "", Color(0.86, 0.84, 0.80), 0.86, 0.05, Vector3(5.0, 3.5, 1.0))
+	var ch5_banner_w: StandardMaterial3D = WorldBuilder._make_mat("res://assets/textures/kalirejo_warung_banner.png", "", Color(0.95, 0.92, 0.86), 0.72, 0.0, Vector3.ONE)
+	ChapterHelpers.spawn_box(ch5_warung, "Floor", Vector3(0.0, 0.12, 0.2), Vector3(11.0, 0.24, 7.2), tile_floor_mat, true)
+	ChapterHelpers.spawn_box(ch5_warung, "BackWall", Vector3(0.0, 1.8, -3.0), Vector3(10.6, 3.2, 0.22), ch5_wall_w, true)
+	ChapterHelpers.spawn_box(ch5_warung, "LeftWall", Vector3(-5.2, 1.8, 0.0), Vector3(0.22, 3.2, 6.2), ch5_wall_w, true)
+	ChapterHelpers.spawn_box(ch5_warung, "RightWall", Vector3(5.2, 1.8, 0.0), Vector3(0.22, 3.2, 6.2), ch5_wall_w, true)
+	var cw_roof: MeshInstance3D = ChapterHelpers.spawn_box(ch5_warung, "Roof", Vector3(0.0, 3.65, 0.4), Vector3(12.2, 0.22, 8.6), ch5_roof_w, false)
+	cw_roof.rotation_degrees.x = 9.0
+	WorldBuilder._spawn_textured_quad(ch5_warung, "Banner", Vector3(0.0, 3.15, 3.8), Vector2(8.0, 1.38), 0.0, ch5_banner_w)
+	ChapterHelpers.spawn_box(ch5_warung, "Counter", Vector3(0.0, 0.62, -0.6), Vector3(7.4, 1.0, 0.95), wood_mat, true)
+	WorldBuilder._spawn_invisible_interactable(
+		ch5_warung, "Ch5WarungShopObj", "Beli Supply di Warung Kalirejo (Persiapan Ch.6)", "day4_shop_warung",
+		Vector3(0.0, 1.25, 0.3), Vector3(4.6, 2.2, 2.0), false, false
+	)
+
 	world_root.set_meta("ch5_refs", refs)

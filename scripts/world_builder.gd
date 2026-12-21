@@ -3400,158 +3400,18 @@ static func _spawn_textured_quad(parent: Node3D, node_name: String, pos: Vector3
 
 
 static func build_ch1_desa_penyangga(parent: Node3D) -> Dictionary:
-	var house_lights: Array[OmniLight3D] = []
-	var result: Dictionary = {"house_lights": house_lights, "guardian": null, "ch1_sub_npcs": {}}
-
-	var base_y: float = TerrainBuilder.height_at(0.0, 0.0, false)
-	var wood_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/wood_teak.png", Color(0.84, 0.72, 0.56), 0.85, 0.50)
-	var dark_wood_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/wood_teak.png", Color(0.42, 0.30, 0.20), 0.86, 0.50)
-	var wall_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/house_wall_ext.png", Color(0.94, 0.91, 0.84), 0.90, 0.36)
-	var clay_roof_mat: StandardMaterial3D = _make_mat("res://assets/textures/kalirejo_clay_roof.png", "", Color(1.0, 1.0, 1.0), 0.86, 0.05, Vector3(5.0, 3.5, 1.0))
-	var house_roof_mat: StandardMaterial3D = _make_mat("res://assets/textures/kalirejo_clay_roof.png", "", Color(0.95, 0.93, 0.90), 0.88, 0.05, Vector3(4.5, 2.8, 1.0))
-	var conc_mat: StandardMaterial3D = _make_mat("res://assets/textures/weathered_wall.png", "", Color(0.68, 0.67, 0.62), 0.92, 0.0, Vector3(3.0, 2.0, 1.0))
-	var metal_mat: StandardMaterial3D = _make_mat("res://assets/textures/rusted_metal.png", "", Color(0.20, 0.34, 0.24), 0.72, 0.42, Vector3(2.0, 2.0, 1.0))
-	var crate_mat: StandardMaterial3D = _make_mat("res://assets/textures/village_wood_aged.png", "", Color(0.76, 0.60, 0.36), 0.86, 0.0, Vector3(1.5, 1.5, 1.0))
-
-	# Tekstur detail bangunan Desa Kalirejo (Gemini Image)
-	var warung_banner_mat: StandardMaterial3D = _make_mat("res://assets/textures/kalirejo_warung_banner.png", "", Color(1.0, 1.0, 1.0), 0.72, 0.0, Vector3.ONE)
-	var warung_shelves_mat: StandardMaterial3D = _make_mat("res://assets/textures/kalirejo_warung_shelves.png", "", Color(1.0, 1.0, 1.0), 0.78, 0.0, Vector3.ONE)
-	var house_facade_mat: StandardMaterial3D = _make_mat("res://assets/textures/kalirejo_house_facade.png", "", Color(1.0, 1.0, 1.0), 0.88, 0.0, Vector3.ONE)
-	var desa_sign_mat: StandardMaterial3D = _make_mat("res://assets/textures/kalirejo_sign_board.png", "", Color(1.0, 1.0, 1.0), 0.68, 0.15, Vector3.ONE)
-	var glass_mat: StandardMaterial3D = StandardMaterial3D.new()
-	glass_mat.albedo_color = Color(0.78, 0.88, 0.92, 0.38)
-	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass_mat.roughness = 0.12
-	glass_mat.metallic = 0.15
-	var ceramic_mat: StandardMaterial3D = StandardMaterial3D.new()
-	ceramic_mat.albedo_color = Color(0.92, 0.90, 0.84)
-	ceramic_mat.roughness = 0.35
-
-	# Jalan raya aspal World 1 membentang timur-barat di z = 9.0 (anti-clipping + marka + kanstin)
-	_build_asphalt_highway_at(parent, 9.0, 3.8, 100.0, "Desa")
-	# Trotoar/jalan setapak beton menghubungkan Warung & Halte ke tepi jalan raya
-	_spawn_box(parent, "DesaWalkwayWarung", Vector3(0.0, base_y + 0.05, 0.4), Vector3(6.8, 0.10, 9.6), conc_mat, true)
-	_spawn_box(parent, "DesaTrashBin", Vector3(0.95, base_y + 0.42, 12.8), Vector3(0.46, 0.84, 0.46), metal_mat, true)
-
-	# Halte Bus Desa Kalirejo di z = 13.4 menghadap utara ke Warung
-	var hy: float = TerrainBuilder.height_at(-2.0, 13.4, false)
-	_spawn_box(parent, "DesaHaltePad", Vector3(-2.0, hy + 0.08, 13.4), Vector3(5.2, 0.16, 2.6), conc_mat, true)
-	_spawn_box(parent, "DesaHalteBack", Vector3(-2.0, hy + 1.32, 14.55), Vector3(4.6, 2.32, 0.12), metal_mat, true)
-	_spawn_box(parent, "DesaHalteBench", Vector3(-2.0, hy + 0.55, 14.0), Vector3(3.6, 0.10, 0.54), wood_mat, true)
-	var halte_roof: MeshInstance3D = _spawn_box(parent, "DesaHalteRoof", Vector3(-2.0, hy + 2.70, 13.4), Vector3(5.4, 0.14, 3.0), metal_mat, false)
-	halte_roof.rotation_degrees.x = -5.5
-	for px: float in [-4.1, 0.1]:
-		_spawn_box(parent, "DesaHaltePost_%.1f" % px, Vector3(px, hy + 1.36, 12.35), Vector3(0.12, 2.58, 0.12), metal_mat, true)
-	# Papan nama resmi "DESA KALIREJO — HALTE BUS" di atas & tiang samping halte
-	_spawn_box(parent, "DesaHalteSignFrame", Vector3(-2.0, hy + 3.22, 12.32), Vector3(2.55, 1.38, 0.09), metal_mat, false)
-	_spawn_textured_quad(parent, "DesaHalteSignNorth", Vector3(-2.0, hy + 3.22, 12.26), Vector2(2.42, 1.28), 180.0, desa_sign_mat)
-	_spawn_textured_quad(parent, "DesaHalteSignSouth", Vector3(-2.0, hy + 3.22, 12.38), Vector2(2.42, 1.28), 0.0, desa_sign_mat)
-	# Tiang plang Desa Kalirejo di sisi timur halte (dekat jalan aspal)
-	_spawn_box(parent, "KalirejoSignPole", Vector3(2.2, hy + 1.45, 12.5), Vector3(0.10, 2.9, 0.10), metal_mat, true)
-	_spawn_box(parent, "KalirejoSignBox", Vector3(2.2, hy + 2.55, 12.5), Vector3(1.65, 0.94, 0.08), metal_mat, false)
-	_spawn_textured_quad(parent, "KalirejoPoleFront", Vector3(2.2, hy + 2.55, 12.44), Vector2(1.56, 0.86), 180.0, desa_sign_mat)
-	_spawn_textured_quad(parent, "KalirejoPoleBack", Vector3(2.2, hy + 2.55, 12.56), Vector2(1.56, 0.86), 0.0, desa_sign_mat)
-	_spawn_local_light(parent, "DesaHalteLight", Vector3(-2.0, hy + 2.45, 13.2), Color(1.0, 0.85, 0.55), 1.65, 12.5)
-	_spawn_invisible_interactable(
-		parent, "DesaBusReturnObj", "Naik Bus Kembali ke Pos Sektor IV", "ch1_bus_return_post",
-		Vector3(-2.0, hy + 1.2, 12.5), Vector3(4.5, 2.4, 2.8), false, false
-	)
-
-	# Warung Kopi & Kelontong Desa Kalirejo di sisi utara jalan (z = -8.5)
-	var wy: float = TerrainBuilder.height_at(0.0, -8.5, false)
-	_spawn_box(parent, "WarungFloor", Vector3(0.0, wy + 0.12, -8.3), Vector3(11.6, 0.24, 7.6), conc_mat, true)
-	_spawn_box(parent, "WarungBackWall", Vector3(0.0, wy + 1.85, -11.75), Vector3(11.0, 3.35, 0.22), wall_mat, true)
-	_spawn_box(parent, "WarungLeftWall", Vector3(-5.4, wy + 1.85, -8.5), Vector3(0.22, 3.35, 6.6), wall_mat, true)
-	_spawn_box(parent, "WarungRightWall", Vector3(5.4, wy + 1.85, -8.5), Vector3(0.22, 3.35, 6.6), wall_mat, true)
-	# Lisplang kayu & atap genteng tanah liat Jawa (bertekstur Gemini Image)
-	var w_roof: MeshInstance3D = _spawn_box(parent, "WarungRoof", Vector3(0.0, wy + 3.72, -8.0), Vector3(12.8, 0.22, 9.2), clay_roof_mat, false)
-	w_roof.rotation_degrees.x = 9.0
-	_spawn_box(parent, "WarungFasciaFront", Vector3(0.0, wy + 3.04, -3.55), Vector3(12.6, 0.24, 0.12), dark_wood_mat, false)
-	# Tiang kayu teras warung
-	for tx: float in [-5.1, -1.7, 1.7, 5.1]:
-		_spawn_box(parent, "WarungPillar_%.1f" % tx, Vector3(tx, wy + 1.62, -4.6), Vector3(0.18, 3.05, 0.18), dark_wood_mat, true)
-	# Spanduk besar "WARUNG KOPI & KELONTONG DESA KALIREJO" di atas teras depan
-	_spawn_box(parent, "WarungBannerFrame", Vector3(0.0, wy + 3.22, -4.48), Vector3(8.5, 1.52, 0.08), dark_wood_mat, false)
-	_spawn_textured_quad(parent, "WarungBannerFront", Vector3(0.0, wy + 3.22, -4.42), Vector2(8.3, 1.42), 0.0, warung_banner_mat)
-
-	# Rak kelontong & jajanan warung di dinding belakang (tekstur rak Gemini Image)
-	_spawn_box(parent, "WarungShelfBack", Vector3(0.0, wy + 1.98, -11.35), Vector3(7.6, 2.55, 0.42), dark_wood_mat, false)
-	_spawn_textured_quad(parent, "WarungShelfDisplay", Vector3(0.0, wy + 1.98, -11.12), Vector2(7.35, 2.40), 0.0, warung_shelves_mat)
-
-	# Meja konter warung + etalase kaca depan + gelas kopi + kotak busi genset
-	_spawn_box(parent, "WarungCounter", Vector3(0.0, wy + 0.62, -9.2), Vector3(7.6, 1.0, 0.95), wood_mat, true)
-	_spawn_box(parent, "WarungCounterTop", Vector3(0.0, wy + 1.14, -9.2), Vector3(7.8, 0.08, 1.08), dark_wood_mat, true)
-	# Etalase kaca makanan di atas konter kanan
-	_spawn_box(parent, "WarungEtalaseGlass", Vector3(2.2, wy + 1.56, -9.15), Vector3(2.2, 0.76, 0.62), glass_mat, false)
-	_spawn_box(parent, "WarungEtalaseFrameT", Vector3(2.2, wy + 1.95, -9.15), Vector3(2.26, 0.06, 0.66), dark_wood_mat, false)
-	# Bangku kayu & meja pelanggan di teras warung
-	_spawn_box(parent, "WarungBenchL", Vector3(-2.6, wy + 0.48, -6.6), Vector3(2.5, 0.12, 0.56), wood_mat, true)
-	_spawn_box(parent, "WarungBenchR", Vector3(2.6, wy + 0.48, -6.6), Vector3(2.5, 0.12, 0.56), wood_mat, true)
-	_spawn_box(parent, "WarungTableC", Vector3(0.0, wy + 0.74, -6.6), Vector3(2.0, 0.10, 1.0), wood_mat, true)
-	for lx: float in [-0.85, 0.85]:
-		for lz: float in [-7.0, -6.2]:
-			_spawn_box(parent, "WarungTabLeg_%.2f_%.2f" % [lx, lz], Vector3(lx, wy + 0.38, lz), Vector3(0.08, 0.68, 0.08), dark_wood_mat, false)
-	# Kotak busi genset + 2 cangkir kopi hangat di atas meja
-	_spawn_box(parent, "SpareBusiBox", Vector3(-0.42, wy + 0.93, -6.6), Vector3(0.45, 0.28, 0.34), crate_mat, false)
-	_spawn_box(parent, "CoffeeCup1", Vector3(0.32, wy + 0.86, -6.52), Vector3(0.11, 0.13, 0.11), ceramic_mat, false)
-	_spawn_box(parent, "CoffeeCup2", Vector3(0.55, wy + 0.86, -6.72), Vector3(0.11, 0.13, 0.11), ceramic_mat, false)
-	# Interaksi Beli Supply di meja konter/etalase Warung Desa Kalirejo
-	_spawn_invisible_interactable(
-		parent, "WarungShopObj", "Beli Supply di Warung Desa Kalirejo", "day4_shop_warung",
-		Vector3(1.8, wy + 1.25, -8.35), Vector3(3.6, 2.2, 1.9), false, false
-	)
-	# Tumpukan peti minuman & galon di samping kiri warung
-	_spawn_box(parent, "WarungCrate1", Vector3(-4.5, wy + 0.45, -7.8), Vector3(0.68, 0.55, 0.68), crate_mat, true)
-	_spawn_box(parent, "WarungCrate2", Vector3(-4.45, wy + 1.0, -7.78), Vector3(0.64, 0.52, 0.64), crate_mat, false)
-
-	var wl: OmniLight3D = _spawn_local_light(parent, "WarungWarmLight", Vector3(0.0, wy + 3.05, -7.6), Color(1.0, 0.86, 0.56), 2.6, 17.0)
-	var wl2: OmniLight3D = _spawn_local_light(parent, "WarungPorchLight", Vector3(0.0, wy + 2.85, -4.8), Color(1.0, 0.84, 0.52), 1.9, 14.0)
-	house_lights.append(wl)
-	house_lights.append(wl2)
-
-	# 2 Rumah Warga Desa Kalirejo (kiri & kanan warung) dengan fasad Jawa & atap genteng tanah liat
-	for hx: float in [-17.5, 17.5]:
-		var rhy: float = TerrainBuilder.height_at(hx, -10.5, false)
-		# Badan rumah & teras depan
-		_spawn_box(parent, "KalirejoHouseBody_%.0f" % hx, Vector3(hx, rhy + 2.1, -11.2), Vector3(9.6, 4.1, 7.6), wall_mat, true)
-		_spawn_box(parent, "KalirejoHousePorch_%.0f" % hx, Vector3(hx, rhy + 0.14, -6.4), Vector3(9.8, 0.28, 2.2), conc_mat, true)
-		# Fasad pintu & jendela jalusi kayu (Gemini Image) menempel rapi di sisi selatan (+Z) menghadap jalan
-		_spawn_textured_quad(parent, "KalirejoHouseFacade_%.0f" % hx, Vector3(hx, rhy + 2.12, -7.36), Vector2(9.2, 3.85), 0.0, house_facade_mat)
-		# Atap pelana 2 sisi bertekstur genteng tanah liat Jawa
-		var roof_f: MeshInstance3D = _spawn_box(parent, "KalirejoRoofFront_%.0f" % hx, Vector3(hx, rhy + 4.85, -8.5), Vector3(11.0, 0.24, 6.2), house_roof_mat, false)
-		roof_f.rotation_degrees.x = 22.0
-		var roof_b: MeshInstance3D = _spawn_box(parent, "KalirejoRoofBack_%.0f" % hx, Vector3(hx, rhy + 4.85, -13.5), Vector3(11.0, 0.24, 5.6), house_roof_mat, false)
-		roof_b.rotation_degrees.x = -22.0
-		_spawn_box(parent, "KalirejoRoofRidge_%.0f" % hx, Vector3(hx, rhy + 5.95, -11.0), Vector3(11.1, 0.28, 0.36), dark_wood_mat, false)
-		# Tiang teras kayu & lampu teras hangat
-		for p_off: float in [-4.3, -1.6, 1.6, 4.3]:
-			_spawn_box(parent, "KalirejoPorchPost_%.0f_%.1f" % [hx, p_off], Vector3(hx + p_off, rhy + 1.85, -5.5), Vector3(0.16, 3.3, 0.16), dark_wood_mat, true)
-		# Pagar kayu pendek depan halaman rumah
-		_spawn_box(parent, "KalirejoFenceRail_%.0f" % hx, Vector3(hx, rhy + 0.72, -3.2), Vector3(9.2, 0.10, 0.10), wood_mat, true)
-		_spawn_box(parent, "KalirejoFenceLow_%.0f" % hx, Vector3(hx, rhy + 0.36, -3.2), Vector3(9.2, 0.10, 0.10), wood_mat, false)
-		for f_off: float in [-4.4, -2.2, 0.0, 2.2, 4.4]:
-			_spawn_box(parent, "KalirejoFencePost_%.0f_%.1f" % [hx, f_off], Vector3(hx + f_off, rhy + 0.52, -3.2), Vector3(0.12, 0.96, 0.12), dark_wood_mat, false)
-		var hl: OmniLight3D = _spawn_local_light(parent, "KalirejoPorchLight_%.0f" % hx, Vector3(hx, rhy + 3.25, -6.2), Color(1.0, 0.85, 0.55), 1.6, 13.0)
-		house_lights.append(hl)
-
-	# NPC Jaka & Sari menunggu di depan Warung Desa Kalirejo
-	var jaka_pos: Vector3 = Vector3(-1.35, TerrainBuilder.height_at(-1.35, -4.4, false), -4.4)
-	var sari_pos: Vector3 = Vector3(1.35, TerrainBuilder.height_at(1.35, -4.4, false), -4.4)
-	var jaka_d: Dictionary = _spawn_animated_npc(
-		parent, "NPC_Jaka_Desa", "res://assets/models/npcs/npc_jaka.glb",
-		jaka_pos, 18.0, "idle",
-		"Bicara dengan Jaka & Sari (Warung Desa Kalirejo)", "day4_talk_sari_jaka", 1.0, "jaka_desa"
-	)
-	var sari_d: Dictionary = _spawn_animated_npc(
-		parent, "NPC_Sari_Desa", "res://assets/models/npcs/npc_sari.glb",
-		sari_pos, -18.0, "idle",
-		"Bicara dengan Sari & Jaka (Warung Desa Kalirejo)", "day4_talk_sari_jaka", 1.0, "sari_desa"
-	)
-	result["ch1_sub_npcs"] = {"jaka": jaka_d, "sari": sari_d}
-	return result
+	return build_ch1_kalirejo_hub(parent)
 
 
 static func build_ch1_kantor_dinas(parent: Node3D) -> Dictionary:
+	return build_ch1_kalirejo_hub(parent)
+
+
+static func build_ch1_kalirejo_hub(parent: Node3D) -> Dictionary:
+	# World gabungan luas Bab 1:
+	# - Sisi Utara (z < 9.0): Kantor Dinas Kehutanan Sektor IV (material & GLB identik Pos Induk Bab 5)
+	# - Tengah (z = 9.0): Jalan Raya Aspal World 1 (240m, marka putus-putus, zebra cross, kanstin, tiang listrik)
+	# - Sisi Selatan (z > 9.0): Halte Bus, Warung Kopi & Kelontong Kalirejo (toko supply), & 4 Rumah Warga Desa
 	var house_lights: Array[OmniLight3D] = []
 	var result: Dictionary = {"house_lights": house_lights, "guardian": null, "ch1_sub_npcs": {}}
 
@@ -3576,6 +3436,7 @@ static func build_ch1_kantor_dinas(parent: Node3D) -> Dictionary:
 		"res://assets/textures/wood_teak_normal.png",
 		"res://assets/textures/furniture_table_wood_normal.png"
 	)
+	var dark_wood_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/wood_teak.png", Color(0.42, 0.30, 0.20), 0.86, 0.50)
 	var door_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/village_door_wood.png",
 		"res://assets/textures/village_door_wood.png",
@@ -3588,15 +3449,28 @@ static func build_ch1_kantor_dinas(parent: Node3D) -> Dictionary:
 		"",
 		"res://assets/textures/rusted_metal_normal.png"
 	)
+	var wall_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/house_wall_ext.png", Color(0.94, 0.91, 0.84), 0.90, 0.36)
+	var clay_roof_mat: StandardMaterial3D = _make_mat("res://assets/textures/kalirejo_clay_roof.png", "", Color(1.0, 1.0, 1.0), 0.86, 0.05, Vector3(5.0, 3.5, 1.0))
+	var house_roof_mat: StandardMaterial3D = _make_mat("res://assets/textures/kalirejo_clay_roof.png", "", Color(0.95, 0.93, 0.90), 0.88, 0.05, Vector3(4.5, 2.8, 1.0))
 	var conc_mat: StandardMaterial3D = _make_mat("res://assets/textures/weathered_wall.png", "", Color(0.76, 0.76, 0.74), 0.90, 0.0, Vector3(3.0, 2.0, 1.0))
+	var crate_mat: StandardMaterial3D = _make_mat("res://assets/textures/village_wood_aged.png", "", Color(0.76, 0.60, 0.36), 0.86, 0.0, Vector3(1.5, 1.5, 1.0))
+	var warung_banner_mat: StandardMaterial3D = _make_mat("res://assets/textures/kalirejo_warung_banner.png", "", Color(1.0, 1.0, 1.0), 0.72, 0.0, Vector3.ONE)
+	var warung_shelves_mat: StandardMaterial3D = _make_mat("res://assets/textures/kalirejo_warung_shelves.png", "", Color(1.0, 1.0, 1.0), 0.78, 0.0, Vector3.ONE)
+	var house_facade_mat: StandardMaterial3D = _make_mat("res://assets/textures/kalirejo_house_facade.png", "", Color(1.0, 1.0, 1.0), 0.88, 0.0, Vector3.ONE)
+	var desa_sign_mat: StandardMaterial3D = _make_mat("res://assets/textures/kalirejo_sign_board.png", "", Color(1.0, 1.0, 1.0), 0.68, 0.15, Vector3.ONE)
 	var office_sign_mat: StandardMaterial3D = _make_mat("res://assets/textures/kantor_dinas_sign.png", "", Color(1.0, 1.0, 1.0), 0.64, 0.12, Vector3.ONE)
+
 	var dark_trim_mat: StandardMaterial3D = StandardMaterial3D.new()
 	dark_trim_mat.albedo_color = Color(0.18, 0.21, 0.19)
 	dark_trim_mat.roughness = 0.78
 	var glass_mat: StandardMaterial3D = StandardMaterial3D.new()
-	glass_mat.albedo_color = Color(0.18, 0.26, 0.28)
-	glass_mat.roughness = 0.16
-	glass_mat.metallic = 0.45
+	glass_mat.albedo_color = Color(0.78, 0.88, 0.92, 0.38)
+	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass_mat.roughness = 0.12
+	glass_mat.metallic = 0.15
+	var ceramic_mat: StandardMaterial3D = StandardMaterial3D.new()
+	ceramic_mat.albedo_color = Color(0.92, 0.90, 0.84)
+	ceramic_mat.roughness = 0.35
 	var paper_mat: StandardMaterial3D = StandardMaterial3D.new()
 	paper_mat.albedo_color = Color(0.88, 0.84, 0.72)
 	paper_mat.roughness = 0.90
@@ -3614,6 +3488,9 @@ static func build_ch1_kantor_dinas(parent: Node3D) -> Dictionary:
 	var flag_white: StandardMaterial3D = StandardMaterial3D.new()
 	flag_white.albedo_color = Color(0.96, 0.96, 0.96)
 	flag_white.roughness = 0.82
+	var zebra_mat: StandardMaterial3D = StandardMaterial3D.new()
+	zebra_mat.albedo_color = Color(0.92, 0.91, 0.86)
+	zebra_mat.roughness = 0.82
 	var furn_overrides: Dictionary = {
 		"wood": wood_mat,
 		"metal": metal_mat,
@@ -3623,48 +3500,40 @@ static func build_ch1_kantor_dinas(parent: Node3D) -> Dictionary:
 		"glow": neon_glow_mat,
 	}
 
-	# Jalan raya aspal World 1 di z = 9.0 + Halte Kantor Dinas di z = 13.4
-	_build_asphalt_highway_at(parent, 9.0, 3.8, 100.0, "Office")
-	var hy: float = TerrainBuilder.height_at(-2.0, 13.4, false)
-	_spawn_box(parent, "OfficeHaltePad", Vector3(-2.0, hy + 0.08, 13.4), Vector3(4.8, 0.16, 2.4), conc_mat, true)
-	_spawn_box(parent, "OfficeHalteBack", Vector3(-2.0, hy + 1.32, 14.5), Vector3(4.4, 2.3, 0.12), metal_mat, true)
-	_spawn_box(parent, "OfficeHalteBench", Vector3(-2.0, hy + 0.55, 14.0), Vector3(3.4, 0.10, 0.52), wood_mat, true)
-	_spawn_box(parent, "OfficeHalteRoof", Vector3(-2.0, hy + 2.68, 13.4), Vector3(5.0, 0.12, 2.8), metal_mat, false)
-	for px: float in [-4.0, 0.0]:
-		_spawn_box(parent, "OfficeHaltePost_%.0f" % px, Vector3(px, hy + 1.35, 12.4), Vector3(0.12, 2.55, 0.12), dark_trim_mat, true)
-	_spawn_invisible_interactable(
-		parent, "OfficeBusReturnObj", "Naik Bus Kembali ke Pos Sektor IV", "ch1_bus_return_post",
-		Vector3(-2.0, hy + 1.2, 12.5), Vector3(4.5, 2.4, 2.8), false, false
-	)
-	# Jalan setapak beton rapi dari pintu masuk Kantor Dinas ke tepi jalan raya
-	_spawn_box(parent, "OfficeWalkway", Vector3(0.0, base_y + 0.05, 1.4), Vector3(5.2, 0.10, 7.6), conc_mat, true)
+	# =========================================================================
+	# 1. TENGAH: JALAN RAYA ASPAL WORLD 1 (z = 9.0, 240m) + ZEBRA CROSS
+	# =========================================================================
+	_build_asphalt_highway_at(parent, 9.0, 4.1, 120.0, "Hub")
+	for zi: int in range(-3, 4):
+		_spawn_box(parent, "HubZebra_%d" % zi, Vector3(float(zi) * 0.95, base_y + 0.085, 9.0), Vector3(0.48, 0.025, 6.8), zebra_mat, false)
+	# Trotoar/jalan setapak beton penghubung sisi utara (Kantor Dinas) <-> sisi selatan (Halte & Warung)
+	_spawn_box(parent, "HubWalkwayNorth", Vector3(0.0, base_y + 0.05, 1.4), Vector3(5.6, 0.10, 7.6), conc_mat, true)
+	_spawn_box(parent, "HubWalkwaySouth", Vector3(0.0, base_y + 0.05, 18.2), Vector3(6.4, 0.10, 9.8), conc_mat, true)
 
-	# Gedung Kantor Dinas Kehutanan Sektor IV — struktur & tekstur sama persis dengan Pos Induk Bab 5
+	# =========================================================================
+	# 2. SEBERANG UTARA (z < 9.0): KANTOR DINAS KEHUTANAN SEKTOR IV (Aset Bab 5)
+	# =========================================================================
 	var h_wall: float = 3.6
-	var wy: float = oy + 0.30 + h_wall * 0.5
+	var wy_off: float = oy + 0.30 + h_wall * 0.5
 	ChapterHelpers.spawn_box(parent, "OfficeFloor", Vector3(0.0, oy + 0.15, -7.5), Vector3(14.8, 0.30, 11.2), tile_floor_mat, true)
 	ChapterHelpers.spawn_box(parent, "OfficeRoof", Vector3(0.0, oy + 4.02, -7.5), Vector3(16.0, 0.24, 12.6), metal_mat, true)
 	_spawn_walkable_ramp(parent, "OfficeEntranceRamp", Vector3(0.0, base_y - 0.02, -0.4), Vector3(0.0, oy + 0.31, -2.1), 3.2)
 
-	# Dinding plester 80-an + bukaan pintu utama tengah + pilaster sudut gelap
-	ChapterHelpers.spawn_wall(parent, "OfficeBackWall", Vector3(0.0, wy, -12.8), 14.4, h_wall, 0.28, 0.0, office_wall_mat, true)
-	ChapterHelpers.spawn_wall(parent, "OfficeLeftWall", Vector3(-7.1, wy, -7.5), 10.6, h_wall, 0.28, 90.0, office_wall_mat, true)
-	ChapterHelpers.spawn_wall(parent, "OfficeRightWall", Vector3(7.1, wy, -7.5), 10.6, h_wall, 0.28, 90.0, office_wall_mat, true)
-	ChapterHelpers.spawn_wall(parent, "OfficeFrontL", Vector3(-4.4, wy, -2.2), 5.4, h_wall, 0.28, 0.0, office_wall_mat, true)
-	ChapterHelpers.spawn_wall(parent, "OfficeFrontR", Vector3(4.4, wy, -2.2), 5.4, h_wall, 0.28, 0.0, office_wall_mat, true)
+	ChapterHelpers.spawn_wall(parent, "OfficeBackWall", Vector3(0.0, wy_off, -12.8), 14.4, h_wall, 0.28, 0.0, office_wall_mat, true)
+	ChapterHelpers.spawn_wall(parent, "OfficeLeftWall", Vector3(-7.1, wy_off, -7.5), 10.6, h_wall, 0.28, 90.0, office_wall_mat, true)
+	ChapterHelpers.spawn_wall(parent, "OfficeRightWall", Vector3(7.1, wy_off, -7.5), 10.6, h_wall, 0.28, 90.0, office_wall_mat, true)
+	ChapterHelpers.spawn_wall(parent, "OfficeFrontL", Vector3(-4.4, wy_off, -2.2), 5.4, h_wall, 0.28, 0.0, office_wall_mat, true)
+	ChapterHelpers.spawn_wall(parent, "OfficeFrontR", Vector3(4.4, wy_off, -2.2), 5.4, h_wall, 0.28, 0.0, office_wall_mat, true)
 	ChapterHelpers.spawn_wall(parent, "OfficeFrontHdr", Vector3(0.0, oy + 0.30 + 3.05, -2.2), 3.4, 1.10, 0.28, 0.0, office_wall_mat, true)
-	# Kusen pintu kayu terbuka kiri-kanan
 	ChapterHelpers.spawn_box(parent, "OfficeDoorLeafL", Vector3(-1.62, oy + 1.48, -2.8), Vector3(0.08, 2.34, 1.15), door_mat, false)
 	ChapterHelpers.spawn_box(parent, "OfficeDoorLeafR", Vector3(1.62, oy + 1.48, -2.8), Vector3(0.08, 2.34, 1.15), door_mat, false)
-	# Kanopi pintu masuk & pilaster sudut identik Bab 5
 	ChapterHelpers.spawn_box(parent, "OfficeCanopy", Vector3(0.0, oy + 3.22, -0.7), Vector3(5.6, 0.22, 3.0), metal_mat, false)
 	for cx_p: float in [-2.4, 2.4]:
 		ChapterHelpers.spawn_box(parent, "OfficeCanopyPost_%d" % int(cx_p * 10), Vector3(cx_p, oy + 1.65, 0.55), Vector3(0.22, 3.1, 0.22), dark_trim_mat, true)
 	for px_c: float in [-7.1, -3.5, 3.5, 7.1]:
-		ChapterHelpers.spawn_box(parent, "OfficePilasterF_%d" % int(px_c * 10), Vector3(px_c, wy, -2.08), Vector3(0.36, h_wall, 0.14), dark_trim_mat, false)
-		ChapterHelpers.spawn_box(parent, "OfficePilasterB_%d" % int(px_c * 10), Vector3(px_c, wy, -12.92), Vector3(0.36, h_wall, 0.14), dark_trim_mat, false)
+		ChapterHelpers.spawn_box(parent, "OfficePilasterF_%d" % int(px_c * 10), Vector3(px_c, wy_off, -2.08), Vector3(0.36, h_wall, 0.14), dark_trim_mat, false)
+		ChapterHelpers.spawn_box(parent, "OfficePilasterB_%d" % int(px_c * 10), Vector3(px_c, wy_off, -12.92), Vector3(0.36, h_wall, 0.14), dark_trim_mat, false)
 
-	# Jendela berkisi & lampu neon gantung GLB dari Bab 5
 	for wx_p: float in [-4.6, 4.6]:
 		ChapterHelpers.spawn_glb(parent, "OfficeWinF_%d" % int(wx_p * 10), "res://assets/models/ch5/ch5_window_grate.glb", Vector3(wx_p, oy + 2.02, -2.06), Vector3.ZERO, Vector3.ONE, furn_overrides)
 		ChapterHelpers.spawn_glb(parent, "OfficeWinB_%d" % int(wx_p * 10), "res://assets/models/ch5/ch5_window_grate.glb", Vector3(wx_p, oy + 2.02, -12.94), Vector3(0.0, 180.0, 0.0), Vector3.ONE, furn_overrides)
@@ -3673,19 +3542,19 @@ static func build_ch1_kantor_dinas(parent: Node3D) -> Dictionary:
 	for lp_v: Vector3 in [Vector3(-2.6, oy + 3.68, -7.4), Vector3(2.8, oy + 3.68, -7.4)]:
 		ChapterHelpers.spawn_glb(parent, "OfficeNeon_%d" % int(lp_v.x * 10), "res://assets/models/ch5/ch5_neon_fixture.glb", lp_v, Vector3.ZERO, Vector3.ONE, furn_overrides)
 
-	# Papan nama resmi "DINAS KEHUTANAN — KANTOR SEKTOR IV WONO PETENG" + tiang bendera Merah Putih
+	# Papan nama resmi Kantor Dinas + plang halaman + tiang bendera Merah Putih
 	_spawn_box(parent, "OfficeMainSignFrame", Vector3(0.0, oy + 3.64, -2.02), Vector3(5.6, 1.24, 0.08), dark_trim_mat, false)
 	_spawn_textured_quad(parent, "OfficeMainSignFront", Vector3(0.0, oy + 3.64, -1.96), Vector2(5.42, 1.12), 0.0, office_sign_mat)
-	_spawn_box(parent, "OfficeYardPostL", Vector3(3.8, base_y + 1.1, 2.8), Vector3(0.10, 2.2, 0.10), dark_trim_mat, true)
-	_spawn_box(parent, "OfficeYardPostR", Vector3(7.0, base_y + 1.1, 2.8), Vector3(0.10, 2.2, 0.10), dark_trim_mat, true)
-	_spawn_box(parent, "OfficeYardSignFrame", Vector3(5.4, base_y + 1.75, 2.8), Vector3(3.4, 0.88, 0.09), dark_trim_mat, false)
-	_spawn_textured_quad(parent, "OfficeYardSignFront", Vector3(5.4, base_y + 1.75, 2.86), Vector2(3.26, 0.78), 0.0, office_sign_mat)
-	_spawn_box(parent, "OfficeFlagBase", Vector3(-5.2, base_y + 0.22, 2.8), Vector3(0.9, 0.44, 0.9), conc_mat, true)
-	_spawn_box(parent, "OfficeFlagPole", Vector3(-5.2, base_y + 3.4, 2.8), Vector3(0.08, 6.2, 0.08), conc_mat, true)
-	_spawn_box(parent, "OfficeFlagRed", Vector3(-4.52, base_y + 6.15, 2.8), Vector3(1.26, 0.36, 0.03), flag_red, false)
-	_spawn_box(parent, "OfficeFlagWhite", Vector3(-4.52, base_y + 5.79, 2.8), Vector3(1.26, 0.36, 0.03), flag_white, false)
+	_spawn_box(parent, "OfficeYardPostL", Vector3(4.4, base_y + 1.1, 2.8), Vector3(0.10, 2.2, 0.10), dark_trim_mat, true)
+	_spawn_box(parent, "OfficeYardPostR", Vector3(7.6, base_y + 1.1, 2.8), Vector3(0.10, 2.2, 0.10), dark_trim_mat, true)
+	_spawn_box(parent, "OfficeYardSignFrame", Vector3(6.0, base_y + 1.75, 2.8), Vector3(3.4, 0.88, 0.09), dark_trim_mat, false)
+	_spawn_textured_quad(parent, "OfficeYardSignFront", Vector3(6.0, base_y + 1.75, 2.86), Vector2(3.26, 0.78), 0.0, office_sign_mat)
+	_spawn_box(parent, "OfficeFlagBase", Vector3(-6.2, base_y + 0.22, 2.8), Vector3(0.9, 0.44, 0.9), conc_mat, true)
+	_spawn_box(parent, "OfficeFlagPole", Vector3(-6.2, base_y + 3.4, 2.8), Vector3(0.08, 6.2, 0.08), conc_mat, true)
+	_spawn_box(parent, "OfficeFlagRed", Vector3(-5.52, base_y + 6.15, 2.8), Vector3(1.26, 0.36, 0.03), flag_red, false)
+	_spawn_box(parent, "OfficeFlagWhite", Vector3(-5.52, base_y + 5.79, 2.8), Vector3(1.26, 0.36, 0.03), flag_white, false)
 
-	# Perabotan GLB identik Bab 5: Meja Pak Hendra, Lemari Arsip, Papan Peta, & Meja Lama Pak Darma
+	# Perabotan GLB identik Bab 5
 	ChapterHelpers.spawn_glb(parent, "HendraDeskModel", "res://assets/models/ch5/ch5_reception_desk.glb", Vector3(-2.4, oy + 0.30, -8.2), Vector3.ZERO, Vector3.ONE, furn_overrides)
 	_spawn_invisible_collider(parent, "HendraDeskCol", Vector3(-2.4, oy + 0.72, -8.2), Vector3(1.85, 0.85, 0.85))
 	ChapterHelpers.spawn_glb(parent, "HendraChairModel", "res://assets/models/ch5/ch5_office_chair.glb", Vector3(-2.4, oy + 0.30, -9.1), Vector3(0.0, 180.0, 0.0), Vector3.ONE, furn_overrides)
@@ -3695,7 +3564,6 @@ static func build_ch1_kantor_dinas(parent: Node3D) -> Dictionary:
 	_spawn_invisible_collider(parent, "OfficeCabinet2Col", Vector3(-5.9, oy + 1.30, -8.6), Vector3(0.75, 2.0, 2.35))
 	ChapterHelpers.spawn_glb(parent, "OfficeMapBoard", "res://assets/models/ch5/ch5_wall_board.glb", Vector3(0.0, oy + 2.05, -12.6), Vector3.ZERO, Vector3.ONE, furn_overrides)
 
-	# Meja Kerja Lama Pak Darma (kanan ruangan) + Map Kuning & Foto 1996
 	ChapterHelpers.spawn_glb(parent, "DarmaOldDeskModel", "res://assets/models/ch5/ch5_reception_desk.glb", Vector3(3.8, oy + 0.30, -7.2), Vector3.ZERO, Vector3.ONE, furn_overrides)
 	_spawn_invisible_collider(parent, "DarmaOldDeskCol", Vector3(3.8, oy + 0.72, -7.2), Vector3(1.85, 0.85, 0.85))
 	ChapterHelpers.spawn_glb(parent, "DarmaChairModel", "res://assets/models/ch5/ch5_office_chair.glb", Vector3(3.8, oy + 0.30, -8.1), Vector3(0.0, 180.0, 0.0), Vector3.ONE, furn_overrides)
@@ -3705,13 +3573,109 @@ static func build_ch1_kantor_dinas(parent: Node3D) -> Dictionary:
 		parent, "DarmaDeskInspectObj", "Periksa Meja Kerja Lama Pak Darma", "day5_check_darma_desk",
 		Vector3(3.8, oy + 1.25, -7.1), Vector3(2.6, 2.0, 2.0), false, false
 	)
-
 	var ol1: OmniLight3D = _spawn_local_light(parent, "OfficeCeilingL", Vector3(-2.6, oy + 3.45, -7.4), Color(1.0, 0.96, 0.88), 2.5, 16.0)
 	var ol2: OmniLight3D = _spawn_local_light(parent, "OfficeCeilingR", Vector3(2.8, oy + 3.45, -7.4), Color(1.0, 0.94, 0.84), 2.3, 15.0)
 	house_lights.append(ol1)
 	house_lights.append(ol2)
 
-	# NPC Pak Hendra di Kantor Dinas (sembunyikan otomatis setelah ia keluar ruangan ke ruang arsip)
+	# =========================================================================
+	# 3. SEBERANG SELATAN (z > 9.0): HALTE BUS, WARUNG KALIREJO & RUMAH WARGA
+	# =========================================================================
+	# Halte Bus Desa Kalirejo di z = 14.8 menghadap utara (-Z) ke jalan raya & Kantor Dinas
+	var hy: float = TerrainBuilder.height_at(-4.2, 14.8, false)
+	_spawn_box(parent, "DesaHaltePad", Vector3(-4.2, hy + 0.08, 14.8), Vector3(5.2, 0.16, 2.6), conc_mat, true)
+	_spawn_box(parent, "DesaHalteBack", Vector3(-4.2, hy + 1.32, 15.95), Vector3(4.6, 2.32, 0.12), metal_mat, true)
+	_spawn_box(parent, "DesaHalteBench", Vector3(-4.2, hy + 0.55, 15.4), Vector3(3.6, 0.10, 0.54), wood_mat, true)
+	var halte_roof: MeshInstance3D = _spawn_box(parent, "DesaHalteRoof", Vector3(-4.2, hy + 2.70, 14.8), Vector3(5.4, 0.14, 3.0), metal_mat, false)
+	halte_roof.rotation_degrees.x = -5.5
+	for px: float in [-6.3, -2.1]:
+		_spawn_box(parent, "DesaHaltePost_%.1f" % px, Vector3(px, hy + 1.36, 13.75), Vector3(0.12, 2.58, 0.12), dark_trim_mat, true)
+	_spawn_box(parent, "DesaHalteSignFrame", Vector3(-4.2, hy + 3.22, 13.72), Vector3(2.55, 1.38, 0.09), dark_trim_mat, false)
+	_spawn_textured_quad(parent, "DesaHalteSignNorth", Vector3(-4.2, hy + 3.22, 13.66), Vector2(2.42, 1.28), 180.0, desa_sign_mat)
+	_spawn_textured_quad(parent, "DesaHalteSignSouth", Vector3(-4.2, hy + 3.22, 13.78), Vector2(2.42, 1.28), 0.0, desa_sign_mat)
+	_spawn_box(parent, "DesaTrashBin", Vector3(-1.1, base_y + 0.42, 14.2), Vector3(0.46, 0.84, 0.46), metal_mat, true)
+	_spawn_invisible_interactable(
+		parent, "DesaBusReturnObj", "Naik Bus Kembali ke Pos Sektor IV", "ch1_bus_return_post",
+		Vector3(-4.2, hy + 1.2, 14.2), Vector3(4.5, 2.4, 2.8), false, false
+	)
+
+	# Warung Kopi & Kelontong Desa Kalirejo di sisi selatan (z = 26.2) menghadap utara (-Z)
+	var w_node: Node3D = Node3D.new()
+	w_node.name = "WarungKalirejoRoot"
+	var wy: float = TerrainBuilder.height_at(0.0, 26.2, false)
+	w_node.position = Vector3(0.0, wy, 26.2)
+	w_node.rotation_degrees.y = 180.0
+	parent.add_child(w_node)
+	_spawn_box(w_node, "WarungFloor", Vector3(0.0, 0.12, 0.2), Vector3(11.6, 0.24, 7.6), conc_mat, true)
+	_spawn_box(w_node, "WarungBackWall", Vector3(0.0, 1.85, -3.25), Vector3(11.0, 3.35, 0.22), wall_mat, true)
+	_spawn_box(w_node, "WarungLeftWall", Vector3(-5.4, 1.85, 0.0), Vector3(0.22, 3.35, 6.6), wall_mat, true)
+	_spawn_box(w_node, "WarungRightWall", Vector3(5.4, 1.85, 0.0), Vector3(0.22, 3.35, 6.6), wall_mat, true)
+	var w_roof: MeshInstance3D = _spawn_box(w_node, "WarungRoof", Vector3(0.0, 3.72, 0.5), Vector3(12.8, 0.22, 9.2), clay_roof_mat, false)
+	w_roof.rotation_degrees.x = 9.0
+	_spawn_box(w_node, "WarungFasciaFront", Vector3(0.0, 3.04, 4.95), Vector3(12.6, 0.24, 0.12), dark_wood_mat, false)
+	for tx: float in [-5.1, -1.7, 1.7, 5.1]:
+		_spawn_box(w_node, "WarungPillar_%.1f" % tx, Vector3(tx, 1.62, 3.9), Vector3(0.18, 3.05, 0.18), dark_wood_mat, true)
+	_spawn_box(w_node, "WarungBannerFrame", Vector3(0.0, 3.22, 4.02), Vector3(8.5, 1.52, 0.08), dark_wood_mat, false)
+	_spawn_textured_quad(w_node, "WarungBannerFront", Vector3(0.0, 3.22, 4.08), Vector2(8.3, 1.42), 0.0, warung_banner_mat)
+	_spawn_box(w_node, "WarungShelfBack", Vector3(0.0, 1.98, -2.85), Vector3(7.6, 2.55, 0.42), dark_wood_mat, false)
+	_spawn_textured_quad(w_node, "WarungShelfDisplay", Vector3(0.0, 1.98, -2.62), Vector2(7.35, 2.40), 0.0, warung_shelves_mat)
+	_spawn_box(w_node, "WarungCounter", Vector3(0.0, 0.62, -0.7), Vector3(7.6, 1.0, 0.95), wood_mat, true)
+	_spawn_box(w_node, "WarungCounterTop", Vector3(0.0, 1.14, -0.7), Vector3(7.8, 0.08, 1.08), dark_wood_mat, true)
+	_spawn_box(w_node, "WarungEtalaseGlass", Vector3(2.2, 1.56, -0.65), Vector3(2.2, 0.76, 0.62), glass_mat, false)
+	_spawn_box(w_node, "WarungEtalaseFrameT", Vector3(2.2, 1.95, -0.65), Vector3(2.26, 0.06, 0.66), dark_wood_mat, false)
+	_spawn_box(w_node, "WarungBenchL", Vector3(-2.6, 0.48, 1.9), Vector3(2.5, 0.12, 0.56), wood_mat, true)
+	_spawn_box(w_node, "WarungBenchR", Vector3(2.6, 0.48, 1.9), Vector3(2.5, 0.12, 0.56), wood_mat, true)
+	_spawn_box(w_node, "WarungTableC", Vector3(0.0, 0.74, 1.9), Vector3(2.0, 0.10, 1.0), wood_mat, true)
+	_spawn_box(w_node, "SpareBusiBox", Vector3(-0.42, 0.93, 1.9), Vector3(0.45, 0.28, 0.34), crate_mat, false)
+	_spawn_box(w_node, "CoffeeCup1", Vector3(0.32, 0.86, 1.98), Vector3(0.11, 0.13, 0.11), ceramic_mat, false)
+	_spawn_box(w_node, "CoffeeCup2", Vector3(0.55, 0.86, 1.78), Vector3(0.11, 0.13, 0.11), ceramic_mat, false)
+	_spawn_box(w_node, "WarungCrate1", Vector3(-4.5, 0.45, 0.7), Vector3(0.68, 0.55, 0.68), crate_mat, true)
+	_spawn_box(w_node, "WarungCrate2", Vector3(-4.45, 1.0, 0.72), Vector3(0.64, 0.52, 0.64), crate_mat, false)
+	_spawn_invisible_interactable(
+		w_node, "WarungShopObj", "Beli Supply di Warung Desa Kalirejo", "day4_shop_warung",
+		Vector3(1.8, 1.25, 0.15), Vector3(3.6, 2.2, 1.9), false, false
+	)
+	var wl: OmniLight3D = _spawn_local_light(w_node, "WarungWarmLight", Vector3(0.0, 3.05, 1.4), Color(1.0, 0.86, 0.56), 2.5, 16.0)
+	house_lights.append(wl)
+
+	# 4 Rumah Warga Desa Kalirejo di sisi selatan jalan raya mengapit Warung (menghadap utara -Z)
+	for hx: float in [-33.0, -18.5, 18.5, 33.0]:
+		var h_node: Node3D = Node3D.new()
+		h_node.name = "KalirejoHouseRoot_%.0f" % hx
+		var rhy: float = TerrainBuilder.height_at(hx, 26.8, false)
+		h_node.position = Vector3(hx, rhy, 26.8)
+		h_node.rotation_degrees.y = 180.0
+		parent.add_child(h_node)
+		_spawn_box(h_node, "Body", Vector3(0.0, 2.1, -0.7), Vector3(9.6, 4.1, 7.6), wall_mat, true)
+		_spawn_box(h_node, "Porch", Vector3(0.0, 0.14, 4.1), Vector3(9.8, 0.28, 2.2), conc_mat, true)
+		_spawn_textured_quad(h_node, "Facade", Vector3(0.0, 2.12, 3.14), Vector2(9.2, 3.85), 0.0, house_facade_mat)
+		var roof_f: MeshInstance3D = _spawn_box(h_node, "RoofFront", Vector3(0.0, 4.85, 2.0), Vector3(11.0, 0.24, 6.2), house_roof_mat, false)
+		roof_f.rotation_degrees.x = 22.0
+		var roof_b: MeshInstance3D = _spawn_box(h_node, "RoofBack", Vector3(0.0, 4.85, -3.0), Vector3(11.0, 0.24, 5.6), house_roof_mat, false)
+		roof_b.rotation_degrees.x = -22.0
+		_spawn_box(h_node, "RoofRidge", Vector3(0.0, 5.95, -0.5), Vector3(11.1, 0.28, 0.36), dark_wood_mat, false)
+		for p_off: float in [-4.3, -1.6, 1.6, 4.3]:
+			_spawn_box(h_node, "PorchPost_%.1f" % p_off, Vector3(p_off, 1.85, 5.0), Vector3(0.16, 3.3, 0.16), dark_wood_mat, true)
+		_spawn_box(h_node, "FenceRail", Vector3(0.0, 0.72, 7.3), Vector3(9.2, 0.10, 0.10), wood_mat, true)
+		_spawn_box(h_node, "FenceLow", Vector3(0.0, 0.36, 7.3), Vector3(9.2, 0.10, 0.10), wood_mat, false)
+		for f_off: float in [-4.4, -2.2, 0.0, 2.2, 4.4]:
+			_spawn_box(h_node, "FencePost_%.1f" % f_off, Vector3(f_off, 0.52, 7.3), Vector3(0.12, 0.96, 0.12), dark_wood_mat, false)
+
+	# =========================================================================
+	# 4. NPC: Jaka & Sari (depan Warung), Pak Hendra (dalam Kantor Dinas)
+	# =========================================================================
+	var jaka_pos: Vector3 = Vector3(-1.35, TerrainBuilder.height_at(-1.35, 22.0, false), 22.0)
+	var sari_pos: Vector3 = Vector3(1.35, TerrainBuilder.height_at(1.35, 22.0, false), 22.0)
+	var jaka_d: Dictionary = _spawn_animated_npc(
+		parent, "NPC_Jaka_Desa", "res://assets/models/npcs/npc_jaka.glb",
+		jaka_pos, 162.0, "idle",
+		"Bicara dengan Jaka & Sari (Warung Desa Kalirejo)", "day4_talk_sari_jaka", 1.0, "jaka_desa"
+	)
+	var sari_d: Dictionary = _spawn_animated_npc(
+		parent, "NPC_Sari_Desa", "res://assets/models/npcs/npc_sari.glb",
+		sari_pos, -162.0, "idle",
+		"Bicara dengan Sari & Jaka (Warung Desa Kalirejo)", "day4_talk_sari_jaka", 1.0, "sari_desa"
+	)
 	var hendra_pos: Vector3 = Vector3(-0.6, oy + 0.30, -6.2)
 	var hendra_d: Dictionary = _spawn_animated_npc(
 		parent, "NPC_PakHendra_Office", "res://assets/models/npcs/npc_pak_hendra.glb",
@@ -3725,5 +3689,5 @@ static func build_ch1_kantor_dinas(parent: Node3D) -> Dictionary:
 		h_nd.visible = show_h_off
 	if h_in != null:
 		h_in.collision_layer = 4 if show_h_off else 0
-	result["ch1_sub_npcs"] = {"hendra": hendra_d}
+	result["ch1_sub_npcs"] = {"jaka": jaka_d, "sari": sari_d, "hendra": hendra_d}
 	return result
