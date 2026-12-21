@@ -1,1 +1,1 @@
-ui: v74 (APK v0.11.1) sembunyikan Debug Mode dari Main Menu & munculkan sebagai popup via 11x tap logo FaNa Interactive [PATCH_ONLY]
+fix: v75 (APK v0.11.2) popup loading minimalis tanpa daftar aset + perbaiki urutan cutscene tidur Chapter 1 bebas kedip HUD [PATCH_ONLY]

@@ -3926,53 +3926,47 @@ func _build_loading_overlay() -> void:
 	_loading_overlay = Control.new()
 	_loading_overlay.name = "AssetPreloadOverlay"
 	_loading_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_loading_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	_loading_overlay.visible = false
 	add_child(_loading_overlay)
 
 	var bg: ColorRect = ColorRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.03, 0.04, 0.05, 0.96)
+	bg.color = Color(0.02, 0.024, 0.03, 0.98)
 	_loading_overlay.add_child(bg)
 
 	var center: CenterContainer = CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_loading_overlay.add_child(center)
 
-	var card: PanelContainer = PanelContainer.new()
-	card.custom_minimum_size = Vector2(460, 168)
-	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.07, 0.08, 0.09, 0.96), Color(0.92, 0.72, 0.34, 0.85), 12, 2))
-	center.add_child(card)
-
-	var margin: MarginContainer = MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 24)
-	margin.add_theme_constant_override("margin_right", 24)
-	margin.add_theme_constant_override("margin_top", 20)
-	margin.add_theme_constant_override("margin_bottom", 20)
-	card.add_child(margin)
-
 	var vb: VBoxContainer = VBoxContainer.new()
+	vb.custom_minimum_size = Vector2(280, 0)
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
 	vb.add_theme_constant_override("separation", 12)
-	margin.add_child(vb)
+	center.add_child(vb)
 
 	var title: Label = Label.new()
-	title.text = "WONO PETENG — MEMUAT ASET 3D"
+	title.text = "WONO PETENG"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 19)
-	title.add_theme_color_override("font_color", Color(0.98, 0.86, 0.56))
+	title.add_theme_font_size_override("font_size", 18)
+	title.add_theme_color_override("font_color", Color(0.92, 0.87, 0.78, 0.92))
 	vb.add_child(title)
 
 	_loading_bar = ProgressBar.new()
 	_loading_bar.min_value = 0.0
 	_loading_bar.max_value = 100.0
 	_loading_bar.value = 0.0
-	_loading_bar.custom_minimum_size = Vector2(380, 18)
+	_loading_bar.show_percentage = false
+	_loading_bar.custom_minimum_size = Vector2(260, 5)
+	_loading_bar.add_theme_stylebox_override("background", _make_box_style(Color(0.14, 0.15, 0.17, 0.85), Color(0, 0, 0, 0), 3, 0))
+	_loading_bar.add_theme_stylebox_override("fill", _make_box_style(Color(0.86, 0.62, 0.30, 0.95), Color(0, 0, 0, 0), 3, 0))
 	vb.add_child(_loading_bar)
 
 	_loading_status_lbl = Label.new()
-	_loading_status_lbl.text = "Menyiapkan model tangan, peralatan & karakter..."
+	_loading_status_lbl.text = "Memuat..."
 	_loading_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_loading_status_lbl.add_theme_font_size_override("font_size", 13)
-	_loading_status_lbl.add_theme_color_override("font_color", Color(0.84, 0.86, 0.88))
+	_loading_status_lbl.add_theme_font_size_override("font_size", 12)
+	_loading_status_lbl.add_theme_color_override("font_color", Color(0.68, 0.70, 0.74, 0.85))
 	vb.add_child(_loading_status_lbl)
 
 
@@ -3986,7 +3980,7 @@ func _preload_and_run(on_done: Callable) -> void:
 	if _loading_overlay != null:
 		_loading_overlay.visible = true
 		_loading_bar.value = 0.0
-		_loading_status_lbl.text = "Menyiapkan aset model 3D & tekstur tangan..."
+		_loading_status_lbl.text = "Memuat..."
 
 	var paths: Array[String] = [
 		"res://assets/models/standing_man.glb",
@@ -4015,9 +4009,9 @@ func _preload_and_run(on_done: Callable) -> void:
 	for i: int in range(total):
 		var p: String = paths[i]
 		if _loading_status_lbl != null:
-			_loading_status_lbl.text = "Memuat (%d/%d): %s" % [i + 1, total, p.get_file()]
+			_loading_status_lbl.text = "Memuat..."
 		if _loading_bar != null:
-			_loading_bar.value = (float(i) / float(total)) * 100.0
+			_loading_bar.value = (float(i) / float(total)) * 88.0
 		await get_tree().process_frame
 		if ResourceLoader.exists(p):
 			var res: Resource = ResourceLoader.load(p)
@@ -4027,7 +4021,7 @@ func _preload_and_run(on_done: Callable) -> void:
 	# GPU VRAM & Shader Prewarm nyata di depan kamera aktif (tertutup layar loading hitam)
 	# Memaksa GLES3 mengunggah seluruh tekstur & mengompilasi shader senter/kapak/tangan/HP + SpotLight sebelum gameplay!
 	if _loading_status_lbl != null:
-		_loading_status_lbl.text = "Mengompilasi shader & tekstur senter/kapak ke GPU..."
+		_loading_status_lbl.text = "Menyiapkan..."
 	if _loading_bar != null:
 		_loading_bar.value = 92.0
 	await _gpu_prewarm_equipment_in_frustum()
@@ -4035,7 +4029,7 @@ func _preload_and_run(on_done: Callable) -> void:
 	if _loading_bar != null:
 		_loading_bar.value = 100.0
 	if _loading_status_lbl != null:
-		_loading_status_lbl.text = "Siap! Memasuki Wono Peteng..."
+		_loading_status_lbl.text = "Memasuki Wono Peteng..."
 	await get_tree().process_frame
 	if _loading_overlay != null:
 		_loading_overlay.visible = false

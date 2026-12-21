@@ -97,6 +97,9 @@ var _story_cs_time: float = 0.0
 var _story_cs_duration: float = 5.0
 var _story_cs_voice_played: bool = false
 var _story_cs_beat: int = 0
+var _sleep_waiting_title_card: bool = false
+var _sleep_card_shown: bool = false
+var _sleep_target_hour: float = -1.0
 var _story_cs_cam_start: Vector3 = Vector3.ZERO
 var _story_cs_cam_end: Vector3 = Vector3.ZERO
 var _story_cs_look_start: Vector3 = Vector3.ZERO
@@ -433,22 +436,6 @@ func _present_chapter_title_card(chapter: GameManager.ChapterId, after_cb: Calla
 func _on_cutscene_requested(cutscene_id: String) -> void:
 	if _title_card != null and _title_card.is_active() and not cutscene_id.begins_with("sleep_to_day"):
 		_pending_cutscene_after_title_card = cutscene_id
-		return
-	if cutscene_id.begins_with("sleep_to_day") and _title_card != null and GameManager.state == GameManager.GameState.PLAYING:
-		var wmeta: Dictionary = TitleCardHelper.get_wakeup_meta(cutscene_id)
-		if player != null:
-			player.input_locked = true
-			player.set_virtual_move(Vector2.ZERO)
-		if not GameManager.is_touch_mode():
-			Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
-		_title_card.play_location_card(
-			String(wmeta.get("location", "Kamar Tidur — Pos Sektor IV")),
-			String(wmeta.get("date", TitleCardHelper.get_date_for_day(maxi(1, GameManager.current_day)))),
-			String(wmeta.get("time", "06:30 WIB")),
-			String(wmeta.get("note", "")),
-			func() -> void:
-				_start_story_cutscene(cutscene_id)
-		)
 		return
 	_start_story_cutscene(cutscene_id)
 
@@ -1205,6 +1192,9 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 	_story_cs_time = 0.0
 	_story_cs_voice_played = false
 	_story_cs_beat = 0
+	_sleep_waiting_title_card = false
+	_sleep_card_shown = false
+	_sleep_target_hour = -1.0
 	player.input_locked = true
 	player.set_sneaking(false)
 	if cutscene_id.begins_with("ch4_") and player != null:
@@ -1367,11 +1357,15 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 		"sleep_to_day2":
 			if player != null:
 				player.visible = false
-			_story_cs_duration = 7.8
+			_sleep_target_hour = GameManager.hour_of_day
+			GameManager.hour_of_day = 22.0
+			_story_cs_duration = 8.4
 			_story_cs_cam_start = Vector3(3.45, fy + 0.82, -0.78)
 			_story_cs_cam_end = Vector3(2.45, fy + 1.62, -0.20)
 			_story_cs_look_start = Vector3(3.45, fy + 2.6, 0.5)
 			_story_cs_look_end = Vector3(1.4, fy + 1.4, 0.8)
+			menu_camera.global_position = _story_cs_cam_start
+			menu_camera.look_at(_story_cs_look_start, Vector3.UP)
 			subtitle = "Malam Hari 1 berlalu dengan gelisah..."
 		"day2_patok":
 			_story_cs_duration = 7.8
@@ -1400,11 +1394,15 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 		"sleep_to_day3", "sleep_to_day4", "sleep_to_day5", "sleep_to_day6", "sleep_to_day7":
 			if player != null:
 				player.visible = false
-			_story_cs_duration = 8.5 if (cutscene_id == "sleep_to_day5" or cutscene_id == "sleep_to_day6") else 12.0
+			_sleep_target_hour = GameManager.hour_of_day
+			GameManager.hour_of_day = 22.0
+			_story_cs_duration = 9.0 if (cutscene_id == "sleep_to_day5" or cutscene_id == "sleep_to_day6") else 12.2
 			_story_cs_cam_start = Vector3(3.45, fy + 0.82, -0.78)
 			_story_cs_cam_end = Vector3(2.45, fy + 1.62, -0.20)
 			_story_cs_look_start = Vector3(3.45, fy + 2.6, 0.5)
 			_story_cs_look_end = Vector3(1.4, fy + 1.4, 0.8)
+			menu_camera.global_position = _story_cs_cam_start
+			menu_camera.look_at(_story_cs_look_start, Vector3.UP)
 			match cutscene_id:
 				"sleep_to_day3":
 					subtitle = "Malam Hari 2 berlalu dalam dingin — embun pagi pekat mulai menyelimuti Pos Sektor IV..."
@@ -1808,6 +1806,8 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 
 
 func _update_story_cutscene(delta: float) -> void:
+	if _sleep_waiting_title_card:
+		return
 	_story_cs_time += delta
 	var t: float = clampf(_story_cs_time / maxf(0.1, _story_cs_duration), 0.0, 1.0)
 	var ease_t: float = t * t * (3.0 - 2.0 * t)
@@ -2110,12 +2110,37 @@ func _update_story_cutscene(delta: float) -> void:
 				_story_bima.global_position = Vector3(0.0, TerrainBuilder.height_at(0.0, rz, false), rz)
 				_story_bima.rotation.y = PI
 	elif _story_cs_id == "sleep_to_day2" or _story_cs_id == "sleep_to_day3" or _story_cs_id == "sleep_to_day4" or _story_cs_id == "sleep_to_day5" or _story_cs_id == "sleep_to_day6" or _story_cs_id == "sleep_to_day7":
-		# Animasi tidur & bangun tidur: fade ke hitam -> buka mata dari bantal -> bangkit berdiri!
+		# Animasi tidur & bangun tidur: langsung merem ke hitam (malam) -> kartu tanggal/waktu di layar hitam -> buka mata pagi & bangkit!
 		var fade_a: float = 0.0
-		if _story_cs_time < 1.8:
-			fade_a = clampf(_story_cs_time / 1.5, 0.0, 1.0)
-		elif _story_cs_time < 3.2:
+		if _story_cs_time < 1.65:
+			fade_a = clampf(_story_cs_time / 1.50, 0.0, 1.0)
+		elif _story_cs_time < 2.25:
 			fade_a = 1.0
+			if not _sleep_card_shown:
+				_sleep_card_shown = true
+				if _sleep_target_hour >= 0.0:
+					GameManager.hour_of_day = _sleep_target_hour
+					_sleep_target_hour = -1.0
+					GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
+				if mobile_hud.has_method("set_cutscene_fade"):
+					mobile_hud.call("set_cutscene_fade", 1.0)
+				if mobile_hud.has_method("set_cutscene_subtitle"):
+					mobile_hud.call("set_cutscene_subtitle", "")
+				if _title_card != null:
+					var wmeta: Dictionary = TitleCardHelper.get_wakeup_meta(_story_cs_id)
+					_sleep_waiting_title_card = true
+					_title_card.play_location_card(
+						String(wmeta.get("location", "Kamar Tidur — Pos Sektor IV")),
+						String(wmeta.get("date", TitleCardHelper.get_date_for_day(maxi(1, GameManager.current_day)))),
+						String(wmeta.get("time", "06:30 WIB")),
+						String(wmeta.get("note", "")),
+						func() -> void:
+							_sleep_waiting_title_card = false
+							_story_cs_time = 2.25
+					)
+					return
+		elif _story_cs_time < 3.65:
+			fade_a = clampf(1.0 - (_story_cs_time - 2.30) / 1.35, 0.0, 1.0)
 			if not _story_cs_voice_played:
 				_story_cs_voice_played = true
 				var fy: float = TerrainBuilder.height_at(0.0, 0.0, false) + 0.18
@@ -2157,13 +2182,11 @@ func _update_story_cutscene(delta: float) -> void:
 						AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day7_morning_climax.ogg", -1.2)
 						if mobile_hud.has_method("set_cutscene_subtitle"):
 							mobile_hud.call("set_cutscene_subtitle", "HARI 7 — 08:00 WIB (KLIMAKS BAB 1). Bima: \"Tepat seminggu aku terkurung di Pos Sektor IV... malam ini setelah panggilan darurat terakhir, aku sendiri yang akan masuk Hutan Larangan mencari Pak Darma!\"")
-		elif _story_cs_time < 4.6:
-			fade_a = clampf(1.0 - (_story_cs_time - 3.2) / 1.4, 0.0, 1.0)
 		else:
 			fade_a = 0.0
 		if mobile_hud.has_method("set_cutscene_fade"):
 			mobile_hud.call("set_cutscene_fade", fade_a)
-		var wake_t: float = clampf((_story_cs_time - 3.2) / maxf(0.1, _story_cs_duration - 3.2), 0.0, 1.0)
+		var wake_t: float = clampf((_story_cs_time - 2.30) / maxf(0.1, _story_cs_duration - 2.30), 0.0, 1.0)
 		var wake_ease: float = wake_t * wake_t * (3.0 - 2.0 * wake_t)
 		menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, wake_ease)
 		menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, wake_ease), Vector3.UP)
@@ -2412,6 +2435,14 @@ func _finish_story_cutscene() -> void:
 		AudioManager.play_music("res://assets/audio/music/music_ch1_night.ogg" if is_night_end else "res://assets/audio/music/music_ch1_day.ogg", -15.5)
 		AudioManager.play_ambient("res://assets/audio/sfx/amb_forest_crickets.ogg" if is_night_end else "res://assets/audio/sfx/amb_bamboo_wind.ogg", -15.0)
 	elif finished_id.begins_with("sleep_to_day"):
+		_sleep_waiting_title_card = false
+		_sleep_card_shown = false
+		if _title_card != null and _title_card.is_active():
+			_title_card.cancel()
+		if _sleep_target_hour >= 0.0:
+			GameManager.hour_of_day = _sleep_target_hour
+			_sleep_target_hour = -1.0
+			GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
 		if not _story_cs_voice_played:
 			var fy: float = TerrainBuilder.height_at(0.0, 0.0, false) + 0.18
 			player.teleport_to(Vector3(2.30, fy + 0.08, -0.25), -PI * 0.5)
