@@ -719,6 +719,16 @@ func _collect_finger_bones(side_token: String, out_list: Array[int]) -> void:
 				break
 
 
+func _get_rel_basis_quat(root: Node, target: Node3D) -> Quaternion:
+	var b: Basis = Basis.IDENTITY
+	var cur: Node = target
+	while cur != null and cur != root:
+		if cur is Node3D:
+			b = (cur as Node3D).transform.basis.orthonormalized() * b
+		cur = cur.get_parent()
+	return b.get_rotation_quaternion().normalized()
+
+
 func _attach_shared_ual_to_bima() -> void:
 	if Engine.is_editor_hint() or _anim_player == null or _skeleton == null:
 		return
@@ -752,6 +762,10 @@ func _attach_shared_ual_to_bima() -> void:
 		var clean_bn: String = "_".join(raw_parts)
 		norm_to_dst[_normalize_bone_key(clean_bn)] = i
 
+	var q_src_skel: Quaternion = _get_rel_basis_quat(tmp, src_skel)
+	var q_dst_skel: Quaternion = _get_rel_basis_quat(_character_root, _skeleton)
+	var q_root_adapt: Quaternion = (q_dst_skel.inverse() * q_src_skel).normalized()
+
 	var src_to_dst: Dictionary = {}
 	var c_map: Dictionary = {}
 	for si: int in range(src_skel.get_bone_count()):
@@ -765,9 +779,9 @@ func _attach_shared_ual_to_bima() -> void:
 		var di: int = int(norm_to_dst[nk])
 		var dbn: String = _skeleton.get_bone_name(di)
 		src_to_dst[sbn] = dbn
-		var q_dst_g: Quaternion = _skeleton.get_bone_global_rest(di).basis.get_rotation_quaternion()
-		var q_src_g: Quaternion = src_skel.get_bone_global_rest(si).basis.get_rotation_quaternion()
-		c_map[dbn] = q_dst_g.inverse() * q_src_g
+		var q_dst_g: Quaternion = (q_dst_skel * _skeleton.get_bone_global_rest(di).basis.get_rotation_quaternion()).normalized()
+		var q_src_g: Quaternion = (q_src_skel * src_skel.get_bone_global_rest(si).basis.get_rotation_quaternion()).normalized()
+		c_map[dbn] = (q_dst_g.inverse() * q_src_g).normalized()
 
 	var src_lib: AnimationLibrary = src_ap.get_animation_library("")
 	var out_lib: AnimationLibrary = AnimationLibrary.new()
@@ -777,6 +791,35 @@ func _attach_shared_ual_to_bima() -> void:
 		"Chest_Open", "Consume", "Fixing_Kneeling", "TreeChopping",
 		"Hit_Chest", "Hit_Knockback", "Death01", "LayToIdle"
 	]
+	const KEEP_POS_CLIPS: PackedStringArray = [
+		"Crouch_Idle", "Crouch_Fwd", "Jump_Start", "Jump", "Jump_Land",
+		"Fixing_Kneeling", "Death01", "LayToIdle"
+	]
+	const FPS_STABLE_UPPER_CLIPS: PackedStringArray = [
+		"Idle", "Walk", "Jog_Fwd", "Sprint"
+	]
+	const UPPER_BODY_KEYS: PackedStringArray = [
+		"spine", "spine1", "spine2", "neck", "head",
+		"leftshoulder", "leftarm", "leftforearm", "lefthand",
+		"rightshoulder", "rightarm", "rightforearm", "righthand"
+	]
+	# Ambil pose atas tubuh terkalibrasi dari animasi bawaan standing_man.glb (mixamo_com) agar
+	# posisi senter/kapak/HP tetap 100% pas di tengah layar & tangan tidak naik meraba saat berjalan!
+	var base_upper_rot: Dictionary = {}
+	var base_anim: Animation = null
+	for aname: String in _anim_player.get_animation_list():
+		if not aname.begins_with("ual/"):
+			base_anim = _anim_player.get_animation(aname)
+			break
+	if base_anim != null:
+		for bt: int in range(base_anim.get_track_count()):
+			if base_anim.track_get_type(bt) != Animation.TYPE_ROTATION_3D:
+				continue
+			var btp: NodePath = base_anim.track_get_path(bt)
+			if btp.get_subname_count() < 1 or base_anim.track_get_key_count(bt) < 1:
+				continue
+			base_upper_rot[String(btp.get_subname(0))] = base_anim.track_get_key_value(bt, 0) as Quaternion
+
 	for cname: String in BIMA_CLIPS:
 		if not src_lib.has_animation(cname):
 			continue
@@ -784,9 +827,11 @@ func _attach_shared_ual_to_bima() -> void:
 		var anim: Animation = Animation.new()
 		anim.length = src_anim.length
 		anim.loop_mode = src_anim.loop_mode
+		var allow_pos: bool = KEEP_POS_CLIPS.has(cname)
+		var keep_fps_upper: bool = FPS_STABLE_UPPER_CLIPS.has(cname) and not base_upper_rot.is_empty()
 		for t: int in range(src_anim.get_track_count()):
 			var ttype: Animation.TrackType = src_anim.track_get_type(t)
-			if ttype != Animation.TYPE_ROTATION_3D and ttype != Animation.TYPE_POSITION_3D:
+			if ttype != Animation.TYPE_ROTATION_3D and (ttype != Animation.TYPE_POSITION_3D or not allow_pos):
 				continue
 			var tpath: NodePath = src_anim.track_get_path(t)
 			if tpath.get_subname_count() < 1:
@@ -797,21 +842,34 @@ func _attach_shared_ual_to_bima() -> void:
 			var dbn: String = str(src_to_dst[sbn])
 			var di: int = _skeleton.find_bone(dbn)
 			var pi: int = _skeleton.get_bone_parent(di)
-			var q_cp: Quaternion = Quaternion.IDENTITY
+			var q_cp: Quaternion = q_root_adapt
 			if pi >= 0:
 				var pbn: String = _skeleton.get_bone_name(pi)
 				if c_map.has(pbn):
 					q_cp = c_map[pbn] as Quaternion
+				else:
+					var q_dst_p_w: Quaternion = (q_dst_skel * _skeleton.get_bone_global_rest(pi).basis.get_rotation_quaternion()).normalized()
+					q_cp = (q_dst_p_w.inverse() * q_src_skel).normalized()
 			var q_cb: Quaternion = c_map[dbn] as Quaternion
 			var q_cb_inv: Quaternion = q_cb.inverse()
 			var nt: int = anim.add_track(ttype)
 			anim.track_set_path(nt, NodePath(String(dst_skel_path) + ":" + dbn))
 			anim.track_set_interpolation_type(nt, src_anim.track_get_interpolation_type(t))
 			if ttype == Animation.TYPE_ROTATION_3D:
-				for k: int in range(src_anim.track_get_key_count(t)):
-					var kt: float = src_anim.track_get_key_time(t, k)
-					var q_val: Quaternion = src_anim.track_get_key_value(t, k) as Quaternion
-					anim.rotation_track_insert_key(nt, kt, (q_cp * q_val * q_cb_inv).normalized())
+				var is_upper_lock: bool = false
+				if keep_fps_upper and base_upper_rot.has(dbn):
+					var nk_u: String = _normalize_bone_key(sbn).replace("mixamorig", "")
+					if UPPER_BODY_KEYS.has(nk_u):
+						is_upper_lock = true
+				if is_upper_lock:
+					var q_base: Quaternion = base_upper_rot[dbn] as Quaternion
+					anim.rotation_track_insert_key(nt, 0.0, q_base)
+					anim.rotation_track_insert_key(nt, maxf(0.05, anim.length), q_base)
+				else:
+					for k: int in range(src_anim.track_get_key_count(t)):
+						var kt: float = src_anim.track_get_key_time(t, k)
+						var q_val: Quaternion = src_anim.track_get_key_value(t, k) as Quaternion
+						anim.rotation_track_insert_key(nt, kt, (q_cp * q_val * q_cb_inv).normalized())
 			else:
 				var si_b: int = src_skel.find_bone(sbn)
 				var src_r: Vector3 = src_skel.get_bone_rest(si_b).origin
@@ -850,7 +908,9 @@ func _setup_character_animations() -> void:
 		elif lower.contains("run") or lower.contains("sprint"):
 			_run_anim_name = aname
 
-	if _anim_player.has_animation(&"ual/Idle"):
+	if _anim_player.has_animation(&"mixamo_com"):
+		_idle_anim_name = &"mixamo_com"
+	elif _anim_player.has_animation(&"ual/Idle"):
 		_idle_anim_name = &"ual/Idle"
 	if _anim_player.has_animation(&"ual/Walk"):
 		_walk_anim_name = &"ual/Walk"

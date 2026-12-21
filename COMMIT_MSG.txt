@@ -1,1 +1,1 @@
-v95: Fix unequip cutscene & stuck axe hand pose + fix torn NPC meshes [PATCH_ONLY]
+v96: Fix Bima FPS arms/equipment height & NPC floor/bench clipping [PATCH_ONLY]
