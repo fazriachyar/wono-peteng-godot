@@ -349,14 +349,17 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 			Vector3(0.0, 1.4, 0.8), Vector3(3.6, 2.4, 2.4), null, false, false
 		)
 
-	# Entitas Penjaga Parkir (muncul saat Event Blackout! Hapus OmniLight3D anaknya agar tetap <= 3 lampu!)
-	var entity: Node3D = WorldBuilder._build_cave_guardian(Vector3(0.0, lot_y + 1.15, -28.0))
+	# Entitas Penjaga Parkir memakai model monster 3D beranimasi sama persis dengan Chapter 7 (creepy_monster.glb!)
+	var entity: Node3D = Node3D.new()
 	entity.name = "Ch5ParkingEntity"
+	entity.position = Vector3(0.0, lot_y, -28.0)
+	entity.visible = false
+	var ch5_m_res: Dictionary = WorldBuilder.spawn_creepy_monster(entity, "Ch5MonsterModel", Vector3.ZERO, PI, "mutant_idle", 1.18)
 	for extra_l: Node in entity.find_children("*", "OmniLight3D", true, false):
 		extra_l.queue_free()
-	entity.visible = false
 	hq_root.add_child(entity)
 	refs["parking_entity"] = entity
+	refs["parking_anim"] = ch5_m_res.get("anim", null)
 
 	# === 6. DEPAN KANTOR DINAS + JALAN RAYA WORLD 1 (z=24) + HALTE, WARUNG KALIREJO & 4 RUMAH WARGA ===
 	var conc_mat: StandardMaterial3D = WorldBuilder._make_mat("res://assets/textures/weathered_wall.png", "", Color(0.76, 0.76, 0.74), 0.90, 0.0, Vector3(3.0, 2.0, 1.0))

@@ -38,6 +38,11 @@ var _cs_extra_actors: Array[Node3D] = []
 var _ch4_last_evaded: int = 0
 var _ch4_last_total: int = 15
 var _ch5_refs: Dictionary = {}
+var _ch5_ent_target: Vector3 = Vector3(0.0, 0.0, -28.0)
+var _ch5_ent_wait: float = 0.0
+var _ch5_ent_anim_name: String = "mutant_idle"
+var _ch5_ent_attack_cd: float = 0.0
+var _ch5_rampage_played: bool = false
 var _ch5_blackout_sfx_timer: float = 0.0
 var _ch6_refs: Dictionary = {}
 var _ch6_pursuit_triggered: bool = false
@@ -947,6 +952,7 @@ func _process(delta: float) -> void:
 		_update_blackout_fog_event(delta)
 	elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5 and QuestManager.ch5_blackout_active:
 		_update_ch5_blackout_entity(delta)
+	_update_ch7_stalkers(delta)
 
 	# Flow Theory: soft-hint monolog Bima otomatis jika pemain tersesat > 55 detik
 	_update_flow_soft_hint(delta)
@@ -1844,7 +1850,21 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_start = Vector3(-8.2, fy5_b + 1.1, -6.5)
 			_story_cs_look_end = Vector3(0.0, fy5_b + 1.8, -32.0)
 			_sync_ch5_props()
-			subtitle = "KLIK — LISTRIK POS INDUK PADAM TOTAL!\nBerkas 1966 mengungkap 3 Paku Bumi & Sang Penunggu. Sesuatu menembus halaman parkir — kembali ke Ruang Radio!"
+			subtitle = "KLIK — LISTRIK POS INDUK PADAM TOTAL!\nBerkas 1966 mengungkap 3 Paku Bumi & Sang Penunggu. Sesuatu menembus halaman parkir!"
+		"ch5_monster_rampage":
+			_story_cs_duration = 5.2
+			var fy5_r: float = TerrainBuilder.height_at(0.0, -28.0, false)
+			_story_cs_cam_start = Vector3(-9.5, fy5_r + 2.4, -18.0)
+			_story_cs_cam_end = Vector3(6.5, fy5_r + 1.85, -16.5)
+			_story_cs_look_start = Vector3(0.0, fy5_r + 1.65, -34.0)
+			_story_cs_look_end = Vector3(0.0, fy5_r + 1.85, -24.0)
+			_sync_ch5_props()
+			var p_anim: AnimationPlayer = _ch5_refs.get("parking_anim", null) as AnimationPlayer
+			if p_anim != null and is_instance_valid(p_anim):
+				WorldBuilder.play_npc_animation(p_anim, "mutant_run")
+			AudioManager.play_sfx_3d("res://assets/audio/sfx/jumpscare_guardian_ch2.ogg", Vector3(0.0, fy5_r + 1.8, -28.0), -1.0, 56.0)
+			GameManager.horror_pulse.emit(0.95)
+			subtitle = "WUJUD ASLI PENUNGGU WONO PETENG MENGAMUK DI HALAMAN PARKIR!\nMatikan senter saat menyelinap — kembali ke Ruang Radio & temui Pak Hendra!"
 		"ch5_hendra_key_handoff":
 			_story_cs_duration = 5.4
 			var fy5_k: float = TerrainBuilder.height_at(0.0, 0.0, false) + 0.32
@@ -2608,7 +2628,14 @@ func _finish_story_cutscene() -> void:
 			)
 	elif finished_id.begins_with("ch4_"):
 		_sync_ch4_props(false)
-	elif finished_id == "ch5_hendra_confess" or finished_id == "ch5_blackout_event":
+	elif finished_id == "ch5_hendra_confess":
+		_sync_ch5_props()
+	elif finished_id == "ch5_blackout_event":
+		_sync_ch5_props()
+		if not _ch5_rampage_played:
+			_ch5_rampage_played = true
+			_start_story_cutscene("ch5_monster_rampage")
+	elif finished_id == "ch5_monster_rampage":
 		_sync_ch5_props()
 	elif finished_id == "ch5_hendra_key_handoff":
 		_sync_ch5_props()
@@ -3159,11 +3186,59 @@ func _update_ch5_blackout_entity(delta: float) -> void:
 	var ent: Node3D = _ch5_refs.get("parking_entity", null) as Node3D
 	if not is_instance_valid(ent) or not ent.visible:
 		return
-	var target: Vector3 = Vector3(sin(_menu_time * 0.42) * 14.0, ent.position.y, -28.0 + cos(_menu_time * 0.34) * 10.0)
-	if GameManager.ch5_hendra_fate == "abandoned":
-		target = Vector3(-13.8, ent.position.y, 6.2)
-	ent.position = ent.position.lerp(target, minf(1.0, delta * 0.85))
-	ent.look_at(Vector3(player.global_position.x, ent.position.y, player.global_position.z), Vector3.UP)
+	_ch5_ent_attack_cd = maxf(0.0, _ch5_ent_attack_cd - delta)
+	var p_anim: AnimationPlayer = _ch5_refs.get("parking_anim", null) as AnimationPlayer
+	var dist_p: float = Vector2(player.global_position.x - ent.global_position.x, player.global_position.z - ent.global_position.z).length()
+	var detect_r: float = 20.0 if GameManager.flashlight_on else 10.5
+	var speed: float = 2.6
+	var desired_anim: String = "mutant_walk"
+	var chase_mode: bool = false
+	if player.global_position.z < -11.5 and dist_p < detect_r:
+		# Deteksi pemain di halaman parkir: langsung buru!
+		_ch5_ent_target = Vector3(player.global_position.x, ent.position.y, player.global_position.z)
+		_ch5_ent_wait = 0.0
+		speed = 4.6
+		desired_anim = "mutant_run"
+		chase_mode = true
+	elif GameManager.ch5_hendra_fate == "abandoned":
+		# Jika Pak Hendra ditinggal, monster menggedor luar Ruang Radio
+		_ch5_ent_target = Vector3(-13.8, ent.position.y, 6.2)
+		speed = 3.8
+		desired_anim = "mutant_run"
+	else:
+		# Cari posisi strategis secara acak (mobil dinas, gerbang utara, pintu parkir) — bukan muter kaku
+		if _ch5_ent_wait > 0.0:
+			_ch5_ent_wait -= delta
+			desired_anim = "mutant_idle"
+			speed = 0.0
+		else:
+			var dt: float = Vector2(_ch5_ent_target.x - ent.global_position.x, _ch5_ent_target.z - ent.global_position.z).length()
+			if dt < 2.2:
+				var spots: Array[Vector3] = [
+					Vector3(-10.5, ent.position.y, -24.0),
+					Vector3(10.5, ent.position.y, -32.0),
+					Vector3(0.0, ent.position.y, -44.0),
+					Vector3(0.0, ent.position.y, -15.5),
+					Vector3(-16.0, ent.position.y, -38.0),
+					Vector3(16.0, ent.position.y, -20.0),
+				]
+				_ch5_ent_target = spots[randi() % spots.size()]
+				_ch5_ent_wait = randf_range(0.8, 2.0)
+	if speed > 0.0:
+		var dir: Vector3 = _ch5_ent_target - ent.global_position
+		dir.y = 0.0
+		if dir.length_squared() > 0.04:
+			dir = dir.normalized()
+			ent.global_position += dir * speed * delta
+			var look_t: Vector3 = ent.global_position + dir
+			ent.look_at(look_t, Vector3.UP)
+	if chase_mode and dist_p < 2.0 and _ch5_ent_attack_cd <= 0.0:
+		_ch5_ent_attack_cd = 4.0
+		AudioManager.play_sfx_3d("res://assets/audio/sfx/jumpscare_guardian_ch2.ogg", ent.global_position, -1.0, 40.0)
+		GameManager.apply_damage(26.0, "Serangan Penunggu di Halaman Parkir Pos Induk")
+	if p_anim != null and is_instance_valid(p_anim) and _ch5_ent_anim_name != desired_anim:
+		_ch5_ent_anim_name = desired_anim
+		WorldBuilder.play_npc_animation(p_anim, desired_anim)
 
 
 func _sync_ch5_props() -> void:
@@ -4121,3 +4196,67 @@ func _get_current_location_label() -> String:
 			return "Inti Wono Peteng"
 		_:
 			return SaveSystemHelper.format_chapter_label(int(GameManager.current_chapter))
+
+
+func _update_ch7_stalkers(delta: float) -> void:
+	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_7 or GameManager.state != GameManager.GameState.PLAYING:
+		return
+	if player == null or not is_instance_valid(player):
+		return
+	if not _ch7_refs.has("stalkers") or not (_ch7_refs["stalkers"] is Array):
+		return
+	var stalkers: Array = _ch7_refs["stalkers"]
+	for item: Variant in stalkers:
+		if not (item is Dictionary):
+			continue
+		var d: Dictionary = item as Dictionary
+		var sn: Node3D = d.get("node", null) as Node3D
+		if sn == null or not is_instance_valid(sn):
+			continue
+		var atk_cd: float = maxf(0.0, float(d.get("attack_cd", 0.0)) - delta)
+		d["attack_cd"] = atk_cd
+		var wait_t: float = float(d.get("wait", 0.0))
+		var tgt: Vector3 = d.get("target", sn.global_position) as Vector3
+		var dist_p: float = Vector2(player.global_position.x - sn.global_position.x, player.global_position.z - sn.global_position.z).length()
+		var detect_r: float = 17.0 if GameManager.flashlight_on else 9.0
+		var spd: float = 2.4
+		var want_anim: String = "mutant_walk"
+		if dist_p < detect_r:
+			tgt = player.global_position
+			d["target"] = tgt
+			wait_t = 0.0
+			spd = 3.9
+			want_anim = "mutant_run"
+		elif wait_t > 0.0:
+			wait_t -= delta
+			spd = 0.0
+			want_anim = "mutant_idle"
+		else:
+			var d_tgt: float = Vector2(tgt.x - sn.global_position.x, tgt.z - sn.global_position.z).length()
+			if d_tgt < 2.2:
+				# Bergerak secara acak terarah ke kuadran arena/lentera (tidak muter kaku)
+				var ang: float = randf() * TAU
+				var rad: float = randf_range(12.0, 28.0)
+				var nx: float = cos(ang) * rad
+				var nz: float = sin(ang) * rad
+				tgt = Vector3(nx, TerrainBuilder.height_at(nx, nz, false), nz)
+				d["target"] = tgt
+				wait_t = randf_range(0.7, 2.2)
+		d["wait"] = wait_t
+		if spd > 0.0:
+			var dir: Vector3 = tgt - sn.global_position
+			dir.y = 0.0
+			if dir.length_squared() > 0.04:
+				dir = dir.normalized()
+				var npx: float = sn.global_position.x + dir.x * spd * delta
+				var npz: float = sn.global_position.z + dir.z * spd * delta
+				sn.global_position = Vector3(npx, TerrainBuilder.height_at(npx, npz, false), npz)
+				sn.look_at(sn.global_position + dir, Vector3.UP)
+		if dist_p < 1.9 and atk_cd <= 0.0:
+			d["attack_cd"] = 4.5
+			AudioManager.play_sfx_3d("res://assets/audio/sfx/jumpscare_guardian_ch2.ogg", sn.global_position, -2.0, 36.0)
+			GameManager.apply_damage(18.0, "Serangan Penunggu Bayangan")
+		var sa: AnimationPlayer = d.get("anim", null) as AnimationPlayer
+		if sa != null and is_instance_valid(sa) and str(d.get("anim_name", "")) != want_anim:
+			d["anim_name"] = want_anim
+			WorldBuilder.play_npc_animation(sa, want_anim)

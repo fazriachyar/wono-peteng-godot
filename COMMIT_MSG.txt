@@ -1,1 +1,1 @@
-fix: v83 (APK 0.17.0) tutup seluruh 7 plot hole cerita (busi genset terpasang H4 & disabotase H6, brankas/kunci ulang Ruang Arsip, jalur Pak Hendra & Pak Darma, reaksi Jaka/Sari H5, kotak kejujuran Warung Ch.5, nakas memo H5->H6, alias legacy) [PATCH_ONLY]
+feat: v84 (APK 0.18.0) pakai creepy_monster.glb di Bab 5 + cutscene monster mengamuk, AI berburu/mencari non-scripted di Bab 5 & Bab 7, plus 2 monster Penunggu tambahan di Bab 7 [PATCH_ONLY]

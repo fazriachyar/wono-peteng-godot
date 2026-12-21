@@ -41,6 +41,10 @@ var _time_since_last_hit: float = 0.0
 var _hit_react_timer: float = 0.0
 var _is_recovering: bool = false
 var _recover_sfx_timer: float = 0.0
+var _last_known_pos: Vector3 = Vector3.ZERO
+var _has_last_known: bool = false
+var _investigate_timer: float = 0.0
+var _scan_pause: float = 0.0
 
 var _body_pivot: Node3D = null
 var _head_pivot: Node3D = null
@@ -635,14 +639,42 @@ func _process(delta: float) -> void:
 				_play_roar_3d(-1.0, "res://assets/audio/sfx/jumpscare_guardian_ch2.ogg")
 				GameManager.apply_damage(34.0, "Serangan Wujud Asli Penunggu Wono Peteng")
 			elif _lose_sight_timer > 2.5:
+				_last_known_pos = _player.global_position
+				_has_last_known = true
+				_investigate_timer = 5.5
 				current_state = BossState.PATROL
 		BossState.PATROL:
-			if _patrol_points.size() > 0:
+			if _scan_pause > 0.0:
+				_scan_pause -= delta
+				_set_boss_anim("mutant_idle", 0.95)
+			elif _has_last_known and _investigate_timer > 0.0:
+				_investigate_timer -= delta
+				var d_lk: float = _move_toward_xz(_last_known_pos, patrol_speed * 1.18, delta)
+				if d_lk < 2.2:
+					_has_last_known = false
+					_scan_pause = 1.6
+			elif _patrol_points.size() > 0:
 				var wp: Vector3 = _patrol_points[_patrol_index]
 				var d_wp: float = _move_toward_xz(wp, patrol_speed, delta)
-				if d_wp < 2.0:
-					_patrol_index = (_patrol_index + 1) % _patrol_points.size()
+				if d_wp < 2.2:
+					# Pilih titik patroli secara dinamis (prioritaskan area dekat pemain/suara, bukan putaran kaku)
+					var best_idx: int = randi() % _patrol_points.size()
+					if best_idx == _patrol_index and _patrol_points.size() > 1:
+						best_idx = (best_idx + 1) % _patrol_points.size()
+					if _player != null and randf() < 0.55:
+						var best_d: float = 9999.0
+						for wi: int in range(_patrol_points.size()):
+							if wi == _patrol_index:
+								continue
+							var dd: float = _patrol_points[wi].distance_to(_player.global_position)
+							if dd < best_d:
+								best_d = dd
+								best_idx = wi
+					_patrol_index = best_idx
+					_scan_pause = randf_range(0.6, 1.8)
 			if can_detect_player():
+				_last_known_pos = _player.global_position
+				_has_last_known = true
 				current_state = BossState.HUNT
 				_lose_sight_timer = 0.0
 				if _roar_cooldown <= 0.0:

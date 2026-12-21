@@ -441,8 +441,30 @@ static func build(world_root: Node3D) -> void:
 	boss.set_patrol_points(waypoints)
 	hub.add_child(boss)
 
+	# 2 Penunggu Bayangan tambahan (creepy_monster.glb, tanpa lampu tambahan agar thermal mobile aman)
+	var stalkers: Array[Dictionary] = []
+	var stalker_spawns: Array[Vector3] = [
+		Vector3(-22.0, TerrainBuilder.height_at(-22.0, 14.0, false) - base_y, 14.0),
+		Vector3(22.0, TerrainBuilder.height_at(22.0, 12.0, false) - base_y, 12.0),
+	]
+	for si: int in range(stalker_spawns.size()):
+		var sn: Node3D = Node3D.new()
+		sn.name = "Ch7Stalker_%d" % si
+		sn.position = stalker_spawns[si]
+		var s_res: Dictionary = WorldBuilder.spawn_creepy_monster(sn, "StalkerModel_%d" % si, Vector3.ZERO, PI, "mutant_idle", 0.96)
+		hub.add_child(sn)
+		stalkers.append({
+			"node": sn,
+			"anim": s_res.get("anim", null),
+			"anim_name": "mutant_idle",
+			"target": Vector3(stalker_spawns[si].x, TerrainBuilder.height_at(stalker_spawns[si].x, stalker_spawns[si].z, false), stalker_spawns[si].z),
+			"wait": float(si) * 1.4,
+			"attack_cd": 0.0,
+		})
+
 	world_root.set_meta("ch7_refs", {
 		"boss": boss,
+		"stalkers": stalkers,
 		"lantern_lights": lantern_lights,
 		"lantern_mats": lantern_mats,
 		"lantern_interacts": lantern_interacts,
