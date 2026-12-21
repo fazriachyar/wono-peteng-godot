@@ -13,7 +13,7 @@ permissions:
 env:
   GODOT_VERSION: "4.8"
   GODOT_RELEASE: "stable"
-  APP_VERSION: "0.13.0"
+  APP_VERSION: "0.13.1"
   APK_NAME: "WonoPeteng.apk"
 
 jobs:
@@ -126,7 +126,7 @@ jobs:
           APK_REQ="false"
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             APK_REQ="true"
-          elif echo "$COMMIT_NOTE" | grep -qi "\[full-apk\]"; then
+          elif echo "$COMMIT_NOTE" | grep -qiE "\[(full-apk|apk_required)\]"; then
             APK_REQ="true"
           elif echo "$CHANGED" | grep -qE "^(assets/|android/|icon\.png|\.github/debug\.keystore)"; then
             APK_REQ="true"

@@ -13,7 +13,7 @@ const DEFAULT_APK_URL: String = "https://github.com/fazriachyar/wono-peteng-godo
 const PATCH_FILE_PATH: String = "user://patch.pck"
 const PATCH_TMP_PATH: String = "user://patch_pending.pck"
 const PATCH_META_PATH: String = "user://patch_meta.json"
-const BASE_VERSION_CODE: int = 82
+const BASE_VERSION_CODE: int = 83
 
 var patch_loaded: bool = false
 var active_version: String = ""
