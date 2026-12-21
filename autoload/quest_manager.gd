@@ -1961,7 +1961,7 @@ func handle_story_action(action_id: String) -> bool:
 			elif GameManager.current_day == 4:
 				if get_day4_extra_log_count() >= 2:
 					GameManager.hour_of_day = minf(GameManager.hour_of_day + 0.20, 17.8)
-					_add_log("Hari 4 — Kayu Badai Bersih", "Dua kayu tumbang sisi utara beres. Langit mendung gelap — berjaga di pos hingga malam hujan (20:15).")
+					_add_log("Hari 4 — Kayu Badai Bersih", "Dua kayu tumbang sisi utara beres. Busi cadangan genset habis — segera ke Halte KM 14 naik bus ke Warung Desa Kalirejo!")
 					GameManager.push_notification("Kayu Badai Bersih (2/2)", "Awan gelap berkumpul! Kembali ke pos & berjaga hingga malam (20:15).", 5.0)
 				else:
 					GameManager.push_notification("Kayu Badai Dibersihkan (1/2)", "Sisa 1 kayu tumbang lagi di sisi utara pos.", 3.5)
@@ -2286,7 +2286,7 @@ func handle_story_action(action_id: String) -> bool:
 			if GameManager.current_day == 5 and not ch1_day5_antenna_checked:
 				ch1_day5_antenna_checked = true
 				AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -5.0)
-				_add_log("Hari 5 — Antena Radio", "Kabel antena sudah diperbaiki setelah badai hujan semalam. Awan hitam kembali pekat — berjaga di pos hingga malam (20:30).")
+				_add_log("Hari 5 — Antena Radio", "Kabel antena sudah diperbaiki setelah badai hujan semalam. Mumpung bus pagi masih lewat, segera ke Halte KM 14 menuju Kantor Dinas menemui Pak Hendra!")
 				GameManager.push_notification("Antena Radio Diperbaiki (Hari 5)", "Awan gelap menggantung lagi. Kembali ke pos & berjaga hingga malam (20:30)!", 5.0)
 				quest_updated.emit()
 				GameManager.save_game()
@@ -2604,7 +2604,7 @@ func handle_story_action(action_id: String) -> bool:
 			AudioManager.play_sfx("res://assets/audio/sfx/seal_ritual_drone.ogg", -3.0, 0.0)
 			AudioManager.play_voice("res://assets/audio/voices/voice_hendra_ch3.ogg")
 			GameManager.horror_pulse.emit(0.90)
-			_add_log("Gerbang Segel Retak", "Konflik Pak Darma dan Pak Hendra memecahkan Gerbang Segel Utara! Kabut hitam meledak, Pak Darma terseret ke balik gerbang, dan Gerbang Selatan ambruk.")
+			_add_log("Gerbang Segel Retak", "Konflik Pak Darma dan Pak Hendra memecahkan Gerbang Segel Utara! Kabut hitam meledak, Pak Darma terdesak mundur dari gerbang, dan Gerbang Selatan ambruk.")
 			GameManager.cutscene_requested.emit("ch3_cliffhanger")
 			quest_updated.emit()
 			GameManager.save_game()
@@ -2694,7 +2694,7 @@ func handle_story_action(action_id: String) -> bool:
 				return false
 			ch4_tunnel_talked_darma = true
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch4_tunnel_darma.ogg", -1.0)
-			_add_log("Pak Darma (Terowongan Utara)", "\"Berkas asli 1966 ada di Pos Induk di balik terowongan ini. Masuklah dulu, Bima — kami menyusul tepat di belakangmu.\"")
+			_add_log("Pak Darma (Terowongan Utara)", "\"Berkas asli 1966 ada di Pos Induk di balik terowongan ini. Masuklah dulu, Bima — aku tahan kabut di belakang, sementara Sari dan Jaka cari jalur bukit timur bila kondisi memburuk!\"")
 			GameManager.cutscene_requested.emit("ch4_tunnel_talk_darma")
 
 		"ch4_car_archive":

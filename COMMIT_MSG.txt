@@ -1,1 +1,1 @@
-v85 (0.19.0): Tutup 5 sisa plot hole (Ch3-Ch7 Darma/Sari/Jaka/Hendra, plural Ch7 entities, GPS hub Day 4-5) [PATCH_ONLY]
+v87 (0.21.0): Gabung update dialog v86 + foto Polhut 1996 + papan info Pos Sektor IV + fix kaca jendela transparan 2 sisi [PATCH_ONLY]

@@ -74,9 +74,12 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 	dark_trim_mat.albedo_color = Color(0.18, 0.21, 0.19)
 	dark_trim_mat.roughness = 0.78
 	var glass_mat: StandardMaterial3D = StandardMaterial3D.new()
-	glass_mat.albedo_color = Color(0.18, 0.26, 0.28)
-	glass_mat.roughness = 0.16
-	glass_mat.metallic = 0.45
+	glass_mat.albedo_color = Color(0.70, 0.84, 0.88, 0.26)
+	glass_mat.roughness = 0.08
+	glass_mat.metallic = 0.10
+	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	glass_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
 	var paper_mat: StandardMaterial3D = StandardMaterial3D.new()
 	paper_mat.albedo_color = Color(0.88, 0.84, 0.72)
 	paper_mat.roughness = 0.90
@@ -123,19 +126,18 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 	var h_wall: float = 3.42
 	var wy: float = 0.32 + h_wall * 0.5
 
-	# Dinding Selatan (z = +12.0) — bukaan pintu utama bersih x ∈ [-0.78..+0.78] (1.56 m)
-	ChapterHelpers.spawn_wall(bldg, "WallSouthL", Vector3(-6.39, wy, 12.0), 11.22, h_wall, 0.28, 0.0, office_wall_mat, true)
-	ChapterHelpers.spawn_wall(bldg, "WallSouthR", Vector3(6.39, wy, 12.0), 11.22, h_wall, 0.28, 0.0, office_wall_mat, true)
+	# Dinding Luar Selatan & Utara dengan bukaan jendela nyata (x = ±7.8, ±4.4; y ∈ [1.45..2.59]) + bukaan pintu x ∈ [-0.78..+0.78]
+	_spawn_wall_with_window_openings(bldg, "WallSouthL", -12.0, -0.78, 12.0, false, [-7.8, -4.4], 1.36, 1.45, 2.59, 0.32, h_wall, 0.28, office_wall_mat)
+	_spawn_wall_with_window_openings(bldg, "WallSouthR", 0.78, 12.0, 12.0, false, [4.4, 7.8], 1.36, 1.45, 2.59, 0.32, h_wall, 0.28, office_wall_mat)
 	ChapterHelpers.spawn_wall(bldg, "WallSouthHdr", Vector3(0.0, 0.32 + 2.86, 12.0), 1.56, 1.12, 0.28, 0.0, office_wall_mat, true)
 
-	# Dinding Utara (z = -12.0) — bukaan pintu parkir bersih x ∈ [-0.78..+0.78] (1.56 m)
-	ChapterHelpers.spawn_wall(bldg, "WallNorthL", Vector3(-6.39, wy, -12.0), 11.22, h_wall, 0.28, 0.0, office_wall_mat, true)
-	ChapterHelpers.spawn_wall(bldg, "WallNorthR", Vector3(6.39, wy, -12.0), 11.22, h_wall, 0.28, 0.0, office_wall_mat, true)
+	_spawn_wall_with_window_openings(bldg, "WallNorthL", -12.0, -0.78, -12.0, false, [-7.8, -4.4], 1.36, 1.45, 2.59, 0.32, h_wall, 0.28, office_wall_mat)
+	_spawn_wall_with_window_openings(bldg, "WallNorthR", 0.78, 12.0, -12.0, false, [4.4, 7.8], 1.36, 1.45, 2.59, 0.32, h_wall, 0.28, office_wall_mat)
 	ChapterHelpers.spawn_wall(bldg, "WallNorthHdr", Vector3(0.0, 0.32 + 2.86, -12.0), 1.56, 1.12, 0.28, 0.0, office_wall_mat, true)
 
-	# Dinding Luar Barat & Timur (padat)
-	ChapterHelpers.spawn_wall(bldg, "WallWest", Vector3(-12.0, wy, 0.0), 24.0, h_wall, 0.28, 90.0, office_wall_mat, true)
-	ChapterHelpers.spawn_wall(bldg, "WallEast", Vector3(12.0, wy, 0.0), 24.0, h_wall, 0.28, 90.0, office_wall_mat, true)
+	# Dinding Luar Barat & Timur dengan bukaan jendela nyata (z = -6.5, +6.0)
+	_spawn_wall_with_window_openings(bldg, "WallWest", -12.0, 12.0, -12.0, true, [-6.5, 6.0], 1.36, 1.45, 2.59, 0.32, h_wall, 0.28, office_wall_mat)
+	_spawn_wall_with_window_openings(bldg, "WallEast", -12.0, 12.0, 12.0, true, [-6.5, 6.0], 1.36, 1.45, 2.59, 0.32, h_wall, 0.28, office_wall_mat)
 
 	# Sekat pemisah Barat/Timur sepanjang z = 0.0 (antara Radio↔Arsip & Rapat↔Gudang)
 	ChapterHelpers.spawn_wall(bldg, "MidDividerWest", Vector3(-7.5, wy, 0.0), 9.0, h_wall, 0.24, 0.0, office_wall_mat, true)
@@ -184,11 +186,11 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 	for cx_p: float in [-2.4, 2.4]:
 		ChapterHelpers.spawn_box(bldg, "CanopyPost_%d" % int(cx_p * 10), Vector3(cx_p, 1.60, 14.8), Vector3(0.24, 3.0, 0.24), dark_trim_mat, true)
 	for wx_p: float in [-7.8, -4.4, 4.4, 7.8]:
-		ChapterHelpers.spawn_glb(bldg, "WinSouth_%d" % int(wx_p * 10), "res://assets/models/ch5/ch5_window_grate.glb", Vector3(wx_p, 2.02, 12.14), Vector3.ZERO, Vector3.ONE, furn_overrides)
-		ChapterHelpers.spawn_glb(bldg, "WinNorth_%d" % int(wx_p * 10), "res://assets/models/ch5/ch5_window_grate.glb", Vector3(wx_p, 2.02, -12.14), Vector3(0.0, 180.0, 0.0), Vector3.ONE, furn_overrides)
+		ChapterHelpers.spawn_glb(bldg, "WinSouth_%d" % int(wx_p * 10), "res://assets/models/ch5/ch5_window_grate.glb", Vector3(wx_p, 2.02, 12.0), Vector3.ZERO, Vector3.ONE, furn_overrides)
+		ChapterHelpers.spawn_glb(bldg, "WinNorth_%d" % int(wx_p * 10), "res://assets/models/ch5/ch5_window_grate.glb", Vector3(wx_p, 2.02, -12.0), Vector3(0.0, 180.0, 0.0), Vector3.ONE, furn_overrides)
 	for wz_p: float in [-6.5, 6.0]:
-		ChapterHelpers.spawn_glb(bldg, "WinWest_%d" % int(wz_p * 10), "res://assets/models/ch5/ch5_window_grate.glb", Vector3(-12.14, 2.02, wz_p), Vector3(0.0, -90.0, 0.0), Vector3.ONE, furn_overrides)
-		ChapterHelpers.spawn_glb(bldg, "WinEast_%d" % int(wz_p * 10), "res://assets/models/ch5/ch5_window_grate.glb", Vector3(12.14, 2.02, wz_p), Vector3(0.0, 90.0, 0.0), Vector3.ONE, furn_overrides)
+		ChapterHelpers.spawn_glb(bldg, "WinWest_%d" % int(wz_p * 10), "res://assets/models/ch5/ch5_window_grate.glb", Vector3(-12.0, 2.02, wz_p), Vector3(0.0, -90.0, 0.0), Vector3.ONE, furn_overrides)
+		ChapterHelpers.spawn_glb(bldg, "WinEast_%d" % int(wz_p * 10), "res://assets/models/ch5/ch5_window_grate.glb", Vector3(12.0, 2.02, wz_p), Vector3(0.0, 90.0, 0.0), Vector3.ONE, furn_overrides)
 	for px_c: float in [-12.0, -6.0, 6.0, 12.0]:
 		ChapterHelpers.spawn_box(bldg, "PilasterS_%d" % int(px_c), Vector3(px_c, wy, 12.10), Vector3(0.38, h_wall, 0.14), dark_trim_mat, false)
 		ChapterHelpers.spawn_box(bldg, "PilasterN_%d" % int(px_c), Vector3(px_c, wy, -12.10), Vector3(0.38, h_wall, 0.14), dark_trim_mat, false)
@@ -254,13 +256,23 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 	WorldBuilder._spawn_invisible_collider(bldg, "ArchiveCabinetCol", Vector3(-11.1, 1.32, -3.2), Vector3(0.7, 2.0, 2.3))
 	ChapterHelpers.spawn_glb(bldg, "ArchiveMainDeskModel", "res://assets/models/ch5/ch5_reception_desk.glb", Vector3(-8.2, 0.32, -6.5), Vector3.ZERO, Vector3.ONE, furn_overrides)
 	WorldBuilder._spawn_invisible_collider(bldg, "ArchiveMainDeskCol", Vector3(-8.2, 0.72, -6.5), Vector3(1.8, 0.80, 0.90))
+	# Foto kenangan Polhut tahun 1996 (Pak Darma, Pak Hendra & regu Sektor IV) — selalu ada di meja & dinding Ruang Arsip
+	var photo96_mat: StandardMaterial3D = StandardMaterial3D.new()
+	photo96_mat.roughness = 0.65
+	if ResourceLoader.exists("res://assets/textures/photo_1996_polhut.png"):
+		photo96_mat.albedo_texture = ResourceLoader.load("res://assets/textures/photo_1996_polhut.png") as Texture2D
+	else:
+		photo96_mat.albedo_color = Color(0.74, 0.68, 0.56)
+	WorldBuilder._spawn_box(bldg, "DarmaPhotoFrame", Vector3(-7.6, 1.28, -6.72), Vector3(0.32, 0.25, 0.035), wood_mat, false)
+	WorldBuilder._spawn_textured_quad(bldg, "DarmaPhotoFace", Vector3(-7.6, 1.28, -6.698), Vector2(0.28, 0.21), 0.0, photo96_mat)
+	WorldBuilder._spawn_box(bldg, "DarmaWallPhotoFrame", Vector3(-7.6, 2.08, -0.145), Vector3(0.80, 0.61, 0.04), wood_mat, false)
+	WorldBuilder._spawn_textured_quad(bldg, "DarmaWallPhotoFace", Vector3(-7.6, 2.08, -0.172), Vector2(0.74, 0.555), 180.0, photo96_mat)
 	if is_ch1_day_mode:
 		# Meja kerja lama Pak Darma di Ruang Arsip/Kantor (Bab 1 Hari 5)
 		var folder_mat: StandardMaterial3D = StandardMaterial3D.new()
 		folder_mat.albedo_color = Color(0.88, 0.74, 0.34)
 		folder_mat.roughness = 0.72
 		WorldBuilder._spawn_box(bldg, "DarmaFolder1996", Vector3(-8.2, 1.18, -6.5), Vector3(0.42, 0.05, 0.32), folder_mat, false)
-		WorldBuilder._spawn_box(bldg, "DarmaPhotoFrame", Vector3(-7.6, 1.26, -6.7), Vector3(0.26, 0.24, 0.05), wood_mat, false)
 		WorldBuilder._spawn_invisible_interactable(
 			bldg, "DarmaDeskInspectObj", "Periksa Meja Kerja Lama Pak Darma", "day5_check_darma_desk",
 			Vector3(-8.2, 1.25, -6.5), Vector3(2.6, 2.0, 2.0), false, false
@@ -492,3 +504,55 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 	if not is_ch1_day_mode:
 		world_root.set_meta("ch5_refs", refs)
 	return {"house_lights": hq_lights, "guardian": null, "ch1_sub_npcs": ch1_sub_npcs}
+
+
+static func _spawn_wall_with_window_openings(
+	parent: Node3D,
+	prefix: String,
+	span_start: float,
+	span_end: float,
+	fixed_coord: float,
+	along_z: bool,
+	win_centers: Array,
+	win_width: float,
+	win_y_min: float,
+	win_y_max: float,
+	base_y: float,
+	wall_h: float,
+	thickness: float,
+	mat: Material
+) -> void:
+	var sorted_c: Array = win_centers.duplicate()
+	sorted_c.sort()
+	var cursor: float = span_start
+	var wall_top: float = base_y + wall_h
+	var full_cy: float = base_y + wall_h * 0.5
+	var sill_h: float = maxf(0.05, win_y_min - base_y)
+	var sill_cy: float = base_y + sill_h * 0.5
+	var lintel_h: float = maxf(0.05, wall_top - win_y_max)
+	var lintel_cy: float = win_y_max + lintel_h * 0.5
+	var rot_deg: float = 90.0 if along_z else 0.0
+	var idx: int = 0
+	for c_raw in sorted_c:
+		var wc: float = float(c_raw)
+		var w_lo: float = maxf(span_start, wc - win_width * 0.5)
+		var w_hi: float = minf(span_end, wc + win_width * 0.5)
+		if w_lo > cursor + 0.02:
+			var seg_len: float = w_lo - cursor
+			var seg_mid: float = (cursor + w_lo) * 0.5
+			var pos: Vector3 = Vector3(fixed_coord, full_cy, seg_mid) if along_z else Vector3(seg_mid, full_cy, fixed_coord)
+			ChapterHelpers.spawn_wall(parent, "%s_P%d" % [prefix, idx], pos, seg_len, wall_h, thickness, rot_deg, mat, true)
+		var open_len: float = w_hi - w_lo
+		if open_len > 0.05:
+			var open_mid: float = (w_lo + w_hi) * 0.5
+			var pos_s: Vector3 = Vector3(fixed_coord, sill_cy, open_mid) if along_z else Vector3(open_mid, sill_cy, fixed_coord)
+			var pos_l: Vector3 = Vector3(fixed_coord, lintel_cy, open_mid) if along_z else Vector3(open_mid, lintel_cy, fixed_coord)
+			ChapterHelpers.spawn_wall(parent, "%s_Sill%d" % [prefix, idx], pos_s, open_len, sill_h, thickness, rot_deg, mat, true)
+			ChapterHelpers.spawn_wall(parent, "%s_Lint%d" % [prefix, idx], pos_l, open_len, lintel_h, thickness, rot_deg, mat, true)
+		cursor = maxf(cursor, w_hi)
+		idx += 1
+	if span_end > cursor + 0.02:
+		var tail_len: float = span_end - cursor
+		var tail_mid: float = (cursor + span_end) * 0.5
+		var pos_t: Vector3 = Vector3(fixed_coord, full_cy, tail_mid) if along_z else Vector3(tail_mid, full_cy, fixed_coord)
+		ChapterHelpers.spawn_wall(parent, "%s_End" % prefix, pos_t, tail_len, wall_h, thickness, rot_deg, mat, true)

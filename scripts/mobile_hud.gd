@@ -830,6 +830,8 @@ func _get_phone_message_threads() -> Array[Dictionary]:
 			{"sender": "Sari", "text": "Halo Mas Bima! Ini nomorku ya. Makasih tadi sudah sempat ngobrol di Warung Desa Kalirejo.", "mine": false},
 			{"sender": "Bima", "text": "Siap Mbak Sari, nomornya sudah saya simpan. Kabari kalau ada info baru soal Pak Darma.", "mine": true},
 		]
+		if QuestManager.ch1_day5_warned_sari_jaka:
+			sari_msgs.append({"sender": "Sari", "text": "Makasih tadi sudah sempat memperingatkan soal Foto 1996 di warung, Bim. Kami akan tinggalkan catatan di halte kalau jadi berangkat ke utara.", "mine": false})
 		if QuestManager.ch1_day5_returned_post:
 			sari_msgs.append({"sender": "Sari", "text": "Bim, sinyal di desa mulai kacau. Aku sama Jaka mau coba jalan ke jalur pinggiran utara sebelum gelap, ada warga lihat jejak sepatu dinas Pak Darma mengarah ke Dukuh Sela!", "mine": false})
 		if QuestManager.ch1_day6_halte_note_found:
@@ -3214,6 +3216,61 @@ func set_cutscene_active(active: bool, subtitle_text: String = "", allow_skip: b
 		_gameplay_hud.visible = (not active) and (GameManager.state == GameManager.GameState.PLAYING)
 	if _touch_layer != null:
 		_touch_layer.visible = (not active) and (GameManager.state == GameManager.GameState.PLAYING) and GameManager.is_touch_mode()
+
+
+var _photo_evidence_overlay: PanelContainer = null
+var _photo_evidence_tex: TextureRect = null
+var _photo_evidence_cap: Label = null
+
+
+func show_photo_evidence(tex_path: String, caption: String) -> void:
+	if _photo_evidence_overlay == null:
+		_photo_evidence_overlay = PanelContainer.new()
+		_photo_evidence_overlay.set_anchors_preset(Control.PRESET_CENTER)
+		_photo_evidence_overlay.offset_left = -220.0
+		_photo_evidence_overlay.offset_right = 220.0
+		_photo_evidence_overlay.offset_top = -205.0
+		_photo_evidence_overlay.offset_bottom = 125.0
+		_photo_evidence_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var sb: StyleBoxFlat = StyleBoxFlat.new()
+		sb.bg_color = Color(0.92, 0.88, 0.78, 0.98)
+		sb.border_color = Color(0.28, 0.20, 0.12, 1.0)
+		sb.set_border_width_all(4)
+		sb.set_corner_radius_all(6)
+		sb.shadow_color = Color(0.0, 0.0, 0.0, 0.65)
+		sb.shadow_size = 14
+		sb.content_margin_left = 10
+		sb.content_margin_right = 10
+		sb.content_margin_top = 10
+		sb.content_margin_bottom = 10
+		_photo_evidence_overlay.add_theme_stylebox_override("panel", sb)
+		var vb: VBoxContainer = VBoxContainer.new()
+		vb.add_theme_constant_override("separation", 6)
+		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_photo_evidence_overlay.add_child(vb)
+		_photo_evidence_tex = TextureRect.new()
+		_photo_evidence_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_photo_evidence_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_photo_evidence_tex.custom_minimum_size = Vector2(400, 275)
+		_photo_evidence_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_child(_photo_evidence_tex)
+		_photo_evidence_cap = Label.new()
+		_photo_evidence_cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_photo_evidence_cap.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_photo_evidence_cap.add_theme_font_size_override("font_size", 12)
+		_photo_evidence_cap.add_theme_color_override("font_color", Color(0.18, 0.13, 0.08))
+		_photo_evidence_cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_child(_photo_evidence_cap)
+		add_child(_photo_evidence_overlay)
+	if ResourceLoader.exists(tex_path):
+		_photo_evidence_tex.texture = ResourceLoader.load(tex_path) as Texture2D
+	_photo_evidence_cap.text = caption
+	_photo_evidence_overlay.visible = true
+
+
+func hide_photo_evidence() -> void:
+	if _photo_evidence_overlay != null:
+		_photo_evidence_overlay.visible = false
 
 
 func set_cutscene_subtitle(text: String) -> void:

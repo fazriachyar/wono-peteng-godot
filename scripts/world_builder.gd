@@ -55,9 +55,12 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	var concrete_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/mossy_boulder.png", Color(0.76, 0.76, 0.72), 0.93, 0.48)
 	var gate_wood_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/forbidden_gate_wood.png", Color(0.94, 0.91, 0.86), 0.90, 0.48)
 	var glass_mat: StandardMaterial3D = StandardMaterial3D.new()
-	glass_mat.albedo_color = Color(0.16, 0.25, 0.29)
-	glass_mat.roughness = 0.16
-	glass_mat.metallic = 0.32
+	glass_mat.albedo_color = Color(0.72, 0.85, 0.90, 0.26)
+	glass_mat.roughness = 0.08
+	glass_mat.metallic = 0.10
+	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	glass_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
 
 	# Fondasi batu & lantai ubin teraso (bebas overlap/Z-fighting di Android GLES3)
 	_spawn_box(parent, "Foundation", Vector3(0.0, base_y + 0.10, 0.2), Vector3(9.4, 0.30, 11.4), concrete_mat, true)
@@ -73,19 +76,32 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 
 	var fy: float = base_y + 0.33 # Permukaan lantai interior
 
-	# Dinding Luar (tinggi 3.3m)
-	# Belakang (z = -5.2) dengan bukaan Pintu Belakang lebar 1.3m di x = 0
-	_spawn_box(parent, "WallBackL", Vector3(-2.6, fy + 1.65, -5.2), Vector3(3.8, 3.3, 0.24), wall_mat, true)
+	# Dinding Luar (tinggi 3.3m) — DENGAN BUKAAN JENDELA NYATA agar kaca transparan terlihat dari dalam & luar!
+	# Belakang (z = -5.2): bukaan Pintu Belakang x=0 + bukaan jendela WinBackL di x=-2.8
+	_spawn_box(parent, "WallBackL_Outer", Vector3(-3.975, fy + 1.65, -5.2), Vector3(1.05, 3.3, 0.24), wall_mat, true)
+	_spawn_box(parent, "WallBackL_Inner", Vector3(-1.425, fy + 1.65, -5.2), Vector3(1.45, 3.3, 0.24), wall_mat, true)
+	_spawn_box(parent, "WallBackL_Sill", Vector3(-2.80, fy + 0.605, -5.2), Vector3(1.30, 1.21, 0.24), wall_mat, true)
+	_spawn_box(parent, "WallBackL_Lintel", Vector3(-2.80, fy + 2.795, -5.2), Vector3(1.30, 1.01, 0.24), wall_mat, true)
 	_spawn_box(parent, "WallBackR", Vector3(2.6, fy + 1.65, -5.2), Vector3(3.8, 3.3, 0.24), wall_mat, true)
 	_spawn_box(parent, "WallBackTop", Vector3(0.0, fy + 2.85, -5.2), Vector3(1.4, 0.9, 0.24), wall_mat, true)
 
-	# Kiri (x = -4.4) & Kanan (x = +4.4)
-	_spawn_box(parent, "WallLeft", Vector3(-4.4, fy + 1.65, -0.7), Vector3(0.24, 3.3, 9.2), wall_mat, true)
-	_spawn_box(parent, "WallRight", Vector3(4.4, fy + 1.65, -0.7), Vector3(0.24, 3.3, 9.2), wall_mat, true)
+	# Kiri (x = -4.4) & Kanan (x = +4.4) dengan bukaan jendela WinLeft1 / WinRight1 di z = 1.2
+	for side_tag: String in ["Left", "Right"]:
+		var sx_w: float = -4.4 if side_tag == "Left" else 4.4
+		_spawn_box(parent, "Wall%s_N" % side_tag, Vector3(sx_w, fy + 1.65, -2.425), Vector3(0.24, 3.3, 5.75), wall_mat, true)
+		_spawn_box(parent, "Wall%s_S" % side_tag, Vector3(sx_w, fy + 1.65, 2.925), Vector3(0.24, 3.3, 1.95), wall_mat, true)
+		_spawn_box(parent, "Wall%s_Sill" % side_tag, Vector3(sx_w, fy + 0.58, 1.20), Vector3(0.24, 1.16, 1.50), wall_mat, true)
+		_spawn_box(parent, "Wall%s_Lintel" % side_tag, Vector3(sx_w, fy + 2.82, 1.20), Vector3(0.24, 0.96, 1.50), wall_mat, true)
 
-	# Depan (z = +3.8) dengan bukaan Pintu Utama lebar 1.5m di x = 0 (terpotong rapi di sisi dalam WallLeft/Right, bebas Z-fighting sudut)
-	_spawn_box(parent, "WallFrontL", Vector3(-2.54, fy + 1.65, 3.8), Vector3(3.46, 3.28, 0.24), wall_mat, true)
-	_spawn_box(parent, "WallFrontR", Vector3(2.54, fy + 1.65, 3.8), Vector3(3.46, 3.28, 0.24), wall_mat, true)
+	# Depan (z = +3.8): bukaan Pintu Utama x=0 + bukaan jendela WinFrontL (x=-2.9) & WinFrontR (x=+2.9)
+	_spawn_box(parent, "WallFrontL_Outer", Vector3(-3.935, fy + 1.65, 3.8), Vector3(0.67, 3.28, 0.24), wall_mat, true)
+	_spawn_box(parent, "WallFrontL_Inner", Vector3(-1.505, fy + 1.65, 3.8), Vector3(1.39, 3.28, 0.24), wall_mat, true)
+	_spawn_box(parent, "WallFrontL_Sill", Vector3(-2.90, fy + 0.58, 3.8), Vector3(1.40, 1.16, 0.24), wall_mat, true)
+	_spawn_box(parent, "WallFrontL_Lintel", Vector3(-2.90, fy + 2.815, 3.8), Vector3(1.40, 0.95, 0.24), wall_mat, true)
+	_spawn_box(parent, "WallFrontR_Inner", Vector3(1.505, fy + 1.65, 3.8), Vector3(1.39, 3.28, 0.24), wall_mat, true)
+	_spawn_box(parent, "WallFrontR_Outer", Vector3(3.935, fy + 1.65, 3.8), Vector3(0.67, 3.28, 0.24), wall_mat, true)
+	_spawn_box(parent, "WallFrontR_Sill", Vector3(2.90, fy + 0.58, 3.8), Vector3(1.40, 1.16, 0.24), wall_mat, true)
+	_spawn_box(parent, "WallFrontR_Lintel", Vector3(2.90, fy + 2.815, 3.8), Vector3(1.40, 0.95, 0.24), wall_mat, true)
 	_spawn_box(parent, "WallFrontTop", Vector3(0.0, fy + 2.85, 3.8), Vector3(1.6, 0.9, 0.24), wall_mat, true)
 
 	# === SEKAT MULTI-RUANGAN (4 RUANGAN UTAMA!) ===
@@ -107,12 +123,12 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	_spawn_hinged_door(parent, "ArchiveDoor", "Pintu Ruang Arsip", Vector3(-1.6, fy, 1.48), 1.24, 2.30, PI * 0.5, 92.0, door_mat, wood_mat)
 	_spawn_hinged_door(parent, "BedroomDoor", "Pintu Kamar Tidur", Vector3(1.6, fy, 1.48), 1.24, 2.30, PI * 0.5, -92.0, door_mat, wood_mat)
 
-	# 4) Jendela Berbingkai Kayu + Kaca
-	_spawn_framed_window(parent, "WinFrontL", Vector3(-2.9, fy + 1.75, 3.96), 1.5, 1.25, 0.0, wood_mat, glass_mat)
-	_spawn_framed_window(parent, "WinFrontR", Vector3(2.9, fy + 1.75, 3.96), 1.5, 1.25, 0.0, wood_mat, glass_mat)
-	_spawn_framed_window(parent, "WinLeft1", Vector3(-4.56, fy + 1.75, 1.2), 1.6, 1.25, PI * 0.5, wood_mat, glass_mat)
-	_spawn_framed_window(parent, "WinRight1", Vector3(4.56, fy + 1.75, 1.2), 1.6, 1.25, PI * 0.5, wood_mat, glass_mat)
-	_spawn_framed_window(parent, "WinBackL", Vector3(-2.8, fy + 1.75, -5.36), 1.4, 1.15, 0.0, wood_mat, glass_mat)
+	# 4) Jendela Berbingkai Kayu + Kaca Transparan 2 Sisi (dipasang tepat di tengah bukaan dinding)
+	_spawn_framed_window(parent, "WinFrontL", Vector3(-2.9, fy + 1.75, 3.8), 1.48, 1.24, 0.0, wood_mat, glass_mat)
+	_spawn_framed_window(parent, "WinFrontR", Vector3(2.9, fy + 1.75, 3.8), 1.48, 1.24, 0.0, wood_mat, glass_mat)
+	_spawn_framed_window(parent, "WinLeft1", Vector3(-4.4, fy + 1.75, 1.2), 1.58, 1.24, PI * 0.5, wood_mat, glass_mat)
+	_spawn_framed_window(parent, "WinRight1", Vector3(4.4, fy + 1.75, 1.2), 1.58, 1.24, PI * 0.5, wood_mat, glass_mat)
+	_spawn_framed_window(parent, "WinBackL", Vector3(-2.8, fy + 1.75, -5.2), 1.38, 1.14, 0.0, wood_mat, glass_mat)
 
 	# 5) Beranda Depan (tiang & pagar menempel bersih tanpa irisan coplanar ke balok/kolom)
 	for px: float in [-4.2, -1.6, 1.6, 4.2]:
@@ -139,7 +155,15 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 		for lz: float in [1.88, 3.22]:
 			_spawn_box(parent, "DutyLeg_%d_%d" % [int(lx * 100), int(lz * 100)], Vector3(lx, fy + 0.38, lz), Vector3(0.065, 0.76, 0.065), table_wood_mat, false)
 	_spawn_wooden_chair(parent, "DutyChair", Vector3(-0.52, fy, 2.55), -PI * 0.5, chair_rattan_mat, table_wood_mat)
-	_spawn_box(parent, "HallNoticeBoard", Vector3(1.46, fy + 1.75, 2.65), Vector3(0.06, 0.95, 1.35), aged_wood_mat, false)
+	# Papan Informasi & Peta Patroli Pos Sektor IV (dekat Kamar Tidur, tekstur papan gabus + peta + jadwal piket)
+	_spawn_box(parent, "HallNoticeBoardFrame", Vector3(1.48, fy + 1.75, 2.65), Vector3(0.04, 0.98, 1.32), aged_wood_mat, false)
+	var notice_mat: StandardMaterial3D = StandardMaterial3D.new()
+	notice_mat.roughness = 0.84
+	if ResourceLoader.exists("res://assets/textures/pos_sektor4_notice_board.png"):
+		notice_mat.albedo_texture = ResourceLoader.load("res://assets/textures/pos_sektor4_notice_board.png") as Texture2D
+	else:
+		notice_mat.albedo_color = Color(0.76, 0.66, 0.50)
+	_spawn_textured_quad(parent, "HallNoticeBoardFace", Vector3(1.455, fy + 1.75, 2.65), Vector2(1.28, 0.94), -90.0, notice_mat)
 
 	# 2) Ruang Arsip: Meja Arsip, Kursi Berkaki 4, & Lemari Arsip Rapi Menempel Dinding Kiri (tanpa papan board & tanpa tembus tembok!)
 	_spawn_box(parent, "ArchiveDeskTop", Vector3(-3.05, fy + 0.76, 3.05), Vector3(1.55, 0.07, 0.82), table_wood_mat, true)
@@ -1876,12 +1900,13 @@ static func _spawn_framed_window(
 	root.rotation.y = yaw_rad
 	parent.add_child(root)
 
-	_spawn_box(root, "Glass", Vector3(0.0, 0.0, 0.0), Vector3(width - 0.14, height - 0.14, 0.04), glass_mat, false)
-	_spawn_box(root, "FrameT", Vector3(0.0, height * 0.5, 0.0), Vector3(width, 0.10, 0.12), wood_mat, false)
-	_spawn_box(root, "FrameB", Vector3(0.0, -height * 0.5, 0.0), Vector3(width + 0.12, 0.12, 0.18), wood_mat, false)
-	_spawn_box(root, "FrameL", Vector3(-width * 0.5, 0.0, 0.0), Vector3(0.10, height, 0.12), wood_mat, false)
-	_spawn_box(root, "FrameR", Vector3(width * 0.5, 0.0, 0.0), Vector3(0.10, height, 0.12), wood_mat, false)
-	_spawn_box(root, "MullionV", Vector3(0.0, 0.0, 0.02), Vector3(0.06, height - 0.1, 0.06), wood_mat, false)
+	var glass_mi: MeshInstance3D = _spawn_box(root, "Glass", Vector3(0.0, 0.0, 0.0), Vector3(width - 0.12, height - 0.12, 0.025), glass_mat, false)
+	glass_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_spawn_box(root, "FrameT", Vector3(0.0, height * 0.5, 0.0), Vector3(width, 0.10, 0.28), wood_mat, false)
+	_spawn_box(root, "FrameB", Vector3(0.0, -height * 0.5, 0.0), Vector3(width + 0.10, 0.12, 0.32), wood_mat, false)
+	_spawn_box(root, "FrameL", Vector3(-width * 0.5, 0.0, 0.0), Vector3(0.10, height, 0.28), wood_mat, false)
+	_spawn_box(root, "FrameR", Vector3(width * 0.5, 0.0, 0.0), Vector3(0.10, height, 0.28), wood_mat, false)
+	_spawn_box(root, "MullionV", Vector3(0.0, 0.0, 0.0), Vector3(0.055, height - 0.10, 0.08), wood_mat, false)
 
 
 static func _triplanar_mat(tex_path: String, tint: Color, roughness: float, uv_scale: float) -> StandardMaterial3D:

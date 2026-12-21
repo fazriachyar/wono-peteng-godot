@@ -1498,12 +1498,14 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			subtitle = "Pak Hendra: \"Loh, Bima! Ada angin apa jauh-jauh naik bus ke Kantor Dinas siang-siang begini? Duduk dulu, kamu kelihatan capek sekali...\""
 		"ch1_day5_darma_desk":
 			_story_cs_duration = 37.0
-			var dy5: float = TerrainBuilder.height_at(3.6, -6.6, false)
-			_story_cs_cam_start = Vector3(1.6, dy5 + 1.62, -5.2)
-			_story_cs_cam_end = Vector3(3.1, dy5 + 1.42, -5.7)
-			_story_cs_look_start = Vector3(3.6, dy5 + 1.15, -6.6)
-			_story_cs_look_end = Vector3(3.8, dy5 + 1.16, -6.65)
+			var dy5: float = TerrainBuilder.height_at(-8.0, -6.5, false)
+			_story_cs_cam_start = Vector3(-7.4, dy5 + 1.68, -4.8)
+			_story_cs_cam_end = Vector3(-7.65, dy5 + 1.44, -5.85)
+			_story_cs_look_start = Vector3(-7.9, dy5 + 1.24, -6.65)
+			_story_cs_look_end = Vector3(-7.6, dy5 + 1.28, -6.72)
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day5_darma_desk.ogg", -1.0)
+			if mobile_hud != null and mobile_hud.has_method("show_photo_evidence"):
+				mobile_hud.call("show_photo_evidence", "res://assets/textures/photo_1996_polhut.png", "FOTO POLHUT 1996 — Pak Hendra, Pak Darma & Regu Sektor IV (14-08-1996)")
 			subtitle = "Bima: \"Mumpung Pak Hendra keluar... ini meja kerja lama Pak Darma. Sebentar, di bawah map ini ada foto lama tahun 1996...\""
 		"ch1_bus_return_post":
 			_story_cs_duration = 5.2
@@ -1679,7 +1681,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 				"res://assets/audio/voices/voice_ch3_sari_meet_bima1.ogg",
 				"res://assets/audio/voices/voice_ch3_sari_meet_dialogue.ogg",
 			], -1.0)
-			subtitle = "Bima (gemetar ketakutan): \"Tunggu... siapa di sana?! Ada sosok wanita berjalan sendirian di tengah kabut desa kosong ini! Jangan mendekat!\""
+			subtitle = "Bima (kaget di tengah kabut): \"Tunggu... siapa di sana?! ...Mbak Sari?! Kenapa bisa sampai sejauh ini di desa kosong?!\""
 		"ch3_jaka_found":
 			_story_cs_duration = 6.8
 			var jy_s: float = TerrainBuilder.height_at(52.8, -26.5, false)
@@ -1760,7 +1762,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			if GameManager.ch3_choice == "save_villagers":
 				subtitle = "Bima memutar badan ke arah Sari dan Jaka: \"Ikut aku lewat jalur belakang!\"\nKabut hitam menelan Dukuh Sela di belakang mereka..."
 			else:
-				subtitle = "Bima menerobos kabut mengejar bayangan Pak Hendra: \"Serahkan berkas arsip itu!\"\nLangkah kaki menghilang menuju jalur pelarian gelap..."
+				subtitle = "Bima menerobos kabut mengejar bayangan Pak Hendra: \"Serahkan berkas arsip itu!\"\nPak Hendra lolos lewat bukit selatan — Bima terpaksa bergabung lagi dengan Sari, Jaka, & Pak Darma menuju rel utara..."
 		"ch4_talk_sari":
 			_story_cs_duration = 13.4
 			var s4y: float = TerrainBuilder.height_at(-15.0, 1.4, false)
@@ -1808,7 +1810,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_cam_end = Vector3(-2.8, td4y + 1.54, -55.8)
 			_story_cs_look_start = Vector3(-4.5, td4y + 1.38, -57.2)
 			_story_cs_look_end = Vector3(-4.5, td4y + 1.38, -57.2)
-			subtitle = "Pak Darma: \"Berkas asli 1966 ada di Pos Induk di balik terowongan ini. Masuklah dulu, Bima — kami menyusul tepat di belakangmu.\""
+			subtitle = "Pak Darma: \"Berkas asli 1966 ada di Pos Induk di balik terowongan ini. Masuklah dulu, Bima — aku tahan kabut di belakang, sementara Sari dan Jaka cari jalur bukit timur bila kondisi memburuk!\""
 		"ch4_car_archive":
 			_story_cs_duration = 6.2
 			var cy_4: float = TerrainBuilder.height_at(-16.5, 36.0, false)
@@ -1997,7 +1999,7 @@ func _update_story_cutscene(delta: float) -> void:
 				if _hendra_phase_time >= 9.2 and _hendra_sub_stage < 1:
 					_hendra_sub_stage = 1
 					if mobile_hud.has_method("set_cutscene_subtitle"):
-						mobile_hud.call("set_cutscene_subtitle", "Pak Hendra: \"Setelah menaruh barang di kamar, langsung baca buku log di ruang arsip milik saya dan catatan petugas sebelumnya supaya kamu tahu kondisi Sektor IV.\"")
+						mobile_hud.call("set_cutscene_subtitle", "Pak Hendra: \"Setelah menaruh barang di kamar, langsung baca buku log di ruang arsip pos dan catatan petugas sebelumnya supaya kamu tahu kondisi Sektor IV.\"")
 			if _hendra_phase_time >= walk_trigger_t or (not AudioManager.is_voice_playing() and _hendra_phase_time >= 6.0):
 				_story_cs_beat = 3
 				_hendra_phase_time = 0.0
@@ -2372,7 +2374,7 @@ func _update_story_cutscene(delta: float) -> void:
 			if is_instance_valid(_story_bima_anim):
 				WorldBuilder.play_npc_animation(_story_bima_anim, "talking")
 			if mobile_hud.has_method("set_cutscene_subtitle"):
-				mobile_hud.call("set_cutscene_subtitle", "Bima: \"Maaf Pak, di desa tadi warga dan peneliti bernama Sari bilang Pak Darma menghilang tanpa kabar, dan saya seperti dengar suara beliau di HT.\"")
+				mobile_hud.call("set_cutscene_subtitle", "Bima: \"Maaf Pak, kemarin di Desa Kalirejo warga dan peneliti bernama Sari bilang Pak Darma menghilang tanpa kabar, dan saya seperti dengar suara beliau di HT.\"")
 		if _story_cs_time >= 28.0 and _story_cs_beat < 2:
 			_story_cs_beat = 2
 			if mobile_hud.has_method("set_cutscene_subtitle"):
@@ -2434,7 +2436,7 @@ func _update_story_cutscene(delta: float) -> void:
 				_story_cs_beat = 1
 				_sync_ch4_props(true)
 				if mobile_hud.has_method("set_cutscene_subtitle"):
-					mobile_hud.call("set_cutscene_subtitle", "Sari: \"Gerbangnya akhirnya jebol!\"  Pak Darma: \"Cepat masuk ke terowongan utara, Pos Induk Kehutanan ada tepat di baliknya — kami menyusul!\"")
+					mobile_hud.call("set_cutscene_subtitle", "Sari: \"Gerbangnya akhirnya jebol!\"  Pak Darma: \"Cepat terobos terowongan utara ke Pos Induk, Bima — aku tahan kabut dari belakang!\"")
 			var bt_tb1: float = clampf((_story_cs_time - 5.5) / 6.3, 0.0, 1.0)
 			var be_tb1: float = bt_tb1 * bt_tb1 * (3.0 - 2.0 * bt_tb1)
 			menu_camera.global_position = Vector3(lerpf(1.4, 0.4, be_tb1), ty_u + 1.82, lerpf(-54.0, -53.2, be_tb1))
@@ -2506,7 +2508,7 @@ func _update_story_cutscene(delta: float) -> void:
 						s_nd_t.rotation.y = _ch3_sari_orig_rot_y
 					WorldBuilder.play_npc_animation(s_an_t, "talking")
 				if mobile_hud.has_method("set_cutscene_subtitle"):
-					mobile_hud.call("set_cutscene_subtitle", "Sari: \"Sstt! Pelankan suaramu! Aku manusia, bukan hantu... namaku Sari, warga Dukuh Sela yang masih bertahan!\"")
+					mobile_hud.call("set_cutscene_subtitle", "Sari: \"Sstt! Pelankan suaramu, Bim! Ini aku, Sari — aku dan Jaka nekat menyusul ke sini setelah sinyal putus! Desa ini bukan sekadar desa kosong...\"")
 			if _story_cs_time >= walk_dur + 18.0 and _story_cs_beat < 2:
 				_story_cs_beat = 2
 				if mobile_hud.has_method("set_cutscene_subtitle"):
@@ -2554,6 +2556,8 @@ func _on_cutscene_choice_selected(choice_id: String) -> void:
 func _finish_story_cutscene() -> void:
 	if not _story_cs_active:
 		return
+	if mobile_hud != null and mobile_hud.has_method("hide_photo_evidence"):
+		mobile_hud.call("hide_photo_evidence")
 	var finished_id: String = _story_cs_id
 	_story_cs_active = false
 	_story_cs_id = ""
@@ -2690,7 +2694,7 @@ func _finish_story_cutscene() -> void:
 				h_nd_off.visible = false
 			if is_instance_valid(h_in_off):
 				h_in_off.collision_layer = 0
-		GameManager.push_notification("Kesempatan Investigasi", "Pak Hendra keluar ke ruang arsip belakang. Cepat periksa meja kerja lama Pak Darma di sisi kanan ruangan!", 6.0)
+		GameManager.push_notification("Kesempatan Investigasi", "Pak Hendra keluar ke ruang arsip belakang. Cepat periksa meja kerja lama Pak Darma di sayap barat-utara ruangan!", 6.0)
 	elif finished_id == "ch1_day5_darma_desk":
 		GameManager.push_notification("Bukti Ditemukan!", "Foto 1996 & memo Pak Darma mengarah ke nakas kamar tidur Pos Sektor IV. Cepat naik bus kembali ke pos!", 6.0)
 	elif finished_id == "ch1_bus_return_post":
