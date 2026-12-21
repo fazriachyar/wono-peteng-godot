@@ -2872,11 +2872,13 @@ func _refresh_ending_text() -> void:
 		"break_pact":
 			_ending_title_lbl.text = "TRUE ENDING — MEMUTUS PERJANJIAN"
 			_ending_title_lbl.add_theme_color_override("font_color", Color(0.46, 0.94, 0.62))
-			_ending_body_lbl.text = "Dengan Paku Bumi yang sudah patah dan Berkas Perjanjian 1966 di tangan, Bima menebas pusat segel di Pendopo Inti bersama Pak Darma yang sadar di detik terakhir. Sinar fajar perlahan menyibak kabut Wono Peteng. Dukuh Sela terbebas dari kutukan 15 tahun — kini Bima dan para penyintas membawa bukti 18 nama warga yang dicoret ke dunia nyata."
+			var hendra_ep_true: String = " Pak Hendra turut menyerahkan diri dan bersaksi membuka seluruh arsip 1966." if GameManager.ch5_hendra_fate == "redeemed" else " Di Ruang Radio Pos Induk, tim evakuasi hanya menemukan HT yang pecah dan lencana Pak Hendra."
+			_ending_body_lbl.text = "Dengan Paku Bumi yang sudah patah dan Berkas Perjanjian 1966 di tangan, Bima menebas pusat segel di Pendopo Inti bersama Pak Darma yang sadar di detik terakhir. Sinar fajar perlahan menyibak kabut Wono Peteng. Dukuh Sela terbebas dari kutukan 15 tahun — kini Bima dan para penyintas membawa bukti 18 nama warga yang dicoret ke dunia nyata." + hendra_ep_true
 		"replace_keeper":
 			_ending_title_lbl.text = "SACRIFICE ENDING — PENJAGA BARU 15 TAHUN"
 			_ending_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.72, 0.28))
-			_ending_body_lbl.text = "Bima mengambil alih sumpah Pak Darma di depan Altar Segel agar kabut tidak tumpah ke desa-desa di luar hutan. Pak Darma, Sari, dan Jaka berhasil keluar melihat matahari terbit. Lima belas tahun kemudian, di meja Radio HT Pos Sektor IV, Bima duduk sendirian menatap jalan aspal... menunggu petugas Polhut baru turun dari bus."
+			var hendra_ep_sac: String = " Pak Hendra membantu menuntun mereka keluar menuju jalan raya." if GameManager.ch5_hendra_fate == "redeemed" else " Sementara itu, Pos Induk di belakang mereka membisu tanpa kabar dari Pak Hendra."
+			_ending_body_lbl.text = "Bima mengambil alih sumpah Pak Darma di depan Altar Segel agar kabut tidak tumpah ke desa-desa di luar hutan. Pak Darma, Sari, dan Jaka berhasil keluar melihat matahari terbit." + hendra_ep_sac + " Lima belas tahun kemudian, di meja Radio HT Pos Sektor IV, Bima duduk sendirian menatap jalan aspal... menunggu petugas Polhut baru turun dari bus."
 		"cover_up":
 			_ending_title_lbl.text = "DARK ENDING — BUNGKAM & TUTUP ARSIP"
 			_ending_title_lbl.add_theme_color_override("font_color", Color(0.94, 0.48, 0.24))
@@ -3014,7 +3016,7 @@ func _show_decision_panel() -> void:
 	var desc: Label = _decision_panel.find_child("DecisionDesc", true, false) as Label
 	if desc != null:
 		if is_ch3:
-			desc.text = "Gerbang Segel Utara retak, Pak Darma terseret kabut hitam, dan Gerbang Selatan ambruk! Tidak ada waktu untuk keduanya — pilih langkah Bima:"
+			desc.text = "Gerbang Segel Utara retak, Pak Darma terdesak kabut hitam di depan gerbang, dan Gerbang Selatan ambruk! Tidak ada waktu untuk keduanya — pilih langkah Bima:"
 		elif is_ch5:
 			desc.text = "Listrik padam dan entitas menembus halaman parkir! Pak Hendra menyerahkan Kunci Pendopo Petilasan — tentukan nasibnya:"
 		elif is_ch6:

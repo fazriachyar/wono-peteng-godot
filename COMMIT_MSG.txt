@@ -1,1 +1,1 @@
-feat: v84 (APK 0.18.0) pakai creepy_monster.glb di Bab 5 + cutscene monster mengamuk, AI berburu/mencari non-scripted di Bab 5 & Bab 7, plus 2 monster Penunggu tambahan di Bab 7 [PATCH_ONLY]
+v85 (0.19.0): Tutup 5 sisa plot hole (Ch3-Ch7 Darma/Sari/Jaka/Hendra, plural Ch7 entities, GPS hub Day 4-5) [PATCH_ONLY]

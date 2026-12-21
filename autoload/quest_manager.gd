@@ -1058,9 +1058,9 @@ func get_active_objective_data() -> Dictionary:
 					"Jaka & Sari (Warung Desa)",
 					"[Hari 4] Temui Jaka & Sari di Warung Desa Kalirejo untuk ambil busi genset & bertukar kabar.",
 					"Kamu sudah tiba di Desa Kalirejo. Hampiri Jaka dan Sari di depan warung untuk mengambil suku cadang genset sekaligus menanyakan kabar Pak Darma.",
-					"Depan Warung Desa Kalirejo",
+					"Depan Warung Desa Kalirejo (seberang selatan jalan raya)",
 					"",
-					Vector2(0.0, -5.5)
+					Vector2(0.0, 36.2)
 				)
 			return _make_obj(
 				"ch1_bus_to_desa",
@@ -1077,9 +1077,9 @@ func get_active_objective_data() -> Dictionary:
 				"Halte Bus Desa Kalirejo",
 				"[Hari 4] Naik bus sore kembali ke Pos Sektor IV sebelum badai hujan turun.",
 				"Busi genset sudah didapat dan kontak Sari serta Jaka sudah tersimpan di HP. Kembali ke halte dan naik bus arah utara pulang ke Pos Sektor IV.",
-				"Halte Desa Kalirejo (pinggir jalan)",
+				"Halte Desa Kalirejo (sisi selatan jalan raya)",
 				"",
-				Vector2(-2.0, 12.0)
+				Vector2(-4.2, 29.2)
 			)
 		if not ch1_day4_waited_rain:
 			return _make_obj(
@@ -1140,9 +1140,9 @@ func get_active_objective_data() -> Dictionary:
 					"Pak Hendra (Kantor Dinas)",
 					"[Hari 5] Masuk ke Kantor Dinas Kehutanan dan temui Pak Hendra.",
 					"Kamu tiba di Kantor Dinas Kehutanan. Masuk ke ruang utama dan tanyakan langsung soal kabar Pak Darma kepada Pak Hendra.",
-					"Ruang Utama Kantor Dinas",
+					"Lobi / Ruang Utama Kantor Dinas (sisi utara jalan raya)",
 					"",
-					Vector2(0.0, -7.0)
+					Vector2(-0.6, 7.2)
 				)
 			return _make_obj(
 				"ch1_bus_to_office",
@@ -1158,20 +1158,20 @@ func get_active_objective_data() -> Dictionary:
 				"day5_check_darma_desk",
 				"Meja Kerja Lama Pak Darma",
 				"[Hari 5] Mumpung Pak Hendra keluar, periksa meja kerja lama Pak Darma!",
-				"Pak Hendra tampak defensif saat ditanya soal Dukuh Sela dan keluar mengambil berkas. Cepat periksa map di atas meja kerja lama Pak Darma di sisi kanan ruangan!",
-				"Sisi kanan ruang Kantor Dinas",
+				"Pak Hendra tampak defensif saat ditanya soal Dukuh Sela dan keluar mengambil berkas. Cepat periksa map di atas meja kerja lama Pak Darma di sayap barat-utara ruangan!",
+				"Meja Kerja Lama (sayap barat-utara Kantor Dinas)",
 				"",
-				Vector2(3.6, -6.4)
+				Vector2(-8.2, -6.5)
 			)
 		if not ch1_day5_returned_post:
 			return _make_obj(
 				"ch1_bus_return_post",
 				"Halte Bus Kantor Dinas",
 				"[Hari 5] Cepat naik bus kembali ke Pos Sektor IV sebelum Pak Hendra curiga!",
-				"Foto 1996 & memo Pak Darma membuktikan Pak Hendra berbohong! Segera keluar ke halte dan naik bus pulang ke Pos Sektor IV.",
-				"Halte Kantor Dinas (depan gedung)",
+				"Foto 1996 & memo Pak Darma membuktikan Pak Hendra berbohong! Kamu bisa sempatkan memperingatkan Jaka & Sari di Warung seberang selatan, lalu naik bus pulang ke Pos Sektor IV dari halte.",
+				"Halte seberang selatan Kantor Dinas",
 				"",
-				Vector2(-2.0, 12.0)
+				Vector2(-4.2, 29.2)
 			)
 		if not ch1_day5_waited_rain:
 			return _make_obj(
@@ -2751,7 +2751,7 @@ func handle_story_action(action_id: String) -> bool:
 				GameManager.push_notification("Gerbang Terowongan Tertutup", "Dobrak gerbang besi terlebih dahulu dengan mendorong lori kayu (3 tahap)!", 4.5)
 				return false
 			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -4.0, 0.03)
-			_add_log("Terowongan Utara", "Menembus terowongan gelap Stasiun Loko Tua menuju Pos Induk Kehutanan (Chapter 5).")
+			_add_log("Terowongan Utara", "Bima menerobos terowongan gelap menuju Pos Induk (Chapter 5). Sari & Jaka terpaksa memutar lewat punggung bukit timur karena engkel Jaka terkilir, sementara Pak Darma berbalik menahan Sang Penunggu di gerbang rel.")
 			GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_5)
 			quest_updated.emit()
 			return true
@@ -2928,7 +2928,7 @@ func handle_story_action(action_id: String) -> bool:
 				GameManager.push_notification("Altar Segel Terbuka!", "Ketiga Lentera Penanda Arah menyala. Tebas / aktifkan Altar Segel di Pendopo untuk Keputusan Final!", 6.0)
 				GameManager.cutscene_requested.emit("ch7_altar_awakening")
 			else:
-				GameManager.push_notification("Lentera Menyala (%d/3)" % get_ch7_lantern_count(), "Cahaya lentera memancing Sang Penunggu! Sorot senter untuk menyilaukannya atau sembunyi di balik akar.", 4.5)
+				GameManager.push_notification("Lentera Menyala (%d/3)" % get_ch7_lantern_count(), "Cahaya lentera memancing Sang Penunggu dan bayangan-bayangan kabutnya! Sorot senter atau sembunyi di balik akar.", 4.5)
 
 		"ch7_attack_boss":
 			if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_7 or ch7_boss_defeated:
@@ -2954,7 +2954,7 @@ func handle_story_action(action_id: String) -> bool:
 				return false
 			ch7_darma_talked = true
 			AudioManager.play_voice("res://assets/audio/voices/voice_darma_ch3_confront.ogg")
-			_add_log("Pak Darma (Terikat Akar)", "\"Saat kalian menerobos ke Pos Induk, aku kembali ke gerbang rel untuk menahan Sang Penunggu — lalu akarnya menyeretku kemari. Bima, perjanjian 1966 hanya putus bila Paku Bumi dipatahkan dan arsip aslinya dibawa ke altar.\"")
+			_add_log("Pak Darma (Terikat Akar)", "\"Saat kalian menerobos ke Pos Induk, aku kembali ke gerbang rel menahan Sang Penunggu. Akarnya menyeretku ke Rawa Paku Bumi — kabut merasuki tubuhku untuk memburumu di tiga patok tadi, lalu menarik dan mengikatku di altar ini begitu kau menembus gerbang! Perjanjian 1966 hanya putus bila Paku Bumi dipatahkan dan arsip aslinya dibawa ke sini.\"")
 			GameManager.push_notification("Pak Darma", "Akar beringin melilit kakinya. Ia memohon Bima menyalakan 3 lentera sebelum Sang Penunggu kembali.", 5.5)
 
 		"ch7_talk_ally":
@@ -2964,7 +2964,8 @@ func handle_story_action(action_id: String) -> bool:
 			var is_sari7: bool = (GameManager.ch3_choice == "save_villagers")
 			var ally_name7: String = "Sari" if is_sari7 else "Jaka"
 			AudioManager.play_voice("res://assets/audio/voices/voice_sari_ch3.ogg" if is_sari7 else "res://assets/audio/voices/voice_jaka_ch3.ogg")
-			_add_log("%s (Gerbang Selatan)" % ally_name7, "\"Kami akan bertahan di sini. Ia benci cahaya langsung, Bima — sorot matanya lalu lari ke lentera berikutnya!\"")
+			var ally_line7: String = "\"Maaf kami terpisah di balik Pos Induk — engkel Jaka tak sanggup lewat rawa, jadi kami memutar lewat punggung bukit timur hingga Gerbang Selatan ini. Aku berjaga di sini sambil menjaga jalur mundur; sosok-sosok itu benci cahaya langsung — sorot matanya lalu lari ke lentera berikutnya!\"" if is_sari7 else "\"Maaf kami terpisah di balik Pos Induk — kami memutar lewat punggung bukit timur menghindari rawa sampai ke Gerbang Selatan ini. Sari menjaga jalur belakang sementara aku berjaga di sini; sosok-sosok itu benci cahaya langsung — sorot matanya lalu lari ke lentera berikutnya!\""
+			_add_log("%s (Gerbang Selatan)" % ally_name7, ally_line7)
 			GameManager.heal_and_feed(20.0, 10.0, 30.0)
 			GameManager.push_notification(ally_name7, "%s membalut lukamu. Nyawa +20, Stamina +30%%." % ally_name7, 4.5)
 
