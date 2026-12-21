@@ -2596,6 +2596,15 @@ func handle_story_action(action_id: String) -> bool:
 				quest_updated.emit()
 				GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_2B)
 				return true
+			if GameManager.ch2_zone != GameManager.ForestZone.LOOP_FOREST:
+				var is_cave_biome: bool = (GameManager.ch2_cave_biome == int(GameManager.ch2_zone) and GameManager.ch2_cave_biome != 0)
+				if is_cave_biome:
+					GameManager.push_notification("Gua Labirin Petilasan", "Buku Log Terakhir Pak Darma ada di dalam Gua Labirin di bioma ini. Temukan dulu sebelum keluar!", 5.0)
+					return false
+				AudioManager.play_sfx("res://assets/audio/sfx/wood_door_open.ogg", -6.0, 0.05)
+				GameManager.return_to_forest_crossroads()
+				return true
+			return false
 
 		"ch2b_hendra_ht":
 			if ch2b_hendra_ht_done:

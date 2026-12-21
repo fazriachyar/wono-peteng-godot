@@ -502,7 +502,7 @@ func _find_first_typed(root: Node, type_name: String) -> Node:
 	return null
 
 
-const BIMA_POLHUT_OUTFIT_TEX: String = "res://assets/textures/bima/bima_polhut_outfit.png"
+const BIMA_POLHUT_OUTFIT_TEX: String = "res://assets/textures/bima_polhut_outfit.png"
 
 static func apply_bima_skin_tone(node: Node) -> void:
 	if node == null:

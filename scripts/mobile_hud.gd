@@ -5407,6 +5407,7 @@ func _build_debug_popup_panel() -> void:
 	for ch_entry_1: Array in [
 		["Bab 1 (Pos)", GameManager.ChapterId.CHAPTER_1],
 		["Bab 2 (Hutan)", GameManager.ChapterId.CHAPTER_2],
+		["Bab 2B (Jembatan)", GameManager.ChapterId.CHAPTER_2B],
 		["Bab 3 (Desa)", GameManager.ChapterId.CHAPTER_3],
 	]:
 		var ch_lbl_1: String = str(ch_entry_1[0])

@@ -1483,12 +1483,12 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			subtitle = "Bima: \"Busi genset cadangan di pos sudah habis, dan langit mulai mendung. Aku harus naik bus antar-desa ke Warung Desa Kalirejo...\""
 		"ch1_day4_desa_meet":
 			_story_cs_duration = 81.5
-			var wy4: float = TerrainBuilder.height_at(0.0, -4.4, false)
-			_spawn_story_bima(Vector3(0.0, wy4, -1.6), PI, "idle")
-			_story_cs_cam_start = Vector3(-3.4, wy4 + 1.65, -0.8)
-			_story_cs_cam_end = Vector3(3.2, wy4 + 1.58, -1.0)
-			_story_cs_look_start = Vector3(0.0, wy4 + 1.38, -4.4)
-			_story_cs_look_end = Vector3(0.0, wy4 + 1.38, -4.2)
+			var wy4: float = TerrainBuilder.height_at(0.0, 40.5, false) + 0.24
+			_spawn_story_bima(Vector3(0.0, TerrainBuilder.height_at(0.0, 34.4, false), 34.4), 0.0, "idle")
+			_story_cs_cam_start = Vector3(-3.6, wy4 + 1.72, 33.4)
+			_story_cs_cam_end = Vector3(3.6, wy4 + 1.66, 33.6)
+			_story_cs_look_start = Vector3(0.0, wy4 + 1.38, 36.5)
+			_story_cs_look_end = Vector3(0.0, wy4 + 1.38, 36.2)
 			if _ch1_sub_npcs.has("jaka") and _ch1_sub_npcs["jaka"] is Dictionary:
 				WorldBuilder.play_npc_animation(_ch1_sub_npcs["jaka"].get("anim", null) as AnimationPlayer, "talking")
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_desa_meet.ogg", -1.0)
@@ -1507,37 +1507,37 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			subtitle = "Bima: \"Semalam hujan deras dan antena sempat goyah lagi. Mumpung bus pagi masih lewat, aku mau ke Kantor Dinas tanya langsung ke Pak Hendra soal Pak Darma.\""
 		"ch1_day5_hendra_office":
 			_story_cs_duration = 67.5
-			var oy5: float = TerrainBuilder.height_at(-0.6, -6.2, false)
-			_spawn_story_bima(Vector3(-0.6, oy5, -3.8), PI, "idle")
-			_story_cs_cam_start = Vector3(-3.0, oy5 + 1.65, -3.4)
-			_story_cs_cam_end = Vector3(2.4, oy5 + 1.60, -3.6)
-			_story_cs_look_start = Vector3(-0.6, oy5 + 1.42, -6.2)
-			_story_cs_look_end = Vector3(-0.6, oy5 + 1.40, -5.6)
+			var oy5: float = TerrainBuilder.height_at(0.0, 0.0, false) + 0.32
+			_spawn_story_bima(Vector3(-0.6, oy5, 9.6), PI, "idle")
+			_story_cs_cam_start = Vector3(-3.0, oy5 + 1.65, 9.9)
+			_story_cs_cam_end = Vector3(2.4, oy5 + 1.60, 9.7)
+			_story_cs_look_start = Vector3(-0.6, oy5 + 1.42, 7.2)
+			_story_cs_look_end = Vector3(-0.6, oy5 + 1.40, 7.8)
 			if _ch1_sub_npcs.has("hendra") and _ch1_sub_npcs["hendra"] is Dictionary:
 				WorldBuilder.play_npc_animation(_ch1_sub_npcs["hendra"].get("anim", null) as AnimationPlayer, "talking")
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day5_hendra_office.ogg", -1.0)
 			subtitle = "Pak Hendra: \"Loh, Bima! Ada angin apa jauh-jauh naik bus ke Kantor Dinas siang-siang begini? Duduk dulu, kamu kelihatan capek sekali...\""
 		"ch1_day5_darma_desk":
 			_story_cs_duration = 37.0
-			var dy5: float = TerrainBuilder.height_at(-8.0, -6.5, false)
-			_story_cs_cam_start = Vector3(-7.4, dy5 + 1.68, -4.8)
-			_story_cs_cam_end = Vector3(-7.65, dy5 + 1.44, -5.85)
-			_story_cs_look_start = Vector3(-7.9, dy5 + 1.24, -6.65)
-			_story_cs_look_end = Vector3(-7.6, dy5 + 1.28, -6.72)
+			var dy5: float = TerrainBuilder.height_at(0.0, 0.0, false)
+			_story_cs_cam_start = Vector3(-7.0, dy5 + 1.85, -4.6)
+			_story_cs_cam_end = Vector3(-7.55, dy5 + 1.52, -5.65)
+			_story_cs_look_start = Vector3(-8.2, dy5 + 1.22, -6.5)
+			_story_cs_look_end = Vector3(-8.0, dy5 + 1.24, -6.55)
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day5_darma_desk.ogg", -1.0)
 			if mobile_hud != null and mobile_hud.has_method("show_photo_evidence"):
 				mobile_hud.call("show_photo_evidence", "res://assets/textures/photo_1996_polhut.png", "FOTO POLHUT 1996 — Pak Hendra, Pak Darma & Regu Sektor IV (14-08-1996)")
 			subtitle = "Bima: \"Mumpung Pak Hendra keluar... ini meja kerja lama Pak Darma. Sebentar, di bawah map ini ada foto lama tahun 1996...\""
 		"ch1_bus_return_post":
 			_story_cs_duration = 5.2
-			var hy_r: float = TerrainBuilder.height_at(-2.0, 12.2, false)
+			var hy_r: float = TerrainBuilder.height_at(-4.2, 29.8, false)
 			_ch1_transit_bus = _build_intro_bus()
-			_ch1_transit_bus.position = Vector3(-22.0, TerrainBuilder.height_at(-22.0, 9.0, false) + 0.06, 9.0)
+			_ch1_transit_bus.position = Vector3(-24.0, TerrainBuilder.height_at(-24.0, 25.8, false) + 0.06, 25.8)
 			world_root.add_child(_ch1_transit_bus)
-			_story_cs_cam_start = Vector3(-5.2, hy_r + 1.75, 14.2)
-			_story_cs_cam_end = Vector3(1.5, hy_r + 1.70, 13.6)
-			_story_cs_look_start = Vector3(-4.0, hy_r + 1.4, 9.0)
-			_story_cs_look_end = Vector3(-1.5, hy_r + 1.4, 9.0)
+			_story_cs_cam_start = Vector3(-6.2, hy_r + 1.82, 30.8)
+			_story_cs_cam_end = Vector3(1.2, hy_r + 1.72, 30.4)
+			_story_cs_look_start = Vector3(-4.5, hy_r + 1.4, 25.8)
+			_story_cs_look_end = Vector3(-1.8, hy_r + 1.4, 25.8)
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_bus_return.ogg", -1.0)
 			subtitle = "Bima: \"Bus arah utara sudah datang. Saatnya kembali ke Pos Sektor IV sebelum hari makin gelap.\""
 		"ch1_day6_halte_note":
@@ -2354,7 +2354,7 @@ func _update_story_cutscene(delta: float) -> void:
 		if is_instance_valid(_ch1_transit_bus):
 			var bt: float = clampf(_story_cs_time / 4.2, 0.0, 1.0)
 			var be: float = 1.0 - pow(1.0 - bt, 3.0)
-			var target_z: float = 9.0 if _story_cs_id == "ch1_bus_return_post" else 54.6
+			var target_z: float = 25.8 if _story_cs_id == "ch1_bus_return_post" else 54.6
 			var bx: float = lerpf(-26.0, -1.8, be)
 			_ch1_transit_bus.position = Vector3(bx, TerrainBuilder.height_at(bx, target_z, false) + 0.06, target_z)
 		menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, ease_t)
