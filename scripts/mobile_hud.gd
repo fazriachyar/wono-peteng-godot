@@ -47,6 +47,9 @@ var _update_recheck_btn: Button = null
 var _update_menu_btn: Button = null
 var _update_action_mode: String = "check"
 var _save_slot_panel: Control = null
+var _debug_popup_panel: Control = null
+var _fana_logo_tap_count: int = 0
+var _fana_logo_last_tap_ms: int = 0
 var _save_slot_title_lbl: Label = null
 var _save_slot_sub_lbl: Label = null
 var _save_slot_list_vb: VBoxContainer = null
@@ -203,6 +206,7 @@ func _ready() -> void:
 	_build_credits_panel()
 	_build_update_panel()
 	_build_save_slot_panel()
+	_build_debug_popup_panel()
 	_build_perf_overlay()
 	_build_ending_panel()
 	_build_decision_panel()
@@ -543,6 +547,9 @@ func _on_state_changed(new_state: GameManager.GameState) -> void:
 		_look_touch_index = -1
 	if _save_slot_panel != null and (new_state == GameManager.GameState.PLAYING or new_state == GameManager.GameState.ENDING):
 		_save_slot_panel.visible = false
+	if is_instance_valid(_debug_popup_panel):
+		_debug_popup_panel.visible = false
+	_fana_logo_tap_count = 0
 	if _pause_save_btn != null:
 		_pause_save_btn.text = "Simpan Progres (Slot %d)" % GameManager.active_save_slot
 	_continue_btn.disabled = not GameManager.has_save_file()
@@ -2565,66 +2572,6 @@ func _build_main_menu() -> void:
 	_continue_btn.pressed.connect(func() -> void: _open_save_slot_panel("load_game"))
 	vb.add_child(_continue_btn)
 
-	var debug_box: PanelContainer = PanelContainer.new()
-	debug_box.add_theme_stylebox_override("panel", _make_box_style(Color(0.08, 0.06, 0.04, 0.85), Color(0.84, 0.56, 0.24, 0.45), 6, 1))
-	vb.add_child(debug_box)
-
-	var debug_margin: MarginContainer = MarginContainer.new()
-	debug_margin.add_theme_constant_override("margin_left", 10)
-	debug_margin.add_theme_constant_override("margin_right", 10)
-	debug_margin.add_theme_constant_override("margin_top", 8)
-	debug_margin.add_theme_constant_override("margin_bottom", 8)
-	debug_box.add_child(debug_margin)
-
-	var debug_vb: VBoxContainer = VBoxContainer.new()
-	debug_vb.add_theme_constant_override("separation", 6)
-	debug_margin.add_child(debug_vb)
-
-	var debug_lbl: Label = Label.new()
-	debug_lbl.text = "DEBUG MODE: SKIP CHAPTER (CH 1 - CH 7)"
-	debug_lbl.add_theme_font_size_override("font_size", 11)
-	debug_lbl.add_theme_color_override("font_color", Color(0.92, 0.72, 0.38))
-	debug_vb.add_child(debug_lbl)
-
-	var debug_row: HBoxContainer = HBoxContainer.new()
-	debug_row.add_theme_constant_override("separation", 6)
-	debug_vb.add_child(debug_row)
-
-	for ch_entry_1: Array in [
-		["Ch 1 (Pos)", GameManager.ChapterId.CHAPTER_1],
-		["Ch 2 (Hutan)", GameManager.ChapterId.CHAPTER_2],
-		["Ch 3 (Desa)", GameManager.ChapterId.CHAPTER_3],
-	]:
-		var ch_lbl_1: String = str(ch_entry_1[0])
-		var ch_enum_1: GameManager.ChapterId = ch_entry_1[1] as GameManager.ChapterId
-		var dbg_btn_1: Button = _make_debug_chapter_button(ch_lbl_1)
-		dbg_btn_1.pressed.connect(func() -> void:
-			_preload_and_run(func() -> void:
-				GameManager.start_new_game(ch_enum_1 == GameManager.ChapterId.CHAPTER_1, ch_enum_1)
-			)
-		)
-		debug_row.add_child(dbg_btn_1)
-
-	var debug_row_2: HBoxContainer = HBoxContainer.new()
-	debug_row_2.add_theme_constant_override("separation", 6)
-	debug_vb.add_child(debug_row_2)
-
-	for ch_entry_2: Array in [
-		["Ch 4 (Depo)", GameManager.ChapterId.CHAPTER_4],
-		["Ch 5 (Pos Induk)", GameManager.ChapterId.CHAPTER_5],
-		["Ch 6 (Rawa)", GameManager.ChapterId.CHAPTER_6],
-		["Ch 7 (Inti)", GameManager.ChapterId.CHAPTER_7],
-	]:
-		var ch_lbl_2: String = str(ch_entry_2[0])
-		var ch_enum_2: GameManager.ChapterId = ch_entry_2[1] as GameManager.ChapterId
-		var dbg_btn_2: Button = _make_debug_chapter_button(ch_lbl_2)
-		dbg_btn_2.pressed.connect(func() -> void:
-			_preload_and_run(func() -> void:
-				GameManager.start_new_game(false, ch_enum_2)
-			)
-		)
-		debug_row_2.add_child(dbg_btn_2)
-
 	var touch_toggle: Button = _make_menu_button("Mode Kontrol: %s" % ("Sentuh Android" if GameManager.is_touch_mode() else "Keyboard & Mouse"), false)
 	touch_toggle.pressed.connect(func() -> void:
 		GameManager.force_touch_controls = not GameManager.force_touch_controls
@@ -2650,21 +2597,35 @@ func _build_main_menu() -> void:
 	quit_btn.pressed.connect(func() -> void: get_tree().quit())
 	vb.add_child(quit_btn)
 
-	# Logo FaNa Interactive di pojok kanan bawah Main Menu (ukuran proporsional & rapi)
+	# Logo FaNa Interactive di pojok kanan bawah Main Menu (tekan 11x untuk buka popup Debug Mode)
 	if ResourceLoader.exists("res://assets/textures/ui/fana_logo.png"):
+		var logo_btn: Button = Button.new()
+		logo_btn.name = "FaNaMenuLogoBtn"
+		logo_btn.flat = true
+		logo_btn.focus_mode = Control.FOCUS_NONE
+		logo_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		logo_btn.offset_left = -184
+		logo_btn.offset_right = -24
+		logo_btn.offset_top = -104
+		logo_btn.offset_bottom = -18
+		var empty_sb: StyleBoxEmpty = StyleBoxEmpty.new()
+		logo_btn.add_theme_stylebox_override("normal", empty_sb)
+		logo_btn.add_theme_stylebox_override("hover", empty_sb)
+		logo_btn.add_theme_stylebox_override("pressed", empty_sb)
+		logo_btn.add_theme_stylebox_override("focus", empty_sb)
+		_main_menu_panel.add_child(logo_btn)
+
 		var menu_logo: TextureRect = TextureRect.new()
 		menu_logo.name = "FaNaMenuLogo"
 		menu_logo.texture = ResourceLoader.load("res://assets/textures/ui/fana_logo.png") as Texture2D
-		menu_logo.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-		menu_logo.offset_left = -184
-		menu_logo.offset_right = -24
-		menu_logo.offset_top = -104
-		menu_logo.offset_bottom = -18
+		menu_logo.set_anchors_preset(Control.PRESET_FULL_RECT)
 		menu_logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		menu_logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		menu_logo.modulate = Color(1.0, 1.0, 1.0, 0.90)
 		menu_logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_main_menu_panel.add_child(menu_logo)
+		logo_btn.add_child(menu_logo)
+
+		logo_btn.pressed.connect(func() -> void: _on_fana_logo_tapped(menu_logo))
 
 
 func _make_debug_chapter_button(label_text: String) -> Button:
@@ -4863,3 +4824,135 @@ func _on_save_slot_confirmed(slot: int, action: String) -> void:
 		GameManager.set_paused(false)
 		if ok:
 			GameManager.push_notification("Progres Tersimpan", "Slot %d · Bab %d berhasil ditimpa di posisimu sekarang." % [slot, int(GameManager.current_chapter)], 3.2)
+
+
+func _on_fana_logo_tapped(logo_rect: TextureRect) -> void:
+	if GameManager.current_state != GameManager.GameState.MAIN_MENU:
+		return
+	var now_ms: int = Time.get_ticks_msec()
+	if _fana_logo_last_tap_ms > 0 and (now_ms - _fana_logo_last_tap_ms) > 4000:
+		_fana_logo_tap_count = 0
+	_fana_logo_last_tap_ms = now_ms
+	_fana_logo_tap_count += 1
+	if is_instance_valid(logo_rect):
+		var tw: Tween = create_tween()
+		tw.tween_property(logo_rect, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.06)
+		tw.tween_property(logo_rect, "modulate", Color(1.0, 1.0, 1.0, 0.90), 0.12)
+	if _fana_logo_tap_count >= 11:
+		_fana_logo_tap_count = 0
+		_open_debug_popup_panel()
+
+
+func _build_debug_popup_panel() -> void:
+	_debug_popup_panel = Control.new()
+	_debug_popup_panel.name = "DebugModePopupPanel"
+	_debug_popup_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_debug_popup_panel.visible = false
+	_debug_popup_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_debug_popup_panel)
+
+	var backdrop: ColorRect = ColorRect.new()
+	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	backdrop.color = Color(0.02, 0.025, 0.03, 0.78)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	backdrop.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and ev.pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			_close_debug_popup_panel()
+	)
+	_debug_popup_panel.add_child(backdrop)
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_debug_popup_panel.add_child(center)
+
+	var card: PanelContainer = PanelContainer.new()
+	card.custom_minimum_size = Vector2(540, 0)
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.07, 0.06, 0.05, 0.97), Color(0.88, 0.60, 0.26, 0.85), 14, 2))
+	center.add_child(card)
+
+	var m: MarginContainer = MarginContainer.new()
+	m.add_theme_constant_override("margin_left", 22)
+	m.add_theme_constant_override("margin_right", 22)
+	m.add_theme_constant_override("margin_top", 20)
+	m.add_theme_constant_override("margin_bottom", 20)
+	card.add_child(m)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 12)
+	m.add_child(vb)
+
+	var title_lbl: Label = Label.new()
+	title_lbl.text = "DEBUG MODE: SKIP BAB (BAB 1 - BAB 7)"
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_lbl.add_theme_font_size_override("font_size", 18)
+	title_lbl.add_theme_color_override("font_color", Color(0.96, 0.76, 0.38))
+	vb.add_child(title_lbl)
+
+	var sub_lbl: Label = Label.new()
+	sub_lbl.text = "Pilih bab tujuan untuk langsung melompat ke chapter tersebut."
+	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub_lbl.add_theme_font_size_override("font_size", 13)
+	sub_lbl.add_theme_color_override("font_color", Color(0.78, 0.76, 0.72))
+	vb.add_child(sub_lbl)
+
+	var row_1: HBoxContainer = HBoxContainer.new()
+	row_1.add_theme_constant_override("separation", 8)
+	vb.add_child(row_1)
+
+	for ch_entry_1: Array in [
+		["Bab 1 (Pos)", GameManager.ChapterId.CHAPTER_1],
+		["Bab 2 (Hutan)", GameManager.ChapterId.CHAPTER_2],
+		["Bab 3 (Desa)", GameManager.ChapterId.CHAPTER_3],
+	]:
+		var ch_lbl_1: String = str(ch_entry_1[0])
+		var ch_enum_1: GameManager.ChapterId = ch_entry_1[1] as GameManager.ChapterId
+		var dbg_btn_1: Button = _make_debug_chapter_button(ch_lbl_1)
+		dbg_btn_1.custom_minimum_size = Vector2(0, 44)
+		dbg_btn_1.pressed.connect(func() -> void:
+			_close_debug_popup_panel()
+			_preload_and_run(func() -> void:
+				GameManager.start_new_game(ch_enum_1 == GameManager.ChapterId.CHAPTER_1, ch_enum_1)
+			)
+		)
+		row_1.add_child(dbg_btn_1)
+
+	var row_2: HBoxContainer = HBoxContainer.new()
+	row_2.add_theme_constant_override("separation", 8)
+	vb.add_child(row_2)
+
+	for ch_entry_2: Array in [
+		["Bab 4 (Depo)", GameManager.ChapterId.CHAPTER_4],
+		["Bab 5 (Pos Induk)", GameManager.ChapterId.CHAPTER_5],
+		["Bab 6 (Rawa)", GameManager.ChapterId.CHAPTER_6],
+		["Bab 7 (Inti)", GameManager.ChapterId.CHAPTER_7],
+	]:
+		var ch_lbl_2: String = str(ch_entry_2[0])
+		var ch_enum_2: GameManager.ChapterId = ch_entry_2[1] as GameManager.ChapterId
+		var dbg_btn_2: Button = _make_debug_chapter_button(ch_lbl_2)
+		dbg_btn_2.custom_minimum_size = Vector2(0, 44)
+		dbg_btn_2.pressed.connect(func() -> void:
+			_close_debug_popup_panel()
+			_preload_and_run(func() -> void:
+				GameManager.start_new_game(false, ch_enum_2)
+			)
+		)
+		row_2.add_child(dbg_btn_2)
+
+	var close_btn: Button = _make_menu_button("Tutup", false)
+	close_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	close_btn.custom_minimum_size = Vector2(0, 44)
+	close_btn.pressed.connect(func() -> void: _close_debug_popup_panel())
+	vb.add_child(close_btn)
+
+
+func _open_debug_popup_panel() -> void:
+	if is_instance_valid(_debug_popup_panel):
+		_debug_popup_panel.visible = true
+		_debug_popup_panel.move_to_front()
+
+
+func _close_debug_popup_panel() -> void:
+	if is_instance_valid(_debug_popup_panel):
+		_debug_popup_panel.visible = false

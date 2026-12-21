@@ -1,1 +1,1 @@
-feat: v73 (APK v0.11.0) rombak total sistem save game multi-slot (SaveSystemHelper) + spawn posisi akurat & kondisi dunia [PATCH_ONLY]
+ui: v74 (APK v0.11.1) sembunyikan Debug Mode dari Main Menu & munculkan sebagai popup via 11x tap logo FaNa Interactive [PATCH_ONLY]
