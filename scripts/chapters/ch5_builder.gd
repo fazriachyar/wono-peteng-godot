@@ -514,13 +514,13 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 		ch1_sub_npcs["jaka"] = jaka_d
 		ch1_sub_npcs["sari"] = sari_d
 
-		# 5 NPC Warga & Penjaga Warung Desa Kalirejo (Hari 4 & 5) — semua bisa diajak bicara berulang
+		# 5 NPC Warga & Penjaga Warung Desa Kalirejo (Hari 4 & 5) — rotasi pose dinamis & bicara berulang
 		var kalirejo_cast: Array[Dictionary] = [
-			{"name": "NPC_PakSlamet_Warung", "glb": "res://assets/models/npcs/npc_warung_keeper.glb", "pos": Vector3(-1.9, TerrainBuilder.height_at(-1.9, 39.2, false), 39.2), "yaw": 180.0, "anim": "Idle_FoldArms", "prompt": "Bicara dengan Pak Slamet (Penjaga Warung)", "act": "npc_talk_slamet"},
-			{"name": "NPC_PakKarno_Warga", "glb": "res://assets/models/npcs/npc_warga_1.glb", "pos": Vector3(-15.5, TerrainBuilder.height_at(-15.5, 35.8, false), 35.8), "yaw": 165.0, "anim": "Idle_No", "prompt": "Bicara dengan Pak Karno (Warga Kalirejo)", "act": "npc_talk_karno"},
-			{"name": "NPC_MasTeguh_Warga", "glb": "res://assets/models/npcs/npc_warga_2.glb", "pos": Vector3(5.4, TerrainBuilder.height_at(5.4, 30.2, false), 30.2), "yaw": -150.0, "anim": "Idle_TalkingPhone", "prompt": "Bicara dengan Mas Teguh (Warga Kalirejo)", "act": "npc_talk_teguh"},
-			{"name": "NPC_MbahWiro_Sesepuh", "glb": "res://assets/models/npcs/npc_warga_3.glb", "pos": Vector3(15.8, TerrainBuilder.height_at(15.8, 36.0, false), 36.0), "yaw": -160.0, "anim": "Idle_Lantern", "prompt": "Bicara dengan Mbah Wiro (Sesepuh Kalirejo)", "act": "npc_talk_wiro"},
-			{"name": "NPC_BangUdin_SopirBus", "glb": "res://assets/models/npcs/npc_sopir_bus.glb", "pos": Vector3(-6.2, TerrainBuilder.height_at(-6.2, 29.8, false), 29.8), "yaw": 145.0, "anim": "Idle_Rail", "prompt": "Bicara dengan Bang Udin (Sopir Bus Desa)", "act": "npc_talk_udin"},
+			{"name": "NPC_PakSlamet_Warung", "glb": "res://assets/models/npcs/npc_warung_keeper.glb", "pos": Vector3(-1.9, TerrainBuilder.height_at(-1.9, 39.2, false), 39.2), "yaw": 180.0, "anim": "Idle_FoldArms", "pool": PackedStringArray(["Idle_FoldArms", "Idle", "PickUp_Table", "Interact"]), "talk": "Idle_Talking", "prompt": "Bicara dengan Pak Slamet (Penjaga Warung)", "act": "npc_talk_slamet"},
+			{"name": "NPC_PakKarno_Warga", "glb": "res://assets/models/npcs/npc_warga_1.glb", "pos": Vector3(-15.5, TerrainBuilder.height_at(-15.5, 35.8, false), 35.8), "yaw": 165.0, "anim": "Idle_No", "pool": PackedStringArray(["Idle_No", "Idle_FoldArms", "Idle", "breathing_idle"]), "talk": "Idle_Talking", "prompt": "Bicara dengan Pak Karno (Warga Kalirejo)", "act": "npc_talk_karno"},
+			{"name": "NPC_MasTeguh_Warga", "glb": "res://assets/models/npcs/npc_warga_2.glb", "pos": Vector3(5.4, TerrainBuilder.height_at(5.4, 30.2, false), 30.2), "yaw": -150.0, "anim": "Idle_TalkingPhone", "pool": PackedStringArray(["Idle_TalkingPhone", "Idle", "Yes", "Idle_FoldArms"]), "talk": "Idle_Talking", "prompt": "Bicara dengan Mas Teguh (Warga Kalirejo)", "act": "npc_talk_teguh"},
+			{"name": "NPC_MbahWiro_Sesepuh", "glb": "res://assets/models/npcs/npc_warga_3.glb", "pos": Vector3(15.8, TerrainBuilder.height_at(15.8, 36.0, false), 36.0), "yaw": -160.0, "anim": "Idle_Lantern", "pool": PackedStringArray(["Idle_Lantern", "breathing_idle", "Idle_No", "Idle"]), "talk": "Idle_Talking", "prompt": "Bicara dengan Mbah Wiro (Sesepuh Kalirejo)", "act": "npc_talk_wiro"},
+			{"name": "NPC_BangUdin_SopirBus", "glb": "res://assets/models/npcs/npc_sopir_bus.glb", "pos": Vector3(-6.2, TerrainBuilder.height_at(-6.2, 29.8, false), 29.8), "yaw": 145.0, "anim": "Idle_Rail", "pool": PackedStringArray(["Idle_Rail", "Idle_FoldArms", "Idle_Rail_Call", "Idle"]), "talk": "Idle_Talking", "prompt": "Bicara dengan Bang Udin (Sopir Bus Desa)", "act": "npc_talk_udin"},
 		]
 		for c_def: Dictionary in kalirejo_cast:
 			var nd: Dictionary = ChapterHelpers.spawn_npc(
@@ -528,7 +528,8 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 				c_def["pos"] as Vector3, float(c_def["yaw"]), str(c_def["anim"]),
 				str(c_def["prompt"]), str(c_def["act"]), 1.0, ""
 			)
-			var inter_c: Interactable = nd.get("interactable", null) as Interactable
+			ChapterHelpers.configure_dynamic_npc(nd, c_def["pool"] as PackedStringArray, str(c_def["talk"]))
+			var inter_c: Interactable = nd.get("interact", null) as Interactable
 			if inter_c != null:
 				inter_c.one_shot = false
 
@@ -539,7 +540,8 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 				Vector3(0.0, 0.32, 7.6), 0.0, "Idle_TalkingPhone",
 				"Bicara dengan Mas Dimas (Resepsionis Dinas)", "npc_talk_dimas", 1.0, ""
 			)
-			var inter_dimas: Interactable = dimas_d.get("interactable", null) as Interactable
+			ChapterHelpers.configure_dynamic_npc(dimas_d, PackedStringArray(["Idle_TalkingPhone", "Idle", "Interact", "Yes"]), "Idle_Talking")
+			var inter_dimas: Interactable = dimas_d.get("interact", null) as Interactable
 			if inter_dimas != null:
 				inter_dimas.one_shot = false
 			var agus_d: Dictionary = ChapterHelpers.spawn_npc(
@@ -547,7 +549,8 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 				Vector3(-6.8, 0.32, 6.0), 90.0, "Idle_Talking",
 				"Bicara dengan Pak Agus (Staf Radio Polhut)", "npc_talk_agus", 1.0, ""
 			)
-			var inter_agus: Interactable = agus_d.get("interactable", null) as Interactable
+			ChapterHelpers.configure_dynamic_npc(agus_d, PackedStringArray(["Idle_Talking", "Interact", "Idle_FoldArms", "Idle_TalkingPhone"]), "Yes")
+			var inter_agus: Interactable = agus_d.get("interact", null) as Interactable
 			if inter_agus != null:
 				inter_agus.one_shot = false
 

@@ -144,6 +144,17 @@ func interact() -> void:
 	if not action_id.is_empty():
 		var success: bool = QuestManager.handle_story_action(action_id)
 		if success:
+			var npc_holder: Node3D = get_parent() as Node3D
+			if npc_holder != null and npc_holder.is_in_group("dynamic_npc"):
+				npc_holder.set_meta("talk_timer", 7.2)
+				var pl_nodes: Array[Node] = get_tree().get_nodes_in_group("player")
+				if not pl_nodes.is_empty() and pl_nodes[0] is Node3D:
+					var to_pl: Vector3 = (pl_nodes[0] as Node3D).global_position - npc_holder.global_position
+					if to_pl.length_squared() > 0.01:
+						npc_holder.set_meta("target_yaw", atan2(to_pl.x, to_pl.z))
+				var ap_npc: AnimationPlayer = WorldBuilder._find_animation_player(npc_holder)
+				if ap_npc != null:
+					WorldBuilder.play_npc_animation(ap_npc, str(npc_holder.get_meta("talk_anim", "Idle_Talking")), true)
 			if one_shot:
 				used = true
 			if disappear_on_use:

@@ -2873,7 +2873,7 @@ static func ensure_shared_npc_animations(anim_player: AnimationPlayer) -> void:
 		anim_player.add_animation_library("ual", _shared_ual_lib_legacy)
 
 
-static func play_npc_animation(anim_player: AnimationPlayer, preferred: String) -> void:
+static func play_npc_animation(anim_player: AnimationPlayer, preferred: String, loop_anim: bool = true) -> void:
 	if anim_player == null:
 		return
 	ensure_shared_npc_animations(anim_player)
@@ -2906,9 +2906,9 @@ static func play_npc_animation(anim_player: AnimationPlayer, preferred: String) 
 		chosen = anim_list[0]
 	var anim_res: Animation = anim_player.get_animation(chosen)
 	if anim_res != null:
-		anim_res.loop_mode = Animation.LOOP_LINEAR
-	if anim_player.current_animation != chosen or not anim_player.is_playing():
-		anim_player.play(chosen, 0.20)
+		anim_res.loop_mode = Animation.LOOP_LINEAR if loop_anim else Animation.LOOP_NONE
+	if anim_player.current_animation != chosen or not anim_player.is_playing() or not loop_anim:
+		anim_player.play(chosen, 0.30)
 
 
 static func _build_abandoned_village_house(

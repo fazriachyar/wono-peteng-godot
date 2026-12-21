@@ -279,12 +279,35 @@ static func spawn_npc(
 	if not marker_npc_id.is_empty():
 		marker = attach_npc_marker(holder, marker_npc_id, 2.16 * scale_factor)
 
-	return {
+	var res: Dictionary = {
 		"node": holder,
 		"anim": anim_player,
 		"interact": interactable,
 		"marker": marker,
 	}
+	if anim_player != null:
+		configure_dynamic_npc(res, PackedStringArray([default_anim, "Idle", "Idle_FoldArms", "breathing_idle"]), "Idle_Talking")
+	return res
+
+
+static func configure_dynamic_npc(
+	npc_dict: Dictionary,
+	anim_pool: PackedStringArray,
+	talk_anim: String = "Idle_Talking"
+) -> void:
+	var holder: Node3D = npc_dict.get("node", null) as Node3D
+	if holder == null:
+		return
+	if not holder.is_in_group("dynamic_npc"):
+		holder.add_to_group("dynamic_npc")
+	holder.set_meta("anim_pool", anim_pool)
+	holder.set_meta("talk_anim", talk_anim)
+	holder.set_meta("base_yaw", holder.rotation.y)
+	holder.set_meta("target_yaw", holder.rotation.y)
+	holder.set_meta("pose_index", 0)
+	holder.set_meta("pose_timer", randf_range(5.5, 11.5))
+	holder.set_meta("talk_timer", 0.0)
+	holder.set_meta("oneshot_return_timer", 0.0)
 
 
 static func spawn_glb(
@@ -362,6 +385,7 @@ static func spawn_phantom_npc(
 	holder.set_meta("whisper_text", whisper_text)
 	holder.set_meta("trigger_dist", trigger_dist)
 	holder.set_meta("triggered", false)
+	holder.set_meta("pre_react_done", false)
 	parent.add_child(holder)
 
 	if ResourceLoader.exists(glb_path):

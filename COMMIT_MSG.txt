@@ -1,1 +1,1 @@
-v92 (0.26.0): 84 animasi CC0 Quaternius UAL1+UAL2 retarget Mixamo bersama untuk semua 14 NPC [PATCH_ONLY]
+v93 (0.27.0): rotasi pose dinamis NPC otomatis, reaksi menoleh & bicara, serta reaksi siluet Zombie_Scratch [PATCH_ONLY]

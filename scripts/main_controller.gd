@@ -967,6 +967,7 @@ func _process(delta: float) -> void:
 	elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5 and QuestManager.ch5_blackout_active:
 		_update_ch5_blackout_entity(delta)
 	_update_ch7_stalkers(delta)
+	_update_dynamic_npcs(delta)
 	_update_phantom_apparitions()
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2B:
 		_update_ch2b_bridge_and_wind(delta)
@@ -4339,6 +4340,63 @@ func _update_ch2b_bridge_and_wind(delta: float) -> void:
 		player.teleport_to(Vector3(0.0, 2.65, 20.6), 0.0)
 
 
+func _update_dynamic_npcs(delta: float) -> void:
+	if GameManager.state != GameManager.GameState.PLAYING:
+		return
+	var npcs: Array[Node] = get_tree().get_nodes_in_group("dynamic_npc")
+	if npcs.is_empty():
+		return
+	const ONESHOT_ANIMS: PackedStringArray = ["Interact", "PickUp_Table", "Yes", "Idle_Rail_Call", "Chest_Open", "Consume"]
+	for n: Node in npcs:
+		var npc: Node3D = n as Node3D
+		if npc == null or not is_instance_valid(npc) or not npc.visible:
+			continue
+		var target_yaw: float = float(npc.get_meta("target_yaw", npc.rotation.y))
+		npc.rotation.y = lerp_angle(npc.rotation.y, target_yaw, minf(delta * 5.0, 1.0))
+
+		var talk_t: float = float(npc.get_meta("talk_timer", 0.0))
+		if talk_t > 0.0:
+			talk_t -= delta
+			npc.set_meta("talk_timer", maxf(0.0, talk_t))
+			if talk_t <= 0.0:
+				npc.set_meta("target_yaw", float(npc.get_meta("base_yaw", npc.rotation.y)))
+				var pool_r: PackedStringArray = npc.get_meta("anim_pool", PackedStringArray(["Idle"])) as PackedStringArray
+				var ap_r: AnimationPlayer = WorldBuilder._find_animation_player(npc)
+				if ap_r != null and not pool_r.is_empty():
+					WorldBuilder.play_npc_animation(ap_r, pool_r[0], true)
+				npc.set_meta("pose_timer", randf_range(7.0, 13.0))
+			continue
+
+		var oneshot_t: float = float(npc.get_meta("oneshot_return_timer", 0.0))
+		if oneshot_t > 0.0:
+			oneshot_t -= delta
+			npc.set_meta("oneshot_return_timer", maxf(0.0, oneshot_t))
+			if oneshot_t <= 0.0:
+				var pool_o: PackedStringArray = npc.get_meta("anim_pool", PackedStringArray(["Idle"])) as PackedStringArray
+				var ap_o: AnimationPlayer = WorldBuilder._find_animation_player(npc)
+				if ap_o != null and not pool_o.is_empty():
+					WorldBuilder.play_npc_animation(ap_o, pool_o[0], true)
+			continue
+
+		var pose_t: float = float(npc.get_meta("pose_timer", 9.0)) - delta
+		if pose_t <= 0.0:
+			var pool: PackedStringArray = npc.get_meta("anim_pool", PackedStringArray()) as PackedStringArray
+			if pool.size() > 1:
+				var cur_i: int = int(npc.get_meta("pose_index", 0))
+				var next_i: int = (cur_i + 1 + (randi() % maxi(1, pool.size() - 1))) % pool.size()
+				npc.set_meta("pose_index", next_i)
+				var next_anim: String = pool[next_i]
+				var is_oneshot: bool = ONESHOT_ANIMS.has(next_anim)
+				var ap_n: AnimationPlayer = WorldBuilder._find_animation_player(npc)
+				if ap_n != null:
+					WorldBuilder.play_npc_animation(ap_n, next_anim, not is_oneshot)
+				if is_oneshot:
+					npc.set_meta("oneshot_return_timer", 2.6)
+			npc.set_meta("pose_timer", randf_range(8.5, 14.5))
+		else:
+			npc.set_meta("pose_timer", pose_t)
+
+
 func _update_phantom_apparitions() -> void:
 	if player == null:
 		return
@@ -4351,7 +4409,16 @@ func _update_phantom_apparitions() -> void:
 		if ph == null or not is_instance_valid(ph) or bool(ph.get_meta("triggered", false)):
 			continue
 		var trig_d: float = float(ph.get_meta("trigger_dist", 12.5))
-		if p_pos.distance_to(ph.global_position) <= trig_d:
+		var dist: float = p_pos.distance_to(ph.global_position)
+		if not bool(ph.get_meta("pre_react_done", false)) and dist <= trig_d + 6.5:
+			ph.set_meta("pre_react_done", true)
+			var to_p: Vector3 = p_pos - ph.global_position
+			if to_p.length_squared() > 0.01:
+				ph.rotation.y = atan2(to_p.x, to_p.z)
+			var ap_ph: AnimationPlayer = WorldBuilder._find_animation_player(ph)
+			if ap_ph != null:
+				WorldBuilder.play_npc_animation(ap_ph, "Zombie_Scratch", false)
+		if dist <= trig_d:
 			ph.set_meta("triggered", true)
 			var v_path: String = str(ph.get_meta("voice_path", ""))
 			if not v_path.is_empty():
