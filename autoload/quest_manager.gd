@@ -2622,15 +2622,6 @@ func handle_story_action(action_id: String) -> bool:
 			quest_updated.emit()
 			GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_3)
 			return true
-			if GameManager.ch2_zone == GameManager.ForestZone.LOOP_FOREST:
-				GameManager.push_notification("Gerbang Tertutup Kabut", "Jalan pulang tertutup kabut tebal. Susuri jalur ke depan untuk mencari petunjuk Pak Darma!", 4.5)
-				return false
-			if GameManager.ch2_cave_biome == int(GameManager.ch2_zone) and GameManager.ch2_cave_biome != 0:
-				GameManager.push_notification("Gua Labirin di Depan!", "Ambil Buku Log Terakhir di dalam Gua Labirin Petilasan sebelum pulang ke Pos!", 5.0)
-				return false
-			GameManager.return_to_forest_crossroads()
-			quest_updated.emit()
-			return true
 
 		# === CHAPTER 3: Desa Kosong Dukuh Sela (5 Babak Investigasi) ===
 		"ch3_kentongan":

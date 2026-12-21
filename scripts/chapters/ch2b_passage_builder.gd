@@ -18,6 +18,8 @@ static func build(parent: Node3D) -> Dictionary:
 
 	var rock_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/cliff_rock_dark.png", Color(0.56, 0.58, 0.54), 0.94, 0.34)
 	var moss_rock_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/mossy_boulder.png", Color(0.62, 0.68, 0.60), 0.93, 0.40)
+	var concrete_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/ch2b_concrete_pillar.png", Color(0.84, 0.85, 0.82), 0.90, 0.36)
+	var ravine_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/ch2b_ravine_floor.png", Color(0.76, 0.80, 0.75), 0.92, 0.14)
 	var wood_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/house_wood_beam.png", Color(0.76, 0.70, 0.62), 0.88, 0.45)
 	var bark_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/mossy_bark.png", Color(0.78, 0.76, 0.70), 0.94, 0.46)
 	var roof_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/house_roof_tile.png", Color(0.72, 0.68, 0.62), 0.90, 0.44)
@@ -63,22 +65,30 @@ static func build(parent: Node3D) -> Dictionary:
 	var warn_y: float = TerrainBuilder.height_at(-2.7, 20.6, false)
 	_build_chasm_warning_sign(root, Vector3(-2.7, warn_y, 20.6), wood_mat)
 
-	# 7. Batu Tebing Dramatis mengapit bibir selatan & utara jurang
+	# 7. Batu Tebing Dramatis mengapit bibir selatan & utara jurang + detail dasar jurang berbatu (Gemini)
 	_build_chasm_rim_boulders(root, rock_mat, moss_rock_mat)
+	_build_chasm_ravine_detail(root, ravine_mat, rock_mat, moss_rock_mat)
 
-	# 8. Lima Lapisan Kabut Tebal di dalam Jurang Dalam (y = -32m..0m)
-	var mist_heights: Array[float] = [-24.0, -17.0, -10.5, -5.0, -1.6]
-	var mist_alphas: Array[float] = [0.62, 0.46, 0.34, 0.24, 0.16]
+	# 8. Empat Lapisan Kabut Organik Bertekstur Awan di dalam Jurang (transparan lembut, tepi berbulu)
+	var mist_tex: Texture2D = null
+	if ResourceLoader.exists("res://assets/textures/ch2b_mist_wisp.png"):
+		mist_tex = ResourceLoader.load("res://assets/textures/ch2b_mist_wisp.png") as Texture2D
+	var mist_heights: Array[float] = [-23.5, -17.0, -11.0, -5.8]
+	var mist_alphas: Array[float] = [0.42, 0.30, 0.21, 0.13]
+	var mist_scales: Array[Vector2] = [Vector2(180.0, 40.0), Vector2(165.0, 36.0), Vector2(150.0, 32.0), Vector2(138.0, 28.0)]
 	for i: int in range(mist_heights.size()):
 		var mi: MeshInstance3D = MeshInstance3D.new()
 		mi.name = "ChasmMistLayer_%d" % i
 		var pm: PlaneMesh = PlaneMesh.new()
-		pm.size = Vector2(210.0, 46.0)
+		pm.size = mist_scales[i]
 		mi.mesh = pm
-		mi.position = Vector3(0.0, mist_heights[i], 0.0)
+		mi.position = Vector3(0.0, mist_heights[i], (-1.5 if i % 2 == 0 else 1.5))
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var m_mat: StandardMaterial3D = StandardMaterial3D.new()
-		m_mat.albedo_color = Color(0.56, 0.64, 0.68, mist_alphas[i])
+		m_mat.albedo_color = Color(0.24, 0.31, 0.38, mist_alphas[i])
+		if mist_tex != null:
+			m_mat.albedo_texture = mist_tex
+			m_mat.uv1_scale = Vector3(1.8 + float(i) * 0.35, 1.1 + float(i) * 0.15, 1.0)
 		m_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -87,9 +97,10 @@ static func build(parent: Node3D) -> Dictionary:
 		root.add_child(mi)
 		mist_layers.append(mi)
 
-	# 9. Jembatan Gantung Kayu Lurus & Bergoyang (Blender GLB + AnimatableBody3D collider)
+	# 9. Jembatan Gantung Kayu Lurus & Bergoyang (Blender GLB + beton penyangga Gemini + AnimatableBody3D)
 	var bridge_y: float = 2.2
-	var bridge_refs: Dictionary = _build_suspension_bridge(root, Vector3(0.0, bridge_y, 0.0), glow_amber, house_lights)
+	_build_bridge_concrete_piers(root, Vector3(0.0, bridge_y, 0.0), concrete_mat)
+	var bridge_refs: Dictionary = _build_suspension_bridge(root, Vector3(0.0, bridge_y, 0.0), concrete_mat, glow_amber, house_lights)
 
 	# 9b. Penampakan Siluet Korban di ujung utara Jembatan Jurang Kabut (lenyap saat Bima mendekat!)
 	var ph2b_y: float = TerrainBuilder.height_at(0.0, -21.8, false)
@@ -116,7 +127,7 @@ static func build(parent: Node3D) -> Dictionary:
 	return {"house_lights": house_lights, "guardian": null}
 
 
-static func _build_suspension_bridge(parent: Node3D, origin: Vector3, glow_mat: StandardMaterial3D, house_lights: Array[OmniLight3D]) -> Dictionary:
+static func _build_suspension_bridge(parent: Node3D, origin: Vector3, concrete_mat: Material, glow_mat: StandardMaterial3D, house_lights: Array[OmniLight3D]) -> Dictionary:
 	var sway_root: Node3D = Node3D.new()
 	sway_root.name = "BridgeSwayRoot"
 	sway_root.position = origin
@@ -131,6 +142,7 @@ static func _build_suspension_bridge(parent: Node3D, origin: Vector3, glow_mat: 
 			if visual != null:
 				visual.name = "BridgeVisual"
 				sway_root.add_child(visual)
+				_override_bridge_concrete_anchors(visual, concrete_mat)
 
 	# AnimatableBody3D agar fisika karakter ikut bergoyang mulus bersama jembatan
 	var deck_body: AnimatableBody3D = AnimatableBody3D.new()
@@ -318,9 +330,16 @@ static func _build_mushroom_hollow(parent: Node3D, rock_mat: Material, bark_mat:
 		m_node.name = "Ch2bMushroom_%d" % i
 		m_node.position = Vector3(mx, my, mz)
 		m_node.action_id = "forage_mushroom"
-		m_node.prompt_text = "Petik Jamur Hutan"
-		m_node.interact_radius = 2.4
+		m_node.prompt_label = "Petik Jamur Hutan"
+		m_node.interact_radius = 2.6
 		m_node.one_shot = true
+		m_node.disappear_on_interact = true
+		var m_cs: CollisionShape3D = CollisionShape3D.new()
+		var m_box: BoxShape3D = BoxShape3D.new()
+		m_box.size = Vector3(0.65, 0.55, 0.65)
+		m_cs.shape = m_box
+		m_cs.position = Vector3(0.0, 0.25, 0.0)
+		m_node.add_child(m_cs)
 		parent.add_child(m_node)
 
 		var stem: MeshInstance3D = MeshInstance3D.new()
@@ -447,15 +466,88 @@ static func _build_dukuh_sela_gapura(parent: Node3D, pos: Vector3, rock_mat: Mat
 	grp.add_child(lt)
 	house_lights.append(lt)
 
-	# Interactable pintu masuk Chapter 3 (Dukuh Sela)
+	# Interactable pintu masuk Chapter 3 (Dukuh Sela) — lengkap dengan prompt_label & CollisionShape3D
 	var enter_node: Interactable = Interactable.new()
 	enter_node.name = "EnterDukuhSelaGate"
-	enter_node.position = Vector3(0.0, 1.2, 0.8)
+	enter_node.position = Vector3(0.0, 1.5, 0.8)
 	enter_node.action_id = "ch2b_enter_dukuh_sela"
-	enter_node.prompt_text = "Masuk Desa Kosong Dukuh Sela"
-	enter_node.interact_radius = 4.4
+	enter_node.prompt_label = "Masuk Desa Kosong Dukuh Sela"
+	enter_node.interact_radius = 5.5
 	enter_node.one_shot = false
+	enter_node.disappear_on_interact = false
+	var gate_cs: CollisionShape3D = CollisionShape3D.new()
+	var gate_box: BoxShape3D = BoxShape3D.new()
+	gate_box.size = Vector3(5.8, 3.6, 2.8)
+	gate_cs.shape = gate_box
+	enter_node.add_child(gate_cs)
 	grp.add_child(enter_node)
+
+
+static func _override_bridge_concrete_anchors(node: Node, concrete_mat: Material) -> void:
+	if node is MeshInstance3D:
+		var mi: MeshInstance3D = node as MeshInstance3D
+		if mi.name.contains("StoneAnchor") or mi.name.contains("Anchor"):
+			mi.material_override = concrete_mat
+	for child: Node in node.get_children():
+		_override_bridge_concrete_anchors(child, concrete_mat)
+
+
+static func _build_bridge_concrete_piers(parent: Node3D, origin: Vector3, concrete_mat: Material) -> void:
+	# Pondasi & pilar beton penyangga jembatan gantung berlumut (tekstur Gemini) menancap ke dinding jurang
+	var grp: Node3D = Node3D.new()
+	grp.name = "BridgeConcretePiers"
+	grp.position = origin
+	parent.add_child(grp)
+	for end_sign: float in [-1.0, 1.0]:
+		var z_anchor: float = end_sign * 19.3
+		# Balok kepala abutment beton di bawah ujung lantai jembatan
+		_add_box(grp, "AbutmentCap", Vector3(0.0, -0.75, z_anchor), Vector3(4.9, 1.4, 2.5), concrete_mat, false)
+		# Dua pilar beton vertikal masif menancap ke tebing jurang (-14m)
+		for sx: float in [-1.85, 1.85]:
+			_add_box(grp, "ConcretePier", Vector3(sx, -7.2, z_anchor), Vector3(1.15, 12.6, 1.45), concrete_mat, false)
+			# Blok penahan kabel utama di kiri & kanan pintu jembatan
+			_add_box(grp, "CableAnchorBlock", Vector3(sx * 1.12, 0.55, z_anchor + end_sign * 1.15), Vector3(1.1, 1.35, 1.35), concrete_mat, true)
+		# Dinding beton penahan tanah di belakang abutment
+		_add_box(grp, "RetainingWall", Vector3(0.0, -4.4, z_anchor + end_sign * 0.7), Vector3(5.6, 8.2, 1.2), concrete_mat, false)
+
+
+static func _build_chasm_ravine_detail(parent: Node3D, ravine_mat: Material, rock_mat: Material, moss_mat: Material) -> void:
+	# Dasar jurang berbatu vulkanik berlumut + tebing bertingkat di bawah jembatan (tekstur Gemini)
+	var grp: Node3D = Node3D.new()
+	grp.name = "ChasmRavineDetail"
+	parent.add_child(grp)
+
+	# Lantai dasar jurang berbatu (sedikit di atas y=-32m agar bebas z-fighting & kaya detail saat dilihat dari jembatan)
+	var floor_mi: MeshInstance3D = MeshInstance3D.new()
+	floor_mi.name = "RavineFloorMesh"
+	var floor_pm: PlaneMesh = PlaneMesh.new()
+	floor_pm.size = Vector2(185.0, 40.0)
+	floor_mi.mesh = floor_pm
+	floor_mi.position = Vector3(0.0, -29.6, 0.0)
+	floor_mi.material_override = ravine_mat
+	grp.add_child(floor_mi)
+
+	# Tonjolan batu dasar sungai kering & teras tebing bertingkat di dinding selatan/utara jurang
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 2026100
+	for i: int in range(28):
+		var bx: float = rng.randf_range(-42.0, 42.0)
+		var bz: float = rng.randf_range(-13.5, 13.5)
+		var sz: Vector3 = Vector3(rng.randf_range(2.8, 7.2), rng.randf_range(2.2, 6.5), rng.randf_range(2.6, 6.2))
+		var mat_use: Material = ravine_mat if (i % 2 == 0) else moss_mat
+		var rock: Node3D = _add_box(grp, "RavineBoulder_%d" % i, Vector3(bx, -29.8 + sz.y * 0.42, bz), sz, mat_use, false)
+		rock.rotation_degrees = Vector3(rng.randf_range(-14.0, 14.0), rng.randf_range(0.0, 360.0), rng.randf_range(-14.0, 14.0))
+
+	# Teras dinding tebing curam di bawah bibir selatan & utara jembatan agar kedalaman jurang terasa nyata
+	for wall_sign: float in [-1.0, 1.0]:
+		for j: int in range(18):
+			var lx: float = rng.randf_range(-38.0, 38.0)
+			var ly: float = rng.randf_range(-24.0, -4.5)
+			var lz: float = wall_sign * rng.randf_range(14.0, 18.8)
+			var lsz: Vector3 = Vector3(rng.randf_range(3.8, 9.5), rng.randf_range(2.4, 5.8), rng.randf_range(2.6, 5.2))
+			var lmat: Material = ravine_mat if (j % 3 == 0) else (rock_mat if (j % 3 == 1) else moss_mat)
+			var ledge: Node3D = _add_box(grp, "CliffLedge", Vector3(lx, ly, lz), lsz, lmat, false)
+			ledge.rotation_degrees = Vector3(rng.randf_range(-8.0, 8.0), rng.randf_range(-20.0, 20.0), rng.randf_range(-10.0, 10.0))
 
 
 static func _add_box(parent: Node3D, node_name: String, pos: Vector3, sz: Vector3, mat: Material, with_col: bool) -> Node3D:

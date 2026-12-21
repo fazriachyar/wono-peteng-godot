@@ -1,1 +1,1 @@
-v99: Fix Day 4/5 cutscenes (Warung & Kantor Dinas) + Debug Menu Jembatan Gantung + biome return gate + flat green Bima shirt [PATCH_ONLY]
+v0.34.0 (code 104) [PATCH_ONLY]: Fix tombol & gerbang masuk Dukuh Sela (Bab 2B), tekstur beton penyangga & dasar jurang Gemini, serta kabut jurang organik

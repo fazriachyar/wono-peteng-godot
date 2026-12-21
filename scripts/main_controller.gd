@@ -1135,7 +1135,17 @@ func _update_atmosphere(_delta: float) -> void:
 	# Jaga agar kabut malam tidak menghapus detail awan, bulan, dan bintang di langit (kecuali saat Kabut Gelap Total!)
 	env.fog_sky_affect = lerpf(0.24 if (in_cave or (is_ch2 and GameManager.ch2_zone == GameManager.ForestZone.RAWA_KABUT)) else 0.16, 1.0, blk)
 
-	if is_ch3 and not in_menu:
+	var is_ch2b_env: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2B)
+	if is_ch2b_env and not in_menu:
+		# Atmosfer Jalur Jurang Kabut (Bab 2B): cahaya bulan pegunungan sejuk + kabut jurang lembut agar jembatan & dasar jurang terlihat detail
+		sun_light.light_color = Color(0.50, 0.60, 0.80)
+		sun_light.light_energy = 0.25
+		env.ambient_light_color = Color(0.09, 0.115, 0.155)
+		env.ambient_light_energy = 0.23
+		env.fog_light_color = Color(0.055, 0.078, 0.108)
+		env.fog_density = 0.0115 + sin(_menu_time * 0.28) * 0.0005
+		env.fog_sky_affect = 0.20
+	elif is_ch3 and not in_menu:
 		# Atmosfer Desa Kosong Dukuh Sela: gelap pekat, kabut lembap rendah, minim cahaya (andalkan senter Bima!)
 		sun_light.light_color = Color(0.38, 0.48, 0.68)
 		sun_light.light_energy = 0.16
@@ -4334,6 +4344,11 @@ func _update_ch2b_bridge_and_wind(delta: float) -> void:
 	# Panggilan Radio HT Pak Hendra yang terputus statis setelah menyeberang ke punggung bukit utara
 	if p.z < -24.0 and not QuestManager.ch2b_hendra_ht_done:
 		QuestManager.handle_story_action("ch2b_hendra_ht")
+
+	# Fallback otomatis: jika pemain berjalan menembus Gapura Dukuh Sela (z <= -79.4), langsung masuk Bab 3
+	if p.z <= -79.4 and absf(p.x) <= 5.2 and GameManager.state == GameManager.GameState.PLAYING:
+		QuestManager.handle_story_action("ch2b_enter_dukuh_sela")
+		return
 
 	# Jaring pengaman jika pemain terjatuh jauh ke dalam jurang
 	if p.y < -15.0:
