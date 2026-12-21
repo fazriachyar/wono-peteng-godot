@@ -502,9 +502,14 @@ func _find_first_typed(root: Node, type_name: String) -> Node:
 	return null
 
 
+const BIMA_POLHUT_OUTFIT_TEX: String = "res://assets/textures/bima/bima_polhut_outfit.png"
+
 static func apply_bima_skin_tone(node: Node) -> void:
 	if node == null:
 		return
+	var polhut_tex: Texture2D = null
+	if ResourceLoader.exists(BIMA_POLHUT_OUTFIT_TEX):
+		polhut_tex = ResourceLoader.load(BIMA_POLHUT_OUTFIT_TEX) as Texture2D
 	if node is MeshInstance3D:
 		var mi: MeshInstance3D = node as MeshInstance3D
 		if mi.mesh != null:
@@ -517,12 +522,20 @@ static func apply_bima_skin_tone(node: Node) -> void:
 				if mat is BaseMaterial3D:
 					var mname: String = mat.resource_name.to_lower()
 					var is_skin: bool = mname.contains("body_map") or mname.contains("head_map") or (mname.is_empty() and (mesh_name_l.begins_with("body") or mesh_name_l.begins_with("head")))
+					var is_outfit: bool = mname.contains("outfit_map") or mesh_name_l.contains("clothing") or mesh_name_l.contains("outfit")
 					if is_skin:
 						var dup: BaseMaterial3D = mat.duplicate() as BaseMaterial3D
 						if dup != null:
 							dup.albedo_color = BIMA_SKIN_TINT
 							dup.roughness = maxf(dup.roughness, 0.58)
 							mi.set_surface_override_material(si, dup)
+					elif is_outfit and polhut_tex != null:
+						var dup_o: BaseMaterial3D = mat.duplicate() as BaseMaterial3D
+						if dup_o != null:
+							dup_o.albedo_texture = polhut_tex
+							dup_o.albedo_color = Color.WHITE
+							dup_o.roughness = maxf(dup_o.roughness, 0.72)
+							mi.set_surface_override_material(si, dup_o)
 	for ch: Node in node.get_children():
 		apply_bima_skin_tone(ch)
 

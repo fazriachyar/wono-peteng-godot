@@ -1,1 +1,1 @@
-v97: Fix NPC arm/torso skinning cross-bleed & match female NPC names to 3D models [PATCH_ONLY]
+v98: Bima POLHUT uniform + Javanese village NPC outfits + Mbah Wiro peci & uban + Bu Ratna/Mbak Rini skinning polish [PATCH_ONLY]
