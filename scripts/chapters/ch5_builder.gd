@@ -442,7 +442,7 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 	WorldBuilder._spawn_box(ch5_warung, "TableC", Vector3(0.0, 0.74, 1.9), Vector3(2.0, 0.10, 1.0), wood_mat, true)
 	WorldBuilder._spawn_invisible_interactable(
 		ch5_warung, "HqWarungShopObj",
-		"Beli Supply di Warung Desa Kalirejo" if is_ch1_day_mode else "Beli Supply di Warung Kalirejo (Persiapan Ch.6)",
+		"Beli Supply di Warung Desa Kalirejo" if is_ch1_day_mode else "Ambil Supply Darurat Warung (Kotak Kejujuran)",
 		"day4_shop_warung",
 		Vector3(1.2, 1.25, 0.2), Vector3(4.2, 2.2, 2.0), false, false
 	)

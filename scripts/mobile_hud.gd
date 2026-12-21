@@ -52,6 +52,7 @@ var _save_slot_panel: Control = null
 var _debug_popup_panel: Control = null
 var _warung_shop_panel: Control = null
 var _warung_saldo_label: Label = null
+var _warung_title_label: Label = null
 var _fana_logo_tap_count: int = 0
 var _fana_logo_last_tap_ms: int = 0
 var _save_slot_title_lbl: Label = null
@@ -2212,7 +2213,7 @@ func _build_phone_equipment_grid() -> void:
 			"active": false,
 		})
 	# 3b) Busi Genset Cadangan (item kunci dari Jaka di Desa Kalirejo)
-	if QuestManager.ch1_busi_collected:
+	if QuestManager.ch1_busi_collected and not QuestManager.ch1_busi_installed:
 		slot_entries.append({
 			"id": "busi_genset",
 			"name": "Busi Genset Cadangan",
@@ -5111,12 +5112,12 @@ func _build_warung_shop_panel() -> void:
 	vb.add_theme_constant_override("separation", 10)
 	m.add_child(vb)
 
-	var title_lbl: Label = Label.new()
-	title_lbl.text = "WARUNG KOPI & KELONTONG KALIREJO"
-	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_lbl.add_theme_font_size_override("font_size", 17)
-	title_lbl.add_theme_color_override("font_color", Color(0.98, 0.82, 0.44))
-	vb.add_child(title_lbl)
+	_warung_title_label = Label.new()
+	_warung_title_label.text = "WARUNG KOPI & KELONTONG KALIREJO"
+	_warung_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_warung_title_label.add_theme_font_size_override("font_size", 17)
+	_warung_title_label.add_theme_color_override("font_color", Color(0.98, 0.82, 0.44))
+	vb.add_child(_warung_title_label)
 
 	_warung_saldo_label = Label.new()
 	_warung_saldo_label.text = "Uang Saku Dinas: Rp %d" % QuestManager.rupiah
@@ -5169,5 +5170,7 @@ func _open_warung_shop() -> void:
 
 
 func _refresh_warung_shop() -> void:
+	if _warung_title_label != null:
+		_warung_title_label.text = "STOK DARURAT WARUNG (KOTAK KEJUJURAN)" if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5 else "WARUNG KOPI & KELONTONG KALIREJO"
 	if _warung_saldo_label != null:
 		_warung_saldo_label.text = "Uang Saku Dinas: Rp %d" % QuestManager.rupiah

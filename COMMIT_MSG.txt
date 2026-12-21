@@ -1,1 +1,1 @@
-feat: v82 (APK 0.16.0) satukan penuh Kantor Dinas Bab 1 & Pos Induk Bab 5 (5 ruangan, 6 pintu, parkiran utara + 2 mobil 4x4, jalan raya World 1, Halte, Warung Kalirejo & 4 rumah warga) + fix titik spawn [PATCH_ONLY]
+fix: v83 (APK 0.17.0) tutup seluruh 7 plot hole cerita (busi genset terpasang H4 & disabotase H6, brankas/kunci ulang Ruang Arsip, jalur Pak Hendra & Pak Darma, reaksi Jaka/Sari H5, kotak kejujuran Warung Ch.5, nakas memo H5->H6, alias legacy) [PATCH_ONLY]

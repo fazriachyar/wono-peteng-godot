@@ -56,7 +56,7 @@ var ch1_day5_door_locked: bool = false
 var ch1_day5_radio_done: bool = false
 var ch1_day5_slept: bool = false
 
-# === HARI 6: Sabotase Genset, Jalan Tertutup & Sobekan Log Pak Darma ===
+# === HARI 6: Sabotase Genset, Jalan Tertutup & Sobekan Log Pak Darma (nama kunci legacy day3_* dijaga untuk kompatibilitas save) ===
 var ch1_day3_genset_checked: bool = false
 var ch1_road_checked: bool = false
 var ch1_day3_supplies_packed: bool = false
@@ -64,6 +64,8 @@ var ch1_torn_pages_found: bool = false
 var ch1_day6_slept: bool = false
 var ch1_day4_desa_visited: bool = false
 var ch1_busi_collected: bool = false
+var ch1_busi_installed: bool = false
+var ch1_day5_warned_sari_jaka: bool = false
 var rupiah: int = 150000
 var ch1_day4_returned_post: bool = false
 var ch1_day5_office_visited: bool = false
@@ -197,6 +199,8 @@ func reset_all() -> void:
 	ch1_day6_slept = false
 	ch1_day4_desa_visited = false
 	ch1_busi_collected = false
+	ch1_busi_installed = false
+	ch1_day5_warned_sari_jaka = false
 	rupiah = 150000
 	ch1_day4_returned_post = false
 	ch1_day5_office_visited = false
@@ -1829,7 +1833,7 @@ func is_action_available(action_id: String) -> bool:
 		"ch1_bus_to_desa":
 			return day == 4 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV and get_day4_extra_log_count() >= 2 and not ch1_day4_desa_visited
 		"day4_talk_sari_jaka":
-			return day == 4 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA and not ch1_day4_desa_visited
+			return (day == 4 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA and not ch1_day4_desa_visited) or (day == 5 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV and ch1_day5_darma_desk_checked and not ch1_day5_warned_sari_jaka)
 		"day4_shop_warung":
 			return (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV) or GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5
 		"ch1_bus_to_office":
@@ -2054,8 +2058,14 @@ func handle_story_action(action_id: String) -> bool:
 				ch1_day4_rain_genset_checked = true
 				ch1_genset_running = true
 				AudioManager.play_sfx("res://assets/audio/sfx/genset_start.ogg", -4.0, 0.02)
-				_add_log("Hari 4 — Genset di Tengah Hujan", "Berhasil menstabilkan genset di bawah guyuran hujan deras. Segera masuk ke pos & lapor HT!")
-				GameManager.push_notification("Genset Stabil Kembali!", "Lampu pos kembali menyala terang. Cepat masuk & lapor lewat Radio HT!", 5.5)
+				if ch1_busi_collected and not ch1_busi_installed:
+					ch1_busi_installed = true
+					inventory_updated.emit()
+					_add_log("Hari 4 — Genset & Busi Cadangan", "Busi Genset Cadangan dari Jaka berhasil dipasang! Mesin genset stabil kembali di bawah hujan deras. Segera masuk & lapor HT!")
+					GameManager.push_notification("Busi Cadangan Terpasang!", "Genset kembali stabil berkat busi dari Jaka. Cepat masuk & lapor lewat Radio HT!", 5.5)
+				else:
+					_add_log("Hari 4 — Genset di Tengah Hujan", "Berhasil menstabilkan genset di bawah guyuran hujan deras. Segera masuk ke pos & lapor HT!")
+					GameManager.push_notification("Genset Stabil Kembali!", "Lampu pos kembali menyala terang. Cepat masuk & lapor lewat Radio HT!", 5.5)
 				quest_updated.emit()
 				GameManager.save_game()
 				return true
@@ -2065,7 +2075,8 @@ func handle_story_action(action_id: String) -> bool:
 				ch1_genset_running = false
 				AudioManager.play_sfx("res://assets/audio/sfx/genset_misfire.ogg", -3.0, 0.03)
 				AudioManager.play_voice("res://assets/audio/voices/voice_bima_genset_sabotaged.ogg")
-				_add_log("Hari 6 — Sabotase Genset", "Genset mati total! Kabel utama putus dan ada bekas cakaran dalam di bodi besinya!")
+				var busi_note: String = " Busi cadangan yang kamu pasang di Hari 4 ikut dicabut paksa!" if ch1_busi_installed else ""
+				_add_log("Hari 6 — Sabotase Genset", "Genset mati total! Kabel utama putus dan ada bekas cakaran dalam di bodi besinya!" + busi_note)
 				GameManager.cutscene_requested.emit("day3_genset_sabotaged")
 				quest_updated.emit()
 				GameManager.save_game()
@@ -2344,7 +2355,7 @@ func handle_story_action(action_id: String) -> bool:
 			ch1_torn_pages_found = true
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -4.0, 0.03)
 			AudioManager.play_voice("res://assets/audio/voices/voice_bima_torn_pages.ogg")
-			_add_log("Sobekan Log Pak Darma (Hari 6)", "\"Darma tidak cuti! Jangan percaya laporan kantor. Segel Dukuh Sela melemah — jangan keluar jalur malam!\" Tidur di kamar sebelum menghadapi Hari ke-7.")
+			_add_log("Sobekan Log Pak Darma (Hari 6)", "Sesuai memo dari Kantor Dinas, di laci nakas kamar tidur Pos Sektor IV terselip sobekan halaman log: \"Darma tidak cuti! Jangan percaya laporan kantor. Segel Dukuh Sela melemah — jangan keluar jalur malam!\" Tidur sebelum Hari ke-7.")
 			GameManager.push_notification(
 				"Sobekan Kertas — Catatan Pak Darma",
 				"\"DARMA TIDAK CUTI! JANGAN PERCAYA LAPORAN KANTOR. SEGEL DUKUH SELA MELEMAH.\" Istirahat di ranjang kamar tidur sebelum menghadapi Hari ke-7.",
@@ -2358,6 +2369,12 @@ func handle_story_action(action_id: String) -> bool:
 				return false
 			GameManager.cutscene_requested.emit("ch1_bus_to_desa")
 		"day4_talk_sari_jaka":
+			if GameManager.current_day == 5 and ch1_day5_darma_desk_checked and not ch1_day5_warned_sari_jaka:
+				ch1_day5_warned_sari_jaka = true
+				_add_log("Hari 5 — Peringatan ke Jaka & Sari", "Bima menceritakan Foto 1996 dan kebohongan Pak Hendra. Sari & Jaka berjanji meninggalkan catatan di Halte Sektor IV jika mereka bergerak ke utara sebelum jalan ditutup.")
+				GameManager.push_notification("Jaka & Sari Diperingatkan", "Mereka akan meninggalkan catatan di Halte bila segera menuju Dukuh Sela.", 4.8)
+				quest_updated.emit()
+				return true
 			if ch1_day4_desa_visited:
 				return false
 			ch1_day4_desa_visited = true
@@ -2385,7 +2402,7 @@ func handle_story_action(action_id: String) -> bool:
 				return false
 			ch1_day5_darma_desk_checked = true
 			GameManager.horror_tension = minf(1.0, GameManager.horror_tension + 0.14)
-			_add_log("Hari 5 — Meja Pak Darma", "Menemukan foto tahun 1996 (Pak Hendra, Pak Darma & petugas lama di depan gerbang batu) serta memo Pak Darma: 'Hendra berbohong, aku tidak cuti. Cek nakas kamar tidur Pos Sektor IV!'")
+			_add_log("Hari 5 — Meja Pak Darma", "Brankas berkas 1966 masih terkunci rapat di dalam ruang arsip. Di meja kerja lama Pak Darma ditemukan foto tahun 1996 serta memo: 'Hendra berbohong, aku tidak cuti. Cek laci nakas kamar tidur Pos Sektor IV!'")
 			GameManager.cutscene_requested.emit("ch1_day5_darma_desk")
 		"ch1_bus_return_post":
 			if GameManager.current_day == 4 and ch1_day4_desa_visited and not ch1_day4_returned_post:
@@ -2748,7 +2765,7 @@ func handle_story_action(action_id: String) -> bool:
 					-1.5,
 					"res://assets/audio/voices/voice_hendra_ch3.ogg"
 				)
-				_add_log("Pengakuan Pak Hendra", "30 tahun lalu ia selamat dari hutan dan dipaksa menjaga sistem penutupan kasus. Ia meminta Bima mencari Berkas Asli Perjanjian 1966 di Ruang Arsip.")
+				_add_log("Pengakuan Pak Hendra", "Usai lolos dari Dukuh Sela lewat jalan bukit selatan, Pak Hendra lebih dulu sampai ke Pos Induk. Sejak kunjungan Bima di Hari 5, ia mengunci ulang Ruang Arsip dan menyembunyikan Berkas Asli Perjanjian 1966 di sana — kini ia meminta Bima membukanya.")
 				GameManager.cutscene_requested.emit("ch5_hendra_confess")
 			elif GameManager.ch5_archive_1966_found and not ch5_pendopo_key_received:
 				AudioManager.play_voice(
@@ -2937,7 +2954,7 @@ func handle_story_action(action_id: String) -> bool:
 				return false
 			ch7_darma_talked = true
 			AudioManager.play_voice("res://assets/audio/voices/voice_darma_ch3_confront.ogg")
-			_add_log("Pak Darma (Terikat Akar)", "\"Bima... perjanjian 1966 hanya bisa diputus bila Paku Bumi dipatahkan dan arsip aslinya dibawa ke altar. Kalau tidak, segel ini akan menuntut penjaga baru.\"")
+			_add_log("Pak Darma (Terikat Akar)", "\"Saat kalian menerobos ke Pos Induk, aku kembali ke gerbang rel untuk menahan Sang Penunggu — lalu akarnya menyeretku kemari. Bima, perjanjian 1966 hanya putus bila Paku Bumi dipatahkan dan arsip aslinya dibawa ke altar.\"")
 			GameManager.push_notification("Pak Darma", "Akar beringin melilit kakinya. Ia memohon Bima menyalakan 3 lentera sebelum Sang Penunggu kembali.", 5.5)
 
 		"ch7_talk_ally":
@@ -3018,6 +3035,8 @@ func serialize() -> Dictionary:
 		"ch1_day6_slept": ch1_day6_slept,
 		"ch1_day4_desa_visited": ch1_day4_desa_visited,
 		"ch1_busi_collected": ch1_busi_collected,
+		"ch1_busi_installed": ch1_busi_installed,
+		"ch1_day5_warned_sari_jaka": ch1_day5_warned_sari_jaka,
 		"rupiah": rupiah,
 		"ch1_day4_returned_post": ch1_day4_returned_post,
 		"ch1_day5_office_visited": ch1_day5_office_visited,
@@ -3135,6 +3154,8 @@ func deserialize(data: Dictionary) -> void:
 	ch1_day6_slept = bool(data.get("ch1_day6_slept", false))
 	ch1_day4_desa_visited = bool(data.get("ch1_day4_desa_visited", false))
 	ch1_busi_collected = bool(data.get("ch1_busi_collected", false))
+	ch1_busi_installed = bool(data.get("ch1_busi_installed", false))
+	ch1_day5_warned_sari_jaka = bool(data.get("ch1_day5_warned_sari_jaka", false))
 	rupiah = int(data.get("rupiah", 150000))
 	ch1_day4_returned_post = bool(data.get("ch1_day4_returned_post", false))
 	ch1_day5_office_visited = bool(data.get("ch1_day5_office_visited", false))
@@ -3251,3 +3272,14 @@ func buy_warung_item(item_id: String, price: int, label: String) -> bool:
 	GameManager.push_notification("Pembelian Berhasil", "Membeli %s (Rp %d). Sisa saldo: Rp %d." % [label, price, rupiah], 3.2)
 	inventory_updated.emit()
 	return true
+
+
+# Alias terbaca untuk flag legacy Hari 6/7 (key JSON tetap sama agar save lama 100% aman)
+func is_day6_genset_checked() -> bool:
+	return ch1_day3_genset_checked
+
+func is_day6_supplies_packed() -> bool:
+	return ch1_day3_supplies_packed
+
+func is_day7_waited_night() -> bool:
+	return ch1_day3_waited_night
