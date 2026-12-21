@@ -1,1 +1,1 @@
-v88 (0.22.0): Vignette radial lembut, rekam ulang 3 voice OGG, Arsip Foto HP, Buku Log sobek polos, Papan Info interaktif, & 16 Lencana Achievement [PATCH_ONLY]
+feat(v89): map penghubung Bab 2B Jalur Jurang Kabut, jembatan gantung Blender bergoyang, peta Dukuh Sela & SFX angin CC0 (v0.23.0 / code 93)

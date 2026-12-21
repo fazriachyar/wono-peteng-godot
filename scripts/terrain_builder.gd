@@ -116,6 +116,19 @@ static func ch2_fork_trail_dist(x: float, z: float) -> float:
 	return minf(d_straight, minf(minf(d_left_1, d_left_2), minf(d_right_1, d_right_2)))
 
 
+static func ch2b_trail_x(z: float) -> float:
+	# Jalur hutan berliku S-curve menuju jembatan gantung lurus di x=0 (z in [-20..20])
+	if absf(z) <= 20.0:
+		return 0.0
+	if z > 20.0:
+		var mask_bridge: float = smoothstep(20.0, 32.0, z)
+		var mask_cave: float = 1.0 - smoothstep(82.0, 94.0, z)
+		return (sin((z - 22.0) * 0.085) * 16.5 + cos((z - 22.0) * 0.042) * 7.5) * mask_bridge * mask_cave
+	var mask_bridge_n: float = smoothstep(20.0, 32.0, -z)
+	var mask_gate: float = 1.0 - smoothstep(66.0, 78.0, -z)
+	return (sin((-z - 22.0) * 0.095) * 15.0 - cos((-z - 22.0) * 0.048) * 6.5) * mask_bridge_n * mask_gate
+
+
 static func ch3_road_dist(x: float, z: float) -> float:
 	# Jaringan jalan tanah bercabang & gang sempit Desa Kosong Dukuh Sela (~180x180m)
 	var p: Vector2 = Vector2(x, z)
@@ -220,6 +233,33 @@ static func height_at(x: float, z: float, is_ch2: bool) -> float:
 				+ smoothstep(76.0, 108.0, z) * 13.0
 			)
 			return gentle_wave * flat_mul * mix_f(0.25, 1.0, road_flat_v) + valley_rim * (0.45 + 0.55 * village_core)
+		if active_chapter == 8:
+			# Chapter 2B — Jalur Jurang Kabut (260x260m): hutan pinus berliku + jurang sangat dalam (-32m) + jembatan gantung lurus
+			var base_plateau: float = 2.2
+			var td2b: float = absf(x - ch2b_trail_x(z))
+			var off2b: float = smoothstep(2.0, 6.2, td2b)
+			var pad2b: float = 1.0
+			var pads2b: Array[Vector3] = [
+				Vector3(0.0, 92.0, 8.5),   # Mulut Gua Labirin
+				Vector3(-18.0, 54.0, 7.5), # Ceruk Jamur Hutan
+				Vector3(0.0, 21.0, 7.5),   # Ujung Selatan Jembatan Gantung
+				Vector3(0.0, -21.0, 7.5),  # Ujung Utara Jembatan Gantung
+				Vector3(0.0, -78.0, 10.0), # Gapura Batu Dukuh Sela
+			]
+			for p2b: Vector3 in pads2b:
+				pad2b *= smoothstep(p2b.z * 0.55, p2b.z, Vector2(x - p2b.x, z - p2b.y).length())
+			var hills2b: float = (_noise_hills.get_noise_2d(x * 0.85, z * 0.85) * 5.2 + _noise_micro.get_noise_2d(x, z) * 0.45 * off2b) * mix_f(0.18, 1.0, off2b) * pad2b
+			# Jurang kabut sangat dalam membelah barat-timur di z in [-19.2..+19.2]
+			var chasm_mask: float = 1.0 - smoothstep(13.2, 18.8, absf(z))
+			var chasm_floor_noise: float = _noise_micro.get_noise_2d(x * 0.5, z * 0.5) * 1.4
+			var land_y: float = base_plateau + hills2b
+			# Dinding bukit batas luar
+			var rim2b: float = (
+				smoothstep(76.0, 114.0, absf(x)) * 16.0
+				+ smoothstep(94.0, 118.0, z) * 15.0
+				+ smoothstep(-82.0, -110.0, z) * 15.5
+			) * (1.0 - chasm_mask * 0.85)
+			return mix_f(land_y + rim2b, -32.0 + chasm_floor_noise, chasm_mask)
 		if active_chapter == 4:
 			# Chapter 4 — Stasiun Loko Tua & Jalur Kayu (~180x180m)
 			var rail_d: float = absf(x)
@@ -300,7 +340,7 @@ static func height_at(x: float, z: float, is_ch2: bool) -> float:
 
 static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 	_ensure_noise()
-	var half_extent: float = 140.0 if (not is_ch2 and active_chapter == 4) else (130.0 if is_ch2 else 110.0)
+	var half_extent: float = 140.0 if (not is_ch2 and active_chapter == 4) else (130.0 if (is_ch2 or active_chapter == 8) else 110.0)
 	var subdivisions: int = 112
 	var verts_per_side: int = subdivisions + 1
 	var step: float = (half_extent * 2.0) / float(subdivisions)
@@ -360,6 +400,15 @@ static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 					trail_w = maxf(trail_w, (1.0 - smoothstep(3.5, 6.8, well_d)) * 0.82)
 					var gate_d: float = Vector2(x, z + 74.0).length()
 					trail_w = maxf(trail_w, (1.0 - smoothstep(4.5, 9.5, gate_d)) * 0.86)
+				elif active_chapter == 8:
+					if absf(z) >= 18.6 and z > -82.0 and z < 95.0:
+						dist_from_trail = absf(x - ch2b_trail_x(z))
+						trail_w = (1.0 - smoothstep(1.3, 2.9, dist_from_trail)) * 0.88
+						var hollow_d: float = Vector2(x + 18.0, z - 54.0).length()
+						trail_w = maxf(trail_w, (1.0 - smoothstep(3.5, 6.8, hollow_d)) * 0.65)
+					else:
+						dist_from_trail = 99.0
+						trail_w = 0.0
 				elif active_chapter == 4:
 					var d_main: float = absf(x) if (z > -82.0 and z < 122.0) else 99.0
 					var d_east: float = absf(x - 20.0) if (z > -24.0 and z < 18.0) else 99.0
@@ -455,6 +504,9 @@ static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 	var forest_nrm_path: String = "res://assets/textures/forest_ground_normal.png"
 	var rock_tex_path: String = "res://assets/textures/mossy_boulder.png"
 	var rock_nrm_path: String = "res://assets/textures/mossy_boulder_normal.png"
+	if not is_ch2 and active_chapter == 8:
+		rock_tex_path = "res://assets/textures/cliff_rock_dark.png"
+		rock_nrm_path = "res://assets/textures/cliff_rock_dark_normal.png"
 	if is_ch2:
 		if ch2_biome == 1:
 			forest_tex_path = "res://assets/textures/sacred_root_bark.png"

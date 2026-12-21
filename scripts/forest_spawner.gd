@@ -178,7 +178,7 @@ func populate_forest(is_ch2: bool) -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = (202602 + TerrainBuilder.ch2_variant * 131 + TerrainBuilder.ch2_biome * 977) if is_ch2 else 202601
 
-	var half_extent: float = 128.0 if (not is_ch2 and TerrainBuilder.active_chapter == 4) else (122.0 if is_ch2 else 104.0)
+	var half_extent: float = 128.0 if (not is_ch2 and TerrainBuilder.active_chapter == 4) else (122.0 if (is_ch2 or TerrainBuilder.active_chapter == 8) else 104.0)
 	var is_mobile: bool = GameManager.quality_low
 
 	var ferns_per_chunk: int = (62 if is_mobile else 92)
@@ -397,7 +397,7 @@ func update_player_focus(focus_world_pos: Vector3) -> void:
 	var cell: float = _dyn_grass_cell
 	var r: float = _dyn_grass_radius
 	var r2: float = r * r
-	var half_extent: float = 128.0 if (not _current_is_ch2 and TerrainBuilder.active_chapter == 4) else (122.0 if _current_is_ch2 else 104.0)
+	var half_extent: float = 128.0 if (not _current_is_ch2 and TerrainBuilder.active_chapter == 4) else (122.0 if (_current_is_ch2 or TerrainBuilder.active_chapter == 8) else 104.0)
 
 	var min_gx: int = int(floorf((cur_xz.x - r) / cell))
 	var max_gx: int = int(ceilf((cur_xz.x + r) / cell))
@@ -520,6 +520,16 @@ func _is_excluded_for_grass(x: float, z: float, is_ch2: bool) -> bool:
 				if Vector2(x - gp.x, z - gp.y).length() < gp.z:
 					return true
 			return false
+		if TerrainBuilder.active_chapter == 8:
+			if absf(z) < 21.5:
+				return true
+			if z > -82.0 and z < 96.0 and absf(x - TerrainBuilder.ch2b_trail_x(z)) < 2.1:
+				return true
+			if Vector2(x, z - 92.0).length() < 6.5 or Vector2(x, z + 78.0).length() < 7.5:
+				return true
+			if Vector2(x + 18.0, z - 54.0).length() < 5.5:
+				return true
+			return false
 		if TerrainBuilder.active_chapter == 4:
 			if absf(x) < 3.6 and z > -84.0 and z < 122.0:
 				return true
@@ -622,6 +632,18 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 			if absf(x) > 102.0 or z < -102.0 or z > 98.0:
 				return true
 			return false
+		if TerrainBuilder.active_chapter == 8:
+			if absf(z) < 23.0:
+				return true
+			if z > -84.0 and z < 98.0 and absf(x - TerrainBuilder.ch2b_trail_x(z)) < 3.6:
+				return true
+			if Vector2(x, z - 92.0).length() < 8.5 or Vector2(x, z + 78.0).length() < 10.0:
+				return true
+			if Vector2(x + 18.0, z - 54.0).length() < 7.0:
+				return true
+			if Vector2(x - (TerrainBuilder.ch2b_trail_x(46.0) + 6.8), z - 46.0).length() < 6.0:
+				return true
+			return absf(x) > 96.0 or z > 106.0 or z < -96.0
 		if TerrainBuilder.active_chapter == 4:
 			if absf(x) < 6.0 and z > -84.0 and z < 122.0:
 				return true

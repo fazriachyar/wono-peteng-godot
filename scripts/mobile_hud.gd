@@ -2987,7 +2987,7 @@ func _build_decision_panel() -> void:
 			QuestManager.handle_story_action("ch5_choose_redeem_hendra")
 		elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_6:
 			QuestManager.handle_story_action("ch6_choose_break_patok")
-		elif int(GameManager.current_chapter) >= 7:
+		elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_7:
 			if GameManager.is_ch7_true_ending_unlocked():
 				GameManager.trigger_ending_with_type("break_pact")
 			else:
@@ -3017,7 +3017,7 @@ func _build_decision_panel() -> void:
 			QuestManager.handle_story_action("ch6_choose_reinforce_patok")
 		elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch2_returned_to_post:
 			QuestManager.handle_story_action("ch2_post_report_hendra")
-		elif int(GameManager.current_chapter) >= 7:
+		elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_7:
 			GameManager.trigger_ending_with_type("cover_up")
 		else:
 			GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_3)
@@ -3031,7 +3031,7 @@ func _show_decision_panel() -> void:
 	var is_ch3: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3)
 	var is_ch5: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5)
 	var is_ch6: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_6)
-	var is_ch7: bool = (int(GameManager.current_chapter) >= 7)
+	var is_ch7: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_7)
 	var ttl: Label = _decision_panel.find_child("DecisionTitle", true, false) as Label
 	if ttl != null:
 		if is_ch3:
@@ -3331,6 +3331,13 @@ func _build_phone_archives_view() -> void:
 			"Foto Polhut 1996",
 			"Foto kenangan 14-08-1996: Pak Hendra, Pak Darma & 3 petugas Sektor IV di depan Pos Polisi Hutan.",
 			"res://assets/textures/photo_1996_polhut.png"
+		)
+	if QuestManager.ch2_final_log_found:
+		has_any = true
+		_add_archive_item_card(
+			"Peta Jalur Rahasia Dukuh Sela",
+			"Peta lusuh dari balik Buku Log Terakhir Pak Darma: Gua Labirin -> Perbukitan Pinus -> Jembatan Jurang Kabut -> Dukuh Sela.",
+			"res://assets/textures/map_dukuh_sela.png"
 		)
 	if QuestManager.ch1_notice_board_inspected:
 		has_any = true

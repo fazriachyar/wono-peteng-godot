@@ -47,6 +47,10 @@ var _ch5_blackout_sfx_timer: float = 0.0
 var _ch6_refs: Dictionary = {}
 var _ch6_pursuit_triggered: bool = false
 var _ch7_refs: Dictionary = {}
+var _ch2b_refs: Dictionary = {}
+var _ch2b_sway_time: float = 0.0
+var _ch2b_creak_timer: float = 0.0
+var _ch2b_wind_boosted: bool = false
 var _ch1_hendra: Dictionary = {}
 var _ch1_sub_npcs: Dictionary = {}
 var _ch1_transit_bus: Node3D = null
@@ -258,8 +262,11 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 		player.camera.fov = _player_default_fov
 
 	var is_ch2: bool = (chapter == GameManager.ChapterId.CHAPTER_2)
+	var is_ch2b: bool = (chapter == GameManager.ChapterId.CHAPTER_2B)
 	var is_ch3: bool = (chapter == GameManager.ChapterId.CHAPTER_3)
-	var is_ch4_plus: bool = (int(chapter) >= 4)
+	var is_ch4_plus: bool = (int(chapter) >= 4 and int(chapter) <= 7)
+	_ch2b_refs.clear()
+	_ch2b_wind_boosted = false
 	_fork_trigger_cooldown = 2.0
 	TerrainBuilder.ch2_variant = GameManager.ch2_loop_seed if is_ch2 else 0
 	TerrainBuilder.ch2_biome = int(GameManager.ch2_zone) if is_ch2 else 0
@@ -299,7 +306,14 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	_night_stalker_anim = WorldBuilder._find_animation_player(_night_stalker)
 	_night_stalker_light = _night_stalker.get_node_or_null("JumpscareFaceLight") as OmniLight3D
 
-	if is_ch3:
+	if is_ch2b:
+		var sy2b: float = TerrainBuilder.height_at(0.0, 89.0, false)
+		player.teleport_to(Vector3(0.0, sy2b + 0.22, 89.0), 0.0)
+		if world_root.has_meta("ch2b_refs"):
+			_ch2b_refs = world_root.get_meta("ch2b_refs") as Dictionary
+		AudioManager.play_music("res://assets/audio/music/music_ch2_forest.ogg", -15.5)
+		AudioManager.play_ambient("res://assets/audio/sfx/amb_canyon_wind.ogg", -11.5)
+	elif is_ch3:
 		var sy3: float = TerrainBuilder.height_at(0.0, 68.0, false)
 		player.teleport_to(Vector3(0.0, sy3 + 0.15, 68.0), 0.0)
 		AudioManager.play_music("res://assets/audio/music/music_ch3_village.ogg", -14.5)
@@ -953,6 +967,8 @@ func _process(delta: float) -> void:
 	elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5 and QuestManager.ch5_blackout_active:
 		_update_ch5_blackout_entity(delta)
 	_update_ch7_stalkers(delta)
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2B:
+		_update_ch2b_bridge_and_wind(delta)
 
 	# Flow Theory: soft-hint monolog Bima otomatis jika pemain tersesat > 55 detik
 	_update_flow_soft_hint(delta)
@@ -992,7 +1008,7 @@ func _update_atmosphere(_delta: float) -> void:
 	var in_menu: bool = (GameManager.state == GameManager.GameState.MAIN_MENU)
 	var is_ch2: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2)
 	var is_ch3: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3)
-	var is_ch4_plus: bool = (int(GameManager.current_chapter) >= 4)
+	var is_ch4_plus: bool = (int(GameManager.current_chapter) >= 4 and int(GameManager.current_chapter) <= 7)
 	var has_cave_here: bool = is_ch2 and (GameManager.ch2_cave_biome == int(GameManager.ch2_zone) and GameManager.ch2_cave_biome != 0)
 	var in_cave: bool = (not in_menu) and has_cave_here and player.global_position.z >= 81.5 and absf(player.global_position.x) < 17.5
 
@@ -1629,13 +1645,15 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			else:
 				subtitle = "PETUNJUK DITEMUKAN (%d/3)!\nKembali ke Gerbang Selatan untuk mencari jalur bioma lain." % QuestManager.get_ch2_clue_count()
 		"clue_final_log":
-			_story_cs_duration = 7.0
+			_story_cs_duration = 7.5
 			var cy: float = TerrainBuilder.height_at(0.0, 117.5, true)
 			_story_cs_cam_start = Vector3(-2.6, cy + 1.9, 114.2)
 			_story_cs_cam_end = Vector3(2.4, cy + 2.3, 113.8)
 			_story_cs_look_start = Vector3(0.0, cy + 1.3, 117.5)
 			_story_cs_look_end = Vector3(0.0, cy + 1.4, 117.5)
-			subtitle = "BUKU LOG TERAKHIR PAK DARMA DITEMUKAN!\nSemua bukti mengarah ke Desa Kosong Dukuh Sela — mengendap keluar dari gua & pulang ke Pos Sektor IV!"
+			if mobile_hud != null and mobile_hud.has_method("show_photo_evidence"):
+				mobile_hud.call("show_photo_evidence", "res://assets/textures/map_dukuh_sela.png", "PETA JALUR RAHASIA DUKUH SELA — Terselip di Buku Log Terakhir Pak Darma (Tersimpan di Arsip HP Bima)")
+			subtitle = "BUKU LOG TERAKHIR & PETA DUKUH SELA DITEMUKAN!\nMengendap keluar dari gua & ikuti Peta Jalur Rahasia menuju Jembatan Jurang Kabut!"
 		"return_post":
 			_story_cs_duration = 7.2
 			_story_cs_cam_start = Vector3(-3.4, fy + 2.1, 13.0)
@@ -3647,6 +3665,8 @@ func _update_rain_weather(delta: float, rain_intensity: float) -> void:
 				AudioManager.play_ambient("res://assets/audio/sfx/amb_forest_crickets.ogg" if is_n else "res://assets/audio/sfx/amb_bamboo_wind.ogg", -15.0)
 			elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2:
 				AudioManager.play_ambient("res://assets/audio/sfx/amb_bamboo_wind.ogg", -14.5)
+			elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2B:
+				AudioManager.play_ambient("res://assets/audio/sfx/amb_canyon_wind.ogg", -11.5)
 	if should_rain:
 		var anchor_pos: Vector3 = menu_camera.global_position if menu_camera.current else player.global_position
 		# Anti-hujan-masuk-rumah: Pos Sektor IV (atap x in [-5.6..5.6], z in [-6.3..6.5], gudang x in [4.6..7.8], z in [-3.6..0.2])
@@ -4188,6 +4208,10 @@ func _get_current_location_label() -> String:
 					return "Hutan Larangan — Rimba Pembalak"
 				_:
 					return "Hutan Larangan — Persimpangan"
+		GameManager.ChapterId.CHAPTER_2B:
+			if player != null and absf(player.global_position.z) < 20.0:
+				return "Jembatan Gantung — Jurang Kabut"
+			return "Jalur Jurang Kabut — Menuju Dukuh Sela"
 		GameManager.ChapterId.CHAPTER_3:
 			return "Dukuh Sela (Desa Kosong)"
 		GameManager.ChapterId.CHAPTER_4:
@@ -4264,3 +4288,51 @@ func _update_ch7_stalkers(delta: float) -> void:
 		if sa != null and is_instance_valid(sa) and str(d.get("anim_name", "")) != want_anim:
 			d["anim_name"] = want_anim
 			WorldBuilder.play_npc_animation(sa, want_anim)
+
+
+func _update_ch2b_bridge_and_wind(delta: float) -> void:
+	if player == null:
+		return
+	_ch2b_sway_time += delta
+	var p: Vector3 = player.global_position
+	var on_bridge: bool = (absf(p.z) <= 18.6 and absf(p.x) <= 2.8)
+	var sway_root: Node3D = _ch2b_refs.get("bridge_sway_root", null) as Node3D
+	if is_instance_valid(sway_root):
+		var base_pos: Vector3 = _ch2b_refs.get("bridge_base_pos", Vector3(0.0, 2.2, 0.0)) as Vector3
+		var speed_factor: float = clampf(player.velocity.length() / 4.2, 0.0, 1.0) if on_bridge else 0.0
+		var amp: float = 1.0 + (0.95 + speed_factor * 0.65 if on_bridge else 0.0)
+		var roll_rad: float = (sin(_ch2b_sway_time * 1.15) * 0.018 + sin(_ch2b_sway_time * 2.35) * 0.008) * amp
+		var lat_x: float = sin(_ch2b_sway_time * 0.95) * 0.08 * amp
+		var bob_y: float = sin(_ch2b_sway_time * 1.85) * 0.045 * amp
+		sway_root.position = base_pos + Vector3(lat_x, bob_y, 0.0)
+		sway_root.rotation.z = roll_rad
+
+	# Kabut jurang melayang halus ditiup angin
+	var mist_arr: Variant = _ch2b_refs.get("mist_layers", [])
+	if mist_arr is Array:
+		for i: int in range((mist_arr as Array).size()):
+			var ml: MeshInstance3D = (mist_arr as Array)[i] as MeshInstance3D
+			if is_instance_valid(ml):
+				var dir: float = 1.0 if (i % 2 == 0) else -1.0
+				ml.position.x = sin(_ch2b_sway_time * (0.14 + float(i) * 0.03) * dir + float(i) * 1.3) * 9.5
+
+	# Dinamika volume angin jurang & derit kayu jembatan gantung
+	if on_bridge != _ch2b_wind_boosted:
+		_ch2b_wind_boosted = on_bridge
+		AudioManager.play_ambient("res://assets/audio/sfx/amb_canyon_wind.ogg", -6.2 if on_bridge else -11.5)
+	if on_bridge:
+		_ch2b_creak_timer -= delta
+		if _ch2b_creak_timer <= 0.0:
+			_ch2b_creak_timer = randf_range(3.0, 4.8)
+			AudioManager.play_sfx("res://assets/audio/sfx/door_creak.ogg", -11.0, 0.14)
+
+	# Panggilan Radio HT Pak Hendra yang terputus statis setelah menyeberang ke punggung bukit utara
+	if p.z < -24.0 and not QuestManager.ch2b_hendra_ht_done:
+		QuestManager.handle_story_action("ch2b_hendra_ht")
+
+	# Jaring pengaman jika pemain terjatuh jauh ke dalam jurang
+	if p.y < -15.0:
+		GameManager.modify_health(-15.0)
+		AudioManager.play_sfx("res://assets/audio/sfx/amb_canyon_wind.ogg", -4.0, 0.08)
+		GameManager.push_notification("Terjatuh ke Jurang Kabut!", "Bima berhasil berpegangan di tepi tebing selatan. Seberangi jembatan gantung dengan hati-hati!", 4.5)
+		player.teleport_to(Vector3(0.0, 2.65, 20.6), 0.0)

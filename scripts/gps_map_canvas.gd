@@ -167,7 +167,7 @@ func _world_to_map(wx: float, wz: float, map_rect: Rect2, is_ch2: bool) -> Vecto
 		var nx7: float = clampf((wx + 72.0) / 144.0, 0.03, 0.97)
 		var nz7: float = clampf((wz + 72.0) / 144.0, 0.03, 0.97)
 		return Vector2(map_rect.position.x + nx7 * map_rect.size.x, map_rect.position.y + nz7 * map_rect.size.y)
-	if int(GameManager.current_chapter) >= 6:
+	if int(GameManager.current_chapter) >= 6 and GameManager.current_chapter != GameManager.ChapterId.CHAPTER_2B:
 		var nx4: float = clampf((wx + 65.0) / 130.0, 0.03, 0.97)
 		var nz4: float = clampf((wz + 65.0) / 130.0, 0.03, 0.97)
 		return Vector2(map_rect.position.x + nx4 * map_rect.size.x, map_rect.position.y + nz4 * map_rect.size.y)

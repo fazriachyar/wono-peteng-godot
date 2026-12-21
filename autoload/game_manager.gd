@@ -15,6 +15,7 @@ enum ChapterId {
 	CHAPTER_5 = 5,
 	CHAPTER_6 = 6,
 	CHAPTER_7 = 7,
+	CHAPTER_2B = 8,
 }
 
 enum ForestZone {
@@ -176,6 +177,8 @@ func is_touch_mode() -> bool:
 func get_night_factor() -> float:
 	if current_chapter == ChapterId.CHAPTER_2:
 		return 0.88 # Hutan Larangan selalu malam berkabut pekat
+	if current_chapter == ChapterId.CHAPTER_2B:
+		return 0.86 # Jalur Jurang Kabut malam berkabut pekat
 	if hour_of_day >= 19.0 or hour_of_day < 5.0:
 		return 1.0
 	if hour_of_day >= 17.0:
@@ -241,14 +244,17 @@ func start_new_game(play_intro: bool = true, initial_chapter: ChapterId = Chapte
 	QuestManager.reset_all()
 	if int(initial_chapter) >= 2:
 		QuestManager.ch1_supply_collected = true
-		if int(initial_chapter) >= 4:
+		var is_ch2b_init: bool = (initial_chapter == ChapterId.CHAPTER_2B)
+		if is_ch2b_init:
+			QuestManager.ch2_final_log_found = true
+		if (not is_ch2b_init) and int(initial_chapter) >= 4:
 			ch3_choice = "save_villagers"
-		if int(initial_chapter) >= 5:
+		if (not is_ch2b_init) and int(initial_chapter) >= 5:
 			ch4_ally_saved = true
-		if int(initial_chapter) >= 6:
+		if (not is_ch2b_init) and int(initial_chapter) >= 6:
 			ch5_archive_1966_found = true
 			ch5_hendra_fate = "saved"
-		if int(initial_chapter) >= 7:
+		if (not is_ch2b_init) and int(initial_chapter) >= 7:
 			ch6_patok_broken = 2
 			ch6_patok_reinforced = 1
 		match initial_chapter:
@@ -256,6 +262,10 @@ func start_new_game(play_intro: bool = true, initial_chapter: ChapterId = Chapte
 				current_day = 7
 				hour_of_day = 21.45
 				horror_tension = 0.72
+			ChapterId.CHAPTER_2B:
+				current_day = 7
+				hour_of_day = 22.10
+				horror_tension = 0.68
 			ChapterId.CHAPTER_3:
 				current_day = 7
 				hour_of_day = 23.15
@@ -317,7 +327,7 @@ func load_game_from_slot(slot: int) -> bool:
 	horror_tension = clampf(float(data.get("horror_tension", 0.25)), 0.0, 1.0)
 	current_day = maxi(1, int(data.get("day", 1)))
 	hour_of_day = clampf(float(data.get("hour", 13.00)), 0.0, 23.95)
-	var ch_val: int = clampi(int(data.get("chapter", 1)), 1, 7)
+	var ch_val: int = clampi(int(data.get("chapter", 1)), 1, 8)
 	match ch_val:
 		2:
 			current_chapter = ChapterId.CHAPTER_2
@@ -331,6 +341,8 @@ func load_game_from_slot(slot: int) -> bool:
 			current_chapter = ChapterId.CHAPTER_6
 		7:
 			current_chapter = ChapterId.CHAPTER_7
+		8:
+			current_chapter = ChapterId.CHAPTER_2B
 		_:
 			current_chapter = ChapterId.CHAPTER_1
 	match clampi(int(data.get("ch1_sub_zone", 0)), 0, 2):
@@ -475,6 +487,9 @@ func transition_to_chapter(new_chapter: ChapterId) -> void:
 			hour_of_day = 21.30
 			horror_tension = 0.72
 			reset_forest_loop_state()
+		ChapterId.CHAPTER_2B:
+			hour_of_day = 22.10
+			horror_tension = 0.68
 		ChapterId.CHAPTER_3:
 			hour_of_day = 22.15
 			horror_tension = 0.72
@@ -497,6 +512,8 @@ func transition_to_chapter(new_chapter: ChapterId) -> void:
 	match new_chapter:
 		ChapterId.CHAPTER_2:
 			cutscene_requested.emit("enter_forest")
+		ChapterId.CHAPTER_2B:
+			push_notification("Bab 2B — Jalur Jurang Kabut", "Ikuti Peta Dukuh Sela (tersimpan di HP -> Arsip Foto). Seberangi jembatan gantung di atas jurang!", 6.0)
 		ChapterId.CHAPTER_3:
 			push_notification("Bab 3 — Dukuh Sela", "Selidiki rumah-rumah kosong untuk menemukan 3 petunjuk warga.", 3.5)
 		ChapterId.CHAPTER_4:

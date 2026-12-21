@@ -92,6 +92,7 @@ var ch2_clue_jurang: bool = false
 var ch2_clue_rawa: bool = false
 var ch2_final_log_found: bool = false
 var ch2_escaped: bool = false
+var ch2b_hendra_ht_done: bool = false
 
 # === CHAPTER 3: Desa Kosong Dukuh Sela (Investigasi 5 Babak + NPC Rigged Mixamo) ===
 var ch3_clue_daftar: bool = false
@@ -225,6 +226,7 @@ func reset_all() -> void:
 	ch2_clue_rawa = false
 	ch2_final_log_found = false
 	ch2_escaped = false
+	ch2b_hendra_ht_done = false
 	ch3_clue_daftar = false
 	ch3_clue_pesan = false
 	ch3_clue_sesajen = false
@@ -424,6 +426,8 @@ func get_wait_prompt_label() -> String:
 
 func get_chapter_title() -> String:
 	match GameManager.current_chapter:
+		GameManager.ChapterId.CHAPTER_2B:
+			return "Chapter 2B — Jalur Jurang Kabut"
 		GameManager.ChapterId.CHAPTER_3:
 			return "Chapter 3 — Dukuh Sela"
 		GameManager.ChapterId.CHAPTER_4:
@@ -638,6 +642,28 @@ func get_active_objective_data() -> Dictionary:
 				"",
 				Vector2(0.0, -1.8)
 			)
+
+	# === CHAPTER 2B: JALUR JURANG KABUT MENUJU DUKUH SELA ===
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2B:
+		if not ch2b_hendra_ht_done:
+			return _make_obj(
+				"ch2b_bridge",
+				"Jembatan Gantung Jurang Kabut",
+				"Ikuti jalur hutan berliku menuju Jembatan Gantung Jurang Kabut.",
+				"Buka Peta Dukuh Sela di HP -> Arsip Foto bila perlu. Susuri jalur hutan pinus berliku ke utara hingga mencapai Jembatan Gantung kayu di atas Jurang Kabut, lalu seberangi pelan-pelan.",
+				"Jembatan Gantung Utara (Jurang Kabut)",
+				"",
+				Vector2(0.0, 18.0)
+			)
+		return _make_obj(
+			"ch2b_gapura",
+			"Gapura Desa Kosong Dukuh Sela",
+			"Susuri punggung bukit utara menuju Gapura Batu Dukuh Sela.",
+			"Kamu telah menyeberangi Jurang Kabut dan sinyal HT Pak Hendra terputus. Ikuti patok batu kuno hingga tiba di Gapura Batu Dukuh Sela.",
+			"Gapura Batu Dukuh Sela (Ujung Utara)",
+			"",
+			Vector2(0.0, -78.0)
+		)
 
 	# === CHAPTER 3: DESA KOSONG DUKUH SELA (5 BABAK INVESTIGASI) ===
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3:
@@ -1403,10 +1429,10 @@ func get_active_objective_data() -> Dictionary:
 			)
 		return _make_obj(
 			"ch2_return_gate",
-			"Gerbang Selatan",
-			"Keluar pelan dari gua dan pulang ke Pos Sektor IV lewat Gerbang Selatan!",
-			"Buku Log Terakhir telah ditemukan! Mengendap keluar dari Gua Labirin lalu kembali ke Gerbang Selatan untuk pulang ke Pos Sektor IV.",
-			"Gerbang Selatan (-Z)",
+			"Jalur Rahasia Dukuh Sela",
+			"Keluar pelan dari gua dan ikuti Peta Rahasia Dukuh Sela lewat Gerbang Selatan!",
+			"Buku Log Terakhir & Peta Jalur Rahasia Dukuh Sela telah ditemukan! Mengendap keluar dari Gua Labirin lalu menuju Gerbang Selatan untuk memasuki Jalur Jurang Kabut menuju Dukuh Sela.",
+			"Gerbang Selatan (-Z) -> Jalur Jurang Kabut",
 			"",
 			Vector2(0.0, -114.0)
 		)
@@ -1456,6 +1482,11 @@ func get_quest_checklist() -> Array[Dictionary]:
 				{"text": "Babak 1: Nyalakan 3 Lentera Penanda Arah (%d/3)" % get_ch7_lantern_count(), "done": is_ch7_lanterns_done()},
 				{"text": "Babak 2: Aktifkan / Tebas Altar Segel Inti & Tentukan Akhir Wono Peteng", "done": GameManager.state == GameManager.GameState.ENDING},
 			]
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2B:
+		return [
+			{"text": "Susuri hutan berliku & seberangi Jembatan Gantung Jurang Kabut", "done": ch2b_hendra_ht_done},
+			{"text": "Tiba di Gapura Batu Desa Kosong Dukuh Sela", "done": false},
+		]
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3:
 		return [
 			{"text": "Babak 1: Kumpulkan petunjuk awal di desa kosong (%d/3)" % get_ch3_clue_count(), "done": is_ch3_clues_done()},
@@ -1500,7 +1531,7 @@ func get_quest_checklist() -> Array[Dictionary]:
 		{"text": "Petunjuk 2: Lencana & Peringatan Pak Darma (Jurang Akar)", "done": ch2_clue_jurang},
 		{"text": "Petunjuk 3: Tas Lapangan & Repeater HT (Rawa Kabut)", "done": ch2_clue_rawa},
 		{"text": "Petunjuk Terakhir: Buku Log di Gua Labirin (Bioma Terakhir)", "done": ch2_final_log_found},
-		{"text": "Pulang ke Pos Sektor IV (Camp Polhut)", "done": ch2_escaped},
+		{"text": "Ikuti Peta Rahasia menuju Jalur Jurang Kabut (Dukuh Sela)", "done": ch2_escaped},
 	]
 
 
@@ -1668,6 +1699,12 @@ func is_action_available(action_id: String) -> bool:
 				return ch6_patok_states[2].is_empty()
 			"ch6_exit_pendopo":
 				return is_ch6_patoks_done()
+			_:
+				return false
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2B:
+		match action_id:
+			"ch2b_enter_dukuh_sela", "forage_mushroom":
+				return true
 			_:
 				return false
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3:
@@ -2518,17 +2555,34 @@ func handle_story_action(action_id: String) -> bool:
 			AchievementManager.check_archivist()
 			AudioManager.play_sfx("res://assets/audio/sfx/seal_ritual_drone.ogg", -6.0, 0.0)
 			AudioManager.play_voice("res://assets/audio/voices/voice_bima_torn_pages.ogg")
-			_add_log("Buku Log Terakhir", "Semua jejak mengarah ke Desa Kosong Dukuh Sela! Pulang ke Pos Sektor IV sekarang untuk memutuskan langkah akhir.")
+			_add_log("Buku Log Terakhir & Peta Dukuh Sela", "Di balik sampul Buku Log Terakhir terselip Peta Jalur Rahasia menuju Desa Kosong Dukuh Sela lewat Jembatan Jurang Kabut! (Tersimpan di HP -> Arsip Foto)")
 			GameManager.horror_pulse.emit(0.7)
 			GameManager.cutscene_requested.emit("clue_final_log")
 
 		"ch2_exit_gate":
 			if ch2_final_log_found:
 				ch2_escaped = true
-				_add_log("Pulang ke Pos Sektor IV", "Bima berhasil keluar dari Hutan Larangan membawa semua petunjuk menuju Camp Polhut.")
+				_add_log("Menuju Jalur Jurang Kabut", "Berbekal Peta Rahasia dari Gua Labirin, Bima menembus jalur hutan berliku menuju Jembatan Jurang Kabut dan Dukuh Sela.")
 				quest_updated.emit()
-				GameManager.return_to_post_after_ch2()
+				GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_2B)
 				return true
+
+		"ch2b_hendra_ht":
+			if ch2b_hendra_ht_done:
+				return false
+			ch2b_hendra_ht_done = true
+			AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -3.0, 0.02)
+			AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -7.0, 0.05)
+			_add_log("Radio HT Terputus di Jurang Kabut", "Pak Hendra sempat memanggil lewat HT melarang Bima ke Dukuh Sela, tapi sinyal langsung terputus statis di balik kabut jurang.")
+			GameManager.push_notification("Radio HT — Pak Hendra (Statis)", "\"Bima! Jangan ke Dukuh Sela, pulang seka— KRRRKK—\" [Sinyal terputus kabut jurang]", 7.0)
+			quest_updated.emit()
+			return true
+
+		"ch2b_enter_dukuh_sela":
+			_add_log("Tiba di Gapura Dukuh Sela", "Setelah menyeberangi Jembatan Gantung Jurang Kabut, Bima akhirnya mencapai gerbang Desa Kosong Dukuh Sela.")
+			quest_updated.emit()
+			GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_3)
+			return true
 			if GameManager.ch2_zone == GameManager.ForestZone.LOOP_FOREST:
 				GameManager.push_notification("Gerbang Tertutup Kabut", "Jalan pulang tertutup kabut tebal. Susuri jalur ke depan untuk mencari petunjuk Pak Darma!", 4.5)
 				return false
@@ -3097,6 +3151,7 @@ func serialize() -> Dictionary:
 		"ch2_clue_rawa": ch2_clue_rawa,
 		"ch2_final_log_found": ch2_final_log_found,
 		"ch2_escaped": ch2_escaped,
+		"ch2b_hendra_ht_done": ch2b_hendra_ht_done,
 		"ch3_clue_daftar": ch3_clue_daftar,
 		"ch3_clue_pesan": ch3_clue_pesan,
 		"ch3_clue_sesajen": ch3_clue_sesajen,
@@ -3219,6 +3274,7 @@ func deserialize(data: Dictionary) -> void:
 	ch2_clue_rawa = bool(data.get("ch2_clue_rawa", false))
 	ch2_final_log_found = bool(data.get("ch2_final_log_found", false))
 	ch2_escaped = bool(data.get("ch2_escaped", false))
+	ch2b_hendra_ht_done = bool(data.get("ch2b_hendra_ht_done", false))
 	ch3_talked_sari = bool(data.get("ch3_talked_sari", false))
 	ch3_clue_daftar = bool(data.get("ch3_clue_daftar", ch3_talked_sari))
 	ch3_clue_pesan = bool(data.get("ch3_clue_pesan", ch3_talked_sari))

@@ -109,6 +109,15 @@ static func get_chapter_meta(chapter: GameManager.ChapterId, current_day: int = 
 				"time": "21:45 WIB",
 				"voice": "res://assets/audio/voices/voice_narrator_ch2.ogg",
 			}
+		GameManager.ChapterId.CHAPTER_2B:
+			return {
+				"num_text": "BAB 2B",
+				"title": "Jalur Jurang Kabut",
+				"location": "Hutan Berliku & Jembatan Gantung — Menuju Dukuh Sela",
+				"date": get_date_for_day(7),
+				"time": "22:10 WIB",
+				"voice": "",
+			}
 		GameManager.ChapterId.CHAPTER_3:
 			return {
 				"num_text": "BAB 3",

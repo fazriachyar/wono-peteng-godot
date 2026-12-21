@@ -17,6 +17,8 @@ static func build_chapter(chapter: GameManager.ChapterId, parent: Node3D) -> Dic
 			return build_chapter_1(parent)
 		GameManager.ChapterId.CHAPTER_2:
 			return build_chapter_2(parent)
+		GameManager.ChapterId.CHAPTER_2B:
+			return Ch2bPassageBuilder.build(parent)
 		GameManager.ChapterId.CHAPTER_3:
 			return build_chapter_3(parent)
 		GameManager.ChapterId.CHAPTER_4:

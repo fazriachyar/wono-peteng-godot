@@ -1,0 +1,493 @@
+class_name Ch2bPassageBuilder
+extends RefCounted
+
+# Chapter 2B: Jalur Jurang Kabut — Peta penghubung luas (260x260m) antara Gua Labirin (Bab 2)
+# dan Desa Kosong Dukuh Sela (Bab 3).
+# - Hutan pinus berliku (S-curve), gua keluar di selatan, pohon tumbang lengkung, gubuk patroli tua,
+#   ceruk jamur panen, dan patok batu kuno.
+# - Jurang kabut sangat dalam (y = -32m) dengan 5 lapis kabut melayang.
+# - Jembatan gantung kayu lurus (model Blender suspension_bridge.glb + tekstur Gemini bridge_wood_planks.png)
+#   yang bergoyang halus mengikuti angin jurang saat diseberangi.
+# - Gapura Batu Dukuh Sela di utara sebagai pintu masuk langsung ke Chapter 3.
+
+
+static func build(parent: Node3D) -> Dictionary:
+	var root: Node3D = Node3D.new()
+	root.name = "Ch2bPassageWorld"
+	parent.add_child(root)
+
+	var rock_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/cliff_rock_dark.png", Color(0.56, 0.58, 0.54), 0.94, 0.34)
+	var moss_rock_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/mossy_boulder.png", Color(0.62, 0.68, 0.60), 0.93, 0.40)
+	var wood_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/house_wood_beam.png", Color(0.76, 0.70, 0.62), 0.88, 0.45)
+	var bark_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/mossy_bark.png", Color(0.78, 0.76, 0.70), 0.94, 0.46)
+	var roof_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/house_roof_tile.png", Color(0.72, 0.68, 0.62), 0.90, 0.44)
+	var glow_amber: StandardMaterial3D = _emissive_mat(Color(1.0, 0.72, 0.32), 2.4)
+	var glow_torch: StandardMaterial3D = _emissive_mat(Color(1.0, 0.55, 0.22), 2.8)
+
+	var house_lights: Array[OmniLight3D] = []
+	var mist_layers: Array[MeshInstance3D] = []
+
+	# 1. Mulut Gua Labirin di selatan (z = 93.0, x = 0.0) — kontinuitas keluar dari Gua Bab 2
+	var cave_y: float = TerrainBuilder.height_at(0.0, 93.0, false)
+	_build_cave_exit_portal(root, Vector3(0.0, cave_y, 93.5), rock_mat, glow_amber, house_lights)
+
+	# 2. Pohon Tumbang Lengkung Raksasa melintang di atas jalur berliku selatan (z = 64)
+	var arch_z: float = 64.0
+	var arch_x: float = TerrainBuilder.ch2b_trail_x(arch_z)
+	var arch_y: float = TerrainBuilder.height_at(arch_x, arch_z, false)
+	_build_fallen_trunk_arch(root, Vector3(arch_x, arch_y, arch_z), bark_mat, moss_rock_mat)
+
+	# 3. Gubuk Patroli Tua & Penunjuk Arah di tikungan hutan selatan (z = 46)
+	var sh_z: float = 46.0
+	var sh_x: float = TerrainBuilder.ch2b_trail_x(sh_z) + 6.8
+	var sh_y: float = TerrainBuilder.height_at(sh_x, sh_z, false)
+	_build_old_shelter(root, Vector3(sh_x, sh_y, sh_z), wood_mat, roof_mat, glow_amber)
+
+	# 4. Ceruk Jamur Hutan (Side Clearing di x = -18, z = 54) — 8 jamur panen untuk eksplorasi!
+	_build_mushroom_hollow(root, moss_rock_mat, bark_mat)
+
+	# 5. Patok Penunjuk & Lentera Emissive sepanjang jalur berliku selatan & utara
+	var south_markers: Array[float] = [80.0, 71.0, 56.0, 42.0, 31.0, 22.5]
+	for mz: float in south_markers:
+		var mx: float = TerrainBuilder.ch2b_trail_x(mz) + (2.4 if int(mz) % 2 == 0 else -2.4)
+		var my: float = TerrainBuilder.height_at(mx, mz, false)
+		_build_trail_cairn_post(root, Vector3(mx, my, mz), moss_rock_mat, wood_mat, glow_amber)
+
+	var north_markers: Array[float] = [-23.0, -34.0, -46.0, -58.0, -68.0]
+	for mz_n: float in north_markers:
+		var mx_n: float = TerrainBuilder.ch2b_trail_x(mz_n) + (2.5 if int(absf(mz_n)) % 2 == 0 else -2.5)
+		var my_n: float = TerrainBuilder.height_at(mx_n, mz_n, false)
+		_build_stone_boundary_marker(root, Vector3(mx_n, my_n, mz_n), moss_rock_mat, glow_torch)
+
+	# 6. Papan Peringatan Jurang Kabut di bibir selatan jembatan
+	var warn_y: float = TerrainBuilder.height_at(-2.7, 20.6, false)
+	_build_chasm_warning_sign(root, Vector3(-2.7, warn_y, 20.6), wood_mat)
+
+	# 7. Batu Tebing Dramatis mengapit bibir selatan & utara jurang
+	_build_chasm_rim_boulders(root, rock_mat, moss_rock_mat)
+
+	# 8. Lima Lapisan Kabut Tebal di dalam Jurang Dalam (y = -32m..0m)
+	var mist_heights: Array[float] = [-24.0, -17.0, -10.5, -5.0, -1.6]
+	var mist_alphas: Array[float] = [0.62, 0.46, 0.34, 0.24, 0.16]
+	for i: int in range(mist_heights.size()):
+		var mi: MeshInstance3D = MeshInstance3D.new()
+		mi.name = "ChasmMistLayer_%d" % i
+		var pm: PlaneMesh = PlaneMesh.new()
+		pm.size = Vector2(210.0, 46.0)
+		mi.mesh = pm
+		mi.position = Vector3(0.0, mist_heights[i], 0.0)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var m_mat: StandardMaterial3D = StandardMaterial3D.new()
+		m_mat.albedo_color = Color(0.56, 0.64, 0.68, mist_alphas[i])
+		m_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		mi.material_override = m_mat
+		root.add_child(mi)
+		mist_layers.append(mi)
+
+	# 9. Jembatan Gantung Kayu Lurus & Bergoyang (Blender GLB + AnimatableBody3D collider)
+	var bridge_y: float = 2.2
+	var bridge_refs: Dictionary = _build_suspension_bridge(root, Vector3(0.0, bridge_y, 0.0), glow_amber, house_lights)
+
+	# 10. Gapura Batu Desa Kosong Dukuh Sela di ujung utara (z = -78.0, x = 0.0)
+	var gate_y: float = TerrainBuilder.height_at(0.0, -78.0, false)
+	_build_dukuh_sela_gapura(root, Vector3(0.0, gate_y, -78.0), moss_rock_mat, wood_mat, glow_torch, house_lights)
+
+	var refs: Dictionary = {
+		"bridge_sway_root": bridge_refs.get("sway_root", null),
+		"bridge_deck_body": bridge_refs.get("deck_body", null),
+		"bridge_base_pos": Vector3(0.0, bridge_y, 0.0),
+		"mist_layers": mist_layers,
+	}
+	parent.set_meta("ch2b_refs", refs)
+	return {"house_lights": house_lights, "guardian": null}
+
+
+static func _build_suspension_bridge(parent: Node3D, origin: Vector3, glow_mat: StandardMaterial3D, house_lights: Array[OmniLight3D]) -> Dictionary:
+	var sway_root: Node3D = Node3D.new()
+	sway_root.name = "BridgeSwayRoot"
+	sway_root.position = origin
+	parent.add_child(sway_root)
+
+	# Muat model jembatan gantung dari Blender headless (suspension_bridge.glb)
+	var glb_path: String = "res://assets/models/suspension_bridge.glb"
+	if ResourceLoader.exists(glb_path):
+		var packed: PackedScene = ResourceLoader.load(glb_path) as PackedScene
+		if packed != null:
+			var visual: Node3D = packed.instantiate() as Node3D
+			if visual != null:
+				visual.name = "BridgeVisual"
+				sway_root.add_child(visual)
+
+	# AnimatableBody3D agar fisika karakter ikut bergoyang mulus bersama jembatan
+	var deck_body: AnimatableBody3D = AnimatableBody3D.new()
+	deck_body.name = "BridgeDeckBody"
+	deck_body.sync_to_physics = true
+	sway_root.add_child(deck_body)
+
+	# 12 segmen lantai mengikuti kurva catenary (sag = 0.72m, span = 36m: z = -18..+18)
+	var span: float = 36.0
+	var half_span: float = 18.0
+	var segs: int = 12
+	var seg_len: float = span / float(segs)
+	for i: int in range(segs):
+		var z0: float = -half_span + float(i) * seg_len
+		var z1: float = z0 + seg_len
+		var zm: float = 0.5 * (z0 + z1)
+		var u0: float = z0 / half_span
+		var u1: float = z1 / half_span
+		var y0: float = -0.72 * (1.0 - u0 * u0)
+		var y1: float = -0.72 * (1.0 - u1 * u1)
+		var ym: float = 0.5 * (y0 + y1)
+		var dz: float = z1 - z0
+		var dy: float = y1 - y0
+		var actual_len: float = sqrt(dz * dz + dy * dy) + 0.08
+		var pitch: float = atan2(dy, dz)
+
+		var cs: CollisionShape3D = CollisionShape3D.new()
+		var bs: BoxShape3D = BoxShape3D.new()
+		bs.size = Vector3(3.25, 0.16, actual_len)
+		cs.shape = bs
+		cs.position = Vector3(0.0, ym - 0.08, zm)
+		cs.rotation.x = -pitch
+		deck_body.add_child(cs)
+
+	# Ramp transisi halus di kedua ujung jembatan (z = ±18..±20.5) agar langkah pemain tidak tersangkut
+	for end_sign: float in [-1.0, 1.0]:
+		var cs_end: CollisionShape3D = CollisionShape3D.new()
+		var bs_end: BoxShape3D = BoxShape3D.new()
+		bs_end.size = Vector3(3.4, 0.18, 2.8)
+		cs_end.shape = bs_end
+		cs_end.position = Vector3(0.0, -0.09, end_sign * 19.2)
+		deck_body.add_child(cs_end)
+
+	# Pagar tali pengaman tak terlihat di sisi kiri & kanan jembatan (mencegah jatuh karena glitch)
+	for side_x: float in [-1.66, 1.66]:
+		var cs_rail: CollisionShape3D = CollisionShape3D.new()
+		var bs_rail: BoxShape3D = BoxShape3D.new()
+		bs_rail.size = Vector3(0.18, 1.65, 37.6)
+		cs_rail.shape = bs_rail
+		cs_rail.position = Vector3(side_x, 0.55, 0.0)
+		deck_body.add_child(cs_rail)
+
+	# 2 Lentera hangat di menara kayu ujung selatan & utara jembatan (hemat light budget!)
+	for end_z: float in [18.35, -18.35]:
+		var bulb: MeshInstance3D = MeshInstance3D.new()
+		var sm: SphereMesh = SphereMesh.new()
+		sm.radius = 0.11
+		sm.height = 0.22
+		bulb.mesh = sm
+		bulb.position = Vector3(0.0, 3.65, end_z)
+		bulb.material_override = glow_mat
+		sway_root.add_child(bulb)
+
+		var lt: OmniLight3D = OmniLight3D.new()
+		lt.position = Vector3(0.0, 3.55, end_z)
+		lt.light_color = Color(1.0, 0.74, 0.42)
+		lt.light_energy = 1.65
+		lt.omni_range = 13.5
+		lt.omni_attenuation = 1.4
+		lt.shadow_enabled = false
+		sway_root.add_child(lt)
+		house_lights.append(lt)
+
+	return {"sway_root": sway_root, "deck_body": deck_body}
+
+
+static func _build_cave_exit_portal(parent: Node3D, pos: Vector3, rock_mat: Material, glow_mat: Material, house_lights: Array[OmniLight3D]) -> void:
+	var grp: Node3D = Node3D.new()
+	grp.name = "CaveExitPortal"
+	grp.position = pos
+	parent.add_child(grp)
+	# Lengkungan batu gelap mulut Gua Labirin di belakang pemain
+	_add_box(grp, "CaveLeftWall", Vector3(-3.4, 2.4, 1.5), Vector3(2.8, 5.2, 5.5), rock_mat, true)
+	_add_box(grp, "CaveRightWall", Vector3(3.4, 2.4, 1.5), Vector3(2.8, 5.2, 5.5), rock_mat, true)
+	_add_box(grp, "CaveRoof", Vector3(0.0, 4.8, 1.5), Vector3(9.2, 2.2, 5.8), rock_mat, true)
+	_add_box(grp, "CaveBackSeal", Vector3(0.0, 2.2, 4.2), Vector3(6.8, 4.8, 1.2), rock_mat, true)
+	# Lentera penanda mulut gua
+	var bulb: MeshInstance3D = MeshInstance3D.new()
+	var sm: SphereMesh = SphereMesh.new()
+	sm.radius = 0.10
+	sm.height = 0.20
+	bulb.mesh = sm
+	bulb.position = Vector3(-1.85, 2.15, -1.1)
+	bulb.material_override = glow_mat
+	grp.add_child(bulb)
+	var lt: OmniLight3D = OmniLight3D.new()
+	lt.position = Vector3(-1.85, 2.1, -1.3)
+	lt.light_color = Color(1.0, 0.66, 0.36)
+	lt.light_energy = 1.35
+	lt.omni_range = 10.5
+	lt.shadow_enabled = false
+	grp.add_child(lt)
+	house_lights.append(lt)
+
+
+static func _build_fallen_trunk_arch(parent: Node3D, pos: Vector3, bark_mat: Material, rock_mat: Material) -> void:
+	var grp: Node3D = Node3D.new()
+	grp.name = "FallenTrunkArch"
+	grp.position = pos
+	parent.add_child(grp)
+	# Batu penyangga kiri & kanan jalur
+	_add_box(grp, "SupportRockL", Vector3(-3.8, 1.0, 0.2), Vector3(2.2, 2.4, 2.4), rock_mat, true)
+	_add_box(grp, "SupportRockR", Vector3(3.8, 1.4, -0.3), Vector3(2.4, 3.1, 2.6), rock_mat, true)
+	# Batang kayu raksasa melintang tinggi (ruang bebas ~2.8m di tengah jalur)
+	var trunk: MeshInstance3D = MeshInstance3D.new()
+	var cyl: CylinderMesh = CylinderMesh.new()
+	cyl.top_radius = 0.42
+	cyl.bottom_radius = 0.62
+	cyl.height = 10.2
+	cyl.radial_segments = 10
+	trunk.mesh = cyl
+	trunk.position = Vector3(0.0, 3.15, 0.0)
+	trunk.rotation_degrees = Vector3(8.0, 12.0, 82.0)
+	trunk.material_override = bark_mat
+	grp.add_child(trunk)
+
+
+static func _build_old_shelter(parent: Node3D, pos: Vector3, wood_mat: Material, roof_mat: Material, glow_mat: Material) -> void:
+	var grp: Node3D = Node3D.new()
+	grp.name = "OldPolhutShelter"
+	grp.position = pos
+	grp.rotation_degrees.y = -28.0
+	parent.add_child(grp)
+	# 4 tiang gubuk patroli tua
+	for sx: float in [-1.5, 1.5]:
+		for sz: float in [-1.2, 1.2]:
+			_add_box(grp, "Post", Vector3(sx, 1.25, sz), Vector3(0.16, 2.6, 0.16), wood_mat, true)
+	# Atap miring & bangku kayu
+	var roof: Node3D = _add_box(grp, "Roof", Vector3(0.0, 2.68, 0.0), Vector3(3.7, 0.16, 3.1), roof_mat, false)
+	roof.rotation_degrees.x = 12.0
+	_add_box(grp, "Bench", Vector3(0.0, 0.48, -0.65), Vector3(2.5, 0.12, 0.58), wood_mat, true)
+	# Papan petunjuk arah kayu + lentera emissive
+	_add_box(grp, "SignPost", Vector3(-2.1, 1.05, 1.4), Vector3(0.14, 2.2, 0.14), wood_mat, true)
+	_add_box(grp, "SignBoard", Vector3(-2.1, 1.85, 1.4), Vector3(1.55, 0.42, 0.08), wood_mat, false)
+	var lbl: Label3D = Label3D.new()
+	lbl.text = "← DUKUH SELA 800m\n   JURANG KABUT"
+	lbl.font_size = 24
+	lbl.pixel_size = 0.005
+	lbl.modulate = Color(0.95, 0.90, 0.78)
+	lbl.position = Vector3(-2.1, 1.85, 1.46)
+	grp.add_child(lbl)
+	var wick: MeshInstance3D = MeshInstance3D.new()
+	var sm: SphereMesh = SphereMesh.new()
+	sm.radius = 0.07
+	sm.height = 0.14
+	wick.mesh = sm
+	wick.position = Vector3(1.2, 1.95, 1.0)
+	wick.material_override = glow_mat
+	grp.add_child(wick)
+
+
+static func _build_mushroom_hollow(parent: Node3D, rock_mat: Material, bark_mat: Material) -> void:
+	var hollow_center: Vector2 = Vector2(-18.0, 54.0)
+	var hy: float = TerrainBuilder.height_at(hollow_center.x, hollow_center.y, false)
+	# Batang kayu lapuk & batu lumut di ceruk jamur
+	_add_box(parent, "HollowLog", Vector3(hollow_center.x - 2.6, hy + 0.35, hollow_center.y + 1.4), Vector3(3.8, 0.65, 0.75), bark_mat, true)
+	_add_box(parent, "HollowRock", Vector3(hollow_center.x + 3.0, hy + 0.55, hollow_center.y - 1.8), Vector3(2.2, 1.3, 1.9), rock_mat, true)
+
+	var cap_mat: StandardMaterial3D = StandardMaterial3D.new()
+	cap_mat.albedo_color = Color(0.76, 0.56, 0.36)
+	cap_mat.roughness = 0.72
+	var stem_mat: StandardMaterial3D = StandardMaterial3D.new()
+	stem_mat.albedo_color = Color(0.88, 0.84, 0.74)
+	stem_mat.roughness = 0.85
+
+	var offsets: Array[Vector2] = [
+		Vector2(-1.4, -0.8), Vector2(0.4, -1.6), Vector2(1.8, 0.2), Vector2(-0.5, 1.5),
+		Vector2(-2.2, 0.9), Vector2(1.2, 1.9), Vector2(-3.1, -1.2), Vector2(2.4, -0.9),
+	]
+	for i: int in range(offsets.size()):
+		var mx: float = hollow_center.x + offsets[i].x
+		var mz: float = hollow_center.y + offsets[i].y
+		var my: float = TerrainBuilder.height_at(mx, mz, false)
+		var m_node: Interactable = Interactable.new()
+		m_node.name = "Ch2bMushroom_%d" % i
+		m_node.position = Vector3(mx, my, mz)
+		m_node.action_id = "forage_mushroom"
+		m_node.prompt_text = "Petik Jamur Hutan"
+		m_node.interact_radius = 2.4
+		m_node.one_shot = true
+		parent.add_child(m_node)
+
+		var stem: MeshInstance3D = MeshInstance3D.new()
+		var sc: CylinderMesh = CylinderMesh.new()
+		sc.top_radius = 0.04
+		sc.bottom_radius = 0.055
+		sc.height = 0.22
+		sc.radial_segments = 6
+		stem.mesh = sc
+		stem.position = Vector3(0.0, 0.11, 0.0)
+		stem.material_override = stem_mat
+		m_node.add_child(stem)
+
+		var cap: MeshInstance3D = MeshInstance3D.new()
+		var cs: SphereMesh = SphereMesh.new()
+		cs.radius = 0.15
+		cs.height = 0.14
+		cs.radial_segments = 8
+		cs.rings = 4
+		cap.mesh = cs
+		cap.position = Vector3(0.0, 0.23, 0.0)
+		cap.material_override = cap_mat
+		m_node.add_child(cap)
+
+
+static func _build_trail_cairn_post(parent: Node3D, pos: Vector3, rock_mat: Material, wood_mat: Material, glow_mat: Material) -> void:
+	var grp: Node3D = Node3D.new()
+	grp.position = pos
+	parent.add_child(grp)
+	_add_box(grp, "CairnBase", Vector3(0.0, 0.22, 0.0), Vector3(0.75, 0.45, 0.75), rock_mat, false)
+	_add_box(grp, "Post", Vector3(0.0, 0.95, 0.0), Vector3(0.14, 1.65, 0.14), wood_mat, true)
+	var bulb: MeshInstance3D = MeshInstance3D.new()
+	var sm: SphereMesh = SphereMesh.new()
+	sm.radius = 0.08
+	sm.height = 0.16
+	bulb.mesh = sm
+	bulb.position = Vector3(0.0, 1.82, 0.0)
+	bulb.material_override = glow_mat
+	grp.add_child(bulb)
+
+
+static func _build_stone_boundary_marker(parent: Node3D, pos: Vector3, rock_mat: Material, glow_mat: Material) -> void:
+	var grp: Node3D = Node3D.new()
+	grp.position = pos
+	parent.add_child(grp)
+	_add_box(grp, "PatokBase", Vector3(0.0, 0.35, 0.0), Vector3(0.68, 0.72, 0.68), rock_mat, true)
+	_add_box(grp, "PatokTop", Vector3(0.0, 0.98, 0.0), Vector3(0.46, 0.65, 0.46), rock_mat, false)
+	var flame: MeshInstance3D = MeshInstance3D.new()
+	var sm: SphereMesh = SphereMesh.new()
+	sm.radius = 0.075
+	sm.height = 0.18
+	flame.mesh = sm
+	flame.position = Vector3(0.0, 1.40, 0.0)
+	flame.material_override = glow_mat
+	grp.add_child(flame)
+
+
+static func _build_chasm_warning_sign(parent: Node3D, pos: Vector3, wood_mat: Material) -> void:
+	var grp: Node3D = Node3D.new()
+	grp.name = "ChasmWarningSign"
+	grp.position = pos
+	grp.rotation_degrees.y = 14.0
+	parent.add_child(grp)
+	_add_box(grp, "Post", Vector3(0.0, 1.05, 0.0), Vector3(0.14, 2.2, 0.14), wood_mat, true)
+	_add_box(grp, "Board", Vector3(0.0, 1.82, 0.0), Vector3(1.75, 0.68, 0.08), wood_mat, false)
+	var lbl: Label3D = Label3D.new()
+	lbl.text = "AWAS JURANG KABUT!\nJEMBATAN GANTUNG TUA\nSEBERANGI PELAN-PELAN"
+	lbl.font_size = 22
+	lbl.pixel_size = 0.0046
+	lbl.modulate = Color(0.98, 0.84, 0.56)
+	lbl.position = Vector3(0.0, 1.82, 0.06)
+	grp.add_child(lbl)
+
+
+static func _build_chasm_rim_boulders(parent: Node3D, rock_mat: Material, moss_mat: Material) -> void:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 202689
+	for rim_z: float in [19.8, -19.8]:
+		for i: int in range(14):
+			var side: float = -1.0 if (i % 2 == 0) else 1.0
+			var bx: float = side * rng.randf_range(4.2, 34.0)
+			var bz: float = rim_z + rng.randf_range(-1.6, 1.6)
+			var by: float = TerrainBuilder.height_at(bx, bz, false)
+			var sz: Vector3 = Vector3(rng.randf_range(1.6, 3.6), rng.randf_range(1.1, 2.8), rng.randf_range(1.5, 3.2))
+			var mat_use: Material = rock_mat if (i % 3 != 0) else moss_mat
+			var b: Node3D = _add_box(parent, "RimBoulder", Vector3(bx, by + sz.y * 0.25, bz), sz, mat_use, true)
+			b.rotation_degrees = Vector3(rng.randf_range(-12.0, 12.0), rng.randf_range(0.0, 360.0), rng.randf_range(-12.0, 12.0))
+
+
+static func _build_dukuh_sela_gapura(parent: Node3D, pos: Vector3, rock_mat: Material, wood_mat: Material, glow_mat: Material, house_lights: Array[OmniLight3D]) -> void:
+	var grp: Node3D = Node3D.new()
+	grp.name = "GapuraDukuhSela"
+	grp.position = pos
+	parent.add_child(grp)
+	# Dua pilar gapura batu candi-desa berlumut
+	for sx: float in [-2.6, 2.6]:
+		_add_box(grp, "PillarBase", Vector3(sx, 0.85, 0.0), Vector3(1.55, 1.75, 1.55), rock_mat, true)
+		_add_box(grp, "PillarMid", Vector3(sx, 2.45, 0.0), Vector3(1.18, 1.60, 1.18), rock_mat, true)
+		_add_box(grp, "PillarCap", Vector3(sx, 3.55, 0.0), Vector3(1.42, 0.55, 1.42), rock_mat, false)
+		var torch: MeshInstance3D = MeshInstance3D.new()
+		var sm: SphereMesh = SphereMesh.new()
+		sm.radius = 0.11
+		sm.height = 0.24
+		torch.mesh = sm
+		torch.position = Vector3(sx, 3.98, 0.0)
+		torch.material_override = glow_mat
+		grp.add_child(torch)
+	# Palang kayu nama desa
+	_add_box(grp, "NameBeam", Vector3(0.0, 3.35, 0.0), Vector3(6.4, 0.55, 0.24), wood_mat, false)
+	var lbl: Label3D = Label3D.new()
+	lbl.text = "DUKUH SELA"
+	lbl.font_size = 44
+	lbl.pixel_size = 0.0085
+	lbl.modulate = Color(0.95, 0.88, 0.72)
+	lbl.position = Vector3(0.0, 3.35, 0.16)
+	grp.add_child(lbl)
+
+	var lt: OmniLight3D = OmniLight3D.new()
+	lt.position = Vector3(0.0, 3.4, 1.2)
+	lt.light_color = Color(1.0, 0.62, 0.30)
+	lt.light_energy = 1.85
+	lt.omni_range = 14.0
+	lt.shadow_enabled = false
+	grp.add_child(lt)
+	house_lights.append(lt)
+
+	# Interactable pintu masuk Chapter 3 (Dukuh Sela)
+	var enter_node: Interactable = Interactable.new()
+	enter_node.name = "EnterDukuhSelaGate"
+	enter_node.position = Vector3(0.0, 1.2, 0.8)
+	enter_node.action_id = "ch2b_enter_dukuh_sela"
+	enter_node.prompt_text = "Masuk Desa Kosong Dukuh Sela"
+	enter_node.interact_radius = 4.4
+	enter_node.one_shot = false
+	grp.add_child(enter_node)
+
+
+static func _add_box(parent: Node3D, node_name: String, pos: Vector3, sz: Vector3, mat: Material, with_col: bool) -> Node3D:
+	var holder: Node3D
+	if with_col:
+		var sb: StaticBody3D = StaticBody3D.new()
+		var cs: CollisionShape3D = CollisionShape3D.new()
+		var bs: BoxShape3D = BoxShape3D.new()
+		bs.size = sz
+		cs.shape = bs
+		sb.add_child(cs)
+		holder = sb
+	else:
+		holder = Node3D.new()
+	holder.name = node_name
+	holder.position = pos
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	var bm: BoxMesh = BoxMesh.new()
+	bm.size = sz
+	mi.mesh = bm
+	mi.material_override = mat
+	holder.add_child(mi)
+	parent.add_child(holder)
+	return holder
+
+
+static func _triplanar_mat(tex_path: String, tint: Color, rough: float, uv_scale: float) -> StandardMaterial3D:
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = tint
+	mat.roughness = rough
+	if ResourceLoader.exists(tex_path):
+		mat.albedo_texture = ResourceLoader.load(tex_path) as Texture2D
+		mat.uv1_triplanar = true
+		mat.uv1_world_triplanar = true
+		mat.uv1_scale = Vector3(uv_scale, uv_scale, uv_scale)
+	return mat
+
+
+static func _emissive_mat(col: Color, energy: float) -> StandardMaterial3D:
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = col
+	mat.emission_enabled = true
+	mat.emission = col
+	mat.emission_energy_multiplier = energy
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return mat
