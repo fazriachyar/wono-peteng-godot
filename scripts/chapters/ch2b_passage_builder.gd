@@ -95,7 +95,7 @@ static func build(parent: Node3D) -> Dictionary:
 	var ph2b_y: float = TerrainBuilder.height_at(0.0, -21.8, false)
 	ChapterHelpers.spawn_phantom_npc(
 		root, "PhantomBridgeApparition", "res://assets/models/npcs/npc_phantom_bridge.glb",
-		Vector3(0.0, ph2b_y, -21.8), 0.0, "injured_idle",
+		Vector3(0.0, ph2b_y, -21.8), 0.0, "Zombie_Idle",
 		"res://assets/audio/voices/voice_npc_phantom_bridge.ogg",
 		"Bisikan dari Balik Kabut Jurang",
 		"\"Jangan teruskan... jembatan ini bukan untuk yang hidup...\"",

@@ -1,4 +1,4 @@
-# Wono Peteng (v0.25.0)
+# Wono Peteng (v0.26.0)
 
 Game **3D Survival Horror** berlatar hutan Indonesia yang dibangun dengan **Godot Engine 4.8 (GL Compatibility / OpenGL ES 3.0)** agar stabil dan ramah suhu di perangkat Android (Adreno, Mali, PowerVR) maupun PC/macOS.
 

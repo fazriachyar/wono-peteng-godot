@@ -516,11 +516,11 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 
 		# 5 NPC Warga & Penjaga Warung Desa Kalirejo (Hari 4 & 5) — semua bisa diajak bicara berulang
 		var kalirejo_cast: Array[Dictionary] = [
-			{"name": "NPC_PakSlamet_Warung", "glb": "res://assets/models/npcs/npc_warung_keeper.glb", "pos": Vector3(-1.9, TerrainBuilder.height_at(-1.9, 39.2, false), 39.2), "yaw": 180.0, "anim": "idle", "prompt": "Bicara dengan Pak Slamet (Penjaga Warung)", "act": "npc_talk_slamet"},
-			{"name": "NPC_PakKarno_Warga", "glb": "res://assets/models/npcs/npc_warga_1.glb", "pos": Vector3(-15.5, TerrainBuilder.height_at(-15.5, 35.8, false), 35.8), "yaw": 165.0, "anim": "breathing_idle", "prompt": "Bicara dengan Pak Karno (Warga Kalirejo)", "act": "npc_talk_karno"},
-			{"name": "NPC_MasTeguh_Warga", "glb": "res://assets/models/npcs/npc_warga_2.glb", "pos": Vector3(5.4, TerrainBuilder.height_at(5.4, 30.2, false), 30.2), "yaw": -150.0, "anim": "talking_2", "prompt": "Bicara dengan Mas Teguh (Warga Kalirejo)", "act": "npc_talk_teguh"},
-			{"name": "NPC_MbahWiro_Sesepuh", "glb": "res://assets/models/npcs/npc_warga_3.glb", "pos": Vector3(15.8, TerrainBuilder.height_at(15.8, 36.0, false), 36.0), "yaw": -160.0, "anim": "breathing_idle", "prompt": "Bicara dengan Mbah Wiro (Sesepuh Kalirejo)", "act": "npc_talk_wiro"},
-			{"name": "NPC_BangUdin_SopirBus", "glb": "res://assets/models/npcs/npc_sopir_bus.glb", "pos": Vector3(-6.2, TerrainBuilder.height_at(-6.2, 29.8, false), 29.8), "yaw": 145.0, "anim": "breathing_idle", "prompt": "Bicara dengan Bang Udin (Sopir Bus Desa)", "act": "npc_talk_udin"},
+			{"name": "NPC_PakSlamet_Warung", "glb": "res://assets/models/npcs/npc_warung_keeper.glb", "pos": Vector3(-1.9, TerrainBuilder.height_at(-1.9, 39.2, false), 39.2), "yaw": 180.0, "anim": "Idle_FoldArms", "prompt": "Bicara dengan Pak Slamet (Penjaga Warung)", "act": "npc_talk_slamet"},
+			{"name": "NPC_PakKarno_Warga", "glb": "res://assets/models/npcs/npc_warga_1.glb", "pos": Vector3(-15.5, TerrainBuilder.height_at(-15.5, 35.8, false), 35.8), "yaw": 165.0, "anim": "Idle_No", "prompt": "Bicara dengan Pak Karno (Warga Kalirejo)", "act": "npc_talk_karno"},
+			{"name": "NPC_MasTeguh_Warga", "glb": "res://assets/models/npcs/npc_warga_2.glb", "pos": Vector3(5.4, TerrainBuilder.height_at(5.4, 30.2, false), 30.2), "yaw": -150.0, "anim": "Idle_TalkingPhone", "prompt": "Bicara dengan Mas Teguh (Warga Kalirejo)", "act": "npc_talk_teguh"},
+			{"name": "NPC_MbahWiro_Sesepuh", "glb": "res://assets/models/npcs/npc_warga_3.glb", "pos": Vector3(15.8, TerrainBuilder.height_at(15.8, 36.0, false), 36.0), "yaw": -160.0, "anim": "Idle_Lantern", "prompt": "Bicara dengan Mbah Wiro (Sesepuh Kalirejo)", "act": "npc_talk_wiro"},
+			{"name": "NPC_BangUdin_SopirBus", "glb": "res://assets/models/npcs/npc_sopir_bus.glb", "pos": Vector3(-6.2, TerrainBuilder.height_at(-6.2, 29.8, false), 29.8), "yaw": 145.0, "anim": "Idle_Rail", "prompt": "Bicara dengan Bang Udin (Sopir Bus Desa)", "act": "npc_talk_udin"},
 		]
 		for c_def: Dictionary in kalirejo_cast:
 			var nd: Dictionary = ChapterHelpers.spawn_npc(
@@ -536,7 +536,7 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 		if GameManager.current_day >= 5:
 			var dimas_d: Dictionary = ChapterHelpers.spawn_npc(
 				bldg, "NPC_MasDimas_Resepsionis", "res://assets/models/npcs/npc_resepsionis.glb",
-				Vector3(0.0, 0.32, 7.6), 0.0, "idle",
+				Vector3(0.0, 0.32, 7.6), 0.0, "Idle_TalkingPhone",
 				"Bicara dengan Mas Dimas (Resepsionis Dinas)", "npc_talk_dimas", 1.0, ""
 			)
 			var inter_dimas: Interactable = dimas_d.get("interactable", null) as Interactable
@@ -544,7 +544,7 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 				inter_dimas.one_shot = false
 			var agus_d: Dictionary = ChapterHelpers.spawn_npc(
 				bldg, "NPC_PakAgus_StafRadio", "res://assets/models/npcs/npc_staf_radio.glb",
-				Vector3(-6.8, 0.32, 6.0), 90.0, "talking_2",
+				Vector3(-6.8, 0.32, 6.0), 90.0, "Idle_Talking",
 				"Bicara dengan Pak Agus (Staf Radio Polhut)", "npc_talk_agus", 1.0, ""
 			)
 			var inter_agus: Interactable = agus_d.get("interactable", null) as Interactable

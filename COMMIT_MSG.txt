@@ -1,1 +1,1 @@
-feat(v91): tambah seluruh 10 NPC baru rigged Mixamo + 10 voiceline unik (Kalirejo, Kantor Dinas Hari 5, & 3 penampakan kabut) (v0.25.0 / code 95)
+v92 (0.26.0): 84 animasi CC0 Quaternius UAL1+UAL2 retarget Mixamo bersama untuk semua 14 NPC [PATCH_ONLY]

@@ -2778,20 +2778,118 @@ static func _find_animation_player(root: Node) -> AnimationPlayer:
 	return null
 
 
+static var _shared_ual_loaded: bool = false
+static var _shared_ual_lib: AnimationLibrary = null
+static var _shared_ual_lib_legacy: AnimationLibrary = null
+static var _shared_ual_src_rests: Dictionary = {}
+static var _shared_ual_hips_rest: Quaternion = Quaternion.IDENTITY
+
+
+static func _adapt_ual_library_for_skeleton(src_lib: AnimationLibrary, dst_skel: Skeleton3D) -> AnimationLibrary:
+	var out_lib: AnimationLibrary = AnimationLibrary.new()
+	var c_map: Dictionary = {}
+	for i: int in range(dst_skel.get_bone_count()):
+		var bname: String = dst_skel.get_bone_name(i)
+		if not _shared_ual_src_rests.has(bname):
+			continue
+		var q_dst_g: Quaternion = dst_skel.get_bone_global_rest(i).basis.get_rotation_quaternion()
+		var q_src_g: Quaternion = _shared_ual_src_rests[bname] as Quaternion
+		c_map[bname] = q_dst_g.inverse() * q_src_g
+	for aname: StringName in src_lib.get_animation_list():
+		var src_anim: Animation = src_lib.get_animation(aname)
+		var anim: Animation = src_anim.duplicate() as Animation
+		for t: int in range(anim.get_track_count()):
+			var ttype: Animation.TrackType = anim.track_get_type(t)
+			if ttype != Animation.TYPE_ROTATION_3D and ttype != Animation.TYPE_POSITION_3D:
+				continue
+			var path: NodePath = anim.track_get_path(t)
+			if path.get_subname_count() < 1:
+				continue
+			var bname: String = String(path.get_subname(0))
+			var di: int = dst_skel.find_bone(bname)
+			if di < 0 or not c_map.has(bname):
+				continue
+			var pi: int = dst_skel.get_bone_parent(di)
+			var q_cp: Quaternion = Quaternion.IDENTITY
+			if pi >= 0:
+				var pname: String = dst_skel.get_bone_name(pi)
+				if c_map.has(pname):
+					q_cp = c_map[pname] as Quaternion
+			var q_cb: Quaternion = c_map[bname] as Quaternion
+			if ttype == Animation.TYPE_ROTATION_3D:
+				if q_cp.is_equal_approx(Quaternion.IDENTITY) and q_cb.is_equal_approx(Quaternion.IDENTITY):
+					continue
+				var q_cb_inv: Quaternion = q_cb.inverse()
+				for k: int in range(anim.track_get_key_count(t)):
+					var q_val: Quaternion = anim.track_get_key_value(t, k) as Quaternion
+					anim.track_set_key_value(t, k, (q_cp * q_val * q_cb_inv).normalized())
+			elif ttype == Animation.TYPE_POSITION_3D:
+				if q_cp.is_equal_approx(Quaternion.IDENTITY):
+					continue
+				for k: int in range(anim.track_get_key_count(t)):
+					var v_val: Vector3 = anim.track_get_key_value(t, k) as Vector3
+					anim.track_set_key_value(t, k, q_cp * v_val)
+		out_lib.add_animation(aname, anim)
+	return out_lib
+
+
+static func ensure_shared_npc_animations(anim_player: AnimationPlayer) -> void:
+	if anim_player == null or anim_player.has_animation_library("ual"):
+		return
+	if not _shared_ual_loaded:
+		_shared_ual_loaded = true
+		var path: String = "res://assets/models/npcs/npc_shared_anims.glb"
+		if ResourceLoader.exists(path):
+			var ps: PackedScene = ResourceLoader.load(path) as PackedScene
+			if ps != null:
+				var tmp: Node = ps.instantiate()
+				if tmp != null:
+					var ap_s: AnimationPlayer = _find_animation_player(tmp)
+					var sk_s: Skeleton3D = _find_skeleton(tmp)
+					if ap_s != null and ap_s.has_animation_library(""):
+						_shared_ual_lib = ap_s.get_animation_library("")
+					if sk_s != null:
+						for i: int in range(sk_s.get_bone_count()):
+							_shared_ual_src_rests[sk_s.get_bone_name(i)] = sk_s.get_bone_global_rest(i).basis.get_rotation_quaternion()
+						var hi: int = sk_s.find_bone("mixamorig_Hips")
+						if hi >= 0:
+							_shared_ual_hips_rest = sk_s.get_bone_rest(hi).basis.get_rotation_quaternion()
+					tmp.free()
+	if _shared_ual_lib == null:
+		return
+	var owner_root: Node = anim_player.get_parent()
+	var sk_dst: Skeleton3D = _find_skeleton(owner_root) if owner_root != null else null
+	if sk_dst == null:
+		return
+	var hips_i: int = sk_dst.find_bone("mixamorig_Hips")
+	if hips_i < 0:
+		return
+	var dst_hips_q: Quaternion = sk_dst.get_bone_rest(hips_i).basis.get_rotation_quaternion()
+	if dst_hips_q.is_equal_approx(_shared_ual_hips_rest) or dst_hips_q.is_equal_approx(-_shared_ual_hips_rest):
+		anim_player.add_animation_library("ual", _shared_ual_lib)
+	else:
+		if _shared_ual_lib_legacy == null:
+			_shared_ual_lib_legacy = _adapt_ual_library_for_skeleton(_shared_ual_lib, sk_dst)
+		anim_player.add_animation_library("ual", _shared_ual_lib_legacy)
+
+
 static func play_npc_animation(anim_player: AnimationPlayer, preferred: String) -> void:
 	if anim_player == null:
 		return
+	ensure_shared_npc_animations(anim_player)
 	var anim_list: PackedStringArray = anim_player.get_animation_list()
 	if anim_list.is_empty():
 		return
+	var pref_low: String = preferred.to_lower()
 	var chosen: String = ""
 	for a: String in anim_list:
-		if a.to_lower() == preferred.to_lower():
+		var alow: String = a.to_lower()
+		if alow == pref_low or alow == "ual/" + pref_low:
 			chosen = a
 			break
 	if chosen.is_empty():
 		for a: String in anim_list:
-			if a.to_lower().contains(preferred.to_lower()):
+			if a.to_lower().contains(pref_low):
 				chosen = a
 				break
 	if chosen.is_empty():
@@ -3356,7 +3454,7 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 	var ph3_y: float = TerrainBuilder.height_at(-23.5, 14.0, false)
 	ChapterHelpers.spawn_phantom_npc(
 		parent, "PhantomVillageApparition", "res://assets/models/npcs/npc_phantom_village.glb",
-		Vector3(-23.5, ph3_y, 14.0), 90.0, "standing_arguing",
+		Vector3(-23.5, ph3_y, 14.0), 90.0, "Zombie_Idle",
 		"res://assets/audio/voices/voice_npc_phantom_village.ogg",
 		"Bisikan Warga Dukuh Sela",
 		"\"Kami tidak pernah mengungsi... kami diambil satu per satu saat malam turun...\"",

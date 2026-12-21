@@ -196,7 +196,7 @@ static func build(world_root: Node3D) -> void:
 	var ph6_y: float = TerrainBuilder.height_at(11.5, 18.0, false)
 	ChapterHelpers.spawn_phantom_npc(
 		root6, "PhantomSwampApparition", "res://assets/models/npcs/npc_phantom_swamp.glb",
-		Vector3(11.5, ph6_y, 18.0), -90.0, "injured_walking",
+		Vector3(11.5, ph6_y, 18.0), -90.0, "Zombie_Walk_Fwd",
 		"res://assets/audio/voices/voice_npc_phantom_swamp.ogg",
 		"Bisikan Regu Polhut 1996",
 		"\"Regu sembilan enam... patok batasnya sudah retak... lari...\"",
