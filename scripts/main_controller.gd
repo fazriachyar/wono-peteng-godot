@@ -375,11 +375,11 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 		AudioManager.play_ambient(amb_path, -13.0)
 	else:
 		if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA:
-			var dy_s: float = TerrainBuilder.height_at(-1.5, 11.4, false)
-			player.teleport_to(Vector3(-1.5, dy_s + 0.14, 11.4), 0.0)
+			var dy_s: float = TerrainBuilder.height_at(0.0, 28.0, false)
+			player.teleport_to(Vector3(0.0, dy_s + 0.14, 28.0), PI)
 		elif GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS:
-			var oy_s: float = TerrainBuilder.height_at(-1.5, 11.4, false)
-			player.teleport_to(Vector3(-1.5, oy_s + 0.14, 11.4), 0.0)
+			var oy_s: float = TerrainBuilder.height_at(0.0, 20.0, false)
+			player.teleport_to(Vector3(0.0, oy_s + 0.14, 20.0), 0.0)
 		elif GameManager.ch2_returned_to_post:
 			var ry: float = TerrainBuilder.height_at(0.0, 8.2, false)
 			player.teleport_to(Vector3(0.0, ry + 0.12, 8.2), 0.0)

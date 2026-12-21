@@ -9,6 +9,10 @@ extends RefCounted
 
 
 static func build(world_root: Node3D) -> void:
+	build_hq_complex(world_root, false)
+
+
+static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dictionary:
 	var hq_root: Node3D = Node3D.new()
 	hq_root.name = "Ch5HQRoot"
 	world_root.add_child(hq_root)
@@ -168,7 +172,7 @@ static func build(world_root: Node3D) -> void:
 		bldg, "Ch5ArchiveRoomDoor", "Pintu Ruang Arsip",
 		Vector3(-3.0, 0.32, -4.62), 1.44, 2.28, PI * 0.5, 95.0, door_mat, wood_mat
 	)
-	archive_door.required_unlock_action = "ch5_archive_key"
+	archive_door.required_unlock_action = "" if is_ch1_day_mode else "ch5_archive_key"
 	ChapterHelpers.spawn_hinged_door(
 		bldg, "Ch5StorageRoomDoor", "Pintu Gudang Peralatan",
 		Vector3(3.0, 0.32, -4.62), 1.44, 2.28, PI * 0.5, -95.0, door_mat, wood_mat
@@ -203,16 +207,33 @@ static func build(world_root: Node3D) -> void:
 	ChapterHelpers.spawn_glb(bldg, "RadioRackModel", "res://assets/models/ch5/ch5_radio_rack.glb", Vector3(-10.8, 0.32, 2.2), Vector3.ZERO, Vector3.ONE, furn_overrides)
 	WorldBuilder._spawn_invisible_collider(bldg, "RadioRackCol", Vector3(-10.8, 1.40, 2.2), Vector3(1.05, 2.2, 1.75))
 	ChapterHelpers.spawn_glb(bldg, "RadioMapBoard", "res://assets/models/ch5/ch5_wall_board.glb", Vector3(-7.4, 2.05, 0.18), Vector3.ZERO, Vector3.ONE, furn_overrides)
-	var hendra_pos: Vector3 = Vector3(-8.2, fy, 6.2)
-	var hendra_info: Dictionary = ChapterHelpers.spawn_npc(
-		hq_root, "Ch5PakHendra", "res://assets/models/npcs/npc_pak_hendra.glb",
-		hendra_pos, 90.0, "crouching_idle",
-		"Bicara dengan Pak Hendra", "ch5_talk_hendra", 1.0, "pak_hendra_ch5"
-	)
-	var h_int: Interactable = hendra_info.get("interact", null) as Interactable
-	if h_int != null:
-		h_int.one_shot = false
-	refs["hendra"] = hendra_info
+	var ch1_sub_npcs: Dictionary = {}
+	if is_ch1_day_mode:
+		var hendra_day_pos: Vector3 = Vector3(-0.6, fy, 7.2)
+		var hendra_d: Dictionary = WorldBuilder._spawn_animated_npc(
+			hq_root, "NPC_PakHendra_Office", "res://assets/models/npcs/npc_pak_hendra.glb",
+			hendra_day_pos, 0.0, "idle",
+			"Bicara dengan Pak Hendra (Kantor Dinas)", "day5_talk_hendra_office", 1.0, "hendra_office"
+		)
+		var show_h_off: bool = not QuestManager.ch1_day5_office_visited
+		var h_nd: Node3D = hendra_d.get("node", null) as Node3D
+		var h_in: Interactable = hendra_d.get("interact", null) as Interactable
+		if h_nd != null:
+			h_nd.visible = show_h_off
+		if h_in != null:
+			h_in.collision_layer = 4 if show_h_off else 0
+		ch1_sub_npcs["hendra"] = hendra_d
+	else:
+		var hendra_pos: Vector3 = Vector3(-8.2, fy, 6.2)
+		var hendra_info: Dictionary = ChapterHelpers.spawn_npc(
+			hq_root, "Ch5PakHendra", "res://assets/models/npcs/npc_pak_hendra.glb",
+			hendra_pos, 90.0, "crouching_idle",
+			"Bicara dengan Pak Hendra", "ch5_talk_hendra", 1.0, "pak_hendra_ch5"
+		)
+		var h_int: Interactable = hendra_info.get("interact", null) as Interactable
+		if h_int != null:
+			h_int.one_shot = false
+		refs["hendra"] = hendra_info
 
 	# C. Ruang Rapat Lama (berisi Kunci Ruang Arsip! Blender table, chairs, wall board)
 	ChapterHelpers.spawn_glb(bldg, "MeetingTableModel", "res://assets/models/ch5/ch5_meeting_table.glb", Vector3(7.6, 0.32, 5.4), Vector3.ZERO, Vector3.ONE, furn_overrides)
@@ -221,10 +242,11 @@ static func build(world_root: Node3D) -> void:
 	for ci: int in range(3):
 		ChapterHelpers.spawn_glb(bldg, "MeetChairN_%d" % ci, "res://assets/models/ch5/ch5_office_chair.glb", Vector3(6.0 + float(ci) * 1.6, 0.32, 3.8), Vector3(0.0, 180.0, 0.0), Vector3.ONE, furn_overrides)
 		ChapterHelpers.spawn_glb(bldg, "MeetChairS_%d" % ci, "res://assets/models/ch5/ch5_office_chair.glb", Vector3(6.0 + float(ci) * 1.6, 0.32, 7.0), Vector3.ZERO, Vector3.ONE, furn_overrides)
-	ChapterHelpers.spawn_interactable(
-		bldg, "Ch5ArchiveKeyObj", "Ambil Kunci Ruang Arsip", "ch5_archive_key",
-		Vector3(7.6, 1.18, 5.4), Vector3(0.36, 0.14, 0.24), key_mat, true, true
-	)
+	if not is_ch1_day_mode:
+		ChapterHelpers.spawn_interactable(
+			bldg, "Ch5ArchiveKeyObj", "Ambil Kunci Ruang Arsip", "ch5_archive_key",
+			Vector3(7.6, 1.18, 5.4), Vector3(0.36, 0.14, 0.24), key_mat, true, true
+		)
 
 	# D. Ruang Arsip Terkunci (berisi Berkas Asli Perjanjian 1966!)
 	WorldBuilder._try_spawn_glb(bldg, "res://assets/models/archive_bookshelf.glb", Vector3(-11.2, 0.32, -6.5), Vector3.ONE, PI)
@@ -232,26 +254,39 @@ static func build(world_root: Node3D) -> void:
 	WorldBuilder._spawn_invisible_collider(bldg, "ArchiveCabinetCol", Vector3(-11.1, 1.32, -3.2), Vector3(0.7, 2.0, 2.3))
 	ChapterHelpers.spawn_glb(bldg, "ArchiveMainDeskModel", "res://assets/models/ch5/ch5_reception_desk.glb", Vector3(-8.2, 0.32, -6.5), Vector3.ZERO, Vector3.ONE, furn_overrides)
 	WorldBuilder._spawn_invisible_collider(bldg, "ArchiveMainDeskCol", Vector3(-8.2, 0.72, -6.5), Vector3(1.8, 0.80, 0.90))
-	ChapterHelpers.spawn_interactable(
-		bldg, "Ch5Archive1966Obj", "Baca Berkas Asli Perjanjian 1966", "ch5_archive_1966",
-		Vector3(-8.2, 1.24, -6.5), Vector3(0.58, 0.18, 0.42), doc_mat, true, false
-	)
+	if is_ch1_day_mode:
+		# Meja kerja lama Pak Darma di Ruang Arsip/Kantor (Bab 1 Hari 5)
+		var folder_mat: StandardMaterial3D = StandardMaterial3D.new()
+		folder_mat.albedo_color = Color(0.88, 0.74, 0.34)
+		folder_mat.roughness = 0.72
+		WorldBuilder._spawn_box(bldg, "DarmaFolder1996", Vector3(-8.2, 1.18, -6.5), Vector3(0.42, 0.05, 0.32), folder_mat, false)
+		WorldBuilder._spawn_box(bldg, "DarmaPhotoFrame", Vector3(-7.6, 1.26, -6.7), Vector3(0.26, 0.24, 0.05), wood_mat, false)
+		WorldBuilder._spawn_invisible_interactable(
+			bldg, "DarmaDeskInspectObj", "Periksa Meja Kerja Lama Pak Darma", "day5_check_darma_desk",
+			Vector3(-8.2, 1.25, -6.5), Vector3(2.6, 2.0, 2.0), false, false
+		)
+	else:
+		ChapterHelpers.spawn_interactable(
+			bldg, "Ch5Archive1966Obj", "Baca Berkas Asli Perjanjian 1966", "ch5_archive_1966",
+			Vector3(-8.2, 1.24, -6.5), Vector3(0.58, 0.18, 0.42), doc_mat, true, false
+		)
 
 	# E. Gudang Peralatan (Rak Arsip/Besi + Baterai Senter & Kotak P3K GLB!)
 	ChapterHelpers.spawn_glb(bldg, "StorageRackAModel", "res://assets/models/ch5/ch5_archive_cabinet.glb", Vector3(10.2, 0.32, -4.5), Vector3(0.0, 180.0, 0.0), Vector3.ONE, furn_overrides)
 	WorldBuilder._spawn_invisible_collider(bldg, "StorageRackACol", Vector3(10.2, 1.32, -4.5), Vector3(0.75, 2.0, 2.35))
 	ChapterHelpers.spawn_glb(bldg, "StorageRackBModel", "res://assets/models/ch5/ch5_archive_cabinet.glb", Vector3(10.2, 0.32, -8.0), Vector3(0.0, 180.0, 0.0), Vector3.ONE, furn_overrides)
 	WorldBuilder._spawn_invisible_collider(bldg, "StorageRackBCol", Vector3(10.2, 1.32, -8.0), Vector3(0.75, 2.0, 2.35))
-	var batt_obj: Interactable = ChapterHelpers.spawn_interactable(
-		bldg, "Ch5BatteryObj", "Ambil Baterai Senter Cadangan", "ch5_pickup_battery",
-		Vector3(8.5, 0.56, -4.5), Vector3(0.42, 0.34, 0.42), null, true, true
-	)
-	ChapterHelpers.spawn_glb(batt_obj, "BatteryMesh", "res://assets/models/ch5/ch5_battery_pack.glb", Vector3(0.0, -0.22, 0.0), Vector3.ZERO, Vector3.ONE, furn_overrides)
-	var med_obj: Interactable = ChapterHelpers.spawn_interactable(
-		bldg, "Ch5MedkitObj", "Ambil Kotak P3K", "ch5_pickup_medkit",
-		Vector3(8.5, 0.56, -7.8), Vector3(0.52, 0.36, 0.38), null, true, true
-	)
-	ChapterHelpers.spawn_glb(med_obj, "MedkitMesh", "res://assets/models/ch5/ch5_medkit_box.glb", Vector3(0.0, -0.22, 0.0), Vector3.ZERO, Vector3.ONE, furn_overrides)
+	if not is_ch1_day_mode:
+		var batt_obj: Interactable = ChapterHelpers.spawn_interactable(
+			bldg, "Ch5BatteryObj", "Ambil Baterai Senter Cadangan", "ch5_pickup_battery",
+			Vector3(8.5, 0.56, -4.5), Vector3(0.42, 0.34, 0.42), null, true, true
+		)
+		ChapterHelpers.spawn_glb(batt_obj, "BatteryMesh", "res://assets/models/ch5/ch5_battery_pack.glb", Vector3(0.0, -0.22, 0.0), Vector3.ZERO, Vector3.ONE, furn_overrides)
+		var med_obj: Interactable = ChapterHelpers.spawn_interactable(
+			bldg, "Ch5MedkitObj", "Ambil Kotak P3K", "ch5_pickup_medkit",
+			Vector3(8.5, 0.56, -7.8), Vector3(0.52, 0.36, 0.38), null, true, true
+		)
+		ChapterHelpers.spawn_glb(med_obj, "MedkitMesh", "res://assets/models/ch5/ch5_medkit_box.glb", Vector3(0.0, -0.22, 0.0), Vector3.ZERO, Vector3.ONE, furn_overrides)
 
 	# === 4. TEPAT 3 OMNI LIGHT 3D INDOOR (semua mati saat Event Blackout!) ===
 	var hq_lights: Array[OmniLight3D] = []
@@ -308,10 +343,11 @@ static func build(world_root: Node3D) -> void:
 	ChapterHelpers.spawn_box(gate_n, "PillarL", Vector3(-3.4, 2.2, 0.0), Vector3(0.55, 4.4, 0.55), bark_mat, true)
 	ChapterHelpers.spawn_box(gate_n, "PillarR", Vector3(3.4, 2.2, 0.0), Vector3(0.55, 4.4, 0.55), bark_mat, true)
 	ChapterHelpers.spawn_box(gate_n, "CrossBeam", Vector3(0.0, 4.1, 0.0), Vector3(7.6, 0.45, 0.50), metal_mat, false)
-	ChapterHelpers.spawn_interactable(
-		gate_n, "Ch5ExitNorthGateObj", "Buka Gerbang Utara Menuju Rawa Paku Bumi (Chapter 6)", "ch5_exit_north_gate",
-		Vector3(0.0, 1.4, 0.8), Vector3(3.6, 2.4, 2.4), null, false, false
-	)
+	if not is_ch1_day_mode:
+		ChapterHelpers.spawn_interactable(
+			gate_n, "Ch5ExitNorthGateObj", "Buka Gerbang Utara Menuju Rawa Paku Bumi (Chapter 6)", "ch5_exit_north_gate",
+			Vector3(0.0, 1.4, 0.8), Vector3(3.6, 2.4, 2.4), null, false, false
+		)
 
 	# Entitas Penjaga Parkir (muncul saat Event Blackout! Hapus OmniLight3D anaknya agar tetap <= 3 lampu!)
 	var entity: Node3D = WorldBuilder._build_cave_guardian(Vector3(0.0, lot_y + 1.15, -28.0))
@@ -322,32 +358,134 @@ static func build(world_root: Node3D) -> void:
 	hq_root.add_child(entity)
 	refs["parking_entity"] = entity
 
-	# === 6. SEBERANG SELATAN POS INDUK (z = 26..38): JALAN RAYA, HALTE & WARUNG KALIREJO (PREP CHAPTER 6) ===
-	WorldBuilder._build_asphalt_highway_at(hq_root, 24.0, 3.8, 92.0, "Ch5South")
-	var ch5_hy: float = TerrainBuilder.height_at(-4.0, 29.4, false)
-	ChapterHelpers.spawn_box(hq_root, "Ch5HaltePad", Vector3(-4.0, ch5_hy + 0.08, 29.4), Vector3(4.8, 0.16, 2.4), metal_mat, true)
-	ChapterHelpers.spawn_box(hq_root, "Ch5HalteBack", Vector3(-4.0, ch5_hy + 1.32, 30.5), Vector3(4.4, 2.3, 0.12), metal_mat, true)
-	ChapterHelpers.spawn_box(hq_root, "Ch5HalteRoof", Vector3(-4.0, ch5_hy + 2.68, 29.4), Vector3(5.0, 0.12, 2.8), metal_mat, false)
-	var ch5_wy: float = TerrainBuilder.height_at(0.0, 36.5, false)
+	# === 6. DEPAN KANTOR DINAS + JALAN RAYA WORLD 1 (z=24) + HALTE, WARUNG KALIREJO & 4 RUMAH WARGA ===
+	var conc_mat: StandardMaterial3D = WorldBuilder._make_mat("res://assets/textures/weathered_wall.png", "", Color(0.76, 0.76, 0.74), 0.90, 0.0, Vector3(3.0, 2.0, 1.0))
+	var office_sign_mat: StandardMaterial3D = WorldBuilder._make_mat("res://assets/textures/kantor_dinas_sign.png", "", Color(1.0, 1.0, 1.0), 0.64, 0.12, Vector3.ONE)
+	var desa_sign_mat: StandardMaterial3D = WorldBuilder._make_mat("res://assets/textures/kalirejo_sign_board.png", "", Color(1.0, 1.0, 1.0), 0.68, 0.15, Vector3.ONE)
+	var ch5_wall_w: StandardMaterial3D = WorldBuilder._triplanar_mat("res://assets/textures/house_wall_ext.png", Color(0.92, 0.89, 0.82) if is_ch1_day_mode else Color(0.84, 0.80, 0.74), 0.90, 0.36)
+	var ch5_roof_w: StandardMaterial3D = WorldBuilder._make_mat("res://assets/textures/kalirejo_clay_roof.png", "", Color(0.98, 0.96, 0.94) if is_ch1_day_mode else Color(0.86, 0.84, 0.80), 0.86, 0.05, Vector3(5.0, 3.5, 1.0))
+	var ch5_banner_w: StandardMaterial3D = WorldBuilder._make_mat("res://assets/textures/kalirejo_warung_banner.png", "", Color(1.0, 1.0, 1.0) if is_ch1_day_mode else Color(0.92, 0.90, 0.84), 0.72, 0.0, Vector3.ONE)
+	var shelves_mat: StandardMaterial3D = WorldBuilder._make_mat("res://assets/textures/kalirejo_warung_shelves.png", "", Color(1.0, 1.0, 1.0), 0.78, 0.0, Vector3.ONE)
+	var facade_mat: StandardMaterial3D = WorldBuilder._make_mat("res://assets/textures/kalirejo_house_facade.png", "", Color(1.0, 1.0, 1.0) if is_ch1_day_mode else Color(0.86, 0.84, 0.80), 0.88, 0.0, Vector3.ONE)
+	var dark_wood_mat: StandardMaterial3D = WorldBuilder._triplanar_mat("res://assets/textures/wood_teak.png", Color(0.42, 0.30, 0.20), 0.86, 0.50)
+	var zebra_mat: StandardMaterial3D = StandardMaterial3D.new()
+	zebra_mat.albedo_color = Color(0.92, 0.91, 0.86)
+	zebra_mat.roughness = 0.82
+	var flag_red: StandardMaterial3D = StandardMaterial3D.new()
+	flag_red.albedo_color = Color(0.84, 0.12, 0.12)
+	flag_red.roughness = 0.82
+	var flag_white: StandardMaterial3D = StandardMaterial3D.new()
+	flag_white.albedo_color = Color(0.96, 0.96, 0.96)
+	flag_white.roughness = 0.82
+
+	# Papan nama resmi Kantor Dinas di atas pintu selatan + tiang bendera Merah Putih di halaman depan
+	WorldBuilder._spawn_box(bldg, "OfficeMainSignFrame", Vector3(0.0, 3.55, 12.16), Vector3(5.6, 1.24, 0.08), dark_trim_mat, false)
+	WorldBuilder._spawn_textured_quad(bldg, "OfficeMainSignFront", Vector3(0.0, 3.55, 12.22), Vector2(5.42, 1.12), 0.0, office_sign_mat)
+	WorldBuilder._spawn_box(hq_root, "OfficeFlagBase", Vector3(-6.4, base_y + 0.22, 17.2), Vector3(0.9, 0.44, 0.9), conc_mat, true)
+	WorldBuilder._spawn_box(hq_root, "OfficeFlagPole", Vector3(-6.4, base_y + 3.4, 17.2), Vector3(0.08, 6.2, 0.08), conc_mat, true)
+	WorldBuilder._spawn_box(hq_root, "OfficeFlagRed", Vector3(-5.72, base_y + 6.15, 17.2), Vector3(1.26, 0.36, 0.03), flag_red, false)
+	WorldBuilder._spawn_box(hq_root, "OfficeFlagWhite", Vector3(-5.72, base_y + 5.79, 17.2), Vector3(1.26, 0.36, 0.03), flag_white, false)
+	WorldBuilder._spawn_box(hq_root, "OfficeYardPostL", Vector3(4.6, base_y + 1.1, 17.2), Vector3(0.10, 2.2, 0.10), dark_trim_mat, true)
+	WorldBuilder._spawn_box(hq_root, "OfficeYardPostR", Vector3(7.8, base_y + 1.1, 17.2), Vector3(0.10, 2.2, 0.10), dark_trim_mat, true)
+	WorldBuilder._spawn_box(hq_root, "OfficeYardSignFrame", Vector3(6.2, base_y + 1.75, 17.2), Vector3(3.4, 0.88, 0.09), dark_trim_mat, false)
+	WorldBuilder._spawn_textured_quad(hq_root, "OfficeYardSignFront", Vector3(6.2, base_y + 1.75, 17.26), Vector2(3.26, 0.78), 0.0, office_sign_mat)
+
+	# Jalan raya aspal World 1 di z = 24.0 + zebra cross + jalan setapak utara-selatan
+	WorldBuilder._build_asphalt_highway_at(hq_root, 24.0, 4.1, 120.0, "HqMain")
+	for zi: int in range(-3, 4):
+		WorldBuilder._spawn_box(hq_root, "HqZebra_%d" % zi, Vector3(float(zi) * 0.95, base_y + 0.085, 24.0), Vector3(0.48, 0.025, 6.8), zebra_mat, false)
+	WorldBuilder._spawn_box(hq_root, "HqWalkwayNorth", Vector3(0.0, base_y + 0.05, 17.0), Vector3(5.6, 0.10, 6.2), conc_mat, true)
+	WorldBuilder._spawn_box(hq_root, "HqWalkwaySouth", Vector3(0.0, base_y + 0.05, 32.8), Vector3(6.4, 0.10, 9.6), conc_mat, true)
+
+	# Halte Bus Desa Kalirejo di tepi selatan jalan raya (z = 29.8, menghadap utara ke Kantor Dinas)
+	var ch5_hy: float = TerrainBuilder.height_at(-4.2, 29.8, false)
+	ChapterHelpers.spawn_box(hq_root, "HqHaltePad", Vector3(-4.2, ch5_hy + 0.08, 29.8), Vector3(5.2, 0.16, 2.6), conc_mat, true)
+	ChapterHelpers.spawn_box(hq_root, "HqHalteBack", Vector3(-4.2, ch5_hy + 1.32, 30.95), Vector3(4.6, 2.32, 0.12), metal_mat, true)
+	ChapterHelpers.spawn_box(hq_root, "HqHalteBench", Vector3(-4.2, ch5_hy + 0.55, 30.4), Vector3(3.6, 0.10, 0.54), wood_mat, true)
+	var h_roof: MeshInstance3D = ChapterHelpers.spawn_box(hq_root, "HqHalteRoof", Vector3(-4.2, ch5_hy + 2.70, 29.8), Vector3(5.4, 0.14, 3.0), metal_mat, false)
+	h_roof.rotation_degrees.x = -5.5
+	for px: float in [-6.3, -2.1]:
+		ChapterHelpers.spawn_box(hq_root, "HqHaltePost_%d" % int(px * 10), Vector3(px, ch5_hy + 1.36, 28.75), Vector3(0.12, 2.58, 0.12), dark_trim_mat, true)
+	WorldBuilder._spawn_box(hq_root, "HqHalteSignFrame", Vector3(-4.2, ch5_hy + 3.22, 28.72), Vector3(2.55, 1.38, 0.09), dark_trim_mat, false)
+	WorldBuilder._spawn_textured_quad(hq_root, "HqHalteSignNorth", Vector3(-4.2, ch5_hy + 3.22, 28.66), Vector2(2.42, 1.28), 180.0, desa_sign_mat)
+	WorldBuilder._spawn_textured_quad(hq_root, "HqHalteSignSouth", Vector3(-4.2, ch5_hy + 3.22, 28.78), Vector2(2.42, 1.28), 0.0, desa_sign_mat)
+	if is_ch1_day_mode:
+		WorldBuilder._spawn_invisible_interactable(
+			hq_root, "DesaBusReturnObj", "Naik Bus Kembali ke Pos Sektor IV", "ch1_bus_return_post",
+			Vector3(-4.2, ch5_hy + 1.2, 29.2), Vector3(4.5, 2.4, 2.8), false, false
+		)
+
+	# Warung Kopi & Kelontong Desa Kalirejo di seberang selatan (z = 40.5, menghadap utara ke Kantor Dinas)
+	var ch5_wy: float = TerrainBuilder.height_at(0.0, 40.5, false)
 	var ch5_warung: Node3D = Node3D.new()
-	ch5_warung.name = "Ch5WarungKalirejo"
-	ch5_warung.position = Vector3(0.0, ch5_wy, 36.5)
+	ch5_warung.name = "HqWarungKalirejo"
+	ch5_warung.position = Vector3(0.0, ch5_wy, 40.5)
 	ch5_warung.rotation_degrees.y = 180.0
 	hq_root.add_child(ch5_warung)
-	var ch5_wall_w: StandardMaterial3D = WorldBuilder._triplanar_mat("res://assets/textures/house_wall_ext.png", Color(0.84, 0.80, 0.74), 0.90, 0.36)
-	var ch5_roof_w: StandardMaterial3D = WorldBuilder._make_mat("res://assets/textures/kalirejo_clay_roof.png", "", Color(0.86, 0.84, 0.80), 0.86, 0.05, Vector3(5.0, 3.5, 1.0))
-	var ch5_banner_w: StandardMaterial3D = WorldBuilder._make_mat("res://assets/textures/kalirejo_warung_banner.png", "", Color(0.95, 0.92, 0.86), 0.72, 0.0, Vector3.ONE)
-	ChapterHelpers.spawn_box(ch5_warung, "Floor", Vector3(0.0, 0.12, 0.2), Vector3(11.0, 0.24, 7.2), tile_floor_mat, true)
-	ChapterHelpers.spawn_box(ch5_warung, "BackWall", Vector3(0.0, 1.8, -3.0), Vector3(10.6, 3.2, 0.22), ch5_wall_w, true)
-	ChapterHelpers.spawn_box(ch5_warung, "LeftWall", Vector3(-5.2, 1.8, 0.0), Vector3(0.22, 3.2, 6.2), ch5_wall_w, true)
-	ChapterHelpers.spawn_box(ch5_warung, "RightWall", Vector3(5.2, 1.8, 0.0), Vector3(0.22, 3.2, 6.2), ch5_wall_w, true)
-	var cw_roof: MeshInstance3D = ChapterHelpers.spawn_box(ch5_warung, "Roof", Vector3(0.0, 3.65, 0.4), Vector3(12.2, 0.22, 8.6), ch5_roof_w, false)
+	ChapterHelpers.spawn_box(ch5_warung, "Floor", Vector3(0.0, 0.12, 0.2), Vector3(11.6, 0.24, 7.6), conc_mat, true)
+	ChapterHelpers.spawn_box(ch5_warung, "BackWall", Vector3(0.0, 1.85, -3.25), Vector3(11.0, 3.35, 0.22), ch5_wall_w, true)
+	ChapterHelpers.spawn_box(ch5_warung, "LeftWall", Vector3(-5.4, 1.85, 0.0), Vector3(0.22, 3.35, 6.6), ch5_wall_w, true)
+	ChapterHelpers.spawn_box(ch5_warung, "RightWall", Vector3(5.4, 1.85, 0.0), Vector3(0.22, 3.35, 6.6), ch5_wall_w, true)
+	var cw_roof: MeshInstance3D = ChapterHelpers.spawn_box(ch5_warung, "Roof", Vector3(0.0, 3.72, 0.5), Vector3(12.8, 0.22, 9.2), ch5_roof_w, false)
 	cw_roof.rotation_degrees.x = 9.0
-	WorldBuilder._spawn_textured_quad(ch5_warung, "Banner", Vector3(0.0, 3.15, 3.8), Vector2(8.0, 1.38), 0.0, ch5_banner_w)
-	ChapterHelpers.spawn_box(ch5_warung, "Counter", Vector3(0.0, 0.62, -0.6), Vector3(7.4, 1.0, 0.95), wood_mat, true)
+	WorldBuilder._spawn_box(ch5_warung, "FasciaFront", Vector3(0.0, 3.04, 4.95), Vector3(12.6, 0.24, 0.12), dark_wood_mat, false)
+	for tx: float in [-5.1, -1.7, 1.7, 5.1]:
+		WorldBuilder._spawn_box(ch5_warung, "Pillar_%.1f" % tx, Vector3(tx, 1.62, 3.9), Vector3(0.18, 3.05, 0.18), dark_wood_mat, true)
+	WorldBuilder._spawn_box(ch5_warung, "BannerFrame", Vector3(0.0, 3.22, 4.02), Vector3(8.5, 1.52, 0.08), dark_wood_mat, false)
+	WorldBuilder._spawn_textured_quad(ch5_warung, "BannerFront", Vector3(0.0, 3.22, 4.08), Vector2(8.3, 1.42), 0.0, ch5_banner_w)
+	WorldBuilder._spawn_box(ch5_warung, "ShelfBack", Vector3(0.0, 1.98, -2.85), Vector3(7.6, 2.55, 0.42), dark_wood_mat, false)
+	WorldBuilder._spawn_textured_quad(ch5_warung, "ShelfDisplay", Vector3(0.0, 1.98, -2.62), Vector2(7.35, 2.40), 0.0, shelves_mat)
+	ChapterHelpers.spawn_box(ch5_warung, "Counter", Vector3(0.0, 0.62, -0.7), Vector3(7.6, 1.0, 0.95), wood_mat, true)
+	WorldBuilder._spawn_box(ch5_warung, "CounterTop", Vector3(0.0, 1.14, -0.7), Vector3(7.8, 0.08, 1.08), dark_wood_mat, true)
+	WorldBuilder._spawn_box(ch5_warung, "BenchL", Vector3(-2.6, 0.48, 1.9), Vector3(2.5, 0.12, 0.56), wood_mat, true)
+	WorldBuilder._spawn_box(ch5_warung, "BenchR", Vector3(2.6, 0.48, 1.9), Vector3(2.5, 0.12, 0.56), wood_mat, true)
+	WorldBuilder._spawn_box(ch5_warung, "TableC", Vector3(0.0, 0.74, 1.9), Vector3(2.0, 0.10, 1.0), wood_mat, true)
 	WorldBuilder._spawn_invisible_interactable(
-		ch5_warung, "Ch5WarungShopObj", "Beli Supply di Warung Kalirejo (Persiapan Ch.6)", "day4_shop_warung",
-		Vector3(0.0, 1.25, 0.3), Vector3(4.6, 2.2, 2.0), false, false
+		ch5_warung, "HqWarungShopObj",
+		"Beli Supply di Warung Desa Kalirejo" if is_ch1_day_mode else "Beli Supply di Warung Kalirejo (Persiapan Ch.6)",
+		"day4_shop_warung",
+		Vector3(1.2, 1.25, 0.2), Vector3(4.2, 2.2, 2.0), false, false
 	)
+	if is_ch1_day_mode:
+		WorldBuilder._spawn_local_light(ch5_warung, "WarungWarmLight", Vector3(0.0, 3.05, 1.4), Color(1.0, 0.86, 0.56), 2.4, 16.0)
 
-	world_root.set_meta("ch5_refs", refs)
+	# 4 Rumah Warga Desa Kalirejo di sisi selatan mengapit Warung (menghadap utara ke jalan raya)
+	for hx: float in [-33.0, -18.5, 18.5, 33.0]:
+		var h_node: Node3D = Node3D.new()
+		h_node.name = "HqVillageHouse_%.0f" % hx
+		var rhy: float = TerrainBuilder.height_at(hx, 41.2, false)
+		h_node.position = Vector3(hx, rhy, 41.2)
+		h_node.rotation_degrees.y = 180.0
+		hq_root.add_child(h_node)
+		WorldBuilder._spawn_box(h_node, "Body", Vector3(0.0, 2.1, -0.7), Vector3(9.6, 4.1, 7.6), ch5_wall_w, true)
+		WorldBuilder._spawn_box(h_node, "Porch", Vector3(0.0, 0.14, 4.1), Vector3(9.8, 0.28, 2.2), conc_mat, true)
+		WorldBuilder._spawn_textured_quad(h_node, "Facade", Vector3(0.0, 2.12, 3.14), Vector2(9.2, 3.85), 0.0, facade_mat)
+		var roof_f: MeshInstance3D = WorldBuilder._spawn_box(h_node, "RoofFront", Vector3(0.0, 4.85, 2.0), Vector3(11.0, 0.24, 6.2), ch5_roof_w, false)
+		roof_f.rotation_degrees.x = 22.0
+		var roof_b: MeshInstance3D = WorldBuilder._spawn_box(h_node, "RoofBack", Vector3(0.0, 4.85, -3.0), Vector3(11.0, 0.24, 5.6), ch5_roof_w, false)
+		roof_b.rotation_degrees.x = -22.0
+		WorldBuilder._spawn_box(h_node, "RoofRidge", Vector3(0.0, 5.95, -0.5), Vector3(11.1, 0.28, 0.36), dark_wood_mat, false)
+		for p_off: float in [-4.3, -1.6, 1.6, 4.3]:
+			WorldBuilder._spawn_box(h_node, "PorchPost_%.1f" % p_off, Vector3(p_off, 1.85, 5.0), Vector3(0.16, 3.3, 0.16), dark_wood_mat, true)
+		WorldBuilder._spawn_box(h_node, "FenceRail", Vector3(0.0, 0.72, 7.3), Vector3(9.2, 0.10, 0.10), wood_mat, true)
+		WorldBuilder._spawn_box(h_node, "FenceLow", Vector3(0.0, 0.36, 7.3), Vector3(9.2, 0.10, 0.10), wood_mat, false)
+
+	if is_ch1_day_mode:
+		var jaka_pos: Vector3 = Vector3(-1.35, TerrainBuilder.height_at(-1.35, 36.2, false), 36.2)
+		var sari_pos: Vector3 = Vector3(1.35, TerrainBuilder.height_at(1.35, 36.2, false), 36.2)
+		var jaka_d: Dictionary = WorldBuilder._spawn_animated_npc(
+			hq_root, "NPC_Jaka_Desa", "res://assets/models/npcs/npc_jaka.glb",
+			jaka_pos, 162.0, "idle",
+			"Bicara dengan Jaka & Sari (Warung Desa Kalirejo)", "day4_talk_sari_jaka", 1.0, "jaka_desa"
+		)
+		var sari_d: Dictionary = WorldBuilder._spawn_animated_npc(
+			hq_root, "NPC_Sari_Desa", "res://assets/models/npcs/npc_sari.glb",
+			sari_pos, -162.0, "idle",
+			"Bicara dengan Sari & Jaka (Warung Desa Kalirejo)", "day4_talk_sari_jaka", 1.0, "sari_desa"
+		)
+		ch1_sub_npcs["jaka"] = jaka_d
+		ch1_sub_npcs["sari"] = sari_d
+
+	if not is_ch1_day_mode:
+		world_root.set_meta("ch5_refs", refs)
+	return {"house_lights": hq_lights, "guardian": null, "ch1_sub_npcs": ch1_sub_npcs}

@@ -1,1 +1,1 @@
-feat: v81 (APK 0.15.0) satukan world luas Kantor Dinas (utara), Jalan Raya World 1 + zebra cross (tengah), Halte + Warung Kalirejo + 4 rumah warga (selatan), serta akses toko supply sebelum Chapter 6 [PATCH_ONLY]
+feat: v82 (APK 0.16.0) satukan penuh Kantor Dinas Bab 1 & Pos Induk Bab 5 (5 ruangan, 6 pintu, parkiran utara + 2 mobil 4x4, jalan raya World 1, Halte, Warung Kalirejo & 4 rumah warga) + fix titik spawn [PATCH_ONLY]

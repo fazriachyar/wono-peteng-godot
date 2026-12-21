@@ -535,7 +535,7 @@ func _is_excluded_for_grass(x: float, z: float, is_ch2: bool) -> bool:
 				return true
 			return false
 		if TerrainBuilder.active_chapter == 5:
-			if absf(x) < 28.0 and z > -52.0 and z < 32.0:
+			if (z >= 18.0 and z <= 31.0) or (absf(x) < 46.0 and z > -54.0 and z < 54.0):
 				return true
 			return false
 		if TerrainBuilder.active_chapter == 7:
@@ -603,7 +603,7 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 			return true
 	else:
 		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV:
-			if (z >= 3.0 and z <= 15.5) or (absf(x) <= 44.0 and z >= -21.0 and z <= 40.0):
+			if (z >= 18.0 and z <= 31.0) or (absf(x) <= 46.0 and z >= -54.0 and z <= 54.0):
 				return true
 		if TerrainBuilder.is_ch3_village:
 			if TerrainBuilder.ch3_road_dist(x, z) < 3.6:
@@ -641,7 +641,7 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 				return true
 			return false
 		if TerrainBuilder.active_chapter == 5:
-			if absf(x) < 29.0 and z > -53.0 and z < 33.0:
+			if (z >= 18.0 and z <= 31.0) or (absf(x) < 46.0 and z > -54.0 and z < 54.0):
 				return true
 			if absf(x) > 76.0 or absf(z) > 76.0:
 				return true
