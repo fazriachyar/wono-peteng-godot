@@ -1,1 +1,1 @@
-fix: v76 (APK v0.11.3) perbaiki bug tap 11x logo FaNa Interactive (GameManager.state) + perlebar area sentuh popup Debug Mode [PATCH_ONLY]
+feat: v77 (APK v0.12.0) otomatis cek update patch PCK/APK setelah splashscreen di Main Menu [PATCH_ONLY]

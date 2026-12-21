@@ -38,6 +38,8 @@ var _pause_panel: Control
 var _settings_panel: Control
 var _credits_panel: Control
 var _update_panel: Control = null
+var _auto_update_checked: bool = false
+var _auto_update_in_progress: bool = false
 var _update_ver_lbl: Label = null
 var _update_status_lbl: Label = null
 var _update_notes_lbl: Label = null
@@ -239,6 +241,7 @@ func _ready() -> void:
 	_on_state_changed(GameManager.state)
 	_refresh_quest_ui()
 	_refresh_inventory_ui()
+	call_deferred("_start_auto_update_check_after_splash")
 
 
 func bind_player(p: PlayerController) -> void:
@@ -4447,9 +4450,25 @@ func _build_update_panel() -> void:
 	vb.add_child(close_btn)
 
 
+func _start_auto_update_check_after_splash() -> void:
+	if _auto_update_checked:
+		return
+	_auto_update_checked = true
+	await get_tree().create_timer(0.6).timeout
+	if not is_inside_tree() or GameManager.state != GameManager.GameState.MAIN_MENU:
+		return
+	if PatchLoader.is_busy():
+		return
+	_auto_update_in_progress = true
+	if _update_menu_btn != null:
+		_update_menu_btn.text = "Mengecek Update... (%s)" % PatchLoader.get_display_version()
+	PatchLoader.check_for_updates()
+
+
 func _open_update_panel() -> void:
 	if _update_panel == null:
 		return
+	_auto_update_in_progress = false
 	_update_ver_lbl.text = "Versi aktif: %s" % PatchLoader.get_display_version()
 	_update_notes_lbl.visible = false
 	_update_progress_bar.visible = false
@@ -4458,7 +4477,9 @@ func _open_update_panel() -> void:
 	_update_action_btn.disabled = true
 	_update_recheck_btn.visible = false
 	_update_panel.visible = true
-	PatchLoader.check_for_updates()
+	_update_panel.move_to_front()
+	if not PatchLoader.is_busy():
+		PatchLoader.check_for_updates()
 
 
 func _on_update_action_pressed() -> void:
@@ -4486,6 +4507,10 @@ func _on_patch_status_changed(state: String, message: String) -> void:
 		return
 	_update_status_lbl.text = message
 	if state == "error":
+		if _auto_update_in_progress:
+			_auto_update_in_progress = false
+			if _update_menu_btn != null:
+				_update_menu_btn.text = "Cek Update Patch (%s)" % PatchLoader.get_display_version()
 		_update_action_mode = "check"
 		_update_action_btn.disabled = false
 		_update_action_btn.text = "Coba Cek Lagi"
@@ -4496,24 +4521,42 @@ func _on_patch_status_changed(state: String, message: String) -> void:
 func _on_patch_check_finished(has_update: bool, apk_required: bool, remote_ver: String, notes: String) -> void:
 	if _update_action_btn == null:
 		return
+	var was_auto: bool = _auto_update_in_progress
+	_auto_update_in_progress = false
+	if _update_ver_lbl != null:
+		_update_ver_lbl.text = "Versi aktif: %s" % PatchLoader.get_display_version()
 	if not notes.is_empty():
 		_update_notes_lbl.text = "Catatan: %s" % notes
 		_update_notes_lbl.visible = true
+	else:
+		_update_notes_lbl.visible = false
 	if not has_update:
 		_update_action_mode = "check"
 		_update_action_btn.disabled = false
 		_update_action_btn.text = "Cek Ulang"
 		_update_recheck_btn.visible = false
+		if _update_menu_btn != null:
+			_update_menu_btn.text = "Cek Update Patch (%s)" % PatchLoader.get_display_version()
 	elif apk_required:
 		_update_action_mode = "download_apk"
 		_update_action_btn.disabled = false
 		_update_action_btn.text = "Unduh APK v%s" % remote_ver
 		_update_recheck_btn.visible = true
+		if _update_menu_btn != null:
+			_update_menu_btn.text = "Update APK Tersedia (v%s)" % remote_ver
 	else:
 		_update_action_mode = "download_pck"
 		_update_action_btn.disabled = false
 		_update_action_btn.text = "Unduh Patch v%s (.pck)" % remote_ver
 		_update_recheck_btn.visible = true
+		if _update_menu_btn != null:
+			_update_menu_btn.text = "Update Patch Tersedia (v%s)" % remote_ver
+	if was_auto and has_update and GameManager.state == GameManager.GameState.MAIN_MENU and not _is_preloading:
+		var other_modal_open: bool = (is_instance_valid(_save_slot_panel) and _save_slot_panel.visible) or (is_instance_valid(_debug_popup_panel) and _debug_popup_panel.visible)
+		if not other_modal_open and _update_panel != null:
+			_update_progress_bar.visible = false
+			_update_panel.visible = true
+			_update_panel.move_to_front()
 
 
 func _on_patch_download_progress(downloaded_bytes: int, total_bytes: int) -> void:
