@@ -4478,6 +4478,26 @@ func _build_update_panel() -> void:
 	)
 	btn_row.add_child(_update_recheck_btn)
 
+	var row_3: HBoxContainer = HBoxContainer.new()
+	row_3.add_theme_constant_override("separation", 8)
+	vb.add_child(row_3)
+
+	for sub_entry: Array in [
+		["Bab 1 H4 (Desa Kalirejo)", GameManager.Ch1SubZone.DESA_PENYANGGA],
+		["Bab 1 H5 (Kantor Dinas)", GameManager.Ch1SubZone.KANTOR_DINAS],
+	]:
+		var sub_lbl_txt: String = str(sub_entry[0])
+		var sub_zone_enum: GameManager.Ch1SubZone = sub_entry[1] as GameManager.Ch1SubZone
+		var dbg_btn_3: Button = _make_debug_chapter_button(sub_lbl_txt)
+		dbg_btn_3.custom_minimum_size = Vector2(0, 44)
+		dbg_btn_3.pressed.connect(func() -> void:
+			_close_debug_popup_panel()
+			_preload_and_run(func() -> void:
+				GameManager.start_debug_ch1_sub_zone(sub_zone_enum)
+			)
+		)
+		row_3.add_child(dbg_btn_3)
+
 	var close_btn: Button = _make_menu_button("Tutup", false)
 	close_btn.pressed.connect(func() -> void:
 		if not PatchLoader.is_busy():

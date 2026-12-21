@@ -861,3 +861,82 @@ func get_ch1_sub_zone_name() -> String:
 			return "Kantor Dinas Kehutanan"
 		_:
 			return "Pos Pengawasan Sektor IV"
+
+func start_debug_ch1_sub_zone(target_zone: Ch1SubZone, slot: int = -1) -> void:
+	if SaveSystemHelper.is_valid_slot(slot):
+		active_save_slot = slot
+	pending_loaded_snapshot.clear()
+	is_loading_save = false
+	health = 100.0
+	stamina = 100.0
+	hunger = 100.0
+	flashlight_battery = 100.0
+	flashlight_on = false
+	current_chapter = ChapterId.CHAPTER_1
+	ch2_returned_to_post = false
+	ending_type = ""
+	_segment_fail_counts.clear()
+	ch3_choice = ""
+	ch4_ally_saved = false
+	ch5_hendra_fate = ""
+	ch5_archive_1966_found = false
+	ch6_patok_broken = 0
+	ch6_patok_reinforced = 0
+	reset_forest_loop_state()
+	intro_cutscene_pending = false
+	QuestManager.reset_all()
+	# Tandai prasyarat Hari 1-3 selesai agar interaksi sub-zona Hari 4/5 langsung aktif
+	QuestManager.ch1_arrived_post = true
+	QuestManager.ch1_hendra_briefed = true
+	QuestManager.ch1_day1_unpacked = true
+	QuestManager.ch1_phone_tutorial_done = true
+	QuestManager.ch1_logbook_read = true
+	QuestManager.ch1_day1_coffee_done = true
+	QuestManager.ch1_day1_waited_dusk = true
+	QuestManager.ch1_fuel_collected = true
+	QuestManager.ch1_genset_running = true
+	QuestManager.ch1_day1_door_locked = true
+	QuestManager.ch1_day1_waited_night = true
+	QuestManager.ch1_day1_radio_done = true
+	QuestManager.ch1_day1_slept = true
+	QuestManager.ch1_day2_door_inspected = true
+	QuestManager.ch1_day2_coffee_done = true
+	QuestManager.ch1_day2_antenna_checked = true
+	QuestManager.ch1_supply_collected = true
+	QuestManager.ch1_day2_waited_night = true
+	QuestManager.ch1_day2_radio_done = true
+	QuestManager.ch1_day2_slept = true
+	QuestManager.ch1_day3_waited_d3_night = true
+	QuestManager.ch1_day3_d3_radio_done = true
+	QuestManager.ch1_day3_slept = true
+	QuestManager.ch1_day4_coffee_done = true
+	if QuestManager.ch1_extra_logs_cleared.size() >= 5:
+		QuestManager.ch1_extra_logs_cleared[3] = true
+		QuestManager.ch1_extra_logs_cleared[4] = true
+	if target_zone == Ch1SubZone.KANTOR_DINAS:
+		current_day = 5
+		hour_of_day = 11.50
+		horror_tension = 0.42
+		QuestManager.ch1_day4_desa_visited = true
+		QuestManager.ch1_day4_returned_post = true
+		QuestManager.ch1_day4_waited_rain = true
+		QuestManager.ch1_day4_rain_genset_checked = true
+		QuestManager.ch1_day4_radio_done = true
+		QuestManager.ch1_day4_slept = true
+		QuestManager.ch1_day5_antenna_checked = true
+		ch1_sub_zone = Ch1SubZone.KANTOR_DINAS
+	else:
+		current_day = 4
+		hour_of_day = 13.50
+		horror_tension = 0.35
+		ch1_sub_zone = Ch1SubZone.DESA_PENYANGGA
+	set_state(GameState.PLAYING)
+	chapter_changed.emit(current_chapter)
+	stats_changed.emit(health, stamina, hunger, flashlight_battery)
+	time_changed.emit(current_day, hour_of_day)
+	QuestManager.quest_updated.emit()
+	save_game()
+	if ch1_sub_zone == Ch1SubZone.KANTOR_DINAS:
+		push_notification("Debug — Kantor Dinas (Hari 5)", "Langsung di Kantor Dinas Kehutanan Sektor IV. Temui Pak Hendra & cek meja Pak Darma.", 5.0)
+	else:
+		push_notification("Debug — Desa Kalirejo (Hari 4)", "Langsung di Warung & Desa Kalirejo. Temui Jaka & Sari di warung untuk ambil busi genset.", 5.0)

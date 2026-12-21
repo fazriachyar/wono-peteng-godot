@@ -1,1 +1,1 @@
-fix: v79 (APK 0.13.1) deteksi tag [APK_REQUIRED] di workflow CI agar patch-manifest.json memicu update APK penuh (code 83) [APK_REQUIRED]
+fix: v79 (APK 0.13.1) deteksi tag [APK_REQUIRED] di CI + tombol Debug Mode ke Desa Kalirejo & Kantor Dinas (code 83) [APK_REQUIRED]
