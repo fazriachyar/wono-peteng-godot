@@ -86,6 +86,11 @@ var audio_bgm_vol: float = 0.65
 var audio_sfx_vol: float = 0.75
 var audio_voice_vol: float = 1.00
 
+var active_save_slot: int = 1
+var is_loading_save: bool = false
+var pending_loaded_snapshot: Dictionary = {}
+var _runtime_capture_cb: Callable = Callable()
+
 var _time_emit_accum: float = 0.0
 var _stats_emit_accum: float = 0.0
 
@@ -95,6 +100,8 @@ func _ready() -> void:
 	quality_low = OS.has_feature("android") or OS.has_feature("mobile")
 	load_graphics_settings()
 	force_touch_controls = DisplayServer.is_touchscreen_available() or OS.has_feature("android")
+	SaveSystemHelper.migrate_legacy_save_if_needed()
+	active_save_slot = SaveSystemHelper.get_most_recent_slot()
 
 
 func _notification(what: int) -> void:
@@ -176,7 +183,32 @@ func get_formatted_clock() -> String:
 	return "HARI %d | %02d:%02d" % [current_day, h, m]
 
 
-func start_new_game(play_intro: bool = true, initial_chapter: ChapterId = ChapterId.CHAPTER_1) -> void:
+func register_runtime_capture(cb: Callable) -> void:
+	_runtime_capture_cb = cb
+
+
+func consume_pending_loaded_snapshot() -> Dictionary:
+	var snap: Dictionary = pending_loaded_snapshot
+	pending_loaded_snapshot = {}
+	return snap
+
+
+func get_save_slots() -> Array[Dictionary]:
+	return SaveSystemHelper.get_all_slot_summaries()
+
+
+func delete_save_slot(slot: int) -> bool:
+	var ok: bool = SaveSystemHelper.delete_slot(slot)
+	if ok and active_save_slot == slot:
+		active_save_slot = SaveSystemHelper.get_most_recent_slot()
+	return ok
+
+
+func start_new_game(play_intro: bool = true, initial_chapter: ChapterId = ChapterId.CHAPTER_1, slot: int = -1) -> void:
+	if SaveSystemHelper.is_valid_slot(slot):
+		active_save_slot = slot
+	pending_loaded_snapshot.clear()
+	is_loading_save = false
 	health = 100.0
 	stamina = 100.0
 	hunger = 100.0
@@ -256,20 +288,26 @@ func start_new_game(play_intro: bool = true, initial_chapter: ChapterId = Chapte
 func continue_saved_game() -> bool:
 	if not has_save_file():
 		return false
-	var file: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.READ)
-	if file == null:
+	return load_game_from_slot(SaveSystemHelper.get_most_recent_slot())
+
+
+func load_game_from_slot(slot: int) -> bool:
+	if not SaveSystemHelper.is_valid_slot(slot):
 		return false
-	var parsed: Variant = JSON.parse_string(file.get_as_text())
-	file.close()
-	if not (parsed is Dictionary):
+	var data: Dictionary = SaveSystemHelper.load_slot(slot)
+	if data.is_empty():
 		return false
-	var data: Dictionary = parsed
-	health = float(data.get("health", 100.0))
-	stamina = float(data.get("stamina", 100.0))
-	hunger = float(data.get("hunger", 100.0))
-	flashlight_battery = float(data.get("battery", 100.0))
-	current_day = int(data.get("day", 1))
-	hour_of_day = float(data.get("hour", 13.00))
+
+	active_save_slot = slot
+	is_loading_save = true
+	health = clampf(float(data.get("health", 100.0)), 1.0, 100.0)
+	stamina = clampf(float(data.get("stamina", 100.0)), 0.0, 100.0)
+	hunger = clampf(float(data.get("hunger", 100.0)), 0.0, 100.0)
+	flashlight_battery = clampf(float(data.get("battery", 100.0)), 0.0, 100.0)
+	flashlight_on = bool(data.get("flashlight_on", false))
+	horror_tension = clampf(float(data.get("horror_tension", 0.25)), 0.0, 1.0)
+	current_day = maxi(1, int(data.get("day", 1)))
+	hour_of_day = clampf(float(data.get("hour", 13.00)), 0.0, 23.95)
 	var ch_val: int = clampi(int(data.get("chapter", 1)), 1, 7)
 	match ch_val:
 		2:
@@ -316,28 +354,58 @@ func continue_saved_game() -> bool:
 	ch6_patok_broken = clampi(int(data.get("ch6_patok_broken", 0)), 0, 3)
 	ch6_patok_reinforced = clampi(int(data.get("ch6_patok_reinforced", 0)), 0, 3)
 	intro_cutscene_pending = false
+	QuestManager.reset_all()
 	if data.has("quests") and data["quests"] is Dictionary:
 		QuestManager.deserialize(data["quests"])
+
+	pending_loaded_snapshot = {
+		"slot": slot,
+		"player_state": data.get("player_state", {}) if data.get("player_state", null) is Dictionary else {},
+		"world_state": data.get("world_state", {}) if data.get("world_state", null) is Dictionary else {},
+	}
+
 	QuestManager.quest_updated.emit()
 	set_state(GameState.PLAYING)
 	chapter_changed.emit(current_chapter)
 	stats_changed.emit(health, stamina, hunger, flashlight_battery)
 	time_changed.emit(current_day, hour_of_day)
+	is_loading_save = false
 	return true
 
 
 func has_save_file() -> bool:
-	return FileAccess.file_exists(SAVE_PATH)
+	return SaveSystemHelper.has_any_save()
 
 
 func save_game() -> void:
+	save_game_to_slot(active_save_slot)
+
+
+func save_game_to_slot(slot: int = -1) -> bool:
 	if state == GameState.MAIN_MENU:
-		return
+		return false
+	var target_slot: int = slot if SaveSystemHelper.is_valid_slot(slot) else active_save_slot
+	if not SaveSystemHelper.is_valid_slot(target_slot):
+		target_slot = 1
+	active_save_slot = target_slot
+
+	var runtime_snap: Dictionary = {}
+	if _runtime_capture_cb.is_valid():
+		var captured: Variant = _runtime_capture_cb.call()
+		if captured is Dictionary:
+			runtime_snap = captured
+
+	var p_state: Dictionary = runtime_snap.get("player_state", {}) if runtime_snap.get("player_state", null) is Dictionary else {}
+	var w_state: Dictionary = runtime_snap.get("world_state", {}) if runtime_snap.get("world_state", null) is Dictionary else {}
+	var loc_label: String = str(runtime_snap.get("location_label", SaveSystemHelper.format_chapter_label(int(current_chapter))))
+
 	var payload: Dictionary = {
 		"health": health,
 		"stamina": stamina,
 		"hunger": hunger,
 		"battery": flashlight_battery,
+		"flashlight_on": flashlight_on,
+		"horror_tension": horror_tension,
 		"day": current_day,
 		"hour": hour_of_day,
 		"chapter": int(current_chapter),
@@ -357,11 +425,16 @@ func save_game() -> void:
 		"ch6_patok_broken": clampi(ch6_patok_broken, 0, 3),
 		"ch6_patok_reinforced": clampi(ch6_patok_reinforced, 0, 3),
 		"quests": QuestManager.serialize(),
+		"player_state": p_state,
+		"world_state": w_state,
+		"meta": {
+			"chapter_title": SaveSystemHelper.format_chapter_label(int(current_chapter)),
+			"clock_str": SaveSystemHelper.format_clock_str(current_day, hour_of_day),
+			"location_label": loc_label,
+			"saved_at": SaveSystemHelper.format_timestamp_now(),
+		},
 	}
-	var file: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if file != null:
-		file.store_string(JSON.stringify(payload, "\t"))
-		file.close()
+	return SaveSystemHelper.save_slot(target_slot, payload)
 
 
 func set_state(new_state: GameState) -> void:

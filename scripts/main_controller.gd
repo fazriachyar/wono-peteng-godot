@@ -117,6 +117,7 @@ func _ready() -> void:
 	_setup_dynamic_sky()
 	_setup_rain_particles()
 
+	GameManager.register_runtime_capture(Callable(self, "_capture_runtime_save_state"))
 	GameManager.state_changed.connect(_on_state_changed)
 	GameManager.chapter_changed.connect(_on_chapter_changed)
 	GameManager.forest_zone_changed.connect(_on_forest_zone_changed)
@@ -181,6 +182,13 @@ func _setup_dynamic_sky() -> void:
 
 
 func _rebuild_world(chapter: GameManager.ChapterId) -> void:
+	var loaded_snap: Dictionary = GameManager.consume_pending_loaded_snapshot()
+	var has_loaded_snap: bool = not loaded_snap.is_empty()
+	var loaded_player_state: Dictionary = loaded_snap.get("player_state", {}) if has_loaded_snap and loaded_snap.get("player_state", null) is Dictionary else {}
+	var loaded_world_state: Dictionary = loaded_snap.get("world_state", {}) if has_loaded_snap and loaded_snap.get("world_state", null) is Dictionary else {}
+	var has_loaded_pos: bool = has_loaded_snap and loaded_player_state.has("pos") and loaded_player_state["pos"] is Dictionary
+	if has_loaded_snap:
+		_last_presented_chapter = int(chapter)
 	_cleanup_intro_cutscene()
 	_finish_story_cutscene()
 	for child: Node in world_root.get_children():
@@ -291,7 +299,7 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 			AudioManager.play_music("res://assets/audio/music/music_ch4_depot.ogg", -13.0, "res://assets/audio/music/music_ch2_forest.ogg")
 			AudioManager.play_ambient("res://assets/audio/sfx/amb_ch4_station_wind.ogg", -13.5, "res://assets/audio/sfx/amb_old_wood_creak.ogg")
 			_sync_ch4_props(true)
-			if not QuestManager.ch4_chase_completed and _ch4_chase != null:
+			if not QuestManager.ch4_chase_completed and _ch4_chase != null and not has_loaded_pos:
 				if GameManager.state == GameManager.GameState.PLAYING and _title_card != null:
 					if _last_presented_chapter != int(GameManager.ChapterId.CHAPTER_4):
 						if _title_card.is_active():
@@ -373,6 +381,8 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 			else:
 				_start_intro_cutscene()
 	_sync_ch1_day_props()
+	if has_loaded_snap:
+		_apply_loaded_world_snapshot(chapter, is_ch2, loaded_player_state, loaded_world_state)
 	forest_spawner.update_player_focus(menu_camera.global_position if GameManager.state == GameManager.GameState.MAIN_MENU else player.global_position)
 
 
@@ -493,7 +503,7 @@ func _on_state_changed(new_state: GameManager.GameState) -> void:
 	_sync_ch1_day_props()
 	if is_menu:
 		AudioManager.play_music("res://assets/audio/music/music_main_menu.ogg", -15.0)
-	elif new_state == GameManager.GameState.PLAYING and _title_card != null and not _title_card.is_active() and not _intro_active and not _story_cs_active and not is_ch4_chase and not GameManager.intro_cutscene_pending:
+	elif new_state == GameManager.GameState.PLAYING and _title_card != null and not _title_card.is_active() and not _intro_active and not _story_cs_active and not is_ch4_chase and not GameManager.intro_cutscene_pending and not GameManager.is_loading_save:
 		var defer_ch4_chase: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_4 and not QuestManager.ch4_chase_completed)
 		if not defer_ch4_chase and _last_presented_chapter != int(GameManager.current_chapter):
 			_present_chapter_title_card(GameManager.current_chapter, Callable())
@@ -3723,3 +3733,107 @@ func _update_ch1_night_anomaly(delta: float) -> void:
 			GameManager.horror_tension = maxf(GameManager.horror_tension, 0.85)
 			GameManager.horror_pulse.emit(0.78)
 			GameManager.push_notification("Anomali Pos Sektor IV", "Bima: \"Bayangan hitam baru saja melintas di luar jendela!\"", 4.5)
+
+
+func _capture_runtime_save_state() -> Dictionary:
+	var p_state: Dictionary = {}
+	if player != null and is_instance_valid(player):
+		p_state = player.capture_save_state()
+
+	var doors_state: Dictionary = {}
+	if world_root != null and is_instance_valid(world_root):
+		for node: Node in get_tree().get_nodes_in_group("interactables"):
+			if node is DoorInteractable and world_root.is_ancestor_of(node):
+				var rel_path: String = str(world_root.get_path_to(node))
+				doors_state[rel_path] = (node as DoorInteractable).is_open
+
+	var w_state: Dictionary = {
+		"blackout_state": _blackout_state,
+		"blackout_timer": snappedf(_blackout_timer, 0.01),
+		"blackout_factor": snappedf(_blackout_factor, 0.001),
+		"ch2_dark_fog_cs_played": _ch2_dark_fog_cs_played,
+		"ch2_rain_fade_voiced": _ch2_rain_fade_voiced,
+		"ch1_anomaly_day_done": _ch1_anomaly_day_done,
+		"ch1_anomaly_wait": snappedf(_ch1_anomaly_wait, 0.01),
+		"ch6_pursuit_triggered": _ch6_pursuit_triggered,
+		"cave_entered_notified": _cave_entered_notified,
+		"doors": doors_state,
+	}
+
+	return {
+		"player_state": p_state,
+		"world_state": w_state,
+		"location_label": _get_current_location_label(),
+	}
+
+
+func _apply_loaded_world_snapshot(chapter: GameManager.ChapterId, is_ch2: bool, player_state: Dictionary, world_state: Dictionary) -> void:
+	if not world_state.is_empty():
+		_blackout_state = clampi(int(world_state.get("blackout_state", 0)), 0, 3)
+		_blackout_timer = maxf(2.0, float(world_state.get("blackout_timer", 24.0)))
+		_blackout_factor = clampf(float(world_state.get("blackout_factor", 0.0)), 0.0, 1.0)
+		_ch2_dark_fog_cs_played = bool(world_state.get("ch2_dark_fog_cs_played", false))
+		_ch2_rain_fade_voiced = bool(world_state.get("ch2_rain_fade_voiced", false))
+		_ch1_anomaly_day_done = int(world_state.get("ch1_anomaly_day_done", -1))
+		_ch1_anomaly_wait = maxf(0.0, float(world_state.get("ch1_anomaly_wait", 0.0)))
+		_ch6_pursuit_triggered = bool(world_state.get("ch6_pursuit_triggered", false))
+		_cave_entered_notified = bool(world_state.get("cave_entered_notified", false))
+
+		var doors_raw: Variant = world_state.get("doors", {})
+		if doors_raw is Dictionary and world_root != null and is_instance_valid(world_root):
+			var doors_dict: Dictionary = doors_raw
+			for rel_key: Variant in doors_dict.keys():
+				var door_node: Node = world_root.get_node_or_null(NodePath(str(rel_key)))
+				if door_node is DoorInteractable:
+					(door_node as DoorInteractable).set_door_state(bool(doors_dict[rel_key]), true)
+
+	if player != null and is_instance_valid(player):
+		if not player_state.is_empty():
+			var min_y: float = -9999.0
+			if player_state.has("pos") and player_state["pos"] is Dictionary:
+				var p_vec: Vector3 = SaveSystemHelper.dict_to_vec3(player_state["pos"], player.global_position)
+				min_y = TerrainBuilder.height_at(p_vec.x, p_vec.z, is_ch2) - 0.35
+			player.apply_save_state(player_state, min_y)
+		player.input_locked = false
+		player.visible = true
+		player.camera.current = true
+	if menu_camera != null:
+		menu_camera.current = false
+	_last_presented_chapter = int(chapter)
+	if not GameManager.is_touch_mode() and GameManager.state == GameManager.GameState.PLAYING:
+		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+func _get_current_location_label() -> String:
+	var p: Vector3 = player.global_position if player != null and is_instance_valid(player) else Vector3.ZERO
+	match GameManager.current_chapter:
+		GameManager.ChapterId.CHAPTER_1:
+			if absf(p.x) <= 6.2 and p.z >= -6.5 and p.z <= 6.5:
+				return "Di Dalam Pos Sektor IV"
+			if p.z > 42.0:
+				return "Jalan Aspal & Halte Desa"
+			if p.z < -26.0:
+				return "Jalur Patroli Utara — Hutan"
+			return "Halaman Pos Sektor IV"
+		GameManager.ChapterId.CHAPTER_2:
+			match GameManager.ch2_zone:
+				GameManager.ForestZone.JURANG_AKAR:
+					return "Hutan Larangan — Jurang Akar"
+				GameManager.ForestZone.RAWA_KABUT:
+					return "Hutan Larangan — Rawa Kabut"
+				GameManager.ForestZone.RIMBA_PEMBALAK:
+					return "Hutan Larangan — Rimba Pembalak"
+				_:
+					return "Hutan Larangan — Persimpangan"
+		GameManager.ChapterId.CHAPTER_3:
+			return "Dukuh Sela (Desa Kosong)"
+		GameManager.ChapterId.CHAPTER_4:
+			return "Stasiun Loko Tua"
+		GameManager.ChapterId.CHAPTER_5:
+			return "Pos Induk Kehutanan"
+		GameManager.ChapterId.CHAPTER_6:
+			return "Rawa Paku Bumi"
+		GameManager.ChapterId.CHAPTER_7:
+			return "Inti Wono Peteng"
+		_:
+			return SaveSystemHelper.format_chapter_label(int(GameManager.current_chapter))

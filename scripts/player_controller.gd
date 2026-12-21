@@ -173,6 +173,8 @@ func _prewarm_equipment_shaders() -> void:
 
 
 func _on_chapter_changed(_new_chapter: GameManager.ChapterId) -> void:
+	if GameManager.is_loading_save:
+		return
 	if equipment_rig != null:
 		equipment_rig.request_right_equip(EquipmentRig.RightEquip.FLASHLIGHT if GameManager.flashlight_on else EquipmentRig.RightEquip.NONE)
 	equipment_changed.emit()
@@ -365,6 +367,59 @@ func teleport_to(pos: Vector3, yaw_rad: float = 0.0) -> void:
 	if equipment_rig != null:
 		equipment_rig.set_look_pitch(0.0)
 		equipment_rig.reset_look_sway()
+
+
+func capture_save_state() -> Dictionary:
+	var right_eq: int = 0
+	var bp_worn: bool = false
+	if equipment_rig != null:
+		right_eq = int(equipment_rig.active_right_equip)
+		bp_worn = equipment_rig._backpack_worn
+	return {
+		"pos": SaveSystemHelper.vec3_to_dict(global_position),
+		"yaw": snappedf(rotation.y, 0.0001),
+		"pitch": snappedf(_pitch, 0.0001),
+		"sneaking": is_sneaking,
+		"right_equip": right_eq,
+		"backpack_worn": bp_worn,
+	}
+
+
+func apply_save_state(state_dict: Dictionary, min_floor_y: float = -9999.0) -> void:
+	if state_dict.is_empty():
+		return
+	if state_dict.has("pos") and state_dict["pos"] is Dictionary:
+		var target_pos: Vector3 = SaveSystemHelper.dict_to_vec3(state_dict["pos"], global_position)
+		if min_floor_y > -9000.0 and target_pos.y < min_floor_y:
+			target_pos.y = min_floor_y
+		global_position = target_pos
+	velocity = Vector3.ZERO
+	rotation.y = float(state_dict.get("yaw", rotation.y))
+	_pitch = clampf(float(state_dict.get("pitch", 0.0)), deg_to_rad(-78.0), deg_to_rad(78.0))
+	head.rotation.x = _pitch
+	is_sneaking = bool(state_dict.get("sneaking", false))
+	_virtual_sprint = false
+	_virtual_move = Vector2.ZERO
+	_current_cam_height = SNEAK_CAMERA_HEIGHT if is_sneaking else CAMERA_HEIGHT
+	head.position.y = _current_cam_height
+	if equipment_rig != null:
+		equipment_rig.set_look_pitch(_pitch)
+		equipment_rig.reset_look_sway()
+		var right_eq_int: int = int(state_dict.get("right_equip", 0))
+		if right_eq_int == int(EquipmentRig.RightEquip.AXE):
+			GameManager.flashlight_on = false
+			equipment_rig.request_right_equip(EquipmentRig.RightEquip.AXE)
+		elif GameManager.flashlight_on or right_eq_int == int(EquipmentRig.RightEquip.FLASHLIGHT):
+			if GameManager.flashlight_on:
+				equipment_rig.request_right_equip(EquipmentRig.RightEquip.FLASHLIGHT)
+			else:
+				equipment_rig.request_right_equip(EquipmentRig.RightEquip.NONE)
+		else:
+			equipment_rig.request_right_equip(EquipmentRig.RightEquip.NONE)
+		if state_dict.has("backpack_worn"):
+			equipment_rig.set_backpack_worn(bool(state_dict.get("backpack_worn", false)))
+	_apply_flashlight_state()
+	equipment_changed.emit()
 
 
 func _physics_process(delta: float) -> void:

@@ -1,1 +1,1 @@
-v72 (APK v0.10.5): Ganti tulisan pembukaan CHAPTER menjadi BAB agar sinkron dengan voiceline
+feat: v73 (APK v0.11.0) rombak total sistem save game multi-slot (SaveSystemHelper) + spawn posisi akurat & kondisi dunia [PATCH_ONLY]

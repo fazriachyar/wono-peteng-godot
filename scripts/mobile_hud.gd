@@ -46,6 +46,14 @@ var _update_action_btn: Button = null
 var _update_recheck_btn: Button = null
 var _update_menu_btn: Button = null
 var _update_action_mode: String = "check"
+var _save_slot_panel: Control = null
+var _save_slot_title_lbl: Label = null
+var _save_slot_sub_lbl: Label = null
+var _save_slot_list_vb: VBoxContainer = null
+var _save_slot_mode: String = "load_game"
+var _save_slot_confirm_slot: int = -1
+var _save_slot_confirm_action: String = ""
+var _pause_save_btn: Button = null
 var _credits_scroll: ScrollContainer
 var _settings_tab_active: String = "grafis"
 var _tab_gfx_btn: Button
@@ -194,6 +202,7 @@ func _ready() -> void:
 	_build_settings_panel()
 	_build_credits_panel()
 	_build_update_panel()
+	_build_save_slot_panel()
 	_build_perf_overlay()
 	_build_ending_panel()
 	_build_decision_panel()
@@ -532,6 +541,10 @@ func _on_state_changed(new_state: GameManager.GameState) -> void:
 		_reset_joystick()
 		_joy_touch_index = -1
 		_look_touch_index = -1
+	if _save_slot_panel != null and (new_state == GameManager.GameState.PLAYING or new_state == GameManager.GameState.ENDING):
+		_save_slot_panel.visible = false
+	if _pause_save_btn != null:
+		_pause_save_btn.text = "Simpan Progres (Slot %d)" % GameManager.active_save_slot
 	_continue_btn.disabled = not GameManager.has_save_file()
 
 
@@ -2545,11 +2558,11 @@ func _build_main_menu() -> void:
 	vb.add_child(spacer)
 
 	var start_btn: Button = _make_menu_button("Mulai Tugas Baru", true)
-	start_btn.pressed.connect(func() -> void: _preload_and_run(func() -> void: GameManager.start_new_game()))
+	start_btn.pressed.connect(func() -> void: _open_save_slot_panel("new_game"))
 	vb.add_child(start_btn)
 
 	_continue_btn = _make_menu_button("Lanjutkan Save", false)
-	_continue_btn.pressed.connect(func() -> void: _preload_and_run(func() -> void: GameManager.continue_saved_game()))
+	_continue_btn.pressed.connect(func() -> void: _open_save_slot_panel("load_game"))
 	vb.add_child(_continue_btn)
 
 	var debug_box: PanelContainer = PanelContainer.new()
@@ -2693,10 +2706,10 @@ func _build_pause_panel() -> void:
 
 	var card: PanelContainer = PanelContainer.new()
 	card.set_anchors_preset(Control.PRESET_CENTER)
-	card.offset_left = -190
-	card.offset_right = 190
-	card.offset_top = -185
-	card.offset_bottom = 185
+	card.offset_left = -205
+	card.offset_right = 205
+	card.offset_top = -220
+	card.offset_bottom = 220
 	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.06, 0.065, 0.075, 0.94), Color(0.86, 0.58, 0.24, 0.75), 14, 2))
 	_pause_panel.add_child(card)
 
@@ -2714,13 +2727,20 @@ func _build_pause_panel() -> void:
 	resume_btn.pressed.connect(func() -> void: GameManager.set_paused(false))
 	vb.add_child(resume_btn)
 
-	var save_btn: Button = _make_menu_button("Simpan Progres", false)
-	save_btn.pressed.connect(func() -> void:
-		GameManager.save_game()
+	_pause_save_btn = _make_menu_button("Simpan Progres (Slot %d)" % GameManager.active_save_slot, false)
+	_pause_save_btn.pressed.connect(func() -> void:
+		var ok: bool = GameManager.save_game_to_slot(GameManager.active_save_slot)
 		GameManager.set_paused(false)
-		GameManager.push_notification("Progres Tersimpan", "Data Chapter %d berhasil disimpan." % int(GameManager.current_chapter), 3.0)
+		if ok:
+			GameManager.push_notification("Progres Tersimpan", "Slot %d · Bab %d tersimpan tepat di posisimu sekarang." % [GameManager.active_save_slot, int(GameManager.current_chapter)], 3.2)
+		else:
+			GameManager.push_notification("Gagal Menyimpan", "Tidak dapat menulis data ke Slot %d." % GameManager.active_save_slot, 3.5)
 	)
-	vb.add_child(save_btn)
+	vb.add_child(_pause_save_btn)
+
+	var save_slot_btn: Button = _make_menu_button("Simpan ke Slot Lain...", false)
+	save_slot_btn.pressed.connect(func() -> void: _open_save_slot_panel("save_game"))
+	vb.add_child(save_slot_btn)
 
 	var gfx_btn_pm: Button = _make_menu_button("Pengaturan (Grafis & Audio)", false)
 	gfx_btn_pm.pressed.connect(func() -> void: _open_settings_panel())
@@ -4560,3 +4580,286 @@ func _on_patch_ready(new_version: String) -> void:
 	_update_recheck_btn.visible = false
 	if _update_menu_btn != null:
 		_update_menu_btn.text = "Patch v%s Siap (Restart Game)" % new_version
+
+
+func _build_save_slot_panel() -> void:
+	_save_slot_panel = Control.new()
+	_save_slot_panel.name = "SaveSlotPanel"
+	_save_slot_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_save_slot_panel.visible = false
+	add_child(_save_slot_panel)
+
+	var dim: ColorRect = ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.015, 0.02, 0.028, 0.80)
+	_save_slot_panel.add_child(dim)
+
+	var card: PanelContainer = PanelContainer.new()
+	card.set_anchors_preset(Control.PRESET_CENTER)
+	card.offset_left = -290
+	card.offset_right = 290
+	card.offset_top = -235
+	card.offset_bottom = 235
+	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.055, 0.065, 0.08, 0.97), Color(0.88, 0.62, 0.28, 0.88), 14, 2))
+	_save_slot_panel.add_child(card)
+
+	var margin: MarginContainer = MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 18)
+	margin.add_theme_constant_override("margin_right", 18)
+	margin.add_theme_constant_override("margin_top", 16)
+	margin.add_theme_constant_override("margin_bottom", 16)
+	card.add_child(margin)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	margin.add_child(vb)
+
+	_save_slot_title_lbl = Label.new()
+	_save_slot_title_lbl.text = "PILIH SLOT SAVE GAME"
+	_save_slot_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_save_slot_title_lbl.add_theme_font_size_override("font_size", 20)
+	_save_slot_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.82, 0.52))
+	vb.add_child(_save_slot_title_lbl)
+
+	_save_slot_sub_lbl = Label.new()
+	_save_slot_sub_lbl.text = "Pilih slot untuk menyimpan atau melanjutkan tugas."
+	_save_slot_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_save_slot_sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_save_slot_sub_lbl.add_theme_font_size_override("font_size", 13)
+	_save_slot_sub_lbl.add_theme_color_override("font_color", Color(0.76, 0.80, 0.84))
+	vb.add_child(_save_slot_sub_lbl)
+
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vb.add_child(scroll)
+
+	_save_slot_list_vb = VBoxContainer.new()
+	_save_slot_list_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_save_slot_list_vb.add_theme_constant_override("separation", 10)
+	scroll.add_child(_save_slot_list_vb)
+
+	var close_btn: Button = _make_menu_button("Tutup", false)
+	close_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	close_btn.custom_minimum_size = Vector2(0, 44)
+	close_btn.pressed.connect(func() -> void: _close_save_slot_panel())
+	vb.add_child(close_btn)
+
+
+func _open_save_slot_panel(mode: String) -> void:
+	if _save_slot_panel == null:
+		return
+	_save_slot_mode = mode
+	_save_slot_confirm_slot = -1
+	_save_slot_confirm_action = ""
+	match mode:
+		"new_game":
+			_save_slot_title_lbl.text = "MULAI TUGAS BARU — PILIH SLOT"
+			_save_slot_sub_lbl.text = "Pilih slot penyimpanan untuk permainan baru. Slot yang sudah terisi akan ditimpa setelah konfirmasi."
+		"save_game":
+			_save_slot_title_lbl.text = "SIMPAN PROGRES KE SLOT"
+			_save_slot_sub_lbl.text = "Posisi berdiri, arah pandang, equipment, stat, & kondisi sekitar saat ini akan disimpan."
+		_:
+			_save_slot_title_lbl.text = "LANJUTKAN SAVE GAME"
+			_save_slot_sub_lbl.text = "Pilih slot untuk melanjutkan tepat dari posisi terakhir kamu menyimpan."
+	_refresh_save_slot_list()
+	_save_slot_panel.visible = true
+
+
+func _close_save_slot_panel() -> void:
+	if _save_slot_panel != null:
+		_save_slot_panel.visible = false
+	_save_slot_confirm_slot = -1
+	_save_slot_confirm_action = ""
+	if _continue_btn != null:
+		_continue_btn.disabled = not GameManager.has_save_file()
+	if _pause_save_btn != null:
+		_pause_save_btn.text = "Simpan Progres (Slot %d)" % GameManager.active_save_slot
+
+
+func _refresh_save_slot_list() -> void:
+	if _save_slot_list_vb == null:
+		return
+	for child: Node in _save_slot_list_vb.get_children():
+		child.queue_free()
+
+	var slots: Array[Dictionary] = GameManager.get_save_slots()
+	var recent_slot: int = SaveSystemHelper.get_most_recent_slot()
+
+	for slot_info: Dictionary in slots:
+		var s_num: int = int(slot_info.get("slot", 1))
+		var occupied: bool = bool(slot_info.get("occupied", false))
+		var corrupted: bool = bool(slot_info.get("corrupted", false))
+		var is_active: bool = (s_num == GameManager.active_save_slot)
+		var is_recent: bool = (occupied and s_num == recent_slot)
+
+		var item_panel: PanelContainer = PanelContainer.new()
+		item_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var border_col: Color = Color(0.92, 0.66, 0.30, 0.90) if (is_active and occupied) else Color(0.38, 0.42, 0.48, 0.55)
+		var bg_col: Color = Color(0.11, 0.13, 0.16, 0.94) if occupied else Color(0.08, 0.09, 0.11, 0.82)
+		item_panel.add_theme_stylebox_override("panel", _make_box_style(bg_col, border_col, 10, 1))
+		_save_slot_list_vb.add_child(item_panel)
+
+		var im: MarginContainer = MarginContainer.new()
+		im.add_theme_constant_override("margin_left", 14)
+		im.add_theme_constant_override("margin_right", 14)
+		im.add_theme_constant_override("margin_top", 10)
+		im.add_theme_constant_override("margin_bottom", 10)
+		item_panel.add_child(im)
+
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		im.add_child(row)
+
+		var info_vb: VBoxContainer = VBoxContainer.new()
+		info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info_vb.add_theme_constant_override("separation", 3)
+		row.add_child(info_vb)
+
+		var header_lbl: Label = Label.new()
+		var tag_txt: String = ""
+		if _save_slot_mode == "save_game" and is_active:
+			tag_txt = "  [AKTIF]"
+		elif is_recent:
+			tag_txt = "  [TERAKHIR]"
+		header_lbl.text = "SLOT %d%s" % [s_num, tag_txt]
+		header_lbl.add_theme_font_size_override("font_size", 15)
+		header_lbl.add_theme_color_override("font_color", Color(0.96, 0.80, 0.44) if occupied else Color(0.68, 0.72, 0.76))
+		info_vb.add_child(header_lbl)
+
+		var detail_lbl: Label = Label.new()
+		detail_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		detail_lbl.add_theme_font_size_override("font_size", 13)
+		if not occupied:
+			detail_lbl.text = "Kosong — Belum ada data tersimpan."
+			detail_lbl.add_theme_color_override("font_color", Color(0.58, 0.62, 0.66))
+		elif corrupted:
+			detail_lbl.text = "Data rusak — Tidak dapat dimuat. Kamu bisa menimpa atau menghapus slot ini."
+			detail_lbl.add_theme_color_override("font_color", Color(0.95, 0.45, 0.40))
+		else:
+			var ch_t: String = str(slot_info.get("chapter_title", "Bab 1"))
+			var clk_s: String = str(slot_info.get("clock_str", "Hari 1"))
+			var loc_s: String = str(slot_info.get("location_label", ""))
+			var saved_s: String = str(slot_info.get("saved_at", ""))
+			var hp_i: int = int(roundf(float(slot_info.get("health", 100.0))))
+			detail_lbl.text = "%s · %s\nLokasi: %s · HP %d%% · %s" % [ch_t, clk_s, loc_s, hp_i, saved_s]
+			detail_lbl.add_theme_color_override("font_color", Color(0.88, 0.90, 0.92))
+		info_vb.add_child(detail_lbl)
+
+		var btn_vb: VBoxContainer = VBoxContainer.new()
+		btn_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		btn_vb.add_theme_constant_override("separation", 6)
+		row.add_child(btn_vb)
+
+		var is_confirming_this: bool = (_save_slot_confirm_slot == s_num)
+		if is_confirming_this:
+			var confirm_lbl: Label = Label.new()
+			if _save_slot_confirm_action == "delete":
+				confirm_lbl.text = "Hapus Slot %d?" % s_num
+			else:
+				confirm_lbl.text = "Timpa Slot %d?" % s_num
+			confirm_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			confirm_lbl.add_theme_font_size_override("font_size", 12)
+			confirm_lbl.add_theme_color_override("font_color", Color(0.98, 0.62, 0.42))
+			btn_vb.add_child(confirm_lbl)
+
+			var c_row: HBoxContainer = HBoxContainer.new()
+			c_row.add_theme_constant_override("separation", 6)
+			btn_vb.add_child(c_row)
+
+			var yes_btn: Button = _make_slot_action_button("Ya", true)
+			yes_btn.pressed.connect(_on_save_slot_confirmed.bind(s_num, _save_slot_confirm_action))
+			c_row.add_child(yes_btn)
+
+			var no_btn: Button = _make_slot_action_button("Batal", false)
+			no_btn.pressed.connect(func() -> void:
+				_save_slot_confirm_slot = -1
+				_save_slot_confirm_action = ""
+				_refresh_save_slot_list()
+			)
+			c_row.add_child(no_btn)
+		else:
+			if _save_slot_mode == "new_game":
+				var pick_txt: String = "Timpa & Mulai" if occupied else "Mulai di Sini"
+				var pick_btn: Button = _make_slot_action_button(pick_txt, not occupied)
+				pick_btn.pressed.connect(_on_save_slot_primary.bind(s_num, occupied))
+				btn_vb.add_child(pick_btn)
+			elif _save_slot_mode == "save_game":
+				var save_txt: String = "Timpa Slot" if occupied else "Simpan di Sini"
+				var sv_btn: Button = _make_slot_action_button(save_txt, not occupied)
+				sv_btn.pressed.connect(_on_save_slot_primary.bind(s_num, occupied))
+				btn_vb.add_child(sv_btn)
+			else:
+				var load_btn: Button = _make_slot_action_button("Muat", true)
+				load_btn.disabled = (not occupied) or corrupted
+				load_btn.pressed.connect(_on_save_slot_primary.bind(s_num, occupied))
+				btn_vb.add_child(load_btn)
+
+			if occupied:
+				var del_btn: Button = _make_slot_action_button("Hapus", false)
+				del_btn.add_theme_color_override("font_color", Color(0.95, 0.56, 0.50))
+				del_btn.pressed.connect(func() -> void:
+					_save_slot_confirm_slot = s_num
+					_save_slot_confirm_action = "delete"
+					_refresh_save_slot_list()
+				)
+				btn_vb.add_child(del_btn)
+
+
+func _make_slot_action_button(label_text: String, primary: bool) -> Button:
+	var btn: Button = Button.new()
+	btn.text = label_text
+	btn.custom_minimum_size = Vector2(112, 36)
+	btn.add_theme_font_size_override("font_size", 13)
+	var bg: Color = Color(0.46, 0.25, 0.11, 0.94) if primary else Color(0.14, 0.16, 0.19, 0.90)
+	var border: Color = Color(0.92, 0.64, 0.30, 0.95) if primary else Color(0.46, 0.48, 0.52, 0.60)
+	btn.add_theme_stylebox_override("normal", _make_box_style(bg, border, 8, 1))
+	btn.add_theme_stylebox_override("hover", _make_box_style(bg.lightened(0.15), Color(0.96, 0.72, 0.36), 8, 2))
+	return btn
+
+
+func _on_save_slot_primary(slot: int, occupied: bool) -> void:
+	if _save_slot_mode == "new_game":
+		if occupied:
+			_save_slot_confirm_slot = slot
+			_save_slot_confirm_action = "overwrite_new"
+			_refresh_save_slot_list()
+			return
+		_close_save_slot_panel()
+		_preload_and_run(func() -> void: GameManager.start_new_game(true, GameManager.ChapterId.CHAPTER_1, slot))
+	elif _save_slot_mode == "save_game":
+		if occupied and slot != GameManager.active_save_slot:
+			_save_slot_confirm_slot = slot
+			_save_slot_confirm_action = "overwrite_save"
+			_refresh_save_slot_list()
+			return
+		var ok: bool = GameManager.save_game_to_slot(slot)
+		_close_save_slot_panel()
+		GameManager.set_paused(false)
+		if ok:
+			GameManager.push_notification("Progres Tersimpan", "Slot %d · Bab %d tersimpan tepat di posisimu sekarang." % [slot, int(GameManager.current_chapter)], 3.2)
+	else:
+		if not occupied:
+			return
+		_close_save_slot_panel()
+		_preload_and_run(func() -> void: GameManager.load_game_from_slot(slot))
+
+
+func _on_save_slot_confirmed(slot: int, action: String) -> void:
+	_save_slot_confirm_slot = -1
+	_save_slot_confirm_action = ""
+	if action == "delete":
+		GameManager.delete_save_slot(slot)
+		if _continue_btn != null:
+			_continue_btn.disabled = not GameManager.has_save_file()
+		_refresh_save_slot_list()
+	elif action == "overwrite_new":
+		GameManager.delete_save_slot(slot)
+		_close_save_slot_panel()
+		_preload_and_run(func() -> void: GameManager.start_new_game(true, GameManager.ChapterId.CHAPTER_1, slot))
+	elif action == "overwrite_save":
+		var ok: bool = GameManager.save_game_to_slot(slot)
+		_close_save_slot_panel()
+		GameManager.set_paused(false)
+		if ok:
+			GameManager.push_notification("Progres Tersimpan", "Slot %d · Bab %d berhasil ditimpa di posisimu sekarang." % [slot, int(GameManager.current_chapter)], 3.2)
