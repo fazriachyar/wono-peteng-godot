@@ -1,1 +1,1 @@
-v96: Fix Bima FPS arms/equipment height & NPC floor/bench clipping [PATCH_ONLY]
+v97: Fix NPC arm/torso skinning cross-bleed & match female NPC names to 3D models [PATCH_ONLY]

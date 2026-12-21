@@ -2428,11 +2428,11 @@ func handle_story_action(action_id: String) -> bool:
 			return true
 		"npc_talk_karno":
 			AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_karno.ogg", -1.0)
-			GameManager.push_notification("Pak Karno — Warga Kalirejo", "\"Sejak truk kayu liar masuk ke utara, kabut Hutan Larangan makin sering turun ke jalan aspal.\"", 6.5)
+			GameManager.push_notification("Bu Ratna — Warga Kalirejo", "\"Sejak truk kayu liar masuk ke utara, kabut Hutan Larangan makin sering turun ke jalan aspal.\"", 6.5)
 			return true
 		"npc_talk_teguh":
 			AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_teguh.ogg", -1.0)
-			GameManager.push_notification("Mas Teguh — Warga Kalirejo", "\"Kata sopir bus, tiap sore dekat tikungan Hutan Larangan selalu ada bayangan orang berdiri diam.\"", 6.5)
+			GameManager.push_notification("Mbak Rini — Warga Kalirejo", "\"Kata sopir bus, tiap sore dekat tikungan Hutan Larangan selalu ada bayangan orang berdiri diam.\"", 6.5)
 			return true
 		"npc_talk_wiro":
 			AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_wiro.ogg", -1.0)
@@ -2440,11 +2440,11 @@ func handle_story_action(action_id: String) -> bool:
 			return true
 		"npc_talk_udin":
 			AudioManager.play_voice("res://assets/audio/voices/voice_npc_sopir_udin.ogg", -1.0)
-			GameManager.push_notification("Bang Udin — Sopir Bus Desa", "\"Bus terakhir berangkat sebelum maghrib. Mesin saya pernah mati mendadak tepat di depan Hutan Larangan!\"", 6.5)
+			GameManager.push_notification("Mbak Tari — Penumpang Bus Desa", "\"Bus terakhir berangkat sebelum maghrib. Kata sopirnya, mesin pernah mati mendadak tepat di depan Hutan Larangan!\"", 6.5)
 			return true
 		"npc_talk_dimas":
 			AudioManager.play_voice("res://assets/audio/voices/voice_npc_resepsionis_dimas.ogg", -1.0)
-			GameManager.push_notification("Mas Dimas — Resepsionis Dinas", "\"Selamat siang Mas Bima, Pak Hendra sudah menunggu di ruang kantor sebelah utara.\"", 6.0)
+			GameManager.push_notification("Mbak Nita — Resepsionis Dinas", "\"Selamat siang Mas Bima, Pak Hendra sudah menunggu di ruang kantor sebelah utara.\"", 6.0)
 			return true
 		"npc_talk_agus":
 			AudioManager.play_voice("res://assets/audio/voices/voice_npc_staf_agus.ogg", -1.0)

@@ -520,10 +520,10 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 		# 5 NPC Warga & Penjaga Warung Desa Kalirejo (Hari 4 & 5) — rotasi pose dinamis & bicara berulang
 		var kalirejo_cast: Array[Dictionary] = [
 			{"name": "NPC_PakSlamet_Warung", "glb": "res://assets/models/npcs/npc_warung_keeper.glb", "pos": Vector3(-1.9, warung_floor_y, 39.2), "yaw": 180.0, "anim": "Idle_FoldArms", "pool": PackedStringArray(["Idle_FoldArms", "Idle", "PickUp_Table", "Interact"]), "talk": "Idle_Talking", "prompt": "Bicara dengan Pak Slamet (Penjaga Warung)", "act": "npc_talk_slamet"},
-			{"name": "NPC_PakKarno_Warga", "glb": "res://assets/models/npcs/npc_warga_1.glb", "pos": Vector3(-2.6, warung_floor_y, 38.18), "yaw": 180.0, "anim": "Sitting_Idle", "pool": PackedStringArray(["Sitting_Idle", "Sitting_Talking"]), "talk": "Sitting_Talking", "prompt": "Bicara dengan Pak Karno (Warga Kalirejo)", "act": "npc_talk_karno"},
-			{"name": "NPC_MasTeguh_Warga", "glb": "res://assets/models/npcs/npc_warga_2.glb", "pos": Vector3(5.4, TerrainBuilder.height_at(5.4, 30.2, false), 30.2), "yaw": -150.0, "anim": "Idle_TalkingPhone", "pool": PackedStringArray(["Idle_TalkingPhone", "Idle", "Yes", "Idle_FoldArms"]), "talk": "Idle_Talking", "prompt": "Bicara dengan Mas Teguh (Warga Kalirejo)", "act": "npc_talk_teguh"},
+			{"name": "NPC_BuRatna_Warga", "glb": "res://assets/models/npcs/npc_warga_1.glb", "pos": Vector3(-2.6, warung_floor_y, 38.18), "yaw": 180.0, "anim": "Sitting_Idle", "pool": PackedStringArray(["Sitting_Idle", "Sitting_Talking"]), "talk": "Sitting_Talking", "prompt": "Bicara dengan Bu Ratna (Warga Kalirejo)", "act": "npc_talk_karno"},
+			{"name": "NPC_MbakRini_Warga", "glb": "res://assets/models/npcs/npc_warga_2.glb", "pos": Vector3(5.4, TerrainBuilder.height_at(5.4, 30.2, false), 30.2), "yaw": -150.0, "anim": "Idle", "pool": PackedStringArray(["Idle", "Idle_Talking", "Yes", "Idle_FoldArms"]), "talk": "Idle_Talking", "prompt": "Bicara dengan Mbak Rini (Warga Kalirejo)", "act": "npc_talk_teguh"},
 			{"name": "NPC_MbahWiro_Sesepuh", "glb": "res://assets/models/npcs/npc_warga_3.glb", "pos": Vector3(15.8, wiro_porch_y, 36.65), "yaw": -160.0, "anim": "Idle_Lantern", "pool": PackedStringArray(["Idle_Lantern", "breathing_idle", "Idle_No", "Idle"]), "talk": "Idle_Talking", "prompt": "Bicara dengan Mbah Wiro (Sesepuh Kalirejo)", "act": "npc_talk_wiro"},
-			{"name": "NPC_BangUdin_SopirBus", "glb": "res://assets/models/npcs/npc_sopir_bus.glb", "pos": Vector3(-4.2, halte_pad_y, 30.02), "yaw": 180.0, "anim": "Sitting_Idle", "pool": PackedStringArray(["Sitting_Idle", "Sitting_Talking", "Driving"]), "talk": "Sitting_Talking", "prompt": "Bicara dengan Bang Udin (Sopir Bus Desa)", "act": "npc_talk_udin"},
+			{"name": "NPC_MbakTari_HalteBus", "glb": "res://assets/models/npcs/npc_sopir_bus.glb", "pos": Vector3(-4.2, halte_pad_y, 30.02), "yaw": 180.0, "anim": "Sitting_Idle", "pool": PackedStringArray(["Sitting_Idle", "Sitting_Talking"]), "talk": "Sitting_Talking", "prompt": "Bicara dengan Mbak Tari (Penumpang Bus Desa)", "act": "npc_talk_udin"},
 		]
 		for c_def: Dictionary in kalirejo_cast:
 			var nd: Dictionary = ChapterHelpers.spawn_npc(
@@ -539,9 +539,9 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 		# 2 NPC Staf Kantor Dinas (hanya aktif saat Kantor Dinas dibuka pada Hari 5+)
 		if GameManager.current_day >= 5:
 			var dimas_d: Dictionary = ChapterHelpers.spawn_npc(
-				bldg, "NPC_MasDimas_Resepsionis", "res://assets/models/npcs/npc_resepsionis.glb",
-				Vector3(0.0, 0.32, 7.6), 0.0, "Idle_TalkingPhone",
-				"Bicara dengan Mas Dimas (Resepsionis Dinas)", "npc_talk_dimas", 1.0, ""
+				bldg, "NPC_MbakNita_Resepsionis", "res://assets/models/npcs/npc_resepsionis.glb",
+				Vector3(0.0, 0.32, 7.6), 0.0, "Idle",
+				"Bicara dengan Mbak Nita (Resepsionis Dinas)", "npc_talk_dimas", 1.0, ""
 			)
 			ChapterHelpers.configure_dynamic_npc(dimas_d, PackedStringArray(["Idle_TalkingPhone", "Idle", "Interact", "Yes"]), "Idle_Talking")
 			var inter_dimas: Interactable = dimas_d.get("interact", null) as Interactable
