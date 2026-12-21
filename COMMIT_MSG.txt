@@ -1,1 +1,1 @@
-v87 (0.21.0): Gabung update dialog v86 + foto Polhut 1996 + papan info Pos Sektor IV + fix kaca jendela transparan 2 sisi [PATCH_ONLY]
+v88 (0.22.0): Vignette radial lembut, rekam ulang 3 voice OGG, Arsip Foto HP, Buku Log sobek polos, Papan Info interaktif, & 16 Lencana Achievement [PATCH_ONLY]

@@ -92,7 +92,8 @@ var _phone_panel: Control
 var _hp_bar: ProgressBar
 var _stamina_bar: ProgressBar
 var _hunger_bar: ProgressBar
-var _vignette_edges: Array[ColorRect] = []
+var _vignette_rect: ColorRect = null
+var _vignette_mat: ShaderMaterial = null
 var _vignette_pulse: float = 0.0
 var _stats_panel: PanelContainer = null
 var _hotbar_panel: PanelContainer = null
@@ -224,6 +225,9 @@ func _ready() -> void:
 
 	GameManager.state_changed.connect(_on_state_changed)
 	GameManager.final_decision_requested.connect(_show_decision_panel)
+	QuestManager.notice_board_opened.connect(_on_notice_board_opened)
+	AchievementManager.achievement_unlocked.connect(_on_achievement_unlocked)
+	AchievementManager.achievements_changed.connect(_refresh_achievements_ui)
 	GameManager.stats_changed.connect(_on_stats_changed)
 	GameManager.horror_pulse.connect(_on_hud_horror_pulse)
 	GameManager.time_changed.connect(_on_time_changed)
@@ -375,18 +379,26 @@ func _process(delta: float) -> void:
 			_phone_btn.modulate = Color.WHITE
 			if _phone_notif_dot != null:
 				_phone_notif_dot.visible = false
-	# Update tension, low-HP crimson & fatigue diegetic vignette
-	_vignette_pulse = maxf(0.0, _vignette_pulse - delta * 1.45)
-	if not _vignette_edges.is_empty() and GameManager.state == GameManager.GameState.PLAYING:
-		var low_hp_t: float = clampf((48.0 - GameManager.health) / 48.0, 0.0, 1.0)
-		var low_stam_t: float = clampf((30.0 - GameManager.stamina) / 30.0, 0.0, 1.0) * 0.28
-		var low_hung_t: float = (clampf((25.0 - GameManager.hunger) / 25.0, 0.0, 1.0) * 0.26) if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 else 0.0
-		var base_t: float = clampf((GameManager.horror_tension - 0.58) / 0.42, 0.0, 1.0) * 0.42
-		var beat: float = 0.72 + 0.28 * sin(Time.get_ticks_msec() * (0.0115 if low_hp_t > 0.35 else 0.0085))
-		var vig_a: float = clampf(maxf(maxf(low_hp_t * 0.58, base_t), maxf(low_stam_t, low_hung_t)) * beat + _vignette_pulse * 0.52, 0.0, 0.68)
-		var vig_col: Color = Color(0.55, 0.02, 0.02, vig_a) if (low_hp_t > 0.15 or _vignette_pulse > 0.2) else Color(0.10, 0.03, 0.02, vig_a)
-		for er: ColorRect in _vignette_edges:
-			er.color = vig_col
+	# Update radial soft deep vignette (ambient horror depth + low-HP crimson & tension pulse)
+	_vignette_pulse = maxf(0.0, _vignette_pulse - delta * 1.35)
+	if _vignette_mat != null and GameManager.state == GameManager.GameState.PLAYING:
+		var low_hp_t: float = clampf((50.0 - GameManager.health) / 50.0, 0.0, 1.0)
+		var low_stam_t: float = clampf((30.0 - GameManager.stamina) / 30.0, 0.0, 1.0) * 0.24
+		var low_hung_t: float = (clampf((25.0 - GameManager.hunger) / 25.0, 0.0, 1.0) * 0.22) if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 else 0.0
+		var base_t: float = clampf((GameManager.horror_tension - 0.35) / 0.65, 0.0, 1.0) * 0.44
+		var beat: float = 0.84 + 0.16 * sin(Time.get_ticks_msec() * (0.0110 if low_hp_t > 0.35 else 0.0072))
+		var danger_t: float = maxf(maxf(low_hp_t * 0.72, base_t), maxf(low_stam_t, low_hung_t)) * beat + _vignette_pulse * 0.52
+		var final_intensity: float = clampf(0.38 + danger_t * 0.54, 0.34, 0.90)
+		var red_mix: float = clampf(low_hp_t * 0.95 + _vignette_pulse * 0.65, 0.0, 1.0)
+		var vig_col: Color = Color(0.02, 0.02, 0.03, 1.0).lerp(Color(0.38, 0.02, 0.02, 1.0), red_mix)
+		var dyn_inner: float = lerpf(0.32, 0.18, clampf(danger_t, 0.0, 1.0))
+		_vignette_mat.set_shader_parameter("vignette_color", vig_col)
+		_vignette_mat.set_shader_parameter("intensity", final_intensity)
+		_vignette_mat.set_shader_parameter("inner_radius", dyn_inner)
+	if _ach_toast_timer > 0.0:
+		_ach_toast_timer = maxf(0.0, _ach_toast_timer - delta)
+		if _ach_toast_timer <= 0.0 and _ach_toast_panel != null:
+			_ach_toast_panel.visible = false
 	if _qte_active and _qte_overlay != null and _qte_overlay.visible:
 		_qte_time_left = maxf(0.0, _qte_time_left - delta)
 		if _qte_ring_bar != null and _qte_duration > 0.01:
@@ -1232,26 +1244,30 @@ func _build_gameplay_hud() -> void:
 	_stamina_bar = _add_stat_bar(stats_vb, "res://assets/textures/ui/hud_stamina.png", Color(0.28, 0.84, 0.62))
 	_hunger_bar = _add_stat_bar(stats_vb, "res://assets/textures/ui/hud_hunger.png", Color(0.94, 0.62, 0.20))
 
-	# 4-edge tension/danger vignette (0 shader, ringan di GLES3 Android)
-	_vignette_edges.clear()
-	for edge_i: int in range(4):
-		var er: ColorRect = ColorRect.new()
-		er.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		er.color = Color(0.45, 0.03, 0.03, 0.0)
-		if edge_i == 0:
-			er.set_anchors_preset(Control.PRESET_TOP_WIDE)
-			er.offset_bottom = 34.0
-		elif edge_i == 1:
-			er.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-			er.offset_top = -34.0
-		elif edge_i == 2:
-			er.set_anchors_preset(Control.PRESET_LEFT_WIDE)
-			er.offset_right = 28.0
-		else:
-			er.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
-			er.offset_left = -28.0
-		_gameplay_hud.add_child(er)
-		_vignette_edges.append(er)
+	# True radial soft deep vignette (shader CanvasItem ringan di GLES3 Android — membulat lembut & dalam, bebas sudut kotak)
+	_vignette_rect = ColorRect.new()
+	_vignette_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_vignette_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vignette_rect.color = Color.WHITE
+	var vig_shader: Shader = Shader.new()
+	vig_shader.code = """
+shader_type canvas_item;
+uniform vec4 vignette_color : source_color = vec4(0.03, 0.02, 0.02, 1.0);
+uniform float intensity : hint_range(0.0, 1.0) = 0.42;
+uniform float inner_radius : hint_range(0.0, 1.0) = 0.28;
+uniform float outer_radius : hint_range(0.3, 1.8) = 1.08;
+void fragment() {
+	vec2 centered = (UV - vec2(0.5)) * vec2(1.18, 1.06);
+	float dist = length(centered) * 1.4142;
+	float edge = smoothstep(inner_radius, outer_radius, dist);
+	float soft = pow(edge, 1.75);
+	COLOR = vec4(vignette_color.rgb, clamp(soft * intensity, 0.0, 0.92));
+}
+"""
+	_vignette_mat = ShaderMaterial.new()
+	_vignette_mat.shader = vig_shader
+	_vignette_rect.material = _vignette_mat
+	_gameplay_hud.add_child(_vignette_rect)
 
 	# 2. Top-Center Clock & Objective Strip
 	var top_center: VBoxContainer = VBoxContainer.new()
@@ -1860,6 +1876,8 @@ func _build_phone_panel() -> void:
 		{"id": "contacts", "label": "Kontak", "icon": "res://assets/textures/ui/app_contacts.png"},
 		{"id": "flashlight", "label": "Senter", "icon": "res://assets/textures/ui/app_flashlight.png"},
 		{"id": "notes", "label": "Catatan", "icon": "res://assets/textures/ui/app_notes.png"},
+		{"id": "archives", "label": "Arsip Foto", "icon": "res://assets/textures/photo_1996_polhut.png"},
+		{"id": "achievements", "label": "Lencana", "icon": "res://assets/textures/ui/achievement_crest.png"},
 	]
 	for app_def: Dictionary in apps:
 		var tile: VBoxContainer = VBoxContainer.new()
@@ -2176,6 +2194,13 @@ func _populate_phone_app(app_id: String) -> void:
 			_phone_app_title.text = "CATATAN INVESTIGASI"
 			for entry: String in QuestManager.journal_entries:
 				_add_phone_info_card("Log Lapangan", entry, Color(0.14, 0.15, 0.22, 0.94))
+		"archives":
+			_phone_app_title.text = "ARSIP FOTO & DOKUMEN"
+			_build_phone_archives_view()
+		"achievements":
+			if _phone_panel != null:
+				_phone_panel.visible = false
+			_open_achievements_panel()
 
 
 func _build_phone_equipment_grid() -> void:
@@ -2631,6 +2656,10 @@ func _build_main_menu() -> void:
 	_continue_btn = _make_menu_button("Lanjutkan Save", false)
 	_continue_btn.pressed.connect(func() -> void: _open_save_slot_panel("load_game"))
 	vb.add_child(_continue_btn)
+
+	_ach_menu_btn = _make_menu_button("Lencana Achievement (%d/%d)" % [AchievementManager.get_unlocked_count(), AchievementManager.get_total_count()], false)
+	_ach_menu_btn.pressed.connect(_open_achievements_panel)
+	vb.add_child(_ach_menu_btn)
 
 	var touch_toggle: Button = _make_menu_button("Mode Kontrol: %s" % ("Sentuh Android" if GameManager.is_touch_mode() else "Keyboard & Mouse"), false)
 	touch_toggle.pressed.connect(func() -> void:
@@ -3221,47 +3250,60 @@ func set_cutscene_active(active: bool, subtitle_text: String = "", allow_skip: b
 var _photo_evidence_overlay: PanelContainer = null
 var _photo_evidence_tex: TextureRect = null
 var _photo_evidence_cap: Label = null
+var _photo_evidence_close_btn: Button = null
+var _ach_panel: Control = null
+var _ach_grid: GridContainer = null
+var _ach_stats_lbl: Label = null
+var _ach_menu_btn: Button = null
+var _ach_toast_panel: PanelContainer = null
+var _ach_toast_icon: TextureRect = null
+var _ach_toast_title: Label = null
+var _ach_toast_desc: Label = null
+var _ach_toast_timer: float = 0.0
 
 
-func show_photo_evidence(tex_path: String, caption: String) -> void:
+func show_photo_evidence(tex_path: String, caption: String, closable: bool = false) -> void:
 	if _photo_evidence_overlay == null:
 		_photo_evidence_overlay = PanelContainer.new()
 		_photo_evidence_overlay.set_anchors_preset(Control.PRESET_CENTER)
-		_photo_evidence_overlay.offset_left = -220.0
-		_photo_evidence_overlay.offset_right = 220.0
-		_photo_evidence_overlay.offset_top = -205.0
-		_photo_evidence_overlay.offset_bottom = 125.0
-		_photo_evidence_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_photo_evidence_overlay.offset_left = -255.0
+		_photo_evidence_overlay.offset_right = 255.0
+		_photo_evidence_overlay.offset_top = -225.0
+		_photo_evidence_overlay.offset_bottom = 175.0
 		var sb: StyleBoxFlat = StyleBoxFlat.new()
 		sb.bg_color = Color(0.92, 0.88, 0.78, 0.98)
 		sb.border_color = Color(0.28, 0.20, 0.12, 1.0)
 		sb.set_border_width_all(4)
-		sb.set_corner_radius_all(6)
-		sb.shadow_color = Color(0.0, 0.0, 0.0, 0.65)
-		sb.shadow_size = 14
-		sb.content_margin_left = 10
-		sb.content_margin_right = 10
-		sb.content_margin_top = 10
-		sb.content_margin_bottom = 10
+		sb.set_corner_radius_all(8)
+		sb.shadow_color = Color(0.0, 0.0, 0.0, 0.72)
+		sb.shadow_size = 18
+		sb.content_margin_left = 12
+		sb.content_margin_right = 12
+		sb.content_margin_top = 12
+		sb.content_margin_bottom = 12
 		_photo_evidence_overlay.add_theme_stylebox_override("panel", sb)
 		var vb: VBoxContainer = VBoxContainer.new()
-		vb.add_theme_constant_override("separation", 6)
-		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_theme_constant_override("separation", 8)
 		_photo_evidence_overlay.add_child(vb)
 		_photo_evidence_tex = TextureRect.new()
 		_photo_evidence_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		_photo_evidence_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		_photo_evidence_tex.custom_minimum_size = Vector2(400, 275)
-		_photo_evidence_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_photo_evidence_tex.custom_minimum_size = Vector2(470, 310)
 		vb.add_child(_photo_evidence_tex)
 		_photo_evidence_cap = Label.new()
 		_photo_evidence_cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_photo_evidence_cap.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_photo_evidence_cap.add_theme_font_size_override("font_size", 12)
 		_photo_evidence_cap.add_theme_color_override("font_color", Color(0.18, 0.13, 0.08))
-		_photo_evidence_cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_child(_photo_evidence_cap)
+		_photo_evidence_close_btn = _make_menu_button("Tutup", true)
+		_photo_evidence_close_btn.custom_minimum_size = Vector2(140, 36)
+		_photo_evidence_close_btn.pressed.connect(hide_photo_evidence)
+		vb.add_child(_photo_evidence_close_btn)
 		add_child(_photo_evidence_overlay)
+	_photo_evidence_overlay.mouse_filter = Control.MOUSE_FILTER_STOP if closable else Control.MOUSE_FILTER_IGNORE
+	if _photo_evidence_close_btn != null:
+		_photo_evidence_close_btn.visible = closable
 	if ResourceLoader.exists(tex_path):
 		_photo_evidence_tex.texture = ResourceLoader.load(tex_path) as Texture2D
 	_photo_evidence_cap.text = caption
@@ -3271,6 +3313,300 @@ func show_photo_evidence(tex_path: String, caption: String) -> void:
 func hide_photo_evidence() -> void:
 	if _photo_evidence_overlay != null:
 		_photo_evidence_overlay.visible = false
+
+
+func _on_notice_board_opened() -> void:
+	show_photo_evidence(
+		"res://assets/textures/pos_sektor4_notice_board.png",
+		"PAPAN INFORMASI POS SEKTOR IV — Peta Patroli, Jadwal Piket Polhut & Frekuensi Darurat HT CH-04 (Tersimpan di Arsip HP Bima)",
+		true
+	)
+
+
+func _build_phone_archives_view() -> void:
+	var has_any: bool = false
+	if QuestManager.ch1_day5_darma_desk_checked:
+		has_any = true
+		_add_archive_item_card(
+			"Foto Polhut 1996",
+			"Foto kenangan 14-08-1996: Pak Hendra, Pak Darma & 3 petugas Sektor IV di depan Pos Polisi Hutan.",
+			"res://assets/textures/photo_1996_polhut.png"
+		)
+	if QuestManager.ch1_notice_board_inspected:
+		has_any = true
+		_add_archive_item_card(
+			"Papan Info Pos Sektor IV",
+			"Peta Patroli Sektor IV, Jadwal Piket Polhut, dan Frekuensi Darurat Radio HT CH-04.",
+			"res://assets/textures/pos_sektor4_notice_board.png"
+		)
+	if QuestManager.ch1_logbook_read:
+		has_any = true
+		_add_archive_item_card(
+			"Buku Log Pak Darma",
+			"Panduan tugas Polhut & catatan lapangan Hari ke-14 dan Hari ke-17 sebelum 3 halaman terakhir sobek paksa.",
+			""
+		)
+	if QuestManager.ch1_torn_pages_found:
+		has_any = true
+		_add_archive_item_card(
+			"Sobekan Catatan Nakas",
+			"\"Darma tidak cuti! Jangan percaya laporan kantor. Segel Dukuh Sela melemah — jangan keluar jalur malam!\"",
+			""
+		)
+	if QuestManager.ch1_day6_halte_note_found:
+		has_any = true
+		_add_archive_item_card(
+			"Catatan Halte Jaka",
+			"\"Mas Bima, aku dan Mbak Sari nekat masuk lewat jalan setapak utara mencari jejak Pak Darma sebelum jalan tertutup total...\"",
+			""
+		)
+	if QuestManager.ch2_final_log_found:
+		has_any = true
+		_add_archive_item_card(
+			"Buku Log Terakhir (Gua Labirin)",
+			"Jejak akhir Pak Darma menuju Desa Kosong Dukuh Sela dan rahasia siklus penjaga 15 tahun.",
+			""
+		)
+	if GameManager.ch5_archive_1966_found:
+		has_any = true
+		_add_archive_item_card(
+			"Berkas Asli Perjanjian 1966",
+			"Dokumen rahasia 3 Patok Paku Bumi, 18 nama warga Dukuh Sela yang dicoret, dan syarat memutus segel di Pendopo Inti.",
+			""
+		)
+	if not has_any:
+		_add_phone_info_card("Belum Ada Arsip", "Periksa Papan Info Pos, Buku Log, Foto 1996, dan dokumen di lapangan untuk menyimpannya di HP Bima.", Color(0.14, 0.15, 0.22, 0.94))
+
+
+func _add_archive_item_card(title_str: String, desc_str: String, photo_path: String) -> void:
+	var card: PanelContainer = PanelContainer.new()
+	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.14, 0.16, 0.22, 0.96), Color(0.62, 0.48, 0.28, 0.72), 10, 1))
+	_phone_app_content.add_child(card)
+	var m: MarginContainer = MarginContainer.new()
+	m.add_theme_constant_override("margin_left", 10)
+	m.add_theme_constant_override("margin_right", 10)
+	m.add_theme_constant_override("margin_top", 8)
+	m.add_theme_constant_override("margin_bottom", 8)
+	card.add_child(m)
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 4)
+	m.add_child(vb)
+	var tl: Label = Label.new()
+	tl.text = title_str
+	tl.add_theme_font_size_override("font_size", 14)
+	tl.add_theme_color_override("font_color", Color(0.96, 0.80, 0.44))
+	vb.add_child(tl)
+	var dl: Label = Label.new()
+	dl.text = desc_str
+	dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dl.add_theme_font_size_override("font_size", 12)
+	dl.add_theme_color_override("font_color", Color(0.86, 0.88, 0.92))
+	vb.add_child(dl)
+	if not photo_path.is_empty():
+		var btn: Button = _make_menu_button("Lihat Foto Penuh", true)
+		btn.custom_minimum_size = Vector2(0, 32)
+		btn.pressed.connect(func() -> void:
+			show_photo_evidence(photo_path, "%s — %s" % [title_str, desc_str], true)
+		)
+		vb.add_child(btn)
+	elif title_str == "Buku Log Pak Darma":
+		var btn_log: Button = _make_menu_button("Buka Buku Log", false)
+		btn_log.custom_minimum_size = Vector2(0, 32)
+		btn_log.pressed.connect(func() -> void:
+			if _phone_panel != null:
+				_phone_panel.visible = false
+			QuestManager.logbook_reader_requested.emit(false)
+		)
+		vb.add_child(btn_log)
+
+
+func _open_achievements_panel() -> void:
+	if _ach_panel == null:
+		_build_achievements_panel()
+	_refresh_achievements_ui()
+	_ach_panel.visible = true
+
+
+func _build_achievements_panel() -> void:
+	_ach_panel = Control.new()
+	_ach_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ach_panel.visible = false
+	add_child(_ach_panel)
+
+	var dim: ColorRect = ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.02, 0.02, 0.03, 0.86)
+	_ach_panel.add_child(dim)
+
+	var card: PanelContainer = PanelContainer.new()
+	card.set_anchors_preset(Control.PRESET_CENTER)
+	card.offset_left = -360.0
+	card.offset_right = 360.0
+	card.offset_top = -255.0
+	card.offset_bottom = 255.0
+	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.07, 0.07, 0.09, 0.98), Color(0.76, 0.58, 0.28, 0.92), 14, 2))
+	_ach_panel.add_child(card)
+
+	var margin: MarginContainer = MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 18)
+	margin.add_theme_constant_override("margin_right", 18)
+	margin.add_theme_constant_override("margin_top", 14)
+	margin.add_theme_constant_override("margin_bottom", 14)
+	card.add_child(margin)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	margin.add_child(vb)
+
+	var hdr: HBoxContainer = HBoxContainer.new()
+	hdr.add_theme_constant_override("separation", 12)
+	vb.add_child(hdr)
+
+	var crest: TextureRect = TextureRect.new()
+	crest.custom_minimum_size = Vector2(54, 54)
+	crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	if ResourceLoader.exists(AchievementManager.CREST_LOGO_PATH):
+		crest.texture = ResourceLoader.load(AchievementManager.CREST_LOGO_PATH) as Texture2D
+	hdr.add_child(crest)
+
+	var title_vb: VBoxContainer = VBoxContainer.new()
+	title_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hdr.add_child(title_vb)
+
+	var title_lbl: Label = Label.new()
+	title_lbl.text = "LENCANA ACHIEVEMENT — WONO PETENG"
+	title_lbl.add_theme_font_size_override("font_size", 18)
+	title_lbl.add_theme_color_override("font_color", Color(0.96, 0.78, 0.36))
+	title_vb.add_child(title_lbl)
+
+	_ach_stats_lbl = Label.new()
+	_ach_stats_lbl.add_theme_font_size_override("font_size", 12)
+	_ach_stats_lbl.add_theme_color_override("font_color", Color(0.78, 0.82, 0.88))
+	title_vb.add_child(_ach_stats_lbl)
+
+	var close_btn: Button = _make_menu_button("Tutup", false)
+	close_btn.custom_minimum_size = Vector2(96, 38)
+	close_btn.pressed.connect(func() -> void: _ach_panel.visible = false)
+	hdr.add_child(close_btn)
+
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_child(scroll)
+
+	_ach_grid = GridContainer.new()
+	_ach_grid.columns = 2
+	_ach_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ach_grid.add_theme_constant_override("h_separation", 10)
+	_ach_grid.add_theme_constant_override("v_separation", 10)
+	scroll.add_child(_ach_grid)
+
+
+func _refresh_achievements_ui() -> void:
+	if _ach_menu_btn != null:
+		_ach_menu_btn.text = "Lencana Achievement (%d/%d)" % [AchievementManager.get_unlocked_count(), AchievementManager.get_total_count()]
+	if _ach_panel == null or _ach_grid == null:
+		return
+	_ach_stats_lbl.text = "Terbuka: %d/%d  |  Waktu Main: %s  |  Jamur: %d/100  |  Pintu Ditutup: %d" % [
+		AchievementManager.get_unlocked_count(),
+		AchievementManager.get_total_count(),
+		AchievementManager.format_play_time(),
+		AchievementManager.run_mushrooms_collected,
+		AchievementManager.run_doors_closed,
+	]
+	for ch: Node in _ach_grid.get_children():
+		ch.queue_free()
+	for d: Dictionary in AchievementManager.DEFINITIONS:
+		var aid: String = str(d.get("id", ""))
+		var done: bool = AchievementManager.is_unlocked(aid)
+		var item_card: PanelContainer = PanelContainer.new()
+		item_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var bg_c: Color = Color(0.15, 0.13, 0.08, 0.96) if done else Color(0.10, 0.10, 0.13, 0.90)
+		var bd_c: Color = Color(0.92, 0.72, 0.28, 0.95) if done else Color(0.32, 0.34, 0.40, 0.65)
+		item_card.add_theme_stylebox_override("panel", _make_box_style(bg_c, bd_c, 10, 1))
+		_ach_grid.add_child(item_card)
+		var im: MarginContainer = MarginContainer.new()
+		im.add_theme_constant_override("margin_left", 8)
+		im.add_theme_constant_override("margin_right", 8)
+		im.add_theme_constant_override("margin_top", 8)
+		im.add_theme_constant_override("margin_bottom", 8)
+		item_card.add_child(im)
+		var hb: HBoxContainer = HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 10)
+		im.add_child(hb)
+		var badge: TextureRect = TextureRect.new()
+		badge.custom_minimum_size = Vector2(56, 56)
+		badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		badge.texture = AchievementManager.get_badge_atlas(int(d.get("col", 0)), int(d.get("row", 0)))
+		badge.modulate = Color.WHITE if done else Color(0.35, 0.35, 0.38, 0.55)
+		hb.add_child(badge)
+		var tvb: VBoxContainer = VBoxContainer.new()
+		tvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hb.add_child(tvb)
+		var nm: Label = Label.new()
+		nm.text = str(d.get("name", "")) + ("  [TERBUKA]" if done else "")
+		nm.add_theme_font_size_override("font_size", 14)
+		nm.add_theme_color_override("font_color", Color(0.98, 0.84, 0.42) if done else Color(0.68, 0.70, 0.75))
+		tvb.add_child(nm)
+		var ds: Label = Label.new()
+		ds.text = str(d.get("desc", ""))
+		ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ds.add_theme_font_size_override("font_size", 11)
+		ds.add_theme_color_override("font_color", Color(0.88, 0.88, 0.90) if done else Color(0.55, 0.58, 0.64))
+		tvb.add_child(ds)
+
+
+func _on_achievement_unlocked(ach_data: Dictionary) -> void:
+	AudioManager.play_sfx("res://assets/audio/sfx/seal_ritual_drone.ogg", -6.0, 0.08)
+	if _ach_toast_panel == null:
+		_ach_toast_panel = PanelContainer.new()
+		_ach_toast_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
+		_ach_toast_panel.offset_left = -205.0
+		_ach_toast_panel.offset_right = 205.0
+		_ach_toast_panel.offset_top = 64.0
+		_ach_toast_panel.offset_bottom = 136.0
+		_ach_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_ach_toast_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.12, 0.10, 0.06, 0.96), Color(0.95, 0.76, 0.30, 0.98), 12, 2))
+		add_child(_ach_toast_panel)
+		var tm: MarginContainer = MarginContainer.new()
+		tm.add_theme_constant_override("margin_left", 10)
+		tm.add_theme_constant_override("margin_right", 10)
+		tm.add_theme_constant_override("margin_top", 8)
+		tm.add_theme_constant_override("margin_bottom", 8)
+		tm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_ach_toast_panel.add_child(tm)
+		var thb: HBoxContainer = HBoxContainer.new()
+		thb.add_theme_constant_override("separation", 10)
+		thb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tm.add_child(thb)
+		_ach_toast_icon = TextureRect.new()
+		_ach_toast_icon.custom_minimum_size = Vector2(52, 52)
+		_ach_toast_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_ach_toast_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_ach_toast_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		thb.add_child(_ach_toast_icon)
+		var tvb2: VBoxContainer = VBoxContainer.new()
+		tvb2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tvb2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		thb.add_child(tvb2)
+		_ach_toast_title = Label.new()
+		_ach_toast_title.add_theme_font_size_override("font_size", 14)
+		_ach_toast_title.add_theme_color_override("font_color", Color(0.98, 0.84, 0.38))
+		_ach_toast_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tvb2.add_child(_ach_toast_title)
+		_ach_toast_desc = Label.new()
+		_ach_toast_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_ach_toast_desc.add_theme_font_size_override("font_size", 11)
+		_ach_toast_desc.add_theme_color_override("font_color", Color(0.92, 0.92, 0.94))
+		_ach_toast_desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tvb2.add_child(_ach_toast_desc)
+	_ach_toast_icon.texture = AchievementManager.get_badge_atlas(int(ach_data.get("col", 0)), int(ach_data.get("row", 0)))
+	_ach_toast_title.text = "ACHIEVEMENT UNLOCKED — %s" % str(ach_data.get("name", ""))
+	_ach_toast_desc.text = str(ach_data.get("desc", ""))
+	_ach_toast_panel.visible = true
+	_ach_toast_timer = 5.2
+	_refresh_achievements_ui()
 
 
 func set_cutscene_subtitle(text: String) -> void:

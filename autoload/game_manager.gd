@@ -217,6 +217,7 @@ func start_new_game(play_intro: bool = true, initial_chapter: ChapterId = Chapte
 		active_save_slot = slot
 	pending_loaded_snapshot.clear()
 	is_loading_save = false
+	AchievementManager.reset_run_stats()
 	health = 100.0
 	stamina = 100.0
 	hunger = 100.0
@@ -558,6 +559,7 @@ func trigger_ending_with_type(etype: String) -> void:
 		push_notification("Konflik Belum Berakhir", "Gerbang Segel Utara retak — cerita berlanjut ke Chapter 4!", 4.5)
 		return
 	ending_type = etype
+	AchievementManager.on_game_completed(etype)
 	match etype:
 		"break_pact":
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch7_ending_true.ogg", -1.5, "res://assets/audio/voices/voice_bima_ending_desa_sela.ogg")
@@ -581,6 +583,7 @@ func trigger_ending_with_type(etype: String) -> void:
 
 func apply_damage(amount: float, reason: String) -> void:
 	health = maxf(0.0, health - amount)
+	AchievementManager.record_damage(amount)
 	horror_pulse.emit(clampf(amount / 25.0, 0.35, 1.0))
 	stats_changed.emit(health, stamina, hunger, flashlight_battery)
 	if health <= 0.0:

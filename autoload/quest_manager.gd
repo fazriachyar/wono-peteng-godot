@@ -6,6 +6,7 @@ signal dialogue_logged(speaker: String, text: String)
 signal ch7_boss_attacked()
 signal logbook_reader_requested(first_time: bool)
 signal warung_shop_requested()
+signal notice_board_opened()
 
 # === HARI 1: Briefing Pak Hendra, Adaptasi & Rutinitas Pos ===
 var ch1_arrived_post: bool = false
@@ -14,6 +15,7 @@ var ch1_day1_unpacked: bool = false
 var ch1_phone_tutorial_done: bool = false
 var ch1_phone_tutorial_apps: Array[String] = []
 var ch1_logbook_read: bool = false
+var ch1_notice_board_inspected: bool = false
 var ch1_yard_logs_cleared: Array[bool] = [false, false, false, false, false, false]
 var ch1_day1_coffee_done: bool = false
 var ch1_day1_waited_dusk: bool = false
@@ -154,6 +156,7 @@ func reset_all() -> void:
 	ch1_phone_tutorial_done = false
 	ch1_phone_tutorial_apps.clear()
 	ch1_logbook_read = false
+	ch1_notice_board_inspected = false
 	ch1_yard_logs_cleared = [false, false, false, false, false, false]
 	ch1_day1_coffee_done = false
 	ch1_day1_waited_dusk = false
@@ -1834,6 +1837,10 @@ func is_action_available(action_id: String) -> bool:
 			return day == 4 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV and get_day4_extra_log_count() >= 2 and not ch1_day4_desa_visited
 		"day4_talk_sari_jaka":
 			return (day == 4 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA and not ch1_day4_desa_visited) or (day == 5 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV and ch1_day5_darma_desk_checked and not ch1_day5_warned_sari_jaka)
+		"inspect_notice_board":
+			return GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV
+		"harvest_mushroom":
+			return true
 		"day4_shop_warung":
 			return (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV) or GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5
 		"ch1_bus_to_office":
@@ -1912,6 +1919,7 @@ func handle_story_action(action_id: String) -> bool:
 			if ch1_yard_logs_cleared[yidx]:
 				return false
 			ch1_yard_logs_cleared[yidx] = true
+			AchievementManager.record_log_chopped()
 			AudioManager.play_sfx("res://assets/audio/sfx/wood_chop.ogg", -2.5, 0.08)
 			if get_yard_log_count() >= 5:
 				GameManager.hour_of_day = minf(GameManager.hour_of_day + 0.15, 16.5)
@@ -1936,6 +1944,7 @@ func handle_story_action(action_id: String) -> bool:
 			if ch1_forage_collected[li]:
 				return false
 			ch1_forage_collected[li] = true
+			AchievementManager.record_forage(1)
 			add_consumable(item_k, 1)
 			AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -6.0, 0.06)
 			if get_ch1_forage_count() >= 6:
@@ -1950,6 +1959,7 @@ func handle_story_action(action_id: String) -> bool:
 			if ch1_extra_logs_cleared[eidx]:
 				return false
 			ch1_extra_logs_cleared[eidx] = true
+			AchievementManager.record_log_chopped()
 			AudioManager.play_sfx("res://assets/audio/sfx/wood_chop.ogg", -2.5, 0.08)
 			if GameManager.current_day == 3:
 				if get_day3_extra_log_count() >= 2:
@@ -1967,6 +1977,7 @@ func handle_story_action(action_id: String) -> bool:
 					GameManager.push_notification("Kayu Badai Dibersihkan (1/2)", "Sisa 1 kayu tumbang lagi di sisi utara pos.", 3.5)
 
 		"brew_coffee":
+			AchievementManager.record_coffee()
 			var day_c: int = GameManager.current_day
 			if day_c == 1 and get_yard_log_count() >= 5 and not ch1_day1_coffee_done:
 				ch1_day1_coffee_done = true
@@ -2060,6 +2071,7 @@ func handle_story_action(action_id: String) -> bool:
 				AudioManager.play_sfx("res://assets/audio/sfx/genset_start.ogg", -4.0, 0.02)
 				if ch1_busi_collected and not ch1_busi_installed:
 					ch1_busi_installed = true
+					AchievementManager.unlock("mechanic")
 					inventory_updated.emit()
 					_add_log("Hari 4 — Genset & Busi Cadangan", "Busi Genset Cadangan dari Jaka berhasil dipasang! Mesin genset stabil kembali di bawah hujan deras. Segera masuk & lapor HT!")
 					GameManager.push_notification("Busi Cadangan Terpasang!", "Genset kembali stabil berkat busi dari Jaka. Cepat masuk & lapor lewat Radio HT!", 5.5)
@@ -2190,6 +2202,7 @@ func handle_story_action(action_id: String) -> bool:
 		"sleep_bed":
 			if ch1_day1_radio_done and not ch1_day1_slept:
 				ch1_day1_slept = true
+				AchievementManager.unlock("first_shift")
 				GameManager.current_day = 2
 				GameManager.hour_of_day = 7.30
 				GameManager.heal_and_feed(35.0, 20.0, 100.0, 35.0)
@@ -2273,6 +2286,7 @@ func handle_story_action(action_id: String) -> bool:
 			if ch1_patrol_logs_cleared[pidx]:
 				return false
 			ch1_patrol_logs_cleared[pidx] = true
+			AchievementManager.record_log_chopped()
 			AudioManager.play_sfx("res://assets/audio/sfx/wood_chop.ogg", -2.5, 0.08)
 			if is_day2_fieldwork_done():
 				GameManager.hour_of_day = minf(GameManager.hour_of_day + 0.15, 16.2)
@@ -2353,6 +2367,7 @@ func handle_story_action(action_id: String) -> bool:
 			if ch1_torn_pages_found:
 				return false
 			ch1_torn_pages_found = true
+			AchievementManager.check_archivist()
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -4.0, 0.03)
 			AudioManager.play_voice("res://assets/audio/voices/voice_bima_torn_pages.ogg")
 			_add_log("Sobekan Log Pak Darma (Hari 6)", "Sesuai memo dari Kantor Dinas, di laci nakas kamar tidur Pos Sektor IV terselip sobekan halaman log: \"Darma tidak cuti! Jangan percaya laporan kantor. Segel Dukuh Sela melemah — jangan keluar jalur malam!\" Tidur sebelum Hari ke-7.")
@@ -2371,6 +2386,7 @@ func handle_story_action(action_id: String) -> bool:
 		"day4_talk_sari_jaka":
 			if GameManager.current_day == 5 and ch1_day5_darma_desk_checked and not ch1_day5_warned_sari_jaka:
 				ch1_day5_warned_sari_jaka = true
+				AchievementManager.unlock("good_neighbor")
 				_add_log("Hari 5 — Peringatan ke Jaka & Sari", "Bima menceritakan Foto 1996 dan kebohongan Pak Hendra. Sari & Jaka berjanji meninggalkan catatan di Halte Sektor IV jika mereka bergerak ke utara sebelum jalan ditutup.")
 				GameManager.push_notification("Jaka & Sari Diperingatkan", "Mereka akan meninggalkan catatan di Halte bila segera menuju Dukuh Sela.", 4.8)
 				quest_updated.emit()
@@ -2384,6 +2400,18 @@ func handle_story_action(action_id: String) -> bool:
 			_add_log("Hari 4 — Warung Desa Kalirejo", "Bertemu Jaka & Sari di Desa Kalirejo. Busi genset cadangan masuk ke Inventory HP, nomor HP Sari & Jaka tersimpan. Sari mencari Pak Darma yang mendadak hilang sebelum wawancara soal Dukuh Sela.")
 			GameManager.push_notification("Item Kunci Didapat", "Busi Genset Cadangan disimpan ke Inventory (Equipment HP).", 4.2)
 			GameManager.cutscene_requested.emit("ch1_day4_desa_meet")
+		"inspect_notice_board":
+			ch1_notice_board_inspected = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -10.0, 0.08)
+			notice_board_opened.emit()
+			quest_updated.emit()
+			return true
+		"harvest_mushroom":
+			add_consumable("mushroom", 1)
+			AchievementManager.record_mushroom(1)
+			AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -8.0, 0.12)
+			GameManager.push_notification("Jamur Hutan (+1)", "Terkumpul %d jamur hutan di sesi ini (100 untuk Mycologist)." % AchievementManager.run_mushrooms_collected, 2.6)
+			return true
 		"day4_shop_warung":
 			warung_shop_requested.emit()
 			return true
@@ -2401,6 +2429,7 @@ func handle_story_action(action_id: String) -> bool:
 			if not ch1_day5_office_visited or ch1_day5_darma_desk_checked:
 				return false
 			ch1_day5_darma_desk_checked = true
+			AchievementManager.check_archivist()
 			GameManager.horror_tension = minf(1.0, GameManager.horror_tension + 0.14)
 			_add_log("Hari 5 — Meja Pak Darma", "Brankas berkas 1966 masih terkunci rapat di dalam ruang arsip. Di meja kerja lama Pak Darma ditemukan foto tahun 1996 serta memo: 'Hendra berbohong, aku tidak cuti. Cek laci nakas kamar tidur Pos Sektor IV!'")
 			GameManager.cutscene_requested.emit("ch1_day5_darma_desk")
@@ -2421,6 +2450,7 @@ func handle_story_action(action_id: String) -> bool:
 			if GameManager.current_day != 6 or not ch1_road_checked or ch1_day6_halte_note_found:
 				return false
 			ch1_day6_halte_note_found = true
+			AchievementManager.check_archivist()
 			GameManager.horror_tension = minf(1.0, GameManager.horror_tension + 0.12)
 			_add_log("Hari 6 — Catatan Jaka di Halte", "Bus berhenti beroperasi total. Di bangku halte ditemukan tas kain & catatan Jaka: ia dan Sari nekat masuk lewat jalan setapak utara mencari Pak Darma sebelum jalan tertutup.")
 			GameManager.cutscene_requested.emit("ch1_day6_halte_note")
@@ -2485,6 +2515,7 @@ func handle_story_action(action_id: String) -> bool:
 			if ch2_final_log_found:
 				return false
 			ch2_final_log_found = true
+			AchievementManager.check_archivist()
 			AudioManager.play_sfx("res://assets/audio/sfx/seal_ritual_drone.ogg", -6.0, 0.0)
 			AudioManager.play_voice("res://assets/audio/voices/voice_bima_torn_pages.ogg")
 			_add_log("Buku Log Terakhir", "Semua jejak mengarah ke Desa Kosong Dukuh Sela! Pulang ke Pos Sektor IV sekarang untuk memutuskan langkah akhir.")
@@ -2752,6 +2783,7 @@ func handle_story_action(action_id: String) -> bool:
 				return false
 			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -4.0, 0.03)
 			_add_log("Terowongan Utara", "Bima menerobos terowongan gelap menuju Pos Induk (Chapter 5). Sari & Jaka terpaksa memutar lewat punggung bukit timur karena engkel Jaka terkilir, sementara Pak Darma berbalik menahan Sang Penunggu di gerbang rel.")
+			AchievementManager.on_ch4_completed()
 			GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_5)
 			quest_updated.emit()
 			return true
@@ -2791,6 +2823,7 @@ func handle_story_action(action_id: String) -> bool:
 			if not ch5_archive_key_found or GameManager.ch5_archive_1966_found:
 				return false
 			GameManager.ch5_archive_1966_found = true
+			AchievementManager.check_archivist()
 			ch5_blackout_active = true
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -4.5, 0.03)
 			AudioManager.play_sfx("res://assets/audio/sfx/ch5_power_down.ogg", -2.5, 0.02, "res://assets/audio/sfx/genset_misfire.ogg")
@@ -2810,6 +2843,7 @@ func handle_story_action(action_id: String) -> bool:
 			if not GameManager.ch5_archive_1966_found or ch5_pendopo_key_received:
 				return false
 			GameManager.ch5_hendra_fate = "redeemed"
+			AchievementManager.unlock("redemption")
 			ch5_pendopo_key_received = true
 			AudioManager.play_sfx("res://assets/audio/sfx/door_lock.ogg", -4.5, 0.02)
 			_add_log("Kunci Pendopo Petilasan", "Bima membawa Pak Hendra untuk menebus kesalahannya. Gerbang Utara halaman parkir siap dibuka menuju Rawa Paku Bumi!")
@@ -2819,6 +2853,7 @@ func handle_story_action(action_id: String) -> bool:
 			if not GameManager.ch5_archive_1966_found or ch5_pendopo_key_received:
 				return false
 			GameManager.ch5_hendra_fate = "abandoned"
+			AchievementManager.unlock("cold_blood")
 			ch5_pendopo_key_received = true
 			AudioManager.play_sfx_3d(
 				"res://assets/audio/sfx/ghost_footstep_rush.ogg",
@@ -2883,6 +2918,8 @@ func handle_story_action(action_id: String) -> bool:
 			if action_id == "ch6_choose_break_patok":
 				ch6_patok_states[idx6] = "broken"
 				GameManager.ch6_patok_broken += 1
+				if GameManager.ch6_patok_broken >= 3:
+					AchievementManager.unlock("iconoclast")
 				AudioManager.play_sfx("res://assets/audio/sfx/ch6_patok_break.ogg", -2.5, 0.04, "res://assets/audio/sfx/wood_chop.ogg")
 				GameManager.horror_pulse.emit(0.68)
 				_add_log(p_label6[idx6], "Bima mematahkan Patok Paku Bumi dengan kapak! Kabut meraung — sosok di rawa bergerak makin agresif.")
@@ -3000,6 +3037,8 @@ func serialize() -> Dictionary:
 		"ch1_day1_unpacked": ch1_day1_unpacked,
 		"ch1_phone_tutorial_done": ch1_phone_tutorial_done,
 		"ch1_logbook_read": ch1_logbook_read,
+		"ch1_notice_board_inspected": ch1_notice_board_inspected,
+		"ach_run_stats": AchievementManager.serialize_run_stats(),
 		"ch1_yard_logs_cleared": ch1_yard_logs_cleared,
 		"ch1_day1_coffee_done": ch1_day1_coffee_done,
 		"ch1_day1_waited_dusk": ch1_day1_waited_dusk,
@@ -3101,6 +3140,9 @@ func deserialize(data: Dictionary) -> void:
 	ch1_phone_tutorial_done = bool(data.get("ch1_phone_tutorial_done", bool(data.get("ch1_logbook_read", false))))
 	ch1_hendra_briefed = bool(data.get("ch1_hendra_briefed", ch1_day1_unpacked))
 	ch1_logbook_read = bool(data.get("ch1_logbook_read", false))
+	ch1_notice_board_inspected = bool(data.get("ch1_notice_board_inspected", false))
+	if data.get("ach_run_stats", null) is Dictionary:
+		AchievementManager.deserialize_run_stats(data["ach_run_stats"] as Dictionary)
 	var ylogs: Variant = data.get("ch1_yard_logs_cleared", [false, false, false, false, false, false])
 	if ylogs is Array and ylogs.size() >= 3:
 		ch1_yard_logs_cleared = [false, false, false, false, false, false]

@@ -76,9 +76,9 @@ func _build_pages_data() -> void:
 			"is_torn": false,
 		},
 		{
-			"title": "HALAMAN 19 — 21 SOBEK PAKSA!",
-			"subtitle": "TIGA HALAMAN TERAKHIR HILANG — ROBEKAN KASAR",
-			"body": "[color=#6a1b12][b](Tiga lembar terakhir buku log ini tampak direnggut paksa dengan tergesa-gesa. Hanya tersisa potongan pinggir kertas bergerigi dan sisa tinta terpotong...)[/b][/color]\n\n\"...JANGAN PERCAYA LAPORAN KAN—\"\n\"...SEGEL DUKUH SELA MULAI MELE—\"\n\"...KALAU KENTONGAN BERBUNYI TIGA KALI, JANGAN BUKA PIN—\"\n\n[i]Sisa sobekan kertas ini sepertinya disembunyikan Pak Darma di suatu tempat di dalam pos...[/i]",
+			"title": "",
+			"subtitle": "",
+			"body": "",
 			"is_torn": true,
 		},
 	]
@@ -244,8 +244,12 @@ func _render_page() -> void:
 
 	_book_panel.add_theme_stylebox_override("panel", _make_paper_style(is_torn))
 	_torn_bg_rect.visible = is_torn
+	_torn_bg_rect.modulate = Color(1.0, 1.0, 1.0, 1.0) if is_torn else Color(1.0, 1.0, 1.0, 0.42)
+	_header_lbl.visible = not is_torn
+	_sub_lbl.visible = not is_torn
+	_body_lbl.visible = not is_torn
 	_header_lbl.text = str(p.get("title", ""))
-	_header_lbl.add_theme_color_override("font_color", Color(0.48, 0.08, 0.06) if is_torn else Color(0.16, 0.11, 0.06))
+	_header_lbl.add_theme_color_override("font_color", Color(0.16, 0.11, 0.06))
 	_sub_lbl.text = str(p.get("subtitle", ""))
 	_body_lbl.text = str(p.get("body", ""))
 	_body_lbl.scroll_to_line(0)

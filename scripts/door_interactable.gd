@@ -79,4 +79,6 @@ func interact() -> void:
 		if player_node is PlayerController and (player_node as PlayerController).is_sneaking:
 			loudness = 5.0
 	GameManager.emit_noise(global_position, loudness, "door")
+	if is_open:
+		AchievementManager.record_door_closed()
 	set_door_state(not is_open, false)

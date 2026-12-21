@@ -164,6 +164,11 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	else:
 		notice_mat.albedo_color = Color(0.76, 0.66, 0.50)
 	_spawn_textured_quad(parent, "HallNoticeBoardFace", Vector3(1.455, fy + 1.75, 2.65), Vector2(1.28, 0.94), -90.0, notice_mat)
+	_spawn_invisible_interactable(
+		parent, "HallNoticeBoardObj", "Periksa Papan Informasi Pos Sektor IV", "inspect_notice_board",
+		Vector3(1.36, fy + 1.65, 2.65), Vector3(0.65, 1.35, 1.45), false, false
+	)
+	_spawn_forest_mushrooms(parent)
 
 	# 2) Ruang Arsip: Meja Arsip, Kursi Berkaki 4, & Lemari Arsip Rapi Menempel Dinding Kiri (tanpa papan board & tanpa tembus tembok!)
 	_spawn_box(parent, "ArchiveDeskTop", Vector3(-3.05, fy + 0.76, 3.05), Vector3(1.55, 0.07, 0.82), table_wood_mat, true)
@@ -3435,3 +3440,59 @@ static func build_ch1_kantor_dinas(parent: Node3D) -> Dictionary:
 static func build_ch1_kalirejo_hub(parent: Node3D) -> Dictionary:
 	# Gunakan 100% gedung, 5 ruangan, 6 pintu, parkiran belakang, jalan raya World 1, Halte, Warung & 4 rumah warga yang sama persis dengan Chapter 5
 	return Ch5Builder.build_hq_complex(parent, true)
+
+
+static func _spawn_forest_mushrooms(parent: Node3D) -> void:
+	var mush_root: Node3D = Node3D.new()
+	mush_root.name = "ForestMushrooms"
+	parent.add_child(mush_root)
+	var cap_mat: StandardMaterial3D = StandardMaterial3D.new()
+	cap_mat.albedo_color = Color(0.76, 0.56, 0.34)
+	cap_mat.roughness = 0.72
+	cap_mat.emission_enabled = true
+	cap_mat.emission = Color(0.22, 0.34, 0.18)
+	cap_mat.emission_energy_multiplier = 0.32
+	var stem_mat: StandardMaterial3D = StandardMaterial3D.new()
+	stem_mat.albedo_color = Color(0.86, 0.82, 0.72)
+	stem_mat.roughness = 0.85
+	var spots: Array[Vector2] = [
+		Vector2(-9.5, 6.2), Vector2(-12.2, 2.4), Vector2(-11.0, -4.5), Vector2(-14.5, -9.0),
+		Vector2(-8.2, -13.5), Vector2(-16.5, 8.5), Vector2(-18.0, -2.0), Vector2(-14.0, 14.5),
+		Vector2(9.8, 5.5), Vector2(12.6, 1.2), Vector2(11.4, -5.8), Vector2(15.2, -10.5),
+		Vector2(8.5, -14.2), Vector2(16.8, 9.2), Vector2(18.5, -1.5), Vector2(13.5, 15.2),
+		Vector2(-6.5, 18.0), Vector2(6.8, 19.5), Vector2(-11.5, 24.0), Vector2(11.2, 25.0),
+		Vector2(-15.0, 31.0), Vector2(14.5, 32.5), Vector2(-9.0, 38.0), Vector2(9.2, 39.0),
+	]
+	for i: int in range(spots.size()):
+		var sp: Vector2 = spots[i]
+		var sy: float = TerrainBuilder.height_at(sp.x, sp.y, false)
+		var cluster: Node3D = Node3D.new()
+		cluster.name = "MushroomCluster_%d" % i
+		cluster.position = Vector3(sp.x, sy, sp.y)
+		mush_root.add_child(cluster)
+		for k: int in range(3):
+			var ox: float = (float(k) - 1.0) * 0.16
+			var oz: float = 0.11 if (k % 2 == 0) else -0.10
+			var sc: float = 0.85 + float(k) * 0.18
+			var stem: MeshInstance3D = MeshInstance3D.new()
+			var scyl: CylinderMesh = CylinderMesh.new()
+			scyl.top_radius = 0.03 * sc
+			scyl.bottom_radius = 0.045 * sc
+			scyl.height = 0.14 * sc
+			stem.mesh = scyl
+			stem.position = Vector3(ox, 0.07 * sc, oz)
+			stem.material_override = stem_mat
+			cluster.add_child(stem)
+			var cap: MeshInstance3D = MeshInstance3D.new()
+			var csph: SphereMesh = SphereMesh.new()
+			csph.radius = 0.11 * sc
+			csph.height = 0.10 * sc
+			cap.mesh = csph
+			cap.position = Vector3(ox, 0.15 * sc, oz)
+			cap.material_override = cap_mat
+			cluster.add_child(cap)
+		var inter: Interactable = _spawn_invisible_interactable(
+			cluster, "MushroomPick_%d" % i, "Ambil Jamur Hutan", "harvest_mushroom",
+			Vector3(0.0, 0.25, 0.0), Vector3(0.85, 0.70, 0.85), false, false
+		)
+		inter.interact_radius = 2.8

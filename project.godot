@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Wono Peteng"
 config/description="3D Survival Horror Hutan Indonesia — 7 Chapter Playable (v0.5.2)"
-config/version="0.21.0"
+config/version="0.22.0"
 run/main_scene="res://scenes/main.tscn"
 run/max_fps=60
 run/max_fps.mobile=30
@@ -27,6 +27,7 @@ PatchLoader="*res://autoload/patch_loader.gd"
 GameManager="*res://autoload/game_manager.gd"
 AudioManager="*res://autoload/audio_manager.gd"
 QuestManager="*res://autoload/quest_manager.gd"
+AchievementManager="*res://autoload/achievement_manager.gd"
 
 [display]
 
