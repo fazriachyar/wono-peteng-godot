@@ -338,3 +338,40 @@ static func spawn_glb(
 			for ch: Node in cur.get_children():
 				stack.append(ch)
 	return root_n
+
+
+static func spawn_phantom_npc(
+	parent: Node3D,
+	node_name: String,
+	glb_path: String,
+	pos: Vector3,
+	yaw_deg: float,
+	default_anim: String,
+	voice_path: String,
+	whisper_title: String,
+	whisper_text: String,
+	trigger_dist: float = 12.5
+) -> Node3D:
+	var holder: Node3D = Node3D.new()
+	holder.name = node_name
+	holder.position = pos
+	holder.rotation_degrees.y = yaw_deg
+	holder.add_to_group("phantom_apparition")
+	holder.set_meta("voice_path", voice_path)
+	holder.set_meta("whisper_title", whisper_title)
+	holder.set_meta("whisper_text", whisper_text)
+	holder.set_meta("trigger_dist", trigger_dist)
+	holder.set_meta("triggered", false)
+	parent.add_child(holder)
+
+	if ResourceLoader.exists(glb_path):
+		var packed: PackedScene = ResourceLoader.load(glb_path) as PackedScene
+		if packed != null:
+			var model: Node3D = packed.instantiate() as Node3D
+			if model != null:
+				model.name = "Model"
+				holder.add_child(model)
+				var ap: AnimationPlayer = WorldBuilder._find_animation_player(model)
+				if ap != null:
+					WorldBuilder.play_npc_animation(ap, default_anim)
+	return holder

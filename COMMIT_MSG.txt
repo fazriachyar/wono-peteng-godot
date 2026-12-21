@@ -1,1 +1,1 @@
-fix(v90): bersihkan rumput warung & parkiran kantor dinas, kunci kantor dinas di Hari 4, ikon Galeri baru & rapikan grid HP Bima anti-overflow (v0.24.0 / code 94)
+feat(v91): tambah seluruh 10 NPC baru rigged Mixamo + 10 voiceline unik (Kalirejo, Kantor Dinas Hari 5, & 3 penampakan kabut) (v0.25.0 / code 95)

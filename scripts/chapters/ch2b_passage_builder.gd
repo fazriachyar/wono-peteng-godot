@@ -91,6 +91,17 @@ static func build(parent: Node3D) -> Dictionary:
 	var bridge_y: float = 2.2
 	var bridge_refs: Dictionary = _build_suspension_bridge(root, Vector3(0.0, bridge_y, 0.0), glow_amber, house_lights)
 
+	# 9b. Penampakan Siluet Korban di ujung utara Jembatan Jurang Kabut (lenyap saat Bima mendekat!)
+	var ph2b_y: float = TerrainBuilder.height_at(0.0, -21.8, false)
+	ChapterHelpers.spawn_phantom_npc(
+		root, "PhantomBridgeApparition", "res://assets/models/npcs/npc_phantom_bridge.glb",
+		Vector3(0.0, ph2b_y, -21.8), 0.0, "injured_idle",
+		"res://assets/audio/voices/voice_npc_phantom_bridge.ogg",
+		"Bisikan dari Balik Kabut Jurang",
+		"\"Jangan teruskan... jembatan ini bukan untuk yang hidup...\"",
+		13.5
+	)
+
 	# 10. Gapura Batu Desa Kosong Dukuh Sela di ujung utara (z = -78.0, x = 0.0)
 	var gate_y: float = TerrainBuilder.height_at(0.0, -78.0, false)
 	_build_dukuh_sela_gapura(root, Vector3(0.0, gate_y, -78.0), moss_rock_mat, wood_mat, glow_torch, house_lights)

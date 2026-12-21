@@ -1872,6 +1872,8 @@ func is_action_available(action_id: String) -> bool:
 			return day == 6 and ch1_day3_supplies_packed and not ch1_torn_pages_found
 		"ch1_bus_to_desa":
 			return day == 4 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV and get_day4_extra_log_count() >= 2 and not ch1_day4_desa_visited
+		"npc_talk_slamet", "npc_talk_karno", "npc_talk_teguh", "npc_talk_wiro", "npc_talk_udin", "npc_talk_dimas", "npc_talk_agus":
+			return true
 		"day4_talk_sari_jaka":
 			return (day == 4 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA and not ch1_day4_desa_visited) or (day == 5 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV and ch1_day5_darma_desk_checked and not ch1_day5_warned_sari_jaka)
 		"inspect_notice_board":
@@ -2420,6 +2422,34 @@ func handle_story_action(action_id: String) -> bool:
 			if GameManager.current_day != 4 or get_day4_extra_log_count() < 2 or ch1_day4_desa_visited:
 				return false
 			GameManager.cutscene_requested.emit("ch1_bus_to_desa")
+		"npc_talk_slamet":
+			AudioManager.play_voice("res://assets/audio/voices/voice_npc_warung_slamet.ogg", -1.0)
+			GameManager.push_notification("Pak Slamet — Penjaga Warung", "\"Sudah dua minggu tidak ada warga Dukuh Sela turun belanja ke sini. Aneh sekali...\"", 6.5)
+			return true
+		"npc_talk_karno":
+			AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_karno.ogg", -1.0)
+			GameManager.push_notification("Pak Karno — Warga Kalirejo", "\"Sejak truk kayu liar masuk ke utara, kabut Hutan Larangan makin sering turun ke jalan aspal.\"", 6.5)
+			return true
+		"npc_talk_teguh":
+			AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_teguh.ogg", -1.0)
+			GameManager.push_notification("Mas Teguh — Warga Kalirejo", "\"Kata sopir bus, tiap sore dekat tikungan Hutan Larangan selalu ada bayangan orang berdiri diam.\"", 6.5)
+			return true
+		"npc_talk_wiro":
+			AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_wiro.ogg", -1.0)
+			GameManager.push_notification("Mbah Wiro — Sesepuh Kalirejo", "\"Sejak 1966 ada patok batas Wono Peteng yang tidak boleh digeser. Kalau dilanggar, kabutnya menagih.\"", 7.0)
+			return true
+		"npc_talk_udin":
+			AudioManager.play_voice("res://assets/audio/voices/voice_npc_sopir_udin.ogg", -1.0)
+			GameManager.push_notification("Bang Udin — Sopir Bus Desa", "\"Bus terakhir berangkat sebelum maghrib. Mesin saya pernah mati mendadak tepat di depan Hutan Larangan!\"", 6.5)
+			return true
+		"npc_talk_dimas":
+			AudioManager.play_voice("res://assets/audio/voices/voice_npc_resepsionis_dimas.ogg", -1.0)
+			GameManager.push_notification("Mas Dimas — Resepsionis Dinas", "\"Selamat siang Mas Bima, Pak Hendra sudah menunggu di ruang kantor sebelah utara.\"", 6.0)
+			return true
+		"npc_talk_agus":
+			AudioManager.play_voice("res://assets/audio/voices/voice_npc_staf_agus.ogg", -1.0)
+			GameManager.push_notification("Pak Agus — Staf Radio Polhut", "\"Psst... saluran radio sektor 4 semalam menangkap suara mirip Pak Darma dari arah Dukuh Sela.\"", 6.8)
+			return true
 		"day4_talk_sari_jaka":
 			if GameManager.current_day == 5 and ch1_day5_darma_desk_checked and not ch1_day5_warned_sari_jaka:
 				ch1_day5_warned_sari_jaka = true

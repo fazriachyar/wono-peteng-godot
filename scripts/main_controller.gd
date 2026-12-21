@@ -967,6 +967,7 @@ func _process(delta: float) -> void:
 	elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5 and QuestManager.ch5_blackout_active:
 		_update_ch5_blackout_entity(delta)
 	_update_ch7_stalkers(delta)
+	_update_phantom_apparitions()
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2B:
 		_update_ch2b_bridge_and_wind(delta)
 
@@ -4336,3 +4337,32 @@ func _update_ch2b_bridge_and_wind(delta: float) -> void:
 		AudioManager.play_sfx("res://assets/audio/sfx/amb_canyon_wind.ogg", -4.0, 0.08)
 		GameManager.push_notification("Terjatuh ke Jurang Kabut!", "Bima berhasil berpegangan di tepi tebing selatan. Seberangi jembatan gantung dengan hati-hati!", 4.5)
 		player.teleport_to(Vector3(0.0, 2.65, 20.6), 0.0)
+
+
+func _update_phantom_apparitions() -> void:
+	if player == null:
+		return
+	var nodes: Array[Node] = get_tree().get_nodes_in_group("phantom_apparition")
+	if nodes.is_empty():
+		return
+	var p_pos: Vector3 = player.global_position
+	for n: Node in nodes:
+		var ph: Node3D = n as Node3D
+		if ph == null or not is_instance_valid(ph) or bool(ph.get_meta("triggered", false)):
+			continue
+		var trig_d: float = float(ph.get_meta("trigger_dist", 12.5))
+		if p_pos.distance_to(ph.global_position) <= trig_d:
+			ph.set_meta("triggered", true)
+			var v_path: String = str(ph.get_meta("voice_path", ""))
+			if not v_path.is_empty():
+				AudioManager.play_voice(v_path, -1.5)
+			AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -7.0, 0.06)
+			GameManager.horror_pulse.emit(0.55)
+			GameManager.push_notification(
+				str(ph.get_meta("whisper_title", "Penampakan di Kabut")),
+				str(ph.get_meta("whisper_text", "Sosok bayangan itu lenyap ditelan kabut...")),
+				6.0
+			)
+			var tw: Tween = ph.create_tween()
+			tw.tween_property(ph, "scale", Vector3(0.05, 1.35, 0.05), 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+			tw.tween_callback(ph.queue_free)

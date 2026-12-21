@@ -3352,6 +3352,16 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 		if it != null:
 			it.collision_layer = 4 if vis else 0
 
+	# Penampakan Siluet Warga Dukuh Sela di gang barat berkabut (lenyap saat Bima mendekat!)
+	var ph3_y: float = TerrainBuilder.height_at(-23.5, 14.0, false)
+	ChapterHelpers.spawn_phantom_npc(
+		parent, "PhantomVillageApparition", "res://assets/models/npcs/npc_phantom_village.glb",
+		Vector3(-23.5, ph3_y, 14.0), 90.0, "standing_arguing",
+		"res://assets/audio/voices/voice_npc_phantom_village.ogg",
+		"Bisikan Warga Dukuh Sela",
+		"\"Kami tidak pernah mengungsi... kami diambil satu per satu saat malam turun...\"",
+		12.5
+	)
 	result["npcs"] = npcs
 	return result
 

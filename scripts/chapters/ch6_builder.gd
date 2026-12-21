@@ -192,6 +192,17 @@ static func build(world_root: Node3D) -> void:
 	stalker.position = Vector3(-28.0, st_y, 26.0)
 	root6.add_child(stalker)
 
+	# Penampakan Siluet Regu Polhut 1996 di tepi Rawa Paku Bumi (lenyap saat Bima mendekat!)
+	var ph6_y: float = TerrainBuilder.height_at(11.5, 18.0, false)
+	ChapterHelpers.spawn_phantom_npc(
+		root6, "PhantomSwampApparition", "res://assets/models/npcs/npc_phantom_swamp.glb",
+		Vector3(11.5, ph6_y, 18.0), -90.0, "injured_walking",
+		"res://assets/audio/voices/voice_npc_phantom_swamp.ogg",
+		"Bisikan Regu Polhut 1996",
+		"\"Regu sembilan enam... patok batasnya sudah retak... lari...\"",
+		13.0
+	)
+
 	world_root.set_meta("ch6_refs", {
 		"patok_pillars": patok_pillars,
 		"patok_lights": patok_lights,
