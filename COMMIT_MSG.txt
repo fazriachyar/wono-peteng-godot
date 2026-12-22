@@ -1,6 +1,7 @@
-[PATCH_ONLY] v113 (0.47.0): Audit Sinkronisasi Audio & Subtitle Penuh + 23 Voiceline Gemini TTS Baru
+[PATCH_ONLY] v114 (0.48.0): Fix 4 Bug Gameplay Hasil Uji Alur End-to-End (Bab 1-7)
 
-- Buka blokir konflik ch3_cliffhanger di quest_manager.gd agar voice_ch3_gapura_monster.ogg benar-benar terputar
-- Tambah 23 voiceline resmi Google Gemini TTS (id-ID) untuk seluruh beat dialog cutscene panjang yang sebelumnya hening (ch1_day5_hendra_office, ch1_day5_darma_desk, day5_night_terror, ch1_day6_halte_note, ch2_dark_fog_eyes, ch3_sari_found, ch3_cliffhanger, ch4_chase_victory, ch4_chase_fail_sari, ch4_tunnel_breach)
-- Sinkronkan _story_cs_duration pada 19 cutscene di main_controller.gd agar durasi kamera, subtitle, dan audio .ogg pas tanpa kamera membeku atau jeda hening panjang
-- Perbarui assets/audio/voices/voice_cast_manifest.json dan bump versi ke v113 / 0.47.0 (version/code 117)
+- Fix deteksi stealth (is_sneaking) dan senter (GameManager.flashlight_on) pada Pak Darma di Bab 6 serta jeda pergerakannya saat player.input_locked
+- Kunci player.input_locked saat Panel Keputusan terbuka di mobile_hud.gd agar musuh di Bab 6 & Bab 7 tidak menyerang saat pemain memilih Patok/Ending, serta pulihkan kursor saat ditutup
+- Tambah guard GameState.PLAYING pada GameManager.apply_damage() dan emit ulang stats_changed saat HP pulih ke 70% setelah pingsan
+- Cegah tabrakan rintangan saat kejaran Bab 4 menurunkan HP <= 0 dan memicu rebuild map di tengah chase aktif
+- Bump versi ke v114 / 0.48.0 (version/code 118)

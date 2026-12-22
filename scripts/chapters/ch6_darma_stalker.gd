@@ -122,7 +122,7 @@ func _find_anim_player(n: Node) -> AnimationPlayer:
 func _physics_process(delta: float) -> void:
 	if GameManager.state != GameManager.GameState.PLAYING or GameManager.current_chapter != GameManager.ChapterId.CHAPTER_6:
 		return
-	if _player == null or not is_instance_valid(_player):
+	if _player == null or not is_instance_valid(_player) or _player.input_locked:
 		return
 
 	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
@@ -133,12 +133,8 @@ func _physics_process(delta: float) -> void:
 	var to_player: Vector3 = _player.global_position - global_position
 	var flat_dist: float = Vector2(to_player.x, to_player.z).length()
 
-	var player_sneaking: bool = false
-	var flashlight_on: bool = false
-	if _player.has_method("is_sneaking"):
-		player_sneaking = bool(_player.call("is_sneaking"))
-	if "flashlight_on" in _player:
-		flashlight_on = bool(_player.get("flashlight_on"))
+	var player_sneaking: bool = bool(_player.get("is_sneaking")) if ("is_sneaking" in _player) else false
+	var flashlight_on: bool = GameManager.flashlight_on
 
 	var detect_range: float = 16.0 + float(GameManager.ch6_patok_broken) * 4.0
 	if player_sneaking and not flashlight_on:

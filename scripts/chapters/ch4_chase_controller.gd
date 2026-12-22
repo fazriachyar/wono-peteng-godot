@@ -451,7 +451,11 @@ func step(delta: float) -> void:
 					_cam_shake = 0.72
 					_ghost_attack_timer = 0.95
 					_set_ghost_anim("attack", 1.35)
-					GameManager.apply_damage(14.0, "Menabrak %s saat dikejar Sosok Penunggu" % str(obs["name"]))
+					var safe_dmg: float = minf(14.0, maxf(0.0, GameManager.health - 1.0))
+					if safe_dmg > 0.0:
+						GameManager.apply_damage(safe_dmg, "Menabrak %s saat dikejar Sosok Penunggu" % str(obs["name"]))
+					else:
+						GameManager.horror_pulse.emit(0.75)
 					AudioManager.play_sfx("res://assets/audio/sfx/ch7_boss_roar.ogg", -2.0, 0.05)
 					qte_ended.emit(false, "TERTABRAK %s! Sosok itu semakin dekat (%d/%d)!" % [str(obs["name"]), _hit_count, MAX_HITS_BEFORE_FAIL])
 					if _hit_count >= MAX_HITS_BEFORE_FAIL:

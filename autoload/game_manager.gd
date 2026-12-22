@@ -596,6 +596,8 @@ func trigger_ending_with_type(etype: String) -> void:
 
 
 func apply_damage(amount: float, reason: String) -> void:
+	if state != GameState.PLAYING:
+		return
 	health = maxf(0.0, health - amount)
 	AchievementManager.record_damage(amount)
 	horror_pulse.emit(clampf(amount / 25.0, 0.35, 1.0))
@@ -607,6 +609,7 @@ func apply_damage(amount: float, reason: String) -> void:
 			return
 		health = 70.0
 		hunger = maxf(hunger, 50.0)
+		stats_changed.emit(health, stamina, hunger, flashlight_battery)
 		push_notification("Pingsan di Hutan", "%s - Kamu tersadar kembali di titik aman." % reason, 5.0)
 		chapter_changed.emit(current_chapter)
 

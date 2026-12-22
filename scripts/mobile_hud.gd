@@ -3029,7 +3029,7 @@ func _build_decision_panel() -> void:
 	var btn_help: Button = _make_menu_button("Lanjut ke Desa Kosong Dukuh Sela (Chapter 3)", true)
 	btn_help.name = "BtnPrimaryDecision"
 	btn_help.pressed.connect(func() -> void:
-		_decision_panel.visible = false
+		_close_decision_panel()
 		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3:
 			QuestManager.handle_story_action("ch3_choose_save_villagers")
 		elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5:
@@ -3048,7 +3048,7 @@ func _build_decision_panel() -> void:
 
 	var btn_keeper: Button = _make_menu_button("Ambil Alih Sumpah Penjaga 15 Tahun (Sacrifice Ending)", false)
 	btn_keeper.pressed.connect(func() -> void:
-		_decision_panel.visible = false
+		_close_decision_panel()
 		GameManager.trigger_ending_with_type("replace_keeper")
 	)
 	btn_keeper.name = "BtnReplaceKeeper"
@@ -3057,7 +3057,7 @@ func _build_decision_panel() -> void:
 	var btn_report: Button = _make_menu_button("Lapor Dulu ke Pak Hendra lewat Radio HT", false)
 	btn_report.name = "BtnSecondaryDecision"
 	btn_report.pressed.connect(func() -> void:
-		_decision_panel.visible = false
+		_close_decision_panel()
 		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3:
 			QuestManager.handle_story_action("ch3_choose_chase_hendra")
 		elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5:
@@ -3145,8 +3145,20 @@ func _show_decision_panel() -> void:
 			secondary_btn.text = "Lapor Dulu ke Pak Hendra lewat Radio HT"
 	_decision_panel.visible = true
 	_reset_joystick()
+	if _player != null:
+		_player.input_locked = true
+		_player.set_virtual_move(Vector2.ZERO)
 	if not GameManager.is_touch_mode():
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
+func _close_decision_panel() -> void:
+	if _decision_panel != null:
+		_decision_panel.visible = false
+	if _player != null and GameManager.state == GameManager.GameState.PLAYING:
+		_player.input_locked = false
+	if not GameManager.is_touch_mode() and GameManager.state == GameManager.GameState.PLAYING:
+		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
 
 func set_cutscene_fade(alpha: float) -> void:
