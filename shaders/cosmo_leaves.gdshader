@@ -8,8 +8,8 @@ uniform bool low_quality = false;
 uniform vec4 albedo : source_color = vec4(1.0);
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap, repeat_disable;
 uniform float alpha_scissor_threshold : hint_range(0.0, 1.0) = 0.45;
-uniform vec3 backlight : source_color = vec3(0.42, 0.50, 0.24);
-uniform float ao_light_affect : hint_range(0.0, 1.0) = 0.55;
+uniform vec3 backlight : source_color = vec3(0.34, 0.40, 0.18);
+uniform float ao_light_affect : hint_range(0.0, 1.0) = 0.75;
 
 uniform vec3 wind_direction = vec3(1.0, 0.0, 0.35);
 uniform float wind_strength : hint_range(0.0, 1.0, 0.01) = 0.16;
@@ -56,15 +56,15 @@ void fragment() {
 		cloud_shade = 1.0 - smoothstep(0.42, 0.78, cloud_sample) * cloud_shadow_strength;
 	}
 
-	float tint_var = 0.92 + 0.16 * sin(v_world_pos.x * 0.12 + v_world_pos.z * 0.15);
+	float tint_var = 0.84 + 0.18 * sin(v_world_pos.x * 0.12 + v_world_pos.z * 0.15);
 
 	ALBEDO = albedo.rgb * tex.rgb * tint_var * cloud_shade;
 	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
-	AO = COLOR.r;
+	AO = mix(0.22, 1.0, COLOR.r);
 	AO_LIGHT_AFFECT = ao_light_affect;
 	if (!low_quality) {
 		BACKLIGHT = backlight * cloud_shade;
 	}
-	ROUGHNESS = 0.94;
-	SPECULAR = 0.18;
+	ROUGHNESS = 0.78;
+	SPECULAR = 0.24;
 }

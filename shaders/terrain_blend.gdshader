@@ -19,7 +19,7 @@ uniform bool low_quality = false;
 uniform float detail_scale : hint_range(0.05, 1.0) = 0.25;
 uniform float macro_scale : hint_range(0.02, 0.5) = 0.075;
 uniform float roughness_base : hint_range(0.5, 1.0) = 0.92;
-uniform float normal_strength : hint_range(0.0, 2.0) = 0.95;
+uniform float normal_strength : hint_range(0.0, 2.0) = 1.25;
 uniform float cloud_shadow_strength : hint_range(0.0, 0.75) = 0.42;
 uniform float cloud_shadow_scale : hint_range(0.002, 0.05) = 0.011;
 uniform float cloud_speed : hint_range(0.0, 0.05) = 0.0055;
@@ -75,10 +75,10 @@ void fragment() {
 
 	// Harmonized forest floor palette: rich cool moss in damp/shaded zones vs warm pine litter in clearings
 	float macro_wave = 0.5 + 0.5 * sin(v_world_pos.x * 0.085 + cos(v_world_pos.z * 0.07)) * cos(v_world_pos.z * 0.105);
-	vec3 moss_tint = vec3(0.76, 0.92, 0.68);
-	vec3 litter_tint = vec3(1.03, 0.96, 0.88);
+	vec3 moss_tint = vec3(0.64, 0.76, 0.56);
+	vec3 litter_tint = vec3(0.90, 0.82, 0.72);
 	forest_col *= mix(litter_tint, moss_tint, clamp(moss_w * 0.68 + macro_wave * 0.22, 0.0, 1.0));
-	forest_col *= mix(0.68, 1.04, canopy_open);
+	forest_col *= mix(0.48, 1.02, canopy_open);
 
 	// Blend forest floor -> dirt trail -> steep rocky slopes -> asphalt shoulder
 	vec3 albedo = mix(forest_col, trail_col * 1.02, trail_w);
@@ -104,7 +104,10 @@ void fragment() {
 		NORMAL_MAP_DEPTH = normal_strength;
 	}
 
-	ALBEDO = albedo;
-	ROUGHNESS = mix(roughness_base, 0.80, trail_w * 0.45 + rock_w * 0.25);
-	SPECULAR = 0.10;
+	float damp_patch = clamp(moss_w * 0.55 + trail_w * 0.35 + (1.0 - canopy_open) * 0.45 + macro_wave * 0.20, 0.0, 1.0);
+	ALBEDO = albedo * mix(1.0, 0.88, damp_patch * 0.35);
+	ROUGHNESS = mix(roughness_base, 0.58, damp_patch * 0.72);
+	SPECULAR = mix(0.18, 0.34, damp_patch);
+	AO = clamp(mix(0.36, 1.0, canopy_open) * (0.86 + 0.14 * macro_wave) * (1.0 - rock_w * 0.18), 0.28, 1.0);
+	AO_LIGHT_AFFECT = 0.65;
 }

@@ -224,7 +224,16 @@ func _setup_dynamic_sky() -> void:
 	sky.sky_material = _sky_mat
 	env.sky = sky
 	env.background_mode = Environment.BG_SKY
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = 0.78
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.adjustment_enabled = true
+	env.glow_normalized = true
+	env.glow_intensity = 0.34
+	env.glow_strength = 0.70
+	env.glow_bloom = 0.06
+	env.glow_hdr_threshold = 1.12
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 
 
 func _rebuild_world(chapter: GameManager.ChapterId) -> void:
@@ -1316,20 +1325,27 @@ func _update_atmosphere(_delta: float) -> void:
 		light_dir = light_dir.normalized()
 	sun_light.look_at_from_position(light_dir * 30.0, Vector3.ZERO, Vector3.UP)
 
-	var day_light_col: Color = Color(1.0, 0.97, 0.91)
-	var sunset_light_col: Color = Color(1.0, 0.62, 0.34)
+	var day_light_col: Color = Color(1.0, 0.93, 0.82)
+	var sunset_light_col: Color = Color(1.0, 0.58, 0.30)
 	var moon_light_col: Color = Color(0.46, 0.58, 0.78)
 	var active_light_col: Color = moon_light_col.lerp(day_light_col, day_factor).lerp(sunset_light_col, sunset_factor * 0.78)
 	sun_light.light_color = active_light_col
-	sun_light.light_energy = (0.08 if in_cave else (lerpf(0.28, 1.48, day_factor) * (0.55 if (not in_menu and is_ch2) else 1.0)))
+	sun_light.light_energy = (0.08 if in_cave else (lerpf(0.28, 1.98, day_factor) * (0.55 if (not in_menu and is_ch2) else 1.0)))
 
-	var day_amb: Color = Color(0.62, 0.70, 0.78)
-	var sunset_amb: Color = Color(0.54, 0.40, 0.36)
+	var day_amb: Color = Color(0.36, 0.44, 0.52)
+	var sunset_amb: Color = Color(0.42, 0.31, 0.29)
 	var night_amb: Color = Color(0.14, 0.19, 0.28)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR if (in_cave or use_simple_bg) else Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = 0.0 if (in_cave or use_simple_bg) else lerpf(0.25, 0.82, day_factor)
 	env.ambient_light_color = Color(0.08, 0.09, 0.10) if in_cave else night_amb.lerp(day_amb, day_factor).lerp(sunset_amb, sunset_factor * 0.65)
-	env.ambient_light_energy = 0.24 if in_cave else lerpf(0.28, 0.76, day_factor)
+	env.ambient_light_energy = 0.24 if in_cave else lerpf(0.28, 0.39, day_factor)
+	env.fog_sun_scatter = 0.0 if in_cave else lerpf(0.04, 0.38, day_factor)
+	env.fog_aerial_perspective = 0.0 if in_cave else lerpf(0.0, 0.34, day_factor)
+	env.adjustment_contrast = lerpf(1.04, 1.14, day_factor)
+	env.adjustment_saturation = lerpf(0.96, 0.85, day_factor)
+	env.adjustment_brightness = lerpf(1.0, 0.97, day_factor)
 
-	var day_fog_col: Color = Color(0.64, 0.76, 0.85)
+	var day_fog_col: Color = Color(0.46, 0.54, 0.58)
 	var sunset_fog_col: Color = Color(0.68, 0.44, 0.32)
 	var night_fog_col: Color = Color(0.05, 0.075, 0.11)
 	if is_ch2 and not in_menu:
@@ -1342,7 +1358,7 @@ func _update_atmosphere(_delta: float) -> void:
 				night_fog_col = Color(0.075, 0.07, 0.065)
 	env.fog_light_color = Color(0.03, 0.035, 0.04) if in_cave else night_fog_col.lerp(day_fog_col, day_factor).lerp(sunset_fog_col, sunset_factor * 0.75)
 
-	var base_fog: float = lerpf(0.022, 0.0072, day_factor)
+	var base_fog: float = lerpf(0.022, 0.0086, day_factor)
 	var is_ch1_play: bool = (not in_menu and GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1)
 	var is_rainy_night: bool = is_ch1_play and (
 		(GameManager.current_day == 4 and active_hour >= 19.5)
@@ -1387,7 +1403,7 @@ func _update_atmosphere(_delta: float) -> void:
 		if _sky_mat != null and do_sky_sync and not use_simple_bg:
 			_sky_mat.set_shader_parameter("cloud_coverage", lerpf(0.68, 0.96, rain_intensity))
 	else:
-		env.tonemap_exposure = 1.0
+		env.tonemap_exposure = lerpf(1.0, 1.04, day_factor)
 	if in_menu and _menu_lightning_flash > 0.01:
 		env.ambient_light_energy += _menu_lightning_flash * 0.58
 		env.ambient_light_color = env.ambient_light_color.lerp(Color(0.46, 0.58, 0.78), _menu_lightning_flash * 0.72)
@@ -3909,12 +3925,34 @@ func _on_day_or_time_changed(day: int, _hour: float) -> void:
 func _apply_graphics_settings() -> void:
 	GameManager.apply_runtime_graphics()
 	_sky_update_accum = 1.0
+	var is_mob_os: bool = OS.has_feature("android") or OS.has_feature("mobile")
+	var is_high_gfx: bool = GameManager.gfx_shadows_enabled and not GameManager.gfx_low_fx and not GameManager.quality_low
+	var dir_shadow_res: int = 2048 if is_high_gfx else 1024
+	RenderingServer.directional_shadow_atlas_set_size(dir_shadow_res, true)
+	if not GameManager.gfx_shadows_enabled or GameManager.gfx_low_fx:
+		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW)
+		RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW)
+	elif is_high_gfx:
+		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
+		RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+	else:
+		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+		RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+	var vp_gfx: Viewport = get_viewport()
+	if vp_gfx != null:
+		vp_gfx.positional_shadow_atlas_size = 1024 if is_high_gfx else (512 if GameManager.gfx_shadows_enabled else 256)
+	if world_env != null and world_env.environment != null:
+		world_env.environment.glow_enabled = not GameManager.gfx_low_fx
 	if sun_light != null and is_instance_valid(sun_light):
-		var is_mob_os: bool = OS.has_feature("android") or OS.has_feature("mobile")
 		sun_light.shadow_enabled = GameManager.gfx_shadows_enabled
-		# Di Android GLES3, 1-pass SHADOW_ORTHOGONAL memotong 50% draw call bayangan matahari (bebas stutter & lebih adem di 8s Gen 4)
-		sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if (is_mob_os or GameManager.gfx_low_fx or GameManager.quality_low) else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-		sun_light.directional_shadow_max_distance = 30.0 if GameManager.gfx_low_fx else (34.0 if GameManager.quality_low else (36.0 if is_mob_os else 56.0))
+		sun_light.shadow_bias = 0.032 if is_high_gfx else 0.036
+		sun_light.shadow_normal_bias = 1.55 if is_high_gfx else 1.65
+		sun_light.shadow_blur = 1.45 if is_high_gfx else 1.30
+		sun_light.directional_shadow_fade_start = 0.82
+		sun_light.directional_shadow_split_1 = 0.24
+		sun_light.directional_shadow_blend_splits = is_high_gfx
+		sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if is_high_gfx else DirectionalLight3D.SHADOW_ORTHOGONAL
+		sun_light.directional_shadow_max_distance = 30.0 if GameManager.gfx_low_fx else (36.0 if GameManager.quality_low else (52.0 if is_mob_os else 68.0))
 	if player != null and is_instance_valid(player):
 		if player.flashlight != null:
 			var is_mob_fl: bool = OS.has_feature("android") or OS.has_feature("mobile")

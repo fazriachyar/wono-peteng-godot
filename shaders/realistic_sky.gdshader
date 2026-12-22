@@ -23,8 +23,8 @@ void sky() {
 	float horizon_curve = pow(1.0 - up, 2.8);
 
 	// 1. Dynamic sky dome gradient (Bright 13:00 tropical blue -> Warm golden sunset -> Deep starry night)
-	vec3 day_zenith = vec3(0.16, 0.44, 0.82);
-	vec3 day_horizon = vec3(0.62, 0.78, 0.90);
+	vec3 day_zenith = vec3(0.13, 0.26, 0.46);
+	vec3 day_horizon = vec3(0.44, 0.53, 0.59);
 
 	vec3 sunset_zenith = vec3(0.16, 0.20, 0.36);
 	vec3 sunset_horizon = vec3(0.88, 0.44, 0.22);
@@ -41,7 +41,7 @@ void sky() {
 
 	// Below-horizon ground bounce so horizon fog transitions cleanly
 	if (dir.y < 0.0) {
-		sky_col = mix(horizon_col, horizon_col * 0.42, clamp(-dir.y * 4.0, 0.0, 1.0));
+		sky_col = mix(horizon_col, horizon_col * 0.20, clamp(-dir.y * 3.5, 0.0, 1.0));
 	}
 
 	// 2. Physical Moving Sun Disc + Atmospheric Corona
@@ -102,8 +102,8 @@ void sky() {
 		density *= horizon_fade;
 
 		// Cloud shading: bright sunlit tops + moonlit silver-blue night clouds with rich dark undersides
-		vec3 day_cloud_lit = vec3(0.98, 0.99, 1.0);
-		vec3 day_cloud_shadow = vec3(0.64, 0.72, 0.82);
+		vec3 day_cloud_lit = vec3(0.84, 0.86, 0.87);
+		vec3 day_cloud_shadow = vec3(0.28, 0.35, 0.43);
 
 		vec3 sunset_cloud_lit = vec3(1.0, 0.64, 0.34);
 		vec3 sunset_cloud_shadow = vec3(0.32, 0.24, 0.32);
