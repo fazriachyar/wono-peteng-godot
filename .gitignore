@@ -1,0 +1,11 @@
+# Godot 4+ specific ignores
+.godot/
+builds/
+*.keystore
+!.github/debug.keystore
+*.jks
+*.apk
+*.aab
+*.translation
+.DS_Store
+Thumbs.db

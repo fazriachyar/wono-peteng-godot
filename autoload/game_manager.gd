@@ -1,0 +1,1085 @@
+extends Node
+
+enum GameState {
+	MAIN_MENU,
+	PLAYING,
+	PAUSED,
+	ENDING,
+}
+
+enum ChapterId {
+	CHAPTER_1 = 1,
+	CHAPTER_2 = 2,
+	CHAPTER_3 = 3,
+	CHAPTER_4 = 4,
+	CHAPTER_5 = 5,
+	CHAPTER_6 = 6,
+	CHAPTER_7 = 7,
+	CHAPTER_2B = 8,
+}
+
+enum ForestZone {
+	LOOP_FOREST = 0,
+	JURANG_AKAR = 1,
+	RAWA_KABUT = 2,
+	RIMBA_PEMBALAK = 3,
+}
+
+enum Ch1SubZone {
+	POS_SEKTOR_IV = 0,
+	DESA_PENYANGGA = 1,
+	KANTOR_DINAS = 2,
+}
+
+enum Difficulty {
+	STORY = 0,
+	NORMAL = 1,
+	NIGHTMARE = 2,
+}
+
+signal state_changed(new_state: GameState)
+signal chapter_changed(new_chapter: ChapterId)
+signal forest_zone_changed(zone: ForestZone, loop_count: int)
+signal ch1_sub_zone_changed(new_zone: Ch1SubZone)
+signal stats_changed(health: float, stamina: float, hunger: float, battery: float)
+signal time_changed(day: int, hour: float)
+signal notification_pushed(title: String, body: String, duration: float)
+signal horror_pulse(intensity: float)
+signal cutscene_requested(cutscene_id: String)
+signal final_decision_requested()
+signal graphics_settings_changed()
+signal noise_emitted(world_pos: Vector3, loudness: float, source_id: String)
+
+const SAVE_PATH: String = "user://wono_peteng_save.json"
+const SETTINGS_PATH: String = "user://wono_peteng_settings.json"
+
+var state: GameState = GameState.MAIN_MENU
+var difficulty: Difficulty = Difficulty.NORMAL
+var current_chapter: ChapterId = ChapterId.CHAPTER_1
+var ch2_zone: ForestZone = ForestZone.LOOP_FOREST
+var ch1_sub_zone: Ch1SubZone = Ch1SubZone.POS_SEKTOR_IV
+var ch2_loop_count: int = 0
+var ch2_loop_target: int = 3
+var ch2_locked_branch: String = ""
+var ch2_loop_seed: int = 0
+var ch2_visited_biomes: Array[int] = []
+var ch2_cave_biome: int = 0
+var ch2_returned_to_post: bool = false
+var ending_type: String = ""
+var intro_cutscene_pending: bool = false
+
+# Flag keputusan lintas-chapter (disimpan & dimuat di JSON save file)
+var ch3_choice: String = "" # "save_villagers" atau "chase_hendra"
+var ch4_ally_saved: bool = false
+var ch5_hendra_fate: String = "" # "redeemed" atau "abandoned"
+var ch5_archive_1966_found: bool = false
+var ch6_patok_broken: int = 0 # 0..3
+var ch6_patok_reinforced: int = 0 # 0..3
+
+var health: float = 100.0
+var stamina: float = 100.0
+var hunger: float = 100.0
+var flashlight_battery: float = 100.0
+var flashlight_on: bool = false
+
+var current_day: int = 1
+var hour_of_day: float = 13.00 # Mulai siang hari jam 13:00 (1 siang)
+var horror_tension: float = 0.25
+
+var force_touch_controls: bool = false
+var look_sensitivity: float = 0.0032
+var quality_low: bool = false
+var gfx_preset: String = "seimbang"
+var gfx_max_fps: int = 45
+var gfx_render_scale: float = 0.85
+var gfx_shadows_enabled: bool = true
+var gfx_grass_distance: float = 14.5
+var gfx_low_fx: bool = false
+var gfx_subtitle_size: int = 1  # 0=Kecil, 1=Normal, 2=Besar
+var gfx_show_fps: bool = false
+var diegetic_hud_enabled: bool = true
+var _segment_fail_counts: Dictionary = {}
+var audio_bgm_vol: float = 0.65
+var audio_sfx_vol: float = 0.75
+var audio_voice_vol: float = 1.00
+var haptic_enabled: bool = true
+var camera_shake_scale: float = 1.0
+
+var active_save_slot: int = 1
+var is_loading_save: bool = false
+var pending_loaded_snapshot: Dictionary = {}
+var _runtime_capture_cb: Callable = Callable()
+
+var _time_emit_accum: float = 0.0
+var _stats_emit_accum: float = 0.0
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	if get_tree() != null:
+		get_tree().quit_on_go_back = false
+	DisplayServer.screen_set_keep_on(true)
+	quality_low = OS.has_feature("android") or OS.has_feature("mobile")
+	load_graphics_settings()
+	force_touch_controls = DisplayServer.is_touchscreen_available() or OS.has_feature("android")
+	SaveSystemHelper.migrate_legacy_save_if_needed()
+	active_save_slot = SaveSystemHelper.get_most_recent_slot()
+
+
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:
+			if state == GameState.PLAYING:
+				set_paused(true)
+				save_game()
+
+
+func _process(delta: float) -> void:
+	if state != GameState.PLAYING:
+		return
+
+	# Siklus waktu perlahan: 1 jam in-game ~= 55 detik nyata
+	var time_speed: float = 0.018 if current_chapter == ChapterId.CHAPTER_1 else 0.012
+	hour_of_day += delta * time_speed
+	if current_chapter == ChapterId.CHAPTER_1:
+		# Di Chapter 1, pergantian hari HANYA terjadi saat Bima tidur di ranjang agar quest tidak pernah deadlock lewat tengah malam!
+		if hour_of_day >= 23.90:
+			hour_of_day = 23.90
+	else:
+		if hour_of_day >= 24.0:
+			hour_of_day -= 24.0
+
+	var drain_mult: float = get_difficulty_drain_multiplier()
+	# Lapar hanya aktif saat tugas jaga Pos Sektor IV (Chapter 1); Ch 2-7 fokus penuh ke horor
+	if current_chapter == ChapterId.CHAPTER_1:
+		hunger = maxf(0.0, hunger - delta * 0.20 * drain_mult)
+		if hunger <= 0.5:
+			health = maxf(1.0, health - delta * 0.75 * drain_mult)
+	else:
+		hunger = 100.0
+
+	# Baterai senter berkurang pelan; regen pasif di luar Ch 1 diperlambat agar mematikan senter jadi keputusan taktis
+	if flashlight_on:
+		flashlight_battery = maxf(0.0, flashlight_battery - delta * 0.32 * drain_mult)
+		if flashlight_battery <= 0.0:
+			flashlight_on = false
+			push_notification("Senter Mati", "Baterai senter habis! Matikan sejenak untuk memulihkan daya darurat.", 3.5)
+	else:
+		var regen_rate: float = 0.14 if current_chapter == ChapterId.CHAPTER_1 else 0.045
+		if difficulty == Difficulty.STORY:
+			regen_rate *= 1.25
+		elif difficulty == Difficulty.NIGHTMARE:
+			regen_rate *= 0.80
+		flashlight_battery = minf(100.0, flashlight_battery + delta * regen_rate)
+
+	_time_emit_accum += delta
+	if _time_emit_accum >= 0.5:
+		_time_emit_accum = 0.0
+		time_changed.emit(current_day, hour_of_day)
+
+	_stats_emit_accum += delta
+	if _stats_emit_accum >= 0.12:
+		_stats_emit_accum = 0.0
+		stats_changed.emit(health, stamina, hunger, flashlight_battery)
+
+
+func is_touch_mode() -> bool:
+	return force_touch_controls or DisplayServer.is_touchscreen_available()
+
+
+func get_night_factor() -> float:
+	if current_chapter == ChapterId.CHAPTER_2:
+		return 0.88 # Hutan Larangan selalu malam berkabut pekat
+	if current_chapter == ChapterId.CHAPTER_2B:
+		return 0.86 # Jalur Jurang Kabut malam berkabut pekat
+	if hour_of_day >= 19.0 or hour_of_day < 5.0:
+		return 1.0
+	if hour_of_day >= 17.0:
+		return clampf((hour_of_day - 17.0) / 2.0, 0.0, 1.0)
+	if hour_of_day < 7.0:
+		return clampf(1.0 - (hour_of_day - 5.0) / 2.0, 0.0, 1.0)
+	return 0.0
+
+
+func get_formatted_clock() -> String:
+	var h: int = int(floorf(hour_of_day)) % 24
+	var m: int = int(floorf((hour_of_day - floorf(hour_of_day)) * 60.0)) % 60
+	return "HARI %d | %02d:%02d" % [current_day, h, m]
+
+
+func register_runtime_capture(cb: Callable) -> void:
+	_runtime_capture_cb = cb
+
+
+func consume_pending_loaded_snapshot() -> Dictionary:
+	var snap: Dictionary = pending_loaded_snapshot
+	pending_loaded_snapshot = {}
+	return snap
+
+
+func get_save_slots() -> Array[Dictionary]:
+	return SaveSystemHelper.get_all_slot_summaries()
+
+
+func delete_save_slot(slot: int) -> bool:
+	var ok: bool = SaveSystemHelper.delete_slot(slot)
+	if ok and active_save_slot == slot:
+		active_save_slot = SaveSystemHelper.get_most_recent_slot()
+	return ok
+
+
+func get_difficulty_label(diff: int = -1) -> String:
+	var d: int = int(difficulty) if diff < 0 else clampi(diff, 0, 2)
+	match d:
+		Difficulty.STORY:
+			return "Cerita"
+		Difficulty.NIGHTMARE:
+			return "Mimpi Buruk"
+		_:
+			return "Bertahan"
+
+
+func get_difficulty_damage_multiplier() -> float:
+	match difficulty:
+		Difficulty.STORY:
+			return 0.65
+		Difficulty.NIGHTMARE:
+			return 1.35
+		_:
+			return 1.0
+
+
+func get_difficulty_drain_multiplier() -> float:
+	match difficulty:
+		Difficulty.STORY:
+			return 0.70
+		Difficulty.NIGHTMARE:
+			return 1.35
+		_:
+			return 1.0
+
+
+func get_difficulty_enemy_speed_multiplier() -> float:
+	match difficulty:
+		Difficulty.STORY:
+			return 0.86
+		Difficulty.NIGHTMARE:
+			return 1.12
+		_:
+			return 1.0
+
+
+func get_difficulty_qte_bonus_seconds() -> float:
+	match difficulty:
+		Difficulty.STORY:
+			return 0.55
+		Difficulty.NIGHTMARE:
+			return -0.20
+		_:
+			return 0.0
+
+
+func start_new_game(play_intro: bool = true, initial_chapter: ChapterId = ChapterId.CHAPTER_1, slot: int = -1, chosen_difficulty: int = -1) -> void:
+	if SaveSystemHelper.is_valid_slot(slot):
+		active_save_slot = slot
+	if chosen_difficulty >= 0 and chosen_difficulty <= 2:
+		difficulty = chosen_difficulty as Difficulty
+	pending_loaded_snapshot.clear()
+	is_loading_save = false
+	AchievementManager.reset_run_stats(initial_chapter != ChapterId.CHAPTER_1)
+	health = 100.0
+	stamina = 100.0
+	hunger = 100.0
+	flashlight_battery = 100.0
+	flashlight_on = false
+	current_day = 1
+	hour_of_day = 13.00
+	horror_tension = 0.25
+	current_chapter = initial_chapter
+	ch1_sub_zone = Ch1SubZone.POS_SEKTOR_IV
+	ch2_returned_to_post = false
+	ending_type = ""
+	_segment_fail_counts.clear()
+	ch3_choice = ""
+	ch4_ally_saved = false
+	ch5_hendra_fate = ""
+	ch5_archive_1966_found = false
+	ch6_patok_broken = 0
+	ch6_patok_reinforced = 0
+	reset_forest_loop_state()
+	intro_cutscene_pending = play_intro and initial_chapter == ChapterId.CHAPTER_1
+	QuestManager.reset_all()
+	if int(initial_chapter) >= 2:
+		QuestManager.ch1_supply_collected = true
+		var is_ch2b_init: bool = (initial_chapter == ChapterId.CHAPTER_2B)
+		if is_ch2b_init:
+			QuestManager.ch2_final_log_found = true
+		if (not is_ch2b_init) and int(initial_chapter) >= 4:
+			ch3_choice = "save_villagers"
+		if (not is_ch2b_init) and int(initial_chapter) >= 5:
+			ch4_ally_saved = true
+		if (not is_ch2b_init) and int(initial_chapter) >= 6:
+			ch5_archive_1966_found = true
+			ch5_hendra_fate = "redeemed"
+		if (not is_ch2b_init) and int(initial_chapter) >= 7:
+			ch6_patok_broken = 2
+			ch6_patok_reinforced = 1
+		match initial_chapter:
+			ChapterId.CHAPTER_2:
+				current_day = 7
+				hour_of_day = 21.45
+				horror_tension = 0.72
+			ChapterId.CHAPTER_2B:
+				current_day = 7
+				hour_of_day = 22.10
+				horror_tension = 0.68
+			ChapterId.CHAPTER_3:
+				current_day = 7
+				hour_of_day = 23.15
+				horror_tension = 0.72
+			ChapterId.CHAPTER_4:
+				current_day = 8
+				hour_of_day = 0.40
+				horror_tension = 0.78
+			ChapterId.CHAPTER_5:
+				current_day = 8
+				hour_of_day = 2.10
+				horror_tension = 0.80
+			ChapterId.CHAPTER_6:
+				current_day = 8
+				hour_of_day = 3.25
+				horror_tension = 0.85
+			ChapterId.CHAPTER_7:
+				current_day = 8
+				hour_of_day = 4.15
+				horror_tension = 0.92
+	set_state(GameState.PLAYING)
+	chapter_changed.emit(current_chapter)
+	stats_changed.emit(health, stamina, hunger, flashlight_battery)
+	time_changed.emit(current_day, hour_of_day)
+	QuestManager.quest_updated.emit()
+	save_game()
+	if initial_chapter == ChapterId.CHAPTER_2:
+		cutscene_requested.emit("enter_forest")
+	elif initial_chapter == ChapterId.CHAPTER_3:
+		push_notification("Bab 3 — Dukuh Sela", "Selidiki rumah-rumah kosong untuk menemukan 3 petunjuk warga.", 3.5)
+	elif initial_chapter == ChapterId.CHAPTER_4:
+		push_notification("Bab 4 - Stasiun Loko Tua", "Kalian lolos dari kejaran. Koordinasi dengan Sari, Jaka, dan Pak Darma di dekat Depo Loko Tua, lalu cari jalan keluar lewat terowongan utara.", 6.5)
+	elif initial_chapter == ChapterId.CHAPTER_5:
+		push_notification("Bab 5 - Pos Induk", "Masuki Pos Induk Kehutanan dan telusuri sumber suara statis radio.", 3.5)
+	elif initial_chapter == ChapterId.CHAPTER_6:
+		push_notification("Bab 6 — Rawa Paku Bumi", "Periksa tiga patok keramat di tengah rawa berkabut.", 3.5)
+
+
+func continue_saved_game() -> bool:
+	if not has_save_file():
+		return false
+	return load_game_from_slot(SaveSystemHelper.get_most_recent_slot())
+
+
+func load_game_from_slot(slot: int) -> bool:
+	if not SaveSystemHelper.is_valid_slot(slot):
+		return false
+	var data: Dictionary = SaveSystemHelper.load_slot(slot)
+	if data.is_empty():
+		return false
+
+	active_save_slot = slot
+	is_loading_save = true
+	var diff_raw: int = clampi(int(data.get("difficulty", int(Difficulty.NORMAL))), 0, 2)
+	difficulty = diff_raw as Difficulty
+	health = clampf(float(data.get("health", 100.0)), 1.0, 100.0)
+	stamina = clampf(float(data.get("stamina", 100.0)), 0.0, 100.0)
+	hunger = clampf(float(data.get("hunger", 100.0)), 0.0, 100.0)
+	flashlight_battery = clampf(float(data.get("battery", 100.0)), 0.0, 100.0)
+	flashlight_on = bool(data.get("flashlight_on", false))
+	horror_tension = clampf(float(data.get("horror_tension", 0.25)), 0.0, 1.0)
+	current_day = maxi(1, int(data.get("day", 1)))
+	hour_of_day = clampf(float(data.get("hour", 13.00)), 0.0, 23.95)
+	var ch_val: int = clampi(int(data.get("chapter", 1)), 1, 8)
+	match ch_val:
+		2:
+			current_chapter = ChapterId.CHAPTER_2
+		3:
+			current_chapter = ChapterId.CHAPTER_3
+		4:
+			current_chapter = ChapterId.CHAPTER_4
+		5:
+			current_chapter = ChapterId.CHAPTER_5
+		6:
+			current_chapter = ChapterId.CHAPTER_6
+		7:
+			current_chapter = ChapterId.CHAPTER_7
+		8:
+			current_chapter = ChapterId.CHAPTER_2B
+		_:
+			current_chapter = ChapterId.CHAPTER_1
+	match clampi(int(data.get("ch1_sub_zone", 0)), 0, 2):
+		1:
+			ch1_sub_zone = Ch1SubZone.DESA_PENYANGGA
+		2:
+			ch1_sub_zone = Ch1SubZone.KANTOR_DINAS
+		_:
+			ch1_sub_zone = Ch1SubZone.POS_SEKTOR_IV
+	match clampi(int(data.get("ch2_zone", 0)), 0, 3):
+		1:
+			ch2_zone = ForestZone.JURANG_AKAR
+		2:
+			ch2_zone = ForestZone.RAWA_KABUT
+		3:
+			ch2_zone = ForestZone.RIMBA_PEMBALAK
+		_:
+			ch2_zone = ForestZone.LOOP_FOREST
+	ch2_loop_count = int(data.get("ch2_loop_count", 0))
+	ch2_loop_target = int(data.get("ch2_loop_target", 3))
+	ch2_locked_branch = str(data.get("ch2_locked_branch", ""))
+	ch2_loop_seed = int(data.get("ch2_loop_seed", 0))
+	ch2_visited_biomes.clear()
+	var vis_raw: Variant = data.get("ch2_visited_biomes", [])
+	if vis_raw is Array:
+		for v: Variant in vis_raw:
+			var iv: int = int(v)
+			if iv >= 1 and iv <= 3 and not ch2_visited_biomes.has(iv):
+				ch2_visited_biomes.append(iv)
+	ch2_cave_biome = int(data.get("ch2_cave_biome", 0))
+	ch2_returned_to_post = bool(data.get("ch2_returned_to_post", false))
+	ending_type = str(data.get("ending_type", ""))
+	ch3_choice = str(data.get("ch3_choice", ""))
+	ch4_ally_saved = bool(data.get("ch4_ally_saved", false))
+	ch5_hendra_fate = str(data.get("ch5_hendra_fate", ""))
+	ch5_archive_1966_found = bool(data.get("ch5_archive_1966_found", false))
+	ch6_patok_broken = clampi(int(data.get("ch6_patok_broken", 0)), 0, 3)
+	ch6_patok_reinforced = clampi(int(data.get("ch6_patok_reinforced", 0)), 0, 3)
+	intro_cutscene_pending = false
+	QuestManager.reset_all()
+	if data.has("quests") and data["quests"] is Dictionary:
+		QuestManager.deserialize(data["quests"])
+
+	pending_loaded_snapshot = {
+		"slot": slot,
+		"player_state": data.get("player_state", {}) if data.get("player_state", null) is Dictionary else {},
+		"world_state": data.get("world_state", {}) if data.get("world_state", null) is Dictionary else {},
+	}
+
+	QuestManager.quest_updated.emit()
+	set_state(GameState.PLAYING)
+	chapter_changed.emit(current_chapter)
+	stats_changed.emit(health, stamina, hunger, flashlight_battery)
+	time_changed.emit(current_day, hour_of_day)
+	is_loading_save = false
+	return true
+
+
+func has_save_file() -> bool:
+	return SaveSystemHelper.has_any_save()
+
+
+func save_game() -> void:
+	save_game_to_slot(active_save_slot)
+
+
+func save_game_to_slot(slot: int = -1) -> bool:
+	if state == GameState.MAIN_MENU:
+		return false
+	var target_slot: int = slot if SaveSystemHelper.is_valid_slot(slot) else active_save_slot
+	if not SaveSystemHelper.is_valid_slot(target_slot):
+		target_slot = 1
+	active_save_slot = target_slot
+
+	var runtime_snap: Dictionary = {}
+	if _runtime_capture_cb.is_valid():
+		var captured: Variant = _runtime_capture_cb.call()
+		if captured is Dictionary:
+			runtime_snap = captured
+
+	var p_state: Dictionary = runtime_snap.get("player_state", {}) if runtime_snap.get("player_state", null) is Dictionary else {}
+	var w_state: Dictionary = runtime_snap.get("world_state", {}) if runtime_snap.get("world_state", null) is Dictionary else {}
+	var loc_label: String = str(runtime_snap.get("location_label", SaveSystemHelper.format_chapter_label(int(current_chapter))))
+
+	var payload: Dictionary = {
+		"difficulty": int(difficulty),
+		"health": health,
+		"stamina": stamina,
+		"hunger": hunger,
+		"battery": flashlight_battery,
+		"flashlight_on": flashlight_on,
+		"horror_tension": horror_tension,
+		"day": current_day,
+		"hour": hour_of_day,
+		"chapter": int(current_chapter),
+		"ch1_sub_zone": int(ch1_sub_zone),
+		"ch2_zone": int(ch2_zone),
+		"ch2_loop_count": ch2_loop_count,
+		"ch2_loop_target": ch2_loop_target,
+		"ch2_locked_branch": ch2_locked_branch,
+		"ch2_loop_seed": ch2_loop_seed,
+		"ch2_visited_biomes": ch2_visited_biomes,
+		"ch2_cave_biome": ch2_cave_biome,
+		"ch2_returned_to_post": ch2_returned_to_post,
+		"ending_type": ending_type,
+		"ch3_choice": ch3_choice,
+		"ch4_ally_saved": ch4_ally_saved,
+		"ch5_hendra_fate": ch5_hendra_fate,
+		"ch5_archive_1966_found": ch5_archive_1966_found,
+		"ch6_patok_broken": clampi(ch6_patok_broken, 0, 3),
+		"ch6_patok_reinforced": clampi(ch6_patok_reinforced, 0, 3),
+		"quests": QuestManager.serialize(),
+		"player_state": p_state,
+		"world_state": w_state,
+		"meta": {
+			"chapter_title": SaveSystemHelper.format_chapter_label(int(current_chapter)),
+			"clock_str": SaveSystemHelper.format_clock_str(current_day, hour_of_day),
+			"location_label": loc_label,
+			"saved_at": SaveSystemHelper.format_timestamp_now(),
+			"difficulty": int(difficulty),
+			"difficulty_label": get_difficulty_label(),
+		},
+	}
+	return SaveSystemHelper.save_slot(target_slot, payload)
+
+
+func set_state(new_state: GameState) -> void:
+	state = new_state
+	get_tree().paused = (state == GameState.PAUSED)
+	state_changed.emit(state)
+	if state == GameState.PLAYING and not is_touch_mode():
+		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	else:
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
+func transition_to_chapter(new_chapter: ChapterId) -> void:
+	current_chapter = new_chapter
+	_segment_fail_counts.clear()
+	if int(new_chapter) >= 3:
+		ch2_returned_to_post = false
+	match new_chapter:
+		ChapterId.CHAPTER_2:
+			hour_of_day = 21.30
+			horror_tension = 0.72
+			reset_forest_loop_state()
+		ChapterId.CHAPTER_2B:
+			hour_of_day = 22.10
+			horror_tension = 0.68
+		ChapterId.CHAPTER_3:
+			hour_of_day = 22.15
+			horror_tension = 0.72
+		ChapterId.CHAPTER_4:
+			hour_of_day = 23.10
+			horror_tension = 0.78
+		ChapterId.CHAPTER_5:
+			hour_of_day = 1.15
+			horror_tension = 0.80
+		ChapterId.CHAPTER_6:
+			hour_of_day = 2.40
+			horror_tension = 0.85
+		ChapterId.CHAPTER_7:
+			hour_of_day = 3.50
+			horror_tension = 0.92
+	chapter_changed.emit(current_chapter)
+	time_changed.emit(current_day, hour_of_day)
+	QuestManager.quest_updated.emit()
+	save_game()
+	match new_chapter:
+		ChapterId.CHAPTER_2:
+			cutscene_requested.emit("enter_forest")
+		ChapterId.CHAPTER_2B:
+			push_notification("Bab 2B — Jalur Jurang Kabut", "Ikuti Peta Dukuh Sela (tersimpan di HP -> Arsip Foto). Seberangi jembatan gantung di atas jurang!", 6.0)
+		ChapterId.CHAPTER_3:
+			push_notification("Bab 3 — Dukuh Sela", "Selidiki rumah-rumah kosong untuk menemukan 3 petunjuk warga.", 3.5)
+		ChapterId.CHAPTER_4:
+			var ch4_msg: String = "Kalian lolos dari kejaran. Koordinasi dengan Sari, Jaka, dan Pak Darma di dekat Depo Loko Tua, lalu cari jalan keluar lewat terowongan utara."
+			push_notification("Bab 4 - Stasiun Loko Tua", ch4_msg, 6.5)
+		ChapterId.CHAPTER_5:
+			push_notification("Bab 5 - Pos Induk", "Masuki Pos Induk Kehutanan dan telusuri sumber suara statis radio.", 3.5)
+		ChapterId.CHAPTER_6:
+			push_notification("Bab 6 — Rawa Paku Bumi", "Periksa tiga patok keramat di tengah rawa berkabut.", 3.5)
+		ChapterId.CHAPTER_7:
+			push_notification("Bab 7 — Jantung Wono Peteng", "Semua jejak dan keputusanmu bermuara di sini. Hadapi kebenaran terakhir.", 6.5)
+
+
+func return_to_post_after_ch2() -> void:
+	ch2_returned_to_post = true
+	current_chapter = ChapterId.CHAPTER_1
+	hour_of_day = 4.45
+	horror_tension = 0.55
+	chapter_changed.emit(current_chapter)
+	time_changed.emit(current_day, hour_of_day)
+	save_game()
+	cutscene_requested.emit("return_post")
+
+
+func set_paused(paused: bool) -> void:
+	if state != GameState.PLAYING and state != GameState.PAUSED:
+		return
+	if paused:
+		Engine.time_scale = 1.0
+	set_state(GameState.PAUSED if paused else GameState.PLAYING)
+
+
+func return_to_main_menu() -> void:
+	Engine.time_scale = 1.0
+	intro_cutscene_pending = false
+	save_game()
+	set_state(GameState.MAIN_MENU)
+
+
+func trigger_ending() -> void:
+	trigger_ending_with_type("desa_sela")
+
+
+func is_ch7_true_ending_unlocked() -> bool:
+	return ch6_patok_broken >= 2 and ch5_archive_1966_found
+
+
+func is_ch7_coverup_ending_unlocked() -> bool:
+	return ch6_patok_reinforced >= 2 or ch3_choice == "chase_hendra"
+
+
+func trigger_ending_with_type(etype: String) -> void:
+	# Instant ending pasca-Chapter 2 (bad_report) dan ending di Chapter 3 dinonaktifkan — arahkan ke alur 7 Chapter!
+	if current_chapter == ChapterId.CHAPTER_1 and ch2_returned_to_post:
+		push_notification("Laporan Mencurigakan", "Sinyal Pak Hendra terputus statis. Bima tetap harus berangkat ke Dukuh Sela!", 5.0)
+		transition_to_chapter(ChapterId.CHAPTER_3)
+		return
+	if current_chapter == ChapterId.CHAPTER_3:
+		push_notification("Konflik Belum Berakhir", "Gerbang Segel Utara retak — cerita berlanjut ke Chapter 4!", 4.5)
+		return
+	ending_type = etype
+	AchievementManager.on_game_completed(etype)
+	match etype:
+		"break_pact":
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch7_ending_true.ogg", -1.5, "res://assets/audio/voices/voice_bima_ending_desa_sela.ogg")
+		"replace_keeper":
+			AudioManager.play_sfx("res://assets/audio/sfx/seal_ritual_drone.ogg", -4.0, 0.0)
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch7_ending_keeper.ogg", -1.5, "res://assets/audio/voices/voice_bima_ending_desa_sela.ogg")
+		"cover_up":
+			AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -5.0, 0.03)
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch7_ending_coverup.ogg", -1.5, "res://assets/audio/voices/voice_bima_ending_report.ogg")
+		"wono_peteng_rises":
+			AudioManager.play_sfx("res://assets/audio/sfx/jumpscare_guardian_ch2.ogg", -2.5, 0.02)
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch7_ending_bad.ogg", -1.5, "res://assets/audio/voices/voice_bima_ending_report.ogg")
+		"bad_report":
+			AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -5.0, 0.03)
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ending_report.ogg")
+		_:
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ending_desa_sela.ogg")
+	save_game()
+	set_state(GameState.ENDING)
+
+
+func trigger_haptic(duration_ms: int, amplitude: float = -1.0) -> void:
+	if not haptic_enabled or duration_ms <= 0:
+		return
+	if OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("mobile"):
+		Input.vibrate_handheld(clampi(duration_ms, 10, 400), amplitude)
+
+
+func apply_damage(amount: float, reason: String) -> void:
+	if state != GameState.PLAYING:
+		return
+	var scaled_amount: float = maxf(1.0, amount * get_difficulty_damage_multiplier())
+	health = maxf(0.0, health - scaled_amount)
+	AchievementManager.record_damage(scaled_amount)
+	trigger_haptic(int(clampf(scaled_amount * 3.5, 45.0, 140.0)), 0.85)
+	horror_pulse.emit(clampf(scaled_amount / 25.0, 0.35, 1.0))
+	stats_changed.emit(health, stamina, hunger, flashlight_battery)
+	if health <= 0.0:
+		if current_chapter == ChapterId.CHAPTER_7:
+			push_notification("Wono Peteng Bangkit", "%s — Bima tumbang di hadapan Sang Penunggu!" % reason, 5.5)
+			trigger_ending_with_type("wono_peteng_rises")
+			return
+		if difficulty == Difficulty.STORY:
+			health = 85.0
+		elif difficulty == Difficulty.NIGHTMARE:
+			health = 55.0
+		else:
+			health = 70.0
+		hunger = maxf(hunger, 50.0)
+		stats_changed.emit(health, stamina, hunger, flashlight_battery)
+		push_notification("Pingsan di Hutan", "%s - Kamu tersadar kembali di titik aman." % reason, 5.0)
+		chapter_changed.emit(current_chapter)
+
+
+func heal_and_feed(hp_add: float, hunger_add: float, stamina_add: float, battery_add: float = 0.0) -> void:
+	health = minf(100.0, health + hp_add)
+	hunger = minf(100.0, hunger + hunger_add)
+	stamina = minf(100.0, stamina + stamina_add)
+	flashlight_battery = minf(100.0, flashlight_battery + battery_add)
+	stats_changed.emit(health, stamina, hunger, flashlight_battery)
+
+
+func push_notification(title: String, body: String, duration: float = 4.5) -> void:
+	notification_pushed.emit(title, body, duration)
+
+
+func emit_noise(world_pos: Vector3, loudness: float, source_id: String = "") -> void:
+	noise_emitted.emit(world_pos, loudness, source_id)
+
+
+func record_segment_fail(seg_id: String) -> int:
+	var prev: int = int(_segment_fail_counts.get(seg_id, 0)) + 1
+	_segment_fail_counts[seg_id] = prev
+	return prev
+
+
+func reset_segment_fail(seg_id: String) -> void:
+	if _segment_fail_counts.has(seg_id):
+		_segment_fail_counts.erase(seg_id)
+
+
+func get_qte_bonus_seconds(seg_id: String) -> float:
+	var base_bonus: float = get_difficulty_qte_bonus_seconds()
+	if difficulty == Difficulty.NIGHTMARE:
+		return base_bonus
+	var fails: int = int(_segment_fail_counts.get(seg_id, 0))
+	if fails >= 3:
+		return base_bonus + 0.70
+	if fails >= 2:
+		return base_bonus + 0.35
+	return base_bonus
+
+
+func get_enemy_speed_multiplier(seg_id: String) -> float:
+	var diff_mult: float = get_difficulty_enemy_speed_multiplier()
+	if difficulty == Difficulty.NIGHTMARE:
+		return diff_mult
+	var fails: int = int(_segment_fail_counts.get(seg_id, 0))
+	if fails >= 3:
+		return diff_mult * 0.85
+	if fails >= 2:
+		return diff_mult * 0.91
+	return diff_mult
+
+
+func reset_forest_loop_state() -> void:
+	ch1_sub_zone = Ch1SubZone.POS_SEKTOR_IV
+	ch2_zone = ForestZone.LOOP_FOREST
+	ch2_loop_count = 0
+	ch2_loop_target = randi_range(2, 3)
+	ch2_locked_branch = ""
+	ch2_loop_seed = 0
+	ch2_visited_biomes.clear()
+	ch2_cave_biome = 0
+
+
+func return_to_forest_crossroads() -> void:
+	ch1_sub_zone = Ch1SubZone.POS_SEKTOR_IV
+	ch2_zone = ForestZone.LOOP_FOREST
+	ch2_loop_count = 0
+	ch2_loop_target = 1 # Setelah bioma pertama, cukup 1 loop pendek agar eksplorasi bioma berikutnya tetap seru
+	ch2_locked_branch = ""
+	ch2_loop_seed += 1
+	forest_zone_changed.emit(ch2_zone, ch2_loop_count)
+	push_notification(
+		"Kembali ke Persimpangan Hutan",
+		"Pilih jalur lain di persimpangan untuk melacak sisa petunjuk di bioma lain (%d/3 area ditemukan)." % ch2_visited_biomes.size(),
+		5.5
+	)
+	save_game()
+
+
+func get_forest_zone_name() -> String:
+	match ch2_zone:
+		ForestZone.JURANG_AKAR:
+			return "Jurang Akar Keramat"
+		ForestZone.RAWA_KABUT:
+			return "Rawa Lembah Kabut"
+		ForestZone.RIMBA_PEMBALAK:
+			return "Rimba Pembalak"
+		_:
+			return "Hutan Larangan"
+
+
+func _pick_target_biome_from_branch(branch: String) -> ForestZone:
+	var desired: ForestZone = ForestZone.RAWA_KABUT
+	match branch:
+		"right":
+			desired = ForestZone.JURANG_AKAR
+		"straight":
+			desired = ForestZone.RAWA_KABUT
+		"left":
+			desired = ForestZone.RIMBA_PEMBALAK
+	# Jika bioma tujuan sudah pernah dikunjungi dan masih ada bioma lain yang belum dikunjungi, arahkan ke yang belum!
+	if ch2_visited_biomes.has(int(desired)) and ch2_visited_biomes.size() < 3:
+		for candidate: ForestZone in [ForestZone.RIMBA_PEMBALAK, ForestZone.JURANG_AKAR, ForestZone.RAWA_KABUT]:
+			if not ch2_visited_biomes.has(int(candidate)):
+				return candidate
+	return desired
+
+
+func choose_forest_branch(dir: String) -> void:
+	if current_chapter != ChapterId.CHAPTER_2 or ch2_zone != ForestZone.LOOP_FOREST:
+		return
+	if ch2_locked_branch.is_empty():
+		ch2_locked_branch = dir
+		if ch2_visited_biomes.is_empty():
+			ch2_loop_target = randi_range(2, 3)
+		else:
+			ch2_loop_target = 1
+	ch2_loop_count += 1
+	ch2_loop_seed += 1
+	horror_tension = minf(1.0, horror_tension + 0.08)
+
+	if ch2_loop_count >= ch2_loop_target:
+		ch2_zone = _pick_target_biome_from_branch(ch2_locked_branch)
+		var zone_int: int = int(ch2_zone)
+		if not ch2_visited_biomes.has(zone_int):
+			ch2_visited_biomes.append(zone_int)
+		# Gua Labirin Petilasan HANYA muncul di bioma KE-3 (terakhir yang dikunjungi!)
+		if ch2_visited_biomes.size() >= 3 and ch2_cave_biome == 0:
+			ch2_cave_biome = zone_int
+
+		var arrive_voice: String = "res://assets/audio/voices/voice_bima_enter_forest.ogg"
+		var arrive_line: String = "\"Kabutnya pekat banget... tanahnya berlumpur dan berbau amis. Senter pun hampir tidak tembus ke depan.\""
+		match ch2_zone:
+			ForestZone.JURANG_AKAR:
+				arrive_voice = "res://assets/audio/voices/voice_bima_enter_forest.ogg"
+				arrive_line = "\"Gila... akar-akar pohon raksasa ini melilit sampai menutup langit. Seperti wilayah yang tidak boleh diinjak manusia.\""
+			ForestZone.RAWA_KABUT:
+				arrive_voice = "res://assets/audio/voices/voice_bima_enter_forest.ogg"
+				arrive_line = "\"Kabutnya pekat banget... tanahnya berlumpur dan berbau amis. Senter pun hampir tidak tembus ke depan.\""
+			ForestZone.RIMBA_PEMBALAK:
+				arrive_voice = "res://assets/audio/voices/voice_bima_enter_forest.ogg"
+				arrive_line = "\"Ini hutan gundul bekas tebangan liar... kamp pembalak di depan kosong melompong. Apa yang membuat mereka kabur?\""
+
+		AudioManager.play_sfx("res://assets/audio/sfx/kentongan.ogg", -7.0, 0.05)
+		AudioManager.play_voice(arrive_voice)
+		push_notification("Memasuki %s" % get_forest_zone_name(), arrive_line, 6.5)
+		forest_zone_changed.emit(ch2_zone, ch2_loop_count)
+		cutscene_requested.emit("arrive_biome")
+	else:
+		horror_pulse.emit(0.45)
+		match ch2_loop_count:
+			1:
+				AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -5.0, 0.05)
+				push_notification("Bima", "\"Tunggu... bukannya tadi aku baru saja lewat jalan setapak ini? Gerbang belakang juga menghilang...\"", 6.0)
+			2:
+				AudioManager.play_sfx("res://assets/audio/sfx/ghost_footstep_rush.ogg", -5.0, 0.05)
+				push_notification("Bima", "\"Muter-muter lagi... GPS di HP juga mati total. Ada sesuatu di hutan ini yang membelokkan langkahku.\"", 6.0)
+			_:
+				AudioManager.play_sfx("res://assets/audio/sfx/ghost_scratch_wood.ogg", -5.0, 0.05)
+				push_notification("Bima", "\"Astaga... pertigaan tanpa tanda lagi! Hawanya makin dingin... tapi pasti ada ujungnya.\"", 6.0)
+		forest_zone_changed.emit(ch2_zone, ch2_loop_count)
+
+	save_game()
+
+
+func apply_graphics_preset(preset_id: String, emit_and_save: bool = true) -> void:
+	gfx_preset = preset_id
+	var is_mob: bool = OS.has_feature("android") or OS.has_feature("mobile")
+	match preset_id:
+		"hemat":
+			gfx_max_fps = 30
+			gfx_render_scale = 0.50
+			gfx_shadows_enabled = false
+			gfx_grass_distance = 9.0
+			gfx_low_fx = true
+			quality_low = true
+		"seimbang":
+			gfx_max_fps = 45
+			gfx_render_scale = 0.75
+			gfx_shadows_enabled = true
+			gfx_grass_distance = 13.0
+			gfx_low_fx = false
+			quality_low = true
+		"tinggi":
+			gfx_max_fps = 60
+			gfx_render_scale = _get_high_render_scale() if is_mob else 1.00
+			gfx_shadows_enabled = true
+			gfx_grass_distance = 22.0
+			gfx_low_fx = false
+			quality_low = false
+	apply_runtime_graphics()
+	if emit_and_save:
+		save_graphics_settings()
+		graphics_settings_changed.emit()
+
+
+func _get_high_render_scale() -> float:
+	if not (OS.has_feature("android") or OS.has_feature("mobile")):
+		return 1.00
+	var win_sz: Vector2i = DisplayServer.window_get_size()
+	var short_side: float = float(mini(win_sz.x, win_sz.y))
+	if short_side > 1080.0:
+		# Cap resolusi render 3D ke 1080p pada layar HiDPI/1.5K/WQHD (mis. 2800x1260 -> 0.86x = 2408x1084) agar GPU lebih adem
+		return snappedf(clampf(1080.0 / short_side, 0.55, 1.00), 0.01)
+	return 1.00
+
+
+func apply_runtime_graphics() -> void:
+	Engine.max_fps = clampi(gfx_max_fps, 24, 120)
+	var vp: Viewport = get_viewport()
+	if vp != null:
+		vp.scaling_3d_scale = clampf(gfx_render_scale, 0.50, 1.00)
+		var is_high: bool = (not gfx_low_fx and not quality_low)
+		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if is_high else Viewport.SCREEN_SPACE_AA_DISABLED
+
+
+func save_graphics_settings() -> void:
+	var payload: Dictionary = {
+		"gfx_preset": gfx_preset,
+		"gfx_max_fps": gfx_max_fps,
+		"gfx_render_scale": gfx_render_scale,
+		"gfx_shadows_enabled": gfx_shadows_enabled,
+		"gfx_grass_distance": gfx_grass_distance,
+		"gfx_low_fx": gfx_low_fx,
+		"gfx_show_fps": gfx_show_fps,
+		"diegetic_hud_enabled": diegetic_hud_enabled,
+		"gfx_subtitle_size": gfx_subtitle_size,
+		"audio_bgm_vol": audio_bgm_vol,
+		"audio_sfx_vol": audio_sfx_vol,
+		"audio_voice_vol": audio_voice_vol,
+		"haptic_enabled": haptic_enabled,
+		"camera_shake_scale": camera_shake_scale,
+	}
+	var file: FileAccess = FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify(payload, "\t"))
+		file.close()
+
+
+func load_graphics_settings() -> void:
+	if not FileAccess.file_exists(SETTINGS_PATH):
+		# Default aman Anti-Panas untuk Android/mobile, Tinggi untuk desktop
+		if OS.has_feature("android") or OS.has_feature("mobile"):
+			apply_graphics_preset("hemat", false)
+		else:
+			apply_graphics_preset("tinggi", false)
+		return
+	var file: FileAccess = FileAccess.open(SETTINGS_PATH, FileAccess.READ)
+	if file == null:
+		return
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	if not (parsed is Dictionary):
+		return
+	var d: Dictionary = parsed
+	gfx_preset = str(d.get("gfx_preset", "hemat"))
+	gfx_max_fps = clampi(int(d.get("gfx_max_fps", 30)), 24, 120)
+	gfx_render_scale = clampf(float(d.get("gfx_render_scale", 0.50)), 0.50, 1.00)
+	if gfx_preset == "hemat" and gfx_render_scale > 0.52:
+		gfx_render_scale = 0.50
+	gfx_shadows_enabled = bool(d.get("gfx_shadows_enabled", false))
+	gfx_grass_distance = clampf(float(d.get("gfx_grass_distance", 9.0)), 8.0, 22.0)
+	if gfx_preset == "tinggi":
+		var target_high_scale: float = _get_high_render_scale()
+		if OS.has_feature("android") or OS.has_feature("mobile"):
+			if gfx_render_scale > target_high_scale + 0.01:
+				gfx_render_scale = target_high_scale
+		else:
+			gfx_render_scale = maxf(gfx_render_scale, 1.00)
+		gfx_grass_distance = maxf(gfx_grass_distance, 22.0)
+	gfx_low_fx = bool(d.get("gfx_low_fx", true))
+	gfx_show_fps = bool(d.get("gfx_show_fps", false))
+	diegetic_hud_enabled = bool(d.get("diegetic_hud_enabled", true))
+	gfx_subtitle_size = clampi(int(d.get("gfx_subtitle_size", 1)), 0, 2)
+	audio_bgm_vol = clampf(float(d.get("audio_bgm_vol", 0.65)), 0.0, 1.0)
+	audio_sfx_vol = clampf(float(d.get("audio_sfx_vol", 0.75)), 0.0, 1.0)
+	audio_voice_vol = clampf(float(d.get("audio_voice_vol", 1.00)), 0.0, 1.0)
+	haptic_enabled = bool(d.get("haptic_enabled", true))
+	camera_shake_scale = clampf(float(d.get("camera_shake_scale", 1.0)), 0.0, 1.0)
+	quality_low = gfx_low_fx or gfx_max_fps <= 45
+	apply_runtime_graphics()
+
+
+func set_flashlight(on: bool) -> void:
+	flashlight_on = on
+
+
+func set_ch1_sub_zone(new_zone: Ch1SubZone) -> void:
+	if current_chapter != ChapterId.CHAPTER_1:
+		return
+	if ch1_sub_zone == new_zone:
+		return
+	ch1_sub_zone = new_zone
+	ch1_sub_zone_changed.emit(ch1_sub_zone)
+
+
+func get_ch1_sub_zone_name() -> String:
+	match ch1_sub_zone:
+		Ch1SubZone.DESA_PENYANGGA:
+			return "Warung & Desa Kalirejo"
+		Ch1SubZone.KANTOR_DINAS:
+			return "Kantor Dinas Kehutanan"
+		_:
+			return "Pos Pengawasan Sektor IV"
+
+func start_debug_ch1_sub_zone(target_zone: Ch1SubZone, slot: int = -1) -> void:
+	if SaveSystemHelper.is_valid_slot(slot):
+		active_save_slot = slot
+	pending_loaded_snapshot.clear()
+	is_loading_save = false
+	health = 100.0
+	stamina = 100.0
+	hunger = 100.0
+	flashlight_battery = 100.0
+	flashlight_on = false
+	current_chapter = ChapterId.CHAPTER_1
+	ch2_returned_to_post = false
+	ending_type = ""
+	_segment_fail_counts.clear()
+	ch3_choice = ""
+	ch4_ally_saved = false
+	ch5_hendra_fate = ""
+	ch5_archive_1966_found = false
+	ch6_patok_broken = 0
+	ch6_patok_reinforced = 0
+	reset_forest_loop_state()
+	intro_cutscene_pending = false
+	QuestManager.reset_all()
+	# Tandai prasyarat Hari 1-3 selesai agar interaksi sub-zona Hari 4/5 langsung aktif
+	QuestManager.ch1_arrived_post = true
+	QuestManager.ch1_hendra_briefed = true
+	QuestManager.ch1_day1_unpacked = true
+	QuestManager.ch1_phone_tutorial_done = true
+	QuestManager.ch1_logbook_read = true
+	QuestManager.ch1_day1_coffee_done = true
+	QuestManager.ch1_day1_waited_dusk = true
+	QuestManager.ch1_fuel_collected = true
+	QuestManager.ch1_genset_running = true
+	QuestManager.ch1_day1_door_locked = true
+	QuestManager.ch1_day1_waited_night = true
+	QuestManager.ch1_day1_radio_done = true
+	QuestManager.ch1_day1_slept = true
+	QuestManager.ch1_day2_door_inspected = true
+	QuestManager.ch1_day2_coffee_done = true
+	QuestManager.ch1_day2_antenna_checked = true
+	QuestManager.ch1_supply_collected = true
+	QuestManager.ch1_day2_waited_night = true
+	QuestManager.ch1_day2_radio_done = true
+	QuestManager.ch1_day2_slept = true
+	QuestManager.ch1_day3_waited_d3_night = true
+	QuestManager.ch1_day3_d3_radio_done = true
+	QuestManager.ch1_day3_slept = true
+	QuestManager.ch1_day4_coffee_done = true
+	if QuestManager.ch1_extra_logs_cleared.size() >= 5:
+		QuestManager.ch1_extra_logs_cleared[3] = true
+		QuestManager.ch1_extra_logs_cleared[4] = true
+	if target_zone == Ch1SubZone.KANTOR_DINAS:
+		current_day = 5
+		hour_of_day = 11.50
+		horror_tension = 0.42
+		QuestManager.ch1_day4_desa_visited = true
+		QuestManager.ch1_day4_returned_post = true
+		QuestManager.ch1_day4_waited_rain = true
+		QuestManager.ch1_day4_rain_genset_checked = true
+		QuestManager.ch1_day4_radio_done = true
+		QuestManager.ch1_day4_slept = true
+		QuestManager.ch1_day5_antenna_checked = true
+		ch1_sub_zone = Ch1SubZone.KANTOR_DINAS
+	else:
+		current_day = 4
+		hour_of_day = 13.50
+		horror_tension = 0.35
+		ch1_sub_zone = Ch1SubZone.DESA_PENYANGGA
+	set_state(GameState.PLAYING)
+	chapter_changed.emit(current_chapter)
+	stats_changed.emit(health, stamina, hunger, flashlight_battery)
+	time_changed.emit(current_day, hour_of_day)
+	QuestManager.quest_updated.emit()
+	save_game()
+	if ch1_sub_zone == Ch1SubZone.KANTOR_DINAS:
+		push_notification("Debug — Kantor Dinas (Hari 5)", "Langsung di Kantor Dinas Kehutanan Sektor IV. Temui Pak Hendra & cek meja Pak Darma.", 5.0)
+	else:
+		push_notification("Debug — Desa Kalirejo (Hari 4)", "Langsung di Warung & Desa Kalirejo. Temui Jaka & Sari di warung untuk ambil busi genset.", 5.0)

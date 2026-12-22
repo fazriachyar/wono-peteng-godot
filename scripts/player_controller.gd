@@ -1,0 +1,733 @@
+class_name PlayerController
+extends CharacterBody3D
+
+signal target_changed(target: Interactable)
+signal phone_toggle_requested()
+signal map_toggle_requested()
+signal equipment_changed()
+
+const WALK_SPEED: float = 3.1
+const SPRINT_SPEED: float = 7.4
+const SNEAK_SPEED: float = 1.35
+const GRAVITY: float = 20.0
+const CAMERA_HEIGHT: float = 1.63
+const SNEAK_CAMERA_HEIGHT: float = 1.08
+
+@onready var head: Node3D = $Head
+@onready var camera: Camera3D = $Head/Camera3D
+@onready var flashlight: SpotLight3D = $Head/Camera3D/Flashlight
+@onready var interact_ray: RayCast3D = $Head/Camera3D/InteractRay
+
+var character_model: Node3D = null
+var equipment_rig: EquipmentRig = null
+var _flashlight_fill: OmniLight3D = null
+var _flashlight_spill: SpotLight3D = null
+var _hand_soft_light: OmniLight3D = null
+var _phone_open: bool = false
+var input_locked: bool = false
+
+var _pitch: float = 0.0
+var _bob_time: float = 0.0
+var _idle_time: float = 0.0
+var _step_timer: float = 0.0
+var _virtual_move: Vector2 = Vector2.ZERO
+var _virtual_sprint: bool = false
+var _stamina_exhausted: bool = false
+var is_sneaking: bool = false
+var _current_cam_height: float = CAMERA_HEIGHT
+var _current_target: Interactable = null
+var _shake_strength: float = 0.0
+var _base_fov: float = 70.0
+var _low_batt_click_cd: float = 0.0
+var _prewarming: bool = false
+var _step_col: KinematicCollision3D = KinematicCollision3D.new()
+var _interact_check_accum: float = 0.0
+var _last_flashlight_on: bool = false
+var _was_on_floor: bool = true
+var _air_fall_speed: float = 0.0
+var _land_dip: float = 0.0
+var _fl_lag_yaw: float = 0.0
+var _fl_lag_pitch: float = 0.0
+
+
+func _ready() -> void:
+	# Jalankan _process setelah EquipmentRig (priority 10) agar posisi SpotLight3D sinkron dengan bone tangan di frame yang sama
+	process_priority = 20
+	collision_layer = 2
+	collision_mask = 1
+	floor_max_angle = deg_to_rad(52.0)
+	floor_snap_length = 0.25
+	safe_margin = 0.02
+	_base_fov = camera.fov
+	camera.near = 0.12
+	var is_mob_cam_r: bool = OS.has_feature("android") or OS.has_feature("mobile")
+	camera.far = 62.0 if GameManager.gfx_low_fx else (96.0 if GameManager.quality_low else (112.0 if is_mob_cam_r else 150.0))
+	# Kecualikan Visual Layer 3 (mesh kepala & wajah standing_man) agar kamera FPS tidak terhalang,
+	# namun bayangan tubuh/kepala tetap jatuh di tanah dan tetap terlihat oleh MenuCamera saat cutscene.
+	camera.set_cull_mask_value(3, false)
+	# Layer 1 (World/Dinding) + Layer 3 (Interactable) agar raycast TIDAK tembus dinding!
+	interact_ray.collision_mask = 5
+	call_deferred("_apply_polhut_uniform")
+
+	# Sorotan senter natural & terfokus (hotspot tajam + spill lembut di pinggiran, tidak terlalu menyebar!)
+	flashlight.visible = GameManager.flashlight_on
+	flashlight.shadow_enabled = not GameManager.quality_low
+	flashlight.light_color = Color(1.0, 0.96, 0.89)
+	flashlight.light_energy = 7.2
+	flashlight.spot_range = 40.0
+	flashlight.spot_angle = 28.0
+	flashlight.spot_attenuation = 1.05
+	# Kecualikan Visual Layer 2 & 3 (tubuh pemain & equipment FPS) agar tangan/senter tidak silau atau memblokir cahaya!
+	flashlight.light_cull_mask = 0xFFFFFFF9
+
+	# Outer lens spill lembut (mengikuti rotasi flashlight secara otomatis sebagai child)
+	_flashlight_spill = SpotLight3D.new()
+	_flashlight_spill.name = "FlashlightOuterSpill"
+	_flashlight_spill.light_color = Color(0.98, 0.93, 0.84)
+	_flashlight_spill.light_energy = 1.85
+	_flashlight_spill.spot_range = 20.0
+	_flashlight_spill.spot_angle = 46.0
+	_flashlight_spill.spot_attenuation = 1.75
+	_flashlight_spill.shadow_enabled = false
+	_flashlight_spill.light_cull_mask = 0xFFFFFFF9
+	_flashlight_spill.visible = GameManager.flashlight_on
+	flashlight.add_child(_flashlight_spill)
+
+	# Bounce light sangat tipis di jarak sangat dekat agar siluet di dekat pemain tetap natural tanpa menerangi seluruh ruangan
+	_flashlight_fill = OmniLight3D.new()
+	_flashlight_fill.name = "FlashlightCloseFill"
+	_flashlight_fill.position = Vector3(0.0, 0.0, -1.10)
+	_flashlight_fill.light_color = Color(0.96, 0.91, 0.82)
+	_flashlight_fill.light_energy = 0.45
+	_flashlight_fill.omni_range = 4.2
+	_flashlight_fill.omni_attenuation = 1.60
+	_flashlight_fill.shadow_enabled = false
+	_flashlight_fill.light_cull_mask = 0xFFFFFFF9
+	_flashlight_fill.visible = GameManager.flashlight_on
+	camera.add_child(_flashlight_fill)
+
+	# Cahaya lembut khusus tubuh/tangan (Layer 2 saja) agar tetap terbaca natural di gua gelap tanpa overexposure
+	_hand_soft_light = OmniLight3D.new()
+	_hand_soft_light.name = "HandSoftLight"
+	_hand_soft_light.position = Vector3(-0.15, 0.25, -0.20)
+	_hand_soft_light.light_color = Color(0.94, 0.88, 0.80)
+	_hand_soft_light.light_energy = 0.22
+	_hand_soft_light.omni_range = 1.8
+	_hand_soft_light.shadow_enabled = false
+	_hand_soft_light.light_cull_mask = 2
+	camera.add_child(_hand_soft_light)
+
+	character_model = get_node_or_null("CharacterRoot/CharacterModel") as Node3D
+	equipment_rig = get_node_or_null("EquipmentRig") as EquipmentRig
+	if equipment_rig == null:
+		equipment_rig = EquipmentRig.new()
+		equipment_rig.name = "EquipmentRig"
+		add_child(equipment_rig)
+	equipment_rig.setup_rig(character_model)
+	if GameManager.flashlight_on:
+		equipment_rig.request_right_equip(EquipmentRig.RightEquip.FLASHLIGHT)
+
+	GameManager.horror_pulse.connect(_on_horror_pulse)
+	GameManager.chapter_changed.connect(_on_chapter_changed)
+	GameManager.graphics_settings_changed.connect(_on_graphics_settings_changed)
+	_apply_flashlight_state()
+	call_deferred("_prewarm_equipment_shaders")
+
+
+func _on_graphics_settings_changed() -> void:
+	if camera != null:
+		var is_mob_cam_u: bool = OS.has_feature("android") or OS.has_feature("mobile")
+		camera.far = 62.0 if GameManager.gfx_low_fx else (96.0 if GameManager.quality_low else (112.0 if is_mob_cam_u else 150.0))
+	_apply_flashlight_state()
+
+
+func _apply_flashlight_state() -> void:
+	if _prewarming:
+		return
+	var on: bool = GameManager.flashlight_on
+	_last_flashlight_on = on
+	var single_light: bool = GameManager.gfx_low_fx
+	var is_mob: bool = OS.has_feature("android") or OS.has_feature("mobile")
+	flashlight.visible = on
+	flashlight.shadow_enabled = GameManager.gfx_shadows_enabled and not GameManager.quality_low and not is_mob
+	flashlight.spot_angle = 34.0 if single_light else 28.0
+	if _flashlight_spill != null:
+		_flashlight_spill.visible = on and not single_light
+	# Di Android/mobile, konsolidasi lampu senter (matikan fill omni light agar bebas thermal throttling di 8s Gen 4)
+	if _flashlight_fill != null:
+		_flashlight_fill.visible = on and not single_light and not is_mob
+	if _hand_soft_light != null:
+		_hand_soft_light.visible = not single_light
+
+
+func _prewarm_equipment_shaders() -> void:
+	if not is_inside_tree():
+		return
+	_prewarming = true
+	if equipment_rig != null:
+		equipment_rig.begin_prewarm()
+	# Pre-warm SpotLight3D (dan spill/fill jika bukan mode Hemat) agar GLES3 mengompilasi shader saat Main Menu
+	flashlight.visible = true
+	flashlight.light_energy = 0.001
+	if not GameManager.gfx_low_fx:
+		if _flashlight_spill != null:
+			_flashlight_spill.visible = true
+			_flashlight_spill.light_energy = 0.001
+		if _flashlight_fill != null:
+			_flashlight_fill.visible = true
+			_flashlight_fill.light_energy = 0.001
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	_prewarming = false
+	if equipment_rig != null:
+		equipment_rig.end_prewarm()
+	flashlight.light_energy = 7.8 if GameManager.gfx_low_fx else 7.2
+	if _flashlight_spill != null:
+		_flashlight_spill.light_energy = 1.85
+	if _flashlight_fill != null:
+		_flashlight_fill.light_energy = 0.45
+	_apply_flashlight_state()
+
+
+func _on_chapter_changed(_new_chapter: GameManager.ChapterId) -> void:
+	if GameManager.is_loading_save:
+		return
+	if equipment_rig != null:
+		equipment_rig.request_right_equip(EquipmentRig.RightEquip.FLASHLIGHT if GameManager.flashlight_on else EquipmentRig.RightEquip.NONE)
+	equipment_changed.emit()
+
+
+func has_axe() -> bool:
+	return true
+
+
+func is_axe_equipped() -> bool:
+	return equipment_rig != null and equipment_rig.get_target_right_equip() == EquipmentRig.RightEquip.AXE
+
+
+func play_body_action(clip_name: String, duration: float = 0.85) -> void:
+	if equipment_rig != null:
+		equipment_rig.play_body_action(clip_name, duration)
+
+
+func set_phone_open(opened: bool) -> void:
+	_phone_open = opened
+	if equipment_rig != null:
+		equipment_rig.set_phone_open(opened)
+	if not GameManager.is_touch_mode() and not input_locked:
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE if opened else Input.MOUSE_MODE_CAPTURED)
+
+
+func _on_horror_pulse(intensity: float) -> void:
+	var scale_shake: float = clampf(GameManager.camera_shake_scale, 0.0, 1.0)
+	_shake_strength = maxf(_shake_strength, clampf(intensity, 0.0, 1.0) * 0.48 * scale_shake)
+	GameManager.trigger_haptic(int(clampf(intensity * 95.0, 28.0, 110.0)), clampf(intensity * 0.85, 0.35, 0.95))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if GameManager.state != GameManager.GameState.PLAYING or input_locked:
+		return
+
+	if event is InputEventKey:
+		var ek: InputEventKey = event
+		if ek.pressed and not ek.echo:
+			if ek.physical_keycode == KEY_P:
+				phone_toggle_requested.emit()
+				return
+			elif ek.physical_keycode == KEY_M:
+				map_toggle_requested.emit()
+				return
+
+	if _phone_open:
+		if event.is_action_pressed("pause"):
+			phone_toggle_requested.emit()
+		return
+
+	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
+		var mm: InputEventMouseMotion = event
+		rotate_look(-mm.relative.x * GameManager.look_sensitivity, -mm.relative.y * GameManager.look_sensitivity)
+	elif event is InputEventMouseButton and not GameManager.is_touch_mode():
+		var mb: InputEventMouseButton = event
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			if Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED:
+				Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+			elif is_axe_equipped() and equipment_rig != null:
+				equipment_rig.trigger_swing(true)
+				AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -8.0, 0.10)
+				# Tebasan kapak langsung mengenai Boss Ch7 atau mengaktifkan Altar Segel bila sedang dibidik
+				if _current_target != null and is_instance_valid(_current_target) and (_current_target.action_id == "ch7_seal_altar" or _current_target.action_id == "ch7_attack_boss") and _current_target.can_interact():
+					_current_target.interact()
+					_update_interact_target()
+
+	if event.is_action_pressed("flashlight"):
+		toggle_flashlight()
+	elif event.is_action_pressed("interact"):
+		trigger_interact()
+	elif event.is_action_pressed("use_item"):
+		QuestManager.use_selected_consumable()
+	elif event.is_action_pressed("pause"):
+		GameManager.set_paused(true)
+	elif event is InputEventKey:
+		var ek2: InputEventKey = event
+		if ek2.pressed and not ek2.echo:
+			if ek2.physical_keycode == KEY_C or ek2.physical_keycode == KEY_CTRL:
+				toggle_sneak()
+			elif ek2.physical_keycode == KEY_1:
+				toggle_flashlight()
+			elif ek2.physical_keycode == KEY_2 or ek2.physical_keycode == KEY_Q:
+				toggle_axe()
+			elif ek2.physical_keycode >= KEY_3 and ek2.physical_keycode <= KEY_5:
+				var slot_idx: int = ek2.physical_keycode - KEY_3
+				var owned: Array[String] = QuestManager.get_owned_consumable_list()
+				if slot_idx < owned.size():
+					QuestManager.use_consumable_by_id(owned[slot_idx])
+					play_body_action("Consume", 0.95)
+
+
+func set_virtual_move(vec: Vector2) -> void:
+	_virtual_move = vec.limit_length(1.0)
+
+
+func set_virtual_sprint(active: bool) -> void:
+	_virtual_sprint = active
+	if active:
+		is_sneaking = false
+
+
+func set_sneaking(active: bool) -> void:
+	is_sneaking = active
+	if active:
+		_virtual_sprint = false
+
+
+func toggle_sneak() -> void:
+	set_sneaking(not is_sneaking)
+
+
+func is_moving_input() -> bool:
+	if _phone_open or input_locked:
+		return false
+	if _virtual_move.length_squared() > 0.008:
+		return true
+	return Input.get_vector("move_left", "move_right", "move_forward", "move_back").length_squared() > 0.008
+
+
+func rotate_look(yaw_delta: float, pitch_delta: float) -> void:
+	if input_locked:
+		return
+	rotate_y(yaw_delta)
+	_pitch = clampf(_pitch + pitch_delta, deg_to_rad(-78.0), deg_to_rad(78.0))
+	head.rotation.x = _pitch
+	_fl_lag_yaw = clampf(_fl_lag_yaw - yaw_delta * 0.55, -0.10, 0.10)
+	_fl_lag_pitch = clampf(_fl_lag_pitch - pitch_delta * 0.45, -0.08, 0.08)
+	if equipment_rig != null:
+		equipment_rig.set_look_pitch(_pitch)
+		equipment_rig.add_look_sway(yaw_delta, pitch_delta)
+
+
+func toggle_flashlight() -> void:
+	if not GameManager.flashlight_on and GameManager.flashlight_battery <= 1.0:
+		GameManager.push_notification("Baterai Habis", "Gunakan Getah Pinus atau isi ulang energi.", 3.0)
+		return
+	GameManager.flashlight_on = not GameManager.flashlight_on
+	_apply_flashlight_state()
+	if equipment_rig != null:
+		equipment_rig.request_right_equip(EquipmentRig.RightEquip.FLASHLIGHT if GameManager.flashlight_on else EquipmentRig.RightEquip.NONE)
+	AudioManager.play_sfx("res://assets/audio/sfx/flashlight_click.ogg", -8.0, 0.04)
+	equipment_changed.emit()
+
+
+func toggle_axe() -> void:
+	if not has_axe():
+		GameManager.push_notification("Belum Punya Kapak/Parang", "Ambil Kardus Paket Suplai di pinggir jalan aspal terlebih dahulu.", 3.5)
+		return
+	if is_axe_equipped():
+		if equipment_rig != null:
+			equipment_rig.request_right_equip(EquipmentRig.RightEquip.NONE)
+	else:
+		GameManager.flashlight_on = false
+		_apply_flashlight_state()
+		if equipment_rig != null:
+			equipment_rig.request_right_equip(EquipmentRig.RightEquip.AXE)
+	AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -9.0, 0.06)
+	equipment_changed.emit()
+
+
+func unequip_right_item() -> void:
+	if GameManager.flashlight_on:
+		GameManager.flashlight_on = false
+		_apply_flashlight_state()
+	if equipment_rig != null:
+		equipment_rig.request_right_equip(EquipmentRig.RightEquip.NONE)
+	equipment_changed.emit()
+
+
+func force_unequip_all() -> void:
+	_phone_open = false
+	if GameManager.flashlight_on:
+		GameManager.flashlight_on = false
+		_apply_flashlight_state()
+	if equipment_rig != null:
+		equipment_rig.force_unequip_all()
+	equipment_changed.emit()
+
+
+func trigger_interact() -> void:
+	if input_locked:
+		return
+	if _current_target != null and is_instance_valid(_current_target) and _current_target.can_interact():
+		var is_chop: bool = _current_target.action_id.begins_with("clear_yard_log_") or _current_target.action_id.begins_with("clear_patrol_log_") or _current_target.action_id.begins_with("clear_extra_log_")
+		if (_current_target.action_id == "ch7_seal_altar" and QuestManager.is_ch7_lanterns_done()) or _current_target.action_id == "ch7_attack_boss":
+			is_chop = true
+		if is_chop and equipment_rig != null:
+			GameManager.flashlight_on = false
+			_apply_flashlight_state()
+			equipment_rig.request_right_equip(EquipmentRig.RightEquip.AXE)
+			equipment_rig.trigger_swing(true)
+			equipment_changed.emit()
+		elif equipment_rig != null:
+			equipment_rig.trigger_swing(false)
+		var prev_target: Interactable = _current_target
+		_current_target.interact()
+		_update_interact_target()
+		# Jika masih menatap objek yang sama (misal pintu dibuka/tutup atau tebasan 1/3->2/3), paksa refresh ikon & label HUD!
+		if _current_target == prev_target and _current_target != null and is_instance_valid(_current_target):
+			target_changed.emit(_current_target)
+
+
+func teleport_to(pos: Vector3, yaw_rad: float = 0.0) -> void:
+	_stamina_exhausted = false
+	global_position = pos
+	velocity = Vector3.ZERO
+	rotation.y = yaw_rad
+	_pitch = 0.0
+	head.rotation.x = 0.0
+	if equipment_rig != null:
+		equipment_rig.set_look_pitch(0.0)
+		equipment_rig.reset_look_sway()
+
+
+func capture_save_state() -> Dictionary:
+	var right_eq: int = 0
+	var bp_worn: bool = false
+	if equipment_rig != null:
+		right_eq = int(equipment_rig.active_right_equip)
+		bp_worn = equipment_rig._backpack_worn
+	return {
+		"pos": SaveSystemHelper.vec3_to_dict(global_position),
+		"yaw": snappedf(rotation.y, 0.0001),
+		"pitch": snappedf(_pitch, 0.0001),
+		"sneaking": is_sneaking,
+		"right_equip": right_eq,
+		"backpack_worn": bp_worn,
+	}
+
+
+func apply_save_state(state_dict: Dictionary, min_floor_y: float = -9999.0) -> void:
+	if state_dict.is_empty():
+		return
+	if state_dict.has("pos") and state_dict["pos"] is Dictionary:
+		var target_pos: Vector3 = SaveSystemHelper.dict_to_vec3(state_dict["pos"], global_position)
+		if min_floor_y > -9000.0 and target_pos.y < min_floor_y:
+			target_pos.y = min_floor_y
+		global_position = target_pos
+	velocity = Vector3.ZERO
+	rotation.y = float(state_dict.get("yaw", rotation.y))
+	_pitch = clampf(float(state_dict.get("pitch", 0.0)), deg_to_rad(-78.0), deg_to_rad(78.0))
+	head.rotation.x = _pitch
+	is_sneaking = bool(state_dict.get("sneaking", false))
+	_virtual_sprint = false
+	_virtual_move = Vector2.ZERO
+	_current_cam_height = SNEAK_CAMERA_HEIGHT if is_sneaking else CAMERA_HEIGHT
+	head.position.y = _current_cam_height
+	if equipment_rig != null:
+		equipment_rig.set_look_pitch(_pitch)
+		equipment_rig.reset_look_sway()
+		var right_eq_int: int = int(state_dict.get("right_equip", 0))
+		if right_eq_int == int(EquipmentRig.RightEquip.AXE):
+			GameManager.flashlight_on = false
+			equipment_rig.request_right_equip(EquipmentRig.RightEquip.AXE)
+		elif GameManager.flashlight_on or right_eq_int == int(EquipmentRig.RightEquip.FLASHLIGHT):
+			if GameManager.flashlight_on:
+				equipment_rig.request_right_equip(EquipmentRig.RightEquip.FLASHLIGHT)
+			else:
+				equipment_rig.request_right_equip(EquipmentRig.RightEquip.NONE)
+		else:
+			equipment_rig.request_right_equip(EquipmentRig.RightEquip.NONE)
+		if state_dict.has("backpack_worn"):
+			equipment_rig.set_backpack_worn(bool(state_dict.get("backpack_worn", false)))
+	_apply_flashlight_state()
+	equipment_changed.emit()
+
+
+func _physics_process(delta: float) -> void:
+	if GameManager.state != GameManager.GameState.PLAYING:
+		return
+
+	_idle_time += delta
+	if input_locked:
+		_virtual_move = Vector2.ZERO
+		velocity = Vector3.ZERO
+		if equipment_rig != null:
+			equipment_rig.update_animation(delta, false, false, _pitch, 0.0)
+		return
+
+	if not is_on_floor():
+		velocity.y -= GRAVITY * delta
+		_air_fall_speed = maxf(_air_fall_speed, -velocity.y)
+	else:
+		if not _was_on_floor and _air_fall_speed > 2.2:
+			_land_dip = maxf(_land_dip, clampf(_air_fall_speed * 0.016, 0.025, 0.11))
+			AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", -13.0, 0.08)
+		_air_fall_speed = 0.0
+		velocity.y = -0.1
+	_was_on_floor = is_on_floor()
+
+	var input_vec: Vector2 = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	if _virtual_move.length_squared() > 0.01:
+		input_vec = _virtual_move
+	if _phone_open:
+		input_vec = Vector2.ZERO
+
+	var wants_sprint: bool = (Input.is_action_pressed("sprint") or _virtual_sprint) and input_vec.length() > 0.25
+	if GameManager.stamina <= 2.0:
+		_stamina_exhausted = true
+	elif GameManager.stamina >= 18.0:
+		_stamina_exhausted = false
+	var sprinting: bool = wants_sprint and (not _stamina_exhausted) and GameManager.stamina > 2.0
+	var stamina_drain_mult: float = GameManager.get_difficulty_drain_multiplier()
+	if sprinting:
+		is_sneaking = false
+		GameManager.stamina = maxf(0.0, GameManager.stamina - delta * 22.0 * stamina_drain_mult)
+	else:
+		var base_regen: float = 17.0 if input_vec.length_squared() <= 0.01 else 12.5
+		if GameManager.difficulty == GameManager.Difficulty.STORY:
+			base_regen *= 1.20
+		elif GameManager.difficulty == GameManager.Difficulty.NIGHTMARE:
+			base_regen *= 0.85
+		GameManager.stamina = minf(100.0, GameManager.stamina + delta * base_regen)
+
+	var speed: float = SPRINT_SPEED if sprinting else (SNEAK_SPEED if is_sneaking else WALK_SPEED)
+	var forward: Vector3 = -transform.basis.z
+	var right: Vector3 = transform.basis.x
+	var move_dir: Vector3 = (right * input_vec.x + forward * (-input_vec.y)).normalized()
+
+	var is_moving: bool = move_dir.length_squared() > 0.001
+	if is_moving:
+		var accel_t: float = 1.0 - exp(-14.5 * delta)
+		velocity.x = lerpf(velocity.x, move_dir.x * speed, accel_t)
+		velocity.z = lerpf(velocity.z, move_dir.z * speed, accel_t)
+		_bob_time += delta * (11.5 if sprinting else (4.6 if is_sneaking else 7.4))
+		_step_timer -= delta
+		if _step_timer <= 0.0 and is_on_floor():
+			_step_timer = 0.36 if sprinting else (0.82 if is_sneaking else 0.56)
+			AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", -14.0 if sprinting else (-24.0 if is_sneaking else -18.0), 0.14)
+			if sprinting:
+				GameManager.emit_noise(global_position, 28.0, "sprint")
+			elif not is_sneaking:
+				GameManager.emit_noise(global_position, 9.5, "walk")
+	else:
+		velocity.x = move_toward(velocity.x, 0.0, speed * 9.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, speed * 9.0 * delta)
+
+	var pre_pos: Vector3 = global_position
+	var pre_vel: Vector3 = velocity
+	move_and_slide()
+	# Auto step-up halus (maks 0.34m) agar jembatan kayu, papan, tangga teras, & ambang pintu rumah selalu mulus dinaiki
+	if is_on_floor() and is_on_wall() and Vector2(pre_vel.x, pre_vel.z).length() > 0.2:
+		var step_dir: Vector3 = Vector3(pre_vel.x, 0.0, pre_vel.z).normalized()
+		var up_motion: Vector3 = Vector3(0.0, 0.34, 0.0)
+		if not test_move(Transform3D(global_transform.basis, pre_pos), up_motion):
+			var lifted_xf: Transform3D = Transform3D(global_transform.basis, pre_pos + up_motion)
+			var fwd_step: Vector3 = step_dir * 0.28
+			if not test_move(lifted_xf, fwd_step):
+				var drop_xf: Transform3D = Transform3D(global_transform.basis, pre_pos + up_motion + fwd_step)
+				if test_move(drop_xf, Vector3(0.0, -0.36, 0.0), _step_col):
+					var step_h: float = (pre_pos.y + 0.34 + _step_col.get_travel().y) - pre_pos.y
+					if step_h > 0.02 and step_h <= 0.34:
+						global_position = Vector3(pre_pos.x + fwd_step.x * 0.5, pre_pos.y + step_h + 0.01, pre_pos.z + fwd_step.z * 0.5)
+
+	var target_cam_h: float = SNEAK_CAMERA_HEIGHT if is_sneaking else CAMERA_HEIGHT
+	_current_cam_height = lerpf(_current_cam_height, target_cam_h, minf(1.0, delta * 9.5))
+	var fatigue_mult: float = 1.45 if GameManager.stamina < 30.0 else 1.0
+	var move_bob_amp: float = ((0.024 if sprinting else (0.009 if is_sneaking else 0.016)) if GameManager.flashlight_on else (0.068 if sprinting else (0.018 if is_sneaking else 0.036))) * fatigue_mult
+	var bob_y: float = sin(_bob_time) * move_bob_amp if is_moving else sin(_idle_time * (2.9 if GameManager.stamina < 30.0 else 1.8)) * (0.015 if GameManager.stamina < 30.0 else 0.008)
+	var shake_x: float = 0.0
+	var shake_y: float = 0.0
+	var shake_roll: float = 0.0
+	if _shake_strength > 0.001:
+		_shake_strength = maxf(0.0, _shake_strength - delta * 0.85)
+		var trauma_sq: float = _shake_strength * _shake_strength
+		shake_x = randf_range(-trauma_sq, trauma_sq) * 0.55
+		shake_y = randf_range(-trauma_sq, trauma_sq) * 0.55
+		shake_roll = randf_range(-trauma_sq, trauma_sq) * 0.14
+	var cam_feel_scale: float = clampf(GameManager.camera_shake_scale, 0.0, 1.0)
+	_land_dip = lerpf(_land_dip, 0.0, 1.0 - exp(-11.0 * delta))
+	var bob_x: float = (cos(_bob_time * 0.5) * move_bob_amp * 0.45 * cam_feel_scale) if is_moving else 0.0
+	var strafe_roll: float = -input_vec.x * deg_to_rad(1.45) * cam_feel_scale if is_moving else 0.0
+	head.position = Vector3(shake_x + bob_x, _current_cam_height + bob_y * cam_feel_scale - _land_dip * cam_feel_scale + shake_y, 0.0)
+	head.rotation.z = lerpf(head.rotation.z, shake_roll + strafe_roll, 1.0 - exp(-12.0 * delta))
+	_fl_lag_yaw = lerpf(_fl_lag_yaw, 0.0, 1.0 - exp(-10.5 * delta))
+	_fl_lag_pitch = lerpf(_fl_lag_pitch, 0.0, 1.0 - exp(-10.5 * delta))
+	if flashlight != null:
+		flashlight.rotation.y = _fl_lag_yaw * cam_feel_scale
+		flashlight.rotation.x = _fl_lag_pitch * cam_feel_scale
+	if camera != null and not input_locked and GameManager.state == GameManager.GameState.PLAYING:
+		var target_fov: float = _base_fov + (5.5 if sprinting else (-1.8 if is_sneaking else 0.0))
+		camera.fov = lerpf(camera.fov, target_fov, 1.0 - exp(-7.5 * delta))
+
+	# Sinkronisasi jika baterai senter habis otomatis di GameManager
+	if not GameManager.flashlight_on and equipment_rig != null and equipment_rig.active_right_equip == EquipmentRig.RightEquip.FLASHLIGHT:
+		equipment_rig.request_right_equip(EquipmentRig.RightEquip.NONE)
+		equipment_changed.emit()
+
+	if equipment_rig != null:
+		equipment_rig.update_animation(delta, is_moving, sprinting, _pitch, bob_y, is_sneaking, not is_on_floor())
+
+	# Flashlight sync & low-battery flicker (hanya sinkronisasi ulang saat status senter berubah)
+	if _last_flashlight_on != GameManager.flashlight_on:
+		_apply_flashlight_state()
+	_low_batt_click_cd = maxf(0.0, _low_batt_click_cd - delta)
+	if GameManager.flashlight_on and not _prewarming:
+		var base_energy: float = 7.8 if GameManager.gfx_low_fx else 7.2
+		var batt: float = GameManager.flashlight_battery
+		var flickered: bool = false
+		if batt < 25.0:
+			var flicker_prob: float = lerpf(0.18, 0.05, clampf(batt / 25.0, 0.0, 1.0))
+			flickered = randf() < flicker_prob
+			if flickered and _low_batt_click_cd <= 0.0:
+				_low_batt_click_cd = randf_range(3.2, 5.5)
+				AudioManager.play_sfx("res://assets/audio/sfx/flashlight_click.ogg", -15.0, 0.16)
+		var dim_mult: float = 0.22 if flickered else (0.82 if batt < 15.0 else 1.0)
+		flashlight.light_energy = base_energy * dim_mult
+		var warm_t: float = clampf((20.0 - batt) / 20.0, 0.0, 1.0)
+		flashlight.light_color = Color(1.0, 0.96, 0.89).lerp(Color(1.0, 0.78, 0.52), warm_t)
+		if not GameManager.gfx_low_fx:
+			if _flashlight_spill != null and _flashlight_spill.visible:
+				_flashlight_spill.light_energy = 2.05 * dim_mult
+			if _flashlight_fill != null and _flashlight_fill.visible:
+				_flashlight_fill.light_energy = 0.45 * dim_mult
+
+	_interact_check_accum += delta
+	if _interact_check_accum >= 0.08:
+		_interact_check_accum = 0.0
+		_update_interact_target()
+
+
+func _process(delta: float) -> void:
+	if GameManager.state != GameManager.GameState.PLAYING or not GameManager.flashlight_on:
+		return
+	_update_flashlight_transform(delta)
+
+
+func _update_flashlight_transform(delta: float) -> void:
+	var cam_fwd: Vector3 = -camera.global_transform.basis.z
+	var steady_eye_y: float = global_position.y + CAMERA_HEIGHT
+	var aim_origin: Vector3 = Vector3(camera.global_position.x, lerpf(steady_eye_y, camera.global_position.y, 0.25), camera.global_position.z)
+	var aim_point: Vector3 = aim_origin + cam_fwd * 18.0
+	var target_pos: Vector3 = aim_origin
+	if not _phone_open and equipment_rig != null and equipment_rig.has_flashlight_muzzle():
+		var muzzle_pos: Vector3 = equipment_rig.get_flashlight_muzzle_global_position()
+		if muzzle_pos.distance_squared_to(camera.global_position) < 2.5:
+			target_pos = Vector3(muzzle_pos.x, lerpf(steady_eye_y - 0.16, muzzle_pos.y, 0.25), muzzle_pos.z) + cam_fwd * 0.04
+	var lerp_w: float = minf(1.0, delta * 20.0)
+	flashlight.global_position = flashlight.global_position.lerp(target_pos, lerp_w)
+	var target_basis: Basis = Transform3D(Basis.IDENTITY, flashlight.global_position).looking_at(aim_point, Vector3.UP).basis
+	flashlight.global_transform = Transform3D(
+		flashlight.global_transform.basis.orthonormalized().slerp(target_basis, lerp_w),
+		flashlight.global_position
+	)
+
+
+func _apply_polhut_uniform() -> void:
+	if character_model == null:
+		return
+	var outfit_path: String = "res://assets/textures/bima_polhut_outfit.png"
+	if not ResourceLoader.exists(outfit_path):
+		return
+	var outfit_tex: Texture2D = ResourceLoader.load(outfit_path) as Texture2D
+	if outfit_tex == null:
+		return
+	var stack: Array[Node] = [character_model]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		if cur is MeshInstance3D:
+			var mi: MeshInstance3D = cur as MeshInstance3D
+			var mesh: Mesh = mi.mesh
+			if mesh != null:
+				for s_i: int in range(mesh.get_surface_count()):
+					var mat: Material = mi.get_active_material(s_i)
+					if mat is BaseMaterial3D:
+						var mname: String = mat.resource_name.to_lower()
+						if mname.contains("outfit"):
+							var dup: BaseMaterial3D = mat.duplicate() as BaseMaterial3D
+							dup.albedo_texture = outfit_tex
+							mi.set_surface_override_material(s_i, dup)
+		for child: Node in cur.get_children():
+			stack.append(child)
+
+
+func _has_line_of_sight(item: Interactable) -> bool:
+	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	if space_state == null:
+		return true
+	var from_pos: Vector3 = camera.global_position
+	var to_pos: Vector3 = item.global_position + Vector3(0.0, 0.35, 0.0)
+	var dist: float = from_pos.distance_to(to_pos)
+	if dist < 0.25:
+		return true
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from_pos, to_pos)
+	query.collision_mask = 1 # Hanya Layer 1 (World / Dinding / Pintu Tertutup)
+	query.exclude = [get_rid(), item.get_rid()]
+	var hit: Dictionary = space_state.intersect_ray(query)
+	if hit.is_empty():
+		return true
+	var hit_pos: Vector3 = hit.get("position", to_pos)
+	# Jika mengenai dinding/penghalang sebelum mencapai objek (toleransi 0.35m untuk meja/rak), tolak interaksi!
+	if from_pos.distance_to(hit_pos) < dist - 0.35:
+		return false
+	return true
+
+
+func _update_interact_target() -> void:
+	var best: Interactable = null
+	interact_ray.force_raycast_update()
+	if interact_ray.is_colliding():
+		var col: Object = interact_ray.get_collider()
+		if col is Interactable:
+			var cand: Interactable = col as Interactable
+			if cand.can_interact() and _has_line_of_sight(cand):
+				best = cand
+
+	if best == null:
+		var cam_pos: Vector3 = camera.global_position
+		var cam_fwd: Vector3 = -camera.global_transform.basis.z
+		var best_score: float = 999.0
+		for node: Node in get_tree().get_nodes_in_group("interactables"):
+			if not (node is Interactable):
+				continue
+			var item: Interactable = node as Interactable
+			if not item.can_interact():
+				continue
+			var to_item: Vector3 = item.global_position - cam_pos
+			var dist: float = to_item.length()
+			var max_r: float = 3.85 if item.action_id == "ch7_attack_boss" else minf(item.interact_radius, 3.6)
+			if dist > max_r:
+				continue
+			var dot: float = cam_fwd.dot(to_item.normalized())
+			if dot < 0.45 and dist > 1.65:
+				continue
+			if not _has_line_of_sight(item):
+				continue
+			var score: float = dist - dot * 1.2
+			if score < best_score:
+				best_score = score
+				best = item
+
+	if best != _current_target:
+		_current_target = best
+		target_changed.emit(_current_target)

@@ -1,0 +1,6864 @@
+extends Control
+
+# Dual-Mode HUD + Clean Monochrome Glass UI + Working Smartphone Messenger UI + Field-Journal Quest Panel
+# + 5-Slot Hotbar + Instant Multi-Touch Android Controls (Zero Blocking Containers)
+
+signal cutscene_skip_requested()
+signal qte_tapped()
+signal runner_action(act: String)
+signal game_over_retry_requested()
+signal cutscene_choice_selected(choice_id: String)
+signal benchmark_requested()
+signal menu_start_transition_requested(on_done: Callable)
+
+var _player: PlayerController = null
+var _cutscene_active: bool = false
+var _cutscene_overlay: Control = null
+var _cutscene_skip_btn: Button = null
+var _cutscene_sub_label: Label = null
+var _cutscene_chat_panel: PanelContainer = null
+var _cutscene_chat_sender: Label = null
+var _cutscene_chat_vbox: VBoxContainer = null
+var _cutscene_choice_panel: PanelContainer = null
+var _cutscene_choice_title: Label = null
+var _cutscene_choice_vbox: VBoxContainer = null
+var _has_unread_intro_chat: bool = false
+
+# Multi-touch tracking (diproses di _unhandled_input agar TIDAK PERNAH bentrok dengan tombol HUD!)
+var _joy_touch_index: int = -1
+var _joy_center: Vector2 = Vector2.ZERO
+var _joy_radius: float = 68.0
+var _look_touch_index: int = -1
+var _hud_buttons: Array[Control] = []
+
+# UI Nodes
+var _main_menu_panel: Control
+var _continue_btn: Button
+var _menu_font_title: Font = null
+var _menu_font_body: Font = null
+var _menu_root_vbox: VBoxContainer = null
+var _menu_scroll: ScrollContainer = null
+var _menu_swipe_active: bool = false
+var _menu_swipe_moved: bool = false
+var _menu_swipe_start_y: float = 0.0
+var _menu_swipe_start_scroll: int = 0
+var _menu_play_sub_vbox: VBoxContainer = null
+var _menu_start_continue_btn: Button = null
+var _menu_sub_load_slot_btn: Button = null
+var _menu_fade_curtain: ColorRect = null
+var _menu_transition_busy: bool = false
+var _tab_ach_btn: Button = null
+var _tab_credits_btn: Button = null
+var _tab_debug_btn: Button = null
+var _debug_tab_box: VBoxContainer = null
+var _opt_touch_toggle_btn: Button = null
+var _gameplay_hud: Control
+var _touch_layer: Control
+var _pause_panel: Control
+var _settings_panel: Control
+var _credits_panel: Control
+var _update_panel: Control = null
+var _auto_update_checked: bool = false
+var _auto_update_in_progress: bool = false
+var _update_ver_lbl: Label = null
+var _update_status_lbl: Label = null
+var _update_notes_lbl: Label = null
+var _update_progress_bar: ProgressBar = null
+var _update_action_btn: Button = null
+var _update_recheck_btn: Button = null
+var _update_menu_btn: Button = null
+var _update_action_mode: String = "check"
+var _difficulty_panel: Control = null
+var _difficulty_card_btns: Array[Button] = []
+var _difficulty_title_lbls: Array[Label] = []
+var _pending_new_game_difficulty: int = GameManager.Difficulty.NORMAL
+var _save_slot_panel: Control = null
+var _save_slot_close_btn: Button = null
+var _debug_popup_panel: Control = null
+var _warung_shop_panel: Control = null
+var _warung_saldo_label: Label = null
+var _warung_title_label: Label = null
+var _fana_logo_tap_count: int = 0
+var _fana_logo_last_tap_ms: int = 0
+var _save_slot_title_lbl: Label = null
+var _save_slot_sub_lbl: Label = null
+var _save_slot_list_vb: VBoxContainer = null
+var _save_slot_mode: String = "load_game"
+var _save_slot_confirm_slot: int = -1
+var _save_slot_confirm_action: String = ""
+var _pause_save_btn: Button = null
+var _credits_scroll: ScrollContainer
+var _settings_tab_active: String = "grafis"
+var _tab_gfx_btn: Button
+var _tab_audio_btn: Button
+var _gfx_tab_box: VBoxContainer
+var _audio_tab_box: VBoxContainer
+var _aud_bgm_slider: HSlider
+var _aud_bgm_lbl: Label
+var _aud_sfx_slider: HSlider
+var _aud_sfx_lbl: Label
+var _aud_voice_slider: HSlider
+var _aud_voice_lbl: Label
+var _perf_label: Label
+var _perf_accum: float = 0.0
+var _gfx_scale_lbl: Label
+var _gfx_grass_lbl: Label
+var _gfx_scale_slider: HSlider
+var _gfx_grass_slider: HSlider
+var _gfx_shadow_chk: CheckButton
+var _gfx_lowfx_chk: CheckButton
+var _gfx_fps_chk: CheckButton
+var _gfx_preset_btns: Dictionary = {}
+var _gfx_fps_btns: Dictionary = {}
+var _ending_panel: Control
+var _quest_panel: Control
+var _phone_panel: Control
+
+var _hp_bar: ProgressBar
+var _stamina_bar: ProgressBar
+var _hunger_bar: ProgressBar
+var _vignette_rect: ColorRect = null
+var _vignette_mat: ShaderMaterial = null
+var _vignette_pulse: float = 0.0
+var _vignette_accum: float = 0.0
+var _stats_panel: PanelContainer = null
+var _top_center_hud: VBoxContainer = null
+var _top_right_hud: VBoxContainer = null
+var _cutscene_bar_bot: ColorRect = null
+var _chapter_select_btn: Button = null
+var _chapter_select_panel: Control = null
+var _chapter_select_list: VBoxContainer = null
+var _chapter_select_sub_lbl: Label = null
+var _ach_tab_mode: String = "badges"
+var _ach_tab_badges_btn: Button = null
+var _ach_tab_endings_btn: Button = null
+var _ach_endings_list: VBoxContainer = null
+var _ach_badges_scroll: ScrollContainer = null
+var _ach_endings_scroll: ScrollContainer = null
+var _sub_size_btns: Array[Button] = []
+var _shake_scale_btns: Array[Button] = []
+var _haptic_chk: CheckButton = null
+var _last_back_press_msec: int = 0
+var _hotbar_panel: PanelContainer = null
+var _phone_btn: Button = null
+var _phone_notif_dot: Panel = null
+var _quest_btn: Button = null
+var _map_btn: Button = null
+var _gfx_diegetic_chk: CheckButton = null
+var _phone_unread_alert: bool = false
+var _phone_app_badges: Dictionary = {}
+var _phone_app_badge_labels: Dictionary = {}
+var _phone_app_unread: Dictionary = {}
+var _phone_active_contact_id: String = ""
+var _phone_read_msg_counts: Dictionary = {}
+var _hud_stats_wake_timer: float = 4.0
+var _hud_hotbar_wake_timer: float = 4.0
+var _last_stat_hp: float = 100.0
+var _last_stat_stam: float = 100.0
+var _last_stat_hung: float = 100.0
+var _clock_label: Label
+var _objective_label: Label
+var _quest_btn_label: Label
+var _map_btn_label: Label
+var _crosshair_dot: Panel
+var _center_interact_wrap: Control
+var _center_interact_btn: Button
+var _center_interact_icon: TextureRect
+var _prompt_panel: PanelContainer
+var _prompt_key_badge: PanelContainer
+var _prompt_key_label: Label
+var _prompt_label: Label
+var _center_interact_tween: Tween = null
+var _active_interact_ctx: String = "default"
+var _interact_pulse_time: float = 0.0
+var _interact_icon_textures: Dictionary = {}
+var _notif_panel: PanelContainer
+var _notif_title: Label
+var _notif_body: Label
+var _notif_timer: float = 0.0
+
+# 5-Slot Hotbar (Equipment & Stat Bima kini berada di aplikasi HP)
+var _hotbar_slot_btns: Array[Button] = []
+var _hotbar_icons: Array[TextureRect] = []
+var _hotbar_badges: Array[Label] = []
+var _hotbar_item_ids: Array[String] = ["flashlight", "", "", "", ""]
+var _logbook_reader: LogbookReader = null
+var _phone_equip_selected_id: String = ""
+
+# Quest & Phone content nodes
+var _quest_list_vbox: VBoxContainer
+var _journal_text: RichTextLabel
+var _phone_messages_vbox: VBoxContainer
+var _phone_clock_label: Label
+var _phone_home_clock: Label
+var _phone_home_sub: Label
+var _phone_home_view: Control
+var _phone_app_view: Control
+var _phone_app_title: Label
+var _phone_app_content: VBoxContainer
+var _phone_active_app: String = "home"
+var _phone_torch_status: Label
+var _phone_call_status: Label
+
+var _joy_base: Panel
+var _joy_knob: Panel
+var _interact_touch_btn: Button
+var _interact_touch_icon: TextureRect
+var _sprint_touch_btn: Button
+var _sprint_touch_icon: TextureRect
+var _sprint_touch_label: Label
+var _sprint_icon_tex: Texture2D = null
+var _sneak_icon_tex: Texture2D = null
+var _sprint_btn_holding: bool = false
+var _cutscene_fade: ColorRect
+var _qte_overlay: Control
+var _qte_btn: Button
+var _qte_ring_bar: ProgressBar
+var _qte_prompt_lbl: Label
+var _qte_feedback_lbl: Label
+var _qte_active: bool = false
+var _qte_time_left: float = 0.0
+var _qte_duration: float = 2.8
+var _qte_feedback_timer: float = 0.0
+var _loading_overlay: Control
+var _loading_bar: ProgressBar
+var _loading_status_lbl: Label
+var _is_preloading: bool = false
+var _preloaded_assets: Array[Resource] = []
+var _runner_controls_overlay: Control
+var _runner_controls_enabled: bool = false
+var _runner_lane_pills: Array[PanelContainer] = []
+var _runner_lane_lbls: Array[Label] = []
+var _runner_hint_lbl: Label
+var _runner_progress_bar: ProgressBar
+var _game_over_panel: Control
+var _game_over_title_lbl: Label
+var _game_over_reason_lbl: Label
+var _decision_panel: Control
+var _ending_title_lbl: Label
+var _ending_body_lbl: Label
+var _ending_summary_lbl: Label
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	_load_interact_icons()
+	_build_gameplay_hud()
+	_build_quest_panel()
+	_build_phone_panel()
+	_build_main_menu()
+	_build_pause_panel()
+	_build_settings_panel()
+	_build_credits_panel()
+	_build_update_panel()
+	_build_difficulty_panel()
+	_build_save_slot_panel()
+	_build_debug_popup_panel()
+	_build_warung_shop_panel()
+	_build_perf_overlay()
+	_build_ending_panel()
+	_build_decision_panel()
+	_build_cutscene_overlay()
+	_build_qte_overlay()
+	_build_loading_overlay()
+	_build_runner_controls_overlay()
+	_build_game_over_panel()
+
+	GameManager.state_changed.connect(_on_state_changed)
+	GameManager.final_decision_requested.connect(_show_decision_panel)
+	QuestManager.notice_board_opened.connect(_on_notice_board_opened)
+	AchievementManager.achievement_unlocked.connect(_on_achievement_unlocked)
+	AchievementManager.achievements_changed.connect(_refresh_achievements_ui)
+	GameManager.stats_changed.connect(_on_stats_changed)
+	GameManager.horror_pulse.connect(_on_hud_horror_pulse)
+	GameManager.time_changed.connect(_on_time_changed)
+	GameManager.notification_pushed.connect(_on_notification)
+	_logbook_reader = LogbookReader.new()
+	_logbook_reader.name = "LogbookReaderOverlay"
+	_logbook_reader.torn_page_confirmed.connect(_on_logbook_torn_page_confirmed)
+	_logbook_reader.closed.connect(_on_logbook_reader_closed)
+	add_child(_logbook_reader)
+
+	QuestManager.quest_updated.connect(_refresh_quest_ui)
+	QuestManager.inventory_updated.connect(_refresh_inventory_ui)
+	QuestManager.logbook_reader_requested.connect(_open_logbook_reader)
+	QuestManager.warung_shop_requested.connect(_open_warung_shop)
+	PatchLoader.status_changed.connect(_on_patch_status_changed)
+	PatchLoader.update_check_finished.connect(_on_patch_check_finished)
+	PatchLoader.download_progress.connect(_on_patch_download_progress)
+	PatchLoader.patch_ready.connect(_on_patch_ready)
+
+	_on_state_changed(GameManager.state)
+	_refresh_quest_ui()
+	_refresh_inventory_ui()
+	GameManager.graphics_settings_changed.connect(_apply_subtitle_size_style)
+	_apply_subtitle_size_style()
+	if OS.has_feature("mobile") or OS.has_feature("android"):
+		get_viewport().size_changed.connect(_apply_mobile_safe_area)
+		call_deferred("_apply_mobile_safe_area")
+	call_deferred("_start_auto_update_check_after_splash")
+
+
+func bind_player(p: PlayerController) -> void:
+	_player = p
+	_player.target_changed.connect(_on_target_changed)
+	_player.phone_toggle_requested.connect(toggle_phone)
+	_player.map_toggle_requested.connect(toggle_map_in_phone)
+	_player.equipment_changed.connect(_refresh_inventory_ui)
+
+
+func toggle_phone() -> void:
+	if GameManager.state != GameManager.GameState.PLAYING:
+		return
+	var will_open: bool = not _phone_panel.visible
+	if will_open:
+		_phone_unread_alert = false
+		_quest_panel.visible = false
+		_reset_joystick()
+		_joy_touch_index = -1
+		_look_touch_index = -1
+		if _has_unread_intro_chat:
+			_has_unread_intro_chat = false
+			_show_phone_screen("messages")
+		else:
+			_show_phone_screen("home")
+		AudioManager.play_sfx("res://assets/audio/sfx/sms_ringtone.ogg", -14.0, 0.02)
+	_phone_panel.visible = will_open
+	if _player != null:
+		_player.set_phone_open(will_open)
+
+
+func toggle_map_in_phone() -> void:
+	if GameManager.state != GameManager.GameState.PLAYING or _cutscene_active:
+		return
+	if _phone_panel.visible and _phone_active_app == "map":
+		toggle_phone()
+		return
+	open_phone_to_app("map")
+
+
+func open_phone_to_app(app_id: String) -> void:
+	if GameManager.state != GameManager.GameState.PLAYING or _cutscene_active:
+		return
+	_phone_unread_alert = false
+	_quest_panel.visible = false
+	_reset_joystick()
+	_joy_touch_index = -1
+	_look_touch_index = -1
+	_phone_panel.visible = true
+	_show_phone_screen(app_id)
+	if app_id == "map" and GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2:
+		AudioManager.play_sfx("res://assets/audio/sfx/crt_static.ogg", -9.0, 0.03)
+	else:
+		AudioManager.play_sfx("res://assets/audio/sfx/sms_ringtone.ogg", -15.0, 0.02)
+	if _player != null:
+		_player.set_phone_open(true)
+
+
+func toggle_quest_panel() -> void:
+	if GameManager.state != GameManager.GameState.PLAYING:
+		return
+	var will_open: bool = not _quest_panel.visible
+	if will_open and _phone_panel.visible:
+		_phone_panel.visible = false
+		if _player != null:
+			_player.set_phone_open(false)
+	if will_open:
+		_refresh_quest_ui()
+	_quest_panel.visible = will_open
+	if not GameManager.is_touch_mode():
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE if will_open else Input.MOUSE_MODE_CAPTURED)
+
+
+func _process(delta: float) -> void:
+	if _perf_label != null and GameManager.gfx_show_fps and GameManager.state == GameManager.GameState.PLAYING:
+		_perf_label.visible = true
+		_perf_accum += delta
+		if _perf_accum >= 0.5:
+			_perf_accum = 0.0
+			var fps_v: int = int(Performance.get_monitor(Performance.TIME_FPS))
+			var frame_ms: float = Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+			var dc_v: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+			var mem_mb: int = int(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0)
+			var perf_line: String = "FPS: %d (%.1f ms)  |  DC: %d  |  RAM: %d MB" % [fps_v, frame_ms, dc_v, mem_mb]
+			var thermal_line: String = DeviceThermalMonitor.format_hud_line()
+			_perf_label.text = perf_line if thermal_line.is_empty() else (perf_line + "\n" + thermal_line)
+	elif _perf_label != null and _perf_label.visible:
+		_perf_label.visible = false
+	if _notif_timer > 0.0:
+		_notif_timer -= delta
+		if _notif_timer <= 0.0:
+			_notif_panel.visible = false
+	# Dynamic Minimal HUD: redam bar stamina saat penuh, munculkan penuh saat terpakai
+	if _stamina_bar != null and _stamina_bar.get_parent() is Control:
+		var st_row: Control = _stamina_bar.get_parent() as Control
+		var st_target_a: float = 0.28 if GameManager.stamina >= 97.5 else 1.0
+		st_row.modulate.a = lerpf(st_row.modulate.a, st_target_a, minf(1.0, delta * 5.0))
+	if _hunger_bar != null and _hunger_bar.get_parent() is Control:
+		(_hunger_bar.get_parent() as Control).visible = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1)
+	# Diegetic HUD: auto-fade stat panel & hotbar, hide Quest/Map pills (akses lewat HP), & blinking ikon HP saat notifikasi
+	var diegetic_on: bool = GameManager.diegetic_hud_enabled
+	if _quest_btn != null:
+		_quest_btn.visible = not diegetic_on
+	if _map_btn != null:
+		_map_btn.visible = not diegetic_on
+	_hud_stats_wake_timer = maxf(0.0, _hud_stats_wake_timer - delta)
+	_hud_hotbar_wake_timer = maxf(0.0, _hud_hotbar_wake_timer - delta)
+	if _stats_panel != null:
+		var stat_critical: bool = (GameManager.health < 45.0) or (GameManager.stamina < 35.0) or (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.hunger < 30.0)
+		var stats_target_a: float = 1.0 if ((not diegetic_on) or stat_critical or _hud_stats_wake_timer > 0.0) else 0.18
+		_stats_panel.modulate.a = lerpf(_stats_panel.modulate.a, stats_target_a, minf(1.0, delta * 4.5))
+	if _hotbar_panel != null:
+		var hotbar_target_a: float = 1.0 if ((not diegetic_on) or _hud_hotbar_wake_timer > 0.0) else 0.28
+		_hotbar_panel.modulate.a = lerpf(_hotbar_panel.modulate.a, hotbar_target_a, minf(1.0, delta * 4.5))
+	var phone_tut_active: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.current_day == 1 and QuestManager.ch1_day1_unpacked and not QuestManager.ch1_phone_tutorial_done)
+	var should_blink_phone: bool = (_phone_unread_alert or _has_unread_intro_chat or phone_tut_active) and (_phone_panel == null or not _phone_panel.visible) and GameManager.state == GameManager.GameState.PLAYING and not _cutscene_active
+	if _phone_btn != null:
+		if should_blink_phone:
+			var pulse_p: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.011)
+			var border_p: Color = Color(0.92, 0.95, 1.0, 0.78).lerp(Color(1.0, 1.0, 1.0, 0.98), pulse_p)
+			var bg_p: Color = Color(0.14, 0.16, 0.20, 0.52 + 0.24 * pulse_p)
+			_phone_btn.add_theme_stylebox_override("normal", _make_glow_circle_style(bg_p, border_p, Color(1.0, 1.0, 1.0, 0.26 + 0.24 * pulse_p), 28, 2, 12))
+			_phone_btn.modulate = Color(1.0, 1.0, 1.0, 0.92 + 0.08 * pulse_p)
+			if _phone_notif_dot != null:
+				_phone_notif_dot.visible = true
+				_phone_notif_dot.modulate.a = 0.45 + 0.55 * pulse_p
+		else:
+			_phone_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.04, 0.045, 0.06, 0.56), Color(1.0, 1.0, 1.0, 0.28), 28, 1))
+			_phone_btn.modulate = Color.WHITE
+			if _phone_notif_dot != null:
+				_phone_notif_dot.visible = false
+	# Update radial soft deep vignette (throttled 20Hz + auto-hide saat tenang di mode Hemat untuk hemat fill-rate Mali-G57)
+	_vignette_pulse = maxf(0.0, _vignette_pulse - delta * 1.35)
+	_vignette_accum += delta
+	if _vignette_mat != null and GameManager.state == GameManager.GameState.PLAYING and _vignette_accum >= 0.05:
+		_vignette_accum = 0.0
+		var low_hp_t: float = clampf((50.0 - GameManager.health) / 50.0, 0.0, 1.0)
+		var low_stam_t: float = clampf((30.0 - GameManager.stamina) / 30.0, 0.0, 1.0) * 0.24
+		var low_hung_t: float = (clampf((25.0 - GameManager.hunger) / 25.0, 0.0, 1.0) * 0.22) if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 else 0.0
+		var base_t: float = clampf((GameManager.horror_tension - 0.35) / 0.65, 0.0, 1.0) * 0.44
+		var beat: float = 0.84 + 0.16 * sin(Time.get_ticks_msec() * (0.0110 if low_hp_t > 0.35 else 0.0072))
+		var danger_t: float = maxf(maxf(low_hp_t * 0.72, base_t), maxf(low_stam_t, low_hung_t)) * beat + _vignette_pulse * 0.52
+		if _vignette_rect != null and GameManager.gfx_low_fx and danger_t < 0.08 and _vignette_pulse < 0.02:
+			_vignette_rect.visible = false
+		else:
+			if _vignette_rect != null and not _vignette_rect.visible:
+				_vignette_rect.visible = true
+			var final_intensity: float = clampf(0.38 + danger_t * 0.54, 0.34, 0.90)
+			var red_mix: float = clampf(low_hp_t * 0.95 + _vignette_pulse * 0.65, 0.0, 1.0)
+			var vig_col: Color = Color(0.02, 0.02, 0.03, 1.0).lerp(Color(0.38, 0.02, 0.02, 1.0), red_mix)
+			var dyn_inner: float = lerpf(0.32, 0.18, clampf(danger_t, 0.0, 1.0))
+			_vignette_mat.set_shader_parameter("vignette_color", vig_col)
+			_vignette_mat.set_shader_parameter("intensity", final_intensity)
+			_vignette_mat.set_shader_parameter("inner_radius", dyn_inner)
+	if _ach_toast_timer > 0.0:
+		_ach_toast_timer = maxf(0.0, _ach_toast_timer - delta)
+		if _ach_toast_timer <= 0.0 and _ach_toast_panel != null:
+			_ach_toast_panel.visible = false
+			_ach_toast_batch_count = 0
+	if _qte_active and _qte_overlay != null and _qte_overlay.visible:
+		_qte_time_left = maxf(0.0, _qte_time_left - delta)
+		if _qte_ring_bar != null and _qte_duration > 0.01:
+			_qte_ring_bar.value = (_qte_time_left / _qte_duration) * 100.0
+		if _qte_btn != null:
+			var sc: float = 1.0 + 0.07 * sin(Time.get_ticks_msec() * 0.014)
+			_qte_btn.scale = Vector2(sc, sc)
+	if _qte_feedback_timer > 0.0:
+		_qte_feedback_timer -= delta
+		if _qte_feedback_timer <= 0.0 and _qte_feedback_lbl != null:
+			_qte_feedback_lbl.visible = false
+	if GameManager.state == GameManager.GameState.PLAYING:
+		if _hotbar_badges.size() > 0:
+			_hotbar_badges[0].text = "ON" if GameManager.flashlight_on else "OFF"
+			_hotbar_badges[0].add_theme_color_override("font_color", Color(0.98, 0.99, 1.0) if GameManager.flashlight_on else Color(0.72, 0.76, 0.80))
+			if _hotbar_slot_btns.size() > 0:
+				var s0_border: Color = Color(1.0, 1.0, 1.0, 0.82) if GameManager.flashlight_on else Color(1.0, 1.0, 1.0, 0.20)
+				_hotbar_slot_btns[0].add_theme_stylebox_override("normal", _make_box_style(Color(0.11, 0.13, 0.15, 0.82), s0_border, 8, 2 if GameManager.flashlight_on else 1))
+		if _center_interact_wrap != null and _center_interact_wrap.visible and _center_interact_btn != null:
+			_interact_pulse_time += delta * 3.2
+			var pulse: float = 0.94 + 0.06 * sin(_interact_pulse_time)
+			_center_interact_btn.modulate = Color(1.0, 1.0, 1.0, pulse)
+		if _sprint_touch_btn != null and _player != null:
+			var moving_now: bool = _player.is_moving_input()
+			if moving_now:
+				if _sprint_touch_icon != null and _sprint_icon_tex != null:
+					_sprint_touch_icon.texture = _sprint_icon_tex
+				if _sprint_touch_label != null:
+					_sprint_touch_label.text = "LARI"
+				if _sprint_btn_holding:
+					_sprint_touch_btn.add_theme_stylebox_override("normal", _make_glow_circle_style(Color(0.20, 0.36, 0.28, 0.78), Color(0.72, 0.98, 0.80, 0.95), Color(0.45, 0.90, 0.65, 0.45), 58, 2, 12))
+				else:
+					_sprint_touch_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.04, 0.045, 0.06, 0.52), Color(1.0, 1.0, 1.0, 0.30), 58, 1))
+			else:
+				if _sprint_touch_icon != null and _sneak_icon_tex != null:
+					_sprint_touch_icon.texture = _sneak_icon_tex
+				if _sprint_touch_label != null:
+					_sprint_touch_label.text = "SNEAK ON" if _player.is_sneaking else "SNEAK"
+				if _player.is_sneaking:
+					_sprint_touch_btn.add_theme_stylebox_override("normal", _make_glow_circle_style(Color(0.14, 0.30, 0.42, 0.82), Color(0.55, 0.86, 1.0, 0.96), Color(0.35, 0.75, 0.98, 0.48), 58, 2, 12))
+				else:
+					_sprint_touch_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.04, 0.045, 0.06, 0.52), Color(1.0, 1.0, 1.0, 0.26), 58, 1))
+
+
+func _is_point_on_hud_button(pos: Vector2) -> bool:
+	for btn: Control in _hud_buttons:
+		if is_instance_valid(btn) and btn.is_visible_in_tree():
+			if btn.get_global_rect().grow(10.0).has_point(pos):
+				return true
+	return false
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if GameManager.state != GameManager.GameState.PLAYING:
+		return
+
+	if _qte_active and event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
+		var kc: Key = (event as InputEventKey).keycode
+		if kc == KEY_SPACE or kc == KEY_E or kc == KEY_ENTER or kc == KEY_A or kc == KEY_D or kc == KEY_W or kc == KEY_S:
+			_on_qte_btn_pressed()
+			get_viewport().set_input_as_handled()
+			return
+	if event.is_action_pressed("toggle_quest"):
+		toggle_quest_panel()
+		get_viewport().set_input_as_handled()
+		return
+
+	var logbook_open: bool = (_logbook_reader != null and _logbook_reader.visible)
+	if not GameManager.is_touch_mode() or _phone_panel.visible or _quest_panel.visible or _cutscene_active or logbook_open:
+		return
+
+	var view_w: float = get_viewport_rect().size.x
+	if event is InputEventScreenTouch:
+		var st: InputEventScreenTouch = event
+		if st.pressed:
+			# Jangan pernah curi sentuhan yang mendarat di atas tombol HUD!
+			if _is_point_on_hud_button(st.position):
+				return
+			var joy_rect: Rect2 = _joy_base.get_global_rect().grow(44.0)
+			if _joy_touch_index == -1 and joy_rect.has_point(st.position):
+				_joy_touch_index = st.index
+				_joy_center = _joy_base.get_global_rect().get_center()
+				_update_joystick(st.position)
+				get_viewport().set_input_as_handled()
+			elif _look_touch_index == -1 and st.position.x > view_w * 0.30:
+				_look_touch_index = st.index
+				get_viewport().set_input_as_handled()
+		else:
+			if st.index == _joy_touch_index:
+				_joy_touch_index = -1
+				_reset_joystick()
+			elif st.index == _look_touch_index:
+				_look_touch_index = -1
+	elif event is InputEventScreenDrag:
+		var sd: InputEventScreenDrag = event
+		if sd.index == _joy_touch_index:
+			_update_joystick(sd.position)
+			get_viewport().set_input_as_handled()
+		elif sd.index == _look_touch_index and _player != null:
+			_player.rotate_look(-sd.relative.x * 0.0052, -sd.relative.y * 0.0046)
+			get_viewport().set_input_as_handled()
+
+
+func _update_joystick(touch_pos: Vector2) -> void:
+	var offset: Vector2 = (touch_pos - _joy_center).limit_length(_joy_radius)
+	var knob_center: Vector2 = Vector2(_joy_base.size.x * 0.5, _joy_base.size.y * 0.5) + offset
+	_joy_knob.position = knob_center - _joy_knob.size * 0.5
+	if _player != null:
+		var norm: Vector2 = offset / _joy_radius
+		if norm.length() < 0.12:
+			norm = Vector2.ZERO
+		_player.set_virtual_move(norm)
+
+
+func _input(event: InputEvent) -> void:
+	# Selalu tangkap pelepasan jari (touch up) meski cutscene/UI sedang aktif agar analog & kamera tidak pernah macet!
+	if event is InputEventScreenTouch:
+		var st: InputEventScreenTouch = event
+		if not st.pressed:
+			if st.index == _joy_touch_index:
+				_joy_touch_index = -1
+				_reset_joystick()
+			if st.index == _look_touch_index:
+				_look_touch_index = -1
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+		_reset_all_touch_inputs()
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_handle_android_back_request()
+
+
+func _handle_android_back_request() -> void:
+	if _debug_popup_panel != null and _debug_popup_panel.visible:
+		_close_debug_popup_panel()
+		return
+	if _logbook_reader != null and _logbook_reader.visible:
+		_logbook_reader.visible = false
+		_on_logbook_reader_closed()
+		return
+	if _warung_shop_panel != null and _warung_shop_panel.visible:
+		_warung_shop_panel.visible = false
+		return
+	if _save_slot_panel != null and _save_slot_panel.visible:
+		var was_new_game: bool = (_save_slot_mode == "new_game")
+		_close_save_slot_panel()
+		if was_new_game and GameManager.state == GameManager.GameState.MAIN_MENU:
+			_open_difficulty_panel()
+		return
+	if _difficulty_panel != null and _difficulty_panel.visible:
+		_close_difficulty_panel()
+		return
+	if _chapter_select_panel != null and _chapter_select_panel.visible:
+		_chapter_select_panel.visible = false
+		return
+	if _ach_panel != null and _ach_panel.visible:
+		_ach_panel.visible = false
+		return
+	if _settings_panel != null and _settings_panel.visible:
+		_settings_panel.visible = false
+		return
+	if _credits_panel != null and _credits_panel.visible:
+		_credits_panel.visible = false
+		return
+	if _update_panel != null and _update_panel.visible:
+		_update_panel.visible = false
+		return
+	if _phone_panel != null and _phone_panel.visible:
+		toggle_phone()
+		return
+	if _quest_panel != null and _quest_panel.visible:
+		toggle_quest_panel()
+		return
+	if _decision_panel != null and _decision_panel.visible:
+		return
+	if GameManager.state == GameManager.GameState.PLAYING:
+		GameManager.set_paused(true)
+	elif GameManager.state == GameManager.GameState.PAUSED:
+		GameManager.set_paused(false)
+	elif GameManager.state == GameManager.GameState.MAIN_MENU:
+		var now_ms: int = Time.get_ticks_msec()
+		if _last_back_press_msec > 0 and (now_ms - _last_back_press_msec) <= 2000:
+			get_tree().quit()
+		else:
+			_last_back_press_msec = now_ms
+			GameManager.push_notification("Keluar Game?", "Tekan tombol Kembali sekali lagi dalam 2 detik untuk keluar.", 2.2)
+
+
+func _reset_all_touch_inputs() -> void:
+	_joy_touch_index = -1
+	_look_touch_index = -1
+	_reset_joystick()
+
+
+func _reset_joystick() -> void:
+	if _joy_knob != null and _joy_base != null:
+		_joy_knob.position = (_joy_base.size - _joy_knob.size) * 0.5
+	if _player != null:
+		_player.set_virtual_move(Vector2.ZERO)
+
+
+func _on_state_changed(new_state: GameManager.GameState) -> void:
+	_main_menu_panel.visible = (new_state == GameManager.GameState.MAIN_MENU)
+	if _credits_panel != null and new_state != GameManager.GameState.MAIN_MENU:
+		_credits_panel.visible = false
+	_gameplay_hud.visible = (not _cutscene_active) and (new_state == GameManager.GameState.PLAYING or new_state == GameManager.GameState.PAUSED)
+	_pause_panel.visible = (new_state == GameManager.GameState.PAUSED)
+	_ending_panel.visible = (new_state == GameManager.GameState.ENDING)
+	if _ending_panel.visible:
+		_refresh_ending_text()
+	if _decision_panel != null and new_state != GameManager.GameState.PLAYING:
+		_decision_panel.visible = false
+	_touch_layer.visible = (not _cutscene_active) and (new_state == GameManager.GameState.PLAYING) and GameManager.is_touch_mode()
+	if _runner_controls_overlay != null:
+		_runner_controls_overlay.visible = _runner_controls_enabled and (new_state == GameManager.GameState.PLAYING)
+	if new_state != GameManager.GameState.PLAYING:
+		_quest_panel.visible = false
+		_phone_panel.visible = false
+		if _player != null:
+			_player.set_phone_open(false)
+		_reset_joystick()
+		_joy_touch_index = -1
+		_look_touch_index = -1
+	if _difficulty_panel != null and new_state != GameManager.GameState.MAIN_MENU:
+		_difficulty_panel.visible = false
+	if _save_slot_panel != null and (new_state == GameManager.GameState.PLAYING or new_state == GameManager.GameState.ENDING):
+		_save_slot_panel.visible = false
+	if is_instance_valid(_debug_popup_panel):
+		_debug_popup_panel.visible = false
+	_fana_logo_tap_count = 0
+	if _pause_save_btn != null:
+		_pause_save_btn.text = "Simpan Progres (Slot %d)" % GameManager.active_save_slot
+	if _continue_btn != null:
+		_continue_btn.disabled = not GameManager.has_save_file()
+	if new_state == GameManager.GameState.MAIN_MENU:
+		_menu_transition_busy = false
+		if _main_menu_panel != null:
+			_main_menu_panel.modulate = Color(1.0, 1.0, 1.0, 1.0)
+		if _menu_root_vbox != null:
+			_menu_root_vbox.visible = true
+		if _menu_play_sub_vbox != null:
+			_menu_play_sub_vbox.visible = false
+		_refresh_main_menu_labels()
+
+
+func _on_hud_horror_pulse(intensity: float) -> void:
+	_vignette_pulse = maxf(_vignette_pulse, clampf(intensity, 0.0, 1.0))
+
+
+func _on_stats_changed(hp: float, stam: float, hung: float, _batt: float) -> void:
+	if absf(hp - _last_stat_hp) >= 1.5 or absf(stam - _last_stat_stam) >= 5.0 or absf(hung - _last_stat_hung) >= 2.5:
+		_hud_stats_wake_timer = 3.5
+		_last_stat_hp = hp
+		_last_stat_stam = stam
+		_last_stat_hung = hung
+	_hp_bar.value = hp
+	_stamina_bar.value = stam
+	_hunger_bar.value = hung
+	if _hunger_bar != null and _hunger_bar.get_parent() is Control:
+		(_hunger_bar.get_parent() as Control).visible = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1)
+
+
+func _format_hud_clock_header() -> String:
+	var clock_str: String = GameManager.get_formatted_clock().replace(" | ", "  ·  ")
+	var ch_title: String = QuestManager.get_chapter_title()
+	var day_prefix: String = "Hari %d" % GameManager.current_day
+	if ch_title.begins_with(day_prefix):
+		var rest: String = ch_title.substr(day_prefix.length()).strip_edges()
+		for sep: String in ["—", "-", "·", "|", ":"]:
+			if rest.begins_with(sep):
+				rest = rest.substr(sep.length()).strip_edges()
+				break
+		if not rest.is_empty():
+			ch_title = rest
+	return "%s  ·  %s" % [clock_str, ch_title]
+
+
+func _format_hud_objective(raw_text: String) -> String:
+	var s: String = raw_text.strip_edges()
+	var tag: String = "(Hari %d)" % GameManager.current_day
+	if s.begins_with(tag):
+		s = s.substr(tag.length()).strip_edges()
+	return s
+
+
+func _on_time_changed(_day: int, _hour: float) -> void:
+	_clock_label.text = _format_hud_clock_header()
+	if _phone_clock_label != null:
+		var h_val: int = int(floorf(GameManager.hour_of_day)) % 24
+		var m_val: int = int(floorf((GameManager.hour_of_day - floorf(GameManager.hour_of_day)) * 60.0)) % 60
+		var hm: String = "%02d:%02d" % [h_val, m_val]
+		_phone_clock_label.text = "%s   |   POLHUT-4G   |   BAT %d%%" % [hm, int(GameManager.flashlight_battery)]
+		if _phone_home_clock != null:
+			_phone_home_clock.text = hm
+		if _phone_home_sub != null:
+			_phone_home_sub.text = "Hari %d · %s" % [GameManager.current_day, QuestManager.get_chapter_title()]
+		if _phone_panel.visible and _phone_active_app == "map":
+			_populate_phone_app("map")
+
+
+func _load_interact_icons() -> void:
+	var paths: Dictionary = {
+		"default": "res://assets/textures/ui/btn_interact.png",
+		"door_open": "res://assets/textures/ui/btn_interact_door_open.png",
+		"door_close": "res://assets/textures/ui/btn_interact_door_close.png",
+		"read": "res://assets/textures/ui/btn_interact_read.png",
+		"radio": "res://assets/textures/ui/btn_interact_radio.png",
+		"fuel": "res://assets/textures/ui/btn_interact_fuel.png",
+		"power": "res://assets/textures/ui/btn_interact_power.png",
+		"box": "res://assets/textures/ui/btn_interact_box.png",
+		"inspect": "res://assets/textures/ui/btn_interact_inspect.png",
+		"gate": "res://assets/textures/ui/btn_interact_gate.png",
+		"chop": "res://assets/textures/ui/btn_interact_chop.png",
+		"pickup": "res://assets/textures/ui/btn_interact_pickup.png",
+		"coffee": "res://assets/textures/ui/btn_interact_coffee.png",
+		"lock": "res://assets/textures/ui/btn_interact_lock.png",
+		"bed": "res://assets/textures/ui/btn_interact_bed.png",
+		"antenna": "res://assets/textures/ui/btn_interact_antenna.png",
+	}
+	_interact_icon_textures.clear()
+	for ctx_key: String in paths.keys():
+		var p: String = str(paths[ctx_key])
+		if ResourceLoader.exists(p):
+			_interact_icon_textures[ctx_key] = ResourceLoader.load(p) as Texture2D
+
+
+func _get_interact_icon(ctx: String) -> Texture2D:
+	if _interact_icon_textures.has(ctx):
+		return _interact_icon_textures[ctx] as Texture2D
+	return _interact_icon_textures.get("default", null) as Texture2D
+
+
+func _get_context_accent(ctx: String) -> Color:
+	match ctx:
+		"door_open", "door_close", "gate":
+			return Color(1.0, 0.82, 0.46, 0.96)
+		"read", "inspect":
+			return Color(0.96, 0.90, 0.72, 0.96)
+		"radio", "power":
+			return Color(1.0, 0.74, 0.30, 0.96)
+		"chop":
+			return Color(1.0, 0.58, 0.36, 0.96)
+		"pickup", "fuel", "box":
+			return Color(0.68, 0.94, 0.70, 0.96)
+		_:
+			return Color(0.94, 0.96, 0.98, 0.92)
+
+
+func _make_glow_circle_style(bg: Color, border: Color, glow: Color, rad: int, border_w: int, shadow_sz: int) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = _make_box_style(bg, border, rad, border_w)
+	sb.shadow_color = glow
+	sb.shadow_size = shadow_sz
+	sb.shadow_offset = Vector2.ZERO
+	return sb
+
+
+func _on_target_changed(target: Interactable) -> void:
+	if target != null and is_instance_valid(target) and target.can_interact():
+		var ctx: String = target.get_interact_context()
+		var icon_tex: Texture2D = _get_interact_icon(ctx)
+		var accent: Color = _get_context_accent(ctx)
+		var glow_col: Color = Color(accent.r, accent.g, accent.b, 0.52)
+
+		_active_interact_ctx = ctx
+		_crosshair_dot.visible = false
+		_center_interact_wrap.visible = true
+		_center_interact_icon.texture = icon_tex
+
+		# Gaya lingkaran menyala besar di tengah layar seperti referensi UI
+		_center_interact_btn.add_theme_stylebox_override("normal", _make_glow_circle_style(Color(0.08, 0.07, 0.06, 0.62), Color(1.0, 0.97, 0.90, 0.95), glow_col, 52, 3, 20))
+		_center_interact_btn.add_theme_stylebox_override("hover", _make_glow_circle_style(Color(0.14, 0.12, 0.09, 0.74), Color(1.0, 0.98, 0.92, 1.0), Color(accent.r, accent.g, accent.b, 0.72), 52, 3, 26))
+		_center_interact_btn.add_theme_stylebox_override("pressed", _make_glow_circle_style(Color(0.24, 0.20, 0.14, 0.86), accent, Color(accent.r, accent.g, accent.b, 0.85), 52, 4, 14))
+
+		# Label pill rapi di bawah tombol tengah
+		_prompt_key_badge.visible = not GameManager.is_touch_mode()
+		_prompt_key_label.text = "E"
+		_prompt_label.text = target.get_prompt()
+		_prompt_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.06, 0.06, 0.07, 0.78), Color(accent.r, accent.g, accent.b, 0.65), 18, 1))
+
+		# Animasi pop-in halus setiap kali target/konteks berubah
+		_center_interact_wrap.pivot_offset = _center_interact_wrap.size * 0.5
+		if _center_interact_tween != null and _center_interact_tween.is_valid():
+			_center_interact_tween.kill()
+		_center_interact_wrap.scale = Vector2(0.84, 0.84)
+		_center_interact_tween = create_tween()
+		_center_interact_tween.tween_property(_center_interact_wrap, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+		# Sinkronkan tombol interaksi touch kanan-bawah dengan ikon kontekstual yang sama
+		if _interact_touch_icon != null:
+			_interact_touch_icon.texture = icon_tex
+		_interact_touch_btn.modulate = Color(1.0, 1.0, 1.0, 1.0)
+		_interact_touch_btn.add_theme_stylebox_override("normal", _make_glow_circle_style(Color(0.14, 0.12, 0.09, 0.58), accent, Color(accent.r, accent.g, accent.b, 0.42), 42, 2, 12))
+	else:
+		_active_interact_ctx = "default"
+		_crosshair_dot.visible = true
+		_center_interact_wrap.visible = false
+		if _interact_touch_icon != null:
+			_interact_touch_icon.texture = _get_interact_icon("default")
+		_interact_touch_btn.modulate = Color(1.0, 1.0, 1.0, 0.58)
+		_interact_touch_btn.add_theme_stylebox_override("normal", _make_box_style(Color(1, 1, 1, 0.18), Color(1, 1, 1, 0.65), 42, 2))
+
+
+func _on_notification(title: String, body: String, duration: float) -> void:
+	_notif_title.text = title
+	_notif_body.text = body
+	_notif_panel.visible = true
+	_notif_timer = duration
+	_flag_phone_app_badge_from_notif(title, body)
+	if _phone_panel == null or not _phone_panel.visible:
+		_phone_unread_alert = true
+	_update_phone_home_badges()
+
+
+func _refresh_quest_ui() -> void:
+	var obj: Dictionary = QuestManager.get_active_objective_data()
+	var short_text: String = str(obj.get("short_hud_text", ""))
+	var loc_hint: String = str(obj.get("location_hint", ""))
+	_clock_label.text = _format_hud_clock_header()
+	_objective_label.text = _format_hud_objective(short_text)
+	_quest_btn_label.text = "Quest (%s)" % QuestManager.get_completed_ratio()
+	if _map_btn_label != null:
+		var ch2_err: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2)
+		_map_btn_label.text = "Peta (NO SIGNAL)" if ch2_err else "Peta (GPS: ON)"
+		_map_btn_label.add_theme_color_override("font_color", Color(1.0, 0.56, 0.48) if ch2_err else Color(0.98, 0.98, 0.98))
+
+	for child: Node in _quest_list_vbox.get_children():
+		child.queue_free()
+
+	for item: Dictionary in QuestManager.get_visible_quest_checklist():
+		var is_active: bool = bool(item.get("active", false))
+		if is_active:
+			var active_box: PanelContainer = PanelContainer.new()
+			active_box.add_theme_stylebox_override("panel", _make_box_style(Color(0.06, 0.07, 0.09, 0.86), Color(1.0, 1.0, 1.0, 0.28), 6, 1))
+			var active_vb: VBoxContainer = VBoxContainer.new()
+			active_vb.add_theme_constant_override("separation", 3)
+			active_box.add_child(active_vb)
+			var active_lbl: Label = Label.new()
+			active_lbl.text = "TUGAS AKTIF: " + short_text
+			active_lbl.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99))
+			active_lbl.add_theme_font_size_override("font_size", 17)
+			active_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			active_vb.add_child(active_lbl)
+			if not loc_hint.is_empty():
+				var loc_lbl: Label = Label.new()
+				loc_lbl.text = "Lokasi: " + loc_hint
+				loc_lbl.add_theme_color_override("font_color", Color(0.76, 0.80, 0.86))
+				loc_lbl.add_theme_font_size_override("font_size", 14)
+				loc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				active_vb.add_child(loc_lbl)
+			_quest_list_vbox.add_child(active_box)
+		else:
+			var lbl: Label = Label.new()
+			lbl.text = "[v] " + str(item["text"])
+			lbl.add_theme_color_override("font_color", Color(0.64, 0.92, 0.58))
+			lbl.add_theme_font_size_override("font_size", 15)
+			lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_quest_list_vbox.add_child(lbl)
+
+	var log_lines: PackedStringArray = PackedStringArray()
+	for entry: String in QuestManager.journal_entries:
+		log_lines.append("- " + entry)
+	_journal_text.text = "\n".join(log_lines)
+	_refresh_phone_messages()
+	if _phone_panel != null and _phone_panel.visible and (_phone_active_app == "tasks" or _phone_active_app == "map" or _phone_active_app == "notes"):
+		_populate_phone_app(_phone_active_app)
+
+
+func _flag_phone_app_badge_from_notif(title: String, body: String) -> void:
+	var combined: String = (title + " " + body).to_lower()
+	var target_app: String = "tasks"
+	if combined.contains("pesan") or combined.contains("hendra") or combined.contains("kurir") or combined.contains("chat") or combined.contains("sinyal") or combined.contains("hp bima"):
+		target_app = "messages"
+	elif combined.contains("peta") or combined.contains("gps") or combined.contains("lokasi") or combined.contains("biome"):
+		target_app = "map"
+	elif combined.contains("senter") or combined.contains("kapak") or combined.contains("ransel") or combined.contains("suplai") or combined.contains("bensin") or combined.contains("equipment") or combined.contains("kopi") or combined.contains("berry") or combined.contains("madu") or combined.contains("getah"):
+		target_app = "equipment"
+	elif combined.contains("lapar") or combined.contains("stamina") or combined.contains("darah") or combined.contains("nyawa") or combined.contains("terluka") or combined.contains("stat"):
+		target_app = "stats"
+	elif combined.contains("catatan") or combined.contains("jurnal") or combined.contains("buku log") or combined.contains("arsip"):
+		target_app = "notes"
+	if _phone_panel != null and _phone_panel.visible and _phone_active_app == target_app:
+		return
+	_phone_app_unread[target_app] = int(_phone_app_unread.get(target_app, 0)) + 1
+
+
+func _get_phone_message_threads() -> Array[Dictionary]:
+	# Tambah kontak NPC baru cukup tambahkan 1 entri dictionary thread di sini
+	var threads: Array[Dictionary] = []
+
+	# 1. Pak Hendra (Kepala Sektor IV)
+	var hendra_msgs: Array[Dictionary] = [
+		{"sender": "Pak Hendra", "text": "Bima, sudah turun dari bus di KM 14? Saya menunggu di depan beranda Pos Sektor IV untuk briefing singkat.", "mine": false},
+		{"sender": "Pak Hendra", "text": "Pak Darma mendadak cuti tanpa serah terima. Segera temui saya begitu sampai di depan pos.", "mine": false},
+	]
+	if QuestManager.ch1_day1_unpacked:
+		hendra_msgs.append({"sender": "Pak Hendra", "text": "Bima, sebelum patroli pastikan kamu paham fitur HP tugas: buka Peta GPS untuk arah lokasi, Equipment untuk senter/kapak/persediaan, dan Stat Bima untuk pantau tenaga, lapar & baterai senter. Buka minimal 2 aplikasi sekarang biar terbiasa!", "mine": false})
+	if QuestManager.ch1_logbook_read:
+		hendra_msgs.append({"sender": "Bima", "text": "Buku log sudah saya cek, Pak. Tapi 3 halaman terakhirnya sobek paksa.", "mine": true})
+	if QuestManager.ch1_genset_running:
+		hendra_msgs.append({"sender": "Bima", "text": "Genset belakang sudah saya nyalakan, lampu pos dan radio aktif.", "mine": true})
+	if QuestManager.ch1_day1_radio_done:
+		hendra_msgs.append({"sender": "Bima", "text": "Sinyal radio putus-putus. Saya istirahat di kamar dulu malam ini.", "mine": true})
+	if QuestManager.ch1_supply_collected:
+		hendra_msgs.append({"sender": "Bima", "text": "Pak, kurir suplai kabur katanya lihat petugas tua berdiri di depan gerbang utara! Pak Darma beneran cuti?!", "mine": true})
+	if QuestManager.ch1_day5_door_locked:
+		hendra_msgs.append({"sender": "Bima", "text": "Ada sosok berseragam Polhut berdiri di tengah hujan depan pos! Pintu sudah saya kunci rapat.", "mine": true})
+	threads.append({
+		"id": "pak_hendra",
+		"name": "Pak Hendra",
+		"role": "Kepala Sektor IV · Atasan",
+		"initials": "PH",
+		"avatar_color": Color(0.76, 0.48, 0.16, 1.0),
+		"messages": hendra_msgs,
+	})
+
+	# 2. Kurir Logistik Dinas
+	if QuestManager.ch1_day2_antenna_checked:
+		threads.append({
+			"id": "kurir_logistik",
+			"name": "Kurir Logistik Dinas",
+			"role": "Pengantar Suplai KM 14",
+			"initials": "KL",
+			"avatar_color": Color(0.22, 0.48, 0.72, 1.0),
+			"messages": [
+				{"sender": "Kurir Logistik", "text": "Mas Bima, kardus suplai saya tinggal di pinggir jalan aspal selatan KM 14. Saya buru-buru balik, tadi lihat petugas tua berdiri diam di dekat gerbang utara.", "mine": false},
+			],
+		})
+
+	# 2b. Sari (Peneliti Dukuh Sela — terbuka setelah kenalan di Warung Desa Hari 4)
+	if QuestManager.ch1_day4_desa_visited:
+		var sari_msgs: Array[Dictionary] = [
+			{"sender": "Sari", "text": "Halo Mas Bima! Ini nomorku ya. Makasih tadi sudah sempat ngobrol di Warung Desa Kalirejo.", "mine": false},
+			{"sender": "Bima", "text": "Siap Mbak Sari, nomornya sudah saya simpan. Kabari kalau ada info baru soal Pak Darma.", "mine": true},
+		]
+		if QuestManager.ch1_day5_warned_sari_jaka:
+			sari_msgs.append({"sender": "Sari", "text": "Makasih tadi sudah sempat memperingatkan soal Foto 1996 di warung, Bim. Kami akan tinggalkan catatan di halte kalau jadi berangkat ke utara.", "mine": false})
+		if QuestManager.ch1_day5_returned_post:
+			sari_msgs.append({"sender": "Sari", "text": "Bim, sinyal di desa mulai kacau. Aku sama Jaka mau coba jalan ke jalur pinggiran utara sebelum gelap, ada warga lihat jejak sepatu dinas Pak Darma mengarah ke Dukuh Sela!", "mine": false})
+		if QuestManager.ch1_day6_halte_note_found:
+			sari_msgs.append({"sender": "Sari", "text": "Bim, kami nemu gapura batu tua di utara tapi kabutnya mendadak pekat banget dan ada suara...", "mine": false})
+			sari_msgs.append({"sender": "SISTEM", "text": "[Koneksi terputus — Pesan terakhir Sari gagal dimuat penuh]", "mine": false})
+		threads.append({
+			"id": "sari_peneliti",
+			"name": "Sari",
+			"role": "Peneliti · Sejarah Dukuh Sela",
+			"initials": "SR",
+			"avatar_color": Color(0.62, 0.28, 0.56, 1.0),
+			"messages": sari_msgs,
+		})
+
+	# 2c. Jaka (Pemuda Desa Kalirejo — terbuka setelah Hari 4)
+	if QuestManager.ch1_day4_desa_visited:
+		var jaka_msgs: Array[Dictionary] = [
+			{"sender": "Jaka", "text": "Mas Bima, ini nomor Jaka yang di warung tadi. Jangan lupa busi gensetnya dicek ya, langit arah Sektor IV udah item banget.", "mine": false},
+		]
+		if QuestManager.ch1_day5_returned_post:
+			jaka_msgs.append({"sender": "Jaka", "text": "Mas, sopir bus bilang besok kemungkinan nggak berani lewat jalur Sektor IV lagi. Aku nemenin Mbak Sari cek jalur utara dulu ya Mas, hati-hati di pos!", "mine": false})
+		threads.append({
+			"id": "jaka_desa",
+			"name": "Jaka",
+			"role": "Warga Desa Kalirejo",
+			"initials": "JK",
+			"avatar_color": Color(0.24, 0.56, 0.42, 1.0),
+			"messages": jaka_msgs,
+		})
+
+	# 3. Info Jaringan / Sistem Darurat
+	if QuestManager.ch1_road_checked:
+		threads.append({
+			"id": "sistem_jaringan",
+			"name": "Info Jaringan",
+			"role": "Status Sinyal Sektor IV",
+			"initials": "SJ",
+			"avatar_color": Color(0.68, 0.22, 0.22, 1.0),
+			"messages": [
+				{"sender": "SISTEM", "text": "Pesan gagal terkirim (NO SIGNAL). Jalan aspal keluar tertutup pohon tumbang & kabut tebal.", "mine": false},
+			],
+		})
+
+	# 4. Catatan Pribadi Lapangan Bima (Chapter 2+)
+	var bima_notes: Array[Dictionary] = []
+	if QuestManager.ch2_clue_pembalak or QuestManager.ch2_clue_jurang or QuestManager.ch2_clue_rawa:
+		bima_notes.append({"sender": "Catatan Bima", "text": "Petunjuk Hutan Larangan terkumpul (%d/3). Waspadai langit gelap mendadak!" % QuestManager.get_ch2_clue_count(), "mine": true})
+	if QuestManager.ch2_final_log_found:
+		bima_notes.append({"sender": "Catatan Bima", "text": "Buku Log Terakhir & Peta Rahasia ditemukan! Semua mengarah ke Dukuh Sela lewat Jembatan Jurang Kabut.", "mine": true})
+	if not bima_notes.is_empty():
+		threads.append({
+			"id": "catatan_bima",
+			"name": "Catatan Lapangan Bima",
+			"role": "Arsip Pesan Pribadi",
+			"initials": "BM",
+			"avatar_color": Color(0.18, 0.54, 0.36, 1.0),
+			"messages": bima_notes,
+		})
+
+	return threads
+
+
+func _get_contact_unread_count(thread: Dictionary) -> int:
+	var cid: String = str(thread.get("id", ""))
+	var msgs: Array = thread.get("messages", []) as Array
+	var seen: int = int(_phone_read_msg_counts.get(cid, 0))
+	var unread: int = maxi(0, msgs.size() - seen)
+	if cid == "pak_hendra" and _has_unread_intro_chat and unread == 0:
+		unread = 1
+	return unread
+
+
+func _get_total_unread_messages() -> int:
+	var total: int = 0
+	for th: Dictionary in _get_phone_message_threads():
+		total += _get_contact_unread_count(th)
+	return total
+
+
+func _refresh_phone_messages() -> void:
+	if _phone_messages_vbox == null or _phone_active_app != "messages":
+		return
+	for child: Node in _phone_messages_vbox.get_children():
+		child.queue_free()
+
+	var threads: Array[Dictionary] = _get_phone_message_threads()
+	# Tampilan 1: Daftar Kontak (seperti WhatsApp / SMS)
+	if _phone_active_contact_id.is_empty():
+		if _phone_app_title != null:
+			_phone_app_title.text = "PESAN — DAFTAR KONTAK"
+		for th: Dictionary in threads:
+			var cid: String = str(th["id"])
+			var cname: String = str(th["name"])
+			var crole: String = str(th["role"])
+			var msgs: Array = th["messages"] as Array
+			var unread_c: int = _get_contact_unread_count(th)
+			var last_preview: String = ""
+			if not msgs.is_empty():
+				var lm: Dictionary = msgs[msgs.size() - 1] as Dictionary
+				var prefix: String = "Kamu: " if bool(lm.get("mine", false)) else ""
+				last_preview = prefix + str(lm.get("text", ""))
+				if last_preview.length() > 54:
+					last_preview = last_preview.substr(0, 52) + "..."
+
+			var row_btn: Button = Button.new()
+			row_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row_btn.custom_minimum_size = Vector2(0, 68)
+			var border_c: Color = Color(0.95, 0.42, 0.30, 0.85) if unread_c > 0 else Color(1, 1, 1, 0.14)
+			row_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.11, 0.14, 0.18, 0.95), border_c, 12, 1))
+			row_btn.add_theme_stylebox_override("hover", _make_box_style(Color(0.16, 0.19, 0.24, 0.98), Color(1.0, 1.0, 1.0, 0.38), 12, 1))
+			row_btn.add_theme_stylebox_override("pressed", _make_box_style(Color(0.20, 0.24, 0.30, 1.0), Color(1.0, 1.0, 1.0, 0.58), 12, 1))
+			row_btn.pressed.connect(func() -> void:
+				_phone_active_contact_id = cid
+				_refresh_phone_messages()
+				_update_phone_home_badges()
+			)
+			_phone_messages_vbox.add_child(row_btn)
+
+			var row_hb: HBoxContainer = HBoxContainer.new()
+			row_hb.set_anchors_preset(Control.PRESET_FULL_RECT)
+			row_hb.offset_left = 10
+			row_hb.offset_right = -10
+			row_hb.offset_top = 8
+			row_hb.offset_bottom = -8
+			row_hb.add_theme_constant_override("separation", 10)
+			row_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			row_btn.add_child(row_hb)
+
+			var av: PanelContainer = PanelContainer.new()
+			av.custom_minimum_size = Vector2(44, 44)
+			av.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			av.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			av.add_theme_stylebox_override("panel", _make_box_style(th["avatar_color"] as Color, Color(1, 1, 1, 0.32), 22, 1))
+			row_hb.add_child(av)
+
+			var av_lbl: Label = Label.new()
+			av_lbl.text = str(th["initials"])
+			av_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			av_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			av_lbl.add_theme_font_size_override("font_size", 14)
+			av_lbl.add_theme_color_override("font_color", Color.WHITE)
+			av_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			av.add_child(av_lbl)
+
+			var info_vb: VBoxContainer = VBoxContainer.new()
+			info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			info_vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			info_vb.add_theme_constant_override("separation", 2)
+			info_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			row_hb.add_child(info_vb)
+
+			var name_lbl: Label = Label.new()
+			name_lbl.text = "%s (%d)" % [cname, msgs.size()]
+			name_lbl.add_theme_font_size_override("font_size", 13)
+			name_lbl.add_theme_color_override("font_color", Color(0.98, 0.96, 0.90))
+			name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			info_vb.add_child(name_lbl)
+
+			var prev_lbl: Label = Label.new()
+			prev_lbl.text = last_preview if not last_preview.is_empty() else crole
+			prev_lbl.add_theme_font_size_override("font_size", 11)
+			prev_lbl.add_theme_color_override("font_color", Color(0.74, 0.80, 0.84))
+			prev_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			prev_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			info_vb.add_child(prev_lbl)
+
+			if unread_c > 0:
+				var ub: PanelContainer = PanelContainer.new()
+				ub.custom_minimum_size = Vector2(22, 22)
+				ub.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				ub.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				ub.add_theme_stylebox_override("panel", _make_box_style(Color(0.95, 0.20, 0.18, 1.0), Color(1, 1, 1, 0.85), 11, 1))
+				row_hb.add_child(ub)
+				var ub_lbl: Label = Label.new()
+				ub_lbl.text = str(mini(unread_c, 9))
+				ub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				ub_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+				ub_lbl.add_theme_font_size_override("font_size", 11)
+				ub_lbl.add_theme_color_override("font_color", Color.WHITE)
+				ub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				ub.add_child(ub_lbl)
+		return
+
+	# Tampilan 2: Ruang Chat Khusus Kontak Terpilih
+	var active_thread: Dictionary = {}
+	for th: Dictionary in threads:
+		if str(th["id"]) == _phone_active_contact_id:
+			active_thread = th
+			break
+	if active_thread.is_empty():
+		_phone_active_contact_id = ""
+		_refresh_phone_messages()
+		return
+
+	var chat_msgs: Array = active_thread["messages"] as Array
+	_phone_read_msg_counts[_phone_active_contact_id] = chat_msgs.size()
+	if _phone_active_contact_id == "pak_hendra":
+		_has_unread_intro_chat = false
+	if _get_total_unread_messages() == 0:
+		_phone_app_unread["messages"] = 0
+
+	if _phone_app_title != null:
+		_phone_app_title.text = str(active_thread["name"]).to_upper()
+
+	var top_bar: HBoxContainer = HBoxContainer.new()
+	top_bar.add_theme_constant_override("separation", 8)
+	_phone_messages_vbox.add_child(top_bar)
+
+	var back_contacts_btn: Button = Button.new()
+	back_contacts_btn.text = "← Daftar Kontak"
+	back_contacts_btn.custom_minimum_size = Vector2(126, 30)
+	back_contacts_btn.add_theme_font_size_override("font_size", 12)
+	back_contacts_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.12, 0.14, 0.18, 0.95), Color(1.0, 1.0, 1.0, 0.24), 8, 1))
+	back_contacts_btn.pressed.connect(func() -> void:
+		_phone_active_contact_id = ""
+		_refresh_phone_messages()
+		_update_phone_home_badges()
+	)
+	top_bar.add_child(back_contacts_btn)
+
+	var role_lbl: Label = Label.new()
+	role_lbl.text = str(active_thread["role"])
+	role_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	role_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	role_lbl.add_theme_font_size_override("font_size", 11)
+	role_lbl.add_theme_color_override("font_color", Color(0.72, 0.80, 0.84))
+	top_bar.add_child(role_lbl)
+
+	for msg_var: Variant in chat_msgs:
+		var msg: Dictionary = msg_var as Dictionary
+		var bubble: PanelContainer = PanelContainer.new()
+		var is_mine: bool = bool(msg["mine"])
+		var bg: Color = Color(0.14, 0.32, 0.24, 0.95) if is_mine else Color(0.14, 0.16, 0.20, 0.95)
+		bubble.add_theme_stylebox_override("panel", _make_box_style(bg, Color(1, 1, 1, 0.12), 12, 1))
+		var vb: VBoxContainer = VBoxContainer.new()
+		vb.add_theme_constant_override("separation", 2)
+		bubble.add_child(vb)
+
+		var sender_lbl: Label = Label.new()
+		sender_lbl.text = str(msg["sender"])
+		sender_lbl.add_theme_font_size_override("font_size", 12)
+		sender_lbl.add_theme_color_override("font_color", Color(0.70, 0.92, 0.78) if is_mine else Color(0.86, 0.90, 0.96))
+		vb.add_child(sender_lbl)
+
+		var body_lbl: Label = Label.new()
+		body_lbl.text = str(msg["text"])
+		body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body_lbl.add_theme_font_size_override("font_size", 13)
+		body_lbl.add_theme_color_override("font_color", Color(0.94, 0.95, 0.96))
+		vb.add_child(body_lbl)
+
+		_phone_messages_vbox.add_child(bubble)
+
+func _refresh_inventory_ui() -> void:
+	if _hotbar_icons.size() < 5:
+		return
+
+	var icon_map: Dictionary = {
+		"flashlight": "res://assets/textures/items/item_flashlight.png",
+		"axe": "res://assets/textures/items/item_axe.png",
+		"berry": "res://assets/textures/items/item_berry.png",
+		"mushroom": "res://assets/textures/items/item_mushroom.png",
+		"herb": "res://assets/textures/items/item_herb.png",
+		"honey": "res://assets/textures/items/item_honey.png",
+		"bamboo_water": "res://assets/textures/items/item_bamboo_water.png",
+		"resin": "res://assets/textures/items/item_resin.png",
+	}
+
+	_hotbar_item_ids[0] = "flashlight"
+	if ResourceLoader.exists(str(icon_map["flashlight"])):
+		_hotbar_icons[0].texture = ResourceLoader.load(str(icon_map["flashlight"])) as Texture2D
+	_hotbar_badges[0].text = "ON" if GameManager.flashlight_on else "OFF"
+
+	var axe_unlocked: bool = (_player != null and _player.has_axe()) or QuestManager.ch1_supply_collected or int(GameManager.current_chapter) >= 2
+	if axe_unlocked:
+		_hotbar_item_ids[1] = "axe"
+		if ResourceLoader.exists(str(icon_map["axe"])):
+			_hotbar_icons[1].texture = ResourceLoader.load(str(icon_map["axe"])) as Texture2D
+		var axe_on: bool = (_player != null and _player.is_axe_equipped())
+		_hotbar_badges[1].text = "AKTIF" if axe_on else "KAPAK"
+		_hotbar_badges[1].add_theme_color_override("font_color", Color(0.98, 0.99, 1.0) if axe_on else Color(0.82, 0.84, 0.86))
+		if _hotbar_slot_btns.size() > 1:
+			var s1_border: Color = Color(1.0, 1.0, 1.0, 0.82) if axe_on else Color(1.0, 1.0, 1.0, 0.20)
+			_hotbar_slot_btns[1].add_theme_stylebox_override("normal", _make_box_style(Color(0.11, 0.13, 0.15, 0.82), s1_border, 8, 2 if axe_on else 1))
+	else:
+		_hotbar_item_ids[1] = ""
+		_hotbar_icons[1].texture = null
+		_hotbar_badges[1].text = ""
+		if _hotbar_slot_btns.size() > 1:
+			_hotbar_slot_btns[1].add_theme_stylebox_override("normal", _make_box_style(Color(0.11, 0.13, 0.15, 0.72), Color(1.0, 1.0, 1.0, 0.24), 8, 1))
+
+	var owned: Array[String] = QuestManager.get_owned_consumable_list()
+	for slot: int in range(2, 5):
+		var owned_idx: int = slot - 2
+		if owned_idx < owned.size():
+			var item_id: String = owned[owned_idx]
+			_hotbar_item_ids[slot] = item_id
+			var tex_path: String = str(icon_map.get(item_id, ""))
+			if not tex_path.is_empty() and ResourceLoader.exists(tex_path):
+				_hotbar_icons[slot].texture = ResourceLoader.load(tex_path) as Texture2D
+			_hotbar_badges[slot].text = "x%d" % int(QuestManager.consumables.get(item_id, 0))
+		else:
+			_hotbar_item_ids[slot] = ""
+			_hotbar_icons[slot].texture = null
+			_hotbar_badges[slot].text = ""
+	if _phone_panel != null and _phone_panel.visible and (_phone_active_app == "equipment" or _phone_active_app == "stats"):
+		_populate_phone_app(_phone_active_app)
+	_update_phone_home_badges()
+
+
+func _on_hotbar_slot_pressed(slot_idx: int) -> void:
+	_hud_hotbar_wake_timer = 4.0
+	if slot_idx == 0:
+		if _player != null:
+			_player.toggle_flashlight()
+		return
+	if slot_idx == 1:
+		if _player != null:
+			_player.toggle_axe()
+		return
+	var item_id: String = _hotbar_item_ids[slot_idx]
+	if not item_id.is_empty():
+		QuestManager.use_consumable_by_id(item_id)
+
+
+func _open_logbook_reader(first_time: bool) -> void:
+	if _logbook_reader == null:
+		return
+	if _phone_panel != null and _phone_panel.visible:
+		_phone_panel.visible = false
+	if _quest_panel != null and _quest_panel.visible:
+		_quest_panel.visible = false
+	_reset_joystick()
+	_joy_touch_index = -1
+	_look_touch_index = -1
+	_logbook_reader.open_book(first_time)
+	if _player != null:
+		_player.input_locked = true
+	if not GameManager.is_touch_mode():
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
+func _on_logbook_torn_page_confirmed() -> void:
+	QuestManager.complete_logbook_torn_page()
+
+
+func _on_logbook_reader_closed() -> void:
+	if GameManager.state == GameManager.GameState.PLAYING and (_cutscene_overlay == null or not _cutscene_overlay.visible):
+		if _player != null:
+			_player.input_locked = false
+		if not GameManager.is_touch_mode():
+			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+# --- Builders UI ---
+
+func _make_box_style(bg: Color, border: Color, radius: int = 10, border_w: int = 1) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(border_w)
+	sb.set_corner_radius_all(radius)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	return sb
+
+
+func _build_gameplay_hud() -> void:
+	_gameplay_hud = Control.new()
+	_gameplay_hud.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_gameplay_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_gameplay_hud)
+
+	# 1. Top-Left Stats Panel — ikon saja + bar tanpa teks (MOUSE_FILTER_IGNORE agar bebas drag)
+	var stats_panel: PanelContainer = PanelContainer.new()
+	_stats_panel = stats_panel
+	stats_panel.position = Vector2(16, 16)
+	stats_panel.custom_minimum_size = Vector2(156, 0)
+	stats_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stats_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.03, 0.035, 0.048, 0.54), Color(1.0, 1.0, 1.0, 0.12), 8, 1))
+	_gameplay_hud.add_child(stats_panel)
+
+	var stats_margin: MarginContainer = MarginContainer.new()
+	stats_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stats_margin.add_theme_constant_override("margin_left", 9)
+	stats_margin.add_theme_constant_override("margin_right", 10)
+	stats_margin.add_theme_constant_override("margin_top", 7)
+	stats_margin.add_theme_constant_override("margin_bottom", 7)
+	stats_panel.add_child(stats_margin)
+
+	var stats_vb: VBoxContainer = VBoxContainer.new()
+	stats_vb.add_theme_constant_override("separation", 6)
+	stats_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stats_margin.add_child(stats_vb)
+	_hp_bar = _add_stat_bar(stats_vb, "res://assets/textures/ui/hud_heart.png", Color(0.85, 0.28, 0.28))
+	_stamina_bar = _add_stat_bar(stats_vb, "res://assets/textures/ui/hud_stamina.png", Color(0.32, 0.78, 0.58))
+	_hunger_bar = _add_stat_bar(stats_vb, "res://assets/textures/ui/hud_hunger.png", Color(0.84, 0.58, 0.28))
+
+	# True radial soft deep vignette (shader CanvasItem ringan di GLES3 Android — membulat lembut & dalam, bebas sudut kotak)
+	_vignette_rect = ColorRect.new()
+	_vignette_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_vignette_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vignette_rect.color = Color.WHITE
+	var vig_shader: Shader = Shader.new()
+	vig_shader.code = """
+shader_type canvas_item;
+uniform vec4 vignette_color : source_color = vec4(0.03, 0.02, 0.02, 1.0);
+uniform float intensity : hint_range(0.0, 1.0) = 0.42;
+uniform float inner_radius : hint_range(0.0, 1.0) = 0.28;
+uniform float outer_radius : hint_range(0.3, 1.8) = 1.08;
+void fragment() {
+	vec2 centered = (UV - vec2(0.5)) * vec2(1.18, 1.06);
+	float dist = length(centered) * 1.4142;
+	float edge = smoothstep(inner_radius, outer_radius, dist);
+	float soft = pow(edge, 1.75);
+	COLOR = vec4(vignette_color.rgb, clamp(soft * intensity, 0.0, 0.92));
+}
+"""
+	_vignette_mat = ShaderMaterial.new()
+	_vignette_mat.shader = vig_shader
+	_vignette_rect.material = _vignette_mat
+	_gameplay_hud.add_child(_vignette_rect)
+
+	# 2. Top-Center Clock & Objective Strip
+	var top_center: VBoxContainer = VBoxContainer.new()
+	_top_center_hud = top_center
+	top_center.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	top_center.offset_left = -240
+	top_center.offset_right = 240
+	top_center.offset_top = 14
+	top_center.offset_bottom = 86
+	top_center.alignment = BoxContainer.ALIGNMENT_CENTER
+	top_center.add_theme_constant_override("separation", 5)
+	top_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_gameplay_hud.add_child(top_center)
+
+	var clock_bg: PanelContainer = PanelContainer.new()
+	clock_bg.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	clock_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var clock_sb: StyleBoxFlat = _make_box_style(Color(0.03, 0.035, 0.048, 0.56), Color(1.0, 1.0, 1.0, 0.12), 10, 1)
+	clock_sb.content_margin_left = 14
+	clock_sb.content_margin_right = 14
+	clock_sb.content_margin_top = 4
+	clock_sb.content_margin_bottom = 4
+	clock_bg.add_theme_stylebox_override("panel", clock_sb)
+	top_center.add_child(clock_bg)
+	_clock_label = Label.new()
+	_clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_clock_label.add_theme_font_size_override("font_size", 14)
+	_clock_label.add_theme_color_override("font_color", Color(0.92, 0.94, 0.97, 0.94))
+	_clock_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.80))
+	_clock_label.add_theme_constant_override("outline_size", 2)
+	_clock_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clock_bg.add_child(_clock_label)
+
+	_objective_label = Label.new()
+	_objective_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_objective_label.add_theme_font_size_override("font_size", 13)
+	_objective_label.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99, 0.95))
+	_objective_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.92))
+	_objective_label.add_theme_constant_override("outline_size", 3)
+	_objective_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.88))
+	_objective_label.add_theme_constant_override("shadow_offset_x", 1)
+	_objective_label.add_theme_constant_override("shadow_offset_y", 1)
+	_objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_objective_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_center.add_child(_objective_label)
+
+	# 3. Top-Right White Translucent Buttons (HP + Pause di baris atas, Quest di bawah)
+	var top_right: VBoxContainer = VBoxContainer.new()
+	_top_right_hud = top_right
+	top_right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	top_right.offset_left = -182
+	top_right.offset_right = -18
+	top_right.offset_top = 18
+	top_right.offset_bottom = 204
+	top_right.add_theme_constant_override("separation", 10)
+	top_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_gameplay_hud.add_child(top_right)
+
+	var top_icons_row: HBoxContainer = HBoxContainer.new()
+	top_icons_row.alignment = BoxContainer.ALIGNMENT_END
+	top_icons_row.add_theme_constant_override("separation", 10)
+	top_icons_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_right.add_child(top_icons_row)
+
+	var phone_btn: Button = _make_circle_icon_btn("res://assets/textures/ui/btn_phone.png", Vector2(56, 56))
+	_phone_btn = phone_btn
+	phone_btn.pressed.connect(toggle_phone)
+	top_icons_row.add_child(phone_btn)
+	_hud_buttons.append(phone_btn)
+	_phone_notif_dot = Panel.new()
+	_phone_notif_dot.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_phone_notif_dot.offset_left = -15
+	_phone_notif_dot.offset_top = 3
+	_phone_notif_dot.offset_right = -3
+	_phone_notif_dot.offset_bottom = 15
+	_phone_notif_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_phone_notif_dot.visible = false
+	_phone_notif_dot.add_theme_stylebox_override("panel", _make_box_style(Color(1.0, 0.22, 0.18, 1.0), Color(1.0, 0.94, 0.85, 0.96), 6, 1))
+	phone_btn.add_child(_phone_notif_dot)
+
+	var pause_btn: Button = _make_circle_icon_btn("res://assets/textures/ui/btn_pause.png", Vector2(56, 56))
+	pause_btn.pressed.connect(func() -> void: GameManager.set_paused(true))
+	top_icons_row.add_child(pause_btn)
+	_hud_buttons.append(pause_btn)
+
+	var quest_btn: Button = _make_translucent_btn("res://assets/textures/ui/btn_quest.png", "Quest (0/8)", Vector2(168, 44))
+	_quest_btn = quest_btn
+	quest_btn.pressed.connect(toggle_quest_panel)
+	_quest_btn_label = quest_btn.get_node("HBox/BtnLabel") as Label
+	top_right.add_child(quest_btn)
+	_hud_buttons.append(quest_btn)
+
+	var map_icon_path: String = "res://assets/textures/ui/btn_map_pin.png" if ResourceLoader.exists("res://assets/textures/ui/btn_map_pin.png") else "res://assets/textures/ui/btn_phone.png"
+	var map_btn: Button = _make_translucent_btn(map_icon_path, "Peta (GPS: ON)", Vector2(168, 44))
+	_map_btn = map_btn
+	map_btn.pressed.connect(toggle_map_in_phone)
+	_map_btn_label = map_btn.get_node("HBox/BtnLabel") as Label
+	top_right.add_child(map_btn)
+	_hud_buttons.append(map_btn)
+
+	# 4. Center Crosshair + Enlarged Contextual Interact Button & Prompt Pill (tengah layar)
+	_crosshair_dot = Panel.new()
+	_crosshair_dot.set_anchors_preset(Control.PRESET_CENTER)
+	_crosshair_dot.offset_left = -4
+	_crosshair_dot.offset_top = -4
+	_crosshair_dot.offset_right = 4
+	_crosshair_dot.offset_bottom = 4
+	_crosshair_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_crosshair_dot.add_theme_stylebox_override("panel", _make_box_style(Color(1, 1, 1, 0.88), Color(0, 0, 0, 0.55), 4, 1))
+	_gameplay_hud.add_child(_crosshair_dot)
+
+	_center_interact_wrap = Control.new()
+	_center_interact_wrap.set_anchors_preset(Control.PRESET_CENTER)
+	_center_interact_wrap.offset_left = -190
+	_center_interact_wrap.offset_top = -76
+	_center_interact_wrap.offset_right = 190
+	_center_interact_wrap.offset_bottom = 104
+	_center_interact_wrap.visible = false
+	_center_interact_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_gameplay_hud.add_child(_center_interact_wrap)
+
+	var center_vb: VBoxContainer = VBoxContainer.new()
+	center_vb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	center_vb.add_theme_constant_override("separation", 12)
+	center_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_center_interact_wrap.add_child(center_vb)
+
+	var btn_holder: CenterContainer = CenterContainer.new()
+	btn_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center_vb.add_child(btn_holder)
+
+	_center_interact_btn = Button.new()
+	_center_interact_btn.custom_minimum_size = Vector2(104, 104)
+	_center_interact_btn.focus_mode = Control.FOCUS_NONE
+	_center_interact_btn.add_theme_stylebox_override("normal", _make_glow_circle_style(Color(0.05, 0.06, 0.08, 0.60), Color(1.0, 1.0, 1.0, 0.88), Color(1.0, 1.0, 1.0, 0.28), 52, 2, 16))
+	_center_interact_btn.button_down.connect(func() -> void:
+		if _player != null:
+			_player.trigger_interact()
+	)
+	btn_holder.add_child(_center_interact_btn)
+	_hud_buttons.append(_center_interact_btn)
+
+	_center_interact_icon = TextureRect.new()
+	_center_interact_icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_center_interact_icon.offset_left = 22
+	_center_interact_icon.offset_top = 22
+	_center_interact_icon.offset_right = -22
+	_center_interact_icon.offset_bottom = -22
+	_center_interact_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_center_interact_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_center_interact_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_center_interact_icon.texture = _get_interact_icon("default")
+	_center_interact_btn.add_child(_center_interact_icon)
+
+	var pill_holder: CenterContainer = CenterContainer.new()
+	pill_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center_vb.add_child(pill_holder)
+
+	_prompt_panel = PanelContainer.new()
+	_prompt_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pill_sb: StyleBoxFlat = _make_box_style(Color(0.05, 0.055, 0.07, 0.76), Color(1.0, 1.0, 1.0, 0.28), 18, 1)
+	pill_sb.content_margin_left = 14
+	pill_sb.content_margin_right = 16
+	pill_sb.content_margin_top = 6
+	pill_sb.content_margin_bottom = 6
+	_prompt_panel.add_theme_stylebox_override("panel", pill_sb)
+	pill_holder.add_child(_prompt_panel)
+
+	var prompt_hb: HBoxContainer = HBoxContainer.new()
+	prompt_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	prompt_hb.add_theme_constant_override("separation", 10)
+	prompt_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_prompt_panel.add_child(prompt_hb)
+
+	_prompt_key_badge = PanelContainer.new()
+	_prompt_key_badge.custom_minimum_size = Vector2(26, 26)
+	_prompt_key_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var key_sb: StyleBoxFlat = _make_box_style(Color(0.95, 0.95, 0.94, 0.96), Color(1.0, 1.0, 1.0, 1.0), 6, 1)
+	key_sb.content_margin_left = 6
+	key_sb.content_margin_right = 6
+	key_sb.content_margin_top = 1
+	key_sb.content_margin_bottom = 1
+	_prompt_key_badge.add_theme_stylebox_override("panel", key_sb)
+	prompt_hb.add_child(_prompt_key_badge)
+
+	_prompt_key_label = Label.new()
+	_prompt_key_label.text = "E"
+	_prompt_key_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_prompt_key_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_prompt_key_label.add_theme_font_size_override("font_size", 14)
+	_prompt_key_label.add_theme_color_override("font_color", Color(0.08, 0.09, 0.11, 1.0))
+	_prompt_key_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_prompt_key_badge.add_child(_prompt_key_label)
+
+	_prompt_label = Label.new()
+	_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_prompt_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_prompt_label.add_theme_font_size_override("font_size", 18)
+	_prompt_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.92))
+	_prompt_label.add_theme_constant_override("outline_size", 3)
+	_prompt_label.add_theme_color_override("font_color", Color(0.98, 0.97, 0.94, 1.0))
+	_prompt_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prompt_hb.add_child(_prompt_label)
+
+	# 5. Notification Toast
+	_notif_panel = PanelContainer.new()
+	_notif_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_notif_panel.offset_left = -240
+	_notif_panel.offset_right = 240
+	_notif_panel.offset_top = 98
+	_notif_panel.offset_bottom = 162
+	_notif_panel.visible = false
+	_notif_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_notif_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.04, 0.045, 0.06, 0.86), Color(1.0, 1.0, 1.0, 0.22), 8, 1))
+	_gameplay_hud.add_child(_notif_panel)
+
+	var notif_vb: VBoxContainer = VBoxContainer.new()
+	notif_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_notif_panel.add_child(notif_vb)
+	_notif_title = Label.new()
+	_notif_title.add_theme_font_size_override("font_size", 17)
+	_notif_title.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99))
+	_notif_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	notif_vb.add_child(_notif_title)
+	_notif_body = Label.new()
+	_notif_body.add_theme_font_size_override("font_size", 15)
+	_notif_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_notif_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	notif_vb.add_child(_notif_body)
+
+	# 6. Bottom-Center 5-Slot Hotbar (Ringkas & tidak memakan tempat; Equipment ada di HP)
+	var hotbar_bg: PanelContainer = PanelContainer.new()
+	hotbar_bg.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_hotbar_panel = hotbar_bg
+	hotbar_bg.offset_left = -182
+	hotbar_bg.offset_right = 182
+	hotbar_bg.offset_top = -78
+	hotbar_bg.offset_bottom = -12
+	hotbar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hotbar_bg.add_theme_stylebox_override("panel", _make_box_style(Color(0.03, 0.035, 0.048, 0.58), Color(1.0, 1.0, 1.0, 0.14), 8, 1))
+	_gameplay_hud.add_child(hotbar_bg)
+
+	var hotbar_row: HBoxContainer = HBoxContainer.new()
+	hotbar_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	hotbar_row.add_theme_constant_override("separation", 8)
+	hotbar_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hotbar_bg.add_child(hotbar_row)
+
+	_hotbar_slot_btns.clear()
+	_hotbar_icons.clear()
+	_hotbar_badges.clear()
+	for slot_idx: int in range(5):
+		var slot_btn: Button = Button.new()
+		slot_btn.custom_minimum_size = Vector2(60, 54)
+		slot_btn.focus_mode = Control.FOCUS_NONE
+		var border_col: Color = Color(1.0, 1.0, 1.0, 0.72) if slot_idx == 0 else Color(1.0, 1.0, 1.0, 0.12)
+		slot_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.06, 0.07, 0.09, 0.68), border_col, 6, 1))
+		slot_btn.add_theme_stylebox_override("hover", _make_box_style(Color(0.18, 0.20, 0.22, 0.88), Color(1, 1, 1, 0.65), 8, 1))
+		slot_btn.add_theme_stylebox_override("pressed", _make_box_style(Color(0.28, 0.30, 0.32, 0.92), Color(1, 1, 1, 0.90), 8, 2))
+		slot_btn.button_down.connect(_on_hotbar_slot_pressed.bind(slot_idx))
+		hotbar_row.add_child(slot_btn)
+		_hotbar_slot_btns.append(slot_btn)
+		_hud_buttons.append(slot_btn)
+
+		var num_lbl: Label = Label.new()
+		num_lbl.text = str(slot_idx + 1)
+		num_lbl.position = Vector2(5, 2)
+		num_lbl.add_theme_font_size_override("font_size", 11)
+		num_lbl.add_theme_color_override("font_color", Color(0.75, 0.78, 0.80, 0.8))
+		num_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot_btn.add_child(num_lbl)
+
+		var icon_tr: TextureRect = TextureRect.new()
+		icon_tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+		icon_tr.offset_left = 10
+		icon_tr.offset_top = 8
+		icon_tr.offset_right = -10
+		icon_tr.offset_bottom = -14
+		icon_tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon_tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon_tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot_btn.add_child(icon_tr)
+		_hotbar_icons.append(icon_tr)
+
+		var badge_lbl: Label = Label.new()
+		badge_lbl.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		badge_lbl.offset_top = -17
+		badge_lbl.offset_bottom = -2
+		badge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		badge_lbl.add_theme_font_size_override("font_size", 11)
+		badge_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot_btn.add_child(badge_lbl)
+		_hotbar_badges.append(badge_lbl)
+
+	# 7. Android Multi-Touch Layer (MOUSE_FILTER_IGNORE agar tidak pernah blokir tombol)
+	_touch_layer = Control.new()
+	_touch_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_touch_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_gameplay_hud.add_child(_touch_layer)
+
+	_joy_base = Panel.new()
+	_joy_base.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_joy_base.offset_left = 34
+	_joy_base.offset_top = -186
+	_joy_base.offset_right = 190
+	_joy_base.offset_bottom = -30
+	_joy_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_joy_base.add_theme_stylebox_override("panel", _make_box_style(Color(0.03, 0.035, 0.048, 0.30), Color(1.0, 1.0, 1.0, 0.28), 78, 1))
+	_touch_layer.add_child(_joy_base)
+
+	for dir_pos: Vector2 in [Vector2(74, 8), Vector2(74, 134), Vector2(12, 70), Vector2(138, 70)]:
+		var dir_lbl: Label = Label.new()
+		dir_lbl.text = "·"
+		dir_lbl.position = dir_pos
+		dir_lbl.add_theme_font_size_override("font_size", 16)
+		dir_lbl.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0, 0.38))
+		dir_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_joy_base.add_child(dir_lbl)
+
+	_joy_knob = Panel.new()
+	_joy_knob.size = Vector2(56, 56)
+	_joy_knob.position = Vector2(50, 50)
+	_joy_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_joy_knob.add_theme_stylebox_override("panel", _make_box_style(Color(0.92, 0.94, 0.98, 0.54), Color(1.0, 1.0, 1.0, 0.78), 28, 1))
+	_joy_base.add_child(_joy_knob)
+
+	if ResourceLoader.exists("res://assets/textures/ui/btn_sprint.png"):
+		_sprint_icon_tex = ResourceLoader.load("res://assets/textures/ui/btn_sprint.png") as Texture2D
+	if ResourceLoader.exists("res://assets/textures/ui/btn_sneak.png"):
+		_sneak_icon_tex = ResourceLoader.load("res://assets/textures/ui/btn_sneak.png") as Texture2D
+
+	# Tombol Dinamis Lari / Sneak DIPERBESAR (116x116): diam -> SNEAK toggle, berjalan/hold analog -> LARI hold
+	_sprint_touch_btn = _make_circle_icon_btn("res://assets/textures/ui/btn_sneak.png", Vector2(116, 116))
+	_sprint_touch_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_sprint_touch_btn.offset_left = -138
+	_sprint_touch_btn.offset_top = -142
+	_sprint_touch_btn.offset_right = -22
+	_sprint_touch_btn.offset_bottom = -26
+	_sprint_touch_icon = _sprint_touch_btn.get_node_or_null("BtnIcon") as TextureRect
+	if _sprint_touch_icon != null:
+		_sprint_touch_icon.offset_left = 20
+		_sprint_touch_icon.offset_top = 14
+		_sprint_touch_icon.offset_right = -20
+		_sprint_touch_icon.offset_bottom = -30
+	_sprint_touch_label = Label.new()
+	_sprint_touch_label.text = "SNEAK"
+	_sprint_touch_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_sprint_touch_label.offset_top = -28
+	_sprint_touch_label.offset_bottom = -8
+	_sprint_touch_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_sprint_touch_label.add_theme_font_size_override("font_size", 13)
+	_sprint_touch_label.add_theme_color_override("font_color", Color(0.96, 0.98, 0.96))
+	_sprint_touch_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sprint_touch_btn.add_child(_sprint_touch_label)
+	_sprint_touch_btn.button_down.connect(func() -> void:
+		if _player == null:
+			return
+		if _player.is_moving_input():
+			_sprint_btn_holding = true
+			_player.set_virtual_sprint(true)
+		else:
+			_sprint_btn_holding = false
+			_player.toggle_sneak()
+	)
+	_sprint_touch_btn.button_up.connect(func() -> void:
+		_sprint_btn_holding = false
+		if _player != null:
+			_player.set_virtual_sprint(false)
+	)
+	_touch_layer.add_child(_sprint_touch_btn)
+	_hud_buttons.append(_sprint_touch_btn)
+
+	# Tombol Aksi / Interaksi DIPERBESAR (108x108) di sebelah kiri tombol Lari/Sneak
+	_interact_touch_btn = _make_circle_icon_btn("res://assets/textures/ui/btn_interact.png", Vector2(108, 108))
+	_interact_touch_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_interact_touch_btn.offset_left = -264
+	_interact_touch_btn.offset_top = -138
+	_interact_touch_btn.offset_right = -156
+	_interact_touch_btn.offset_bottom = -30
+	_interact_touch_btn.modulate = Color(1.0, 1.0, 1.0, 0.62)
+	_interact_touch_icon = _interact_touch_btn.get_node_or_null("BtnIcon") as TextureRect
+	if _interact_touch_icon != null:
+		_interact_touch_icon.offset_left = 18
+		_interact_touch_icon.offset_top = 18
+		_interact_touch_icon.offset_right = -18
+		_interact_touch_icon.offset_bottom = -18
+	_interact_touch_btn.button_down.connect(func() -> void:
+		if _player != null:
+			_player.trigger_interact()
+	)
+	_touch_layer.add_child(_interact_touch_btn)
+	_hud_buttons.append(_interact_touch_btn)
+
+
+func _add_stat_bar(parent: VBoxContainer, icon_path: String, fill_color: Color) -> ProgressBar:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 8)
+	parent.add_child(row)
+
+	var icon: TextureRect = TextureRect.new()
+	icon.custom_minimum_size = Vector2(16, 16)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.modulate = fill_color.lightened(0.12)
+	if ResourceLoader.exists(icon_path):
+		icon.texture = ResourceLoader.load(icon_path) as Texture2D
+	row.add_child(icon)
+
+	var pb: ProgressBar = ProgressBar.new()
+	pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pb.custom_minimum_size = Vector2(106, 7)
+	pb.value = 100.0
+	pb.show_percentage = false
+	pb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pb.add_theme_stylebox_override("background", _make_box_style(Color(0.06, 0.07, 0.09, 0.78), Color(1.0, 1.0, 1.0, 0.10), 4, 1))
+	pb.add_theme_stylebox_override("fill", _make_box_style(fill_color, Color(0, 0, 0, 0), 4, 0))
+	row.add_child(pb)
+	return pb
+
+
+func _apply_touch_scrollbar(scroll: ScrollContainer) -> void:
+	scroll.follow_focus = true
+	var vbar: VScrollBar = scroll.get_v_scroll_bar()
+	if vbar == null:
+		return
+	vbar.custom_minimum_size = Vector2(22, 0)
+	var track: StyleBoxFlat = _make_box_style(Color(0.08, 0.09, 0.11, 0.58), Color(1, 1, 1, 0.10), 10, 1)
+	track.content_margin_left = 10
+	track.content_margin_right = 10
+	var grab: StyleBoxFlat = _make_box_style(Color(0.80, 0.84, 0.88, 0.52), Color(1.0, 1.0, 1.0, 0.32), 10, 1)
+	grab.content_margin_left = 10
+	grab.content_margin_right = 10
+	var grab_hi: StyleBoxFlat = _make_box_style(Color(0.90, 0.93, 0.96, 0.72), Color(1.0, 1.0, 1.0, 0.55), 10, 1)
+	grab_hi.content_margin_left = 10
+	grab_hi.content_margin_right = 10
+	var grab_pr: StyleBoxFlat = _make_box_style(Color(1.0, 1.0, 1.0, 0.88), Color(1.0, 1.0, 1.0, 0.85), 10, 1)
+	grab_pr.content_margin_left = 10
+	grab_pr.content_margin_right = 10
+	vbar.add_theme_stylebox_override("scroll", track)
+	vbar.add_theme_stylebox_override("scroll_focus", track)
+	vbar.add_theme_stylebox_override("grabber", grab)
+	vbar.add_theme_stylebox_override("grabber_highlight", grab_hi)
+	vbar.add_theme_stylebox_override("grabber_pressed", grab_pr)
+
+
+func _make_translucent_btn(icon_path: String, text_val: String, min_size: Vector2) -> Button:
+	var btn: Button = Button.new()
+	btn.custom_minimum_size = min_size
+	btn.add_theme_stylebox_override("normal", _make_box_style(Color(1, 1, 1, 0.22), Color(1, 1, 1, 0.65), 24, 1))
+	btn.add_theme_stylebox_override("hover", _make_box_style(Color(1, 1, 1, 0.34), Color(1, 1, 1, 0.85), 24, 1))
+	btn.add_theme_stylebox_override("pressed", _make_box_style(Color(1, 1, 1, 0.48), Color(1, 1, 1, 0.95), 24, 2))
+
+	var hb: HBoxContainer = HBoxContainer.new()
+	hb.name = "HBox"
+	hb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_theme_constant_override("separation", 6)
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.add_child(hb)
+
+	if ResourceLoader.exists(icon_path):
+		var tr: TextureRect = TextureRect.new()
+		tr.texture = ResourceLoader.load(icon_path) as Texture2D
+		tr.custom_minimum_size = Vector2(22, 22)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hb.add_child(tr)
+
+	var lbl: Label = Label.new()
+	lbl.name = "BtnLabel"
+	lbl.text = text_val
+	lbl.add_theme_font_size_override("font_size", 14)
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(lbl)
+	return btn
+
+
+func _make_circle_icon_btn(icon_path: String, sz: Vector2) -> Button:
+	var btn: Button = Button.new()
+	btn.custom_minimum_size = sz
+	btn.focus_mode = Control.FOCUS_NONE
+	var rad: int = int(sz.x * 0.5)
+	btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.04, 0.045, 0.06, 0.54), Color(1.0, 1.0, 1.0, 0.28), rad, 1))
+	btn.add_theme_stylebox_override("hover", _make_box_style(Color(1.0, 1.0, 1.0, 0.16), Color(1.0, 1.0, 1.0, 0.62), rad, 1))
+	btn.add_theme_stylebox_override("pressed", _make_box_style(Color(1.0, 1.0, 1.0, 0.26), Color(1.0, 1.0, 1.0, 0.88), rad, 1))
+	if ResourceLoader.exists(icon_path):
+		var tr: TextureRect = TextureRect.new()
+		tr.name = "BtnIcon"
+		tr.texture = ResourceLoader.load(icon_path) as Texture2D
+		tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+		tr.offset_left = 12
+		tr.offset_top = 12
+		tr.offset_right = -12
+		tr.offset_bottom = -12
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		btn.add_child(tr)
+	return btn
+
+
+func _build_phone_panel() -> void:
+	_phone_panel = Control.new()
+	_phone_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_phone_panel.visible = false
+	add_child(_phone_panel)
+
+	var dim: ColorRect = ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.01, 0.015, 0.02, 0.42)
+	_phone_panel.add_child(dim)
+
+	# Bezel Smartphone Android Modern
+	var frame: PanelContainer = PanelContainer.new()
+	frame.set_anchors_preset(Control.PRESET_CENTER)
+	frame.offset_left = -190
+	frame.offset_right = 190
+	frame.offset_top = -275
+	frame.offset_bottom = 275
+	frame.add_theme_stylebox_override("panel", _make_box_style(Color(0.04, 0.05, 0.07, 0.98), Color(0.36, 0.42, 0.48, 0.92), 28, 3))
+	_phone_panel.add_child(frame)
+
+	# Layar dalam dengan wallpaper hutan berkabut
+	var screen_clip: Control = Control.new()
+	screen_clip.clip_contents = true
+	screen_clip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	screen_clip.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	frame.add_child(screen_clip)
+
+	var wp: TextureRect = TextureRect.new()
+	wp.set_anchors_preset(Control.PRESET_FULL_RECT)
+	wp.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	wp.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	if ResourceLoader.exists("res://assets/textures/ui/phone_wallpaper.png"):
+		wp.texture = ResourceLoader.load("res://assets/textures/ui/phone_wallpaper.png") as Texture2D
+	screen_clip.add_child(wp)
+
+	var wp_tint: ColorRect = ColorRect.new()
+	wp_tint.set_anchors_preset(Control.PRESET_FULL_RECT)
+	wp_tint.color = Color(0.03, 0.05, 0.07, 0.28)
+	wp_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	screen_clip.add_child(wp_tint)
+
+	var root_vb: VBoxContainer = VBoxContainer.new()
+	root_vb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root_vb.offset_left = 10
+	root_vb.offset_right = -10
+	root_vb.offset_top = 8
+	root_vb.offset_bottom = -8
+	root_vb.add_theme_constant_override("separation", 8)
+	screen_clip.add_child(root_vb)
+
+	# 1) Status Bar Android
+	var status_bar: PanelContainer = PanelContainer.new()
+	status_bar.add_theme_stylebox_override("panel", _make_box_style(Color(0.04, 0.06, 0.08, 0.65), Color(1, 1, 1, 0.12), 10, 1))
+	root_vb.add_child(status_bar)
+
+	_phone_clock_label = Label.new()
+	_phone_clock_label.text = "13:00   |   POLHUT-4G   |   BAT 100%"
+	_phone_clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_phone_clock_label.add_theme_font_size_override("font_size", 11)
+	_phone_clock_label.add_theme_color_override("font_color", Color(0.84, 0.90, 0.92))
+	status_bar.add_child(_phone_clock_label)
+
+	# 2) Area Utama (Switch antara Home Screen & App Screen)
+	var body_holder: Control = Control.new()
+	body_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root_vb.add_child(body_holder)
+
+	# --- A. HOME SCREEN (Jam Besar + 6 App Icons di atas Wallpaper) ---
+	_phone_home_view = VBoxContainer.new()
+	_phone_home_view.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_phone_home_view.add_theme_constant_override("separation", 12)
+	body_holder.add_child(_phone_home_view)
+
+	var clock_widget: VBoxContainer = VBoxContainer.new()
+	clock_widget.add_theme_constant_override("separation", 2)
+	_phone_home_view.add_child(clock_widget)
+
+	_phone_home_clock = Label.new()
+	_phone_home_clock.text = "13:00"
+	_phone_home_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_phone_home_clock.add_theme_font_size_override("font_size", 44)
+	_phone_home_clock.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
+	clock_widget.add_child(_phone_home_clock)
+
+	_phone_home_sub = Label.new()
+	_phone_home_sub.text = "Hari 1 · Chapter 1 - Pos Sektor IV"
+	_phone_home_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_phone_home_sub.add_theme_font_size_override("font_size", 12)
+	_phone_home_sub.add_theme_color_override("font_color", Color(0.76, 0.88, 0.84))
+	clock_widget.add_child(_phone_home_sub)
+
+	_phone_torch_status = Label.new()
+	_phone_torch_status.text = "Senter: MATI · GPS Aktif"
+	_phone_torch_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_phone_torch_status.add_theme_font_size_override("font_size", 11)
+	_phone_torch_status.add_theme_color_override("font_color", Color(0.90, 0.93, 0.96))
+	clock_widget.add_child(_phone_torch_status)
+
+	# Grid 4 kolom Aplikasi Android dalam ScrollContainer agar 10 ikon (termasuk Lencana) muat rapi tanpa overflow
+	var home_scroll: ScrollContainer = ScrollContainer.new()
+	home_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	home_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	home_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_apply_touch_scrollbar(home_scroll)
+	_phone_home_view.add_child(home_scroll)
+
+	var app_grid: GridContainer = GridContainer.new()
+	app_grid.columns = 4
+	app_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	app_grid.add_theme_constant_override("h_separation", 6)
+	app_grid.add_theme_constant_override("v_separation", 6)
+	home_scroll.add_child(app_grid)
+
+	var apps: Array[Dictionary] = [
+		{"id": "messages", "label": "Pesan", "icon": "res://assets/textures/ui/app_messages.png"},
+		{"id": "map", "label": "Peta GPS", "icon": "res://assets/textures/ui/app_map.png"},
+		{"id": "tasks", "label": "Tugas", "icon": "res://assets/textures/ui/app_tasks.png"},
+		{"id": "equipment", "label": "Equipment", "icon": "res://assets/textures/ui/app_equipment.png"},
+		{"id": "stats", "label": "Stat Bima", "icon": "res://assets/textures/ui/app_stats.png"},
+		{"id": "contacts", "label": "Kontak", "icon": "res://assets/textures/ui/app_contacts.png"},
+		{"id": "flashlight", "label": "Senter", "icon": "res://assets/textures/ui/app_flashlight.png"},
+		{"id": "notes", "label": "Catatan", "icon": "res://assets/textures/ui/app_notes.png"},
+		{"id": "archives", "label": "Galeri", "icon": "res://assets/textures/ui/app_gallery.png"},
+		{"id": "achievements", "label": "Lencana", "icon": "res://assets/textures/ui/achievement_crest.png"},
+	]
+	for app_def: Dictionary in apps:
+		var tile: VBoxContainer = VBoxContainer.new()
+		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tile.alignment = BoxContainer.ALIGNMENT_CENTER
+		tile.add_theme_constant_override("separation", 3)
+		app_grid.add_child(tile)
+
+		var icon_btn: Button = Button.new()
+		icon_btn.custom_minimum_size = Vector2(50, 50)
+		icon_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		icon_btn.add_theme_stylebox_override("normal", _make_box_style(Color(1, 1, 1, 0.08), Color(1, 1, 1, 0.22), 18, 1))
+		icon_btn.add_theme_stylebox_override("hover", _make_box_style(Color(1, 1, 1, 0.18), Color(1, 1, 1, 0.45), 18, 1))
+		icon_btn.add_theme_stylebox_override("pressed", _make_box_style(Color(1, 1, 1, 0.28), Color(1.0, 1.0, 1.0, 0.75), 18, 1))
+		var app_id: String = str(app_def["id"])
+		icon_btn.pressed.connect(_on_phone_app_tapped.bind(app_id))
+		tile.add_child(icon_btn)
+
+		var icon_path: String = str(app_def["icon"])
+		if ResourceLoader.exists(icon_path):
+			var tr: TextureRect = TextureRect.new()
+			tr.texture = ResourceLoader.load(icon_path) as Texture2D
+			tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+			tr.offset_left = 4
+			tr.offset_top = 4
+			tr.offset_right = -4
+			tr.offset_bottom = -4
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			icon_btn.add_child(tr)
+
+		var badge_panel: PanelContainer = PanelContainer.new()
+		badge_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		badge_panel.offset_left = -20
+		badge_panel.offset_top = -5
+		badge_panel.offset_right = 5
+		badge_panel.offset_bottom = 20
+		badge_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge_panel.visible = false
+		badge_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.96, 0.18, 0.16, 1.0), Color(1.0, 0.96, 0.92, 0.95), 12, 2))
+		icon_btn.add_child(badge_panel)
+
+		var badge_lbl: Label = Label.new()
+		badge_lbl.text = "!"
+		badge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		badge_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		badge_lbl.add_theme_font_size_override("font_size", 11)
+		badge_lbl.add_theme_color_override("font_color", Color.WHITE)
+		badge_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge_panel.add_child(badge_lbl)
+
+		_phone_app_badges[app_id] = badge_panel
+		_phone_app_badge_labels[app_id] = badge_lbl
+
+		var lbl: Label = Label.new()
+		lbl.text = str(app_def["label"])
+		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl.add_theme_font_size_override("font_size", 10)
+		lbl.add_theme_color_override("font_color", Color(0.95, 0.97, 0.98))
+		tile.add_child(lbl)
+
+	# --- B. APP SCREEN (Isi Dinamis untuk Pesan / Peta / Tugas / Kontak / Catatan) ---
+	_phone_app_view = PanelContainer.new()
+	_phone_app_view.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_phone_app_view.visible = false
+	_phone_app_view.add_theme_stylebox_override("panel", _make_box_style(Color(0.06, 0.075, 0.095, 0.93), Color(1, 1, 1, 0.14), 16, 1))
+	body_holder.add_child(_phone_app_view)
+
+	var app_vb: VBoxContainer = VBoxContainer.new()
+	app_vb.add_theme_constant_override("separation", 8)
+	_phone_app_view.add_child(app_vb)
+
+	_phone_app_title = Label.new()
+	_phone_app_title.text = "APLIKASI"
+	_phone_app_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_phone_app_title.add_theme_font_size_override("font_size", 16)
+	_phone_app_title.add_theme_color_override("font_color", Color(0.95, 0.96, 0.98))
+	app_vb.add_child(_phone_app_title)
+
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_apply_touch_scrollbar(scroll)
+	app_vb.add_child(scroll)
+
+	_phone_app_content = VBoxContainer.new()
+	_phone_app_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_phone_app_content.add_theme_constant_override("separation", 8)
+	scroll.add_child(_phone_app_content)
+
+	# Pertahankan referensi _phone_messages_vbox agar _refresh_quest_ui aman
+	_phone_messages_vbox = _phone_app_content
+
+	# 3) Bottom Android Navigation Bar (< Kembali | ● Home | ✕ Tutup)
+	var nav_row: HBoxContainer = HBoxContainer.new()
+	nav_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	nav_row.add_theme_constant_override("separation", 8)
+	root_vb.add_child(nav_row)
+
+	var back_btn: Button = Button.new()
+	back_btn.text = "< Kembali"
+	back_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	back_btn.custom_minimum_size = Vector2(0, 38)
+	back_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.10, 0.13, 0.16, 0.85), Color(1, 1, 1, 0.22), 12, 1))
+	back_btn.pressed.connect(func() -> void:
+		if _phone_active_app == "messages" and not _phone_active_contact_id.is_empty():
+			_phone_active_contact_id = ""
+			_refresh_phone_messages()
+			_update_phone_home_badges()
+		elif _phone_active_app != "home":
+			_show_phone_screen("home")
+		else:
+			toggle_phone()
+	)
+	nav_row.add_child(back_btn)
+
+	var home_btn: Button = Button.new()
+	home_btn.text = "● Home"
+	home_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	home_btn.custom_minimum_size = Vector2(0, 38)
+	home_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.10, 0.13, 0.16, 0.85), Color(1, 1, 1, 0.22), 12, 1))
+	home_btn.pressed.connect(func() -> void: _show_phone_screen("home"))
+	nav_row.add_child(home_btn)
+
+	var close_btn: Button = Button.new()
+	close_btn.text = "✕ Tutup"
+	close_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	close_btn.custom_minimum_size = Vector2(0, 38)
+	close_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.45, 0.18, 0.14, 0.90), Color(0.95, 0.55, 0.40, 0.55), 12, 1))
+	close_btn.pressed.connect(toggle_phone)
+	nav_row.add_child(close_btn)
+
+
+func _on_phone_app_tapped(app_id: String) -> void:
+	if app_id == "flashlight":
+		if _player != null:
+			_player.toggle_flashlight()
+		_update_phone_home_badges()
+		return
+	_show_phone_screen(app_id)
+
+
+func _update_phone_home_badges() -> void:
+	if _phone_torch_status != null:
+		var st_txt: String = "NYALA" if GameManager.flashlight_on else "MATI"
+		_phone_torch_status.text = "Senter: %s (%d%%) · GPS Aktif" % [st_txt, int(GameManager.flashlight_battery)]
+	if _phone_home_clock != null:
+		var h_val: int = int(floorf(GameManager.hour_of_day)) % 24
+		var m_val: int = int(floorf((GameManager.hour_of_day - floorf(GameManager.hour_of_day)) * 60.0)) % 60
+		_phone_home_clock.text = "%02d:%02d" % [h_val, m_val]
+	if _phone_home_sub != null:
+		_phone_home_sub.text = "Hari %d · %s" % [GameManager.current_day, QuestManager.get_chapter_title()]
+
+	var phone_tut_on: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.current_day == 1 and QuestManager.ch1_day1_unpacked and not QuestManager.ch1_phone_tutorial_done)
+	var total_msg_unread: int = _get_total_unread_messages()
+	for aid_var: Variant in _phone_app_badges.keys():
+		var aid: String = str(aid_var)
+		var bp: Control = _phone_app_badges[aid] as Control
+		var bl: Label = _phone_app_badge_labels.get(aid, null) as Label
+		if bp == null:
+			continue
+		var count_n: int = int(_phone_app_unread.get(aid, 0))
+		var show_tut: bool = phone_tut_on and (aid in ["map", "equipment", "stats"]) and not QuestManager.ch1_phone_tutorial_apps.has(aid)
+		if aid == "messages":
+			count_n = maxi(count_n, total_msg_unread)
+		if count_n > 0:
+			bp.visible = true
+			if bl != null:
+				bl.text = "9+" if count_n > 9 else str(count_n)
+		elif show_tut:
+			bp.visible = true
+			if bl != null:
+				bl.text = "!"
+		else:
+			bp.visible = false
+
+
+func _show_phone_screen(screen_id: String) -> void:
+	_phone_active_app = screen_id
+	if screen_id == "home":
+		_phone_active_contact_id = ""
+	elif screen_id != "messages":
+		_phone_app_unread[screen_id] = 0
+	var is_home: bool = (screen_id == "home")
+	_phone_home_view.visible = is_home
+	_phone_app_view.visible = not is_home
+	if not is_home:
+		QuestManager.mark_phone_tutorial_app(screen_id)
+		_populate_phone_app(screen_id)
+	_update_phone_home_badges()
+
+
+func _populate_phone_app(app_id: String) -> void:
+	if _phone_app_content == null:
+		return
+	for child: Node in _phone_app_content.get_children():
+		child.queue_free()
+
+	match app_id:
+		"messages":
+			_phone_app_title.text = "PESAN MASUK - POLHUT"
+			_refresh_phone_messages()
+		"map":
+			_phone_app_title.text = "PETA GPS TAKTIS - SEKTOR IV"
+			var gps_canvas: GpsMapCanvas = GpsMapCanvas.new()
+			gps_canvas.bind_player(_player)
+			_phone_app_content.add_child(gps_canvas)
+
+			var p_pos: Vector3 = _player.global_position if _player != null else Vector3.ZERO
+			var yaw_deg: float = fposmod(rad_to_deg(_player.rotation.y) if _player != null else 0.0, 360.0)
+			var heading: String = "Utara"
+			if yaw_deg > 45.0 and yaw_deg <= 135.0:
+				heading = "Barat"
+			elif yaw_deg > 135.0 and yaw_deg <= 225.0:
+				heading = "Selatan"
+			elif yaw_deg > 225.0 and yaw_deg <= 315.0:
+				heading = "Timur"
+
+			var obj_info: Dictionary = QuestManager.get_active_objective_data()
+			var obj_pos: Vector2 = obj_info.get("target_pos", Vector2.ZERO) as Vector2
+			var obj_dist: float = Vector2(p_pos.x, p_pos.z).distance_to(obj_pos)
+			_add_phone_info_card(
+				"◆ OBJEKTIF BERIKUTNYA: %s" % str(obj_info.get("title", "Pos Sektor IV")),
+				"Jarak: %.0f m  |  Arah Hadap Bima: %s\n%s" % [obj_dist, heading, str(obj_info.get("short_hud_text", ""))],
+				Color(0.32, 0.24, 0.08, 0.94)
+			)
+
+			var landmarks: Array[Dictionary] = GpsMapCanvas.get_chapter_landmarks()
+			for lm: Dictionary in landmarks:
+				var lp: Vector2 = lm["pos"] as Vector2
+				var dist: float = Vector2(p_pos.x, p_pos.z).distance_to(lp)
+				var d_vec: Vector2 = lp - Vector2(p_pos.x, p_pos.z)
+				var dir_str: String = "Utara" if d_vec.y < -4.0 else ("Selatan" if d_vec.y > 4.0 else "")
+				if d_vec.x > 4.0:
+					dir_str = (dir_str + " Timur").strip_edges()
+				elif d_vec.x < -4.0:
+					dir_str = (dir_str + " Barat").strip_edges()
+				if dir_str.is_empty():
+					dir_str = "Di Dekatmu"
+				_add_phone_info_card(str(lm["name"]), "Jarak: %.0f m  (%s)" % [dist, dir_str], Color(0.11, 0.15, 0.19, 0.92))
+		"tasks":
+			_phone_app_title.text = "DAFTAR TUGAS POLHUT"
+			var active_obj: Dictionary = QuestManager.get_active_objective_data()
+			var active_short: String = str(active_obj.get("short_hud_text", ""))
+			var active_body: String = "%s\nLokasi: %s" % [str(active_obj.get("phone_detail", "")), str(active_obj.get("location_hint", "-"))]
+			_add_phone_info_card(
+				"◆ TUGAS AKTIF: " + active_short,
+				active_body,
+				Color(0.32, 0.24, 0.08, 0.96)
+			)
+			var active_marked: bool = false
+			for item: Dictionary in QuestManager.get_quest_checklist():
+				var done: bool = bool(item["done"])
+				var badge: String = "[SELESAI]"
+				var col: Color = Color(0.13, 0.26, 0.18, 0.92)
+				if not done:
+					if not active_marked:
+						active_marked = true
+						badge = "[AKTIF]"
+						col = Color(0.28, 0.20, 0.09, 0.94)
+					else:
+						badge = "[BERIKUTNYA]"
+						col = Color(0.13, 0.14, 0.18, 0.88)
+				_add_phone_info_card(badge, str(item["text"]), col)
+		"contacts":
+			_phone_app_title.text = "KONTAK DARURAT"
+			_phone_call_status = Label.new()
+			_phone_call_status.text = "Sinyal seluler hutan tidak stabil (1 bar)."
+			_phone_call_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_phone_call_status.add_theme_font_size_override("font_size", 12)
+			_phone_call_status.add_theme_color_override("font_color", Color(0.88, 0.92, 0.96))
+			_phone_app_content.add_child(_phone_call_status)
+			var contacts: Array[Dictionary] = [
+				{"name": "Kantor Polhut Pusat", "num": "0274-551-044", "reply": "Panggilan terputus... Gunakan Radio HT di Pos Sektor IV."},
+				{"name": "Pak Darma (Petugas Senior)", "num": "0812-2901-XXXX", "reply": "Nomor tidak aktif. Terakhir terlacak di Hutan Larangan."},
+				{"name": "Tim SAR Kabupaten", "num": "115 (Darurat)", "reply": "Jaringan terblokir kabut. Aktifkan Repeater HT untuk sinyal SOS."},
+			]
+			for c_info: Dictionary in contacts:
+				var card: PanelContainer = PanelContainer.new()
+				card.add_theme_stylebox_override("panel", _make_box_style(Color(0.14, 0.16, 0.20, 0.94), Color(1, 1, 1, 0.14), 12, 1))
+				var hb: HBoxContainer = HBoxContainer.new()
+				card.add_child(hb)
+				var cvb: VBoxContainer = VBoxContainer.new()
+				cvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				hb.add_child(cvb)
+				var nl: Label = Label.new()
+				nl.text = str(c_info["name"])
+				nl.add_theme_font_size_override("font_size", 14)
+				cvb.add_child(nl)
+				var pl: Label = Label.new()
+				pl.text = str(c_info["num"])
+				pl.add_theme_font_size_override("font_size", 11)
+				pl.add_theme_color_override("font_color", Color(0.68, 0.74, 0.80))
+				cvb.add_child(pl)
+				var call_btn: Button = Button.new()
+				call_btn.text = "Panggil"
+				call_btn.custom_minimum_size = Vector2(72, 34)
+				call_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.16, 0.46, 0.28, 0.95), Color(0.5, 0.9, 0.6, 0.5), 10, 1))
+				var reply_txt: String = str(c_info["reply"])
+				call_btn.pressed.connect(func() -> void:
+					AudioManager.play_sfx("res://assets/audio/sfx/sms_ringtone.ogg", -10.0, 0.05)
+					if _phone_call_status != null:
+						_phone_call_status.text = reply_txt
+				)
+				hb.add_child(call_btn)
+				_phone_app_content.add_child(card)
+		"equipment":
+			_phone_app_title.text = "EQUIPMENT & TAS POLHUT"
+			_build_phone_equipment_grid()
+		"stats":
+			_phone_app_title.text = "STAT & KONDISI BIMA"
+			_build_phone_bima_stats()
+		"notes":
+			_phone_app_title.text = "CATATAN INVESTIGASI"
+			for entry: String in QuestManager.journal_entries:
+				_add_phone_info_card("Log Lapangan", entry, Color(0.14, 0.15, 0.22, 0.94))
+		"archives":
+			_phone_app_title.text = "ARSIP FOTO & DOKUMEN"
+			_build_phone_archives_view()
+		"achievements":
+			if _phone_panel != null:
+				_phone_panel.visible = false
+			_open_achievements_panel()
+
+
+func _build_phone_equipment_grid() -> void:
+	var slot_entries: Array[Dictionary] = []
+	# 1) Senter Taktis
+	slot_entries.append({
+		"id": "flashlight",
+		"name": "Senter Taktis Polhut",
+		"icon": "res://assets/textures/items/item_flashlight.png",
+		"badge": "ON" if GameManager.flashlight_on else "OFF",
+		"effect": "Baterai %d%%  |  Penerangan malam" % int(round(GameManager.flashlight_battery)),
+		"btn": "Matikan" if GameManager.flashlight_on else "Nyalakan",
+		"active": GameManager.flashlight_on,
+	})
+	# 2) Kapak Dinas
+	var axe_unlocked: bool = (_player != null and _player.has_axe()) or QuestManager.ch1_supply_collected or int(GameManager.current_chapter) >= 2
+	if axe_unlocked:
+		var axe_on: bool = (_player != null and _player.is_axe_equipped())
+		slot_entries.append({
+			"id": "axe",
+			"name": "Kapak Dinas Hutan",
+			"icon": "res://assets/textures/items/item_axe.png",
+			"badge": "AKTIF" if axe_on else "SIAP",
+			"effect": "Tebang kayu tumbang & pertahanan",
+			"btn": "Simpan" if axe_on else "Pegang",
+			"active": axe_on,
+		})
+	# 3) Buku Log Pak Darma (jika sudah pernah dibaca)
+	if QuestManager.ch1_logbook_read:
+		slot_entries.append({
+			"id": "logbook",
+			"name": "Buku Log Pak Darma",
+			"icon": "res://assets/textures/phone_icon_notes.png",
+			"badge": "SOP",
+			"effect": "Panduan tugas Polhut & catatan Sektor IV",
+			"btn": "Baca",
+			"active": false,
+		})
+	# 3b) Busi Genset Cadangan (item kunci dari Jaka di Desa Kalirejo)
+	if QuestManager.ch1_busi_collected and not QuestManager.ch1_busi_installed:
+		slot_entries.append({
+			"id": "busi_genset",
+			"name": "Busi Genset Cadangan",
+			"icon": "res://assets/textures/items/item_equipment_bag.png",
+			"badge": "KUNCI",
+			"effect": "Komponen cadangan dari Jaka untuk genset Pos Sektor IV",
+			"btn": "Info",
+			"active": false,
+		})
+	# 4) Seluruh item konsumsi/inventory yang dimiliki
+	var cons_meta: Dictionary = {
+		"berry": {"name": "Buah Berry Hutan", "icon": "res://assets/textures/items/item_berry.png", "effect": "+18 Lapar | +8 Stamina"},
+		"mushroom": {"name": "Jamur Liar", "icon": "res://assets/textures/items/item_mushroom.png", "effect": "+16 Lapar | +6 HP"},
+		"herb": {"name": "Daun Herbal", "icon": "res://assets/textures/items/item_herb.png", "effect": "+24 HP | +10 Stamina"},
+		"honey": {"name": "Sarang Madu Liar", "icon": "res://assets/textures/items/item_honey.png", "effect": "+28 Lapar | +30 Stamina | +12 HP"},
+		"bamboo_water": {"name": "Air Bambu", "icon": "res://assets/textures/items/item_bamboo_water.png", "effect": "+36 Stamina | +10 Lapar"},
+		"resin": {"name": "Getah Pinus (Resin)", "icon": "res://assets/textures/items/item_resin.png", "effect": "+38% Baterai Senter"},
+	}
+	for cid: String in cons_meta.keys():
+		var qty: int = int(QuestManager.consumables.get(cid, 0))
+		if qty > 0:
+			var m: Dictionary = cons_meta[cid]
+			slot_entries.append({
+				"id": cid,
+				"name": "%s (x%d)" % [str(m["name"]), qty],
+				"icon": str(m["icon"]),
+				"badge": "x%d" % qty,
+				"effect": str(m["effect"]),
+				"btn": "Pakai",
+				"active": false,
+			})
+
+	if _phone_equip_selected_id.is_empty() and not slot_entries.is_empty():
+		_phone_equip_selected_id = str(slot_entries[0]["id"])
+
+	# Grid 4 kolom x 4 baris = 16 kotak logo equipment & tas
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 4
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 7)
+	grid.add_theme_constant_override("v_separation", 7)
+	_phone_app_content.add_child(grid)
+
+	var total_boxes: int = maxi(16, ((slot_entries.size() + 3) / 4) * 4)
+	var selected_entry: Dictionary = {}
+	for idx: int in range(total_boxes):
+		var btn: Button = Button.new()
+		btn.custom_minimum_size = Vector2(56, 56)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.focus_mode = Control.FOCUS_NONE
+		if idx < slot_entries.size():
+			var entry: Dictionary = slot_entries[idx]
+			var eid: String = str(entry["id"])
+			var is_sel: bool = (eid == _phone_equip_selected_id)
+			if is_sel:
+				selected_entry = entry
+			var b_col: Color = Color(1.0, 1.0, 1.0, 0.86) if is_sel else (Color(0.55, 0.85, 0.56, 0.75) if bool(entry["active"]) else Color(1, 1, 1, 0.18))
+			btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.12, 0.14, 0.18, 0.94), b_col, 10, 2 if is_sel else 1))
+			btn.add_theme_stylebox_override("hover", _make_box_style(Color(0.16, 0.19, 0.24, 0.98), Color(1.0, 1.0, 1.0, 0.55), 10, 1))
+			var icon_p: String = str(entry["icon"])
+			if ResourceLoader.exists(icon_p):
+				var tr: TextureRect = TextureRect.new()
+				tr.texture = ResourceLoader.load(icon_p) as Texture2D
+				tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+				tr.offset_left = 7
+				tr.offset_top = 6
+				tr.offset_right = -7
+				tr.offset_bottom = -14
+				tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				btn.add_child(tr)
+			var blbl: Label = Label.new()
+			blbl.text = str(entry["badge"])
+			blbl.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+			blbl.offset_top = -15
+			blbl.offset_bottom = -1
+			blbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			blbl.add_theme_font_size_override("font_size", 10)
+			blbl.add_theme_color_override("font_color", Color(0.98, 0.99, 1.0) if bool(entry["active"]) else Color(0.82, 0.86, 0.90))
+			blbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			btn.add_child(blbl)
+			btn.pressed.connect(func() -> void:
+				_phone_equip_selected_id = eid
+				_populate_phone_app("equipment")
+			)
+		else:
+			btn.disabled = true
+			btn.add_theme_stylebox_override("disabled", _make_box_style(Color(0.08, 0.09, 0.12, 0.55), Color(1, 1, 1, 0.08), 10, 1))
+		grid.add_child(btn)
+
+	if selected_entry.is_empty() and not slot_entries.is_empty():
+		selected_entry = slot_entries[0]
+
+	if not selected_entry.is_empty():
+		var det: PanelContainer = PanelContainer.new()
+		det.add_theme_stylebox_override("panel", _make_box_style(Color(0.08, 0.09, 0.12, 0.94), Color(1.0, 1.0, 1.0, 0.18), 8, 1))
+		_phone_app_content.add_child(det)
+		var dhb: HBoxContainer = HBoxContainer.new()
+		dhb.add_theme_constant_override("separation", 8)
+		det.add_child(dhb)
+		var dvb: VBoxContainer = VBoxContainer.new()
+		dvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		dvb.add_theme_constant_override("separation", 2)
+		dhb.add_child(dvb)
+		var nl: Label = Label.new()
+		nl.text = str(selected_entry["name"])
+		nl.add_theme_font_size_override("font_size", 13)
+		nl.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99))
+		dvb.add_child(nl)
+		var el: Label = Label.new()
+		el.text = str(selected_entry["effect"])
+		el.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		el.add_theme_font_size_override("font_size", 11)
+		el.add_theme_color_override("font_color", Color(0.62, 0.88, 0.68))
+		dvb.add_child(el)
+		var act_btn: Button = Button.new()
+		act_btn.text = str(selected_entry["btn"])
+		act_btn.custom_minimum_size = Vector2(76, 36)
+		act_btn.focus_mode = Control.FOCUS_NONE
+		act_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.22, 0.36, 0.22, 0.96), Color(0.55, 0.88, 0.58, 0.85), 8, 1))
+		act_btn.add_theme_color_override("font_color", Color(0.96, 1.0, 0.96))
+		var sel_id: String = str(selected_entry["id"])
+		act_btn.pressed.connect(func() -> void:
+			if sel_id == "flashlight":
+				if _player != null:
+					_player.toggle_flashlight()
+			elif sel_id == "axe":
+				if _player != null:
+					_player.toggle_axe()
+			elif sel_id == "logbook":
+				_open_logbook_reader(false)
+				return
+			elif sel_id == "busi_genset":
+				GameManager.push_notification("Busi Genset Cadangan", "Simpan untuk cadangan genset Pos Sektor IV.", 3.4)
+				return
+			else:
+				QuestManager.use_consumable_by_id(sel_id)
+			_populate_phone_app("equipment")
+		)
+		dhb.add_child(act_btn)
+
+
+func _build_phone_bima_stats() -> void:
+	_add_phone_info_card(
+		"PETUGAS POLHUT — BIMA",
+		"Chapter %d  |  %s" % [int(GameManager.current_chapter), GameManager.get_formatted_clock()],
+		Color(0.16, 0.14, 0.10, 0.95)
+	)
+	var stat_rows: Array[Dictionary] = [
+		{"label": "Kesehatan (HP)", "val": GameManager.health, "txt": "%d / 100" % int(round(GameManager.health)), "col": Color(0.86, 0.26, 0.26)},
+		{"label": "Stamina", "val": GameManager.stamina, "txt": "%d%%" % int(round(GameManager.stamina)), "col": Color(0.24, 0.70, 0.88)},
+		{"label": "Energi / Lapar", "val": GameManager.hunger, "txt": ("%d%%" % int(round(GameManager.hunger))) if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 else "Stabil", "col": Color(0.88, 0.58, 0.22)},
+		{"label": "Baterai Senter", "val": GameManager.flashlight_battery, "txt": "%d%%" % int(round(GameManager.flashlight_battery)), "col": Color(0.95, 0.82, 0.28)},
+	]
+	for sr: Dictionary in stat_rows:
+		var card: PanelContainer = PanelContainer.new()
+		card.add_theme_stylebox_override("panel", _make_box_style(Color(0.10, 0.12, 0.16, 0.94), Color(1, 1, 1, 0.12), 10, 1))
+		_phone_app_content.add_child(card)
+		var vb: VBoxContainer = VBoxContainer.new()
+		vb.add_theme_constant_override("separation", 4)
+		card.add_child(vb)
+		var hb: HBoxContainer = HBoxContainer.new()
+		vb.add_child(hb)
+		var ll: Label = Label.new()
+		ll.text = str(sr["label"])
+		ll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ll.add_theme_font_size_override("font_size", 12)
+		ll.add_theme_color_override("font_color", Color(0.88, 0.90, 0.92))
+		hb.add_child(ll)
+		var vl: Label = Label.new()
+		vl.text = str(sr["txt"])
+		vl.add_theme_font_size_override("font_size", 12)
+		vl.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99))
+		hb.add_child(vl)
+		var bar: ProgressBar = ProgressBar.new()
+		bar.min_value = 0.0
+		bar.max_value = 100.0
+		bar.value = float(sr["val"])
+		bar.show_percentage = false
+		bar.custom_minimum_size = Vector2(0, 10)
+		var bg_sb: StyleBoxFlat = StyleBoxFlat.new()
+		bg_sb.bg_color = Color(0.16, 0.18, 0.22, 0.95)
+		bg_sb.set_corner_radius_all(4)
+		var fl_sb: StyleBoxFlat = StyleBoxFlat.new()
+		fl_sb.bg_color = sr["col"] as Color
+		fl_sb.set_corner_radius_all(4)
+		bar.add_theme_stylebox_override("background", bg_sb)
+		bar.add_theme_stylebox_override("fill", fl_sb)
+		vb.add_child(bar)
+
+	var t: float = GameManager.horror_tension
+	var mental_str: String = "Tenang — Detak jantung normal."
+	var mental_bg: Color = Color(0.12, 0.22, 0.16, 0.94)
+	if t >= 0.78:
+		mental_str = "Sangat Tegang — Detak jantung cepat & napas berat!"
+		mental_bg = Color(0.30, 0.11, 0.11, 0.94)
+	elif t >= 0.52:
+		mental_str = "Waspada Tinggi — Terasa ada yang mengawasi dari kabut."
+		mental_bg = Color(0.28, 0.20, 0.09, 0.94)
+	elif t >= 0.32:
+		mental_str = "Siaga — Lingkungan sekitar mulai terasa janggal."
+		mental_bg = Color(0.18, 0.18, 0.12, 0.94)
+	_add_phone_info_card("KONDISI MENTAL BIMA", mental_str, mental_bg)
+
+	var clues: Array[String] = []
+	if QuestManager.ch1_logbook_read:
+		clues.append("• Buku Log Pak Darma (3 halaman terakhir sobek)")
+	if QuestManager.ch1_torn_pages_found:
+		clues.append("• Sobekan Nakas: Segel Dukuh Sela melemah")
+	if GameManager.ch2_returned_to_post:
+		clues.append("• Buku Log Terakhir Pak Darma (Gua Petilasan)")
+	if GameManager.ch5_archive_1966_found:
+		clues.append("• Berkas Asli Perjanjian 1966")
+	_add_phone_info_card(
+		"ARSIP & BARANG BUKTI",
+		"\n".join(clues) if not clues.is_empty() else "Belum ada arsip khusus yang terkumpul.",
+		Color(0.13, 0.14, 0.20, 0.94)
+	)
+
+
+func _add_phone_info_card(title_txt: String, body_txt: String, bg_col: Color) -> void:
+	var card: PanelContainer = PanelContainer.new()
+	card.add_theme_stylebox_override("panel", _make_box_style(bg_col, Color(1, 1, 1, 0.12), 12, 1))
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 2)
+	card.add_child(vb)
+	var t_lbl: Label = Label.new()
+	t_lbl.text = title_txt
+	t_lbl.add_theme_font_size_override("font_size", 12)
+	t_lbl.add_theme_color_override("font_color", Color(0.94, 0.96, 0.98))
+	vb.add_child(t_lbl)
+	var b_lbl: Label = Label.new()
+	b_lbl.text = body_txt
+	b_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	b_lbl.add_theme_font_size_override("font_size", 13)
+	b_lbl.add_theme_color_override("font_color", Color(0.94, 0.95, 0.97))
+	vb.add_child(b_lbl)
+	_phone_app_content.add_child(card)
+
+
+func _build_quest_panel() -> void:
+	_quest_panel = Control.new()
+	_quest_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_quest_panel.visible = false
+	add_child(_quest_panel)
+
+	_quest_panel.add_child(_make_frosted_backdrop(Color(0.014, 0.018, 0.026, 0.60), 5.5))
+
+	# Responsif untuk semua rasio layar Android agar tidak pernah keluar layar!
+	var card: Control = Control.new()
+	card.anchor_left = 0.10
+	card.anchor_right = 0.90
+	card.anchor_top = 0.07
+	card.anchor_bottom = 0.93
+	card.clip_contents = true
+	_quest_panel.add_child(card)
+
+	var bg: TextureRect = TextureRect.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_SCALE
+	if ResourceLoader.exists("res://assets/textures/ui/quest_paper_bg.png"):
+		bg.texture = ResourceLoader.load("res://assets/textures/ui/quest_paper_bg.png") as Texture2D
+	else:
+		bg.modulate = Color(0.86, 0.80, 0.68)
+	card.add_child(bg)
+
+	var scrim: ColorRect = ColorRect.new()
+	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scrim.color = Color(0.05, 0.035, 0.02, 0.56)
+	card.add_child(scrim)
+
+	var margin: MarginContainer = MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 28)
+	margin.add_theme_constant_override("margin_right", 28)
+	margin.add_theme_constant_override("margin_top", 20)
+	margin.add_theme_constant_override("margin_bottom", 18)
+	card.add_child(margin)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_theme_constant_override("separation", 10)
+	margin.add_child(vb)
+
+	# Header tetap di atas (pinned) dengan tombol X Tutup yang selalu bisa diklik di Android!
+	var hdr_row: HBoxContainer = HBoxContainer.new()
+	hdr_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_child(hdr_row)
+
+	var title: Label = Label.new()
+	title.text = "BUKU CATATAN TUGAS POLHUT"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_font_size_override("font_size", 20)
+	title.add_theme_color_override("font_color", Color(1.0, 0.88, 0.58))
+	hdr_row.add_child(title)
+
+	var top_close_btn: Button = Button.new()
+	top_close_btn.text = "  X Tutup  "
+	top_close_btn.custom_minimum_size = Vector2(104, 38)
+	top_close_btn.add_theme_font_size_override("font_size", 15)
+	top_close_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.42, 0.14, 0.10, 0.94), Color(0.86, 0.42, 0.30), 8))
+	top_close_btn.pressed.connect(toggle_quest_panel)
+	hdr_row.add_child(top_close_btn)
+
+	# Daftar misi di dalam ScrollContainer agar belasan/puluhan misi bisa di-scroll mulus tanpa overlap!
+	var quest_scroll: ScrollContainer = ScrollContainer.new()
+	quest_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	quest_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	quest_scroll.size_flags_stretch_ratio = 1.45
+	quest_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	quest_scroll.clip_contents = true
+	_apply_touch_scrollbar(quest_scroll)
+	vb.add_child(quest_scroll)
+
+	_quest_list_vbox = VBoxContainer.new()
+	_quest_list_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_quest_list_vbox.add_theme_constant_override("separation", 6)
+	quest_scroll.add_child(_quest_list_vbox)
+
+	var log_hdr: Label = Label.new()
+	log_hdr.text = "Catatan Lapangan:"
+	log_hdr.add_theme_font_size_override("font_size", 15)
+	log_hdr.add_theme_color_override("font_color", Color(0.94, 0.96, 0.98))
+	vb.add_child(log_hdr)
+
+	_journal_text = RichTextLabel.new()
+	_journal_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_journal_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_journal_text.size_flags_stretch_ratio = 0.85
+	_journal_text.scroll_active = true
+	_journal_text.add_theme_color_override("default_color", Color(0.94, 0.89, 0.80))
+	vb.add_child(_journal_text)
+
+	var close_btn: Button = Button.new()
+	close_btn.text = "Tutup Catatan"
+	close_btn.custom_minimum_size = Vector2(0, 40)
+	close_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.24, 0.16, 0.10, 0.92), Color(0.45, 0.30, 0.16), 8))
+	close_btn.pressed.connect(toggle_quest_panel)
+	vb.add_child(close_btn)
+
+
+func _load_menu_fonts() -> void:
+	if _menu_font_title == null and ResourceLoader.exists("res://assets/fonts/Cinzel-Bold.ttf"):
+		_menu_font_title = ResourceLoader.load("res://assets/fonts/Cinzel-Bold.ttf") as Font
+	if _menu_font_body == null and ResourceLoader.exists("res://assets/fonts/IMFellEnglish-Regular.ttf"):
+		_menu_font_body = ResourceLoader.load("res://assets/fonts/IMFellEnglish-Regular.ttf") as Font
+
+
+func _make_clean_text_menu_button(label_text: String, font_sz: int = 19, accent: bool = false) -> Button:
+	var btn: Button = Button.new()
+	btn.text = label_text
+	btn.flat = true
+	btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	btn.custom_minimum_size = Vector2(210, 27)
+	btn.mouse_filter = Control.MOUSE_FILTER_PASS
+	btn.focus_mode = Control.FOCUS_NONE
+	if _menu_font_body != null:
+		btn.add_theme_font_override("font", _menu_font_body)
+	elif _menu_font_title != null:
+		btn.add_theme_font_override("font", _menu_font_title)
+	btn.add_theme_font_size_override("font_size", font_sz)
+	var base_col: Color = Color(0.96, 0.97, 0.99, 0.98) if accent else Color(0.82, 0.85, 0.89, 0.86)
+	btn.add_theme_color_override("font_color", base_col)
+	btn.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0, 1.0))
+	btn.add_theme_color_override("font_pressed_color", Color(0.88, 0.91, 0.96, 1.0))
+	btn.add_theme_color_override("font_disabled_color", Color(0.45, 0.47, 0.50, 0.48))
+	btn.add_theme_color_override("font_outline_color", Color(0.02, 0.025, 0.03, 0.92))
+	btn.add_theme_constant_override("outline_size", 5)
+	var empty_sb: StyleBoxEmpty = StyleBoxEmpty.new()
+	var hover_sb: StyleBoxFlat = StyleBoxFlat.new()
+	hover_sb.bg_color = Color(1.0, 1.0, 1.0, 0.07)
+	hover_sb.border_width_bottom = 1
+	hover_sb.border_color = Color(1.0, 1.0, 1.0, 0.68)
+	hover_sb.content_margin_left = 18
+	hover_sb.content_margin_right = 18
+	btn.add_theme_stylebox_override("normal", empty_sb)
+	btn.add_theme_stylebox_override("hover", hover_sb)
+	btn.add_theme_stylebox_override("pressed", hover_sb)
+	btn.add_theme_stylebox_override("focus", empty_sb)
+	btn.add_theme_stylebox_override("disabled", empty_sb)
+	return btn
+
+
+func _make_frosted_backdrop(tint: Color = Color(0.014, 0.018, 0.026, 0.62), blur_r: float = 6.0) -> ColorRect:
+	var blur_bg: ColorRect = ColorRect.new()
+	blur_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	blur_bg.color = Color(tint.r, tint.g, tint.b, maxf(tint.a, 0.78))
+	if ResourceLoader.exists("res://shaders/pause_blur.gdshader"):
+		var b_sh: Shader = ResourceLoader.load("res://shaders/pause_blur.gdshader") as Shader
+		if b_sh != null:
+			var b_mat: ShaderMaterial = ShaderMaterial.new()
+			b_mat.shader = b_sh
+			b_mat.set_shader_parameter("blur_radius", blur_r)
+			b_mat.set_shader_parameter("tint_color", tint)
+			blur_bg.material = b_mat
+	return blur_bg
+
+
+func _make_pc_glass_panel(accent_border: Color = Color(1.0, 1.0, 1.0, 0.14)) -> StyleBoxFlat:
+	return _make_box_style(Color(0.024, 0.029, 0.038, 0.80), accent_border, 6, 1)
+
+
+func _style_pc_clean_scroll(sc: ScrollContainer) -> void:
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+
+
+func _style_pc_title(lbl: Label, sz: int = 24) -> void:
+	_load_menu_fonts()
+	if _menu_font_title != null:
+		lbl.add_theme_font_override("font", _menu_font_title)
+	lbl.add_theme_font_size_override("font_size", sz)
+	lbl.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99, 0.98))
+	lbl.add_theme_color_override("font_outline_color", Color(0.01, 0.015, 0.02, 0.94))
+	lbl.add_theme_constant_override("outline_size", 5)
+
+
+func _make_pc_hairline(w: float = 180.0) -> ColorRect:
+	var line: ColorRect = ColorRect.new()
+	line.custom_minimum_size = Vector2(w, 1)
+	line.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	line.color = Color(1.0, 1.0, 1.0, 0.24)
+	return line
+
+
+func _refresh_main_menu_labels() -> void:
+	var has_save: bool = GameManager.has_save_file()
+	if _menu_start_continue_btn != null:
+		_menu_start_continue_btn.text = "Start / Continue" if has_save else "Start"
+	if _continue_btn != null:
+		_continue_btn.disabled = not has_save
+		_continue_btn.visible = has_save
+	if _menu_sub_load_slot_btn != null:
+		_menu_sub_load_slot_btn.visible = has_save
+	if _chapter_select_btn != null:
+		_chapter_select_btn.text = "Pilih Bab (%d/%d)" % [AchievementManager.get_unlocked_chapters_count(), AchievementManager.get_total_chapters_count()]
+
+
+func set_menu_fade_alpha(alpha: float) -> void:
+	if _menu_fade_curtain == null:
+		return
+	var a: float = clampf(alpha, 0.0, 1.0)
+	_menu_fade_curtain.color = Color(0.0, 0.0, 0.0, a)
+	_menu_fade_curtain.visible = a > 0.004
+	_menu_fade_curtain.mouse_filter = Control.MOUSE_FILTER_STOP if a > 0.02 else Control.MOUSE_FILTER_IGNORE
+
+
+func fade_out_menu_curtain() -> void:
+	_menu_transition_busy = false
+	if _menu_fade_curtain == null or not _menu_fade_curtain.visible:
+		return
+	var tw: Tween = create_tween()
+	tw.tween_method(Callable(self, "set_menu_fade_alpha"), _menu_fade_curtain.color.a, 0.0, 0.55)
+
+
+func _trigger_menu_game_launch(on_done: Callable) -> void:
+	if GameManager.state == GameManager.GameState.MAIN_MENU:
+		if _menu_transition_busy:
+			return
+		_menu_transition_busy = true
+		if _settings_panel != null:
+			_settings_panel.visible = false
+		if _difficulty_panel != null:
+			_difficulty_panel.visible = false
+		if _save_slot_panel != null:
+			_save_slot_panel.visible = false
+		if _chapter_select_panel != null:
+			_chapter_select_panel.visible = false
+		if is_instance_valid(_debug_popup_panel):
+			_debug_popup_panel.visible = false
+		if _main_menu_panel != null:
+			var tw: Tween = create_tween()
+			tw.tween_property(_main_menu_panel, "modulate:a", 0.0, 0.35)
+		menu_start_transition_requested.emit(func() -> void:
+			_preload_and_run(on_done)
+		)
+	else:
+		_preload_and_run(on_done)
+
+
+func _on_menu_scroll_gui_input(event: InputEvent) -> void:
+	if _menu_scroll == null:
+		return
+	if event is InputEventScreenTouch:
+		var st: InputEventScreenTouch = event as InputEventScreenTouch
+		if st.pressed:
+			_menu_swipe_active = true
+			_menu_swipe_moved = false
+			_menu_swipe_start_y = st.position.y
+			_menu_swipe_start_scroll = _menu_scroll.scroll_vertical
+		else:
+			_menu_swipe_active = false
+	elif event is InputEventScreenDrag and _menu_swipe_active:
+		var sd: InputEventScreenDrag = event as InputEventScreenDrag
+		var dy: float = _menu_swipe_start_y - sd.position.y
+		if absf(dy) > 8.0:
+			_menu_swipe_moved = true
+		_menu_scroll.scroll_vertical = maxi(0, _menu_swipe_start_scroll + int(roundf(dy)))
+	elif event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed:
+				_menu_swipe_active = true
+				_menu_swipe_moved = false
+				_menu_swipe_start_y = mb.position.y
+				_menu_swipe_start_scroll = _menu_scroll.scroll_vertical
+			else:
+				_menu_swipe_active = false
+	elif event is InputEventMouseMotion and _menu_swipe_active:
+		var mm: InputEventMouseMotion = event as InputEventMouseMotion
+		var dy_m: float = _menu_swipe_start_y - mm.position.y
+		if absf(dy_m) > 8.0:
+			_menu_swipe_moved = true
+		_menu_scroll.scroll_vertical = maxi(0, _menu_swipe_start_scroll + int(roundf(dy_m)))
+
+
+func _build_main_menu() -> void:
+	_load_menu_fonts()
+	_main_menu_panel = Control.new()
+	_main_menu_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_main_menu_panel)
+
+	# Subtle atmospheric bottom gradient scrim so 3D rainy forest gate shines clearly above
+	var grad: Gradient = Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, 0.60, 0.82, 1.0])
+	grad.colors = PackedColorArray([
+		Color(0.01, 0.015, 0.02, 0.0),
+		Color(0.01, 0.015, 0.02, 0.06),
+		Color(0.01, 0.015, 0.02, 0.60),
+		Color(0.008, 0.012, 0.018, 0.88),
+	])
+	var grad_tex: GradientTexture2D = GradientTexture2D.new()
+	grad_tex.gradient = grad
+	grad_tex.fill_from = Vector2(0.5, 0.0)
+	grad_tex.fill_to = Vector2(0.5, 1.0)
+	grad_tex.width = 64
+	grad_tex.height = 256
+	var scrim: TextureRect = TextureRect.new()
+	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scrim.texture = grad_tex
+	scrim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	scrim.stretch_mode = TextureRect.STRETCH_SCALE
+	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_main_menu_panel.add_child(scrim)
+
+	# Centered PC-style lower stack with proportional anchors (never overflows!) + invisible swipe-to-scroll
+	var center_wrap: VBoxContainer = VBoxContainer.new()
+	center_wrap.anchor_left = 0.24
+	center_wrap.anchor_right = 0.76
+	center_wrap.anchor_top = 0.73
+	center_wrap.anchor_bottom = 0.992
+	center_wrap.offset_left = 0
+	center_wrap.offset_right = 0
+	center_wrap.offset_top = 0
+	center_wrap.offset_bottom = 0
+	center_wrap.alignment = BoxContainer.ALIGNMENT_END
+	center_wrap.add_theme_constant_override("separation", 2)
+	center_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_main_menu_panel.add_child(center_wrap)
+
+	var title: Label = Label.new()
+	title.text = "WONO PETENG"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if _menu_font_title != null:
+		title.add_theme_font_override("font", _menu_font_title)
+	title.add_theme_font_size_override("font_size", 27)
+	title.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99, 0.96))
+	title.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.03, 0.92))
+	title.add_theme_constant_override("outline_size", 6)
+	center_wrap.add_child(title)
+
+	var rule_box: CenterContainer = CenterContainer.new()
+	rule_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center_wrap.add_child(rule_box)
+	var rule_line: ColorRect = ColorRect.new()
+	rule_line.custom_minimum_size = Vector2(150, 1)
+	rule_line.color = Color(1.0, 1.0, 1.0, 0.24)
+	rule_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rule_box.add_child(rule_line)
+
+	# Clean ScrollContainer: swipe-to-scroll on touch/mouse with ZERO visible scrollbar on left/right!
+	_menu_scroll = ScrollContainer.new()
+	_menu_scroll.name = "MainMenuInvisibleScroll"
+	_menu_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_menu_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_menu_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_menu_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_menu_scroll.clip_contents = true
+	_menu_scroll.gui_input.connect(_on_menu_scroll_gui_input)
+	center_wrap.add_child(_menu_scroll)
+
+	var scroll_content: VBoxContainer = VBoxContainer.new()
+	scroll_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll_content.alignment = BoxContainer.ALIGNMENT_CENTER
+	scroll_content.add_theme_constant_override("separation", 2)
+	scroll_content.mouse_filter = Control.MOUSE_FILTER_PASS
+	_menu_scroll.add_child(scroll_content)
+
+	# --- Primary 3-Item Menu (Start / Continue, Options, Exit) ---
+	_menu_root_vbox = VBoxContainer.new()
+	_menu_root_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_menu_root_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	_menu_root_vbox.add_theme_constant_override("separation", 3)
+	scroll_content.add_child(_menu_root_vbox)
+
+	_menu_start_continue_btn = _make_clean_text_menu_button("Start / Continue", 20, true)
+	_menu_start_continue_btn.pressed.connect(func() -> void:
+		if _menu_swipe_moved:
+			return
+		_refresh_main_menu_labels()
+		if GameManager.has_save_file() or AchievementManager.get_unlocked_chapters_count() > 1:
+			_menu_root_vbox.visible = false
+			_menu_play_sub_vbox.visible = true
+			_menu_scroll.scroll_vertical = 0
+		else:
+			_open_difficulty_panel()
+	)
+	_menu_root_vbox.add_child(_menu_start_continue_btn)
+
+	var opt_btn: Button = _make_clean_text_menu_button("Options", 18, false)
+	opt_btn.pressed.connect(func() -> void:
+		if _menu_swipe_moved:
+			return
+		_open_settings_panel()
+	)
+	_menu_root_vbox.add_child(opt_btn)
+
+	var exit_btn: Button = _make_clean_text_menu_button("Exit", 17, false)
+	exit_btn.pressed.connect(func() -> void:
+		if _menu_swipe_moved:
+			return
+		get_tree().quit()
+	)
+	_menu_root_vbox.add_child(exit_btn)
+
+	# --- Inline Clean Sub-Menu under Start / Continue (swipeable, zero scrollbar!) ---
+	_menu_play_sub_vbox = VBoxContainer.new()
+	_menu_play_sub_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_menu_play_sub_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	_menu_play_sub_vbox.add_theme_constant_override("separation", 2)
+	_menu_play_sub_vbox.visible = false
+	scroll_content.add_child(_menu_play_sub_vbox)
+
+	_continue_btn = _make_clean_text_menu_button("Continue", 19, true)
+	_continue_btn.pressed.connect(func() -> void:
+		if _menu_swipe_moved:
+			return
+		var recent_slot: int = SaveSystemHelper.get_most_recent_slot()
+		if recent_slot > 0:
+			_trigger_menu_game_launch(func() -> void: GameManager.load_game_from_slot(recent_slot))
+		else:
+			_open_save_slot_panel("load_game")
+	)
+	_menu_play_sub_vbox.add_child(_continue_btn)
+
+	_menu_sub_load_slot_btn = _make_clean_text_menu_button("Pilih Slot Save", 17, false)
+	_menu_sub_load_slot_btn.pressed.connect(func() -> void:
+		if _menu_swipe_moved:
+			return
+		_open_save_slot_panel("load_game")
+	)
+	_menu_play_sub_vbox.add_child(_menu_sub_load_slot_btn)
+
+	var new_game_sub_btn: Button = _make_clean_text_menu_button("Mulai Tugas Baru", 17, false)
+	new_game_sub_btn.pressed.connect(func() -> void:
+		if _menu_swipe_moved:
+			return
+		_open_difficulty_panel()
+	)
+	_menu_play_sub_vbox.add_child(new_game_sub_btn)
+
+	_chapter_select_btn = _make_clean_text_menu_button("Pilih Bab (%d/%d)" % [AchievementManager.get_unlocked_chapters_count(), AchievementManager.get_total_chapters_count()], 17, false)
+	_chapter_select_btn.pressed.connect(func() -> void:
+		if _menu_swipe_moved:
+			return
+		_open_chapter_select_panel()
+	)
+	_menu_play_sub_vbox.add_child(_chapter_select_btn)
+
+	var back_sub_btn: Button = _make_clean_text_menu_button("Kembali", 15, false)
+	back_sub_btn.add_theme_color_override("font_color", Color(0.68, 0.70, 0.72, 0.78))
+	back_sub_btn.pressed.connect(func() -> void:
+		if _menu_swipe_moved:
+			return
+		_menu_play_sub_vbox.visible = false
+		_menu_root_vbox.visible = true
+		_menu_scroll.scroll_vertical = 0
+	)
+	_menu_play_sub_vbox.add_child(back_sub_btn)
+
+	# Minimal bottom-left version & patch update trigger (discreet, PC-style)
+	_update_menu_btn = Button.new()
+	_update_menu_btn.name = "MainMenuUpdateBtn"
+	_update_menu_btn.text = "%s · Cek Update" % PatchLoader.get_display_version()
+	_update_menu_btn.flat = true
+	_update_menu_btn.focus_mode = Control.FOCUS_NONE
+	_update_menu_btn.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_update_menu_btn.offset_left = 18
+	_update_menu_btn.offset_right = 270
+	_update_menu_btn.offset_top = -36
+	_update_menu_btn.offset_bottom = -10
+	_update_menu_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_update_menu_btn.add_theme_font_size_override("font_size", 12)
+	_update_menu_btn.add_theme_color_override("font_color", Color(0.76, 0.78, 0.80, 0.60))
+	_update_menu_btn.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0, 0.95))
+	var ver_empty: StyleBoxEmpty = StyleBoxEmpty.new()
+	_update_menu_btn.add_theme_stylebox_override("normal", ver_empty)
+	_update_menu_btn.add_theme_stylebox_override("hover", ver_empty)
+	_update_menu_btn.add_theme_stylebox_override("pressed", ver_empty)
+	_update_menu_btn.add_theme_stylebox_override("focus", ver_empty)
+	_update_menu_btn.pressed.connect(func() -> void: _open_update_panel())
+	_main_menu_panel.add_child(_update_menu_btn)
+
+	# Subtle translucent FaNa logo in bottom-right corner
+	if ResourceLoader.exists("res://assets/textures/ui/fana_logo.png"):
+		var logo_btn: Button = Button.new()
+		logo_btn.name = "FaNaMenuLogoBtn"
+		logo_btn.flat = true
+		logo_btn.focus_mode = Control.FOCUS_NONE
+		logo_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		logo_btn.offset_left = -126
+		logo_btn.offset_right = -16
+		logo_btn.offset_top = -68
+		logo_btn.offset_bottom = -12
+		logo_btn.mouse_filter = Control.MOUSE_FILTER_STOP
+		logo_btn.z_index = 10
+		var empty_sb: StyleBoxEmpty = StyleBoxEmpty.new()
+		logo_btn.add_theme_stylebox_override("normal", empty_sb)
+		logo_btn.add_theme_stylebox_override("hover", empty_sb)
+		logo_btn.add_theme_stylebox_override("pressed", empty_sb)
+		logo_btn.add_theme_stylebox_override("focus", empty_sb)
+		_main_menu_panel.add_child(logo_btn)
+
+		var menu_logo: TextureRect = TextureRect.new()
+		menu_logo.name = "FaNaMenuLogo"
+		menu_logo.texture = ResourceLoader.load("res://assets/textures/ui/fana_logo.png") as Texture2D
+		menu_logo.set_anchors_preset(Control.PRESET_FULL_RECT)
+		menu_logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		menu_logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		menu_logo.modulate = Color(1.0, 1.0, 1.0, 0.50)
+		menu_logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		logo_btn.add_child(menu_logo)
+
+		logo_btn.pressed.connect(func() -> void: _on_fana_logo_tapped(menu_logo))
+
+	# Fullscreen black fade curtain for the camera fly-through into the forest gate
+	_menu_fade_curtain = ColorRect.new()
+	_menu_fade_curtain.name = "MenuGateFadeCurtain"
+	_menu_fade_curtain.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_menu_fade_curtain.color = Color(0.0, 0.0, 0.0, 0.0)
+	_menu_fade_curtain.visible = false
+	_menu_fade_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_menu_fade_curtain.z_index = 95
+	add_child(_menu_fade_curtain)
+
+	_refresh_main_menu_labels()
+
+
+func _make_debug_chapter_button(label_text: String) -> Button:
+	var btn: Button = Button.new()
+	btn.text = label_text
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.custom_minimum_size = Vector2(0, 40)
+	btn.add_theme_font_size_override("font_size", 13)
+	btn.add_theme_color_override("font_color", Color(0.92, 0.94, 0.97))
+	btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.06, 0.07, 0.09, 0.82), Color(1.0, 1.0, 1.0, 0.16), 5, 1))
+	btn.add_theme_stylebox_override("hover", _make_box_style(Color(1.0, 1.0, 1.0, 0.14), Color(1.0, 1.0, 1.0, 0.48), 5, 1))
+	btn.add_theme_stylebox_override("pressed", _make_box_style(Color(1.0, 1.0, 1.0, 0.22), Color(1.0, 1.0, 1.0, 0.75), 5, 1))
+	return btn
+
+
+func _make_menu_button(label_text: String, primary: bool) -> Button:
+	var btn: Button = Button.new()
+	btn.text = label_text
+	btn.custom_minimum_size = Vector2(0, 50)
+	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	btn.add_theme_font_size_override("font_size", 17)
+	_load_menu_fonts()
+	if _menu_font_body != null:
+		btn.add_theme_font_override("font", _menu_font_body)
+	var bg: Color = Color(1.0, 1.0, 1.0, 0.13) if primary else Color(0.04, 0.048, 0.064, 0.64)
+	var border: Color = Color(1.0, 1.0, 1.0, 0.48) if primary else Color(1.0, 1.0, 1.0, 0.15)
+	btn.add_theme_color_override("font_color", Color(0.98, 0.99, 1.0) if primary else Color(0.84, 0.86, 0.90))
+	btn.add_theme_stylebox_override("normal", _make_box_style(bg, border, 6, 1))
+	btn.add_theme_stylebox_override("hover", _make_box_style(Color(1.0, 1.0, 1.0, 0.20), Color(1.0, 1.0, 1.0, 0.76), 6, 1))
+	return btn
+
+
+func _build_pause_panel() -> void:
+	_load_menu_fonts()
+	_pause_panel = Control.new()
+	_pause_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_pause_panel.visible = false
+	add_child(_pause_panel)
+
+	# Full-screen frosted blur backdrop (blurs gameplay behind the clean centered menu)
+	var blur_bg: ColorRect = ColorRect.new()
+	blur_bg.name = "PauseBlurBackdrop"
+	blur_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	blur_bg.color = Color(0.015, 0.020, 0.028, 0.72)
+	if ResourceLoader.exists("res://shaders/pause_blur.gdshader"):
+		var b_sh: Shader = ResourceLoader.load("res://shaders/pause_blur.gdshader") as Shader
+		if b_sh != null:
+			var b_mat: ShaderMaterial = ShaderMaterial.new()
+			b_mat.shader = b_sh
+			b_mat.set_shader_parameter("blur_radius", 5.8)
+			b_mat.set_shader_parameter("tint_color", Color(0.015, 0.020, 0.028, 0.54))
+			blur_bg.material = b_mat
+	_pause_panel.add_child(blur_bg)
+
+	# Clean PC-style centered text stack (matches Main Menu typography, no boxy card)
+	var center_wrap: VBoxContainer = VBoxContainer.new()
+	center_wrap.anchor_left = 0.22
+	center_wrap.anchor_right = 0.78
+	center_wrap.anchor_top = 0.12
+	center_wrap.anchor_bottom = 0.88
+	center_wrap.offset_left = 0
+	center_wrap.offset_right = 0
+	center_wrap.offset_top = 0
+	center_wrap.offset_bottom = 0
+	center_wrap.alignment = BoxContainer.ALIGNMENT_CENTER
+	center_wrap.add_theme_constant_override("separation", 7)
+	_pause_panel.add_child(center_wrap)
+
+	var title: Label = Label.new()
+	title.text = "JEDA PERMAINAN"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if _menu_font_title != null:
+		title.add_theme_font_override("font", _menu_font_title)
+	title.add_theme_font_size_override("font_size", 28)
+	title.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99, 0.98))
+	title.add_theme_color_override("font_outline_color", Color(0.02, 0.025, 0.03, 0.95))
+	title.add_theme_constant_override("outline_size", 6)
+	center_wrap.add_child(title)
+
+	var divider: ColorRect = ColorRect.new()
+	divider.custom_minimum_size = Vector2(150, 1)
+	divider.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	divider.color = Color(1.0, 1.0, 1.0, 0.26)
+	center_wrap.add_child(divider)
+
+	var spacer: Control = Control.new()
+	spacer.custom_minimum_size = Vector2(0, 8)
+	center_wrap.add_child(spacer)
+
+	var resume_btn: Button = _make_clean_text_menu_button("Lanjutkan", 21, true)
+	resume_btn.custom_minimum_size = Vector2(240, 32)
+	resume_btn.pressed.connect(func() -> void: GameManager.set_paused(false))
+	center_wrap.add_child(resume_btn)
+
+	_pause_save_btn = _make_clean_text_menu_button("Simpan Progres (Slot %d)" % GameManager.active_save_slot, 19, false)
+	_pause_save_btn.custom_minimum_size = Vector2(260, 31)
+	_pause_save_btn.pressed.connect(func() -> void:
+		var ok: bool = GameManager.save_game_to_slot(GameManager.active_save_slot)
+		GameManager.set_paused(false)
+		if ok:
+			GameManager.push_notification("Progres Tersimpan", "Slot %d · Bab %d tersimpan tepat di posisimu sekarang." % [GameManager.active_save_slot, int(GameManager.current_chapter)], 3.2)
+		else:
+			GameManager.push_notification("Gagal Menyimpan", "Tidak dapat menulis data ke Slot %d." % GameManager.active_save_slot, 3.5)
+	)
+	center_wrap.add_child(_pause_save_btn)
+
+	var save_slot_btn: Button = _make_clean_text_menu_button("Simpan ke Slot Lain", 19, false)
+	save_slot_btn.custom_minimum_size = Vector2(240, 31)
+	save_slot_btn.pressed.connect(func() -> void: _open_save_slot_panel("save_game"))
+	center_wrap.add_child(save_slot_btn)
+
+	var gfx_btn_pm: Button = _make_clean_text_menu_button("Options", 19, false)
+	gfx_btn_pm.custom_minimum_size = Vector2(240, 31)
+	gfx_btn_pm.pressed.connect(func() -> void: _open_settings_panel())
+	center_wrap.add_child(gfx_btn_pm)
+
+	var menu_btn: Button = _make_clean_text_menu_button("Kembali ke Main Menu", 19, false)
+	menu_btn.custom_minimum_size = Vector2(240, 31)
+	menu_btn.pressed.connect(func() -> void: GameManager.return_to_main_menu())
+	center_wrap.add_child(menu_btn)
+
+
+func _build_ending_panel() -> void:
+	_load_menu_fonts()
+	_ending_panel = Control.new()
+	_ending_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ending_panel.visible = false
+	add_child(_ending_panel)
+
+	# Full-screen midnight frosted-glass blur backdrop (unified with Main Menu & Pause Menu)
+	var blur_bg: ColorRect = ColorRect.new()
+	blur_bg.name = "EndingBlurBackdrop"
+	blur_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	blur_bg.color = Color(0.015, 0.020, 0.028, 0.86)
+	if ResourceLoader.exists("res://shaders/pause_blur.gdshader"):
+		var b_sh: Shader = ResourceLoader.load("res://shaders/pause_blur.gdshader") as Shader
+		if b_sh != null:
+			var b_mat: ShaderMaterial = ShaderMaterial.new()
+			b_mat.shader = b_sh
+			b_mat.set_shader_parameter("blur_radius", 7.0)
+			b_mat.set_shader_parameter("tint_color", Color(0.014, 0.018, 0.026, 0.72))
+			blur_bg.material = b_mat
+	_ending_panel.add_child(blur_bg)
+
+	var wrap: VBoxContainer = VBoxContainer.new()
+	wrap.anchor_left = 0.14
+	wrap.anchor_right = 0.86
+	wrap.anchor_top = 0.08
+	wrap.anchor_bottom = 0.92
+	wrap.offset_left = 0
+	wrap.offset_right = 0
+	wrap.offset_top = 0
+	wrap.offset_bottom = 0
+	wrap.alignment = BoxContainer.ALIGNMENT_CENTER
+	wrap.add_theme_constant_override("separation", 10)
+	_ending_panel.add_child(wrap)
+
+	_ending_title_lbl = Label.new()
+	_ending_title_lbl.text = "WONO PETENG : AKHIR CERITA"
+	_ending_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_ending_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if _menu_font_title != null:
+		_ending_title_lbl.add_theme_font_override("font", _menu_font_title)
+	_ending_title_lbl.add_theme_font_size_override("font_size", 28)
+	_ending_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99, 0.98))
+	_ending_title_lbl.add_theme_color_override("font_outline_color", Color(0.01, 0.015, 0.02, 0.95))
+	_ending_title_lbl.add_theme_constant_override("outline_size", 6)
+	wrap.add_child(_ending_title_lbl)
+
+	var divider: ColorRect = ColorRect.new()
+	divider.custom_minimum_size = Vector2(200, 1)
+	divider.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	divider.color = Color(1.0, 1.0, 1.0, 0.26)
+	wrap.add_child(divider)
+
+	var sc: ScrollContainer = ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	wrap.add_child(sc)
+
+	var content_vb: VBoxContainer = VBoxContainer.new()
+	content_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	content_vb.add_theme_constant_override("separation", 14)
+	sc.add_child(content_vb)
+
+	_ending_body_lbl = Label.new()
+	_ending_body_lbl.text = ""
+	_ending_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_ending_body_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if _menu_font_body != null:
+		_ending_body_lbl.add_theme_font_override("font", _menu_font_body)
+	_ending_body_lbl.add_theme_font_size_override("font_size", 17)
+	_ending_body_lbl.add_theme_color_override("font_color", Color(0.92, 0.89, 0.83, 0.95))
+	_ending_body_lbl.add_theme_color_override("font_outline_color", Color(0.01, 0.015, 0.02, 0.92))
+	_ending_body_lbl.add_theme_constant_override("outline_size", 4)
+	content_vb.add_child(_ending_body_lbl)
+
+	var sum_rule: ColorRect = ColorRect.new()
+	sum_rule.custom_minimum_size = Vector2(120, 1)
+	sum_rule.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	sum_rule.color = Color(0.64, 0.56, 0.42, 0.42)
+	content_vb.add_child(sum_rule)
+
+	_ending_summary_lbl = Label.new()
+	_ending_summary_lbl.text = ""
+	_ending_summary_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_ending_summary_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if _menu_font_body != null:
+		_ending_summary_lbl.add_theme_font_override("font", _menu_font_body)
+	_ending_summary_lbl.add_theme_font_size_override("font_size", 14)
+	_ending_summary_lbl.add_theme_color_override("font_color", Color(0.78, 0.82, 0.86, 0.88))
+	content_vb.add_child(_ending_summary_lbl)
+
+	var btn_row: VBoxContainer = VBoxContainer.new()
+	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn_row.add_theme_constant_override("separation", 6)
+	wrap.add_child(btn_row)
+
+	var again_btn: Button = _make_clean_text_menu_button("Main Ulang dari Bab 1", 20, true)
+	again_btn.custom_minimum_size = Vector2(260, 32)
+	again_btn.pressed.connect(func() -> void: GameManager.start_new_game())
+	btn_row.add_child(again_btn)
+
+	var menu_btn: Button = _make_clean_text_menu_button("Kembali ke Main Menu", 19, false)
+	menu_btn.custom_minimum_size = Vector2(240, 30)
+	menu_btn.pressed.connect(func() -> void: GameManager.return_to_main_menu())
+	btn_row.add_child(menu_btn)
+
+
+func _build_decision_recap_text() -> String:
+	var ch3_str: String = "Menyelamatkan Sari & Jaka" if GameManager.ch3_choice == "save_villagers" else ("Mengejar Pak Hendra (Arsip)" if GameManager.ch3_choice == "chase_hendra" else "Belum ditentukan")
+	var ch4_str: String = "Sari, Jaka & Pak Darma berhasil berkoordinasi & selamat" if GameManager.ch4_ally_saved else "Koordinasi penyintas belum tuntas"
+	var ch5_arch: String = "Ditemukan" if GameManager.ch5_archive_1966_found else "Belum ditemukan"
+	var ch5_hendra: String = "Ikut menebus kesalahan" if GameManager.ch5_hendra_fate == "redeemed" else ("Ditinggalkan di ruang radio" if GameManager.ch5_hendra_fate == "abandoned" else "Tidak diketahui")
+	return "RINGKASAN JEJAK KEPUTUSAN (CHAPTER 3-6):\n• Ch 3 Dukuh Sela: %s\n• Ch 4 Stasiun Loko: %s\n• Ch 5 Pos Induk: Berkas 1966 (%s) | Pak Hendra (%s)\n• Ch 6 Rawa Paku Bumi: %d Patok Dipatahkan, %d Patok Diperkuat" % [
+		ch3_str, ch4_str, ch5_arch, ch5_hendra, GameManager.ch6_patok_broken, GameManager.ch6_patok_reinforced
+	]
+
+
+func _refresh_ending_text() -> void:
+	if _ending_title_lbl == null or _ending_body_lbl == null:
+		return
+	match GameManager.ending_type:
+		"break_pact":
+			_ending_title_lbl.text = "TRUE ENDING — MEMUTUS PERJANJIAN"
+			_ending_title_lbl.add_theme_color_override("font_color", Color(0.46, 0.94, 0.62))
+			var hendra_ep_true: String = " Pak Hendra turut menyerahkan diri dan bersaksi membuka seluruh arsip 1966." if GameManager.ch5_hendra_fate == "redeemed" else " Di Ruang Radio Pos Induk, tim evakuasi hanya menemukan HT yang pecah dan lencana Pak Hendra."
+			_ending_body_lbl.text = "Dengan Paku Bumi yang sudah patah dan Berkas Perjanjian 1966 di tangan, Bima menebas pusat segel di Pendopo Inti bersama Pak Darma yang sadar di detik terakhir. Sinar fajar perlahan menyibak kabut Wono Peteng. Dukuh Sela terbebas dari kutukan 15 tahun — kini Bima dan para penyintas membawa bukti 18 nama warga yang dicoret ke dunia nyata." + hendra_ep_true
+		"replace_keeper":
+			_ending_title_lbl.text = "SACRIFICE ENDING — PENJAGA BARU 15 TAHUN"
+			_ending_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.72, 0.28))
+			var hendra_ep_sac: String = " Pak Hendra membantu menuntun mereka keluar menuju jalan raya." if GameManager.ch5_hendra_fate == "redeemed" else " Sementara itu, Pos Induk di belakang mereka membisu tanpa kabar dari Pak Hendra."
+			_ending_body_lbl.text = "Bima mengambil alih sumpah Pak Darma di depan Altar Segel agar kabut tidak tumpah ke desa-desa di luar hutan. Pak Darma, Sari, dan Jaka berhasil keluar melihat matahari terbit." + hendra_ep_sac + " Lima belas tahun kemudian, di meja Radio HT Pos Sektor IV, Bima duduk sendirian menatap jalan aspal... menunggu petugas Polhut baru turun dari bus."
+		"cover_up":
+			_ending_title_lbl.text = "DARK ENDING — BUNGKAM & TUTUP ARSIP"
+			_ending_title_lbl.add_theme_color_override("font_color", Color(0.94, 0.48, 0.24))
+			_ending_body_lbl.text = "Bima memilih menguatkan kembali segel lama dan mengubur Berkas 1966 serta nasib 18 warga Dukuh Sela. Hutan Larangan kembali tenang untuk sementara. Beberapa bulan kemudian, Bima diangkat menjadi Kepala Sektor baru — dan mulai menandatangani surat penugasan untuk petugas muda berikutnya."
+		"wono_peteng_rises":
+			_ending_title_lbl.text = "BAD ENDING — WONO PETENG BANGKIT"
+			_ending_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.28, 0.26))
+			if GameManager.health <= 0.0:
+				_ending_body_lbl.text = "Bima tumbang oleh serangan Wujud Asli Sang Penunggu di bawah beringin raksasa Pendopo Inti. Tanpa ada yang menahan Altar Segel, kabut hitam meluap keluar melewati Rawa Paku Bumi, Pos Sektor IV, hingga menelan Halte Desa di pinggir jalan raya..."
+			else:
+				_ending_body_lbl.text = "Tanpa persiapan dan bukti lengkap, upaya memaksa menghancurkan Altar Segel justru memecah kurungan Sang Penunggu. Bima tumbang di bawah beringin raksasa saat kabut hitam meluap keluar melewati Rawa Paku Bumi, Pos Sektor IV, hingga menelan Halte Desa di pinggir jalan raya..."
+		"bad_report":
+			_ending_title_lbl.text = "BAD ENDING — LINGKARAN TERULANG"
+			_ending_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.34, 0.28))
+			_ending_body_lbl.text = "Bima menandatangani laporan palsu Pak Hendra. Kasus Hutan Larangan & Dukuh Sela ditutup rapat oleh dinas, sementara Sari, Jaka, dan Pak Darma tertinggal selamanya di balik kabut..."
+		_:
+			_ending_title_lbl.text = "WONO PETENG — SELESAI"
+			_ending_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.76, 0.34))
+			_ending_body_lbl.text = "Perjalanan Bima menembus kabut Wono Peteng telah mencapai akhirnya."
+	if _ending_summary_lbl != null:
+		_ending_summary_lbl.text = _build_decision_recap_text()
+
+
+func _build_decision_panel() -> void:
+	_decision_panel = Control.new()
+	_decision_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_decision_panel.visible = false
+	add_child(_decision_panel)
+
+	_decision_panel.add_child(_make_frosted_backdrop(Color(0.014, 0.018, 0.026, 0.68), 6.5))
+
+	var card: PanelContainer = PanelContainer.new()
+	card.set_anchors_preset(Control.PRESET_CENTER)
+	card.offset_left = -310
+	card.offset_right = 310
+	card.offset_top = -220
+	card.offset_bottom = 220
+	card.add_theme_stylebox_override("panel", _make_pc_glass_panel())
+	_decision_panel.add_child(card)
+
+	var margin: MarginContainer = MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 22)
+	margin.add_theme_constant_override("margin_right", 22)
+	margin.add_theme_constant_override("margin_top", 20)
+	margin.add_theme_constant_override("margin_bottom", 20)
+	card.add_child(margin)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 12)
+	margin.add_child(vb)
+
+	var ttl: Label = Label.new()
+	ttl.name = "DecisionTitle"
+	ttl.text = "KEPUTUSAN AKHIR : POS SEKTOR IV"
+	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_style_pc_title(ttl, 22)
+	vb.add_child(ttl)
+	vb.add_child(_make_pc_hairline(180.0))
+
+	var desc: Label = Label.new()
+	desc.name = "DecisionDesc"
+	desc.text = "Semua bukti dari Hutan Larangan ada di tanganmu. Apa yang akan Bima lakukan sekarang?"
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	desc.add_theme_font_size_override("font_size", 14)
+	vb.add_child(desc)
+
+	var btn_help: Button = _make_menu_button("Lanjut ke Desa Kosong Dukuh Sela (Chapter 3)", true)
+	btn_help.name = "BtnPrimaryDecision"
+	btn_help.pressed.connect(func() -> void:
+		_close_decision_panel()
+		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3:
+			QuestManager.handle_story_action("ch3_choose_save_villagers")
+		elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5:
+			QuestManager.handle_story_action("ch5_choose_redeem_hendra")
+		elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_6:
+			QuestManager.handle_story_action("ch6_choose_break_patok")
+		elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_7:
+			if GameManager.is_ch7_true_ending_unlocked():
+				GameManager.trigger_ending_with_type("break_pact")
+			else:
+				GameManager.trigger_ending_with_type("wono_peteng_rises")
+		else:
+			GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_3)
+	)
+	vb.add_child(btn_help)
+
+	var btn_keeper: Button = _make_menu_button("Ambil Alih Sumpah Penjaga 15 Tahun (Sacrifice Ending)", false)
+	btn_keeper.pressed.connect(func() -> void:
+		_close_decision_panel()
+		GameManager.trigger_ending_with_type("replace_keeper")
+	)
+	btn_keeper.name = "BtnReplaceKeeper"
+	vb.add_child(btn_keeper)
+
+	var btn_report: Button = _make_menu_button("Lapor Dulu ke Pak Hendra lewat Radio HT", false)
+	btn_report.name = "BtnSecondaryDecision"
+	btn_report.pressed.connect(func() -> void:
+		_close_decision_panel()
+		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3:
+			QuestManager.handle_story_action("ch3_choose_chase_hendra")
+		elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5:
+			QuestManager.handle_story_action("ch5_choose_abandon_hendra")
+		elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_6:
+			QuestManager.handle_story_action("ch6_choose_reinforce_patok")
+		elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch2_returned_to_post:
+			QuestManager.handle_story_action("ch2_post_report_hendra")
+		elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_7:
+			GameManager.trigger_ending_with_type("cover_up")
+		else:
+			GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_3)
+	)
+	vb.add_child(btn_report)
+
+
+func _show_decision_panel() -> void:
+	if _decision_panel == null:
+		return
+	var is_ch3: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3)
+	var is_ch5: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5)
+	var is_ch6: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_6)
+	var is_ch7: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_7)
+	var ttl: Label = _decision_panel.find_child("DecisionTitle", true, false) as Label
+	if ttl != null:
+		if is_ch3:
+			ttl.text = "KONSEKUENSI — GERBANG SEGEL RETAK"
+		elif is_ch5:
+			ttl.text = "NASIB PAK HENDRA — POS INDUK"
+		elif is_ch6:
+			ttl.text = "DILEMA PATOK PAKU BUMI — RAWA"
+		elif is_ch7:
+			ttl.text = "ALTAR SEGEL — KEPUTUSAN FINAL"
+		else:
+			ttl.text = "RADIO HT — POS SEKTOR IV"
+	var desc: Label = _decision_panel.find_child("DecisionDesc", true, false) as Label
+	if desc != null:
+		if is_ch3:
+			desc.text = "Gerbang Segel Utara retak, Pak Darma terdesak kabut hitam di depan gerbang, dan Gerbang Selatan ambruk! Tidak ada waktu untuk keduanya — pilih langkah Bima:"
+		elif is_ch5:
+			desc.text = "Listrik padam dan entitas menembus halaman parkir! Pak Hendra menyerahkan Kunci Pendopo Petilasan — tentukan nasibnya:"
+		elif is_ch6:
+			desc.text = "Bisikan ingatan Pak Darma menggema dari balik patok. Tentukan tindakan Bima pada Patok Paku Bumi ini:"
+		elif is_ch7:
+			var status_true: String = "Segel sudah cukup melemah untuk diputus" if GameManager.is_ch7_true_ending_unlocked() else "Segel masih terlalu kuat (butuh Arsip 1966 & minimal 2 Patok dipatahkan)"
+			desc.text = "Ketiga Lentera Penanda Arah telah selaras. %s.\nTentukan nasib Wono Peteng di depan Altar Segel:" % status_true
+		else:
+			desc.text = "Semua bukti dari Hutan Larangan ada di tanganmu. Pilih langkah Bima sebelum menuju Dukuh Sela:"
+	var keeper_btn: Button = _decision_panel.find_child("BtnReplaceKeeper", true, false) as Button
+	if keeper_btn != null:
+		keeper_btn.visible = is_ch7
+		if is_ch7:
+			keeper_btn.text = "Ambil Alih Sumpah Penjaga 15 Tahun"
+	var primary_btn: Button = _decision_panel.find_child("BtnPrimaryDecision", true, false) as Button
+	if primary_btn != null:
+		if is_ch3:
+			primary_btn.text = "Bantu Sari & Jaka kabur lewat jalur belakang"
+		elif is_ch5:
+			primary_btn.text = "Bawa Pak Hendra ikut menebus kesalahannya"
+		elif is_ch6:
+			primary_btn.text = "Patahkan Patok dengan Kapak (Entitas Makin Agresif)"
+		elif is_ch7:
+			if GameManager.is_ch7_true_ending_unlocked():
+				primary_btn.text = "Tebas & Putus Perjanjian 1966"
+			else:
+				primary_btn.text = "Paksa Hancurkan Altar Segel (Risiko Fatal!)"
+		else:
+			primary_btn.text = "Langsung Berangkat ke Desa Kosong Dukuh Sela (Chapter 3)"
+	var secondary_btn: Button = _decision_panel.find_child("BtnSecondaryDecision", true, false) as Button
+	if secondary_btn != null:
+		secondary_btn.disabled = false
+		if is_ch3:
+			secondary_btn.visible = true
+			secondary_btn.text = "Kejar Pak Hendra untuk merebut berkas arsip"
+		elif is_ch5:
+			secondary_btn.visible = true
+			secondary_btn.text = "Tinggalkan Pak Hendra di ruang radio untuk memancing entitas"
+		elif is_ch6:
+			secondary_btn.visible = true
+			secondary_btn.text = "Perkuat Patok dengan Sesajen (Redakan Kabut Sesaat)"
+		elif is_ch7:
+			var coverup_ok: bool = GameManager.is_ch7_coverup_ending_unlocked()
+			secondary_btn.visible = true
+			secondary_btn.disabled = not coverup_ok
+			secondary_btn.text = "Perkuat Segel & Bungkam Arsip 18 Warga" if coverup_ok else "Perkuat Segel & Bungkam Arsip (Terkunci: Perkuat >=2 Patok Bab 6 / Kejar Hendra Bab 3)"
+		else:
+			secondary_btn.visible = true
+			secondary_btn.text = "Lapor Dulu ke Pak Hendra lewat Radio HT"
+	_decision_panel.visible = true
+	_reset_joystick()
+	if _player != null:
+		_player.input_locked = true
+		_player.set_virtual_move(Vector2.ZERO)
+	if not GameManager.is_touch_mode():
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
+func _close_decision_panel() -> void:
+	if _decision_panel != null:
+		_decision_panel.visible = false
+	if _player != null and GameManager.state == GameManager.GameState.PLAYING:
+		_player.input_locked = false
+	if not GameManager.is_touch_mode() and GameManager.state == GameManager.GameState.PLAYING:
+		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+func set_cutscene_fade(alpha: float) -> void:
+	if _cutscene_fade != null:
+		_cutscene_fade.color = Color(0.0, 0.0, 0.0, clampf(alpha, 0.0, 1.0))
+
+
+func _build_cutscene_overlay() -> void:
+	_cutscene_overlay = Control.new()
+	_cutscene_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_cutscene_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cutscene_overlay.visible = false
+	add_child(_cutscene_overlay)
+
+	_cutscene_fade = ColorRect.new()
+	_cutscene_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_cutscene_fade.color = Color(0.0, 0.0, 0.0, 0.0)
+	_cutscene_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cutscene_overlay.add_child(_cutscene_fade)
+
+	# Cinematic letterbox bar atas & bawah
+	var bar_top: ColorRect = ColorRect.new()
+	bar_top.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	bar_top.offset_bottom = 64
+	bar_top.color = Color(0.02, 0.02, 0.025, 0.92)
+	bar_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cutscene_overlay.add_child(bar_top)
+
+	var bar_bot: ColorRect = ColorRect.new()
+	_cutscene_bar_bot = bar_bot
+	bar_bot.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	bar_bot.offset_top = -108
+	bar_bot.color = Color(0.02, 0.02, 0.025, 0.94)
+	bar_bot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cutscene_overlay.add_child(bar_bot)
+
+	_cutscene_sub_label = Label.new()
+	_cutscene_sub_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_cutscene_sub_label.offset_left = 48
+	_cutscene_sub_label.offset_right = -48
+	_cutscene_sub_label.offset_top = -98
+	_cutscene_sub_label.offset_bottom = -12
+	_cutscene_sub_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_cutscene_sub_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_cutscene_sub_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_cutscene_sub_label.add_theme_font_size_override("font_size", 20)
+	_cutscene_sub_label.add_theme_color_override("font_color", Color(0.98, 0.95, 0.86))
+	_cutscene_sub_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
+	_cutscene_sub_label.add_theme_constant_override("outline_size", 4)
+	_cutscene_sub_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cutscene_overlay.add_child(_cutscene_sub_label)
+
+	# Kartu Chat Masuk Pak Hendra di tengah-kanan layar saat Bima mengangkat HP
+	_cutscene_chat_panel = PanelContainer.new()
+	_cutscene_chat_panel.set_anchors_preset(Control.PRESET_CENTER)
+	_cutscene_chat_panel.offset_left = -210
+	_cutscene_chat_panel.offset_right = 210
+	_cutscene_chat_panel.offset_top = -135
+	_cutscene_chat_panel.offset_bottom = 115
+	_cutscene_chat_panel.visible = false
+	_cutscene_chat_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.05, 0.08, 0.10, 0.94), Color(0.25, 0.78, 0.56, 0.90), 16, 2))
+	_cutscene_overlay.add_child(_cutscene_chat_panel)
+
+	var cm: MarginContainer = MarginContainer.new()
+	cm.add_theme_constant_override("margin_left", 18)
+	cm.add_theme_constant_override("margin_right", 18)
+	cm.add_theme_constant_override("margin_top", 14)
+	cm.add_theme_constant_override("margin_bottom", 14)
+	_cutscene_chat_panel.add_child(cm)
+
+	var cvb: VBoxContainer = VBoxContainer.new()
+	cvb.add_theme_constant_override("separation", 10)
+	cm.add_child(cvb)
+
+	_cutscene_chat_sender = Label.new()
+	_cutscene_chat_sender.text = "PESAN MASUK - PAK HENDRA"
+	_cutscene_chat_sender.add_theme_font_size_override("font_size", 15)
+	_cutscene_chat_sender.add_theme_color_override("font_color", Color(0.36, 0.92, 0.68))
+	cvb.add_child(_cutscene_chat_sender)
+
+	_cutscene_chat_vbox = VBoxContainer.new()
+	_cutscene_chat_vbox.add_theme_constant_override("separation", 8)
+	cvb.add_child(_cutscene_chat_vbox)
+
+	var skip_btn: Button = Button.new()
+	_cutscene_skip_btn = skip_btn
+	skip_btn.text = "Lewati Cutscene >>"
+	skip_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	skip_btn.offset_left = -196
+	skip_btn.offset_right = -20
+	skip_btn.offset_top = 12
+	skip_btn.offset_bottom = 50
+	skip_btn.add_theme_font_size_override("font_size", 14)
+	skip_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.05, 0.06, 0.08, 0.78), Color(1.0, 1.0, 1.0, 0.24), 6, 1))
+	skip_btn.pressed.connect(func() -> void: cutscene_skip_requested.emit())
+	_cutscene_overlay.add_child(skip_btn)
+
+	# Panel Pilihan Dialog Cutscene (responsif di atas subtitle)
+	_cutscene_choice_panel = PanelContainer.new()
+	_cutscene_choice_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_cutscene_choice_panel.offset_left = -250
+	_cutscene_choice_panel.offset_right = 250
+	_cutscene_choice_panel.offset_top = -275
+	_cutscene_choice_panel.offset_bottom = -112
+	_cutscene_choice_panel.visible = false
+	_cutscene_choice_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.04, 0.045, 0.06, 0.90), Color(1.0, 1.0, 1.0, 0.24), 8, 1))
+	_cutscene_overlay.add_child(_cutscene_choice_panel)
+
+	var ch_m: MarginContainer = MarginContainer.new()
+	ch_m.add_theme_constant_override("margin_left", 16)
+	ch_m.add_theme_constant_override("margin_right", 16)
+	ch_m.add_theme_constant_override("margin_top", 12)
+	ch_m.add_theme_constant_override("margin_bottom", 12)
+	_cutscene_choice_panel.add_child(ch_m)
+
+	var ch_vb: VBoxContainer = VBoxContainer.new()
+	ch_vb.add_theme_constant_override("separation", 10)
+	ch_m.add_child(ch_vb)
+
+	_cutscene_choice_title = Label.new()
+	_cutscene_choice_title.text = "Pilih Jawaban:"
+	_cutscene_choice_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_cutscene_choice_title.add_theme_font_size_override("font_size", 15)
+	_cutscene_choice_title.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99))
+	ch_vb.add_child(_cutscene_choice_title)
+
+	_cutscene_choice_vbox = VBoxContainer.new()
+	_cutscene_choice_vbox.add_theme_constant_override("separation", 8)
+	ch_vb.add_child(_cutscene_choice_vbox)
+
+
+func set_cutscene_active(active: bool, subtitle_text: String = "", allow_skip: bool = true) -> void:
+	_cutscene_active = active
+	_reset_all_touch_inputs()
+	if _cutscene_overlay != null:
+		_cutscene_overlay.visible = active
+	if _cutscene_skip_btn != null:
+		_cutscene_skip_btn.visible = active and allow_skip
+	if not subtitle_text.is_empty() and _cutscene_sub_label != null:
+		_cutscene_sub_label.text = subtitle_text
+	if not active:
+		set_runner_controls_visible(false)
+		if _cutscene_chat_panel != null:
+			_cutscene_chat_panel.visible = false
+		if _cutscene_choice_panel != null:
+			_cutscene_choice_panel.visible = false
+	if _gameplay_hud != null:
+		_gameplay_hud.visible = (not active) and (GameManager.state == GameManager.GameState.PLAYING)
+	if _touch_layer != null:
+		_touch_layer.visible = (not active) and (GameManager.state == GameManager.GameState.PLAYING) and GameManager.is_touch_mode()
+
+
+var _photo_evidence_overlay: PanelContainer = null
+var _photo_evidence_tex: TextureRect = null
+var _photo_evidence_cap: Label = null
+var _photo_evidence_close_btn: Button = null
+var _ach_panel: Control = null
+var _ach_grid: GridContainer = null
+var _ach_stats_lbl: Label = null
+var _ach_menu_btn: Button = null
+var _ach_toast_panel: PanelContainer = null
+var _ach_toast_icon: TextureRect = null
+var _ach_toast_title: Label = null
+var _ach_toast_desc: Label = null
+var _ach_toast_timer: float = 0.0
+var _ach_toast_batch_count: int = 0
+
+
+func show_photo_evidence(tex_path: String, caption: String, closable: bool = false) -> void:
+	if _photo_evidence_overlay == null:
+		_photo_evidence_overlay = PanelContainer.new()
+		_photo_evidence_overlay.set_anchors_preset(Control.PRESET_CENTER)
+		_photo_evidence_overlay.offset_left = -255.0
+		_photo_evidence_overlay.offset_right = 255.0
+		_photo_evidence_overlay.offset_top = -225.0
+		_photo_evidence_overlay.offset_bottom = 175.0
+		var sb: StyleBoxFlat = StyleBoxFlat.new()
+		sb.bg_color = Color(0.92, 0.88, 0.78, 0.98)
+		sb.border_color = Color(0.28, 0.20, 0.12, 1.0)
+		sb.set_border_width_all(4)
+		sb.set_corner_radius_all(8)
+		sb.shadow_color = Color(0.0, 0.0, 0.0, 0.72)
+		sb.shadow_size = 18
+		sb.content_margin_left = 12
+		sb.content_margin_right = 12
+		sb.content_margin_top = 12
+		sb.content_margin_bottom = 12
+		_photo_evidence_overlay.add_theme_stylebox_override("panel", sb)
+		var vb: VBoxContainer = VBoxContainer.new()
+		vb.add_theme_constant_override("separation", 8)
+		_photo_evidence_overlay.add_child(vb)
+		_photo_evidence_tex = TextureRect.new()
+		_photo_evidence_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_photo_evidence_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_photo_evidence_tex.custom_minimum_size = Vector2(470, 310)
+		vb.add_child(_photo_evidence_tex)
+		_photo_evidence_cap = Label.new()
+		_photo_evidence_cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_photo_evidence_cap.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_photo_evidence_cap.add_theme_font_size_override("font_size", 12)
+		_photo_evidence_cap.add_theme_color_override("font_color", Color(0.18, 0.13, 0.08))
+		vb.add_child(_photo_evidence_cap)
+		_photo_evidence_close_btn = _make_menu_button("Tutup", true)
+		_photo_evidence_close_btn.custom_minimum_size = Vector2(140, 36)
+		_photo_evidence_close_btn.pressed.connect(hide_photo_evidence)
+		vb.add_child(_photo_evidence_close_btn)
+		add_child(_photo_evidence_overlay)
+	_photo_evidence_overlay.mouse_filter = Control.MOUSE_FILTER_STOP if closable else Control.MOUSE_FILTER_IGNORE
+	if _photo_evidence_close_btn != null:
+		_photo_evidence_close_btn.visible = closable
+	if ResourceLoader.exists(tex_path):
+		_photo_evidence_tex.texture = ResourceLoader.load(tex_path) as Texture2D
+	_photo_evidence_cap.text = caption
+	_photo_evidence_overlay.visible = true
+
+
+func hide_photo_evidence() -> void:
+	if _photo_evidence_overlay != null:
+		_photo_evidence_overlay.visible = false
+
+
+func _on_notice_board_opened() -> void:
+	show_photo_evidence(
+		"res://assets/textures/pos_sektor4_notice_board.png",
+		"PAPAN INFORMASI POS SEKTOR IV — Peta Patroli, Jadwal Piket Polhut & Frekuensi Darurat HT CH-04 (Tersimpan di Arsip HP Bima)",
+		true
+	)
+
+
+func _build_phone_archives_view() -> void:
+	var has_any: bool = false
+	if QuestManager.ch1_day5_darma_desk_checked:
+		has_any = true
+		_add_archive_item_card(
+			"Foto Polhut 1996",
+			"Foto kenangan 14-08-1996: Pak Hendra, Pak Darma & 3 petugas Sektor IV di depan Pos Polisi Hutan.",
+			"res://assets/textures/photo_1996_polhut.png"
+		)
+	if QuestManager.ch2_final_log_found:
+		has_any = true
+		_add_archive_item_card(
+			"Peta Jalur Rahasia Dukuh Sela",
+			"Peta lusuh dari balik Buku Log Terakhir Pak Darma: Gua Labirin -> Perbukitan Pinus -> Jembatan Jurang Kabut -> Dukuh Sela.",
+			"res://assets/textures/map_dukuh_sela.png"
+		)
+	if QuestManager.ch1_notice_board_inspected:
+		has_any = true
+		_add_archive_item_card(
+			"Papan Info Pos Sektor IV",
+			"Peta Patroli Sektor IV, Jadwal Piket Polhut, dan Frekuensi Darurat Radio HT CH-04.",
+			"res://assets/textures/pos_sektor4_notice_board.png"
+		)
+	if QuestManager.ch1_logbook_read:
+		has_any = true
+		_add_archive_item_card(
+			"Buku Log Pak Darma",
+			"Panduan tugas Polhut & catatan lapangan Hari ke-14 dan Hari ke-17 sebelum 3 halaman terakhir sobek paksa.",
+			""
+		)
+	if QuestManager.ch1_torn_pages_found:
+		has_any = true
+		_add_archive_item_card(
+			"Sobekan Catatan Nakas",
+			"\"Darma tidak cuti! Jangan percaya laporan kantor. Segel Dukuh Sela melemah — jangan keluar jalur malam!\"",
+			""
+		)
+	if QuestManager.ch1_day6_halte_note_found:
+		has_any = true
+		_add_archive_item_card(
+			"Catatan Halte Jaka",
+			"\"Mas Bima, aku dan Mbak Sari nekat masuk lewat jalan setapak utara mencari jejak Pak Darma sebelum jalan tertutup total...\"",
+			""
+		)
+	if QuestManager.ch2_final_log_found:
+		has_any = true
+		_add_archive_item_card(
+			"Buku Log Terakhir (Gua Labirin)",
+			"Jejak akhir Pak Darma menuju Desa Kosong Dukuh Sela dan rahasia siklus penjaga 15 tahun.",
+			""
+		)
+	if GameManager.ch5_archive_1966_found:
+		has_any = true
+		_add_archive_item_card(
+			"Berkas Asli Perjanjian 1966",
+			"Dokumen rahasia 3 Patok Paku Bumi, 18 nama warga Dukuh Sela yang dicoret, dan syarat memutus segel di Pendopo Inti.",
+			""
+		)
+	if not has_any:
+		_add_phone_info_card("Belum Ada Arsip", "Periksa Papan Info Pos, Buku Log, Foto 1996, dan dokumen di lapangan untuk menyimpannya di HP Bima.", Color(0.14, 0.15, 0.22, 0.94))
+
+
+func _add_archive_item_card(title_str: String, desc_str: String, photo_path: String) -> void:
+	var card: PanelContainer = PanelContainer.new()
+	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.05, 0.06, 0.08, 0.80), Color(1.0, 1.0, 1.0, 0.14), 8, 1))
+	_phone_app_content.add_child(card)
+	var m: MarginContainer = MarginContainer.new()
+	m.add_theme_constant_override("margin_left", 10)
+	m.add_theme_constant_override("margin_right", 10)
+	m.add_theme_constant_override("margin_top", 8)
+	m.add_theme_constant_override("margin_bottom", 8)
+	card.add_child(m)
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 4)
+	m.add_child(vb)
+	var tl: Label = Label.new()
+	tl.text = title_str
+	tl.add_theme_font_size_override("font_size", 14)
+	tl.add_theme_color_override("font_color", Color(0.95, 0.97, 0.99))
+	vb.add_child(tl)
+	var dl: Label = Label.new()
+	dl.text = desc_str
+	dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dl.add_theme_font_size_override("font_size", 12)
+	dl.add_theme_color_override("font_color", Color(0.86, 0.88, 0.92))
+	vb.add_child(dl)
+	if not photo_path.is_empty():
+		var btn: Button = _make_menu_button("Lihat Foto Penuh", true)
+		btn.custom_minimum_size = Vector2(0, 32)
+		btn.pressed.connect(func() -> void:
+			show_photo_evidence(photo_path, "%s — %s" % [title_str, desc_str], true)
+		)
+		vb.add_child(btn)
+	elif title_str == "Buku Log Pak Darma":
+		var btn_log: Button = _make_menu_button("Buka Buku Log", false)
+		btn_log.custom_minimum_size = Vector2(0, 32)
+		btn_log.pressed.connect(func() -> void:
+			if _phone_panel != null:
+				_phone_panel.visible = false
+			QuestManager.logbook_reader_requested.emit(false)
+		)
+		vb.add_child(btn_log)
+
+
+func _open_achievements_panel() -> void:
+	if _ach_panel == null:
+		_build_achievements_panel()
+	_refresh_achievements_ui()
+	_ach_panel.visible = true
+
+
+func _build_achievements_panel() -> void:
+	_ach_panel = Control.new()
+	_ach_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ach_panel.visible = false
+	add_child(_ach_panel)
+
+	_ach_panel.add_child(_make_frosted_backdrop(Color(0.014, 0.018, 0.026, 0.64), 6.2))
+
+	var card: PanelContainer = PanelContainer.new()
+	card.anchor_left = 0.07
+	card.anchor_right = 0.93
+	card.anchor_top = 0.05
+	card.anchor_bottom = 0.95
+	card.offset_left = 0
+	card.offset_right = 0
+	card.offset_top = 0
+	card.offset_bottom = 0
+	card.add_theme_stylebox_override("panel", _make_pc_glass_panel())
+	_ach_panel.add_child(card)
+
+	var margin: MarginContainer = MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 18)
+	margin.add_theme_constant_override("margin_right", 18)
+	margin.add_theme_constant_override("margin_top", 14)
+	margin.add_theme_constant_override("margin_bottom", 14)
+	card.add_child(margin)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	margin.add_child(vb)
+
+	var hdr: HBoxContainer = HBoxContainer.new()
+	hdr.add_theme_constant_override("separation", 12)
+	vb.add_child(hdr)
+
+	var crest: TextureRect = TextureRect.new()
+	crest.custom_minimum_size = Vector2(54, 54)
+	crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	if ResourceLoader.exists(AchievementManager.CREST_LOGO_PATH):
+		crest.texture = ResourceLoader.load(AchievementManager.CREST_LOGO_PATH) as Texture2D
+	hdr.add_child(crest)
+
+	var title_vb: VBoxContainer = VBoxContainer.new()
+	title_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hdr.add_child(title_vb)
+
+	var title_lbl: Label = Label.new()
+	title_lbl.text = "GALERI LENCANA & ENDING"
+	_style_pc_title(title_lbl, 21)
+	title_vb.add_child(title_lbl)
+
+	_ach_stats_lbl = Label.new()
+	_ach_stats_lbl.add_theme_font_size_override("font_size", 13)
+	_ach_stats_lbl.add_theme_color_override("font_color", Color(0.82, 0.86, 0.92))
+	title_vb.add_child(_ach_stats_lbl)
+
+	var close_btn: Button = _make_menu_button("Tutup", false)
+	close_btn.custom_minimum_size = Vector2(96, 40)
+	close_btn.pressed.connect(func() -> void: _ach_panel.visible = false)
+	hdr.add_child(close_btn)
+
+	var tab_row: HBoxContainer = HBoxContainer.new()
+	tab_row.add_theme_constant_override("separation", 10)
+	vb.add_child(tab_row)
+
+	_ach_tab_badges_btn = _make_menu_button("Lencana Achievement", true)
+	_ach_tab_badges_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ach_tab_badges_btn.custom_minimum_size = Vector2(0, 40)
+	_ach_tab_badges_btn.pressed.connect(func() -> void:
+		_ach_tab_mode = "badges"
+		_refresh_achievements_ui()
+	)
+	tab_row.add_child(_ach_tab_badges_btn)
+
+	_ach_tab_endings_btn = _make_menu_button("Galeri Ending (4 Cabang)", false)
+	_ach_tab_endings_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ach_tab_endings_btn.custom_minimum_size = Vector2(0, 40)
+	_ach_tab_endings_btn.pressed.connect(func() -> void:
+		_ach_tab_mode = "endings"
+		_refresh_achievements_ui()
+	)
+	tab_row.add_child(_ach_tab_endings_btn)
+
+	_ach_badges_scroll = ScrollContainer.new()
+	_ach_badges_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_style_pc_clean_scroll(_ach_badges_scroll)
+	vb.add_child(_ach_badges_scroll)
+
+	_ach_grid = GridContainer.new()
+	_ach_grid.columns = 2
+	_ach_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ach_grid.add_theme_constant_override("h_separation", 10)
+	_ach_grid.add_theme_constant_override("v_separation", 10)
+	_ach_badges_scroll.add_child(_ach_grid)
+
+	_ach_endings_scroll = ScrollContainer.new()
+	_ach_endings_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_style_pc_clean_scroll(_ach_endings_scroll)
+	_ach_endings_scroll.visible = false
+	vb.add_child(_ach_endings_scroll)
+
+	_ach_endings_list = VBoxContainer.new()
+	_ach_endings_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ach_endings_list.add_theme_constant_override("separation", 10)
+	_ach_endings_scroll.add_child(_ach_endings_list)
+
+
+func _refresh_achievements_ui() -> void:
+	if _ach_menu_btn != null:
+		_ach_menu_btn.text = "Galeri Lencana & Ending (%d/%d · %d/%d)" % [
+			AchievementManager.get_unlocked_count(),
+			AchievementManager.get_total_count(),
+			AchievementManager.get_unlocked_endings_count(),
+			AchievementManager.get_total_endings_count(),
+		]
+	if _chapter_select_btn != null:
+		_chapter_select_btn.text = "Pilih Chapter (%d/%d)" % [
+			AchievementManager.get_unlocked_chapters_count(),
+			AchievementManager.get_total_chapters_count(),
+		]
+	if _ach_panel == null or _ach_grid == null:
+		return
+	var show_endings: bool = (_ach_tab_mode == "endings")
+	if _ach_badges_scroll != null:
+		_ach_badges_scroll.visible = not show_endings
+	if _ach_endings_scroll != null:
+		_ach_endings_scroll.visible = show_endings
+	if _ach_tab_badges_btn != null:
+		_ach_tab_badges_btn.text = "Lencana Achievement (%d/%d)" % [AchievementManager.get_unlocked_count(), AchievementManager.get_total_count()]
+		_ach_tab_badges_btn.modulate = Color(1.0, 1.0, 1.0, 1.0) if not show_endings else Color(0.68, 0.72, 0.78, 0.88)
+	if _ach_tab_endings_btn != null:
+		_ach_tab_endings_btn.text = "Galeri Ending (%d/%d)" % [AchievementManager.get_unlocked_endings_count(), AchievementManager.get_total_endings_count()]
+		_ach_tab_endings_btn.modulate = Color(1.0, 1.0, 1.0, 1.0) if show_endings else Color(0.68, 0.72, 0.78, 0.88)
+	_ach_stats_lbl.text = "Lencana: %d/%d  |  Ending: %d/%d  |  Waktu Main: %s  |  Jamur: %d/100" % [
+		AchievementManager.get_unlocked_count(),
+		AchievementManager.get_total_count(),
+		AchievementManager.get_unlocked_endings_count(),
+		AchievementManager.get_total_endings_count(),
+		AchievementManager.format_play_time(),
+		AchievementManager.run_mushrooms_collected,
+	]
+	if _ach_endings_list != null:
+		for ec: Node in _ach_endings_list.get_children():
+			ec.queue_free()
+		for ed: Dictionary in AchievementManager.ENDING_DEFINITIONS:
+			var eid: String = str(ed.get("id", ""))
+			var e_done: bool = AchievementManager.is_ending_unlocked(eid)
+			var accent: Color = ed.get("color", Color(0.92, 0.72, 0.28)) as Color
+			var e_card: PanelContainer = PanelContainer.new()
+			e_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var e_bg: Color = Color(0.11, 0.13, 0.12, 0.96) if e_done else Color(0.08, 0.09, 0.11, 0.90)
+			var e_bd: Color = accent if e_done else Color(0.32, 0.35, 0.42, 0.65)
+			e_card.add_theme_stylebox_override("panel", _make_box_style(e_bg, e_bd, 12, 2 if e_done else 1))
+			_ach_endings_list.add_child(e_card)
+			var em: MarginContainer = MarginContainer.new()
+			em.add_theme_constant_override("margin_left", 14)
+			em.add_theme_constant_override("margin_right", 14)
+			em.add_theme_constant_override("margin_top", 10)
+			em.add_theme_constant_override("margin_bottom", 10)
+			e_card.add_child(em)
+			var evb: VBoxContainer = VBoxContainer.new()
+			evb.add_theme_constant_override("separation", 4)
+			em.add_child(evb)
+			var ehb: HBoxContainer = HBoxContainer.new()
+			evb.add_child(ehb)
+			var etag: Label = Label.new()
+			etag.text = "%s  -  %s" % [str(ed.get("tag", "")), str(ed.get("title", "")) if e_done else "??? (Terkunci)"]
+			etag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			etag.add_theme_font_size_override("font_size", 15)
+			etag.add_theme_color_override("font_color", accent if e_done else Color(0.62, 0.66, 0.74))
+			ehb.add_child(etag)
+			var estat: Label = Label.new()
+			estat.text = "TERBUKA" if e_done else "TERKUNCI"
+			estat.add_theme_font_size_override("font_size", 12)
+			estat.add_theme_color_override("font_color", accent if e_done else Color(0.50, 0.54, 0.62))
+			ehb.add_child(estat)
+			var edesc: Label = Label.new()
+			var can_show_hint: bool = AchievementManager.get_unlocked_endings_count() > 0
+			edesc.text = str(ed.get("desc", "")) if e_done else (("Petunjuk: %s" % str(ed.get("hint", ""))) if can_show_hint else "Tamatkan cerita sekali untuk membuka petunjuk cabang ending ini.")
+			edesc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			edesc.add_theme_font_size_override("font_size", 13)
+			edesc.add_theme_color_override("font_color", Color(0.90, 0.92, 0.94) if e_done else Color(0.66, 0.70, 0.76))
+			evb.add_child(edesc)
+	for ch: Node in _ach_grid.get_children():
+		ch.queue_free()
+	for d: Dictionary in AchievementManager.DEFINITIONS:
+		var aid: String = str(d.get("id", ""))
+		var done: bool = AchievementManager.is_unlocked(aid)
+		var item_card: PanelContainer = PanelContainer.new()
+		item_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var bg_c: Color = Color(1.0, 1.0, 1.0, 0.08) if done else Color(0.05, 0.06, 0.08, 0.76)
+		var bd_c: Color = Color(1.0, 1.0, 1.0, 0.40) if done else Color(1.0, 1.0, 1.0, 0.12)
+		item_card.add_theme_stylebox_override("panel", _make_box_style(bg_c, bd_c, 10, 1))
+		_ach_grid.add_child(item_card)
+		var im: MarginContainer = MarginContainer.new()
+		im.add_theme_constant_override("margin_left", 8)
+		im.add_theme_constant_override("margin_right", 8)
+		im.add_theme_constant_override("margin_top", 8)
+		im.add_theme_constant_override("margin_bottom", 8)
+		item_card.add_child(im)
+		var hb: HBoxContainer = HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 10)
+		im.add_child(hb)
+		var badge: TextureRect = TextureRect.new()
+		badge.custom_minimum_size = Vector2(56, 56)
+		badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		badge.texture = AchievementManager.get_badge_atlas(int(d.get("col", 0)), int(d.get("row", 0)))
+		badge.modulate = Color.WHITE if done else Color(0.35, 0.35, 0.38, 0.55)
+		hb.add_child(badge)
+		var tvb: VBoxContainer = VBoxContainer.new()
+		tvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hb.add_child(tvb)
+		var is_secret_locked: bool = (not done) and bool(d.get("secret", false))
+		var nm: Label = Label.new()
+		nm.text = "Lencana Rahasia" if is_secret_locked else (str(d.get("name", "")) + ("  [TERBUKA]" if done else ""))
+		nm.add_theme_font_size_override("font_size", 14)
+		nm.add_theme_color_override("font_color", Color(0.98, 0.99, 1.0) if done else Color(0.66, 0.70, 0.75))
+		tvb.add_child(nm)
+		var ds: Label = Label.new()
+		ds.text = "Lanjutkan alur cerita untuk membuka lencana ini." if is_secret_locked else str(d.get("desc", ""))
+		ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ds.add_theme_font_size_override("font_size", 11)
+		ds.add_theme_color_override("font_color", Color(0.88, 0.88, 0.90) if done else Color(0.55, 0.58, 0.64))
+		tvb.add_child(ds)
+
+
+func _on_achievement_unlocked(ach_data: Dictionary) -> void:
+	var already_visible: bool = (_ach_toast_panel != null and _ach_toast_panel.visible and _ach_toast_timer > 0.0)
+	if not already_visible:
+		AudioManager.play_sfx("res://assets/audio/sfx/seal_ritual_drone.ogg", -6.0, 0.08)
+	if _ach_toast_panel == null:
+		_ach_toast_panel = PanelContainer.new()
+		_ach_toast_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
+		_ach_toast_panel.offset_left = -205.0
+		_ach_toast_panel.offset_right = 205.0
+		_ach_toast_panel.offset_top = 64.0
+		_ach_toast_panel.offset_bottom = 136.0
+		_ach_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_ach_toast_panel.add_theme_stylebox_override("panel", _make_pc_glass_panel(Color(1.0, 1.0, 1.0, 0.34)))
+		add_child(_ach_toast_panel)
+		var tm: MarginContainer = MarginContainer.new()
+		tm.add_theme_constant_override("margin_left", 10)
+		tm.add_theme_constant_override("margin_right", 10)
+		tm.add_theme_constant_override("margin_top", 8)
+		tm.add_theme_constant_override("margin_bottom", 8)
+		tm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_ach_toast_panel.add_child(tm)
+		var thb: HBoxContainer = HBoxContainer.new()
+		thb.add_theme_constant_override("separation", 10)
+		thb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tm.add_child(thb)
+		_ach_toast_icon = TextureRect.new()
+		_ach_toast_icon.custom_minimum_size = Vector2(52, 52)
+		_ach_toast_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_ach_toast_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_ach_toast_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		thb.add_child(_ach_toast_icon)
+		var tvb2: VBoxContainer = VBoxContainer.new()
+		tvb2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tvb2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		thb.add_child(tvb2)
+		_ach_toast_title = Label.new()
+		_ach_toast_title.add_theme_font_size_override("font_size", 14)
+		_ach_toast_title.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
+		_ach_toast_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tvb2.add_child(_ach_toast_title)
+		_ach_toast_desc = Label.new()
+		_ach_toast_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_ach_toast_desc.add_theme_font_size_override("font_size", 11)
+		_ach_toast_desc.add_theme_color_override("font_color", Color(0.92, 0.92, 0.94))
+		_ach_toast_desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tvb2.add_child(_ach_toast_desc)
+	_ach_toast_batch_count += 1
+	_ach_toast_icon.texture = AchievementManager.get_badge_atlas(int(ach_data.get("col", 0)), int(ach_data.get("row", 0)))
+	if _ach_toast_batch_count <= 1:
+		_ach_toast_title.text = "ACHIEVEMENT UNLOCKED — %s" % str(ach_data.get("name", ""))
+		_ach_toast_desc.text = str(ach_data.get("desc", ""))
+	else:
+		_ach_toast_title.text = "ACHIEVEMENT UNLOCKED (+%d)" % _ach_toast_batch_count
+		_ach_toast_desc.text = "%s — cek menu Lencana untuk detail." % str(ach_data.get("name", ""))
+	_ach_toast_panel.visible = true
+	_ach_toast_timer = 4.6
+	_refresh_achievements_ui()
+
+
+func set_cutscene_subtitle(text: String) -> void:
+	if _cutscene_sub_label != null:
+		_cutscene_sub_label.text = text
+
+
+func show_cutscene_chat(sender: String, messages: Array) -> void:
+	if _cutscene_chat_panel == null or _cutscene_chat_vbox == null:
+		return
+	_cutscene_chat_panel.visible = true
+	_cutscene_chat_sender.text = "💬 " + sender
+	for ch: Node in _cutscene_chat_vbox.get_children():
+		ch.queue_free()
+	for msg_item: Variant in messages:
+		var bubble: PanelContainer = PanelContainer.new()
+		bubble.add_theme_stylebox_override("panel", _make_box_style(Color(0.10, 0.20, 0.18, 0.95), Color(0.28, 0.62, 0.50, 0.65), 10, 1))
+		var lbl: Label = Label.new()
+		lbl.text = str(msg_item)
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lbl.add_theme_font_size_override("font_size", 14)
+		lbl.add_theme_color_override("font_color", Color(0.95, 0.97, 0.96))
+		bubble.add_child(lbl)
+		_cutscene_chat_vbox.add_child(bubble)
+
+
+func show_cutscene_choices(prompt_title: String, choices: Array) -> void:
+	if _cutscene_choice_panel == null or _cutscene_choice_vbox == null:
+		return
+	_cutscene_choice_title.text = prompt_title
+	for ch: Node in _cutscene_choice_vbox.get_children():
+		ch.queue_free()
+	for idx: int in range(choices.size()):
+		var item: Dictionary = choices[idx] as Dictionary
+		var c_id: String = str(item.get("id", ""))
+		var c_label: String = str(item.get("label", ""))
+		var btn: Button = Button.new()
+		btn.text = c_label
+		btn.custom_minimum_size = Vector2(0, 46)
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.add_theme_font_size_override("font_size", 15)
+		var is_first: bool = (idx == 0)
+		var bg_c: Color = Color(0.18, 0.24, 0.30, 0.94) if is_first else Color(0.16, 0.34, 0.22, 0.94)
+		var bd_c: Color = Color(1.0, 1.0, 1.0, 0.55) if is_first else Color(1.0, 1.0, 1.0, 0.24)
+		btn.add_theme_stylebox_override("normal", _make_box_style(bg_c, bd_c, 10, 1))
+		btn.add_theme_stylebox_override("hover", _make_box_style(bg_c.lightened(0.14), bd_c.lightened(0.15), 10, 2))
+		btn.add_theme_stylebox_override("pressed", _make_box_style(bg_c.lightened(0.24), Color(1, 1, 1, 0.95), 10, 2))
+		btn.pressed.connect(func() -> void:
+			hide_cutscene_choices()
+			cutscene_choice_selected.emit(c_id)
+		)
+		_cutscene_choice_vbox.add_child(btn)
+	_cutscene_choice_panel.visible = true
+
+
+func hide_cutscene_choices() -> void:
+	if _cutscene_choice_panel != null:
+		_cutscene_choice_panel.visible = false
+
+
+func mark_intro_chat_unread() -> void:
+	_has_unread_intro_chat = true
+
+
+func _build_perf_overlay() -> void:
+	_perf_label = Label.new()
+	_perf_label.name = "PerfHUDLabel"
+	_perf_label.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_perf_label.offset_left = 18
+	_perf_label.offset_top = 128
+	_perf_label.add_theme_font_size_override("font_size", 13)
+	_perf_label.add_theme_color_override("font_color", Color(0.55, 0.96, 0.68, 0.92))
+	_perf_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85))
+	_perf_label.add_theme_constant_override("shadow_offset_x", 1)
+	_perf_label.add_theme_constant_override("shadow_offset_y", 1)
+	_perf_label.visible = false
+	_perf_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_perf_label)
+
+
+func _open_settings_panel() -> void:
+	if _settings_panel == null:
+		return
+	_refresh_settings_ui()
+	_settings_panel.visible = true
+
+
+func _refresh_settings_ui() -> void:
+	if _gfx_scale_slider != null:
+		_gfx_scale_slider.set_value_no_signal(GameManager.gfx_render_scale)
+	if _gfx_scale_lbl != null:
+		_gfx_scale_lbl.text = "%d%%" % int(round(GameManager.gfx_render_scale * 100.0))
+	if _gfx_grass_slider != null:
+		_gfx_grass_slider.set_value_no_signal(GameManager.gfx_grass_distance)
+	if _gfx_grass_lbl != null:
+		_gfx_grass_lbl.text = "%.0f m" % GameManager.gfx_grass_distance
+	if _gfx_shadow_chk != null:
+		_gfx_shadow_chk.set_pressed_no_signal(GameManager.gfx_shadows_enabled)
+	if _gfx_lowfx_chk != null:
+		_gfx_lowfx_chk.set_pressed_no_signal(GameManager.gfx_low_fx)
+	if _gfx_fps_chk != null:
+		_gfx_fps_chk.set_pressed_no_signal(GameManager.gfx_show_fps)
+	if _gfx_diegetic_chk != null:
+		_gfx_diegetic_chk.set_pressed_no_signal(GameManager.diegetic_hud_enabled)
+	if _haptic_chk != null:
+		_haptic_chk.set_pressed_no_signal(GameManager.haptic_enabled)
+	_refresh_shake_scale_buttons()
+	for pid: String in _gfx_preset_btns.keys():
+		var btn: Button = _gfx_preset_btns[pid] as Button
+		var active: bool = (GameManager.gfx_preset == pid)
+		var bg: Color = Color(1.0, 1.0, 1.0, 0.16) if active else Color(0.05, 0.06, 0.08, 0.72)
+		var bd: Color = Color(1.0, 1.0, 1.0, 0.68) if active else Color(1.0, 1.0, 1.0, 0.14)
+		btn.add_theme_stylebox_override("normal", _make_box_style(bg, bd, 6, 1))
+	for fps_val: int in _gfx_fps_btns.keys():
+		var fbtn: Button = _gfx_fps_btns[fps_val] as Button
+		var factive: bool = (GameManager.gfx_max_fps == fps_val)
+		var fbg: Color = Color(1.0, 1.0, 1.0, 0.16) if factive else Color(0.05, 0.06, 0.08, 0.72)
+		var fbd: Color = Color(1.0, 1.0, 1.0, 0.68) if factive else Color(1.0, 1.0, 1.0, 0.14)
+		fbtn.add_theme_stylebox_override("normal", _make_box_style(fbg, fbd, 6, 1))
+	if _aud_bgm_slider != null:
+		_aud_bgm_slider.set_value_no_signal(GameManager.audio_bgm_vol)
+	if _aud_bgm_lbl != null:
+		_aud_bgm_lbl.text = "%d%%" % int(round(GameManager.audio_bgm_vol * 100.0))
+	if _aud_sfx_slider != null:
+		_aud_sfx_slider.set_value_no_signal(GameManager.audio_sfx_vol)
+	if _aud_sfx_lbl != null:
+		_aud_sfx_lbl.text = "%d%%" % int(round(GameManager.audio_sfx_vol * 100.0))
+	if _aud_voice_slider != null:
+		_aud_voice_slider.set_value_no_signal(GameManager.audio_voice_vol)
+	if _aud_voice_lbl != null:
+		_aud_voice_lbl.text = "%d%%" % int(round(GameManager.audio_voice_vol * 100.0))
+	var is_gfx_tab: bool = (_settings_tab_active == "grafis")
+	var is_aud_tab: bool = (_settings_tab_active == "audio")
+	var is_dbg_tab: bool = (_settings_tab_active == "debug")
+	if _gfx_tab_box != null:
+		_gfx_tab_box.visible = is_gfx_tab
+	if _audio_tab_box != null:
+		_audio_tab_box.visible = is_aud_tab
+	if _debug_tab_box != null:
+		_debug_tab_box.visible = is_dbg_tab
+	if _opt_touch_toggle_btn != null:
+		_opt_touch_toggle_btn.text = "Mode Kontrol: %s" % ("Sentuh Android" if GameManager.is_touch_mode() else "Keyboard & Mouse")
+	for pair: Array in [
+		[_tab_gfx_btn, is_gfx_tab],
+		[_tab_audio_btn, is_aud_tab],
+		[_tab_ach_btn, false],
+		[_tab_credits_btn, false],
+		[_tab_debug_btn, is_dbg_tab],
+	]:
+		var tb: Button = pair[0] as Button
+		var on_t: bool = bool(pair[1])
+		if tb != null:
+			if _menu_font_body != null:
+				tb.add_theme_font_override("font", _menu_font_body)
+			tb.add_theme_font_size_override("font_size", 16)
+			var sb: StyleBoxFlat = StyleBoxFlat.new()
+			sb.bg_color = Color(1.0, 1.0, 1.0, 0.07) if on_t else Color(0.0, 0.0, 0.0, 0.0)
+			sb.border_width_bottom = 2 if on_t else 1
+			sb.border_color = Color(1.0, 1.0, 1.0, 0.88) if on_t else Color(1.0, 1.0, 1.0, 0.14)
+			tb.add_theme_stylebox_override("normal", sb)
+			tb.add_theme_stylebox_override("hover", sb)
+			tb.add_theme_stylebox_override("pressed", sb)
+			tb.add_theme_stylebox_override("focus", sb)
+			tb.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0, 1.0) if on_t else Color(0.74, 0.77, 0.82, 0.82))
+
+
+func _build_settings_panel() -> void:
+	_settings_panel = Control.new()
+	_settings_panel.name = "GraphicsSettingsPanel"
+	_settings_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_settings_panel.visible = false
+	add_child(_settings_panel)
+
+	_load_menu_fonts()
+	_settings_panel.add_child(_make_frosted_backdrop(Color(0.014, 0.018, 0.026, 0.62), 6.2))
+
+	var card: PanelContainer = PanelContainer.new()
+	card.anchor_left = 0.08
+	card.anchor_right = 0.92
+	card.anchor_top = 0.05
+	card.anchor_bottom = 0.95
+	card.offset_left = 0
+	card.offset_right = 0
+	card.offset_top = 0
+	card.offset_bottom = 0
+	card.add_theme_stylebox_override("panel", _make_pc_glass_panel())
+	_settings_panel.add_child(card)
+
+	var margin: MarginContainer = MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 22)
+	margin.add_theme_constant_override("margin_right", 22)
+	margin.add_theme_constant_override("margin_top", 18)
+	margin.add_theme_constant_override("margin_bottom", 16)
+	card.add_child(margin)
+
+	var root_vb: VBoxContainer = VBoxContainer.new()
+	root_vb.add_theme_constant_override("separation", 12)
+	margin.add_child(root_vb)
+
+	# Clean PC-Style Header & 5 Sub-Menu Tabs (Grafis, Audio, Achievement, Credits, Debug)
+	var title: Label = Label.new()
+	title.text = "OPTIONS"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if _menu_font_title != null:
+		title.add_theme_font_override("font", _menu_font_title)
+	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_color_override("font_color", Color(0.95, 0.90, 0.80))
+	root_vb.add_child(title)
+
+	var tab_hb: HBoxContainer = HBoxContainer.new()
+	tab_hb.add_theme_constant_override("separation", 6)
+	root_vb.add_child(tab_hb)
+
+	_tab_gfx_btn = Button.new()
+	_tab_gfx_btn.text = "Grafis"
+	_tab_gfx_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tab_gfx_btn.custom_minimum_size = Vector2(0, 38)
+	_tab_gfx_btn.add_theme_font_size_override("font_size", 13)
+	_tab_gfx_btn.pressed.connect(func() -> void:
+		_settings_tab_active = "grafis"
+		_refresh_settings_ui()
+	)
+	tab_hb.add_child(_tab_gfx_btn)
+
+	_tab_audio_btn = Button.new()
+	_tab_audio_btn.text = "Audio"
+	_tab_audio_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tab_audio_btn.custom_minimum_size = Vector2(0, 38)
+	_tab_audio_btn.add_theme_font_size_override("font_size", 13)
+	_tab_audio_btn.pressed.connect(func() -> void:
+		_settings_tab_active = "audio"
+		_refresh_settings_ui()
+	)
+	tab_hb.add_child(_tab_audio_btn)
+
+	_tab_ach_btn = Button.new()
+	_tab_ach_btn.text = "Achievement"
+	_tab_ach_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tab_ach_btn.custom_minimum_size = Vector2(0, 38)
+	_tab_ach_btn.add_theme_font_size_override("font_size", 13)
+	_tab_ach_btn.pressed.connect(func() -> void:
+		_open_achievements_panel()
+		if _ach_panel != null:
+			_ach_panel.move_to_front()
+	)
+	tab_hb.add_child(_tab_ach_btn)
+
+	_tab_credits_btn = Button.new()
+	_tab_credits_btn.text = "Credits"
+	_tab_credits_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tab_credits_btn.custom_minimum_size = Vector2(0, 38)
+	_tab_credits_btn.add_theme_font_size_override("font_size", 13)
+	_tab_credits_btn.pressed.connect(func() -> void:
+		_open_credits_panel()
+		if _credits_panel != null:
+			_credits_panel.move_to_front()
+	)
+	tab_hb.add_child(_tab_credits_btn)
+
+	_tab_debug_btn = Button.new()
+	_tab_debug_btn.text = "Debug"
+	_tab_debug_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tab_debug_btn.custom_minimum_size = Vector2(0, 38)
+	_tab_debug_btn.add_theme_font_size_override("font_size", 13)
+	_tab_debug_btn.pressed.connect(func() -> void:
+		_settings_tab_active = "debug"
+		_refresh_settings_ui()
+	)
+	tab_hb.add_child(_tab_debug_btn)
+
+	# ScrollContainer aman untuk layar HP kecil
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_style_pc_clean_scroll(scroll)
+	_apply_touch_scrollbar(scroll)
+	root_vb.add_child(scroll)
+
+	var scroll_wrap: VBoxContainer = VBoxContainer.new()
+	scroll_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(scroll_wrap)
+
+	# Sub-Menu 1: Grafis & Performa
+	_gfx_tab_box = VBoxContainer.new()
+	_gfx_tab_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_gfx_tab_box.add_theme_constant_override("separation", 12)
+	scroll_wrap.add_child(_gfx_tab_box)
+	var content: VBoxContainer = _gfx_tab_box
+
+	var subtitle: Label = Label.new()
+	subtitle.text = "Gunakan preset Hemat (Dingin) di Android agar HP tetap adem saat bermain lama."
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	subtitle.add_theme_font_size_override("font_size", 12)
+	subtitle.add_theme_color_override("font_color", Color(0.76, 0.80, 0.82))
+	content.add_child(subtitle)
+
+	# 1) Preset Cepat
+	var p_lbl: Label = Label.new()
+	p_lbl.text = "Preset Cepat"
+	p_lbl.add_theme_font_size_override("font_size", 14)
+	content.add_child(p_lbl)
+
+	var p_hb: HBoxContainer = HBoxContainer.new()
+	p_hb.add_theme_constant_override("separation", 8)
+	content.add_child(p_hb)
+	for item: Array in [["hemat", "Hemat (Dingin)"], ["seimbang", "Seimbang"], ["tinggi", "Tinggi"]]:
+		var pid: String = str(item[0])
+		var pbtn: Button = Button.new()
+		pbtn.text = str(item[1])
+		pbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pbtn.custom_minimum_size = Vector2(0, 42)
+		pbtn.add_theme_font_size_override("font_size", 14)
+		pbtn.pressed.connect(func() -> void:
+			GameManager.apply_graphics_preset(pid, true)
+			_refresh_settings_ui()
+		)
+		_gfx_preset_btns[pid] = pbtn
+		p_hb.add_child(pbtn)
+
+	# 2) Batas FPS (paling ampuh mencegah thermal throttling!)
+	var f_lbl: Label = Label.new()
+	f_lbl.text = "Batas FPS (30 FPS paling hemat baterai & suhu)"
+	f_lbl.add_theme_font_size_override("font_size", 14)
+	content.add_child(f_lbl)
+
+	var f_hb: HBoxContainer = HBoxContainer.new()
+	f_hb.add_theme_constant_override("separation", 8)
+	content.add_child(f_hb)
+	for fv: int in [30, 45, 60]:
+		var fbtn: Button = Button.new()
+		fbtn.text = "%d FPS" % fv
+		fbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		fbtn.custom_minimum_size = Vector2(0, 38)
+		fbtn.add_theme_font_size_override("font_size", 14)
+		fbtn.pressed.connect(func() -> void:
+			GameManager.gfx_preset = "kustom"
+			GameManager.gfx_max_fps = fv
+			GameManager.quality_low = GameManager.gfx_low_fx or fv <= 45
+			GameManager.apply_runtime_graphics()
+			GameManager.save_graphics_settings()
+			GameManager.graphics_settings_changed.emit()
+			_refresh_settings_ui()
+		)
+		_gfx_fps_btns[fv] = fbtn
+		f_hb.add_child(fbtn)
+
+	# 3) Slider Skala Resolusi 3D
+	var sc_hb: HBoxContainer = HBoxContainer.new()
+	content.add_child(sc_hb)
+	var sc_title: Label = Label.new()
+	sc_title.text = "Skala Resolusi 3D"
+	sc_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc_title.add_theme_font_size_override("font_size", 14)
+	sc_hb.add_child(sc_title)
+	_gfx_scale_lbl = Label.new()
+	_gfx_scale_lbl.add_theme_font_size_override("font_size", 14)
+	_gfx_scale_lbl.add_theme_color_override("font_color", Color(0.94, 0.96, 0.99))
+	sc_hb.add_child(_gfx_scale_lbl)
+
+	_gfx_scale_slider = HSlider.new()
+	_gfx_scale_slider.min_value = 0.50
+	_gfx_scale_slider.max_value = 1.00
+	_gfx_scale_slider.step = 0.05
+	_gfx_scale_slider.value_changed.connect(func(v: float) -> void:
+		GameManager.gfx_preset = "kustom"
+		GameManager.gfx_render_scale = v
+		GameManager.apply_runtime_graphics()
+		GameManager.save_graphics_settings()
+		GameManager.graphics_settings_changed.emit()
+		_refresh_settings_ui()
+	)
+	content.add_child(_gfx_scale_slider)
+
+	# 4) Slider Jarak Rumput & Vegetasi Hutan
+	var gr_hb: HBoxContainer = HBoxContainer.new()
+	content.add_child(gr_hb)
+	var gr_title: Label = Label.new()
+	gr_title.text = "Jarak Rumput & Vegetasi"
+	gr_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gr_title.add_theme_font_size_override("font_size", 14)
+	gr_hb.add_child(gr_title)
+	_gfx_grass_lbl = Label.new()
+	_gfx_grass_lbl.add_theme_font_size_override("font_size", 14)
+	_gfx_grass_lbl.add_theme_color_override("font_color", Color(0.94, 0.96, 0.99))
+	gr_hb.add_child(_gfx_grass_lbl)
+
+	_gfx_grass_slider = HSlider.new()
+	_gfx_grass_slider.min_value = 8.0
+	_gfx_grass_slider.max_value = 22.0
+	_gfx_grass_slider.step = 1.0
+	_gfx_grass_slider.value_changed.connect(func(v: float) -> void:
+		GameManager.gfx_preset = "kustom"
+		GameManager.gfx_grass_distance = v
+		GameManager.save_graphics_settings()
+		GameManager.graphics_settings_changed.emit()
+		_refresh_settings_ui()
+	)
+	content.add_child(_gfx_grass_slider)
+
+	# 5) Toggle Bayangan Real-Time
+	_gfx_shadow_chk = CheckButton.new()
+	_gfx_shadow_chk.text = "Bayangan Real-Time (Matikan agar HP jauh lebih dingin)"
+	_gfx_shadow_chk.add_theme_font_size_override("font_size", 13)
+	_gfx_shadow_chk.toggled.connect(func(on: bool) -> void:
+		GameManager.gfx_preset = "kustom"
+		GameManager.gfx_shadows_enabled = on
+		GameManager.save_graphics_settings()
+		GameManager.graphics_settings_changed.emit()
+		_refresh_settings_ui()
+	)
+	content.add_child(_gfx_shadow_chk)
+
+	# 6) Toggle Mode Hemat Efek / Anti-Panas
+	_gfx_lowfx_chk = CheckButton.new()
+	_gfx_lowfx_chk.text = "Mode Anti-Panas (Matikan efek awan & reduksi bayangan senter)"
+	_gfx_lowfx_chk.add_theme_font_size_override("font_size", 13)
+	_gfx_lowfx_chk.toggled.connect(func(on: bool) -> void:
+		GameManager.gfx_preset = "kustom"
+		GameManager.gfx_low_fx = on
+		GameManager.quality_low = on or GameManager.gfx_max_fps <= 45
+		GameManager.save_graphics_settings()
+		GameManager.graphics_settings_changed.emit()
+		_refresh_settings_ui()
+	)
+	content.add_child(_gfx_lowfx_chk)
+
+	# 7) Toggle Monitor FPS & Memori
+	_gfx_fps_chk = CheckButton.new()
+	_gfx_fps_chk.text = "Tampilkan Monitor FPS, Draw Calls & RAM"
+	_gfx_fps_chk.add_theme_font_size_override("font_size", 13)
+	_gfx_fps_chk.toggled.connect(func(on: bool) -> void:
+		GameManager.gfx_show_fps = on
+		GameManager.save_graphics_settings()
+		GameManager.graphics_settings_changed.emit()
+	)
+	content.add_child(_gfx_fps_chk)
+
+	# 8) Toggle HUD Diegetic (Minimalis & Auto-Fade)
+	_gfx_diegetic_chk = CheckButton.new()
+	_gfx_diegetic_chk.text = "HUD Diegetic Minimalis (Auto-Fade & Fokus HP)"
+	_gfx_diegetic_chk.add_theme_font_size_override("font_size", 13)
+	_gfx_diegetic_chk.toggled.connect(func(on: bool) -> void:
+		GameManager.diegetic_hud_enabled = on
+		GameManager.save_graphics_settings()
+		GameManager.graphics_settings_changed.emit()
+	)
+	content.add_child(_gfx_diegetic_chk)
+
+	# 8b) Ukuran Subtitle Cutscene (Kecil / Normal / Besar)
+	var sub_hdr: Label = Label.new()
+	sub_hdr.text = "Ukuran Subtitle Cutscene"
+	sub_hdr.add_theme_font_size_override("font_size", 14)
+	sub_hdr.add_theme_color_override("font_color", Color(0.92, 0.90, 0.84))
+	content.add_child(sub_hdr)
+
+	var sub_row: HBoxContainer = HBoxContainer.new()
+	sub_row.add_theme_constant_override("separation", 8)
+	content.add_child(sub_row)
+	_sub_size_btns.clear()
+	var sub_labels: Array[String] = ["Kecil", "Normal", "Besar"]
+	for s_idx: int in range(sub_labels.size()):
+		var sbtn: Button = Button.new()
+		sbtn.text = sub_labels[s_idx]
+		sbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sbtn.custom_minimum_size = Vector2(0, 38)
+		sbtn.add_theme_font_size_override("font_size", 14)
+		var chosen_sz: int = s_idx
+		sbtn.pressed.connect(func() -> void:
+			GameManager.gfx_subtitle_size = chosen_sz
+			GameManager.save_graphics_settings()
+			GameManager.graphics_settings_changed.emit()
+			_apply_subtitle_size_style()
+		)
+		sub_row.add_child(sbtn)
+		_sub_size_btns.append(sbtn)
+
+	# 8b) Getar Haptik & Guncangan Kamera (Aksesibilitas & Game Feel Mobile)
+	_haptic_chk = CheckButton.new()
+	_haptic_chk.text = "Getar Haptik HP (Tebasan, Serangan, & Teror)"
+	_haptic_chk.add_theme_font_size_override("font_size", 13)
+	_haptic_chk.toggled.connect(func(on: bool) -> void:
+		GameManager.haptic_enabled = on
+		GameManager.save_graphics_settings()
+		if on:
+			GameManager.trigger_haptic(35, 0.6)
+	)
+	content.add_child(_haptic_chk)
+
+	var shake_hdr: Label = Label.new()
+	shake_hdr.text = "Intensitas Guncangan Kamera"
+	shake_hdr.add_theme_font_size_override("font_size", 14)
+	shake_hdr.add_theme_color_override("font_color", Color(0.92, 0.90, 0.84))
+	content.add_child(shake_hdr)
+
+	var shake_row: HBoxContainer = HBoxContainer.new()
+	shake_row.add_theme_constant_override("separation", 8)
+	content.add_child(shake_row)
+	_shake_scale_btns.clear()
+	var shake_labels: Array[String] = ["Mati", "Sedang", "Penuh"]
+	var shake_vals: Array[float] = [0.0, 0.5, 1.0]
+	for sk_idx: int in range(shake_labels.size()):
+		var skbtn: Button = Button.new()
+		skbtn.text = shake_labels[sk_idx]
+		skbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		skbtn.custom_minimum_size = Vector2(0, 38)
+		skbtn.add_theme_font_size_override("font_size", 14)
+		var chosen_scale: float = shake_vals[sk_idx]
+		skbtn.pressed.connect(func() -> void:
+			GameManager.camera_shake_scale = chosen_scale
+			GameManager.save_graphics_settings()
+			_refresh_shake_scale_buttons()
+		)
+		shake_row.add_child(skbtn)
+		_shake_scale_btns.append(skbtn)
+
+	# 8c) Mode Kontrol (Sentuh Android / Keyboard & Mouse)
+	_opt_touch_toggle_btn = _make_menu_button("Mode Kontrol: %s" % ("Sentuh Android" if GameManager.is_touch_mode() else "Keyboard & Mouse"), false)
+	_opt_touch_toggle_btn.custom_minimum_size = Vector2(0, 42)
+	_opt_touch_toggle_btn.pressed.connect(func() -> void:
+		GameManager.force_touch_controls = not GameManager.force_touch_controls
+		_refresh_settings_ui()
+	)
+	content.add_child(_opt_touch_toggle_btn)
+
+	# 9) Tombol Benchmark Performa Otomatis (selalu paling bawah di tab Grafis)
+	var bench_btn: Button = Button.new()
+	bench_btn.text = "BENCHMARK PERFORMA (4 SCENE BERAT -> .TXT)"
+	bench_btn.custom_minimum_size = Vector2(0, 44)
+	bench_btn.add_theme_font_size_override("font_size", 14)
+	bench_btn.add_theme_stylebox_override("normal", _make_box_style(Color(1.0, 1.0, 1.0, 0.10), Color(1.0, 1.0, 1.0, 0.32), 6, 1))
+	bench_btn.add_theme_stylebox_override("hover", _make_box_style(Color(1.0, 1.0, 1.0, 0.18), Color(1.0, 1.0, 1.0, 0.68), 6, 1))
+	bench_btn.add_theme_color_override("font_color", Color(0.92, 0.98, 1.0))
+	bench_btn.pressed.connect(func() -> void:
+		if _settings_panel != null:
+			_settings_panel.visible = false
+		benchmark_requested.emit()
+	)
+	content.add_child(bench_btn)
+
+	# Sub-Menu 2: Audio & Volume (BGM, SFX, Dialog)
+	_audio_tab_box = VBoxContainer.new()
+	_audio_tab_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_audio_tab_box.add_theme_constant_override("separation", 14)
+	_audio_tab_box.visible = false
+	scroll_wrap.add_child(_audio_tab_box)
+
+	var aud_note: Label = Label.new()
+	aud_note.text = "Atur keseimbangan suara musik hutan (BGM), efek suara (SFX), dan suara dialog karakter secara terpisah."
+	aud_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	aud_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	aud_note.add_theme_font_size_override("font_size", 12)
+	aud_note.add_theme_color_override("font_color", Color(0.76, 0.80, 0.82))
+	_audio_tab_box.add_child(aud_note)
+
+	# Slider BGM / Musik & Ambience
+	var bgm_hb: HBoxContainer = HBoxContainer.new()
+	_audio_tab_box.add_child(bgm_hb)
+	var bgm_t: Label = Label.new()
+	bgm_t.text = "BGM / Musik & Suara Hutan"
+	bgm_t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bgm_t.add_theme_font_size_override("font_size", 14)
+	bgm_hb.add_child(bgm_t)
+	_aud_bgm_lbl = Label.new()
+	_aud_bgm_lbl.add_theme_font_size_override("font_size", 14)
+	_aud_bgm_lbl.add_theme_color_override("font_color", Color(0.94, 0.96, 0.99))
+	bgm_hb.add_child(_aud_bgm_lbl)
+
+	_aud_bgm_slider = HSlider.new()
+	_aud_bgm_slider.min_value = 0.0
+	_aud_bgm_slider.max_value = 1.0
+	_aud_bgm_slider.step = 0.05
+	_aud_bgm_slider.value_changed.connect(func(v: float) -> void:
+		GameManager.audio_bgm_vol = v
+		AudioManager.apply_audio_volumes()
+		GameManager.save_graphics_settings()
+		_refresh_settings_ui()
+	)
+	_audio_tab_box.add_child(_aud_bgm_slider)
+
+	# Slider SFX / Efek Suara
+	var sfx_hb: HBoxContainer = HBoxContainer.new()
+	_audio_tab_box.add_child(sfx_hb)
+	var sfx_t: Label = Label.new()
+	sfx_t.text = "SFX / Efek Suara & Langkah Kaki"
+	sfx_t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sfx_t.add_theme_font_size_override("font_size", 14)
+	sfx_hb.add_child(sfx_t)
+	_aud_sfx_lbl = Label.new()
+	_aud_sfx_lbl.add_theme_font_size_override("font_size", 14)
+	_aud_sfx_lbl.add_theme_color_override("font_color", Color(0.94, 0.96, 0.99))
+	sfx_hb.add_child(_aud_sfx_lbl)
+
+	_aud_sfx_slider = HSlider.new()
+	_aud_sfx_slider.min_value = 0.0
+	_aud_sfx_slider.max_value = 1.0
+	_aud_sfx_slider.step = 0.05
+	_aud_sfx_slider.value_changed.connect(func(v: float) -> void:
+		GameManager.audio_sfx_vol = v
+		GameManager.save_graphics_settings()
+		_refresh_settings_ui()
+	)
+	_audio_tab_box.add_child(_aud_sfx_slider)
+
+	# Slider Dialog / Voice Line
+	var voc_hb: HBoxContainer = HBoxContainer.new()
+	_audio_tab_box.add_child(voc_hb)
+	var voc_t: Label = Label.new()
+	voc_t.text = "Dialog / Suara Karakter"
+	voc_t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	voc_t.add_theme_font_size_override("font_size", 14)
+	voc_hb.add_child(voc_t)
+	_aud_voice_lbl = Label.new()
+	_aud_voice_lbl.add_theme_font_size_override("font_size", 14)
+	_aud_voice_lbl.add_theme_color_override("font_color", Color(0.94, 0.96, 0.99))
+	voc_hb.add_child(_aud_voice_lbl)
+
+	_aud_voice_slider = HSlider.new()
+	_aud_voice_slider.min_value = 0.0
+	_aud_voice_slider.max_value = 1.0
+	_aud_voice_slider.step = 0.05
+	_aud_voice_slider.value_changed.connect(func(v: float) -> void:
+		GameManager.audio_voice_vol = v
+		AudioManager.apply_audio_volumes()
+		GameManager.save_graphics_settings()
+		_refresh_settings_ui()
+	)
+	_audio_tab_box.add_child(_aud_voice_slider)
+
+	var reset_aud_btn: Button = _make_menu_button("Reset Volume Audio ke Default", false)
+	reset_aud_btn.pressed.connect(func() -> void:
+		GameManager.audio_bgm_vol = 0.65
+		GameManager.audio_sfx_vol = 0.75
+		GameManager.audio_voice_vol = 1.00
+		AudioManager.apply_audio_volumes()
+		GameManager.save_graphics_settings()
+		_refresh_settings_ui()
+	)
+	_audio_tab_box.add_child(reset_aud_btn)
+
+	# Sub-Menu 3: Debug Menu (selalu tampil di Options untuk tahap development)
+	_debug_tab_box = VBoxContainer.new()
+	_debug_tab_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_debug_tab_box.add_theme_constant_override("separation", 10)
+	_debug_tab_box.visible = false
+	scroll_wrap.add_child(_debug_tab_box)
+
+	var dbg_note: Label = Label.new()
+	dbg_note.text = "Lompat langsung ke chapter atau sub-zona tertentu untuk pengujian cepat."
+	dbg_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dbg_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dbg_note.add_theme_font_size_override("font_size", 12)
+	dbg_note.add_theme_color_override("font_color", Color(0.76, 0.80, 0.85))
+	_debug_tab_box.add_child(dbg_note)
+
+	var dbg_rows: Array[Array] = [
+		[["Bab 1 (Pos)", GameManager.ChapterId.CHAPTER_1], ["Bab 2 (Hutan)", GameManager.ChapterId.CHAPTER_2], ["Bab 2B (Jurang)", GameManager.ChapterId.CHAPTER_2B], ["Bab 3 (Desa)", GameManager.ChapterId.CHAPTER_3]],
+		[["Bab 4 (Depo)", GameManager.ChapterId.CHAPTER_4], ["Bab 5 (Pos Induk)", GameManager.ChapterId.CHAPTER_5], ["Bab 6 (Rawa)", GameManager.ChapterId.CHAPTER_6], ["Bab 7 (Inti)", GameManager.ChapterId.CHAPTER_7]],
+	]
+	for row_items: Array in dbg_rows:
+		var r_hb: HBoxContainer = HBoxContainer.new()
+		r_hb.add_theme_constant_override("separation", 8)
+		_debug_tab_box.add_child(r_hb)
+		for entry_d: Array in row_items:
+			var lbl_d: String = str(entry_d[0])
+			var ch_d: GameManager.ChapterId = entry_d[1] as GameManager.ChapterId
+			var b_d: Button = _make_debug_chapter_button(lbl_d)
+			b_d.custom_minimum_size = Vector2(0, 44)
+			b_d.pressed.connect(func() -> void:
+				_settings_panel.visible = false
+				_trigger_menu_game_launch(func() -> void:
+					GameManager.start_new_game(ch_d == GameManager.ChapterId.CHAPTER_1, ch_d)
+				)
+			)
+			r_hb.add_child(b_d)
+
+	var sub_hb: HBoxContainer = HBoxContainer.new()
+	sub_hb.add_theme_constant_override("separation", 8)
+	_debug_tab_box.add_child(sub_hb)
+	for sub_d: Array in [
+		["Bab 1 H4 (Desa Kalirejo)", GameManager.Ch1SubZone.DESA_PENYANGGA],
+		["Bab 1 H5 (Kantor Dinas)", GameManager.Ch1SubZone.KANTOR_DINAS],
+	]:
+		var s_lbl: String = str(sub_d[0])
+		var s_enum: GameManager.Ch1SubZone = sub_d[1] as GameManager.Ch1SubZone
+		var sb_btn: Button = _make_debug_chapter_button(s_lbl)
+		sb_btn.custom_minimum_size = Vector2(0, 44)
+		sb_btn.pressed.connect(func() -> void:
+			_settings_panel.visible = false
+			_trigger_menu_game_launch(func() -> void:
+				GameManager.start_debug_ch1_sub_zone(s_enum)
+			)
+		)
+		sub_hb.add_child(sb_btn)
+
+	# Footer terpasang rapi di bawah (tidak pernah tertutup scroll)
+	var close_btn: Button = _make_menu_button("Simpan & Tutup", true)
+	close_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	close_btn.pressed.connect(func() -> void:
+		GameManager.save_graphics_settings()
+		_settings_panel.visible = false
+	)
+	root_vb.add_child(close_btn)
+	_refresh_settings_ui()
+
+
+func _open_credits_panel() -> void:
+	if _credits_panel == null:
+		return
+	if _credits_scroll != null:
+		_credits_scroll.scroll_vertical = 0
+	_credits_panel.visible = true
+	_credits_panel.move_to_front()
+
+
+func _add_credits_section_header(parent: VBoxContainer, text_str: String) -> void:
+	var lbl: Label = Label.new()
+	lbl.text = text_str
+	lbl.add_theme_font_size_override("font_size", 12)
+	lbl.add_theme_color_override("font_color", Color(0.88, 0.91, 0.95))
+	parent.add_child(lbl)
+
+
+func _add_credits_entry(parent: VBoxContainer, creator: String, detail: String) -> void:
+	var card: PanelContainer = PanelContainer.new()
+	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.085, 0.092, 0.105, 0.90), Color(0.45, 0.38, 0.30, 0.42), 8, 1))
+	parent.add_child(card)
+
+	var pad: MarginContainer = MarginContainer.new()
+	pad.add_theme_constant_override("margin_left", 12)
+	pad.add_theme_constant_override("margin_right", 12)
+	pad.add_theme_constant_override("margin_top", 8)
+	pad.add_theme_constant_override("margin_bottom", 8)
+	card.add_child(pad)
+
+	var vb_e: VBoxContainer = VBoxContainer.new()
+	vb_e.add_theme_constant_override("separation", 2)
+	pad.add_child(vb_e)
+
+	var name_lbl: Label = Label.new()
+	name_lbl.text = creator
+	name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_lbl.add_theme_font_size_override("font_size", 15)
+	name_lbl.add_theme_color_override("font_color", Color(0.96, 0.93, 0.87))
+	vb_e.add_child(name_lbl)
+
+	var desc_lbl: Label = Label.new()
+	desc_lbl.text = detail
+	desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc_lbl.add_theme_font_size_override("font_size", 12)
+	desc_lbl.add_theme_color_override("font_color", Color(0.75, 0.78, 0.80))
+	vb_e.add_child(desc_lbl)
+
+
+func _build_credits_panel() -> void:
+	_credits_panel = Control.new()
+	_credits_panel.name = "CreditsPanel"
+	_credits_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_credits_panel.visible = false
+	add_child(_credits_panel)
+
+	_credits_panel.add_child(_make_frosted_backdrop(Color(0.014, 0.018, 0.026, 0.64), 6.2))
+
+	var card: PanelContainer = PanelContainer.new()
+	card.anchor_left = 0.12
+	card.anchor_right = 0.88
+	card.anchor_top = 0.06
+	card.anchor_bottom = 0.94
+	card.offset_left = 0
+	card.offset_right = 0
+	card.offset_top = 0
+	card.offset_bottom = 0
+	card.add_theme_stylebox_override("panel", _make_pc_glass_panel())
+	_credits_panel.add_child(card)
+
+	var margin: MarginContainer = MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 20)
+	margin.add_theme_constant_override("margin_right", 20)
+	margin.add_theme_constant_override("margin_top", 16)
+	margin.add_theme_constant_override("margin_bottom", 16)
+	card.add_child(margin)
+
+	var root_vb: VBoxContainer = VBoxContainer.new()
+	root_vb.add_theme_constant_override("separation", 10)
+	margin.add_child(root_vb)
+
+	var title: Label = Label.new()
+	title.text = "CREDITS — WONO PETENG"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 20)
+	title.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99))
+	root_vb.add_child(title)
+
+	_credits_scroll = ScrollContainer.new()
+	_credits_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_style_pc_clean_scroll(_credits_scroll)
+	_apply_touch_scrollbar(_credits_scroll)
+	root_vb.add_child(_credits_scroll)
+
+	var content: VBoxContainer = VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 10)
+	_credits_scroll.add_child(content)
+
+	# 1. Paling Atas: Kreator & Pengembang Utama (Fazri & Nabila)
+	var hero_card: PanelContainer = PanelContainer.new()
+	hero_card.add_theme_stylebox_override("panel", _make_box_style(Color(1.0, 1.0, 1.0, 0.06), Color(1.0, 1.0, 1.0, 0.24), 8, 1))
+	content.add_child(hero_card)
+
+	var hero_pad: MarginContainer = MarginContainer.new()
+	hero_pad.add_theme_constant_override("margin_left", 14)
+	hero_pad.add_theme_constant_override("margin_right", 14)
+	hero_pad.add_theme_constant_override("margin_top", 12)
+	hero_pad.add_theme_constant_override("margin_bottom", 12)
+	hero_card.add_child(hero_pad)
+
+	var hero_vb: VBoxContainer = VBoxContainer.new()
+	hero_vb.add_theme_constant_override("separation", 4)
+	hero_pad.add_child(hero_vb)
+
+	var hero_tag: Label = Label.new()
+	hero_tag.text = "KREATOR & PENGEMBANG UTAMA"
+	hero_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hero_tag.add_theme_font_size_override("font_size", 11)
+	hero_tag.add_theme_color_override("font_color", Color(0.78, 0.82, 0.88))
+	hero_vb.add_child(hero_tag)
+
+	var hero_names: Label = Label.new()
+	hero_names.text = "Fazri & Nabila"
+	hero_names.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hero_names.add_theme_font_size_override("font_size", 22)
+	hero_names.add_theme_color_override("font_color", Color(0.98, 0.95, 0.88))
+	hero_vb.add_child(hero_names)
+
+	var hero_sub: Label = Label.new()
+	hero_sub.text = "FaNa Interactive — Game Design, Programming, Story & Direction"
+	hero_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hero_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hero_sub.add_theme_font_size_override("font_size", 12)
+	hero_sub.add_theme_color_override("font_color", Color(0.86, 0.82, 0.74))
+	hero_vb.add_child(hero_sub)
+
+	# 2. Pemilik Aset 3D (.GLB) & Animasi
+	_add_credits_section_header(content, "PEMILIK ASET 3D (.GLB) & ANIMASI")
+	_add_credits_entry(content, "zhuoyi0904", "Standing Man (standing_man.glb — karakter utama Bima) · Sketchfab (CC-BY-4.0)")
+	_add_credits_entry(content, "MaX3Dd", "Lumberjack Axe Low-poly (axe.glb — kapak) · Sketchfab Standard")
+	_add_credits_entry(content, "Brandon Baldwin (Fecalmancer)", "Flashlight (flashlight.glb — senter) · Sketchfab (CC-BY-4.0)")
+	_add_credits_entry(content, "fawnswing", "Handphone Xiaomi Redmi Note 11 (handphone.glb — ponsel) · Sketchfab (CC-BY-4.0)")
+	_add_credits_entry(content, "Hamza Sajid (00amza)", "Citizen NPC Pack (npc_pak_hendra.glb, npc_sari.glb, npc_jaka.glb, npc_pak_darma.glb) · Sketchfab")
+	_add_credits_entry(content, "Regulator (@A2555)", "Creepy Monster (creepy_monster.glb — Penunggu Wono Peteng) · Sketchfab")
+	_add_credits_entry(content, "Adobe Mixamo", "Character Rigging & Animations (animasi Bima cutscene, NPC, & Monster)")
+	_add_credits_entry(content, "FaNa Interactive (Fazri & Nabila)", "Custom 3D Environment & Props (.glb) — genset, fuel_jerrycan, bima_backpack, radio_ht, darma_logbook, archive_bookshelf, serta aset Stasiun Loko Ch 4 & Kantor Pusat Ch 5 (Blender)")
+
+	# 3. Aset Audio Gratis (CC0 / Open-Licensed)
+	_add_credits_section_header(content, "ASET AUDIO GRATIS (CC0 — OPENGAMEART)")
+	_add_credits_entry(content, "Ted Kerr (Wolfgang_)", "Crickets Ambient Noise - loopable (suara jangkrik malam) · CC0")
+	_add_credits_entry(content, "LokiF", "Swamp Environment Audio (suasana malam rawa & hutan) · CC0")
+	_add_credits_entry(content, "rubberduck", "80 CC0 Creature SFX (clicking, shriek, growl monster) · CC0")
+	_add_credits_entry(content, "trazzz123", "CC0 Deep Monster Roar (raungan sub-bass monster) · CC0")
+	_add_credits_entry(content, "Ogrebane", "Monster Sound Effects 2 (eraman & geraman buas) · CC0")
+	_add_credits_entry(content, "psychhead_", "Horror Hit Soundpack 1 (impact & stinger jumpscare) · CC0")
+	_add_credits_entry(content, "Bidgee (Wikimedia Commons)", "Thunder.ogg (suara petir realistis — Darwin, Australia) · CC-BY-3.0")
+	_add_credits_entry(content, "Mysid (Wikimedia Commons)", "Tonitrus.ogg (suara guntur menggelegar) · Public Domain")
+
+	# 4. Engine & Teknologi
+	_add_credits_section_header(content, "ENGINE & TEKNOLOGI")
+	_add_credits_entry(content, "Godot Engine 4.8", "GL Compatibility / OpenGL ES 3.0 Renderer")
+
+	var close_btn: Button = _make_menu_button("Tutup", true)
+	close_btn.name = "CreditsCloseBtn"
+	close_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	close_btn.custom_minimum_size = Vector2(0, 44)
+	close_btn.pressed.connect(func() -> void: _credits_panel.visible = false)
+	root_vb.add_child(close_btn)
+
+
+func _build_qte_overlay() -> void:
+	_qte_overlay = Control.new()
+	_qte_overlay.name = "TouchQTEOverlay"
+	_qte_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_qte_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_qte_overlay.visible = false
+	add_child(_qte_overlay)
+
+	_qte_btn = Button.new()
+	_qte_btn.custom_minimum_size = Vector2(142, 142)
+	_qte_btn.size = Vector2(142, 142)
+	_qte_btn.pivot_offset = Vector2(71, 71)
+	_qte_btn.text = "EVADE!"
+	_qte_btn.add_theme_font_size_override("font_size", 18)
+	_qte_btn.add_theme_color_override("font_color", Color(1.0, 0.97, 0.85))
+	_qte_btn.add_theme_stylebox_override("normal", _make_glow_circle_style(Color(0.55, 0.14, 0.08, 0.92), Color(1.0, 0.82, 0.28, 1.0), Color(1.0, 0.45, 0.12, 0.65), 71, 4, 18))
+	_qte_btn.add_theme_stylebox_override("hover", _make_glow_circle_style(Color(0.70, 0.22, 0.10, 0.96), Color(1.0, 0.92, 0.42, 1.0), Color(1.0, 0.60, 0.20, 0.80), 71, 4, 22))
+	_qte_btn.add_theme_stylebox_override("pressed", _make_glow_circle_style(Color(0.20, 0.58, 0.24, 0.96), Color(0.65, 1.0, 0.65, 1.0), Color(0.35, 1.0, 0.45, 0.70), 71, 4, 16))
+	_qte_btn.pressed.connect(_on_qte_btn_pressed)
+	_qte_overlay.add_child(_qte_btn)
+
+	_qte_prompt_lbl = Label.new()
+	_qte_prompt_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_qte_prompt_lbl.add_theme_font_size_override("font_size", 18)
+	_qte_prompt_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.56))
+	_qte_prompt_lbl.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.92))
+	_qte_prompt_lbl.add_theme_constant_override("shadow_offset_x", 2)
+	_qte_prompt_lbl.add_theme_constant_override("shadow_offset_y", 2)
+	_qte_prompt_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_qte_overlay.add_child(_qte_prompt_lbl)
+
+	_qte_ring_bar = ProgressBar.new()
+	_qte_ring_bar.min_value = 0.0
+	_qte_ring_bar.max_value = 100.0
+	_qte_ring_bar.value = 100.0
+	_qte_ring_bar.show_percentage = false
+	_qte_ring_bar.custom_minimum_size = Vector2(160, 12)
+	_qte_ring_bar.size = Vector2(160, 12)
+	_qte_ring_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_qte_overlay.add_child(_qte_ring_bar)
+
+	_qte_feedback_lbl = Label.new()
+	_qte_feedback_lbl.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_qte_feedback_lbl.offset_left = -260
+	_qte_feedback_lbl.offset_right = 260
+	_qte_feedback_lbl.offset_top = 128
+	_qte_feedback_lbl.offset_bottom = 176
+	_qte_feedback_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_qte_feedback_lbl.add_theme_font_size_override("font_size", 22)
+	_qte_feedback_lbl.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.92))
+	_qte_feedback_lbl.add_theme_constant_override("shadow_offset_x", 2)
+	_qte_feedback_lbl.add_theme_constant_override("shadow_offset_y", 2)
+	_qte_feedback_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_qte_feedback_lbl.visible = false
+	add_child(_qte_feedback_lbl)
+
+
+func show_qte_prompt(prompt_text: String, norm_pos: Vector2, duration: float) -> void:
+	if _qte_overlay == null:
+		return
+	var vp: Vector2 = get_viewport_rect().size
+	var cx: float = clampf(norm_pos.x * vp.x, 96.0, maxf(96.0, vp.x - 96.0))
+	var cy: float = clampf(norm_pos.y * vp.y, 110.0, maxf(110.0, vp.y - 130.0))
+	_qte_btn.position = Vector2(cx - 71.0, cy - 71.0)
+	_qte_btn.text = "SENTUH!\nEVADE"
+	_qte_prompt_lbl.text = prompt_text
+	_qte_prompt_lbl.size = Vector2(300.0, 32.0)
+	_qte_prompt_lbl.position = Vector2(cx - 150.0, cy - 110.0)
+	_qte_ring_bar.position = Vector2(cx - 80.0, cy + 80.0)
+	_qte_ring_bar.value = 100.0
+	_qte_duration = maxf(0.5, duration)
+	_qte_time_left = _qte_duration
+	_qte_active = true
+	_qte_overlay.visible = true
+	if not GameManager.is_touch_mode():
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
+func hide_qte_prompt() -> void:
+	_qte_active = false
+	if _qte_overlay != null:
+		_qte_overlay.visible = false
+
+
+func show_qte_feedback(success: bool, msg: String) -> void:
+	hide_qte_prompt()
+	if _qte_feedback_lbl == null:
+		return
+	_qte_feedback_lbl.text = msg
+	_qte_feedback_lbl.add_theme_color_override("font_color", Color(0.45, 1.0, 0.55) if success else Color(1.0, 0.35, 0.30))
+	_qte_feedback_lbl.visible = true
+	_qte_feedback_timer = 1.65
+
+
+func _on_qte_btn_pressed() -> void:
+	if not _qte_active:
+		return
+	hide_qte_prompt()
+	qte_tapped.emit()
+
+
+func _build_loading_overlay() -> void:
+	_loading_overlay = Control.new()
+	_loading_overlay.name = "AssetPreloadOverlay"
+	_loading_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_loading_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_loading_overlay.visible = false
+	add_child(_loading_overlay)
+
+	var bg: ColorRect = ColorRect.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0.02, 0.024, 0.03, 0.98)
+	_loading_overlay.add_child(bg)
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_loading_overlay.add_child(center)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.custom_minimum_size = Vector2(280, 0)
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 12)
+	center.add_child(vb)
+
+	var title: Label = Label.new()
+	title.text = "WONO PETENG"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_style_pc_title(title, 26)
+	vb.add_child(title)
+	vb.add_child(_make_pc_hairline(160.0))
+
+	_loading_bar = ProgressBar.new()
+	_loading_bar.min_value = 0.0
+	_loading_bar.max_value = 100.0
+	_loading_bar.value = 0.0
+	_loading_bar.show_percentage = false
+	_loading_bar.custom_minimum_size = Vector2(260, 3)
+	_loading_bar.add_theme_stylebox_override("background", _make_box_style(Color(0.12, 0.13, 0.15, 0.78), Color(0, 0, 0, 0), 2, 0))
+	_loading_bar.add_theme_stylebox_override("fill", _make_box_style(Color(0.94, 0.96, 1.0, 0.95), Color(0, 0, 0, 0), 2, 0))
+	vb.add_child(_loading_bar)
+
+	_loading_status_lbl = Label.new()
+	_loading_status_lbl.text = "Memuat..."
+	_loading_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if _menu_font_body != null:
+		_loading_status_lbl.add_theme_font_override("font", _menu_font_body)
+	_loading_status_lbl.add_theme_font_size_override("font_size", 14)
+	_loading_status_lbl.add_theme_color_override("font_color", Color(0.76, 0.74, 0.70, 0.88))
+	vb.add_child(_loading_status_lbl)
+
+
+func _preload_and_run(on_done: Callable) -> void:
+	if _is_preloading:
+		return
+	if not _preloaded_assets.is_empty():
+		on_done.call()
+		return
+	_is_preloading = true
+	if _loading_overlay != null:
+		_loading_overlay.visible = true
+		_loading_bar.value = 0.0
+		_loading_status_lbl.text = "Memuat..."
+
+	var paths: Array[String] = [
+		"res://assets/models/standing_man.glb",
+		"res://assets/models/standing_man_0.jpg",
+		"res://assets/models/standing_man_1.png",
+		"res://assets/models/standing_man_2.jpg",
+		"res://assets/models/standing_man_3.png",
+		"res://assets/models/standing_man_4.jpg",
+		"res://assets/models/standing_man_5.png",
+		"res://assets/models/standing_man_6.jpg",
+		"res://assets/models/standing_man_7.jpg",
+		"res://assets/models/standing_man_8.jpg",
+		"res://assets/models/standing_man_9.png",
+		"res://assets/models/standing_man_10.jpg",
+		"res://assets/models/standing_man_cutscene.glb",
+		"res://assets/models/equipment/flashlight.glb",
+		"res://assets/models/equipment/axe.glb",
+		"res://assets/models/equipment/handphone.glb",
+		"res://assets/models/npcs/npc_pak_hendra.glb",
+		"res://assets/models/npcs/npc_sari.glb",
+		"res://assets/models/npcs/npc_jaka.glb",
+		"res://assets/models/npcs/npc_pak_darma.glb",
+		"res://assets/models/creepy_monster.glb",
+	]
+	var total: int = paths.size()
+	for i: int in range(total):
+		var p: String = paths[i]
+		if _loading_status_lbl != null:
+			_loading_status_lbl.text = "Memuat..."
+		if _loading_bar != null:
+			_loading_bar.value = (float(i) / float(total)) * 88.0
+		await get_tree().process_frame
+		if ResourceLoader.exists(p):
+			var res: Resource = ResourceLoader.load(p)
+			if res != null:
+				_preloaded_assets.append(res)
+
+	# GPU VRAM & Shader Prewarm nyata di depan kamera aktif (tertutup layar loading hitam)
+	# Memaksa GLES3 mengunggah seluruh tekstur & mengompilasi shader senter/kapak/tangan/HP + SpotLight sebelum gameplay!
+	if _loading_status_lbl != null:
+		_loading_status_lbl.text = "Menyiapkan..."
+	if _loading_bar != null:
+		_loading_bar.value = 92.0
+	await _gpu_prewarm_equipment_in_frustum()
+
+	if _loading_bar != null:
+		_loading_bar.value = 100.0
+	if _loading_status_lbl != null:
+		_loading_status_lbl.text = "Memasuki Wono Peteng..."
+	await get_tree().process_frame
+	if _loading_overlay != null:
+		_loading_overlay.visible = false
+	_is_preloading = false
+	on_done.call()
+
+
+func _force_visible_all_layers(node: Node) -> void:
+	if node is MeshInstance3D:
+		var mi: MeshInstance3D = node as MeshInstance3D
+		mi.layers = 3
+		mi.extra_cull_margin = 16.0
+		mi.visible = true
+	for ch: Node in node.get_children():
+		_force_visible_all_layers(ch)
+
+
+func _gpu_prewarm_equipment_in_frustum() -> void:
+	var vp: Viewport = get_viewport()
+	if vp == null:
+		return
+	var cam: Camera3D = vp.get_camera_3d()
+	if cam == null or not is_instance_valid(cam):
+		return
+	var stage: Node3D = Node3D.new()
+	stage.name = "GpuEquipmentPrewarmStage"
+	stage.position = Vector3(0.0, 0.0, -2.4)
+	cam.add_child(stage)
+
+	# SpotLight + OmniLight mini agar GLES3 juga mengompilasi varian shader cahaya senter
+	var spot: SpotLight3D = SpotLight3D.new()
+	spot.position = Vector3(0.0, 0.2, 1.4)
+	spot.light_energy = 0.05
+	spot.spot_range = 8.0
+	spot.spot_angle = 40.0
+	spot.shadow_enabled = GameManager.gfx_shadows_enabled and not GameManager.quality_low
+	stage.add_child(spot)
+
+	var prewarm_glbs: Array[String] = [
+		"res://assets/models/equipment/flashlight.glb",
+		"res://assets/models/equipment/axe.glb",
+		"res://assets/models/equipment/handphone.glb",
+		"res://assets/models/standing_man.glb",
+	]
+	var x_offsets: Array[float] = [-0.6, -0.2, 0.2, 0.6]
+	for idx: int in range(prewarm_glbs.size()):
+		var glb_p: String = prewarm_glbs[idx]
+		if ResourceLoader.exists(glb_p):
+			var ps: PackedScene = ResourceLoader.load(glb_p) as PackedScene
+			if ps != null:
+				var inst: Node = ps.instantiate()
+				if inst is Node3D:
+					var n3: Node3D = inst as Node3D
+					n3.position = Vector3(x_offsets[idx], -0.2, 0.0)
+					n3.scale = Vector3(0.008, 0.008, 0.008) if glb_p.contains("flashlight") else Vector3(0.28, 0.28, 0.28)
+					_force_visible_all_layers(n3)
+					stage.add_child(n3)
+				else:
+					inst.queue_free()
+
+	# Render 4 frame penuh di balik layar hitam loading agar GPU selesai upload VRAM & compile shader
+	for _f: int in range(4):
+		if not is_inside_tree():
+			break
+		await get_tree().process_frame
+
+	if is_instance_valid(stage):
+		stage.queue_free()
+
+
+func _build_runner_controls_overlay() -> void:
+	_runner_controls_overlay = Control.new()
+	_runner_controls_overlay.name = "Ch4RunnerControlsOverlay"
+	_runner_controls_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_runner_controls_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_runner_controls_overlay.visible = false
+	add_child(_runner_controls_overlay)
+
+	# Panel indikator jalur aman & progres pelarian di atas-tengah (non-blocking)
+	var hud_card: PanelContainer = PanelContainer.new()
+	hud_card.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	hud_card.offset_left = -220
+	hud_card.offset_right = 220
+	hud_card.offset_top = 72
+	hud_card.offset_bottom = 178
+	hud_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_card.add_theme_stylebox_override("panel", _make_box_style(Color(0.04, 0.04, 0.05, 0.78), Color(0.36, 0.34, 0.32, 0.65), 8, 1))
+	_runner_controls_overlay.add_child(hud_card)
+
+	var hud_vb: VBoxContainer = VBoxContainer.new()
+	hud_vb.add_theme_constant_override("separation", 5)
+	hud_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_card.add_child(hud_vb)
+
+	var lanes_row: HBoxContainer = HBoxContainer.new()
+	lanes_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	lanes_row.add_theme_constant_override("separation", 10)
+	lanes_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_vb.add_child(lanes_row)
+
+	_runner_lane_pills.clear()
+	_runner_lane_lbls.clear()
+	var lane_names: Array[String] = ["KIRI", "TENGAH", "KANAN"]
+	for i: int in range(3):
+		var pill: PanelContainer = PanelContainer.new()
+		pill.custom_minimum_size = Vector2(124, 30)
+		pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pill.add_theme_stylebox_override("panel", _make_box_style(Color(0.08, 0.08, 0.09, 0.80), Color(0.34, 0.34, 0.36, 0.65), 6, 1))
+		var plbl: Label = Label.new()
+		plbl.text = lane_names[i]
+		plbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		plbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		plbl.add_theme_font_size_override("font_size", 13)
+		plbl.add_theme_color_override("font_color", Color(0.92, 0.98, 0.92))
+		plbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pill.add_child(plbl)
+		lanes_row.add_child(pill)
+		_runner_lane_pills.append(pill)
+		_runner_lane_lbls.append(plbl)
+
+	_runner_hint_lbl = Label.new()
+	_runner_hint_lbl.text = "TETAP LARI KE STASIUN LORI!"
+	_runner_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_runner_hint_lbl.add_theme_font_size_override("font_size", 14)
+	_runner_hint_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.58))
+	_runner_hint_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_vb.add_child(_runner_hint_lbl)
+
+	_runner_progress_bar = ProgressBar.new()
+	_runner_progress_bar.min_value = 0.0
+	_runner_progress_bar.max_value = 100.0
+	_runner_progress_bar.value = 0.0
+	_runner_progress_bar.show_percentage = false
+	_runner_progress_bar.custom_minimum_size = Vector2(0, 8)
+	_runner_progress_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_vb.add_child(_runner_progress_bar)
+
+	var ctrl_hint_lbl: Label = Label.new()
+	ctrl_hint_lbl.text = "Swipe Layar · Tombol · WASD / Panah / Space"
+	ctrl_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ctrl_hint_lbl.add_theme_font_size_override("font_size", 11)
+	ctrl_hint_lbl.add_theme_color_override("font_color", Color(0.80, 0.84, 0.88, 0.88))
+	ctrl_hint_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_vb.add_child(ctrl_hint_lbl)
+
+	# Kiri-bawah: Tombol GESER KIRI & GESER KANAN (button_down agar responsif seketika)
+	var left_box: HBoxContainer = HBoxContainer.new()
+	left_box.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	left_box.offset_left = 28
+	left_box.offset_right = 282
+	left_box.offset_top = -114
+	left_box.offset_bottom = -20
+	left_box.add_theme_constant_override("separation", 18)
+	left_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_runner_controls_overlay.add_child(left_box)
+
+	var btn_l: Button = _make_runner_btn("◀ KIRI")
+	btn_l.button_down.connect(func() -> void: runner_action.emit("left"))
+	left_box.add_child(btn_l)
+
+	var btn_r: Button = _make_runner_btn("KANAN ▶")
+	btn_r.button_down.connect(func() -> void: runner_action.emit("right"))
+	left_box.add_child(btn_r)
+
+	# Kanan-bawah: Tombol LOMPAT & MERUNDUK/SLIDE
+	var right_box: VBoxContainer = VBoxContainer.new()
+	right_box.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	right_box.offset_left = -162
+	right_box.offset_right = -24
+	right_box.offset_top = -206
+	right_box.offset_bottom = -20
+	right_box.add_theme_constant_override("separation", 14)
+	right_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_runner_controls_overlay.add_child(right_box)
+
+	var btn_up: Button = _make_runner_btn("▲ LOMPAT")
+	btn_up.button_down.connect(func() -> void: runner_action.emit("jump"))
+	right_box.add_child(btn_up)
+
+	var btn_dn: Button = _make_runner_btn("▼ SLIDE")
+	btn_dn.button_down.connect(func() -> void: runner_action.emit("duck"))
+	right_box.add_child(btn_dn)
+
+
+func _make_runner_btn(lbl: String) -> Button:
+	var b: Button = Button.new()
+	b.custom_minimum_size = Vector2(118, 84)
+	b.focus_mode = Control.FOCUS_NONE
+	b.text = lbl
+	b.add_theme_font_size_override("font_size", 15)
+	b.add_theme_color_override("font_color", Color(0.90, 0.88, 0.84))
+	b.add_theme_stylebox_override("normal", _make_box_style(Color(0.06, 0.06, 0.07, 0.76), Color(0.44, 0.42, 0.38, 0.72), 10, 1))
+	b.add_theme_stylebox_override("hover", _make_box_style(Color(0.14, 0.13, 0.12, 0.86), Color(0.72, 0.66, 0.56, 0.88), 10, 2))
+	b.add_theme_stylebox_override("pressed", _make_box_style(Color(0.24, 0.12, 0.10, 0.92), Color(0.86, 0.34, 0.28, 0.95), 10, 2))
+	return b
+
+
+func update_runner_hud(current_lane: int, progress: float, safe_lanes: Array, action_hint: String) -> void:
+	if _runner_lane_pills.size() < 3:
+		return
+	var lane_names: Array[String] = ["KIRI", "TENGAH", "KANAN"]
+	for i: int in range(3):
+		var is_safe: bool = safe_lanes.has(i)
+		var is_cur: bool = (i == current_lane)
+		var bg: Color = Color(0.12, 0.12, 0.13, 0.86) if is_safe else Color(0.22, 0.07, 0.07, 0.86)
+		var border: Color = Color(0.88, 0.82, 0.70, 0.95) if is_cur else (Color(0.38, 0.38, 0.40, 0.70) if is_safe else Color(0.68, 0.20, 0.18, 0.82))
+		var bw: int = 2 if is_cur else 1
+		_runner_lane_pills[i].add_theme_stylebox_override("panel", _make_box_style(bg, border, 6, bw))
+		_runner_lane_lbls[i].text = ("▸ " + lane_names[i]) if is_cur else lane_names[i]
+		_runner_lane_lbls[i].add_theme_color_override("font_color", Color(0.96, 0.94, 0.88) if is_cur else (Color(0.76, 0.76, 0.74) if is_safe else Color(0.88, 0.54, 0.50)))
+	if _runner_hint_lbl != null:
+		_runner_hint_lbl.text = action_hint
+		if action_hint.contains("QTE") or action_hint.contains("SENTUH") or action_hint.contains("DOBRAK"):
+			_runner_hint_lbl.add_theme_color_override("font_color", Color(0.94, 0.36, 0.30))
+		else:
+			_runner_hint_lbl.add_theme_color_override("font_color", Color(0.88, 0.84, 0.74))
+	if _runner_progress_bar != null:
+		_runner_progress_bar.value = clampf(progress * 100.0, 0.0, 100.0)
+
+
+func _build_game_over_panel() -> void:
+	_load_menu_fonts()
+	_game_over_panel = Control.new()
+	_game_over_panel.name = "GameOverOverlay"
+	_game_over_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_game_over_panel.visible = false
+	add_child(_game_over_panel)
+
+	# Full-screen crimson frosted-glass blur backdrop (matches Main Menu & Pause Menu)
+	var blur_bg: ColorRect = ColorRect.new()
+	blur_bg.name = "GameOverBlurBackdrop"
+	blur_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	blur_bg.color = Color(0.055, 0.012, 0.014, 0.84)
+	if ResourceLoader.exists("res://shaders/pause_blur.gdshader"):
+		var b_sh: Shader = ResourceLoader.load("res://shaders/pause_blur.gdshader") as Shader
+		if b_sh != null:
+			var b_mat: ShaderMaterial = ShaderMaterial.new()
+			b_mat.shader = b_sh
+			b_mat.set_shader_parameter("blur_radius", 6.5)
+			b_mat.set_shader_parameter("tint_color", Color(0.06, 0.010, 0.012, 0.70))
+			blur_bg.material = b_mat
+	_game_over_panel.add_child(blur_bg)
+
+	var center_wrap: VBoxContainer = VBoxContainer.new()
+	center_wrap.anchor_left = 0.16
+	center_wrap.anchor_right = 0.84
+	center_wrap.anchor_top = 0.16
+	center_wrap.anchor_bottom = 0.84
+	center_wrap.offset_left = 0
+	center_wrap.offset_right = 0
+	center_wrap.offset_top = 0
+	center_wrap.offset_bottom = 0
+	center_wrap.alignment = BoxContainer.ALIGNMENT_CENTER
+	center_wrap.add_theme_constant_override("separation", 10)
+	_game_over_panel.add_child(center_wrap)
+
+	_game_over_title_lbl = Label.new()
+	_game_over_title_lbl.text = "GAME OVER"
+	_game_over_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_game_over_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if _menu_font_title != null:
+		_game_over_title_lbl.add_theme_font_override("font", _menu_font_title)
+	_game_over_title_lbl.add_theme_font_size_override("font_size", 34)
+	_game_over_title_lbl.add_theme_color_override("font_color", Color(0.92, 0.24, 0.20, 0.98))
+	_game_over_title_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.005, 0.005, 0.96))
+	_game_over_title_lbl.add_theme_constant_override("outline_size", 7)
+	center_wrap.add_child(_game_over_title_lbl)
+
+	var divider: ColorRect = ColorRect.new()
+	divider.custom_minimum_size = Vector2(180, 1)
+	divider.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	divider.color = Color(0.84, 0.24, 0.20, 0.72)
+	center_wrap.add_child(divider)
+
+	_game_over_reason_lbl = Label.new()
+	_game_over_reason_lbl.text = "Kamu gagal melarikan diri."
+	_game_over_reason_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_game_over_reason_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_game_over_reason_lbl.custom_minimum_size = Vector2(460, 0)
+	if _menu_font_body != null:
+		_game_over_reason_lbl.add_theme_font_override("font", _menu_font_body)
+	_game_over_reason_lbl.add_theme_font_size_override("font_size", 17)
+	_game_over_reason_lbl.add_theme_color_override("font_color", Color(0.88, 0.84, 0.80, 0.94))
+	_game_over_reason_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.01, 0.01, 0.92))
+	_game_over_reason_lbl.add_theme_constant_override("outline_size", 4)
+	center_wrap.add_child(_game_over_reason_lbl)
+
+	var spacer: Control = Control.new()
+	spacer.custom_minimum_size = Vector2(0, 12)
+	center_wrap.add_child(spacer)
+
+	var retry_btn: Button = _make_clean_text_menu_button("Ulangi Pelarian", 21, true)
+	retry_btn.custom_minimum_size = Vector2(240, 34)
+	retry_btn.pressed.connect(func() -> void:
+		hide_game_over()
+		game_over_retry_requested.emit()
+	)
+	center_wrap.add_child(retry_btn)
+
+	var menu_btn: Button = _make_clean_text_menu_button("Kembali ke Main Menu", 19, false)
+	menu_btn.custom_minimum_size = Vector2(240, 32)
+	menu_btn.pressed.connect(func() -> void:
+		hide_game_over()
+		GameManager.return_to_main_menu()
+	)
+	center_wrap.add_child(menu_btn)
+
+
+func show_game_over(title_text: String, reason_text: String) -> void:
+	if _game_over_panel == null:
+		return
+	set_runner_controls_visible(false)
+	hide_qte_prompt()
+	set_cutscene_active(false)
+	_game_over_title_lbl.text = title_text
+	_game_over_reason_lbl.text = reason_text
+	_game_over_panel.modulate.a = 0.0
+	_game_over_panel.visible = true
+	var tw: Tween = create_tween()
+	tw.tween_property(_game_over_panel, "modulate:a", 1.0, 0.45)
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
+func hide_game_over() -> void:
+	if _game_over_panel != null:
+		_game_over_panel.visible = false
+
+
+func set_runner_controls_visible(vis: bool) -> void:
+	_runner_controls_enabled = vis
+	if _runner_controls_overlay != null:
+		_runner_controls_overlay.visible = vis and (GameManager.state == GameManager.GameState.PLAYING)
+	if _cutscene_sub_label != null:
+		_cutscene_sub_label.offset_left = 290 if vis else 42
+		_cutscene_sub_label.offset_right = -196 if vis else -42
+
+
+func _build_update_panel() -> void:
+	_update_panel = Control.new()
+	_update_panel.name = "UpdatePatchPanel"
+	_update_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_update_panel.visible = false
+	add_child(_update_panel)
+
+	_update_panel.add_child(_make_frosted_backdrop(Color(0.014, 0.018, 0.026, 0.64), 6.0))
+
+	var card: PanelContainer = PanelContainer.new()
+	card.set_anchors_preset(Control.PRESET_CENTER)
+	card.offset_left = -265
+	card.offset_right = 265
+	card.offset_top = -175
+	card.offset_bottom = 175
+	card.add_theme_stylebox_override("panel", _make_pc_glass_panel())
+	_update_panel.add_child(card)
+
+	var margin: MarginContainer = MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 22)
+	margin.add_theme_constant_override("margin_right", 22)
+	margin.add_theme_constant_override("margin_top", 18)
+	margin.add_theme_constant_override("margin_bottom", 18)
+	card.add_child(margin)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	margin.add_child(vb)
+
+	var title: Label = Label.new()
+	title.text = "UPDATE PATCH (GITHUB RELEASES)"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 17)
+	title.add_theme_color_override("font_color", Color(0.62, 0.95, 0.72))
+	vb.add_child(title)
+
+	_update_ver_lbl = Label.new()
+	_update_ver_lbl.text = "Versi aktif: %s" % PatchLoader.get_display_version()
+	_update_ver_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_update_ver_lbl.add_theme_font_size_override("font_size", 13)
+	_update_ver_lbl.add_theme_color_override("font_color", Color(0.84, 0.88, 0.90))
+	vb.add_child(_update_ver_lbl)
+
+	_update_status_lbl = Label.new()
+	_update_status_lbl.text = "Tekan Cek Update untuk memeriksa patch terbaru."
+	_update_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_update_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_update_status_lbl.add_theme_font_size_override("font_size", 14)
+	_update_status_lbl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.82))
+	vb.add_child(_update_status_lbl)
+
+	_update_notes_lbl = Label.new()
+	_update_notes_lbl.text = ""
+	_update_notes_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_update_notes_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_update_notes_lbl.add_theme_font_size_override("font_size", 12)
+	_update_notes_lbl.add_theme_color_override("font_color", Color(0.74, 0.80, 0.84))
+	_update_notes_lbl.visible = false
+	vb.add_child(_update_notes_lbl)
+
+	_update_progress_bar = ProgressBar.new()
+	_update_progress_bar.min_value = 0.0
+	_update_progress_bar.max_value = 100.0
+	_update_progress_bar.value = 0.0
+	_update_progress_bar.custom_minimum_size = Vector2(0, 20)
+	_update_progress_bar.visible = false
+	vb.add_child(_update_progress_bar)
+
+	var btn_row: HBoxContainer = HBoxContainer.new()
+	btn_row.add_theme_constant_override("separation", 10)
+	vb.add_child(btn_row)
+
+	_update_action_btn = _make_menu_button("Cek Update Sekarang", true)
+	_update_action_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_update_action_btn.pressed.connect(_on_update_action_pressed)
+	btn_row.add_child(_update_action_btn)
+
+	_update_recheck_btn = _make_menu_button("Cek Ulang", false)
+	_update_recheck_btn.custom_minimum_size = Vector2(115, 44)
+	_update_recheck_btn.visible = false
+	_update_recheck_btn.pressed.connect(func() -> void:
+		if not PatchLoader.is_busy():
+			_update_progress_bar.visible = false
+			PatchLoader.check_for_updates()
+	)
+	btn_row.add_child(_update_recheck_btn)
+
+	var close_btn: Button = _make_menu_button("Tutup", false)
+	close_btn.pressed.connect(func() -> void:
+		if not PatchLoader.is_busy():
+			_update_panel.visible = false
+	)
+	vb.add_child(close_btn)
+
+
+func _start_auto_update_check_after_splash() -> void:
+	if _auto_update_checked:
+		return
+	_auto_update_checked = true
+	await get_tree().create_timer(0.6).timeout
+	if not is_inside_tree() or GameManager.state != GameManager.GameState.MAIN_MENU:
+		return
+	if PatchLoader.is_busy():
+		return
+	_auto_update_in_progress = true
+	if _update_menu_btn != null:
+		_update_menu_btn.text = "Mengecek Update... (%s)" % PatchLoader.get_display_version()
+	PatchLoader.check_for_updates()
+
+
+func _open_update_panel() -> void:
+	if _update_panel == null:
+		return
+	_auto_update_in_progress = false
+	_update_ver_lbl.text = "Versi aktif: %s" % PatchLoader.get_display_version()
+	_update_notes_lbl.visible = false
+	_update_progress_bar.visible = false
+	_update_action_mode = "check"
+	_update_action_btn.text = "Memeriksa..."
+	_update_action_btn.disabled = true
+	_update_recheck_btn.visible = false
+	_update_panel.visible = true
+	_update_panel.move_to_front()
+	if not PatchLoader.is_busy():
+		PatchLoader.check_for_updates()
+
+
+func _on_update_action_pressed() -> void:
+	if PatchLoader.is_busy():
+		return
+	match _update_action_mode:
+		"download_pck":
+			_update_action_btn.disabled = true
+			_update_action_btn.text = "Mengunduh..."
+			_update_progress_bar.value = 0.0
+			_update_progress_bar.visible = true
+			PatchLoader.download_latest_patch()
+		"download_apk":
+			PatchLoader.open_apk_download()
+		"restart":
+			get_tree().quit()
+		_:
+			_update_action_btn.disabled = true
+			_update_action_btn.text = "Memeriksa..."
+			PatchLoader.check_for_updates()
+
+
+func _on_patch_status_changed(state: String, message: String) -> void:
+	if _update_status_lbl == null:
+		return
+	_update_status_lbl.text = message
+	if state == "error":
+		if _auto_update_in_progress:
+			_auto_update_in_progress = false
+			if _update_menu_btn != null:
+				_update_menu_btn.text = "%s · Cek Update" % PatchLoader.get_display_version()
+		_update_action_mode = "check"
+		_update_action_btn.disabled = false
+		_update_action_btn.text = "Coba Cek Lagi"
+		_update_recheck_btn.visible = false
+		_update_progress_bar.visible = false
+
+
+func _on_patch_check_finished(has_update: bool, apk_required: bool, remote_ver: String, notes: String) -> void:
+	if _update_action_btn == null:
+		return
+	var was_auto: bool = _auto_update_in_progress
+	_auto_update_in_progress = false
+	if _update_ver_lbl != null:
+		_update_ver_lbl.text = "Versi aktif: %s" % PatchLoader.get_display_version()
+	if not notes.is_empty():
+		_update_notes_lbl.text = "Catatan: %s" % notes
+		_update_notes_lbl.visible = true
+	else:
+		_update_notes_lbl.visible = false
+	if not has_update:
+		_update_action_mode = "check"
+		_update_action_btn.disabled = false
+		_update_action_btn.text = "Cek Ulang"
+		_update_recheck_btn.visible = false
+		if _update_menu_btn != null:
+			_update_menu_btn.text = "%s · Cek Update" % PatchLoader.get_display_version()
+	elif apk_required:
+		_update_action_mode = "download_apk"
+		_update_action_btn.disabled = false
+		_update_action_btn.text = "Unduh APK v%s" % remote_ver
+		_update_recheck_btn.visible = true
+		if _update_menu_btn != null:
+			_update_menu_btn.text = "Update APK Tersedia (v%s)" % remote_ver
+	else:
+		_update_action_mode = "download_pck"
+		_update_action_btn.disabled = false
+		_update_action_btn.text = "Unduh Patch v%s (.pck)" % remote_ver
+		_update_recheck_btn.visible = true
+		if _update_menu_btn != null:
+			_update_menu_btn.text = "Update Patch Tersedia (v%s)" % remote_ver
+	if was_auto and has_update and GameManager.state == GameManager.GameState.MAIN_MENU and not _is_preloading:
+		var other_modal_open: bool = (is_instance_valid(_difficulty_panel) and _difficulty_panel.visible) or (is_instance_valid(_save_slot_panel) and _save_slot_panel.visible) or (is_instance_valid(_debug_popup_panel) and _debug_popup_panel.visible)
+		if not other_modal_open and _update_panel != null:
+			_update_progress_bar.visible = false
+			_update_panel.visible = true
+			_update_panel.move_to_front()
+
+
+func _on_patch_download_progress(downloaded_bytes: int, total_bytes: int) -> void:
+	if _update_progress_bar == null:
+		return
+	if total_bytes > 0:
+		var pct: float = clampf(float(downloaded_bytes) * 100.0 / float(total_bytes), 0.0, 100.0)
+		_update_progress_bar.value = pct
+		_update_status_lbl.text = "Mengunduh patch... %d%% (%d KB)" % [int(pct), int(downloaded_bytes / 1024)]
+	else:
+		_update_status_lbl.text = "Mengunduh patch... %d KB" % int(downloaded_bytes / 1024)
+
+
+func _on_patch_ready(new_version: String) -> void:
+	if _update_action_btn == null:
+		return
+	_update_progress_bar.value = 100.0
+	_update_action_mode = "restart"
+	_update_action_btn.disabled = false
+	_update_action_btn.text = "Tutup Game (Lalu Buka Ulang)"
+	_update_recheck_btn.visible = false
+	if _update_menu_btn != null:
+		_update_menu_btn.text = "Patch v%s Siap (Restart Game)" % new_version
+
+
+func _build_difficulty_panel() -> void:
+	_difficulty_panel = Control.new()
+	_difficulty_panel.name = "DifficultySelectPanel"
+	_difficulty_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_difficulty_panel.visible = false
+	add_child(_difficulty_panel)
+
+	_difficulty_panel.add_child(_make_frosted_backdrop(Color(0.014, 0.018, 0.026, 0.64), 6.2))
+
+	var card: PanelContainer = PanelContainer.new()
+	card.anchor_left = 0.12
+	card.anchor_right = 0.88
+	card.anchor_top = 0.06
+	card.anchor_bottom = 0.94
+	card.offset_left = 0
+	card.offset_right = 0
+	card.offset_top = 0
+	card.offset_bottom = 0
+	card.add_theme_stylebox_override("panel", _make_pc_glass_panel())
+	_difficulty_panel.add_child(card)
+
+	var margin: MarginContainer = MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 18)
+	margin.add_theme_constant_override("margin_right", 18)
+	margin.add_theme_constant_override("margin_top", 16)
+	margin.add_theme_constant_override("margin_bottom", 16)
+	card.add_child(margin)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	margin.add_child(vb)
+
+	var title_lbl: Label = Label.new()
+	title_lbl.text = "PILIH TINGKAT KESULITAN"
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_lbl.add_theme_font_size_override("font_size", 20)
+	title_lbl.add_theme_color_override("font_color", Color(0.96, 0.82, 0.52))
+	vb.add_child(title_lbl)
+
+	var sub_lbl: Label = Label.new()
+	sub_lbl.text = "Tentukan tingkat tantangan sebelum memilih slot save data."
+	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sub_lbl.add_theme_font_size_override("font_size", 13)
+	sub_lbl.add_theme_color_override("font_color", Color(0.76, 0.80, 0.84))
+	vb.add_child(sub_lbl)
+
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_style_pc_clean_scroll(scroll)
+	vb.add_child(scroll)
+
+	var list_vb: VBoxContainer = VBoxContainer.new()
+	list_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_vb.add_theme_constant_override("separation", 10)
+	scroll.add_child(list_vb)
+
+	_difficulty_card_btns.clear()
+	_difficulty_title_lbls.clear()
+
+	var options: Array[Dictionary] = [
+		{
+			"diff": int(GameManager.Difficulty.STORY),
+			"title": "CERITA  (Mudah)",
+			"desc": "Fokus menikmati kisah horor. Damage musuh -35%, kecepatan musuh -14%, baterai & lapar lebih awet, jendela QTE lebih lega.",
+			"accent": Color(0.46, 0.82, 0.58),
+		},
+		{
+			"diff": int(GameManager.Difficulty.NORMAL),
+			"title": "BERTAHAN  (Normal · Disarankan)",
+			"desc": "Pengalaman bertahan hidup asli Wono Peteng dengan keseimbangan horor, manajemen senter, dan AI adaptif.",
+			"accent": Color(0.94, 0.96, 0.99),
+		},
+		{
+			"diff": int(GameManager.Difficulty.NIGHTMARE),
+			"title": "MIMPI BURUK  (Sulit)",
+			"desc": "Untuk pemain veteran. Damage +35%, musuh lebih agresif & cepat, baterai serta lapar cepat terkuras, tanpa bantuan adaptif.",
+			"accent": Color(0.96, 0.42, 0.36),
+		},
+	]
+
+	for opt: Dictionary in options:
+		var diff_id: int = int(opt["diff"])
+		var accent: Color = opt["accent"] as Color
+
+		var opt_btn: Button = Button.new()
+		opt_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		opt_btn.custom_minimum_size = Vector2(0, 88)
+		opt_btn.focus_mode = Control.FOCUS_ALL
+		opt_btn.pressed.connect(_select_difficulty_option.bind(diff_id))
+		list_vb.add_child(opt_btn)
+		_difficulty_card_btns.append(opt_btn)
+
+		var cm: MarginContainer = MarginContainer.new()
+		cm.set_anchors_preset(Control.PRESET_FULL_RECT)
+		cm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cm.add_theme_constant_override("margin_left", 14)
+		cm.add_theme_constant_override("margin_right", 14)
+		cm.add_theme_constant_override("margin_top", 10)
+		cm.add_theme_constant_override("margin_bottom", 10)
+		opt_btn.add_child(cm)
+
+		var cvb: VBoxContainer = VBoxContainer.new()
+		cvb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cvb.add_theme_constant_override("separation", 4)
+		cm.add_child(cvb)
+
+		var ot_lbl: Label = Label.new()
+		ot_lbl.text = str(opt["title"])
+		ot_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ot_lbl.add_theme_font_size_override("font_size", 15)
+		ot_lbl.add_theme_color_override("font_color", accent)
+		cvb.add_child(ot_lbl)
+		_difficulty_title_lbls.append(ot_lbl)
+
+		var od_lbl: Label = Label.new()
+		od_lbl.text = str(opt["desc"])
+		od_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		od_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		od_lbl.add_theme_font_size_override("font_size", 12)
+		od_lbl.add_theme_color_override("font_color", Color(0.84, 0.87, 0.90))
+		cvb.add_child(od_lbl)
+
+	var action_row: HBoxContainer = HBoxContainer.new()
+	action_row.add_theme_constant_override("separation", 10)
+	vb.add_child(action_row)
+
+	var back_btn: Button = _make_menu_button("Kembali", false)
+	back_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	back_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	back_btn.custom_minimum_size = Vector2(0, 48)
+	back_btn.focus_mode = Control.FOCUS_ALL
+	back_btn.pressed.connect(func() -> void: _close_difficulty_panel())
+	action_row.add_child(back_btn)
+
+	var next_btn: Button = _make_menu_button("Lanjut Pilih Slot ->", true)
+	next_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	next_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	next_btn.custom_minimum_size = Vector2(0, 48)
+	next_btn.focus_mode = Control.FOCUS_ALL
+	next_btn.pressed.connect(func() -> void:
+		_close_difficulty_panel()
+		_open_save_slot_panel("new_game")
+	)
+	action_row.add_child(next_btn)
+
+	_refresh_difficulty_cards()
+
+
+func _open_difficulty_panel() -> void:
+	if _difficulty_panel == null:
+		_open_save_slot_panel("new_game")
+		return
+	_refresh_difficulty_cards()
+	_difficulty_panel.visible = true
+	if _difficulty_card_btns.size() > _pending_new_game_difficulty:
+		_difficulty_card_btns[_pending_new_game_difficulty].grab_focus()
+
+
+func _close_difficulty_panel() -> void:
+	if _difficulty_panel != null:
+		_difficulty_panel.visible = false
+
+
+func _select_difficulty_option(diff_id: int) -> void:
+	_pending_new_game_difficulty = clampi(diff_id, 0, 2)
+	GameManager.trigger_haptic(18)
+	_refresh_difficulty_cards()
+
+
+func _refresh_difficulty_cards() -> void:
+	var base_titles: Array[String] = [
+		"CERITA  (Mudah)",
+		"BERTAHAN  (Normal · Disarankan)",
+		"MIMPI BURUK  (Sulit)",
+	]
+	var accents: Array[Color] = [
+		Color(0.46, 0.82, 0.58),
+		Color(0.94, 0.96, 0.99),
+		Color(0.96, 0.42, 0.36),
+	]
+	for i: int in range(_difficulty_card_btns.size()):
+		var selected: bool = (i == _pending_new_game_difficulty)
+		var btn: Button = _difficulty_card_btns[i]
+		var ac: Color = accents[i]
+		var bg: Color = Color(1.0, 1.0, 1.0, 0.09) if selected else Color(0.05, 0.06, 0.08, 0.78)
+		var border: Color = ac if selected else Color(0.36, 0.40, 0.46, 0.55)
+		var bw: int = 2 if selected else 1
+		btn.add_theme_stylebox_override("normal", _make_box_style(bg, border, 10, bw))
+		btn.add_theme_stylebox_override("hover", _make_box_style(bg.lightened(0.08), ac, 10, 2))
+		btn.add_theme_stylebox_override("pressed", _make_box_style(bg.lightened(0.12), ac, 10, 2))
+		btn.add_theme_stylebox_override("focus", _make_box_style(bg.lightened(0.06), ac, 10, 2))
+		if i < _difficulty_title_lbls.size():
+			_difficulty_title_lbls[i].text = base_titles[i] + ("  [DIPILIH]" if selected else "")
+
+
+func _build_save_slot_panel() -> void:
+	_save_slot_panel = Control.new()
+	_save_slot_panel.name = "SaveSlotPanel"
+	_save_slot_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_save_slot_panel.visible = false
+	add_child(_save_slot_panel)
+
+	_save_slot_panel.add_child(_make_frosted_backdrop(Color(0.014, 0.018, 0.026, 0.64), 6.2))
+
+	var card: PanelContainer = PanelContainer.new()
+	card.anchor_left = 0.12
+	card.anchor_right = 0.88
+	card.anchor_top = 0.06
+	card.anchor_bottom = 0.94
+	card.offset_left = 0
+	card.offset_right = 0
+	card.offset_top = 0
+	card.offset_bottom = 0
+	card.add_theme_stylebox_override("panel", _make_pc_glass_panel())
+	_save_slot_panel.add_child(card)
+
+	var margin: MarginContainer = MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 18)
+	margin.add_theme_constant_override("margin_right", 18)
+	margin.add_theme_constant_override("margin_top", 16)
+	margin.add_theme_constant_override("margin_bottom", 16)
+	card.add_child(margin)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	margin.add_child(vb)
+
+	_save_slot_title_lbl = Label.new()
+	_save_slot_title_lbl.text = "PILIH SLOT SAVE GAME"
+	_save_slot_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_save_slot_title_lbl.add_theme_font_size_override("font_size", 20)
+	_save_slot_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.82, 0.52))
+	vb.add_child(_save_slot_title_lbl)
+
+	_save_slot_sub_lbl = Label.new()
+	_save_slot_sub_lbl.text = "Pilih slot untuk menyimpan atau melanjutkan tugas."
+	_save_slot_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_save_slot_sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_save_slot_sub_lbl.add_theme_font_size_override("font_size", 13)
+	_save_slot_sub_lbl.add_theme_color_override("font_color", Color(0.76, 0.80, 0.84))
+	vb.add_child(_save_slot_sub_lbl)
+
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_style_pc_clean_scroll(scroll)
+	vb.add_child(scroll)
+
+	_save_slot_list_vb = VBoxContainer.new()
+	_save_slot_list_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_save_slot_list_vb.add_theme_constant_override("separation", 10)
+	scroll.add_child(_save_slot_list_vb)
+
+	_save_slot_close_btn = _make_menu_button("Tutup", false)
+	_save_slot_close_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_save_slot_close_btn.custom_minimum_size = Vector2(0, 46)
+	_save_slot_close_btn.pressed.connect(func() -> void:
+		var back_to_diff: bool = (_save_slot_mode == "new_game" and GameManager.state == GameManager.GameState.MAIN_MENU)
+		_close_save_slot_panel()
+		if back_to_diff:
+			_open_difficulty_panel()
+	)
+	vb.add_child(_save_slot_close_btn)
+
+
+func _open_save_slot_panel(mode: String) -> void:
+	if _save_slot_panel == null:
+		return
+	_save_slot_mode = mode
+	_save_slot_confirm_slot = -1
+	_save_slot_confirm_action = ""
+	match mode:
+		"new_game":
+			var diff_lbl: String = GameManager.get_difficulty_label(_pending_new_game_difficulty)
+			_save_slot_title_lbl.text = "MULAI TUGAS BARU — PILIH SLOT"
+			_save_slot_sub_lbl.text = "Kesulitan: %s · Pilih slot penyimpanan untuk permainan baru. Slot terisi akan ditimpa setelah konfirmasi." % diff_lbl
+		"save_game":
+			_save_slot_title_lbl.text = "SIMPAN PROGRES KE SLOT"
+			_save_slot_sub_lbl.text = "Posisi berdiri, arah pandang, equipment, stat, & kondisi sekitar saat ini akan disimpan."
+		_:
+			_save_slot_title_lbl.text = "LANJUTKAN SAVE GAME"
+			_save_slot_sub_lbl.text = "Pilih slot untuk melanjutkan tepat dari posisi terakhir kamu menyimpan."
+	if _save_slot_close_btn != null:
+		_save_slot_close_btn.text = "<- Ganti Kesulitan" if mode == "new_game" else "Tutup"
+	_refresh_save_slot_list()
+	_save_slot_panel.visible = true
+
+
+func _close_save_slot_panel() -> void:
+	if _save_slot_panel != null:
+		_save_slot_panel.visible = false
+	_save_slot_confirm_slot = -1
+	_save_slot_confirm_action = ""
+	if _continue_btn != null:
+		_continue_btn.disabled = not GameManager.has_save_file()
+	if _pause_save_btn != null:
+		_pause_save_btn.text = "Simpan Progres (Slot %d)" % GameManager.active_save_slot
+
+
+func _refresh_save_slot_list() -> void:
+	if _save_slot_list_vb == null:
+		return
+	for child: Node in _save_slot_list_vb.get_children():
+		child.queue_free()
+
+	var slots: Array[Dictionary] = GameManager.get_save_slots()
+	var recent_slot: int = SaveSystemHelper.get_most_recent_slot()
+
+	for slot_info: Dictionary in slots:
+		var s_num: int = int(slot_info.get("slot", 1))
+		var occupied: bool = bool(slot_info.get("occupied", false))
+		var corrupted: bool = bool(slot_info.get("corrupted", false))
+		var is_active: bool = (s_num == GameManager.active_save_slot)
+		var is_recent: bool = (occupied and s_num == recent_slot)
+
+		var item_panel: PanelContainer = PanelContainer.new()
+		item_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var border_col: Color = Color(1.0, 1.0, 1.0, 0.52) if (is_active and occupied) else Color(1.0, 1.0, 1.0, 0.14)
+		var bg_col: Color = Color(0.11, 0.13, 0.16, 0.94) if occupied else Color(0.08, 0.09, 0.11, 0.82)
+		item_panel.add_theme_stylebox_override("panel", _make_box_style(bg_col, border_col, 10, 1))
+		_save_slot_list_vb.add_child(item_panel)
+
+		var im: MarginContainer = MarginContainer.new()
+		im.add_theme_constant_override("margin_left", 14)
+		im.add_theme_constant_override("margin_right", 14)
+		im.add_theme_constant_override("margin_top", 10)
+		im.add_theme_constant_override("margin_bottom", 10)
+		item_panel.add_child(im)
+
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		im.add_child(row)
+
+		var info_vb: VBoxContainer = VBoxContainer.new()
+		info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info_vb.add_theme_constant_override("separation", 3)
+		row.add_child(info_vb)
+
+		var header_lbl: Label = Label.new()
+		var tag_txt: String = ""
+		if _save_slot_mode == "save_game" and is_active:
+			tag_txt = "  [AKTIF]"
+		elif is_recent:
+			tag_txt = "  [TERAKHIR]"
+		header_lbl.text = "SLOT %d%s" % [s_num, tag_txt]
+		header_lbl.add_theme_font_size_override("font_size", 15)
+		header_lbl.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0) if occupied else Color(0.66, 0.70, 0.76))
+		info_vb.add_child(header_lbl)
+
+		var detail_lbl: Label = Label.new()
+		detail_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		detail_lbl.add_theme_font_size_override("font_size", 13)
+		if not occupied:
+			detail_lbl.text = "Kosong — Belum ada data tersimpan."
+			detail_lbl.add_theme_color_override("font_color", Color(0.58, 0.62, 0.66))
+		elif corrupted:
+			detail_lbl.text = "Data rusak — Tidak dapat dimuat. Kamu bisa menimpa atau menghapus slot ini."
+			detail_lbl.add_theme_color_override("font_color", Color(0.95, 0.45, 0.40))
+		else:
+			var ch_t: String = str(slot_info.get("chapter_title", "Bab 1"))
+			var clk_s: String = str(slot_info.get("clock_str", "Hari 1"))
+			var loc_s: String = str(slot_info.get("location_label", ""))
+			var saved_s: String = str(slot_info.get("saved_at", ""))
+			var hp_i: int = int(roundf(float(slot_info.get("health", 100.0))))
+			var diff_s: String = str(slot_info.get("difficulty_label", "Bertahan"))
+			detail_lbl.text = "%s · %s · Mode %s\nLokasi: %s · HP %d%% · %s" % [ch_t, clk_s, diff_s, loc_s, hp_i, saved_s]
+			detail_lbl.add_theme_color_override("font_color", Color(0.88, 0.90, 0.92))
+		info_vb.add_child(detail_lbl)
+
+		var btn_vb: VBoxContainer = VBoxContainer.new()
+		btn_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		btn_vb.add_theme_constant_override("separation", 6)
+		row.add_child(btn_vb)
+
+		var is_confirming_this: bool = (_save_slot_confirm_slot == s_num)
+		if is_confirming_this:
+			var confirm_lbl: Label = Label.new()
+			if _save_slot_confirm_action == "delete":
+				confirm_lbl.text = "Hapus Slot %d?" % s_num
+			else:
+				confirm_lbl.text = "Timpa Slot %d?" % s_num
+			confirm_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			confirm_lbl.add_theme_font_size_override("font_size", 12)
+			confirm_lbl.add_theme_color_override("font_color", Color(0.98, 0.62, 0.42))
+			btn_vb.add_child(confirm_lbl)
+
+			var c_row: HBoxContainer = HBoxContainer.new()
+			c_row.add_theme_constant_override("separation", 6)
+			btn_vb.add_child(c_row)
+
+			var yes_btn: Button = _make_slot_action_button("Ya", true)
+			yes_btn.pressed.connect(_on_save_slot_confirmed.bind(s_num, _save_slot_confirm_action))
+			c_row.add_child(yes_btn)
+
+			var no_btn: Button = _make_slot_action_button("Batal", false)
+			no_btn.pressed.connect(func() -> void:
+				_save_slot_confirm_slot = -1
+				_save_slot_confirm_action = ""
+				_refresh_save_slot_list()
+			)
+			c_row.add_child(no_btn)
+		else:
+			if _save_slot_mode == "new_game":
+				var pick_txt: String = "Timpa & Mulai" if occupied else "Mulai di Sini"
+				var pick_btn: Button = _make_slot_action_button(pick_txt, not occupied)
+				pick_btn.pressed.connect(_on_save_slot_primary.bind(s_num, occupied))
+				btn_vb.add_child(pick_btn)
+			elif _save_slot_mode == "save_game":
+				var save_txt: String = "Timpa Slot" if occupied else "Simpan di Sini"
+				var sv_btn: Button = _make_slot_action_button(save_txt, not occupied)
+				sv_btn.pressed.connect(_on_save_slot_primary.bind(s_num, occupied))
+				btn_vb.add_child(sv_btn)
+			else:
+				var load_btn: Button = _make_slot_action_button("Muat", true)
+				load_btn.disabled = (not occupied) or corrupted
+				load_btn.pressed.connect(_on_save_slot_primary.bind(s_num, occupied))
+				btn_vb.add_child(load_btn)
+
+			if occupied:
+				var del_btn: Button = _make_slot_action_button("Hapus", false)
+				del_btn.add_theme_color_override("font_color", Color(0.95, 0.56, 0.50))
+				del_btn.pressed.connect(func() -> void:
+					_save_slot_confirm_slot = s_num
+					_save_slot_confirm_action = "delete"
+					_refresh_save_slot_list()
+				)
+				btn_vb.add_child(del_btn)
+
+
+func _make_slot_action_button(label_text: String, primary: bool) -> Button:
+	var btn: Button = Button.new()
+	btn.text = label_text
+	btn.custom_minimum_size = Vector2(112, 36)
+	btn.add_theme_font_size_override("font_size", 13)
+	var bg: Color = Color(1.0, 1.0, 1.0, 0.15) if primary else Color(0.06, 0.07, 0.09, 0.80)
+	var border: Color = Color(1.0, 1.0, 1.0, 0.52) if primary else Color(1.0, 1.0, 1.0, 0.16)
+	btn.add_theme_stylebox_override("normal", _make_box_style(bg, border, 6, 1))
+	btn.add_theme_stylebox_override("hover", _make_box_style(Color(1.0, 1.0, 1.0, 0.24), Color(1.0, 1.0, 1.0, 0.80), 6, 1))
+	return btn
+
+
+func _on_save_slot_primary(slot: int, occupied: bool) -> void:
+	if _save_slot_mode == "new_game":
+		if occupied:
+			_save_slot_confirm_slot = slot
+			_save_slot_confirm_action = "overwrite_new"
+			_refresh_save_slot_list()
+			return
+		_close_save_slot_panel()
+		var chosen_diff: int = _pending_new_game_difficulty
+		_trigger_menu_game_launch(func() -> void: GameManager.start_new_game(true, GameManager.ChapterId.CHAPTER_1, slot, chosen_diff))
+	elif _save_slot_mode == "save_game":
+		if occupied and slot != GameManager.active_save_slot:
+			_save_slot_confirm_slot = slot
+			_save_slot_confirm_action = "overwrite_save"
+			_refresh_save_slot_list()
+			return
+		var ok: bool = GameManager.save_game_to_slot(slot)
+		_close_save_slot_panel()
+		GameManager.set_paused(false)
+		if ok:
+			GameManager.push_notification("Progres Tersimpan", "Slot %d · Bab %d tersimpan tepat di posisimu sekarang." % [slot, int(GameManager.current_chapter)], 3.2)
+	else:
+		if not occupied:
+			return
+		_close_save_slot_panel()
+		_trigger_menu_game_launch(func() -> void: GameManager.load_game_from_slot(slot))
+
+
+func _on_save_slot_confirmed(slot: int, action: String) -> void:
+	_save_slot_confirm_slot = -1
+	_save_slot_confirm_action = ""
+	if action == "delete":
+		GameManager.delete_save_slot(slot)
+		if _continue_btn != null:
+			_continue_btn.disabled = not GameManager.has_save_file()
+		_refresh_save_slot_list()
+	elif action == "overwrite_new":
+		GameManager.delete_save_slot(slot)
+		_close_save_slot_panel()
+		var chosen_diff: int = _pending_new_game_difficulty
+		_trigger_menu_game_launch(func() -> void: GameManager.start_new_game(true, GameManager.ChapterId.CHAPTER_1, slot, chosen_diff))
+	elif action == "overwrite_save":
+		var ok: bool = GameManager.save_game_to_slot(slot)
+		_close_save_slot_panel()
+		GameManager.set_paused(false)
+		if ok:
+			GameManager.push_notification("Progres Tersimpan", "Slot %d · Bab %d berhasil ditimpa di posisimu sekarang." % [slot, int(GameManager.current_chapter)], 3.2)
+
+
+func _on_fana_logo_tapped(logo_rect: TextureRect) -> void:
+	if GameManager.state != GameManager.GameState.MAIN_MENU:
+		return
+	var now_ms: int = Time.get_ticks_msec()
+	if _fana_logo_last_tap_ms > 0 and (now_ms - _fana_logo_last_tap_ms) > 4000:
+		_fana_logo_tap_count = 0
+	_fana_logo_last_tap_ms = now_ms
+	_fana_logo_tap_count += 1
+	if is_instance_valid(logo_rect):
+		var tw: Tween = create_tween()
+		tw.tween_property(logo_rect, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.06)
+		tw.tween_property(logo_rect, "modulate", Color(1.0, 1.0, 1.0, 0.90), 0.12)
+	if _fana_logo_tap_count >= 11:
+		_fana_logo_tap_count = 0
+		_open_debug_popup_panel()
+
+
+func _build_debug_popup_panel() -> void:
+	_debug_popup_panel = Control.new()
+	_debug_popup_panel.name = "DebugModePopupPanel"
+	_debug_popup_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_debug_popup_panel.visible = false
+	_debug_popup_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_debug_popup_panel)
+
+	var backdrop: ColorRect = _make_frosted_backdrop(Color(0.014, 0.018, 0.026, 0.64), 6.0)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	backdrop.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and ev.pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			_close_debug_popup_panel()
+	)
+	_debug_popup_panel.add_child(backdrop)
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_debug_popup_panel.add_child(center)
+
+	var card: PanelContainer = PanelContainer.new()
+	card.custom_minimum_size = Vector2(540, 0)
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	card.add_theme_stylebox_override("panel", _make_pc_glass_panel())
+	center.add_child(card)
+
+	var m: MarginContainer = MarginContainer.new()
+	m.add_theme_constant_override("margin_left", 22)
+	m.add_theme_constant_override("margin_right", 22)
+	m.add_theme_constant_override("margin_top", 20)
+	m.add_theme_constant_override("margin_bottom", 20)
+	card.add_child(m)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 12)
+	m.add_child(vb)
+
+	var title_lbl: Label = Label.new()
+	title_lbl.text = "DEBUG MODE: SKIP BAB (BAB 1 - BAB 7)"
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_lbl.add_theme_font_size_override("font_size", 18)
+	title_lbl.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99))
+	vb.add_child(title_lbl)
+
+	var sub_lbl: Label = Label.new()
+	sub_lbl.text = "Pilih bab tujuan untuk langsung melompat ke chapter tersebut."
+	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub_lbl.add_theme_font_size_override("font_size", 13)
+	sub_lbl.add_theme_color_override("font_color", Color(0.78, 0.76, 0.72))
+	vb.add_child(sub_lbl)
+
+	var row_1: HBoxContainer = HBoxContainer.new()
+	row_1.add_theme_constant_override("separation", 8)
+	vb.add_child(row_1)
+
+	for ch_entry_1: Array in [
+		["Bab 1 (Pos)", GameManager.ChapterId.CHAPTER_1],
+		["Bab 2 (Hutan)", GameManager.ChapterId.CHAPTER_2],
+		["Bab 2B (Jembatan)", GameManager.ChapterId.CHAPTER_2B],
+		["Bab 3 (Desa)", GameManager.ChapterId.CHAPTER_3],
+	]:
+		var ch_lbl_1: String = str(ch_entry_1[0])
+		var ch_enum_1: GameManager.ChapterId = ch_entry_1[1] as GameManager.ChapterId
+		var dbg_btn_1: Button = _make_debug_chapter_button(ch_lbl_1)
+		dbg_btn_1.custom_minimum_size = Vector2(0, 44)
+		dbg_btn_1.pressed.connect(func() -> void:
+			_close_debug_popup_panel()
+			_trigger_menu_game_launch(func() -> void:
+				GameManager.start_new_game(ch_enum_1 == GameManager.ChapterId.CHAPTER_1, ch_enum_1)
+			)
+		)
+		row_1.add_child(dbg_btn_1)
+
+	var row_2: HBoxContainer = HBoxContainer.new()
+	row_2.add_theme_constant_override("separation", 8)
+	vb.add_child(row_2)
+
+	for ch_entry_2: Array in [
+		["Bab 4 (Depo)", GameManager.ChapterId.CHAPTER_4],
+		["Bab 5 (Pos Induk)", GameManager.ChapterId.CHAPTER_5],
+		["Bab 6 (Rawa)", GameManager.ChapterId.CHAPTER_6],
+		["Bab 7 (Inti)", GameManager.ChapterId.CHAPTER_7],
+	]:
+		var ch_lbl_2: String = str(ch_entry_2[0])
+		var ch_enum_2: GameManager.ChapterId = ch_entry_2[1] as GameManager.ChapterId
+		var dbg_btn_2: Button = _make_debug_chapter_button(ch_lbl_2)
+		dbg_btn_2.custom_minimum_size = Vector2(0, 44)
+		dbg_btn_2.pressed.connect(func() -> void:
+			_close_debug_popup_panel()
+			_trigger_menu_game_launch(func() -> void:
+				GameManager.start_new_game(false, ch_enum_2)
+			)
+		)
+		row_2.add_child(dbg_btn_2)
+
+	var row_3: HBoxContainer = HBoxContainer.new()
+	row_3.add_theme_constant_override("separation", 8)
+	vb.add_child(row_3)
+
+	for sub_entry: Array in [
+		["Bab 1 H4 (Desa Kalirejo)", GameManager.Ch1SubZone.DESA_PENYANGGA],
+		["Bab 1 H5 (Kantor Dinas)", GameManager.Ch1SubZone.KANTOR_DINAS],
+	]:
+		var sub_lbl_txt: String = str(sub_entry[0])
+		var sub_zone_enum: GameManager.Ch1SubZone = sub_entry[1] as GameManager.Ch1SubZone
+		var dbg_btn_3: Button = _make_debug_chapter_button(sub_lbl_txt)
+		dbg_btn_3.custom_minimum_size = Vector2(0, 44)
+		dbg_btn_3.pressed.connect(func() -> void:
+			_close_debug_popup_panel()
+			_trigger_menu_game_launch(func() -> void:
+				GameManager.start_debug_ch1_sub_zone(sub_zone_enum)
+			)
+		)
+		row_3.add_child(dbg_btn_3)
+
+	var close_btn: Button = _make_menu_button("Tutup", false)
+	close_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	close_btn.custom_minimum_size = Vector2(0, 44)
+	close_btn.pressed.connect(func() -> void: _close_debug_popup_panel())
+	vb.add_child(close_btn)
+
+
+func _open_debug_popup_panel() -> void:
+	if is_instance_valid(_debug_popup_panel):
+		_debug_popup_panel.visible = true
+		_debug_popup_panel.move_to_front()
+
+
+func _close_debug_popup_panel() -> void:
+	if is_instance_valid(_debug_popup_panel):
+		_debug_popup_panel.visible = false
+
+
+func _build_warung_shop_panel() -> void:
+	_warung_shop_panel = Control.new()
+	_warung_shop_panel.name = "WarungShopPanel"
+	_warung_shop_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_warung_shop_panel.visible = false
+	_warung_shop_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_warung_shop_panel)
+
+	var backdrop: ColorRect = _make_frosted_backdrop(Color(0.014, 0.018, 0.026, 0.62), 5.8)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	backdrop.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and ev.pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			_warung_shop_panel.visible = false
+	)
+	_warung_shop_panel.add_child(backdrop)
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_warung_shop_panel.add_child(center)
+
+	var card: PanelContainer = PanelContainer.new()
+	card.custom_minimum_size = Vector2(460, 0)
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	card.add_theme_stylebox_override("panel", _make_pc_glass_panel())
+	center.add_child(card)
+
+	var m: MarginContainer = MarginContainer.new()
+	m.add_theme_constant_override("margin_left", 20)
+	m.add_theme_constant_override("margin_right", 20)
+	m.add_theme_constant_override("margin_top", 18)
+	m.add_theme_constant_override("margin_bottom", 18)
+	card.add_child(m)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	m.add_child(vb)
+
+	_warung_title_label = Label.new()
+	_warung_title_label.text = "WARUNG KOPI & KELONTONG KALIREJO"
+	_warung_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_warung_title_label.add_theme_font_size_override("font_size", 17)
+	_warung_title_label.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99))
+	vb.add_child(_warung_title_label)
+
+	_warung_saldo_label = Label.new()
+	_warung_saldo_label.text = "Uang Saku Dinas: Rp %d" % QuestManager.rupiah
+	_warung_saldo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_warung_saldo_label.add_theme_font_size_override("font_size", 13)
+	_warung_saldo_label.add_theme_color_override("font_color", Color(0.68, 0.92, 0.72))
+	vb.add_child(_warung_saldo_label)
+
+	var items: Array = [
+		["berry", "Buah Berry Hutan (+18 Lapar)", 15000],
+		["herb", "Daun Herbal (+24 HP | +10 Stamina)", 20000],
+		["bamboo_water", "Air Bambu (+36 Stamina)", 15000],
+		["honey", "Sarang Madu Liar (+28 Lapar | +30 Stm)", 35000],
+		["resin", "Getah Pinus (+38% Baterai)", 25000],
+		["battery", "Baterai Senter (+50% Langsung)", 30000],
+	]
+	for entry: Array in items:
+		var item_id: String = str(entry[0])
+		var item_label: String = str(entry[1])
+		var item_price: int = int(entry[2])
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		vb.add_child(row)
+		var lbl: Label = Label.new()
+		lbl.text = "%s\nRp %d" % [item_label, item_price]
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl.add_theme_font_size_override("font_size", 12)
+		lbl.add_theme_color_override("font_color", Color(0.92, 0.90, 0.86))
+		row.add_child(lbl)
+		var buy_btn: Button = _make_menu_button("Beli", true)
+		buy_btn.custom_minimum_size = Vector2(82, 38)
+		buy_btn.pressed.connect(func() -> void:
+			QuestManager.buy_warung_item(item_id, item_price, item_label)
+			_refresh_warung_shop()
+		)
+		row.add_child(buy_btn)
+
+	var close_btn: Button = _make_menu_button("Tutup Warung", false)
+	close_btn.pressed.connect(func() -> void:
+		_warung_shop_panel.visible = false
+	)
+	vb.add_child(close_btn)
+
+
+func _open_warung_shop() -> void:
+	if _warung_shop_panel == null:
+		return
+	_refresh_warung_shop()
+	_warung_shop_panel.visible = true
+
+
+func _refresh_warung_shop() -> void:
+	if _warung_title_label != null:
+		_warung_title_label.text = "STOK DARURAT WARUNG (KOTAK KEJUJURAN)" if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5 else "WARUNG KOPI & KELONTONG KALIREJO"
+	if _warung_saldo_label != null:
+		_warung_saldo_label.text = "Uang Saku Dinas: Rp %d" % QuestManager.rupiah
+
+
+func set_benchmark_mode(on: bool) -> void:
+	if on:
+		if _main_menu_panel != null:
+			_main_menu_panel.visible = false
+		if _pause_panel != null:
+			_pause_panel.visible = false
+		if _settings_panel != null:
+			_settings_panel.visible = false
+		if _gameplay_hud != null:
+			_gameplay_hud.visible = false
+	else:
+		_on_state_changed(GameManager.state)
+
+
+func _apply_mobile_safe_area() -> void:
+	if not (OS.has_feature("mobile") or OS.has_feature("android")):
+		return
+	var win_size: Vector2 = Vector2(DisplayServer.window_get_size())
+	var ui_size: Vector2 = get_viewport_rect().size
+	if win_size.x <= 1.0 or win_size.y <= 1.0 or ui_size.x <= 1.0 or ui_size.y <= 1.0:
+		return
+	var win_rect: Rect2 = Rect2(Vector2(DisplayServer.window_get_position()), win_size)
+	var safe_rect: Rect2 = Rect2(DisplayServer.get_display_safe_area())
+	var inner: Rect2 = safe_rect.intersection(win_rect)
+	if not inner.has_area():
+		return
+	var scale_u: Vector2 = ui_size / win_size
+	var pad_left: float = maxf(0.0, (inner.position.x - win_rect.position.x) * scale_u.x)
+	var pad_top: float = maxf(0.0, (inner.position.y - win_rect.position.y) * scale_u.y)
+	var pad_right: float = maxf(0.0, (win_rect.end.x - inner.end.x) * scale_u.x)
+	var pad_bottom: float = maxf(0.0, (win_rect.end.y - inner.end.y) * scale_u.y)
+
+	if _stats_panel != null and is_instance_valid(_stats_panel):
+		_stats_panel.position = Vector2(18.0 + pad_left, 18.0 + pad_top)
+	if _top_center_hud != null and is_instance_valid(_top_center_hud):
+		_top_center_hud.offset_top = 16.0 + pad_top
+		_top_center_hud.offset_bottom = 98.0 + pad_top
+	if _top_right_hud != null and is_instance_valid(_top_right_hud):
+		_top_right_hud.offset_left = -182.0 - pad_right
+		_top_right_hud.offset_right = -18.0 - pad_right
+		_top_right_hud.offset_top = 18.0 + pad_top
+	if _cutscene_sub_label != null and is_instance_valid(_cutscene_sub_label):
+		_cutscene_sub_label.offset_left = 48.0 + pad_left
+		_cutscene_sub_label.offset_right = -48.0 - pad_right
+		_cutscene_sub_label.offset_bottom = -12.0 - pad_bottom
+
+
+func _apply_subtitle_size_style() -> void:
+	var sz_idx: int = clampi(GameManager.gfx_subtitle_size, 0, 2)
+	var px: int = 17 if sz_idx == 0 else (20 if sz_idx == 1 else 23)
+	if _cutscene_sub_label != null and is_instance_valid(_cutscene_sub_label):
+		_cutscene_sub_label.add_theme_font_size_override("font_size", px)
+	if _cutscene_bar_bot != null and is_instance_valid(_cutscene_bar_bot):
+		_cutscene_bar_bot.offset_top = -98 if sz_idx == 0 else (-110 if sz_idx == 1 else -124)
+	for i: int in range(_sub_size_btns.size()):
+		var b: Button = _sub_size_btns[i]
+		if is_instance_valid(b):
+			var active: bool = (i == sz_idx)
+			b.add_theme_stylebox_override("normal", _make_box_style(
+				Color(1.0, 1.0, 1.0, 0.16) if active else Color(0.05, 0.06, 0.08, 0.68),
+				Color(1.0, 1.0, 1.0, 0.68) if active else Color(1.0, 1.0, 1.0, 0.14),
+				6, 1
+			))
+			b.add_theme_color_override("font_color", Color(0.98, 0.99, 1.0) if active else Color(0.76, 0.78, 0.82))
+
+
+func _refresh_shake_scale_buttons() -> void:
+	var active_idx: int = 0 if GameManager.camera_shake_scale <= 0.1 else (1 if GameManager.camera_shake_scale < 0.75 else 2)
+	for i: int in range(_shake_scale_btns.size()):
+		var b: Button = _shake_scale_btns[i]
+		if is_instance_valid(b):
+			var active: bool = (i == active_idx)
+			b.add_theme_stylebox_override("normal", _make_box_style(
+				Color(1.0, 1.0, 1.0, 0.16) if active else Color(0.05, 0.06, 0.08, 0.68),
+				Color(1.0, 1.0, 1.0, 0.68) if active else Color(1.0, 1.0, 1.0, 0.14),
+				6, 1
+			))
+			b.add_theme_color_override("font_color", Color(0.98, 0.99, 1.0) if active else Color(0.76, 0.78, 0.82))
+
+
+func _open_chapter_select_panel() -> void:
+	if _chapter_select_panel == null:
+		_build_chapter_select_panel()
+	_refresh_chapter_select_ui()
+	_chapter_select_panel.visible = true
+
+
+func _build_chapter_select_panel() -> void:
+	_chapter_select_panel = Control.new()
+	_chapter_select_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_chapter_select_panel.visible = false
+	_chapter_select_panel.z_index = 45
+	add_child(_chapter_select_panel)
+
+	_chapter_select_panel.add_child(_make_frosted_backdrop(Color(0.014, 0.018, 0.026, 0.64), 6.2))
+
+	var card: PanelContainer = PanelContainer.new()
+	card.anchor_left = 0.08
+	card.anchor_right = 0.92
+	card.anchor_top = 0.05
+	card.anchor_bottom = 0.95
+	card.offset_left = 0
+	card.offset_right = 0
+	card.offset_top = 0
+	card.offset_bottom = 0
+	card.add_theme_stylebox_override("panel", _make_pc_glass_panel())
+	_chapter_select_panel.add_child(card)
+
+	var margin: MarginContainer = MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 18)
+	margin.add_theme_constant_override("margin_right", 18)
+	margin.add_theme_constant_override("margin_top", 16)
+	margin.add_theme_constant_override("margin_bottom", 16)
+	card.add_child(margin)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	margin.add_child(vb)
+
+	var hdr: HBoxContainer = HBoxContainer.new()
+	hdr.add_theme_constant_override("separation", 10)
+	vb.add_child(hdr)
+
+	var title_vb: VBoxContainer = VBoxContainer.new()
+	title_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hdr.add_child(title_vb)
+
+	var ttl: Label = Label.new()
+	ttl.text = "PILIH CHAPTER - WONO PETENG"
+	ttl.add_theme_font_size_override("font_size", 19)
+	ttl.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99))
+	title_vb.add_child(ttl)
+
+	_chapter_select_sub_lbl = Label.new()
+	_chapter_select_sub_lbl.add_theme_font_size_override("font_size", 13)
+	_chapter_select_sub_lbl.add_theme_color_override("font_color", Color(0.78, 0.84, 0.88))
+	title_vb.add_child(_chapter_select_sub_lbl)
+
+	var close_btn: Button = _make_menu_button("Tutup", false)
+	close_btn.custom_minimum_size = Vector2(96, 40)
+	close_btn.pressed.connect(func() -> void: _chapter_select_panel.visible = false)
+	hdr.add_child(close_btn)
+
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_child(scroll)
+
+	_chapter_select_list = VBoxContainer.new()
+	_chapter_select_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_chapter_select_list.add_theme_constant_override("separation", 8)
+	scroll.add_child(_chapter_select_list)
+
+
+func _refresh_chapter_select_ui() -> void:
+	if _chapter_select_panel == null or _chapter_select_list == null:
+		return
+	var unlocked_cnt: int = AchievementManager.get_unlocked_chapters_count()
+	var total_cnt: int = AchievementManager.get_total_chapters_count()
+	if _chapter_select_sub_lbl != null:
+		_chapter_select_sub_lbl.text = "Bab terbuka: %d/%d  |  Mainkan ulang bab mana saja untuk berburu lencana & 4 Ending" % [unlocked_cnt, total_cnt]
+	for ch: Node in _chapter_select_list.get_children():
+		ch.queue_free()
+	for entry: Dictionary in AchievementManager.CHAPTER_CATALOG:
+		var cid: int = int(entry.get("id", 1))
+		var is_open: bool = AchievementManager.is_chapter_unlocked(cid)
+		var c_card: PanelContainer = PanelContainer.new()
+		c_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var bg_c: Color = Color(1.0, 1.0, 1.0, 0.07) if is_open else Color(0.05, 0.06, 0.08, 0.76)
+		var bd_c: Color = Color(1.0, 1.0, 1.0, 0.32) if is_open else Color(1.0, 1.0, 1.0, 0.11)
+		c_card.add_theme_stylebox_override("panel", _make_box_style(bg_c, bd_c, 10, 1))
+		_chapter_select_list.add_child(c_card)
+
+		var cm: MarginContainer = MarginContainer.new()
+		cm.add_theme_constant_override("margin_left", 12)
+		cm.add_theme_constant_override("margin_right", 12)
+		cm.add_theme_constant_override("margin_top", 9)
+		cm.add_theme_constant_override("margin_bottom", 9)
+		c_card.add_child(cm)
+
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		cm.add_child(row)
+
+		var info_vb: VBoxContainer = VBoxContainer.new()
+		info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info_vb.add_theme_constant_override("separation", 2)
+		row.add_child(info_vb)
+
+		var title_l: Label = Label.new()
+		title_l.text = "%s - %s" % [str(entry.get("code", "")), str(entry.get("title", "")) if is_open else "Terkunci"]
+		title_l.add_theme_font_size_override("font_size", 15)
+		title_l.add_theme_color_override("font_color", Color(0.96, 0.92, 0.82) if is_open else Color(0.58, 0.62, 0.68))
+		info_vb.add_child(title_l)
+
+		var desc_l: Label = Label.new()
+		desc_l.text = str(entry.get("desc", "")) if is_open else "Capai bab ini dalam alur cerita untuk membukanya."
+		desc_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		desc_l.add_theme_font_size_override("font_size", 12)
+		desc_l.add_theme_color_override("font_color", Color(0.78, 0.82, 0.86) if is_open else Color(0.50, 0.54, 0.60))
+		info_vb.add_child(desc_l)
+
+		var play_btn: Button = _make_menu_button("Mainkan" if is_open else "Terkunci", is_open)
+		play_btn.custom_minimum_size = Vector2(108, 42)
+		play_btn.disabled = not is_open
+		var ch_enum: GameManager.ChapterId = cid as GameManager.ChapterId
+		play_btn.pressed.connect(func() -> void:
+			_chapter_select_panel.visible = false
+			_trigger_menu_game_launch(func() -> void: GameManager.start_new_game(ch_enum == GameManager.ChapterId.CHAPTER_1, ch_enum))
+		)
+		row.add_child(play_btn)
