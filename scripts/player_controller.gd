@@ -36,6 +36,7 @@ var is_sneaking: bool = false
 var _current_cam_height: float = CAMERA_HEIGHT
 var _current_target: Interactable = null
 var _shake_strength: float = 0.0
+var _base_fov: float = 70.0
 var _low_batt_click_cd: float = 0.0
 var _prewarming: bool = false
 var _step_col: KinematicCollision3D = KinematicCollision3D.new()
@@ -51,6 +52,7 @@ func _ready() -> void:
 	floor_max_angle = deg_to_rad(52.0)
 	floor_snap_length = 0.25
 	safe_margin = 0.02
+	_base_fov = camera.fov
 	camera.near = 0.12
 	var is_mob_cam_r: bool = OS.has_feature("android") or OS.has_feature("mobile")
 	camera.far = 62.0 if GameManager.gfx_low_fx else (96.0 if GameManager.quality_low else (112.0 if is_mob_cam_r else 150.0))
@@ -215,7 +217,9 @@ func set_phone_open(opened: bool) -> void:
 
 
 func _on_horror_pulse(intensity: float) -> void:
-	_shake_strength = maxf(_shake_strength, intensity * 0.25)
+	var scale_shake: float = clampf(GameManager.camera_shake_scale, 0.0, 1.0)
+	_shake_strength = maxf(_shake_strength, clampf(intensity, 0.0, 1.0) * 0.48 * scale_shake)
+	GameManager.trigger_haptic(int(clampf(intensity * 95.0, 28.0, 110.0)), clampf(intensity * 0.85, 0.35, 0.95))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -528,11 +532,18 @@ func _physics_process(delta: float) -> void:
 	var bob_y: float = sin(_bob_time) * move_bob_amp if is_moving else sin(_idle_time * (2.9 if GameManager.stamina < 30.0 else 1.8)) * (0.015 if GameManager.stamina < 30.0 else 0.008)
 	var shake_x: float = 0.0
 	var shake_y: float = 0.0
+	var shake_roll: float = 0.0
 	if _shake_strength > 0.001:
-		_shake_strength = maxf(0.0, _shake_strength - delta * 0.45)
-		shake_x = randf_range(-_shake_strength, _shake_strength)
-		shake_y = randf_range(-_shake_strength, _shake_strength)
+		_shake_strength = maxf(0.0, _shake_strength - delta * 0.85)
+		var trauma_sq: float = _shake_strength * _shake_strength
+		shake_x = randf_range(-trauma_sq, trauma_sq) * 0.55
+		shake_y = randf_range(-trauma_sq, trauma_sq) * 0.55
+		shake_roll = randf_range(-trauma_sq, trauma_sq) * 0.14
 	head.position = Vector3(shake_x, _current_cam_height + bob_y + shake_y, 0.0)
+	head.rotation.z = lerpf(head.rotation.z, shake_roll, 1.0 - exp(-18.0 * delta))
+	if camera != null and not input_locked and GameManager.state == GameManager.GameState.PLAYING:
+		var target_fov: float = _base_fov + (5.5 if sprinting else (-1.8 if is_sneaking else 0.0))
+		camera.fov = lerpf(camera.fov, target_fov, 1.0 - exp(-7.5 * delta))
 
 	# Sinkronisasi jika baterai senter habis otomatis di GameManager
 	if not GameManager.flashlight_on and equipment_rig != null and equipment_rig.active_right_equip == EquipmentRig.RightEquip.FLASHLIGHT:

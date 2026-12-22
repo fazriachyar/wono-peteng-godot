@@ -112,6 +112,8 @@ var _ach_endings_list: VBoxContainer = null
 var _ach_badges_scroll: ScrollContainer = null
 var _ach_endings_scroll: ScrollContainer = null
 var _sub_size_btns: Array[Button] = []
+var _shake_scale_btns: Array[Button] = []
+var _haptic_chk: CheckButton = null
 var _hotbar_panel: PanelContainer = null
 var _phone_btn: Button = null
 var _phone_notif_dot: Panel = null
@@ -3893,6 +3895,9 @@ func _refresh_settings_ui() -> void:
 		_gfx_fps_chk.set_pressed_no_signal(GameManager.gfx_show_fps)
 	if _gfx_diegetic_chk != null:
 		_gfx_diegetic_chk.set_pressed_no_signal(GameManager.diegetic_hud_enabled)
+	if _haptic_chk != null:
+		_haptic_chk.set_pressed_no_signal(GameManager.haptic_enabled)
+	_refresh_shake_scale_buttons()
 	for pid: String in _gfx_preset_btns.keys():
 		var btn: Button = _gfx_preset_btns[pid] as Button
 		var active: bool = (GameManager.gfx_preset == pid)
@@ -4205,6 +4210,45 @@ func _build_settings_panel() -> void:
 		)
 		sub_row.add_child(sbtn)
 		_sub_size_btns.append(sbtn)
+
+	# 8b) Getar Haptik & Guncangan Kamera (Aksesibilitas & Game Feel Mobile)
+	_haptic_chk = CheckButton.new()
+	_haptic_chk.text = "Getar Haptik HP (Tebasan, Serangan, & Teror)"
+	_haptic_chk.add_theme_font_size_override("font_size", 13)
+	_haptic_chk.toggled.connect(func(on: bool) -> void:
+		GameManager.haptic_enabled = on
+		GameManager.save_graphics_settings()
+		if on:
+			GameManager.trigger_haptic(35, 0.6)
+	)
+	content.add_child(_haptic_chk)
+
+	var shake_hdr: Label = Label.new()
+	shake_hdr.text = "Intensitas Guncangan Kamera"
+	shake_hdr.add_theme_font_size_override("font_size", 14)
+	shake_hdr.add_theme_color_override("font_color", Color(0.92, 0.90, 0.84))
+	content.add_child(shake_hdr)
+
+	var shake_row: HBoxContainer = HBoxContainer.new()
+	shake_row.add_theme_constant_override("separation", 8)
+	content.add_child(shake_row)
+	_shake_scale_btns.clear()
+	var shake_labels: Array[String] = ["Mati", "Sedang", "Penuh"]
+	var shake_vals: Array[float] = [0.0, 0.5, 1.0]
+	for sk_idx: int in range(shake_labels.size()):
+		var skbtn: Button = Button.new()
+		skbtn.text = shake_labels[sk_idx]
+		skbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		skbtn.custom_minimum_size = Vector2(0, 38)
+		skbtn.add_theme_font_size_override("font_size", 14)
+		var chosen_scale: float = shake_vals[sk_idx]
+		skbtn.pressed.connect(func() -> void:
+			GameManager.camera_shake_scale = chosen_scale
+			GameManager.save_graphics_settings()
+			_refresh_shake_scale_buttons()
+		)
+		shake_row.add_child(skbtn)
+		_shake_scale_btns.append(skbtn)
 
 	# 9) Tombol Benchmark Performa Otomatis (4 Scene Berat -> Export .txt)
 	var bench_btn: Button = Button.new()
@@ -5855,6 +5899,20 @@ func _apply_subtitle_size_style() -> void:
 		var b: Button = _sub_size_btns[i]
 		if is_instance_valid(b):
 			var active: bool = (i == sz_idx)
+			b.add_theme_stylebox_override("normal", _make_box_style(
+				Color(0.18, 0.32, 0.24, 0.96) if active else Color(0.12, 0.14, 0.18, 0.90),
+				Color(0.46, 0.92, 0.62, 0.95) if active else Color(0.35, 0.38, 0.45, 0.70),
+				8, 2 if active else 1
+			))
+			b.add_theme_color_override("font_color", Color(0.96, 1.0, 0.96) if active else Color(0.78, 0.82, 0.86))
+
+
+func _refresh_shake_scale_buttons() -> void:
+	var active_idx: int = 0 if GameManager.camera_shake_scale <= 0.1 else (1 if GameManager.camera_shake_scale < 0.75 else 2)
+	for i: int in range(_shake_scale_btns.size()):
+		var b: Button = _shake_scale_btns[i]
+		if is_instance_valid(b):
+			var active: bool = (i == active_idx)
 			b.add_theme_stylebox_override("normal", _make_box_style(
 				Color(0.18, 0.32, 0.24, 0.96) if active else Color(0.12, 0.14, 0.18, 0.90),
 				Color(0.46, 0.92, 0.62, 0.95) if active else Color(0.35, 0.38, 0.45, 0.70),

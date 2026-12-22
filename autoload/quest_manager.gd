@@ -3046,6 +3046,7 @@ func handle_story_action(action_id: String) -> bool:
 				if GameManager.ch6_patok_broken >= 3:
 					AchievementManager.unlock("iconoclast")
 				AudioManager.play_sfx("res://assets/audio/sfx/ch6_patok_break.ogg", -2.5, 0.04, "res://assets/audio/sfx/wood_chop.ogg")
+				GameManager.trigger_haptic(80, 0.90)
 				GameManager.horror_pulse.emit(0.68)
 				_add_log(p_label6[idx6], "Bima mematahkan Patok Paku Bumi dengan kapak! Kabut meraung — sosok di rawa bergerak makin agresif.")
 				GameManager.push_notification("Patok Dipatahkan (%d/3)" % get_ch6_patok_done_count(), "Segel melemah! Hati-hati, entitas rawa makin cepat memburu!", 4.5)

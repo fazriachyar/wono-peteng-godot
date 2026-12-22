@@ -1,6 +1,8 @@
-[PATCH_ONLY] v115 (0.49.0): Fix 3 Bug Percabangan Cerita & Ending Bab 6-7
+[PATCH_ONLY] v116 (0.50.0): Polish Game Feel, Voice Ducking Audio, & Haptik Mobile
 
-- Tampilkan tombol Dark Ending (cover_up) di Panel Keputusan Bab 7 dalam status nonaktif dengan petunjuk syarat saat terkunci, bukan disembunyikan diam-diam
-- Tambah auto-save (GameManager.save_game()) segera setelah pemain memilih mematahkan atau memperkuat Patok Paku Bumi di Bab 6 agar progres pilihan tidak hilang jika keluar sebelum Gerbang Pendopo
-- Bedakan teks narasi Bad Ending (wono_peteng_rises) antara gugur melawan Wujud Asli Sang Penunggu (HP <= 0) dan memaksa menghancurkan Altar Segel tanpa persiapan/bukti lengkap
-- Bump versi ke v115 / 0.49.0 (version/code 119)
+- Tambah Automatic Voice Ducking (-7.5 dB halus) di AudioManager agar suara dialog/voiceline selalu jernih di atas musik dan ambience hutan
+- Tambah umpan balik Getar Haptik HP (GameManager.trigger_haptic) pada serangan musuh, horror pulse, tebasan kapak boss Bab 7, kematian boss, dan pematahan Patok Bab 6
+- Tingkatkan guncangan kamera menjadi trauma-squared dengan roll halus serta tambah Dynamic Sprint FOV Kick di player_controller.gd
+- Tambah pengaman _exit_tree() pada ch7_entity_boss.gd agar Engine.time_scale selalu pulih ke 1.0 jika scene keluar di tengah hit-stop
+- Tambah opsi Aksesibilitas Getar Haptik HP & Intensitas Guncangan Kamera (Mati/Sedang/Penuh) di panel Pengaturan mobile_hud.gd (tersimpan di settings)
+- Bump versi ke v116 / 0.50.0 (version/code 120)

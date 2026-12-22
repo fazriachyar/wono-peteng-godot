@@ -352,6 +352,7 @@ func receive_axe_hit(attacker_pos: Vector3) -> bool:
 	AudioManager.play_sfx("res://assets/audio/sfx/sfx_axe_boss_impact.ogg", -0.5, 0.06)
 	AudioManager.play_sfx("res://assets/audio/sfx/wood_chop.ogg", -2.5, 0.08)
 	_play_roar_3d(-1.5)
+	GameManager.trigger_haptic(70 if was_stunned else 50, 0.90)
 	GameManager.horror_pulse.emit(0.78)
 	_trigger_hit_stop(0.055)
 
@@ -396,6 +397,8 @@ func _play_death_once() -> void:
 
 
 func _die() -> void:
+	Engine.time_scale = 1.0
+	GameManager.trigger_haptic(180, 1.0)
 	current_state = BossState.DEAD
 	current_hp = 0.0
 	_is_recovering = false
@@ -698,6 +701,11 @@ func _process(delta: float) -> void:
 		_body_pivot.rotation.z = lerpf(_body_pivot.rotation.z, 0.0, minf(1.0, delta * 6.0))
 	if _head_pivot != null:
 		_head_pivot.rotation.z = sin(_anim_time * 1.9) * 0.09
+
+
+func _exit_tree() -> void:
+	if Engine.time_scale < 0.99:
+		Engine.time_scale = 1.0
 
 
 func _trigger_hit_stop(duration_sec: float) -> void:

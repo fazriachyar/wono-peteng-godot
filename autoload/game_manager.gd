@@ -95,6 +95,8 @@ var _segment_fail_counts: Dictionary = {}
 var audio_bgm_vol: float = 0.65
 var audio_sfx_vol: float = 0.75
 var audio_voice_vol: float = 1.00
+var haptic_enabled: bool = true
+var camera_shake_scale: float = 1.0
 
 var active_save_slot: int = 1
 var is_loading_save: bool = false
@@ -595,11 +597,19 @@ func trigger_ending_with_type(etype: String) -> void:
 	set_state(GameState.ENDING)
 
 
+func trigger_haptic(duration_ms: int, amplitude: float = -1.0) -> void:
+	if not haptic_enabled or duration_ms <= 0:
+		return
+	if OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("mobile"):
+		Input.vibrate_handheld(clampi(duration_ms, 10, 400), amplitude)
+
+
 func apply_damage(amount: float, reason: String) -> void:
 	if state != GameState.PLAYING:
 		return
 	health = maxf(0.0, health - amount)
 	AchievementManager.record_damage(amount)
+	trigger_haptic(int(clampf(amount * 3.5, 45.0, 140.0)), 0.85)
 	horror_pulse.emit(clampf(amount / 25.0, 0.35, 1.0))
 	stats_changed.emit(health, stamina, hunger, flashlight_battery)
 	if health <= 0.0:
@@ -824,6 +834,8 @@ func save_graphics_settings() -> void:
 		"audio_bgm_vol": audio_bgm_vol,
 		"audio_sfx_vol": audio_sfx_vol,
 		"audio_voice_vol": audio_voice_vol,
+		"haptic_enabled": haptic_enabled,
+		"camera_shake_scale": camera_shake_scale,
 	}
 	var file: FileAccess = FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
 	if file != null:
@@ -867,6 +879,8 @@ func load_graphics_settings() -> void:
 	audio_bgm_vol = clampf(float(d.get("audio_bgm_vol", 0.65)), 0.0, 1.0)
 	audio_sfx_vol = clampf(float(d.get("audio_sfx_vol", 0.75)), 0.0, 1.0)
 	audio_voice_vol = clampf(float(d.get("audio_voice_vol", 1.00)), 0.0, 1.0)
+	haptic_enabled = bool(d.get("haptic_enabled", true))
+	camera_shake_scale = clampf(float(d.get("camera_shake_scale", 1.0)), 0.0, 1.0)
 	quality_low = gfx_low_fx or gfx_max_fps <= 45
 	apply_runtime_graphics()
 

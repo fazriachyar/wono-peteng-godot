@@ -16,6 +16,7 @@ var _voice_base_db: float = -1.5
 var _last_random_voice: Dictionary = {}
 var _heartbeat_player: AudioStreamPlayer
 var _breathing_player: AudioStreamPlayer
+var _voice_duck_db: float = 0.0
 
 const SFX_POOL_SIZE: int = 8
 const PRELOAD_SFX_PATHS: Array[String] = [
@@ -74,11 +75,27 @@ func _vol_offset_db(vol: float) -> float:
 	return linear_to_db(clampf(vol, 0.01, 1.0))
 
 
-func apply_audio_volumes() -> void:
+func _process(delta: float) -> void:
+	var target_duck: float = -7.5 if is_voice_playing() else 0.0
+	if absf(_voice_duck_db - target_duck) > 0.04:
+		var duck_speed: float = 9.0 if target_duck < _voice_duck_db else 3.2
+		_voice_duck_db = lerpf(_voice_duck_db, target_duck, 1.0 - exp(-duck_speed * delta))
+		_apply_bgm_volumes_with_duck()
+	elif _voice_duck_db != target_duck:
+		_voice_duck_db = target_duck
+		_apply_bgm_volumes_with_duck()
+
+
+func _apply_bgm_volumes_with_duck() -> void:
+	var bgm_off: float = _vol_offset_db(GameManager.audio_bgm_vol)
 	if _music_player != null:
-		_music_player.volume_db = _music_base_db + _vol_offset_db(GameManager.audio_bgm_vol)
+		_music_player.volume_db = _music_base_db + bgm_off + _voice_duck_db
 	if _ambient_player != null:
-		_ambient_player.volume_db = _ambient_base_db + _vol_offset_db(GameManager.audio_bgm_vol)
+		_ambient_player.volume_db = _ambient_base_db + bgm_off + _voice_duck_db
+
+
+func apply_audio_volumes() -> void:
+	_apply_bgm_volumes_with_duck()
 	if _voice_player != null:
 		_voice_player.volume_db = _voice_base_db + _vol_offset_db(GameManager.audio_voice_vol)
 
@@ -130,7 +147,7 @@ func play_music(path: String, volume_db: float = -14.0, fallback_path: String = 
 		return
 	_music_base_db = volume_db
 	if _current_music_path == resolved and _music_player.playing:
-		_music_player.volume_db = _music_base_db + _vol_offset_db(GameManager.audio_bgm_vol)
+		_music_player.volume_db = _music_base_db + _vol_offset_db(GameManager.audio_bgm_vol) + _voice_duck_db
 		return
 	var stream: AudioStream = _load_stream(resolved)
 	if stream == null:
@@ -138,7 +155,7 @@ func play_music(path: String, volume_db: float = -14.0, fallback_path: String = 
 	_ensure_loop(stream)
 	_current_music_path = resolved
 	_music_player.stream = stream
-	_music_player.volume_db = _music_base_db + _vol_offset_db(GameManager.audio_bgm_vol)
+	_music_player.volume_db = _music_base_db + _vol_offset_db(GameManager.audio_bgm_vol) + _voice_duck_db
 	_music_player.play()
 
 
@@ -148,7 +165,7 @@ func play_ambient(path: String, volume_db: float = -16.0, fallback_path: String 
 		return
 	_ambient_base_db = volume_db
 	if _current_ambient_path == resolved and _ambient_player.playing:
-		_ambient_player.volume_db = _ambient_base_db + _vol_offset_db(GameManager.audio_bgm_vol)
+		_ambient_player.volume_db = _ambient_base_db + _vol_offset_db(GameManager.audio_bgm_vol) + _voice_duck_db
 		return
 	var stream: AudioStream = _load_stream(resolved)
 	if stream == null:
@@ -156,7 +173,7 @@ func play_ambient(path: String, volume_db: float = -16.0, fallback_path: String 
 	_ensure_loop(stream)
 	_current_ambient_path = resolved
 	_ambient_player.stream = stream
-	_ambient_player.volume_db = _ambient_base_db + _vol_offset_db(GameManager.audio_bgm_vol)
+	_ambient_player.volume_db = _ambient_base_db + _vol_offset_db(GameManager.audio_bgm_vol) + _voice_duck_db
 	_ambient_player.play()
 
 
