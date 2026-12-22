@@ -1,6 +1,7 @@
-[PATCH_ONLY] v118 (0.52.0): Fix & Upgrade Peta GPS HP (Bab 2B, Desa Kalirejo, Kantor Dinas, & Label Zona)
+[PATCH_ONLY] v119 (0.53.0): Overhaul Pertarungan Boss Bab 7 (Telegraph Serangan, Fase 2 Enrage, & Fix Cooldown Pause)
 
-- Tambah peta GPS khusus Chapter 2B (Jalur Jurang Kabut): menggambar jalur berliku S-curve, jurang kabut, Jembatan Gantung, dan 6 landmark asli (menggantikan fallback peta Bab 1/Bab 2 yang salah)
-- Tambah peta GPS khusus sub-zona Bab 1 Desa Kalirejo (Jalan Raya, Halte Bus, Warung Desa) dan Kantor Dinas Kehutanan
-- Tambah label nama sektor/zona aktif di sudut kiri atas Peta GPS untuk semua bab (Bab 1 hingga Bab 7)
-- Bump versi ke v118 / 0.52.0 (version/code 122)
+- Fix bug cooldown & timer boss Bab 7 yang tetap berjalan saat game di-Pause atau input terkunci (guard GameState.PLAYING dipindah ke atas)
+- Tambah telegraph serangan 0.42 detik sebelum tebasan boss mendarat (mata merah menyala, ancang-ancang tubuh, getar haptik peringatan) sehingga pemain bisa menghindar keluar jangkauan 2.95m atau membatalkannya dengan tebasan/stun senter
+- Tambah Fase 2 Enrage saat HP Boss <= 50% (kecepatan buru naik ke 6.10, warna bar HP berubah crimson-magenta, auman + notifikasi fase) serta hit-flash pada bar HP 3D
+- Seimbangkan regenerasi HP boss agar tidak memulihkan 5.2 HP/detik di tengah pengejaran aktif (hanya pulih saat PATROL/RECOVER >= 7 detik atau pelan 2.2 HP/detik saat RETREAT)
+- Bump versi ke v119 / 0.53.0 (version/code 123)

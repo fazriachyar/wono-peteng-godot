@@ -35,6 +35,8 @@ var _lose_sight_timer: float = 0.0
 var _retreat_timer: float = 0.0
 var _roar_cooldown: float = 4.0
 var _attack_cooldown: float = 0.0
+var _attack_windup_timer: float = 0.0
+var _phase2_triggered: bool = false
 var _anim_time: float = 0.0
 var _stun_notified: bool = false
 var _time_since_last_hit: float = 0.0
@@ -314,9 +316,15 @@ func _update_healthbar_3d() -> void:
 		_hp_fill_pivot.scale.x = maxf(0.001, ratio)
 		_hp_fill_pivot.scale.y = (1.0 + sin(_anim_time * 9.0) * 0.20) if _is_recovering else 1.0
 	if _hp_fill_mat != null:
-		if _is_recovering:
+		if _hit_react_timer > 0.32:
+			_hp_fill_mat.albedo_color = Color(1.0, 0.95, 0.78)
+		elif current_state == BossState.STUNNED:
+			_hp_fill_mat.albedo_color = Color(1.0, 0.84, 0.28)
+		elif _is_recovering:
 			var pulse: float = 0.5 + 0.5 * sin(_anim_time * 9.0)
 			_hp_fill_mat.albedo_color = Color(0.95, 0.34, 0.12).lerp(Color(0.28, 0.96, 0.44), pulse)
+		elif _phase2_triggered:
+			_hp_fill_mat.albedo_color = Color(0.96, 0.10, 0.32)
 		else:
 			_hp_fill_mat.albedo_color = Color(0.88, 0.12, 0.10)
 
@@ -331,6 +339,9 @@ func receive_axe_hit(attacker_pos: Vector3) -> bool:
 	current_hp = maxf(0.0, current_hp - dmg)
 	_time_since_last_hit = 0.0
 	_is_recovering = false
+	_attack_windup_timer = 0.0
+	if _body_pivot != null:
+		_body_pivot.scale = Vector3.ONE
 	if current_state == BossState.RECOVER:
 		current_state = BossState.HUNT
 	_hit_react_timer = 0.55
@@ -363,6 +374,18 @@ func receive_axe_hit(attacker_pos: Vector3) -> bool:
 
 	if current_hp <= 0.0:
 		_die()
+	elif not _phase2_triggered and current_hp <= max_hp * 0.5:
+		_phase2_triggered = true
+		hunt_speed = 6.10
+		patrol_speed = 3.75
+		_play_roar_3d(0.0)
+		GameManager.trigger_haptic(140, 1.0)
+		GameManager.horror_pulse.emit(0.85)
+		GameManager.push_notification(
+			"FASE 2: AMARAH PENUNGGU!",
+			"Entitas mengamuk dan bergerak lebih cepat! Sorot senter untuk stun sebelum menebas!",
+			4.5
+		)
 	elif was_recovering:
 		GameManager.push_notification(
 			"Regenerasi Digagalkan!",
@@ -465,6 +488,9 @@ func _trigger_stun() -> void:
 	stun_timer = 4.0
 	stun_cooldown = 10.0
 	flash_exposure = 0.0
+	_attack_windup_timer = 0.0
+	if _body_pivot != null:
+		_body_pivot.scale = Vector3.ONE
 	_lose_sight_timer = 0.0
 	_stun_notified = true
 	AudioManager.play_sfx_3d(
@@ -540,13 +566,6 @@ func _play_roar_3d(volume_db: float = -2.5, fallback_sfx: String = "res://assets
 
 
 func _process(delta: float) -> void:
-	_anim_time += delta
-	stun_cooldown = maxf(0.0, stun_cooldown - delta)
-	hit_cooldown = maxf(0.0, hit_cooldown - delta)
-	_hit_react_timer = maxf(0.0, _hit_react_timer - delta)
-	_roar_cooldown = maxf(0.0, _roar_cooldown - delta)
-	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
-	_recover_sfx_timer = maxf(0.0, _recover_sfx_timer - delta)
 	_update_healthbar_3d()
 
 	if current_state == BossState.DEAD:
@@ -555,14 +574,25 @@ func _process(delta: float) -> void:
 	if GameManager.state != GameManager.GameState.PLAYING or _player == null or _player.input_locked:
 		return
 
-	# Regenerasi HP otomatis jika tidak diserang >= 5.5 detik atau saat mundur
+	_anim_time += delta
+	stun_cooldown = maxf(0.0, stun_cooldown - delta)
+	hit_cooldown = maxf(0.0, hit_cooldown - delta)
+	_hit_react_timer = maxf(0.0, _hit_react_timer - delta)
+	_roar_cooldown = maxf(0.0, _roar_cooldown - delta)
+	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
+	_recover_sfx_timer = maxf(0.0, _recover_sfx_timer - delta)
+
+	# Regenerasi HP otomatis hanya saat keluar dari pertarungan (PATROL/RECOVER >= 7.0 detik) atau pelan saat RETREAT
 	if current_hp < max_hp and current_state != BossState.STUNNED and _hit_react_timer <= 0.0:
 		_time_since_last_hit += delta
-		if _time_since_last_hit >= 5.5 or current_state == BossState.RETREAT:
+		var can_regen_idle: bool = (_time_since_last_hit >= 7.0 and (current_state == BossState.PATROL or current_state == BossState.RECOVER))
+		var can_regen_retreat: bool = (current_state == BossState.RETREAT and _time_since_last_hit >= 2.0)
+		if can_regen_idle or can_regen_retreat:
 			_is_recovering = true
-			if _time_since_last_hit >= 5.5 and current_state == BossState.PATROL:
+			if can_regen_idle and current_state == BossState.PATROL:
 				current_state = BossState.RECOVER
-			current_hp = minf(max_hp, current_hp + 5.2 * delta)
+			var regen_rate: float = 4.6 if can_regen_idle else 2.2
+			current_hp = minf(max_hp, current_hp + regen_rate * delta)
 			if _recover_sfx_timer <= 0.0:
 				_recover_sfx_timer = 3.8
 				_play_roar_3d(-8.0, "res://assets/audio/sfx/ghost_whisper_far.ogg")
@@ -631,17 +661,36 @@ func _process(delta: float) -> void:
 				_lose_sight_timer = 0.0
 			else:
 				_lose_sight_timer += delta
-			_move_toward_xz(p_pos, hunt_speed, delta)
-			if _roar_cooldown <= 0.0:
-				_roar_cooldown = randf_range(11.0, 16.0)
-				_play_roar_3d(-3.0)
-			if dist_xz < 2.2 and _attack_cooldown <= 0.0:
-				_attack_cooldown = 4.5
-				current_state = BossState.RETREAT
-				_retreat_timer = 3.5
-				_play_roar_3d(-1.0, "res://assets/audio/sfx/jumpscare_guardian_ch2.ogg")
-				GameManager.apply_damage(34.0, "Serangan Wujud Asli Penunggu Wono Peteng")
-			elif _lose_sight_timer > 2.5:
+			if _attack_windup_timer > 0.0:
+				_attack_windup_timer -= delta
+				_move_toward_xz(p_pos, hunt_speed * 0.25, delta)
+				if _eye_mat != null:
+					_eye_mat.emission = Color(1.0, 0.14, 0.08)
+					_eye_mat.emission_energy_multiplier = 7.5
+				if _body_pivot != null:
+					_body_pivot.scale = Vector3(1.04, 1.08, 1.04)
+				if _attack_windup_timer <= 0.0:
+					if _body_pivot != null:
+						_body_pivot.scale = Vector3.ONE
+					if dist_xz <= 2.95:
+						_attack_cooldown = 4.2 if _phase2_triggered else 4.6
+						current_state = BossState.RETREAT
+						_retreat_timer = 3.0 if _phase2_triggered else 3.5
+						_play_roar_3d(-1.0, "res://assets/audio/sfx/jumpscare_guardian_ch2.ogg")
+						GameManager.apply_damage(34.0, "Serangan Wujud Asli Penunggu Wono Peteng")
+					else:
+						_attack_cooldown = 2.4
+						AudioManager.play_sfx_3d("res://assets/audio/sfx/axe_draw.ogg", global_position, -3.5, 22.0)
+			else:
+				_move_toward_xz(p_pos, hunt_speed, delta)
+				if _roar_cooldown <= 0.0:
+					_roar_cooldown = randf_range(11.0, 16.0)
+					_play_roar_3d(-3.0)
+				if dist_xz < 2.65 and _attack_cooldown <= 0.0:
+					_attack_windup_timer = 0.42
+					_play_roar_3d(-3.5)
+					GameManager.trigger_haptic(28, 0.55)
+				elif _lose_sight_timer > 2.5:
 				_last_known_pos = _player.global_position
 				_has_last_known = true
 				_investigate_timer = 5.5
