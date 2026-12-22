@@ -115,7 +115,11 @@ var _flow_last_obj_id: String = ""
 var _flow_stagnant_timer: float = 0.0
 var _ch2_rain_fade_voiced: bool = false
 var _sky_update_accum: float = 1.0
+var _atmo_update_accum: float = 1.0
+var _last_sun_dir: Vector3 = Vector3.ZERO
+var _last_rain_intensity: float = 0.0
 var _npc_update_accum: float = 0.0
+var _phantom_update_accum: float = 0.0
 var _benchmark_runner: BenchmarkRunner = null
 
 # State Cutscene Cinematic Awal (Bima turun dari bus) & Cutscene Cerita GTA-Style
@@ -261,6 +265,8 @@ func _setup_cinematic_post_fx() -> void:
 
 
 func _rebuild_world(chapter: GameManager.ChapterId) -> void:
+	_atmo_update_accum = 1.0
+	_last_sun_dir = Vector3.ZERO
 	var loaded_snap: Dictionary = GameManager.consume_pending_loaded_snapshot()
 	var has_loaded_snap: bool = not loaded_snap.is_empty()
 	var loaded_player_state: Dictionary = loaded_snap.get("player_state", {}) if has_loaded_snap and loaded_snap.get("player_state", null) is Dictionary else {}
@@ -1102,7 +1108,7 @@ func _process(delta: float) -> void:
 		_update_ch5_blackout_entity(delta)
 	_update_ch7_stalkers(delta)
 	_update_dynamic_npcs(delta)
-	_update_phantom_apparitions()
+	_update_phantom_apparitions(delta)
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2B:
 		_update_ch2b_bridge_and_wind(delta)
 
@@ -1302,6 +1308,13 @@ func _update_atmosphere(_delta: float) -> void:
 		return
 
 	var bench_active: bool = (_benchmark_runner != null and _benchmark_runner.active)
+	var urgent_atmo: bool = bench_active or _menu_lightning_flash > 0.01 or _blackout_factor > 0.001
+	_atmo_update_accum += _delta
+	if not urgent_atmo and _atmo_update_accum < 0.05:
+		_sky_update_accum += _delta
+		_update_rain_weather(_delta, _last_rain_intensity)
+		return
+	_atmo_update_accum = 0.0
 	var in_menu: bool = (GameManager.state == GameManager.GameState.MAIN_MENU) and not bench_active
 	var is_ch2: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2)
 	var is_ch3: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3)
@@ -1350,7 +1363,9 @@ func _update_atmosphere(_delta: float) -> void:
 	if light_dir.y < 0.14:
 		light_dir.y = 0.14
 		light_dir = light_dir.normalized()
-	sun_light.look_at_from_position(light_dir * 30.0, Vector3.ZERO, Vector3.UP)
+	if light_dir.distance_squared_to(_last_sun_dir) > 0.00001:
+		_last_sun_dir = light_dir
+		sun_light.look_at_from_position(light_dir * 30.0, Vector3.ZERO, Vector3.UP)
 
 	var day_light_col: Color = Color(1.0, 0.93, 0.82)
 	var sunset_light_col: Color = Color(1.0, 0.58, 0.30)
@@ -1443,6 +1458,7 @@ func _update_atmosphere(_delta: float) -> void:
 		env.fog_light_color = env.fog_light_color.lerp(Color(0.32, 0.42, 0.58), _menu_lightning_flash * 0.65)
 		sun_light.light_energy += _menu_lightning_flash * 1.15
 		sun_light.light_color = sun_light.light_color.lerp(Color(0.80, 0.90, 1.0), _menu_lightning_flash * 0.75)
+	_last_rain_intensity = rain_intensity
 	_update_rain_weather(_delta, rain_intensity)
 	var is_ch4_explore: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_4 and QuestManager.ch4_chase_completed and (_ch4_chase == null or not _ch4_chase.active))
 	var blk: float = _blackout_factor if ((is_ch2 or is_ch4_explore) and not in_menu and not in_cave) else 0.0
@@ -1545,11 +1561,11 @@ func _update_atmosphere(_delta: float) -> void:
 		var genset_mult: float = 0.0 if power_dead else (1.65 if QuestManager.ch1_genset_running else 0.55)
 		var flicker: float = 1.0 + sin(_menu_time * 13.0) * 0.05
 		var p_pos_hl: Vector3 = player.global_position if (player != null and is_instance_valid(player)) else Vector3.ZERO
+		var is_mob_hl: bool = OS.has_feature("android") or OS.has_feature("mobile")
+		var hl_max_sq: float = 676.0 if GameManager.gfx_low_fx else (1296.0 if is_mob_hl else 999999.0)
 		for i: int in range(_house_lights.size()):
 			var l: OmniLight3D = _house_lights[i]
 			if is_instance_valid(l):
-				var is_mob_hl: bool = OS.has_feature("android") or OS.has_feature("mobile")
-				var hl_max_sq: float = 676.0 if GameManager.gfx_low_fx else (1296.0 if is_mob_hl else 999999.0)
 				var far_culled: bool = l.global_position.distance_squared_to(p_pos_hl) > hl_max_sq
 				if power_dead or far_culled:
 					l.visible = false
@@ -3977,6 +3993,8 @@ func _on_day_or_time_changed(day: int, _hour: float) -> void:
 func _apply_graphics_settings() -> void:
 	GameManager.apply_runtime_graphics()
 	_sky_update_accum = 1.0
+	_atmo_update_accum = 1.0
+	_last_sun_dir = Vector3.ZERO
 	_last_night_render_opt = -1
 	var is_mob_os: bool = OS.has_feature("android") or OS.has_feature("mobile")
 	var is_high_gfx: bool = GameManager.gfx_shadows_enabled and not GameManager.gfx_low_fx and not GameManager.quality_low
@@ -4945,7 +4963,11 @@ func _update_dynamic_npcs(delta: float) -> void:
 		if npc == null or not is_instance_valid(npc) or not npc.visible:
 			continue
 		var is_far_npc: bool = player != null and npc.global_position.distance_squared_to(p_pos) > max_anim_dist_sq
-		var ap_cull: AnimationPlayer = WorldBuilder._find_animation_player(npc)
+		var ap_cull: AnimationPlayer = npc.get_meta("cached_ap", null) as AnimationPlayer
+		if ap_cull == null or not is_instance_valid(ap_cull):
+			ap_cull = WorldBuilder._find_animation_player(npc)
+			if ap_cull != null:
+				npc.set_meta("cached_ap", ap_cull)
 		if ap_cull != null:
 			if ap_cull.active == is_far_npc:
 				ap_cull.active = not is_far_npc
@@ -4999,9 +5021,13 @@ func _update_dynamic_npcs(delta: float) -> void:
 			npc.set_meta("pose_timer", pose_t)
 
 
-func _update_phantom_apparitions() -> void:
+func _update_phantom_apparitions(delta: float) -> void:
 	if player == null:
 		return
+	_phantom_update_accum += delta
+	if _phantom_update_accum < 0.10:
+		return
+	_phantom_update_accum = 0.0
 	var nodes: Array[Node] = get_tree().get_nodes_in_group("phantom_apparition")
 	if nodes.is_empty():
 		return

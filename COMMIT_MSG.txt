@@ -1,1 +1,1 @@
-v0.96.0 (v165): Optimize equipment_rig.gd _process (remove per-frame runtime offset sync, pause idle pose, dirty-check LED) and player_controller.gd (dirty-check flashlight lights, reuse LOS ray query, squared-dist interactable reject) [PATCH_ONLY]
+v0.97.0 (v166): Throttle steady-state _update_atmosphere() Environment/light writes to 20Hz with dirty-checked sun_light transform, hoist mobile house-light check, and dirty-check bio audio updates [PATCH_ONLY]

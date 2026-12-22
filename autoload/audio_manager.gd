@@ -517,8 +517,12 @@ func update_bio_audio(tension_norm: float, fatigue_norm: float, active: bool) ->
 		if _heartbeat_player.stream != null:
 			if not _heartbeat_player.playing:
 				_heartbeat_player.play()
-			_heartbeat_player.volume_db = lerpf(-26.0, -4.5, clampf(tension_norm, 0.0, 1.0)) + sfx_off
-			_heartbeat_player.pitch_scale = lerpf(0.92, 1.32, clampf(tension_norm, 0.0, 1.0))
+			var hb_db: float = lerpf(-26.0, -4.5, clampf(tension_norm, 0.0, 1.0)) + sfx_off
+			var hb_pitch: float = lerpf(0.92, 1.32, clampf(tension_norm, 0.0, 1.0))
+			if absf(_heartbeat_player.volume_db - hb_db) > 0.08:
+				_heartbeat_player.volume_db = hb_db
+			if absf(_heartbeat_player.pitch_scale - hb_pitch) > 0.01:
+				_heartbeat_player.pitch_scale = hb_pitch
 	elif _heartbeat_player.playing:
 		_heartbeat_player.stop()
 
@@ -531,7 +535,11 @@ func update_bio_audio(tension_norm: float, fatigue_norm: float, active: bool) ->
 		if _breathing_player.stream != null:
 			if not _breathing_player.playing:
 				_breathing_player.play()
-			_breathing_player.volume_db = lerpf(-28.0, -9.5, clampf(fatigue_norm, 0.0, 1.0)) + sfx_off
-			_breathing_player.pitch_scale = lerpf(0.96, 1.18, clampf(fatigue_norm, 0.0, 1.0))
+			var br_db: float = lerpf(-28.0, -9.5, clampf(fatigue_norm, 0.0, 1.0)) + sfx_off
+			var br_pitch: float = lerpf(0.96, 1.18, clampf(fatigue_norm, 0.0, 1.0))
+			if absf(_breathing_player.volume_db - br_db) > 0.08:
+				_breathing_player.volume_db = br_db
+			if absf(_breathing_player.pitch_scale - br_pitch) > 0.01:
+				_breathing_player.pitch_scale = br_pitch
 	elif _breathing_player.playing:
 		_breathing_player.stop()
