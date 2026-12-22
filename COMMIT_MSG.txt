@@ -1,1 +1,1 @@
-v0.87.0 (v156): Fix Android 1080p HiDPI 3D render scale cap in game_manager.gd to read physical DisplayServer.window_get_size() (~0.86x on 2800x1260) for cooler GPU thermals [PATCH_ONLY]
+v0.88.0 (v157): Add DeviceThermalMonitor (AndroidRuntime + JavaClassWrapper + sysfs fallback) to show live battery/CPU/GPU temp & OS thermal status in Debug FPS HUD and 11-Map Benchmark logs [PATCH_ONLY]

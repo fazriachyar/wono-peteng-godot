@@ -23,6 +23,13 @@ var _saved_state: Dictionary = {}
 var _live_ui_accum: float = 0.0
 var _last_report_text: String = ""
 var _last_saved_paths: PackedStringArray = PackedStringArray()
+var _thermal_start: Dictionary = {}
+var _thermal_end: Dictionary = {}
+var _peak_bat_c: float = -1.0
+var _peak_cpu_c: float = -1.0
+var _peak_gpu_c: float = -1.0
+var _peak_thermal_status: int = -1
+var _peak_headroom: float = -1.0
 
 # UI Nodes
 var _hud_bar: PanelContainer = null
@@ -56,6 +63,14 @@ func start_benchmark() -> void:
 	_last_saved_paths = PackedStringArray()
 	_result_overlay.visible = false
 	_hud_bar.visible = true
+	_peak_bat_c = -1.0
+	_peak_cpu_c = -1.0
+	_peak_gpu_c = -1.0
+	_peak_thermal_status = -1
+	_peak_headroom = -1.0
+	_thermal_start = DeviceThermalMonitor.force_refresh().duplicate()
+	_thermal_end = _thermal_start.duplicate()
+	_track_thermal_peaks(_thermal_start)
 
 	# Simpan state lama agar save/progress pemain tidak berubah
 	_saved_state = {
@@ -463,12 +478,16 @@ func _record_stage_result(st: Dictionary) -> void:
 		"max_dc": max_dc,
 		"avg_prim": avg_prim,
 		"ram_mb": _ram_peak_mb,
+		"thermal_str": DeviceThermalMonitor.format_compact_bench(),
 	})
+	_track_thermal_peaks(DeviceThermalMonitor.get_snapshot())
 
 
 func _complete_benchmark() -> void:
 	active = false
 	_hud_bar.visible = false
+	_thermal_end = DeviceThermalMonitor.force_refresh().duplicate()
+	_track_thermal_peaks(_thermal_end)
 	_last_report_text = _build_report_text()
 	_last_saved_paths = _export_report_txt(_last_report_text)
 
@@ -535,6 +554,9 @@ func _build_report_text() -> String:
 		lines.append("  Render     : Avg DC %.0f (Max %d) | Avg Primitives %dK | RAM %.0f MB" % [
 			float(r["avg_dc"]), int(r["max_dc"]), int(int(r["avg_prim"]) / 1000), float(r["ram_mb"])
 		])
+		var t_str: String = str(r.get("thermal_str", ""))
+		if not t_str.is_empty():
+			lines.append("  Suhu       : %s" % t_str)
 		lines.append("")
 		total_avg_fps += r_avg
 		total_low1 += float(r["low1_fps"])
@@ -568,6 +590,45 @@ func _build_report_text() -> String:
 	lines.append("  Map Paling Ringan : %s (%.1f FPS)" % [best_name, best_fps])
 	lines.append("  Rata-rata DC      : %.0f (Puncak: %d DC)" % [ov_dc, peak_dc_all])
 	lines.append("  Puncak RAM Statis : %.0f MB" % peak_ram_all)
+	var bat_s: float = float(_thermal_start.get("battery_c", -1.0))
+	var bat_e: float = float(_thermal_end.get("battery_c", -1.0))
+	if bat_s > 0.0 or bat_e > 0.0 or _peak_bat_c > 0.0:
+		lines.append("  Suhu Baterai      : %.1f°C -> %.1f°C (Puncak: %.1f°C)" % [
+			bat_s if bat_s > 0.0 else _peak_bat_c,
+			bat_e if bat_e > 0.0 else _peak_bat_c,
+			maxf(_peak_bat_c, maxf(bat_s, bat_e))
+		])
+	var cpu_s: float = float(_thermal_start.get("cpu_c", -1.0))
+	var cpu_e: float = float(_thermal_end.get("cpu_c", -1.0))
+	if cpu_s > 0.0 or cpu_e > 0.0 or _peak_cpu_c > 0.0:
+		lines.append("  Suhu CPU          : %.1f°C -> %.1f°C (Puncak: %.1f°C)" % [
+			cpu_s if cpu_s > 0.0 else _peak_cpu_c,
+			cpu_e if cpu_e > 0.0 else _peak_cpu_c,
+			maxf(_peak_cpu_c, maxf(cpu_s, cpu_e))
+		])
+	var gpu_s: float = float(_thermal_start.get("gpu_c", -1.0))
+	var gpu_e: float = float(_thermal_end.get("gpu_c", -1.0))
+	if gpu_s > 0.0 or gpu_e > 0.0 or _peak_gpu_c > 0.0:
+		lines.append("  Suhu GPU          : %.1f°C -> %.1f°C (Puncak: %.1f°C)" % [
+			gpu_s if gpu_s > 0.0 else _peak_gpu_c,
+			gpu_e if gpu_e > 0.0 else _peak_gpu_c,
+			maxf(_peak_gpu_c, maxf(gpu_s, gpu_e))
+		])
+	var ts_s: String = str(_thermal_start.get("thermal_label", ""))
+	var ts_e: String = str(_thermal_end.get("thermal_label", ""))
+	var ts_pk: String = DeviceThermalMonitor.thermal_status_to_label(_peak_thermal_status)
+	if not ts_s.is_empty() or not ts_e.is_empty() or not ts_pk.is_empty():
+		var hr_txt: String = (" | Beban Termal Puncak: %d%%" % int(roundf(_peak_headroom * 100.0))) if _peak_headroom >= 0.0 else ""
+		lines.append("  Status Termal OS  : %s -> %s (Puncak: %s%s)" % [
+			ts_s if not ts_s.is_empty() else "-",
+			ts_e if not ts_e.is_empty() else "-",
+			ts_pk if not ts_pk.is_empty() else "-",
+			hr_txt
+		])
+	var pct_s: int = int(_thermal_start.get("battery_pct", -1))
+	var pct_e: int = int(_thermal_end.get("battery_pct", -1))
+	if pct_s >= 0 and pct_e >= 0:
+		lines.append("  Baterai           : %d%% -> %d%% (%+d%%)" % [pct_s, pct_e, pct_e - pct_s])
 	lines.append("  Status Performa   : %s" % rating)
 	lines.append("============================================================")
 	return "\n".join(lines)
@@ -619,9 +680,31 @@ func _update_live_hud(st: Dictionary, dur: float) -> void:
 		_stage_lbl.text = "%s  (Sisa %.1f dtk)" % [str(st["name"]), rem]
 		_progress_bar.value = clampf((_stage_elapsed / maxf(dur, 0.1)) * 100.0, 0.0, 100.0)
 
-	_metrics_lbl.text = "FPS: %d (%.1f ms)  |  DC: %d  |  Tris: %dK  |  RAM: %d MB  |  Preset: %s" % [
-		fps_v, ms_v, dc_v, prim_k, ram_mb, GameManager.gfx_preset.to_upper()
+	var t_snap: Dictionary = DeviceThermalMonitor.get_snapshot()
+	_track_thermal_peaks(t_snap)
+	var t_live: String = DeviceThermalMonitor.format_compact_bench()
+	var t_suffix: String = "" if t_live.is_empty() else ("  |  " + t_live)
+	_metrics_lbl.text = "FPS: %d (%.1f ms)  |  DC: %d  |  Tris: %dK  |  RAM: %d MB  |  Preset: %s%s" % [
+		fps_v, ms_v, dc_v, prim_k, ram_mb, GameManager.gfx_preset.to_upper(), t_suffix
 	]
+
+
+func _track_thermal_peaks(snap: Dictionary) -> void:
+	var bc: float = float(snap.get("battery_c", -1.0))
+	if bc > _peak_bat_c:
+		_peak_bat_c = bc
+	var cc: float = float(snap.get("cpu_c", -1.0))
+	if cc > _peak_cpu_c:
+		_peak_cpu_c = cc
+	var gc: float = float(snap.get("gpu_c", -1.0))
+	if gc > _peak_gpu_c:
+		_peak_gpu_c = gc
+	var st_code: int = int(snap.get("thermal_status", -1))
+	if st_code > _peak_thermal_status:
+		_peak_thermal_status = st_code
+	var hr: float = float(snap.get("headroom", -1.0))
+	if hr > _peak_headroom:
+		_peak_headroom = hr
 
 
 func _finish_and_restore() -> void:

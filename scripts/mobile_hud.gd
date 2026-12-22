@@ -383,7 +383,9 @@ func _process(delta: float) -> void:
 			var frame_ms: float = Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
 			var dc_v: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 			var mem_mb: int = int(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0)
-			_perf_label.text = "FPS: %d (%.1f ms)  |  DC: %d  |  RAM: %d MB" % [fps_v, frame_ms, dc_v, mem_mb]
+			var perf_line: String = "FPS: %d (%.1f ms)  |  DC: %d  |  RAM: %d MB" % [fps_v, frame_ms, dc_v, mem_mb]
+			var thermal_line: String = DeviceThermalMonitor.format_hud_line()
+			_perf_label.text = perf_line if thermal_line.is_empty() else (perf_line + "\n" + thermal_line)
 	elif _perf_label != null and _perf_label.visible:
 		_perf_label.visible = false
 	if _notif_timer > 0.0:
