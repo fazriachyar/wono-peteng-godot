@@ -1,1 +1,1 @@
-v0.75.0 (v144): First-person game feel polish (smooth accel, strafe roll, landing dip, handheld flashlight lag) [PATCH_ONLY]
+v0.76.0 (v145): Audio mix & bus architecture polish (dedicated buses, Master limiter, pause-menu LPF muffling, smooth A/B music & ambient crossfades, organic SFX variation) [PATCH_ONLY]
