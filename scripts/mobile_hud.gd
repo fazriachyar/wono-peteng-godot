@@ -2738,13 +2738,13 @@ func _load_menu_fonts() -> void:
 		_menu_font_body = ResourceLoader.load("res://assets/fonts/IMFellEnglish-Regular.ttf") as Font
 
 
-func _make_clean_text_menu_button(label_text: String, font_sz: int = 21, accent: bool = false) -> Button:
+func _make_clean_text_menu_button(label_text: String, font_sz: int = 19, accent: bool = false) -> Button:
 	var btn: Button = Button.new()
 	btn.text = label_text
 	btn.flat = true
 	btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	btn.custom_minimum_size = Vector2(240, 36)
+	btn.custom_minimum_size = Vector2(220, 30)
 	btn.mouse_filter = Control.MOUSE_FILTER_PASS
 	btn.focus_mode = Control.FOCUS_NONE
 	if _menu_font_body != null:
@@ -2873,12 +2873,12 @@ func _build_main_menu() -> void:
 
 	# Subtle atmospheric bottom gradient scrim so 3D rainy forest gate shines clearly above
 	var grad: Gradient = Gradient.new()
-	grad.offsets = PackedFloat32Array([0.0, 0.48, 0.78, 1.0])
+	grad.offsets = PackedFloat32Array([0.0, 0.60, 0.82, 1.0])
 	grad.colors = PackedColorArray([
 		Color(0.01, 0.015, 0.02, 0.0),
-		Color(0.01, 0.015, 0.02, 0.14),
-		Color(0.01, 0.015, 0.02, 0.62),
-		Color(0.008, 0.012, 0.018, 0.86),
+		Color(0.01, 0.015, 0.02, 0.06),
+		Color(0.01, 0.015, 0.02, 0.60),
+		Color(0.008, 0.012, 0.018, 0.88),
 	])
 	var grad_tex: GradientTexture2D = GradientTexture2D.new()
 	grad_tex.gradient = grad
@@ -2896,16 +2896,16 @@ func _build_main_menu() -> void:
 
 	# Centered PC-style lower stack with proportional anchors (never overflows!) + invisible swipe-to-scroll
 	var center_wrap: VBoxContainer = VBoxContainer.new()
-	center_wrap.anchor_left = 0.16
-	center_wrap.anchor_right = 0.84
-	center_wrap.anchor_top = 0.48
-	center_wrap.anchor_bottom = 0.96
+	center_wrap.anchor_left = 0.24
+	center_wrap.anchor_right = 0.76
+	center_wrap.anchor_top = 0.64
+	center_wrap.anchor_bottom = 0.985
 	center_wrap.offset_left = 0
 	center_wrap.offset_right = 0
 	center_wrap.offset_top = 0
 	center_wrap.offset_bottom = 0
 	center_wrap.alignment = BoxContainer.ALIGNMENT_END
-	center_wrap.add_theme_constant_override("separation", 6)
+	center_wrap.add_theme_constant_override("separation", 3)
 	center_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_main_menu_panel.add_child(center_wrap)
 
@@ -2914,7 +2914,7 @@ func _build_main_menu() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if _menu_font_title != null:
 		title.add_theme_font_override("font", _menu_font_title)
-	title.add_theme_font_size_override("font_size", 40)
+	title.add_theme_font_size_override("font_size", 30)
 	title.add_theme_color_override("font_color", Color(0.95, 0.91, 0.82, 0.96))
 	title.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.03, 0.92))
 	title.add_theme_constant_override("outline_size", 6)
@@ -2954,7 +2954,7 @@ func _build_main_menu() -> void:
 	_menu_root_vbox.add_theme_constant_override("separation", 3)
 	scroll_content.add_child(_menu_root_vbox)
 
-	_menu_start_continue_btn = _make_clean_text_menu_button("Start / Continue", 22, true)
+	_menu_start_continue_btn = _make_clean_text_menu_button("Start / Continue", 20, true)
 	_menu_start_continue_btn.pressed.connect(func() -> void:
 		if _menu_swipe_moved:
 			return
@@ -2968,7 +2968,7 @@ func _build_main_menu() -> void:
 	)
 	_menu_root_vbox.add_child(_menu_start_continue_btn)
 
-	var opt_btn: Button = _make_clean_text_menu_button("Options", 20, false)
+	var opt_btn: Button = _make_clean_text_menu_button("Options", 18, false)
 	opt_btn.pressed.connect(func() -> void:
 		if _menu_swipe_moved:
 			return
@@ -2976,7 +2976,7 @@ func _build_main_menu() -> void:
 	)
 	_menu_root_vbox.add_child(opt_btn)
 
-	var exit_btn: Button = _make_clean_text_menu_button("Exit", 19, false)
+	var exit_btn: Button = _make_clean_text_menu_button("Exit", 17, false)
 	exit_btn.pressed.connect(func() -> void:
 		if _menu_swipe_moved:
 			return
@@ -2992,7 +2992,7 @@ func _build_main_menu() -> void:
 	_menu_play_sub_vbox.visible = false
 	scroll_content.add_child(_menu_play_sub_vbox)
 
-	_continue_btn = _make_clean_text_menu_button("Continue", 21, true)
+	_continue_btn = _make_clean_text_menu_button("Continue", 19, true)
 	_continue_btn.pressed.connect(func() -> void:
 		if _menu_swipe_moved:
 			return
@@ -3004,7 +3004,7 @@ func _build_main_menu() -> void:
 	)
 	_menu_play_sub_vbox.add_child(_continue_btn)
 
-	_menu_sub_load_slot_btn = _make_clean_text_menu_button("Pilih Slot Save", 18, false)
+	_menu_sub_load_slot_btn = _make_clean_text_menu_button("Pilih Slot Save", 17, false)
 	_menu_sub_load_slot_btn.pressed.connect(func() -> void:
 		if _menu_swipe_moved:
 			return
@@ -3012,7 +3012,7 @@ func _build_main_menu() -> void:
 	)
 	_menu_play_sub_vbox.add_child(_menu_sub_load_slot_btn)
 
-	var new_game_sub_btn: Button = _make_clean_text_menu_button("Mulai Tugas Baru", 18, false)
+	var new_game_sub_btn: Button = _make_clean_text_menu_button("Mulai Tugas Baru", 17, false)
 	new_game_sub_btn.pressed.connect(func() -> void:
 		if _menu_swipe_moved:
 			return
@@ -3020,7 +3020,7 @@ func _build_main_menu() -> void:
 	)
 	_menu_play_sub_vbox.add_child(new_game_sub_btn)
 
-	_chapter_select_btn = _make_clean_text_menu_button("Pilih Bab (%d/%d)" % [AchievementManager.get_unlocked_chapters_count(), AchievementManager.get_total_chapters_count()], 18, false)
+	_chapter_select_btn = _make_clean_text_menu_button("Pilih Bab (%d/%d)" % [AchievementManager.get_unlocked_chapters_count(), AchievementManager.get_total_chapters_count()], 17, false)
 	_chapter_select_btn.pressed.connect(func() -> void:
 		if _menu_swipe_moved:
 			return
@@ -3028,7 +3028,7 @@ func _build_main_menu() -> void:
 	)
 	_menu_play_sub_vbox.add_child(_chapter_select_btn)
 
-	var back_sub_btn: Button = _make_clean_text_menu_button("Kembali", 16, false)
+	var back_sub_btn: Button = _make_clean_text_menu_button("Kembali", 15, false)
 	back_sub_btn.add_theme_color_override("font_color", Color(0.68, 0.70, 0.72, 0.78))
 	back_sub_btn.pressed.connect(func() -> void:
 		if _menu_swipe_moved:

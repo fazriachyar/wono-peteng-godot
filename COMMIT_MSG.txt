@@ -1,1 +1,1 @@
-[PATCH_ONLY] v129 (0.61.1): Fix enum Ch1SubZone.POS_SEKTOR_IV di main_controller.gd:564
+[APK_REQUIRED] v130 (0.62.0): Turunkan Posisi Main Menu ke 34% Bawah Layar + Bundling APK Tekstur PBR Gemini Gerbang Hutan Larangan & Audio Petir Wikimedia Commons

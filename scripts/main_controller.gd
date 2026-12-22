@@ -1253,7 +1253,7 @@ func _animate_menu_camera() -> void:
 	var cz: float = -66.4 + drift * 0.35
 	var cy: float = TerrainBuilder.height_at(cx, cz, false) + 2.20 + sin(_menu_time * 0.28) * 0.055
 	var gate_y: float = TerrainBuilder.height_at(0.0, -78.0, false)
-	var target: Vector3 = Vector3(sway * 0.12, gate_y + 2.55, -78.5)
+	var target: Vector3 = Vector3(sway * 0.12, gate_y + 1.85, -78.5)
 	menu_camera.fov = 56.0
 	menu_camera.global_position = Vector3(cx, cy, cz)
 	menu_camera.look_at(target, Vector3.UP)

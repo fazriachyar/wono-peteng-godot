@@ -696,10 +696,13 @@ static func _build_forbidden_gate(
 	# Overhaul Gerbang Hutan Larangan (Sektor IV) dengan tekstur PBR Gemini (batu vulkanik berlumut, kayu jati tua, papan Hutan Larangan)
 	var volcanic_stone_mat: Material = stone_mat
 	if ResourceLoader.exists("res://assets/textures/gate_volcanic_stone.jpg"):
-		volcanic_stone_mat = _triplanar_mat("res://assets/textures/gate_volcanic_stone.jpg", Color(0.92, 0.94, 0.92), 0.84, 0.55)
+		volcanic_stone_mat = _triplanar_mat("res://assets/textures/gate_volcanic_stone.jpg", Color(0.84, 0.90, 0.86), 0.86, 0.65)
 	var teak_mat: Material = gate_wood_mat
 	if ResourceLoader.exists("res://assets/textures/gate_aged_teak.jpg"):
-		teak_mat = _triplanar_mat("res://assets/textures/gate_aged_teak.jpg", Color(0.90, 0.88, 0.84), 0.78, 0.50)
+		teak_mat = _triplanar_mat("res://assets/textures/gate_aged_teak.jpg", Color(0.88, 0.72, 0.56), 0.76, 0.70)
+	var crossbar_mat: Material = teak_mat
+	if ResourceLoader.exists("res://assets/textures/gate_aged_teak.jpg"):
+		crossbar_mat = _triplanar_mat("res://assets/textures/gate_aged_teak.jpg", Color(0.74, 0.54, 0.36), 0.72, 0.85)
 
 	var iron_mat: StandardMaterial3D = StandardMaterial3D.new()
 	iron_mat.albedo_color = Color(0.08, 0.085, 0.092)
@@ -784,8 +787,8 @@ static func _build_forbidden_gate(
 	l_omni.name = "GateHangingLanternLight"
 	l_omni.position = Vector3(0.0, -0.67, 0.15)
 	l_omni.light_color = Color(1.0, 0.64, 0.26)
-	l_omni.light_energy = 3.2
-	l_omni.omni_range = 16.5
+	l_omni.light_energy = 3.8
+	l_omni.omni_range = 19.0
 	l_omni.omni_attenuation = 1.4
 	l_omni.shadow_enabled = false
 	lantern_pivot.add_child(l_omni)
@@ -817,13 +820,13 @@ static func _build_forbidden_gate(
 
 	if with_crossbars:
 		# Palang melintang kayu jati tua + rantai besi berkarat (memblokir jalan masuk Hutan Larangan)
-		var bar_hi: MeshInstance3D = _spawn_box(parent, "GateCrossBarHi", center + Vector3(0.0, 1.92, 0.16), Vector3(5.65, 0.24, 0.16), teak_mat, true)
+		var bar_hi: MeshInstance3D = _spawn_box(parent, "GateCrossBarHi", center + Vector3(0.0, 1.92, 0.16), Vector3(5.65, 0.24, 0.16), crossbar_mat, true)
 		bar_hi.rotation_degrees.z = -2.2
-		var bar_lo: MeshInstance3D = _spawn_box(parent, "GateCrossBarLo", center + Vector3(0.0, 1.02, -0.14), Vector3(5.65, 0.24, 0.16), teak_mat, true)
+		var bar_lo: MeshInstance3D = _spawn_box(parent, "GateCrossBarLo", center + Vector3(0.0, 1.02, -0.14), Vector3(5.65, 0.24, 0.16), crossbar_mat, true)
 		bar_lo.rotation_degrees.z = 1.8
-		var diag_a: MeshInstance3D = _spawn_box(parent, "GateCrossDiagA", center + Vector3(0.0, 1.48, 0.02), Vector3(5.85, 0.20, 0.14), teak_mat, false)
+		var diag_a: MeshInstance3D = _spawn_box(parent, "GateCrossDiagA", center + Vector3(0.0, 1.48, 0.02), Vector3(5.85, 0.20, 0.14), crossbar_mat, false)
 		diag_a.rotation_degrees.z = 16.0
-		var diag_b: MeshInstance3D = _spawn_box(parent, "GateCrossDiagB", center + Vector3(0.0, 1.48, -0.02), Vector3(5.85, 0.20, 0.14), teak_mat, false)
+		var diag_b: MeshInstance3D = _spawn_box(parent, "GateCrossDiagB", center + Vector3(0.0, 1.48, -0.02), Vector3(5.85, 0.20, 0.14), crossbar_mat, false)
 		diag_b.rotation_degrees.z = -16.0
 		# Gembok & plat besi di persilangan tengah palang
 		_spawn_box(parent, "GatePadlockPlate", center + Vector3(0.0, 1.48, 0.14), Vector3(0.32, 0.36, 0.12), iron_mat, false)
