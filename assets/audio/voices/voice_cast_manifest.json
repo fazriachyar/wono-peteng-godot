@@ -1,13 +1,13 @@
 {
-  "version": "v102",
+  "version": "v113",
   "tts_engine": "Google Gemini TTS",
   "language_code": "id-ID",
-  "total_voicelines": 130,
+  "total_voicelines": 154,
   "characters": {
     "Bima": {
       "gemini_voice": "Achird",
       "gender": "male",
-      "count": 73,
+      "count": 84,
       "files": [
         "voice_bima_intro.ogg",
         "voice_bima_intro_2.ogg",
@@ -81,13 +81,24 @@
         "voice_bima_blackout_fog_4.ogg",
         "voice_bima_react_noise_1.ogg",
         "voice_bima_react_noise_2.ogg",
-        "voice_bima_react_noise_3.ogg"
+        "voice_bima_react_noise_3.ogg",
+        "voice_ch1_day5_hendra_b1.ogg",
+        "voice_ch1_day5_terror_b1.ogg",
+        "voice_ch2_dark_fog_b1.ogg",
+        "voice_ch2_dark_fog_b2.ogg",
+        "voice_ch3_cliff_b1.ogg",
+        "voice_ch3_cliff_b3.ogg",
+        "voice_ch3_cliff_b5.ogg",
+        "voice_ch4_vic_b2.ogg",
+        "voice_ch4_vic_b4.ogg",
+        "voice_ch4_fail_b1.ogg",
+        "voice_ch4_fail_b3.ogg"
       ]
     },
     "Pak Hendra": {
       "gemini_voice": "Orus",
       "gender": "male",
-      "count": 10,
+      "count": 12,
       "files": [
         "voice_hendra_ch1_welcome.ogg",
         "voice_hendra_ask_understand.ogg",
@@ -98,13 +109,15 @@
         "voice_hendra_ch3.ogg",
         "voice_ch5_hendra_confess.ogg",
         "voice_ch5_hendra_decision.ogg",
-        "voice_ch7_hendra_redeemed.ogg"
+        "voice_ch7_hendra_redeemed.ogg",
+        "voice_ch1_day5_hendra_b2.ogg",
+        "voice_ch1_day5_hendra_b3.ogg"
       ]
     },
     "Pak Darma": {
       "gemini_voice": "Algenib",
       "gender": "male",
-      "count": 13,
+      "count": 14,
       "files": [
         "voice_darma_ht_day1.ogg",
         "voice_darma_ht_day2.ogg",
@@ -118,13 +131,14 @@
         "voice_ch4_tunnel_darma.ogg",
         "voice_ch6_darma_echo.ogg",
         "voice_ch6_pursuit_start.ogg",
-        "voice_ch7_darma_bound.ogg"
+        "voice_ch7_darma_bound.ogg",
+        "voice_ch1_day5_darma_memo.ogg"
       ]
     },
     "Sari": {
       "gemini_voice": "Kore",
       "gender": "female",
-      "count": 7,
+      "count": 16,
       "files": [
         "voice_ch3_sari_meet_dialogue.ogg",
         "voice_ch3_gapura_monster.ogg",
@@ -132,20 +146,30 @@
         "voice_ch4_chase_fail_sari.ogg",
         "voice_ch4_talk_sari.ogg",
         "voice_ch4_tunnel_sari.ogg",
-        "voice_sari_ch3.ogg"
+        "voice_sari_ch3.ogg",
+        "voice_ch7_sari_gate.ogg",
+        "voice_ch3_sari_found_b2.ogg",
+        "voice_ch3_sari_found_b3.ogg",
+        "voice_ch3_cliff_b2.ogg",
+        "voice_ch3_cliff_b4.ogg",
+        "voice_ch4_vic_b1.ogg",
+        "voice_ch4_vic_b3.ogg",
+        "voice_ch4_fail_b2.ogg",
+        "voice_ch4_tunnel_breach.ogg"
       ]
     },
     "Jaka": {
       "gemini_voice": "Zubenelgenubi",
       "gender": "male",
-      "count": 6,
+      "count": 7,
       "files": [
         "voice_ch1_day4_desa_meet.ogg",
         "voice_ch1_day4_jaka_busi.ogg",
         "voice_jaka_ch3.ogg",
         "voice_ch4_talk_jaka.ogg",
         "voice_ch4_tunnel_jaka.ogg",
-        "voice_ch7_jaka_gate.ogg"
+        "voice_ch7_jaka_gate.ogg",
+        "voice_ch1_day6_jaka_note.ogg"
       ]
     },
     "Pak Slamet": {

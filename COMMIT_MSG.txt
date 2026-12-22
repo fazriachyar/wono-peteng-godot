@@ -1,10 +1,6 @@
-[PATCH_ONLY] v112 (0.46.0): Gabungan Fix v111 (Save/Load, Soft-Lock, Pilih Chapter, Skip Cutscene) + v112 (Audit Audio & Achievement)
+[PATCH_ONLY] v113 (0.47.0): Audit Sinkronisasi Audio & Subtitle Penuh + 23 Voiceline Gemini TTS Baru
 
-- [v111] Fix load_game_from_slot() agar ch1_sub_zone (Desa/Kantor) dan ch2_zone bioma Bab 2 tidak tertimpa/ter-reset
-- [v111] Fix soft-lock permanen Bab 4 saat load save sebelum kejaran selesai & simpan ch1_phone_tutorial_apps
-- [v111] Fix typo ch5_hendra_fate ("saved" -> "redeemed") di Pilih Chapter 6 & 7, reset ch1_sub_zone pada start_new_game(), serta pastikan Skip Cutscene ch2_dark_fog_eyes mematikan senter
-- [v112] Fix 2 path SFX hilang di quest_manager.gd (wood_door_open.ogg -> door_wood_creak.ogg, sfx_ui_click.ogg -> ht_button_beep.ogg)
-- [v112] Fix 2 voiceline tertukar antara read_torn_pages (Hari 6) dan ch2_final_log (Gua Labirin Bab 2)
-- [v112] Fix lencana coffee_addict (hitung hanya saat seduh valid & selaraskan target ke 4 kali sesuai 4 hari seduh kopi)
-- [v112] Blokir eksploitasi lencana speedrunner, open_door, dan silent_shadow saat mulai dari Pilih Chapter (bab >= 2)
-- Bump versi ke v112 / 0.46.0 (version/code 116)
+- Buka blokir konflik ch3_cliffhanger di quest_manager.gd agar voice_ch3_gapura_monster.ogg benar-benar terputar
+- Tambah 23 voiceline resmi Google Gemini TTS (id-ID) untuk seluruh beat dialog cutscene panjang yang sebelumnya hening (ch1_day5_hendra_office, ch1_day5_darma_desk, day5_night_terror, ch1_day6_halte_note, ch2_dark_fog_eyes, ch3_sari_found, ch3_cliffhanger, ch4_chase_victory, ch4_chase_fail_sari, ch4_tunnel_breach)
+- Sinkronkan _story_cs_duration pada 19 cutscene di main_controller.gd agar durasi kamera, subtitle, dan audio .ogg pas tanpa kamera membeku atau jeda hening panjang
+- Perbarui assets/audio/voices/voice_cast_manifest.json dan bump versi ke v113 / 0.47.0 (version/code 117)

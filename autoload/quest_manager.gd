@@ -2759,7 +2759,6 @@ func handle_story_action(action_id: String) -> bool:
 			if not ch3_confronted_darma or not GameManager.ch3_choice.is_empty():
 				return false
 			AudioManager.play_sfx("res://assets/audio/sfx/seal_ritual_drone.ogg", -3.0, 0.0)
-			AudioManager.play_voice("res://assets/audio/voices/voice_hendra_ch3.ogg")
 			GameManager.horror_pulse.emit(0.90)
 			_add_log("Gerbang Segel Retak", "Konflik Pak Darma dan Pak Hendra memecahkan Gerbang Segel Utara! Kabut hitam meledak, Pak Darma terdesak mundur dari gerbang, dan Gerbang Selatan ambruk.")
 			GameManager.cutscene_requested.emit("ch3_cliffhanger")
