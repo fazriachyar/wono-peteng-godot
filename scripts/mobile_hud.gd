@@ -8,6 +8,7 @@ signal qte_tapped()
 signal runner_action(act: String)
 signal game_over_retry_requested()
 signal cutscene_choice_selected(choice_id: String)
+signal benchmark_requested()
 
 var _player: PlayerController = null
 var _cutscene_active: bool = false
@@ -4028,6 +4029,21 @@ func _build_settings_panel() -> void:
 	)
 	content.add_child(_gfx_diegetic_chk)
 
+	# 9) Tombol Benchmark Performa Otomatis (4 Scene Berat -> Export .txt)
+	var bench_btn: Button = Button.new()
+	bench_btn.text = "BENCHMARK PERFORMA (4 SCENE BERAT -> .TXT)"
+	bench_btn.custom_minimum_size = Vector2(0, 44)
+	bench_btn.add_theme_font_size_override("font_size", 14)
+	bench_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.08, 0.24, 0.30, 0.92), Color(0.32, 0.80, 0.96, 0.92), 8, 2))
+	bench_btn.add_theme_stylebox_override("hover", _make_box_style(Color(0.12, 0.32, 0.40, 0.96), Color(0.55, 0.90, 1.0, 1.0), 8, 2))
+	bench_btn.add_theme_color_override("font_color", Color(0.92, 0.98, 1.0))
+	bench_btn.pressed.connect(func() -> void:
+		if _settings_panel != null:
+			_settings_panel.visible = false
+		benchmark_requested.emit()
+	)
+	content.add_child(bench_btn)
+
 	# Sub-Menu 2: Audio & Volume (BGM, SFX, Dialog)
 	_audio_tab_box = VBoxContainer.new()
 	_audio_tab_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -5602,3 +5618,17 @@ func _refresh_warung_shop() -> void:
 		_warung_title_label.text = "STOK DARURAT WARUNG (KOTAK KEJUJURAN)" if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5 else "WARUNG KOPI & KELONTONG KALIREJO"
 	if _warung_saldo_label != null:
 		_warung_saldo_label.text = "Uang Saku Dinas: Rp %d" % QuestManager.rupiah
+
+
+func set_benchmark_mode(on: bool) -> void:
+	if on:
+		if _main_menu_panel != null:
+			_main_menu_panel.visible = false
+		if _pause_panel != null:
+			_pause_panel.visible = false
+		if _settings_panel != null:
+			_settings_panel.visible = false
+		if _gameplay_hud != null:
+			_gameplay_hud.visible = false
+	else:
+		_on_state_changed(GameManager.state)

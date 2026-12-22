@@ -1,11 +1,7 @@
-[PATCH_ONLY] v103 (0.37.0): Optimasi total performa & termal Android GLES3 (Helio G99 & Snapdragon 8s Gen 4)
+[PATCH_ONLY] v104 (0.38.0): Menu & Scene Benchmark Performa Otomatis (4 Scene Berat + Export .txt)
 
-- Chunking hutan 2x lebih lebar (CHUNK_SIZE 28m -> 56m) + dynamic visibility_range_end sesuai preset (potong ~75% draw call MultiMesh)
-- Jalur cepat shader low_quality di terrain_blend.gdshader (10 -> 3 texture fetch), cosmo_leaves.gdshader, dan wind_grass_opaque.gdshader (0 fetch + tanpa BACKLIGHT)
-- Rumput dinamis lebih ringan: 10 helai lebar (30 tris vs 60 tris), grid lebih lega, dan skip tree-shade lookup di mode Hemat
-- Desimasi 3 model GLB terberat via Blender dengan rig & animasi utuh: archive_bookshelf (144k -> 3.6k tris), standing_man (68k -> 16.5k tris), standing_man_cutscene (68k -> 15.1k tris)
-- Kompresi VRAM ETC2/ASTC + mipmap untuk 88 tekstur 3D (UI/ikon 2D tetap lossless)
-- Ganti collider terrain trimesh 25k tris -> HeightMapShape3D O(1)
-- Rebalance preset grafis (Hemat 0.60x/9m, Seimbang 0.75x/13m, Tinggi 0.85x mobile/17m), konsolidasi lampu senter mobile, aktifkan shader cache mobile
-- Optimasi CPU hot path: reuse KinematicCollision3D, throttle raycast interaksi (12.5Hz), sky uniform (8Hz + BG_COLOR di kabut pekat LOW), NPC animasi jarak jauh, partikel hujan, & auto-hide vignette saat tenang
-- Monitor performa kini menampilkan frame time (ms), serta perbaikan bonus bug Ch2B (apply_damage & door_wood_creak.ogg)
+- Tambah scripts/benchmark_runner.gd: benchmark otomatis 4 skenario berat berurutan (1/4 Indoor Pos Sektor IV & Rak Arsip, 2/4 Hutan Terbuka + Rumput Dinamis, 3/4 Malam Hujan Deras + Kabut + Senter, 4/4 Hutan Larangan Bab 2 Kabut Pekat) dengan 1.5s warmup per tahap
+- Rekam metrik lengkap per tahap & total: Avg FPS, 1% Low FPS, Min FPS, Avg/Max Frame Time (ms), Avg/Max Draw Calls (DC), Avg Primitives, Peak RAM, serta info perangkat/GPU/resolusi/preset
+- Export otomatis laporan ke file .txt (user://benchmarks/ + salinan ke folder Download Android jika tersedia) + popup hasil dengan tombol Salin ke Clipboard
+- Tambah tombol BENCHMARK PERFORMA di Pengaturan Grafis (scripts/mobile_hud.gd) & integrasi aman tanpa mengubah save pemain di scripts/main_controller.gd
+- Termasuk seluruh 11 optimasi performa & termal Android GLES3 dari v103

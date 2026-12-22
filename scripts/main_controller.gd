@@ -101,6 +101,7 @@ var _flow_stagnant_timer: float = 0.0
 var _ch2_rain_fade_voiced: bool = false
 var _sky_update_accum: float = 1.0
 var _npc_update_accum: float = 0.0
+var _benchmark_runner: BenchmarkRunner = null
 
 # State Cutscene Cinematic Awal (Bima turun dari bus) & Cutscene Cerita GTA-Style
 var _intro_active: bool = false
@@ -163,6 +164,12 @@ func _ready() -> void:
 		mobile_hud.connect("runner_action", _on_ch4_runner_action)
 	if mobile_hud.has_signal("game_over_retry_requested"):
 		mobile_hud.connect("game_over_retry_requested", _on_game_over_retry)
+	if mobile_hud.has_signal("benchmark_requested"):
+		mobile_hud.connect("benchmark_requested", _on_benchmark_requested)
+	_benchmark_runner = BenchmarkRunner.new()
+	_benchmark_runner.name = "BenchmarkRunner"
+	_benchmark_runner.setup(self)
+	add_child(_benchmark_runner)
 	_title_card = TitleCardHelper.new()
 	_title_card.name = "TitleCardHelper"
 	add_child(_title_card)
@@ -910,9 +917,18 @@ func _cleanup_intro_cutscene() -> void:
 			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
 
+func _on_benchmark_requested() -> void:
+	if _benchmark_runner != null:
+		_benchmark_runner.start_benchmark()
+
+
 func _process(delta: float) -> void:
 	_menu_time += delta
 	_update_atmosphere(delta)
+
+	if _benchmark_runner != null and _benchmark_runner.active:
+		_benchmark_runner.step(delta)
+		return
 
 	if GameManager.state == GameManager.GameState.MAIN_MENU:
 		AudioManager.stop_bio_audio()
@@ -1046,7 +1062,8 @@ func _update_atmosphere(_delta: float) -> void:
 	if env == null:
 		return
 
-	var in_menu: bool = (GameManager.state == GameManager.GameState.MAIN_MENU)
+	var bench_active: bool = (_benchmark_runner != null and _benchmark_runner.active)
+	var in_menu: bool = (GameManager.state == GameManager.GameState.MAIN_MENU) and not bench_active
 	var is_ch2: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2)
 	var is_ch3: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3)
 	var is_ch4_plus: bool = (int(GameManager.current_chapter) >= 4 and int(GameManager.current_chapter) <= 7)
