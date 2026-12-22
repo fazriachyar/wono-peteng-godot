@@ -23,45 +23,45 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 		"hq_lights": [],
 	}
 
-	# Material terkalibrasi Chapter 5 — tekstur Gemini 512x512 (albedo 0.84–0.94 agar detail hidup di cahaya malam/senter!)
+	# Material PBR terkalibrasi ACES (adaptif siang Desa Kalirejo/Kantor Dinas & malam Chapter 5)
 	var office_wall_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/ch5_office_plaster_80s.jpg",
 		"res://assets/textures/ch5_office_wall.png",
-		Color(0.92, 0.90, 0.86), 0.88, 0.0, Vector3(0.45, 0.45, 1.0), true
+		Color(0.64, 0.63, 0.59) if is_ch1_day_mode else Color(0.76, 0.74, 0.70), 0.90, 0.0, Vector3(0.45, 0.45, 1.0), true
 	)
 	var tile_floor_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/ch5_ceramic_tile_80s.jpg",
 		"res://assets/textures/ch5_tile_floor.png",
-		Color(0.90, 0.90, 0.86), 0.72, 0.04, Vector3(0.55, 0.55, 1.0), true
+		Color(0.58, 0.58, 0.55) if is_ch1_day_mode else Color(0.72, 0.72, 0.68), 0.48, 0.06, Vector3(0.55, 0.55, 1.0), true
 	)
 	var wood_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/wood_teak.png",
 		"res://assets/textures/furniture_table_wood.png",
-		Color(0.88, 0.80, 0.72), 0.76, 0.0, Vector3(1.8, 1.8, 1.0), true,
+		Color(0.64, 0.58, 0.52) if is_ch1_day_mode else Color(0.76, 0.68, 0.60), 0.74, 0.0, Vector3(1.8, 1.8, 1.0), true,
 		"res://assets/textures/wood_teak_normal.png",
 		"res://assets/textures/furniture_table_wood_normal.png"
 	)
 	var door_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/village_door_wood.png",
 		"res://assets/textures/village_door_wood.png",
-		Color(0.84, 0.74, 0.64), 0.80, 0.0, Vector3.ONE
+		Color(0.62, 0.54, 0.46) if is_ch1_day_mode else Color(0.74, 0.65, 0.56), 0.80, 0.0, Vector3.ONE
 	)
 	var metal_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/ch5_metal_cabinet.jpg",
 		"res://assets/textures/rusted_metal.png",
-		Color(0.88, 0.90, 0.86), 0.66, 0.42, Vector3(1.2, 1.2, 1.0), true,
+		Color(0.66, 0.68, 0.65) if is_ch1_day_mode else Color(0.76, 0.78, 0.74), 0.60, 0.46, Vector3(1.2, 1.2, 1.0), true,
 		"",
 		"res://assets/textures/rusted_metal_normal.png"
 	)
 	var jeep_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/ch4_service_jeep_paint.jpg",
 		"res://assets/textures/rusted_metal.png",
-		Color(0.90, 0.92, 0.88), 0.58, 0.30, Vector3(1.2, 1.2, 1.0), true
+		Color(0.68, 0.70, 0.66) if is_ch1_day_mode else Color(0.78, 0.80, 0.76), 0.54, 0.34, Vector3(1.2, 1.2, 1.0), true
 	)
 	var asphalt_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/asphalt_road.png",
 		"res://assets/textures/mossy_boulder.png",
-		Color(0.82, 0.82, 0.80), 0.90, 0.0, Vector3(0.35, 0.35, 1.0), true,
+		Color(0.32, 0.33, 0.34) if is_ch1_day_mode else Color(0.44, 0.45, 0.46), 0.88, 0.0, Vector3(0.35, 0.35, 1.0), true,
 		"res://assets/textures/asphalt_road_normal.png",
 		"res://assets/textures/mossy_boulder_normal.png"
 	)
@@ -318,6 +318,8 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 	hq_lights.append(ChapterHelpers.spawn_local_light(bldg, "Ch5LobbyLight", Vector3(0.0, 3.25, 7.5), Color(0.95, 0.88, 0.72), 1.55, 16.0))
 	hq_lights.append(ChapterHelpers.spawn_local_light(bldg, "Ch5CorridorLight", Vector3(0.0, 3.25, -3.5), Color(0.88, 0.94, 0.86), 1.35, 16.0))
 	hq_lights.append(ChapterHelpers.spawn_local_light(bldg, "Ch5RadioLight", Vector3(-7.5, 3.25, 6.0), Color(1.0, 0.74, 0.38), 1.50, 15.0))
+	for hq_l: OmniLight3D in hq_lights:
+		hq_l.omni_attenuation = 1.40
 	refs["hq_lights"] = hq_lights
 
 	# === 5. HALAMAN PARKIR UTARA (z = -12..-46) + MULTIMESH PAGAR + GERBANG CH 6 ===
@@ -387,23 +389,23 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 	refs["parking_anim"] = ch5_m_res.get("anim", null)
 
 	# === 6. DEPAN KANTOR DINAS + JALAN RAYA WORLD 1 (z=24) + HALTE, WARUNG KALIREJO & 4 RUMAH WARGA ===
-	var conc_mat: StandardMaterial3D = WorldBuilder._make_mat("res://assets/textures/weathered_wall.png", "", Color(0.76, 0.76, 0.74), 0.90, 0.0, Vector3(3.0, 2.0, 1.0))
-	var office_sign_mat: StandardMaterial3D = WorldBuilder._make_mat("res://assets/textures/kantor_dinas_sign.png", "", Color(1.0, 1.0, 1.0), 0.64, 0.12, Vector3.ONE)
-	var desa_sign_mat: StandardMaterial3D = WorldBuilder._make_mat("res://assets/textures/kalirejo_sign_board.png", "", Color(1.0, 1.0, 1.0), 0.68, 0.15, Vector3.ONE)
-	var ch5_wall_w: StandardMaterial3D = WorldBuilder._triplanar_mat("res://assets/textures/house_wall_ext.png", Color(0.92, 0.89, 0.82) if is_ch1_day_mode else Color(0.84, 0.80, 0.74), 0.90, 0.36)
-	var ch5_roof_w: StandardMaterial3D = WorldBuilder._make_mat("res://assets/textures/kalirejo_clay_roof.png", "", Color(0.98, 0.96, 0.94) if is_ch1_day_mode else Color(0.86, 0.84, 0.80), 0.86, 0.05, Vector3(5.0, 3.5, 1.0))
-	var ch5_banner_w: StandardMaterial3D = WorldBuilder._make_mat("res://assets/textures/kalirejo_warung_banner.png", "", Color(1.0, 1.0, 1.0) if is_ch1_day_mode else Color(0.92, 0.90, 0.84), 0.72, 0.0, Vector3.ONE)
-	var shelves_mat: StandardMaterial3D = WorldBuilder._make_mat("res://assets/textures/kalirejo_warung_shelves.png", "", Color(1.0, 1.0, 1.0), 0.78, 0.0, Vector3.ONE)
-	var facade_mat: StandardMaterial3D = WorldBuilder._make_mat("res://assets/textures/kalirejo_house_facade.png", "", Color(1.0, 1.0, 1.0) if is_ch1_day_mode else Color(0.86, 0.84, 0.80), 0.88, 0.0, Vector3.ONE)
-	var dark_wood_mat: StandardMaterial3D = WorldBuilder._triplanar_mat("res://assets/textures/wood_teak.png", Color(0.42, 0.30, 0.20), 0.86, 0.50)
+	var conc_mat: StandardMaterial3D = WorldBuilder._make_mat("res://assets/textures/weathered_wall.png", "", Color(0.46, 0.47, 0.45), 0.92, 0.0, Vector3(3.0, 2.0, 1.0))
+	var office_sign_mat: StandardMaterial3D = WorldBuilder._make_mat("res://assets/textures/kantor_dinas_sign.png", "", Color(0.76, 0.75, 0.72) if is_ch1_day_mode else Color(0.84, 0.83, 0.80), 0.64, 0.12, Vector3.ONE)
+	var desa_sign_mat: StandardMaterial3D = WorldBuilder._make_mat("res://assets/textures/kalirejo_sign_board.png", "", Color(0.76, 0.75, 0.72) if is_ch1_day_mode else Color(0.84, 0.83, 0.80), 0.68, 0.15, Vector3.ONE)
+	var ch5_wall_w: StandardMaterial3D = WorldBuilder._triplanar_mat("res://assets/textures/house_wall_ext.png", Color(0.64, 0.62, 0.57) if is_ch1_day_mode else Color(0.74, 0.70, 0.65), 0.92, 0.36)
+	var ch5_roof_w: StandardMaterial3D = WorldBuilder._make_mat("res://assets/textures/kalirejo_clay_roof.png", "", Color(0.68, 0.64, 0.60) if is_ch1_day_mode else Color(0.76, 0.72, 0.68), 0.86, 0.05, Vector3(5.0, 3.5, 1.0))
+	var ch5_banner_w: StandardMaterial3D = WorldBuilder._make_mat("res://assets/textures/kalirejo_warung_banner.png", "", Color(0.76, 0.74, 0.70) if is_ch1_day_mode else Color(0.84, 0.82, 0.78), 0.76, 0.0, Vector3.ONE)
+	var shelves_mat: StandardMaterial3D = WorldBuilder._make_mat("res://assets/textures/kalirejo_warung_shelves.png", "", Color(0.74, 0.72, 0.68), 0.80, 0.0, Vector3.ONE)
+	var facade_mat: StandardMaterial3D = WorldBuilder._make_mat("res://assets/textures/kalirejo_house_facade.png", "", Color(0.70, 0.68, 0.64) if is_ch1_day_mode else Color(0.78, 0.76, 0.72), 0.88, 0.0, Vector3.ONE)
+	var dark_wood_mat: StandardMaterial3D = WorldBuilder._triplanar_mat("res://assets/textures/wood_teak.png", Color(0.38, 0.28, 0.20), 0.86, 0.50)
 	var zebra_mat: StandardMaterial3D = StandardMaterial3D.new()
-	zebra_mat.albedo_color = Color(0.92, 0.91, 0.86)
-	zebra_mat.roughness = 0.82
+	zebra_mat.albedo_color = Color(0.60, 0.59, 0.55)
+	zebra_mat.roughness = 0.86
 	var flag_red: StandardMaterial3D = StandardMaterial3D.new()
-	flag_red.albedo_color = Color(0.84, 0.12, 0.12)
-	flag_red.roughness = 0.82
+	flag_red.albedo_color = Color(0.64, 0.11, 0.11)
+	flag_red.roughness = 0.84
 	var flag_white: StandardMaterial3D = StandardMaterial3D.new()
-	flag_white.albedo_color = Color(0.96, 0.96, 0.96)
+	flag_white.albedo_color = Color(0.74, 0.74, 0.72)
 	flag_white.roughness = 0.82
 
 	# Papan nama resmi Kantor Dinas di atas pintu selatan + tiang bendera Merah Putih di halaman depan
