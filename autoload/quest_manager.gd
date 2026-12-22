@@ -2058,7 +2058,6 @@ func handle_story_action(action_id: String) -> bool:
 					GameManager.push_notification("Kayu Badai Dibersihkan (1/2)", "Sisa 1 kayu tumbang lagi di sisi utara pos.", 3.5)
 
 		"brew_coffee":
-			AchievementManager.record_coffee()
 			var day_c: int = GameManager.current_day
 			if day_c == 1 and get_yard_log_count() >= 5 and not ch1_day1_coffee_done:
 				ch1_day1_coffee_done = true
@@ -2085,6 +2084,7 @@ func handle_story_action(action_id: String) -> bool:
 			else:
 				GameManager.push_notification("Kompor Dapur", "Belum waktunya menyeduh kopi. Ikuti tugas aktifmu terlebih dahulu.", 3.5)
 				return false
+			AchievementManager.record_coffee()
 
 		"wait_time":
 			var day: int = GameManager.current_day
@@ -2450,7 +2450,7 @@ func handle_story_action(action_id: String) -> bool:
 			ch1_torn_pages_found = true
 			AchievementManager.check_archivist()
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -4.0, 0.03)
-			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch2_final_log.ogg")
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_torn_pages.ogg")
 			_add_log("Sobekan Log Pak Darma (Hari 6)", "Sesuai memo dari Kantor Dinas, di atas nakas kamar tidur Pos Sektor IV terselip sobekan halaman log: \"Darma tidak cuti! Jangan percaya laporan kantor. Segel Dukuh Sela melemah - jangan keluar jalur malam!\" Tidur sebelum Hari ke-7.")
 			GameManager.push_notification(
 				"Sobekan Kertas — Catatan Pak Darma",
@@ -2626,7 +2626,7 @@ func handle_story_action(action_id: String) -> bool:
 			ch2_final_log_found = true
 			AchievementManager.check_archivist()
 			AudioManager.play_sfx("res://assets/audio/sfx/seal_ritual_drone.ogg", -6.0, 0.0)
-			AudioManager.play_voice("res://assets/audio/voices/voice_bima_torn_pages.ogg")
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch2_final_log.ogg")
 			_add_log("Buku Log Terakhir & Peta Dukuh Sela", "Di balik sampul Buku Log Terakhir terselip Peta Jalur Rahasia menuju Desa Kosong Dukuh Sela lewat Jembatan Jurang Kabut! (Tersimpan di HP -> Arsip Foto)")
 			GameManager.horror_pulse.emit(0.7)
 			GameManager.cutscene_requested.emit("clue_final_log")
@@ -2643,7 +2643,7 @@ func handle_story_action(action_id: String) -> bool:
 				if is_cave_biome:
 					GameManager.push_notification("Gua Labirin Petilasan", "Buku Log Terakhir Pak Darma ada di dalam Gua Labirin di bioma ini. Temukan dulu sebelum keluar!", 5.0)
 					return false
-				AudioManager.play_sfx("res://assets/audio/sfx/wood_door_open.ogg", -6.0, 0.05)
+				AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.0, 0.05)
 				GameManager.return_to_forest_crossroads()
 				return true
 			return false
@@ -3162,6 +3162,7 @@ func serialize() -> Dictionary:
 		"ch1_hendra_briefed": ch1_hendra_briefed,
 		"ch1_day1_unpacked": ch1_day1_unpacked,
 		"ch1_phone_tutorial_done": ch1_phone_tutorial_done,
+		"ch1_phone_tutorial_apps": ch1_phone_tutorial_apps.duplicate(),
 		"ch1_logbook_read": ch1_logbook_read,
 		"ch1_notice_board_inspected": ch1_notice_board_inspected,
 		"ach_run_stats": AchievementManager.serialize_run_stats(),
@@ -3268,6 +3269,13 @@ func deserialize(data: Dictionary) -> void:
 	ch1_arrived_post = bool(data.get("ch1_arrived_post", false))
 	ch1_day1_unpacked = bool(data.get("ch1_day1_unpacked", false))
 	ch1_phone_tutorial_done = bool(data.get("ch1_phone_tutorial_done", bool(data.get("ch1_logbook_read", false))))
+	ch1_phone_tutorial_apps.clear()
+	var pt_raw: Variant = data.get("ch1_phone_tutorial_apps", [])
+	if pt_raw is Array:
+		for pt_item: Variant in pt_raw:
+			var ps: String = str(pt_item)
+			if not ps.is_empty() and not ch1_phone_tutorial_apps.has(ps):
+				ch1_phone_tutorial_apps.append(ps)
 	ch1_hendra_briefed = bool(data.get("ch1_hendra_briefed", ch1_day1_unpacked))
 	ch1_logbook_read = bool(data.get("ch1_logbook_read", false))
 	ch1_notice_board_inspected = bool(data.get("ch1_notice_board_inspected", false))
@@ -3449,7 +3457,7 @@ func buy_warung_item(item_id: String, price: int, label: String) -> bool:
 		GameManager.stats_changed.emit()
 	else:
 		add_consumable(item_id, 1)
-	AudioManager.play_sfx("res://assets/audio/sfx/sfx_ui_click.ogg", -6.0, 0.03)
+	AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -8.0, 0.03)
 	GameManager.push_notification("Pembelian Berhasil", "Membeli %s (Rp %d). Sisa saldo: Rp %d." % [label, price, rupiah], 3.2)
 	inventory_updated.emit()
 	return true

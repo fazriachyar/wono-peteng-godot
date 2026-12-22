@@ -348,7 +348,7 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 			AudioManager.play_music("res://assets/audio/music/music_ch4_depot.ogg", -13.0, "res://assets/audio/music/music_ch2_forest.ogg")
 			AudioManager.play_ambient("res://assets/audio/sfx/amb_ch4_station_wind.ogg", -13.5, "res://assets/audio/sfx/amb_old_wood_creak.ogg")
 			_sync_ch4_props(true)
-			if not QuestManager.ch4_chase_completed and _ch4_chase != null and not has_loaded_pos:
+			if not QuestManager.ch4_chase_completed and _ch4_chase != null:
 				if GameManager.state == GameManager.GameState.PLAYING and _title_card != null:
 					if _last_presented_chapter != int(GameManager.ChapterId.CHAPTER_4):
 						if _title_card.is_active():
@@ -2717,6 +2717,9 @@ func _finish_story_cutscene() -> void:
 		AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -4.0, 0.02)
 		_sync_ch3_npcs()
 	elif finished_id == "ch2_dark_fog_eyes":
+		GameManager.set_flashlight(false)
+		if player != null and player.flashlight != null:
+			player.flashlight.visible = false
 		_clear_ch2_red_eyes()
 		_cleanup_story_cs_extras()
 		_blackout_state = 3

@@ -221,7 +221,7 @@ func start_new_game(play_intro: bool = true, initial_chapter: ChapterId = Chapte
 		active_save_slot = slot
 	pending_loaded_snapshot.clear()
 	is_loading_save = false
-	AchievementManager.reset_run_stats()
+	AchievementManager.reset_run_stats(initial_chapter != ChapterId.CHAPTER_1)
 	health = 100.0
 	stamina = 100.0
 	hunger = 100.0
@@ -231,6 +231,7 @@ func start_new_game(play_intro: bool = true, initial_chapter: ChapterId = Chapte
 	hour_of_day = 13.00
 	horror_tension = 0.25
 	current_chapter = initial_chapter
+	ch1_sub_zone = Ch1SubZone.POS_SEKTOR_IV
 	ch2_returned_to_post = false
 	ending_type = ""
 	_segment_fail_counts.clear()
@@ -254,7 +255,7 @@ func start_new_game(play_intro: bool = true, initial_chapter: ChapterId = Chapte
 			ch4_ally_saved = true
 		if (not is_ch2b_init) and int(initial_chapter) >= 6:
 			ch5_archive_1966_found = true
-			ch5_hendra_fate = "saved"
+			ch5_hendra_fate = "redeemed"
 		if (not is_ch2b_init) and int(initial_chapter) >= 7:
 			ch6_patok_broken = 2
 			ch6_patok_reinforced = 1
@@ -298,9 +299,9 @@ func start_new_game(play_intro: bool = true, initial_chapter: ChapterId = Chapte
 	elif initial_chapter == ChapterId.CHAPTER_3:
 		push_notification("Bab 3 — Dukuh Sela", "Selidiki rumah-rumah kosong untuk menemukan 3 petunjuk warga.", 3.5)
 	elif initial_chapter == ChapterId.CHAPTER_4:
-		push_notification("Bab 4 — Stasiun Loko Tua", "Selamatkan Sari di gerbong tua timur & periksa mobil dinas Pak Hendra. Waspadai Pemburu Kabut yang peka suara keras!", 6.5)
+		push_notification("Bab 4 - Stasiun Loko Tua", "Kalian lolos dari kejaran. Koordinasi dengan Sari, Jaka, dan Pak Darma di dekat Depo Loko Tua, lalu cari jalan keluar lewat terowongan utara.", 6.5)
 	elif initial_chapter == ChapterId.CHAPTER_5:
-		push_notification("Bab 5 — Pos Induk", "Temukan arsip rahasia tahun 1966 di dalam Pos Induk.", 3.5)
+		push_notification("Bab 5 - Pos Induk", "Masuki Pos Induk Kehutanan dan telusuri sumber suara statis radio.", 3.5)
 	elif initial_chapter == ChapterId.CHAPTER_6:
 		push_notification("Bab 6 — Rawa Paku Bumi", "Periksa tiga patok keramat di tengah rawa berkabut.", 3.5)
 
@@ -361,8 +362,7 @@ func load_game_from_slot(slot: int) -> bool:
 		3:
 			ch2_zone = ForestZone.RIMBA_PEMBALAK
 		_:
-			ch1_sub_zone = Ch1SubZone.POS_SEKTOR_IV
-	ch2_zone = ForestZone.LOOP_FOREST
+			ch2_zone = ForestZone.LOOP_FOREST
 	ch2_loop_count = int(data.get("ch2_loop_count", 0))
 	ch2_loop_target = int(data.get("ch2_loop_target", 3))
 	ch2_locked_branch = str(data.get("ch2_locked_branch", ""))

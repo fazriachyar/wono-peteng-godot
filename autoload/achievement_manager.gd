@@ -18,7 +18,7 @@ const DEFINITIONS: Array[Dictionary] = [
 	{
 		"id": "coffee_addict",
 		"name": "Coffee Addict",
-		"desc": "Seduh kopi hangat sebanyak 5 kali dalam satu permainan.",
+		"desc": "Seduh kopi hangat sebanyak 4 kali dalam satu permainan.",
 		"col": 1, "row": 0,
 	},
 	{
@@ -174,6 +174,7 @@ var run_coffee_brewed: int = 0
 var run_logs_chopped: int = 0
 var run_doors_closed: int = 0
 var run_stealth_damaged: bool = false
+var run_started_from_chapter_select: bool = false
 
 var _badges_tex: Texture2D = null
 
@@ -193,7 +194,7 @@ func _process(delta: float) -> void:
 		run_play_time_sec += delta
 
 
-func reset_run_stats() -> void:
+func reset_run_stats(from_chapter_select: bool = false) -> void:
 	run_play_time_sec = 0.0
 	run_mushrooms_collected = 0
 	run_forage_items = 0
@@ -201,6 +202,7 @@ func reset_run_stats() -> void:
 	run_logs_chopped = 0
 	run_doors_closed = 0
 	run_stealth_damaged = false
+	run_started_from_chapter_select = from_chapter_select
 
 
 func serialize_run_stats() -> Dictionary:
@@ -212,6 +214,7 @@ func serialize_run_stats() -> Dictionary:
 		"run_logs_chopped": run_logs_chopped,
 		"run_doors_closed": run_doors_closed,
 		"run_stealth_damaged": run_stealth_damaged,
+		"run_started_from_chapter_select": run_started_from_chapter_select,
 	}
 
 
@@ -223,6 +226,7 @@ func deserialize_run_stats(data: Dictionary) -> void:
 	run_logs_chopped = int(data.get("run_logs_chopped", 0))
 	run_doors_closed = int(data.get("run_doors_closed", 0))
 	run_stealth_damaged = bool(data.get("run_stealth_damaged", false))
+	run_started_from_chapter_select = bool(data.get("run_started_from_chapter_select", false))
 
 
 func is_unlocked(ach_id: String) -> bool:
@@ -320,7 +324,7 @@ func unlock(ach_id: String, emit_toast: bool = true) -> Dictionary:
 
 func record_coffee() -> void:
 	run_coffee_brewed += 1
-	if run_coffee_brewed >= 5:
+	if run_coffee_brewed >= 4:
 		unlock("coffee_addict")
 
 
@@ -362,7 +366,7 @@ func check_archivist() -> void:
 
 
 func on_ch4_completed() -> void:
-	if not run_stealth_damaged:
+	if not run_stealth_damaged and not run_started_from_chapter_select:
 		unlock("silent_shadow")
 
 
@@ -375,11 +379,11 @@ func on_game_completed(ending_type: String) -> void:
 		var a1: Dictionary = unlock("true_dawn", false)
 		if not a1.is_empty():
 			newly_unlocked.append(a1)
-	if run_play_time_sec > 0.0 and run_play_time_sec < 3600.0:
+	if (not run_started_from_chapter_select) and run_play_time_sec > 0.0 and run_play_time_sec < 3600.0:
 		var a2: Dictionary = unlock("speedrunner", false)
 		if not a2.is_empty():
 			newly_unlocked.append(a2)
-	if run_doors_closed == 0:
+	if (not run_started_from_chapter_select) and run_doors_closed == 0:
 		var a3: Dictionary = unlock("open_door", false)
 		if not a3.is_empty():
 			newly_unlocked.append(a3)

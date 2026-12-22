@@ -1,9 +1,10 @@
-[PATCH_ONLY] v110 (0.44.0): Audit Naratif - Bebas Spoiler UI, Fix 10 Plot Hole & Voiceline Sari Bab 7
+[PATCH_ONLY] v112 (0.46.0): Gabungan Fix v111 (Save/Load, Soft-Lock, Pilih Chapter, Skip Cutscene) + v112 (Audit Audio & Achievement)
 
-- Sensor 8 lencana cerita (secret: true) & kunci petunjuk Ending hingga tamat 1x agar Menu Utama bebas spoiler
-- Hapus label meta (True/Sacrifice/Dark Ending, Ch 5/6/7, Z = -68) dari tombol keputusan, objektif & subtitle
-- Bersihkan spoiler prematur objektif Hari 2, Bab 3 (Sari/Jaka), Bab 4 (Pemburu Kabut) & GPS Ruang Arsip Bab 5
-- Fix notifikasi usang gerbong tua timur Bab 4, notifikasi salah Hari 4-5, catatan HP Bab 2->2B & syarat True Ending
-- Perjelas kronologi 1966-1996-2011-2026 di dialog Pak Hendra Bab 5, variasi dialog Hari 6 & nada curiga Hari 7
-- Tambah audio resmi Sari Bab 7 (voice_ch7_sari_gate.ogg, Gemini TTS Kore) menggantikan reuse suara Bab 3
-- Bump versi ke v110 / 0.44.0 (version/code 114)
+- [v111] Fix load_game_from_slot() agar ch1_sub_zone (Desa/Kantor) dan ch2_zone bioma Bab 2 tidak tertimpa/ter-reset
+- [v111] Fix soft-lock permanen Bab 4 saat load save sebelum kejaran selesai & simpan ch1_phone_tutorial_apps
+- [v111] Fix typo ch5_hendra_fate ("saved" -> "redeemed") di Pilih Chapter 6 & 7, reset ch1_sub_zone pada start_new_game(), serta pastikan Skip Cutscene ch2_dark_fog_eyes mematikan senter
+- [v112] Fix 2 path SFX hilang di quest_manager.gd (wood_door_open.ogg -> door_wood_creak.ogg, sfx_ui_click.ogg -> ht_button_beep.ogg)
+- [v112] Fix 2 voiceline tertukar antara read_torn_pages (Hari 6) dan ch2_final_log (Gua Labirin Bab 2)
+- [v112] Fix lencana coffee_addict (hitung hanya saat seduh valid & selaraskan target ke 4 kali sesuai 4 hari seduh kopi)
+- [v112] Blokir eksploitasi lencana speedrunner, open_door, dan silent_shadow saat mulai dari Pilih Chapter (bab >= 2)
+- Bump versi ke v112 / 0.46.0 (version/code 116)
