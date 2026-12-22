@@ -559,9 +559,39 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 			if inter_agus != null:
 				inter_agus.one_shot = false
 
+	# Optimasi DC & shadow hygiene untuk kompleks Kalirejo / Kantor Dinas / Pos Induk (nol ubah visual)
+	_apply_hq_cull(bldg, 82.0, 1.35, 38.0)
+	_apply_hq_cull(ch5_warung, 58.0, 1.25, 34.0)
+	_apply_hq_cull(gate_n, 64.0, 1.20, 36.0)
+	for hq_ch: Node in hq_root.get_children():
+		var nm: String = String(hq_ch.name)
+		if nm.begins_with("ParkedCar_"):
+			_apply_hq_cull(hq_ch, 58.0, 1.15, 34.0)
+		elif nm.begins_with("HqVillageHouse_"):
+			_apply_hq_cull(hq_ch, 68.0, 1.30, 38.0)
+
 	if not is_ch1_day_mode:
 		world_root.set_meta("ch5_refs", refs)
 	return {"house_lights": hq_lights, "guardian": null, "ch1_sub_npcs": ch1_sub_npcs}
+
+
+static func _apply_hq_cull(node: Node, max_dist: float, small_shadow_cutoff: float = 0.0, small_dist: float = 0.0) -> void:
+	if node == null:
+		return
+	for ch: Node in node.get_children():
+		if ch is MeshInstance3D:
+			var mi: MeshInstance3D = ch as MeshInstance3D
+			var sz_max: float = 99.0
+			if mi.mesh != null:
+				var aabb_sz: Vector3 = mi.mesh.get_aabb().size
+				sz_max = maxf(aabb_sz.x, maxf(aabb_sz.y, aabb_sz.z))
+			var is_small: bool = (small_shadow_cutoff > 0.0 and sz_max < small_shadow_cutoff)
+			mi.visibility_range_end = small_dist if (is_small and small_dist > 0.0) else max_dist
+			mi.visibility_range_end_margin = 4.0
+			if is_small:
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if ch.get_child_count() > 0:
+			_apply_hq_cull(ch, max_dist, small_shadow_cutoff, small_dist)
 
 
 static func _spawn_wall_with_window_openings(

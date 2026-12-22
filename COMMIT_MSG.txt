@@ -1,1 +1,1 @@
-v0.90.0 (v159): Optimize Bab 1 night rain overdraw/shadow hygiene & add fog-matched culling for Bab 3 Dukuh Sela landmarks toward locked 60 FPS [PATCH_ONLY]
+v0.91.0 (v160): Add AABB-aware culling & small-prop shadow hygiene in ch5_builder.gd to cut draw calls & thermals in Kalirejo and Pos Induk [PATCH_ONLY]
