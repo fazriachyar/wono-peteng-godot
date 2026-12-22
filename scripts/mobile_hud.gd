@@ -2744,7 +2744,7 @@ func _make_clean_text_menu_button(label_text: String, font_sz: int = 19, accent:
 	btn.flat = true
 	btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	btn.custom_minimum_size = Vector2(220, 30)
+	btn.custom_minimum_size = Vector2(210, 27)
 	btn.mouse_filter = Control.MOUSE_FILTER_PASS
 	btn.focus_mode = Control.FOCUS_NONE
 	if _menu_font_body != null:
@@ -2898,14 +2898,14 @@ func _build_main_menu() -> void:
 	var center_wrap: VBoxContainer = VBoxContainer.new()
 	center_wrap.anchor_left = 0.24
 	center_wrap.anchor_right = 0.76
-	center_wrap.anchor_top = 0.64
-	center_wrap.anchor_bottom = 0.985
+	center_wrap.anchor_top = 0.73
+	center_wrap.anchor_bottom = 0.992
 	center_wrap.offset_left = 0
 	center_wrap.offset_right = 0
 	center_wrap.offset_top = 0
 	center_wrap.offset_bottom = 0
 	center_wrap.alignment = BoxContainer.ALIGNMENT_END
-	center_wrap.add_theme_constant_override("separation", 3)
+	center_wrap.add_theme_constant_override("separation", 2)
 	center_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_main_menu_panel.add_child(center_wrap)
 
@@ -2914,7 +2914,7 @@ func _build_main_menu() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if _menu_font_title != null:
 		title.add_theme_font_override("font", _menu_font_title)
-	title.add_theme_font_size_override("font_size", 30)
+	title.add_theme_font_size_override("font_size", 27)
 	title.add_theme_color_override("font_color", Color(0.95, 0.91, 0.82, 0.96))
 	title.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.03, 0.92))
 	title.add_theme_constant_override("outline_size", 6)

@@ -793,31 +793,6 @@ static func _build_forbidden_gate(
 	l_omni.shadow_enabled = false
 	lantern_pivot.add_child(l_omni)
 
-	# 6. Genangan air hujan reflektif di jalur tanah depan gerbang
-	var puddle_mat: StandardMaterial3D = StandardMaterial3D.new()
-	puddle_mat.albedo_color = Color(0.03, 0.045, 0.06, 0.82)
-	puddle_mat.roughness = 0.05
-	puddle_mat.metallic = 0.30
-	puddle_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	for pd: Array in [
-		[Vector2(-0.85, 3.6), Vector2(2.0, 3.2), 0.15],
-		[Vector2(0.90, 6.2), Vector2(1.8, 2.8), -0.18],
-		[Vector2(-0.30, 8.8), Vector2(2.2, 2.9), 0.10],
-	]:
-		var off2: Vector2 = pd[0] as Vector2
-		var p_wx: float = center.x + off2.x
-		var p_wz: float = center.z + off2.y
-		var p_wy: float = TerrainBuilder.height_at(p_wx, p_wz, false) + 0.04
-		var pud: MeshInstance3D = MeshInstance3D.new()
-		pud.name = "GateWetPuddle"
-		var pm: PlaneMesh = PlaneMesh.new()
-		pm.size = pd[1] as Vector2
-		pud.mesh = pm
-		pud.material_override = puddle_mat
-		pud.position = Vector3(p_wx, p_wy, p_wz)
-		pud.rotation.y = float(pd[2])
-		parent.add_child(pud)
-
 	if with_crossbars:
 		# Palang melintang kayu jati tua + rantai besi berkarat (memblokir jalan masuk Hutan Larangan)
 		var bar_hi: MeshInstance3D = _spawn_box(parent, "GateCrossBarHi", center + Vector3(0.0, 1.92, 0.16), Vector3(5.65, 0.24, 0.16), crossbar_mat, true)

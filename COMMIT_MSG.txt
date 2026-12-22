@@ -1,1 +1,1 @@
-[APK_REQUIRED] v130 (0.62.0): Turunkan Posisi Main Menu ke 34% Bawah Layar + Bundling APK Tekstur PBR Gemini Gerbang Hutan Larangan & Audio Petir Wikimedia Commons
+[PATCH_ONLY] v131 (0.62.1): Hapus kotak genangan hitam di depan gerbang + turunkan posisi teks Main Menu ke paling bawah layar
