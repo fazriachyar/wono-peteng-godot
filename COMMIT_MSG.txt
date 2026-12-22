@@ -1,6 +1,8 @@
-[PATCH_ONLY] v108 (0.42.0): Perbaikan Rumput & Pakis Tenggelam (Full Height + Sync player_pos Pakis, 0 Biaya FPS)
+[PATCH_ONLY] v109 (0.43.0): Polish UI/UX Mobile, Safe Area, Subtitle Kontras Tinggi, Pilih Chapter & Galeri Ending
 
-- Geser fade_start rumput ke 2,2 m terakhir sebelum tepi radius (tidak lagi menyusut di 4,5 m depan mata)
-- Perbarui parameter shader player_pos pada _fern_mat setiap frame agar pakis tidak menyusut menjauhi titik (0,0,0)
-- Naikkan posisi tanam rumput (+0.015) & pakis (+0.01) serta tinggi helai rumput ~25% agar bersih di atas lereng terrain
-- Bump versi ke v108 / 0.42.0 (version/code 112)
+- Tambah Mobile Safe-Area Inset otomatis (DisplayServer.get_display_safe_area) agar HUD bebas poni/punch-hole
+- Tingkatkan keterbacaan HUD & Subtitle (font lebih besar + outline hitam tegas) + pengaturan Ukuran Subtitle (Kecil/Normal/Besar)
+- Tambah menu resmi Pilih Chapter (8 bab persistent unlock otomatis via AchievementManager)
+- Upgrade panel Achievement menjadi Galeri 2-Tab: Lencana Achievement (16) & Galeri Ending (4 Cabang + petunjuk non-spoiler)
+- Fix urutan clamp gfx_grass_distance (15m) pada load_graphics_settings() untuk mobile TINGGI
+- Bump versi ke v109 / 0.43.0 (version/code 113)

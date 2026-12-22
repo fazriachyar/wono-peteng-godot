@@ -107,8 +107,55 @@ const DEFINITIONS: Array[Dictionary] = [
 	},
 ]
 
+const ENDING_DEFINITIONS: Array[Dictionary] = [
+	{
+		"id": "break_pact",
+		"tag": "TRUE ENDING",
+		"title": "Memutus Perjanjian 1966",
+		"color": Color(0.46, 0.94, 0.62),
+		"desc": "Bima menebas inti perjanjian kuno bersama Pak Hendra dan para penyintas. Kabut Wono Peteng akhirnya surut dan 18 warga yang hilang mendapat keadilan.",
+		"hint": "Kumpulkan arsip 1966, bawa Pak Hendra di Bab 5, dan patahkan seluruh 3 Patok Paku Bumi di Bab 6.",
+	},
+	{
+		"id": "replace_keeper",
+		"tag": "SACRIFICE ENDING",
+		"title": "Penjaga Baru 15 Tahun",
+		"color": Color(0.96, 0.72, 0.28),
+		"desc": "Bima mengambil alih sumpah penjaga agar Sari, Jaka, dan desa selamat dari murka hutan, melanjutkan siklus kesunyian selama 15 tahun ke depan.",
+		"hint": "Pilih mengambil alih sumpah penjaga saat keputusan akhir di Jantung Wono Peteng (Bab 7).",
+	},
+	{
+		"id": "cover_up",
+		"tag": "DARK ENDING",
+		"title": "Bungkam & Tutup Arsip",
+		"color": Color(0.94, 0.48, 0.24),
+		"desc": "Segel diperkuat kembali dan rahasia 1966 dikubur dalam arsip dinas. Hutan tenang sementara, tetapi kebenaran tetap terbungkam.",
+		"hint": "Pertahankan segel dan ambil jalur penutupan arsip pada keputusan akhir Bab 7.",
+	},
+	{
+		"id": "wono_peteng_rises",
+		"tag": "BAD ENDING",
+		"title": "Wono Peteng Bangkit",
+		"color": Color(0.96, 0.28, 0.26),
+		"desc": "Perjanjian gagal diputus dengan sempurna. Kabut gelap meluap keluar batas sektor dan menelan seluruh lembah.",
+		"hint": "Coba memutus perjanjian di Bab 7 tanpa memenuhi seluruh syarat True Ending.",
+	},
+]
+
+const CHAPTER_CATALOG: Array[Dictionary] = [
+	{"id": 1, "code": "BAB 1", "title": "Pos Pengawasan Sektor IV", "desc": "Hari-hari jaga hutan, komunikasi Radio HT, perbaikan antena, dan teror malam pertama."},
+	{"id": 2, "code": "BAB 2", "title": "Hutan Larangan", "desc": "Menembus kabut pekat Rimba Pembalak, Jurang Akar, dan Rawa Kabut tanpa sinyal GPS."},
+	{"id": 8, "code": "BAB 2B", "title": "Jembatan Kabut", "desc": "Lintasan jurang berkabut yang memisahkan Hutan Larangan menuju pemukiman tua."},
+	{"id": 3, "code": "BAB 3", "title": "Desa Kosong Dukuh Sela", "desc": "Menemukan Sari dan Jaka, menghadapi Pak Darma, dan runtuhnya Gapura Dukuh Sela."},
+	{"id": 4, "code": "BAB 4", "title": "Stasiun Loko Tua", "desc": "Pelarian menegangkan dari Penunggu Hutan, tuas wesel rel, dan terowongan utara."},
+	{"id": 5, "code": "BAB 5", "title": "Pos Induk Kehutanan", "desc": "Membongkar arsip rahasia 1966 di kantor pusat tua dan menentukan nasib Pak Hendra."},
+	{"id": 6, "code": "BAB 6", "title": "Rawa Paku Bumi", "desc": "Menentukan nasib tiga patok segel kuno di tengah rawa sambil menghindari Pak Darma."},
+	{"id": 7, "code": "BAB 7", "title": "Jantung Wono Peteng", "desc": "Pertarungan klimaks melawan Wujud Asli Penunggu Hutan dan 4 cabang Ending."},
+]
+
 var unlocked: Dictionary = {}
 var unlocked_endings: Dictionary = {}
+var unlocked_chapters: Dictionary = {"1": true}
 var shown_popups: Dictionary = {}
 
 # Statistik sesi (run) berjalan — ikut disimpan & dipulihkan lewat save slot
@@ -125,6 +172,12 @@ var _badges_tex: Texture2D = null
 
 func _ready() -> void:
 	_load_persistent()
+	if GameManager != null and GameManager.has_signal("chapter_changed"):
+		GameManager.chapter_changed.connect(_on_chapter_changed)
+
+
+func _on_chapter_changed(new_chapter: GameManager.ChapterId) -> void:
+	unlock_chapter(int(new_chapter))
 
 
 func _process(delta: float) -> void:
@@ -178,6 +231,49 @@ func get_unlocked_count() -> int:
 
 func get_total_count() -> int:
 	return DEFINITIONS.size()
+
+
+func is_ending_unlocked(ending_id: String) -> bool:
+	return bool(unlocked_endings.get(ending_id, false))
+
+
+func get_unlocked_endings_count() -> int:
+	var c: int = 0
+	for d: Dictionary in ENDING_DEFINITIONS:
+		if is_ending_unlocked(str(d.get("id", ""))):
+			c += 1
+	return c
+
+
+func get_total_endings_count() -> int:
+	return ENDING_DEFINITIONS.size()
+
+
+func unlock_chapter(chapter_id: int) -> void:
+	var key: String = str(chapter_id)
+	if bool(unlocked_chapters.get(key, false)):
+		return
+	unlocked_chapters[key] = true
+	_save_persistent()
+	achievements_changed.emit()
+
+
+func is_chapter_unlocked(chapter_id: int) -> bool:
+	if chapter_id == 1:
+		return true
+	return bool(unlocked_chapters.get(str(chapter_id), false))
+
+
+func get_unlocked_chapters_count() -> int:
+	var c: int = 0
+	for d: Dictionary in CHAPTER_CATALOG:
+		if is_chapter_unlocked(int(d.get("id", 1))):
+			c += 1
+	return c
+
+
+func get_total_chapters_count() -> int:
+	return CHAPTER_CATALOG.size()
 
 
 func get_badge_atlas(col: int, row: int) -> Texture2D:
@@ -319,6 +415,7 @@ func _save_persistent() -> void:
 	var payload: Dictionary = {
 		"unlocked": unlocked,
 		"unlocked_endings": unlocked_endings,
+		"unlocked_chapters": unlocked_chapters,
 		"shown_popups": shown_popups,
 	}
 	var f: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -342,6 +439,22 @@ func _load_persistent() -> void:
 			unlocked = (d["unlocked"] as Dictionary).duplicate()
 		if d.get("unlocked_endings", null) is Dictionary:
 			unlocked_endings = (d["unlocked_endings"] as Dictionary).duplicate()
+		if d.get("unlocked_chapters", null) is Dictionary:
+			unlocked_chapters = (d["unlocked_chapters"] as Dictionary).duplicate()
+		unlocked_chapters["1"] = true
+		# Backfill otomatis bab terbuka jika pemain sudah pernah menamatkan ending atau meraih lencana bab lanjut
+		if not unlocked_endings.is_empty():
+			for ch_d: Dictionary in CHAPTER_CATALOG:
+				unlocked_chapters[str(int(ch_d.get("id", 1)))] = true
+		elif is_unlocked("iconoclast"):
+			for cid: int in [1, 2, 8, 3, 4, 5, 6]:
+				unlocked_chapters[str(cid)] = true
+		elif is_unlocked("redemption") or is_unlocked("cold_blood"):
+			for cid: int in [1, 2, 8, 3, 4, 5]:
+				unlocked_chapters[str(cid)] = true
+		elif is_unlocked("silent_shadow"):
+			for cid: int in [1, 2, 8, 3, 4]:
+				unlocked_chapters[str(cid)] = true
 		if d.get("shown_popups", null) is Dictionary:
 			shown_popups = (d["shown_popups"] as Dictionary).duplicate()
 		# Pastikan semua achievement yang sudah pernah terbuka tidak pernah pop-up ulang

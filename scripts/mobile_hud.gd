@@ -98,6 +98,20 @@ var _vignette_mat: ShaderMaterial = null
 var _vignette_pulse: float = 0.0
 var _vignette_accum: float = 0.0
 var _stats_panel: PanelContainer = null
+var _top_center_hud: VBoxContainer = null
+var _top_right_hud: VBoxContainer = null
+var _cutscene_bar_bot: ColorRect = null
+var _chapter_select_btn: Button = null
+var _chapter_select_panel: Control = null
+var _chapter_select_list: VBoxContainer = null
+var _chapter_select_sub_lbl: Label = null
+var _ach_tab_mode: String = "badges"
+var _ach_tab_badges_btn: Button = null
+var _ach_tab_endings_btn: Button = null
+var _ach_endings_list: VBoxContainer = null
+var _ach_badges_scroll: ScrollContainer = null
+var _ach_endings_scroll: ScrollContainer = null
+var _sub_size_btns: Array[Button] = []
 var _hotbar_panel: PanelContainer = null
 var _phone_btn: Button = null
 var _phone_notif_dot: Panel = null
@@ -252,6 +266,11 @@ func _ready() -> void:
 	_on_state_changed(GameManager.state)
 	_refresh_quest_ui()
 	_refresh_inventory_ui()
+	GameManager.graphics_settings_changed.connect(_apply_subtitle_size_style)
+	_apply_subtitle_size_style()
+	if OS.has_feature("mobile") or OS.has_feature("android"):
+		get_viewport().size_changed.connect(_apply_mobile_safe_area)
+		call_deferred("_apply_mobile_safe_area")
 	call_deferred("_start_auto_update_check_after_splash")
 
 
@@ -1282,30 +1301,35 @@ void fragment() {
 
 	# 2. Top-Center Clock & Objective Strip
 	var top_center: VBoxContainer = VBoxContainer.new()
+	_top_center_hud = top_center
 	top_center.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	top_center.offset_left = -260
-	top_center.offset_right = 260
+	top_center.offset_left = -280
+	top_center.offset_right = 280
 	top_center.offset_top = 16
-	top_center.offset_bottom = 90
+	top_center.offset_bottom = 98
 	top_center.alignment = BoxContainer.ALIGNMENT_CENTER
 	top_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_gameplay_hud.add_child(top_center)
 
 	var clock_bg: PanelContainer = PanelContainer.new()
 	clock_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	clock_bg.add_theme_stylebox_override("panel", _make_box_style(Color(0.06, 0.07, 0.08, 0.68), Color(0.82, 0.58, 0.28, 0.45), 14))
+	clock_bg.add_theme_stylebox_override("panel", _make_box_style(Color(0.05, 0.06, 0.08, 0.78), Color(0.86, 0.62, 0.30, 0.58), 14))
 	top_center.add_child(clock_bg)
 	_clock_label = Label.new()
 	_clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_clock_label.add_theme_font_size_override("font_size", 15)
+	_clock_label.add_theme_font_size_override("font_size", 17)
+	_clock_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.85))
+	_clock_label.add_theme_constant_override("outline_size", 2)
 	_clock_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clock_bg.add_child(_clock_label)
 
 	_objective_label = Label.new()
 	_objective_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_objective_label.add_theme_font_size_override("font_size", 13)
-	_objective_label.add_theme_color_override("font_color", Color(0.97, 0.94, 0.85))
-	_objective_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.82))
+	_objective_label.add_theme_font_size_override("font_size", 15)
+	_objective_label.add_theme_color_override("font_color", Color(0.98, 0.96, 0.88))
+	_objective_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.92))
+	_objective_label.add_theme_constant_override("outline_size", 3)
+	_objective_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.88))
 	_objective_label.add_theme_constant_override("shadow_offset_x", 1)
 	_objective_label.add_theme_constant_override("shadow_offset_y", 1)
 	_objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1314,6 +1338,7 @@ void fragment() {
 
 	# 3. Top-Right White Translucent Buttons (HP + Pause di baris atas, Quest di bawah)
 	var top_right: VBoxContainer = VBoxContainer.new()
+	_top_right_hud = top_right
 	top_right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	top_right.offset_left = -182
 	top_right.offset_right = -18
@@ -1463,7 +1488,9 @@ void fragment() {
 	_prompt_label = Label.new()
 	_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_prompt_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_prompt_label.add_theme_font_size_override("font_size", 16)
+	_prompt_label.add_theme_font_size_override("font_size", 18)
+	_prompt_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.92))
+	_prompt_label.add_theme_constant_override("outline_size", 3)
 	_prompt_label.add_theme_color_override("font_color", Color(0.98, 0.97, 0.94, 1.0))
 	_prompt_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	prompt_hb.add_child(_prompt_label)
@@ -1484,12 +1511,12 @@ void fragment() {
 	notif_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_notif_panel.add_child(notif_vb)
 	_notif_title = Label.new()
-	_notif_title.add_theme_font_size_override("font_size", 15)
+	_notif_title.add_theme_font_size_override("font_size", 17)
 	_notif_title.add_theme_color_override("font_color", Color(0.96, 0.74, 0.36))
 	_notif_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	notif_vb.add_child(_notif_title)
 	_notif_body = Label.new()
-	_notif_body.add_theme_font_size_override("font_size", 13)
+	_notif_body.add_theme_font_size_override("font_size", 15)
 	_notif_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_notif_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	notif_vb.add_child(_notif_body)
@@ -2675,7 +2702,11 @@ func _build_main_menu() -> void:
 	_continue_btn.pressed.connect(func() -> void: _open_save_slot_panel("load_game"))
 	vb.add_child(_continue_btn)
 
-	_ach_menu_btn = _make_menu_button("Lencana Achievement (%d/%d)" % [AchievementManager.get_unlocked_count(), AchievementManager.get_total_count()], false)
+	_chapter_select_btn = _make_menu_button("Pilih Chapter (%d/%d)" % [AchievementManager.get_unlocked_chapters_count(), AchievementManager.get_total_chapters_count()], false)
+	_chapter_select_btn.pressed.connect(_open_chapter_select_panel)
+	vb.add_child(_chapter_select_btn)
+
+	_ach_menu_btn = _make_menu_button("Galeri Lencana & Ending (%d/%d · %d/%d)" % [AchievementManager.get_unlocked_count(), AchievementManager.get_total_count(), AchievementManager.get_unlocked_endings_count(), AchievementManager.get_total_endings_count()], false)
 	_ach_menu_btn.pressed.connect(_open_achievements_panel)
 	vb.add_child(_ach_menu_btn)
 
@@ -3145,23 +3176,26 @@ func _build_cutscene_overlay() -> void:
 	_cutscene_overlay.add_child(bar_top)
 
 	var bar_bot: ColorRect = ColorRect.new()
+	_cutscene_bar_bot = bar_bot
 	bar_bot.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	bar_bot.offset_top = -96
-	bar_bot.color = Color(0.02, 0.02, 0.025, 0.92)
+	bar_bot.offset_top = -108
+	bar_bot.color = Color(0.02, 0.02, 0.025, 0.94)
 	bar_bot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_cutscene_overlay.add_child(bar_bot)
 
 	_cutscene_sub_label = Label.new()
 	_cutscene_sub_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_cutscene_sub_label.offset_left = 42
-	_cutscene_sub_label.offset_right = -42
-	_cutscene_sub_label.offset_top = -84
-	_cutscene_sub_label.offset_bottom = -14
+	_cutscene_sub_label.offset_left = 48
+	_cutscene_sub_label.offset_right = -48
+	_cutscene_sub_label.offset_top = -98
+	_cutscene_sub_label.offset_bottom = -12
 	_cutscene_sub_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_cutscene_sub_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_cutscene_sub_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_cutscene_sub_label.add_theme_font_size_override("font_size", 17)
-	_cutscene_sub_label.add_theme_color_override("font_color", Color(0.95, 0.92, 0.84))
+	_cutscene_sub_label.add_theme_font_size_override("font_size", 20)
+	_cutscene_sub_label.add_theme_color_override("font_color", Color(0.98, 0.95, 0.86))
+	_cutscene_sub_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
+	_cutscene_sub_label.add_theme_constant_override("outline_size", 4)
 	_cutscene_sub_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_cutscene_overlay.add_child(_cutscene_sub_label)
 
@@ -3501,45 +3535,140 @@ func _build_achievements_panel() -> void:
 	hdr.add_child(title_vb)
 
 	var title_lbl: Label = Label.new()
-	title_lbl.text = "LENCANA ACHIEVEMENT — WONO PETENG"
+	title_lbl.text = "GALERI LENCANA & ENDING - WONO PETENG"
 	title_lbl.add_theme_font_size_override("font_size", 18)
 	title_lbl.add_theme_color_override("font_color", Color(0.96, 0.78, 0.36))
 	title_vb.add_child(title_lbl)
 
 	_ach_stats_lbl = Label.new()
-	_ach_stats_lbl.add_theme_font_size_override("font_size", 12)
-	_ach_stats_lbl.add_theme_color_override("font_color", Color(0.78, 0.82, 0.88))
+	_ach_stats_lbl.add_theme_font_size_override("font_size", 13)
+	_ach_stats_lbl.add_theme_color_override("font_color", Color(0.82, 0.86, 0.92))
 	title_vb.add_child(_ach_stats_lbl)
 
 	var close_btn: Button = _make_menu_button("Tutup", false)
-	close_btn.custom_minimum_size = Vector2(96, 38)
+	close_btn.custom_minimum_size = Vector2(96, 40)
 	close_btn.pressed.connect(func() -> void: _ach_panel.visible = false)
 	hdr.add_child(close_btn)
 
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vb.add_child(scroll)
+	var tab_row: HBoxContainer = HBoxContainer.new()
+	tab_row.add_theme_constant_override("separation", 10)
+	vb.add_child(tab_row)
+
+	_ach_tab_badges_btn = _make_menu_button("Lencana Achievement", true)
+	_ach_tab_badges_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ach_tab_badges_btn.custom_minimum_size = Vector2(0, 40)
+	_ach_tab_badges_btn.pressed.connect(func() -> void:
+		_ach_tab_mode = "badges"
+		_refresh_achievements_ui()
+	)
+	tab_row.add_child(_ach_tab_badges_btn)
+
+	_ach_tab_endings_btn = _make_menu_button("Galeri Ending (4 Cabang)", false)
+	_ach_tab_endings_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ach_tab_endings_btn.custom_minimum_size = Vector2(0, 40)
+	_ach_tab_endings_btn.pressed.connect(func() -> void:
+		_ach_tab_mode = "endings"
+		_refresh_achievements_ui()
+	)
+	tab_row.add_child(_ach_tab_endings_btn)
+
+	_ach_badges_scroll = ScrollContainer.new()
+	_ach_badges_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_child(_ach_badges_scroll)
 
 	_ach_grid = GridContainer.new()
 	_ach_grid.columns = 2
 	_ach_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_ach_grid.add_theme_constant_override("h_separation", 10)
 	_ach_grid.add_theme_constant_override("v_separation", 10)
-	scroll.add_child(_ach_grid)
+	_ach_badges_scroll.add_child(_ach_grid)
+
+	_ach_endings_scroll = ScrollContainer.new()
+	_ach_endings_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_ach_endings_scroll.visible = false
+	vb.add_child(_ach_endings_scroll)
+
+	_ach_endings_list = VBoxContainer.new()
+	_ach_endings_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ach_endings_list.add_theme_constant_override("separation", 10)
+	_ach_endings_scroll.add_child(_ach_endings_list)
 
 
 func _refresh_achievements_ui() -> void:
 	if _ach_menu_btn != null:
-		_ach_menu_btn.text = "Lencana Achievement (%d/%d)" % [AchievementManager.get_unlocked_count(), AchievementManager.get_total_count()]
+		_ach_menu_btn.text = "Galeri Lencana & Ending (%d/%d · %d/%d)" % [
+			AchievementManager.get_unlocked_count(),
+			AchievementManager.get_total_count(),
+			AchievementManager.get_unlocked_endings_count(),
+			AchievementManager.get_total_endings_count(),
+		]
+	if _chapter_select_btn != null:
+		_chapter_select_btn.text = "Pilih Chapter (%d/%d)" % [
+			AchievementManager.get_unlocked_chapters_count(),
+			AchievementManager.get_total_chapters_count(),
+		]
 	if _ach_panel == null or _ach_grid == null:
 		return
-	_ach_stats_lbl.text = "Terbuka: %d/%d  |  Waktu Main: %s  |  Jamur: %d/100  |  Pintu Ditutup: %d" % [
+	var show_endings: bool = (_ach_tab_mode == "endings")
+	if _ach_badges_scroll != null:
+		_ach_badges_scroll.visible = not show_endings
+	if _ach_endings_scroll != null:
+		_ach_endings_scroll.visible = show_endings
+	if _ach_tab_badges_btn != null:
+		_ach_tab_badges_btn.text = "Lencana Achievement (%d/%d)" % [AchievementManager.get_unlocked_count(), AchievementManager.get_total_count()]
+		_ach_tab_badges_btn.modulate = Color(1.0, 1.0, 1.0, 1.0) if not show_endings else Color(0.68, 0.72, 0.78, 0.88)
+	if _ach_tab_endings_btn != null:
+		_ach_tab_endings_btn.text = "Galeri Ending (%d/%d)" % [AchievementManager.get_unlocked_endings_count(), AchievementManager.get_total_endings_count()]
+		_ach_tab_endings_btn.modulate = Color(1.0, 1.0, 1.0, 1.0) if show_endings else Color(0.68, 0.72, 0.78, 0.88)
+	_ach_stats_lbl.text = "Lencana: %d/%d  |  Ending: %d/%d  |  Waktu Main: %s  |  Jamur: %d/100" % [
 		AchievementManager.get_unlocked_count(),
 		AchievementManager.get_total_count(),
+		AchievementManager.get_unlocked_endings_count(),
+		AchievementManager.get_total_endings_count(),
 		AchievementManager.format_play_time(),
 		AchievementManager.run_mushrooms_collected,
-		AchievementManager.run_doors_closed,
 	]
+	if _ach_endings_list != null:
+		for ec: Node in _ach_endings_list.get_children():
+			ec.queue_free()
+		for ed: Dictionary in AchievementManager.ENDING_DEFINITIONS:
+			var eid: String = str(ed.get("id", ""))
+			var e_done: bool = AchievementManager.is_ending_unlocked(eid)
+			var accent: Color = ed.get("color", Color(0.92, 0.72, 0.28)) as Color
+			var e_card: PanelContainer = PanelContainer.new()
+			e_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var e_bg: Color = Color(0.11, 0.13, 0.12, 0.96) if e_done else Color(0.08, 0.09, 0.11, 0.90)
+			var e_bd: Color = accent if e_done else Color(0.32, 0.35, 0.42, 0.65)
+			e_card.add_theme_stylebox_override("panel", _make_box_style(e_bg, e_bd, 12, 2 if e_done else 1))
+			_ach_endings_list.add_child(e_card)
+			var em: MarginContainer = MarginContainer.new()
+			em.add_theme_constant_override("margin_left", 14)
+			em.add_theme_constant_override("margin_right", 14)
+			em.add_theme_constant_override("margin_top", 10)
+			em.add_theme_constant_override("margin_bottom", 10)
+			e_card.add_child(em)
+			var evb: VBoxContainer = VBoxContainer.new()
+			evb.add_theme_constant_override("separation", 4)
+			em.add_child(evb)
+			var ehb: HBoxContainer = HBoxContainer.new()
+			evb.add_child(ehb)
+			var etag: Label = Label.new()
+			etag.text = "%s  -  %s" % [str(ed.get("tag", "")), str(ed.get("title", "")) if e_done else "??? (Terkunci)"]
+			etag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			etag.add_theme_font_size_override("font_size", 15)
+			etag.add_theme_color_override("font_color", accent if e_done else Color(0.62, 0.66, 0.74))
+			ehb.add_child(etag)
+			var estat: Label = Label.new()
+			estat.text = "TERBUKA" if e_done else "TERKUNCI"
+			estat.add_theme_font_size_override("font_size", 12)
+			estat.add_theme_color_override("font_color", accent if e_done else Color(0.50, 0.54, 0.62))
+			ehb.add_child(estat)
+			var edesc: Label = Label.new()
+			edesc.text = str(ed.get("desc", "")) if e_done else ("Petunjuk: %s" % str(ed.get("hint", "")))
+			edesc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			edesc.add_theme_font_size_override("font_size", 13)
+			edesc.add_theme_color_override("font_color", Color(0.90, 0.92, 0.94) if e_done else Color(0.66, 0.70, 0.76))
+			evb.add_child(edesc)
 	for ch: Node in _ach_grid.get_children():
 		ch.queue_free()
 	for d: Dictionary in AchievementManager.DEFINITIONS:
@@ -4028,6 +4157,34 @@ func _build_settings_panel() -> void:
 		GameManager.graphics_settings_changed.emit()
 	)
 	content.add_child(_gfx_diegetic_chk)
+
+	# 8b) Ukuran Subtitle Cutscene (Kecil / Normal / Besar)
+	var sub_hdr: Label = Label.new()
+	sub_hdr.text = "Ukuran Subtitle Cutscene"
+	sub_hdr.add_theme_font_size_override("font_size", 14)
+	sub_hdr.add_theme_color_override("font_color", Color(0.92, 0.90, 0.84))
+	content.add_child(sub_hdr)
+
+	var sub_row: HBoxContainer = HBoxContainer.new()
+	sub_row.add_theme_constant_override("separation", 8)
+	content.add_child(sub_row)
+	_sub_size_btns.clear()
+	var sub_labels: Array[String] = ["Kecil", "Normal", "Besar"]
+	for s_idx: int in range(sub_labels.size()):
+		var sbtn: Button = Button.new()
+		sbtn.text = sub_labels[s_idx]
+		sbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sbtn.custom_minimum_size = Vector2(0, 38)
+		sbtn.add_theme_font_size_override("font_size", 14)
+		var chosen_sz: int = s_idx
+		sbtn.pressed.connect(func() -> void:
+			GameManager.gfx_subtitle_size = chosen_sz
+			GameManager.save_graphics_settings()
+			GameManager.graphics_settings_changed.emit()
+			_apply_subtitle_size_style()
+		)
+		sub_row.add_child(sbtn)
+		_sub_size_btns.append(sbtn)
 
 	# 9) Tombol Benchmark Performa Otomatis (4 Scene Berat -> Export .txt)
 	var bench_btn: Button = Button.new()
@@ -5632,3 +5789,187 @@ func set_benchmark_mode(on: bool) -> void:
 			_gameplay_hud.visible = false
 	else:
 		_on_state_changed(GameManager.state)
+
+
+func _apply_mobile_safe_area() -> void:
+	if not (OS.has_feature("mobile") or OS.has_feature("android")):
+		return
+	var win_size: Vector2 = Vector2(DisplayServer.window_get_size())
+	var ui_size: Vector2 = get_viewport_rect().size
+	if win_size.x <= 1.0 or win_size.y <= 1.0 or ui_size.x <= 1.0 or ui_size.y <= 1.0:
+		return
+	var win_rect: Rect2 = Rect2(Vector2(DisplayServer.window_get_position()), win_size)
+	var safe_rect: Rect2 = Rect2(DisplayServer.get_display_safe_area())
+	var inner: Rect2 = safe_rect.intersection(win_rect)
+	if not inner.has_area():
+		return
+	var scale_u: Vector2 = ui_size / win_size
+	var pad_left: float = maxf(0.0, (inner.position.x - win_rect.position.x) * scale_u.x)
+	var pad_top: float = maxf(0.0, (inner.position.y - win_rect.position.y) * scale_u.y)
+	var pad_right: float = maxf(0.0, (win_rect.end.x - inner.end.x) * scale_u.x)
+	var pad_bottom: float = maxf(0.0, (win_rect.end.y - inner.end.y) * scale_u.y)
+
+	if _stats_panel != null and is_instance_valid(_stats_panel):
+		_stats_panel.position = Vector2(18.0 + pad_left, 18.0 + pad_top)
+	if _top_center_hud != null and is_instance_valid(_top_center_hud):
+		_top_center_hud.offset_top = 16.0 + pad_top
+		_top_center_hud.offset_bottom = 98.0 + pad_top
+	if _top_right_hud != null and is_instance_valid(_top_right_hud):
+		_top_right_hud.offset_left = -182.0 - pad_right
+		_top_right_hud.offset_right = -18.0 - pad_right
+		_top_right_hud.offset_top = 18.0 + pad_top
+	if _cutscene_sub_label != null and is_instance_valid(_cutscene_sub_label):
+		_cutscene_sub_label.offset_left = 48.0 + pad_left
+		_cutscene_sub_label.offset_right = -48.0 - pad_right
+		_cutscene_sub_label.offset_bottom = -12.0 - pad_bottom
+
+
+func _apply_subtitle_size_style() -> void:
+	var sz_idx: int = clampi(GameManager.gfx_subtitle_size, 0, 2)
+	var px: int = 17 if sz_idx == 0 else (20 if sz_idx == 1 else 23)
+	if _cutscene_sub_label != null and is_instance_valid(_cutscene_sub_label):
+		_cutscene_sub_label.add_theme_font_size_override("font_size", px)
+	if _cutscene_bar_bot != null and is_instance_valid(_cutscene_bar_bot):
+		_cutscene_bar_bot.offset_top = -98 if sz_idx == 0 else (-110 if sz_idx == 1 else -124)
+	for i: int in range(_sub_size_btns.size()):
+		var b: Button = _sub_size_btns[i]
+		if is_instance_valid(b):
+			var active: bool = (i == sz_idx)
+			b.add_theme_stylebox_override("normal", _make_box_style(
+				Color(0.18, 0.32, 0.24, 0.96) if active else Color(0.12, 0.14, 0.18, 0.90),
+				Color(0.46, 0.92, 0.62, 0.95) if active else Color(0.35, 0.38, 0.45, 0.70),
+				8, 2 if active else 1
+			))
+			b.add_theme_color_override("font_color", Color(0.96, 1.0, 0.96) if active else Color(0.78, 0.82, 0.86))
+
+
+func _open_chapter_select_panel() -> void:
+	if _chapter_select_panel == null:
+		_build_chapter_select_panel()
+	_refresh_chapter_select_ui()
+	_chapter_select_panel.visible = true
+
+
+func _build_chapter_select_panel() -> void:
+	_chapter_select_panel = Control.new()
+	_chapter_select_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_chapter_select_panel.visible = false
+	_chapter_select_panel.z_index = 45
+	add_child(_chapter_select_panel)
+
+	var dim: ColorRect = ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.02, 0.03, 0.04, 0.84)
+	_chapter_select_panel.add_child(dim)
+
+	var card: PanelContainer = PanelContainer.new()
+	card.set_anchors_preset(Control.PRESET_CENTER)
+	card.offset_left = -360
+	card.offset_right = 360
+	card.offset_top = -270
+	card.offset_bottom = 270
+	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.07, 0.08, 0.10, 0.97), Color(0.86, 0.62, 0.30, 0.88), 16, 2))
+	_chapter_select_panel.add_child(card)
+
+	var margin: MarginContainer = MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 18)
+	margin.add_theme_constant_override("margin_right", 18)
+	margin.add_theme_constant_override("margin_top", 16)
+	margin.add_theme_constant_override("margin_bottom", 16)
+	card.add_child(margin)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	margin.add_child(vb)
+
+	var hdr: HBoxContainer = HBoxContainer.new()
+	hdr.add_theme_constant_override("separation", 10)
+	vb.add_child(hdr)
+
+	var title_vb: VBoxContainer = VBoxContainer.new()
+	title_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hdr.add_child(title_vb)
+
+	var ttl: Label = Label.new()
+	ttl.text = "PILIH CHAPTER - WONO PETENG"
+	ttl.add_theme_font_size_override("font_size", 19)
+	ttl.add_theme_color_override("font_color", Color(0.96, 0.78, 0.36))
+	title_vb.add_child(ttl)
+
+	_chapter_select_sub_lbl = Label.new()
+	_chapter_select_sub_lbl.add_theme_font_size_override("font_size", 13)
+	_chapter_select_sub_lbl.add_theme_color_override("font_color", Color(0.78, 0.84, 0.88))
+	title_vb.add_child(_chapter_select_sub_lbl)
+
+	var close_btn: Button = _make_menu_button("Tutup", false)
+	close_btn.custom_minimum_size = Vector2(96, 40)
+	close_btn.pressed.connect(func() -> void: _chapter_select_panel.visible = false)
+	hdr.add_child(close_btn)
+
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_child(scroll)
+
+	_chapter_select_list = VBoxContainer.new()
+	_chapter_select_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_chapter_select_list.add_theme_constant_override("separation", 8)
+	scroll.add_child(_chapter_select_list)
+
+
+func _refresh_chapter_select_ui() -> void:
+	if _chapter_select_panel == null or _chapter_select_list == null:
+		return
+	var unlocked_cnt: int = AchievementManager.get_unlocked_chapters_count()
+	var total_cnt: int = AchievementManager.get_total_chapters_count()
+	if _chapter_select_sub_lbl != null:
+		_chapter_select_sub_lbl.text = "Bab terbuka: %d/%d  |  Mainkan ulang bab mana saja untuk berburu lencana & 4 Ending" % [unlocked_cnt, total_cnt]
+	for ch: Node in _chapter_select_list.get_children():
+		ch.queue_free()
+	for entry: Dictionary in AchievementManager.CHAPTER_CATALOG:
+		var cid: int = int(entry.get("id", 1))
+		var is_open: bool = AchievementManager.is_chapter_unlocked(cid)
+		var c_card: PanelContainer = PanelContainer.new()
+		c_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var bg_c: Color = Color(0.11, 0.13, 0.12, 0.95) if is_open else Color(0.08, 0.08, 0.10, 0.88)
+		var bd_c: Color = Color(0.84, 0.62, 0.30, 0.82) if is_open else Color(0.30, 0.32, 0.38, 0.55)
+		c_card.add_theme_stylebox_override("panel", _make_box_style(bg_c, bd_c, 10, 1))
+		_chapter_select_list.add_child(c_card)
+
+		var cm: MarginContainer = MarginContainer.new()
+		cm.add_theme_constant_override("margin_left", 12)
+		cm.add_theme_constant_override("margin_right", 12)
+		cm.add_theme_constant_override("margin_top", 9)
+		cm.add_theme_constant_override("margin_bottom", 9)
+		c_card.add_child(cm)
+
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		cm.add_child(row)
+
+		var info_vb: VBoxContainer = VBoxContainer.new()
+		info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info_vb.add_theme_constant_override("separation", 2)
+		row.add_child(info_vb)
+
+		var title_l: Label = Label.new()
+		title_l.text = "%s - %s" % [str(entry.get("code", "")), str(entry.get("title", "")) if is_open else "Terkunci"]
+		title_l.add_theme_font_size_override("font_size", 15)
+		title_l.add_theme_color_override("font_color", Color(0.96, 0.92, 0.82) if is_open else Color(0.58, 0.62, 0.68))
+		info_vb.add_child(title_l)
+
+		var desc_l: Label = Label.new()
+		desc_l.text = str(entry.get("desc", "")) if is_open else "Capai bab ini dalam alur cerita untuk membukanya."
+		desc_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		desc_l.add_theme_font_size_override("font_size", 12)
+		desc_l.add_theme_color_override("font_color", Color(0.78, 0.82, 0.86) if is_open else Color(0.50, 0.54, 0.60))
+		info_vb.add_child(desc_l)
+
+		var play_btn: Button = _make_menu_button("Mainkan" if is_open else "Terkunci", is_open)
+		play_btn.custom_minimum_size = Vector2(108, 42)
+		play_btn.disabled = not is_open
+		var ch_enum: GameManager.ChapterId = cid as GameManager.ChapterId
+		play_btn.pressed.connect(func() -> void:
+			_chapter_select_panel.visible = false
+			_preload_and_run(func() -> void: GameManager.start_new_game(ch_enum == GameManager.ChapterId.CHAPTER_1, ch_enum))
+		)
+		row.add_child(play_btn)
