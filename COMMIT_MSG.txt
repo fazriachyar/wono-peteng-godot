@@ -1,1 +1,1 @@
-v133 (v0.64.0): True Tinggi realism (100% native res + FXAA, canopy shadows on Android, angled sunlight, filmic post-FX sharpen/grading, realistic grass/asphalt/halte concrete)
+v134 (v0.65.0): Redesign Pause Menu to clean PC-style centered typography with real-time blurred backdrop

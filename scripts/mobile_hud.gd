@@ -3134,40 +3134,69 @@ func _make_menu_button(label_text: String, primary: bool) -> Button:
 
 
 func _build_pause_panel() -> void:
+	_load_menu_fonts()
 	_pause_panel = Control.new()
 	_pause_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_pause_panel.visible = false
 	add_child(_pause_panel)
 
-	var dim: ColorRect = ColorRect.new()
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.02, 0.02, 0.03, 0.68)
-	_pause_panel.add_child(dim)
+	# Full-screen frosted blur backdrop (blurs gameplay behind the clean centered menu)
+	var blur_bg: ColorRect = ColorRect.new()
+	blur_bg.name = "PauseBlurBackdrop"
+	blur_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	blur_bg.color = Color(0.015, 0.020, 0.028, 0.72)
+	if ResourceLoader.exists("res://shaders/pause_blur.gdshader"):
+		var b_sh: Shader = ResourceLoader.load("res://shaders/pause_blur.gdshader") as Shader
+		if b_sh != null:
+			var b_mat: ShaderMaterial = ShaderMaterial.new()
+			b_mat.shader = b_sh
+			b_mat.set_shader_parameter("blur_radius", 5.8)
+			b_mat.set_shader_parameter("tint_color", Color(0.015, 0.020, 0.028, 0.54))
+			blur_bg.material = b_mat
+	_pause_panel.add_child(blur_bg)
 
-	var card: PanelContainer = PanelContainer.new()
-	card.set_anchors_preset(Control.PRESET_CENTER)
-	card.offset_left = -205
-	card.offset_right = 205
-	card.offset_top = -220
-	card.offset_bottom = 220
-	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.06, 0.065, 0.075, 0.94), Color(0.86, 0.58, 0.24, 0.75), 14, 2))
-	_pause_panel.add_child(card)
-
-	var vb: VBoxContainer = VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 12)
-	card.add_child(vb)
+	# Clean PC-style centered text stack (matches Main Menu typography, no boxy card)
+	var center_wrap: VBoxContainer = VBoxContainer.new()
+	center_wrap.anchor_left = 0.22
+	center_wrap.anchor_right = 0.78
+	center_wrap.anchor_top = 0.12
+	center_wrap.anchor_bottom = 0.88
+	center_wrap.offset_left = 0
+	center_wrap.offset_right = 0
+	center_wrap.offset_top = 0
+	center_wrap.offset_bottom = 0
+	center_wrap.alignment = BoxContainer.ALIGNMENT_CENTER
+	center_wrap.add_theme_constant_override("separation", 7)
+	_pause_panel.add_child(center_wrap)
 
 	var title: Label = Label.new()
 	title.text = "JEDA PERMAINAN"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 22)
-	vb.add_child(title)
+	if _menu_font_title != null:
+		title.add_theme_font_override("font", _menu_font_title)
+	title.add_theme_font_size_override("font_size", 28)
+	title.add_theme_color_override("font_color", Color(0.95, 0.90, 0.80, 0.98))
+	title.add_theme_color_override("font_outline_color", Color(0.02, 0.025, 0.03, 0.95))
+	title.add_theme_constant_override("outline_size", 6)
+	center_wrap.add_child(title)
 
-	var resume_btn: Button = _make_menu_button("Lanjutkan", true)
+	var divider: ColorRect = ColorRect.new()
+	divider.custom_minimum_size = Vector2(150, 1)
+	divider.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	divider.color = Color(0.86, 0.62, 0.30, 0.65)
+	center_wrap.add_child(divider)
+
+	var spacer: Control = Control.new()
+	spacer.custom_minimum_size = Vector2(0, 8)
+	center_wrap.add_child(spacer)
+
+	var resume_btn: Button = _make_clean_text_menu_button("Lanjutkan", 21, true)
+	resume_btn.custom_minimum_size = Vector2(240, 32)
 	resume_btn.pressed.connect(func() -> void: GameManager.set_paused(false))
-	vb.add_child(resume_btn)
+	center_wrap.add_child(resume_btn)
 
-	_pause_save_btn = _make_menu_button("Simpan Progres (Slot %d)" % GameManager.active_save_slot, false)
+	_pause_save_btn = _make_clean_text_menu_button("Simpan Progres (Slot %d)" % GameManager.active_save_slot, 19, false)
+	_pause_save_btn.custom_minimum_size = Vector2(260, 31)
 	_pause_save_btn.pressed.connect(func() -> void:
 		var ok: bool = GameManager.save_game_to_slot(GameManager.active_save_slot)
 		GameManager.set_paused(false)
@@ -3176,19 +3205,22 @@ func _build_pause_panel() -> void:
 		else:
 			GameManager.push_notification("Gagal Menyimpan", "Tidak dapat menulis data ke Slot %d." % GameManager.active_save_slot, 3.5)
 	)
-	vb.add_child(_pause_save_btn)
+	center_wrap.add_child(_pause_save_btn)
 
-	var save_slot_btn: Button = _make_menu_button("Simpan ke Slot Lain...", false)
+	var save_slot_btn: Button = _make_clean_text_menu_button("Simpan ke Slot Lain", 19, false)
+	save_slot_btn.custom_minimum_size = Vector2(240, 31)
 	save_slot_btn.pressed.connect(func() -> void: _open_save_slot_panel("save_game"))
-	vb.add_child(save_slot_btn)
+	center_wrap.add_child(save_slot_btn)
 
-	var gfx_btn_pm: Button = _make_menu_button("Pengaturan (Grafis & Audio)", false)
+	var gfx_btn_pm: Button = _make_clean_text_menu_button("Options", 19, false)
+	gfx_btn_pm.custom_minimum_size = Vector2(240, 31)
 	gfx_btn_pm.pressed.connect(func() -> void: _open_settings_panel())
-	vb.add_child(gfx_btn_pm)
+	center_wrap.add_child(gfx_btn_pm)
 
-	var menu_btn: Button = _make_menu_button("Kembali ke Main Menu", false)
+	var menu_btn: Button = _make_clean_text_menu_button("Kembali ke Main Menu", 19, false)
+	menu_btn.custom_minimum_size = Vector2(240, 31)
 	menu_btn.pressed.connect(func() -> void: GameManager.return_to_main_menu())
-	vb.add_child(menu_btn)
+	center_wrap.add_child(menu_btn)
 
 
 func _build_ending_panel() -> void:
