@@ -1372,6 +1372,9 @@ func _update_atmosphere(_delta: float) -> void:
 	if _post_fx_mat != null:
 		_post_fx_mat.set_shader_parameter("day_grade_mix", 0.0 if in_cave else day_factor * 0.92)
 		_post_fx_mat.set_shader_parameter("vignette_strength", lerpf(0.18, 0.32, day_factor))
+		var low_hp_stress: float = clampf((35.0 - GameManager.health) / 35.0, 0.0, 1.0) * 0.72
+		var stress_fx: float = 0.0 if (in_menu or bench_active) else clampf(maxf(GameManager.horror_tension, low_hp_stress), 0.0, 1.0)
+		_post_fx_mat.set_shader_parameter("tension_amount", stress_fx)
 
 	var day_fog_col: Color = Color(0.32, 0.39, 0.43)
 	var sunset_fog_col: Color = Color(0.68, 0.44, 0.32)

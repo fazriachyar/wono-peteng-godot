@@ -42,11 +42,13 @@ static func dict_to_vec3(raw: Variant, fallback: Vector3 = Vector3.ZERO) -> Vect
 
 
 static func format_chapter_label(chapter: int) -> String:
-	match clampi(chapter, 1, 7):
+	match chapter:
 		1:
 			return "Bab 1 — Pos Sektor IV"
 		2:
 			return "Bab 2 — Hutan Larangan"
+		8:
+			return "Bab 2B — Jembatan Gantung"
 		3:
 			return "Bab 3 — Dukuh Sela"
 		4:
