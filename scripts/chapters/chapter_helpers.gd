@@ -400,3 +400,22 @@ static func spawn_phantom_npc(
 				if ap != null:
 					WorldBuilder.play_npc_animation(ap, default_anim)
 	return holder
+
+
+static func apply_prop_cull(node: Node, max_dist: float, small_shadow_cutoff: float = 0.0, small_dist: float = 0.0) -> void:
+	if node == null:
+		return
+	for ch: Node in node.get_children():
+		if ch is MeshInstance3D:
+			var mi: MeshInstance3D = ch as MeshInstance3D
+			var sz_max: float = 99.0
+			if mi.mesh != null:
+				var aabb_sz: Vector3 = mi.mesh.get_aabb().size
+				sz_max = maxf(aabb_sz.x, maxf(aabb_sz.y, aabb_sz.z))
+			var is_small: bool = (small_shadow_cutoff > 0.0 and sz_max < small_shadow_cutoff)
+			mi.visibility_range_end = small_dist if (is_small and small_dist > 0.0) else max_dist
+			mi.visibility_range_end_margin = 4.0
+			if is_small:
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if ch.get_child_count() > 0:
+			apply_prop_cull(ch, max_dist, small_shadow_cutoff, small_dist)

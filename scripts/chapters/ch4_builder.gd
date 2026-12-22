@@ -339,6 +339,15 @@ static func build(world_root: Node3D) -> void:
 	# === 9. Monster berkeliaran ditiadakan (diganti adegan lari blockbuster QTE Temple-Run saat masuk Chapter 4!) ===
 	refs["hunter"] = null
 
+	# Optimasi DC & shadow hygiene untuk Stasiun Loko Tua & Depo Rel (nol ubah visual)
+	ChapterHelpers.apply_prop_cull(gate_s, 60.0, 1.25, 36.0)
+	ChapterHelpers.apply_prop_cull(car, 58.0, 1.20, 34.0)
+	ChapterHelpers.apply_prop_cull(depot, 78.0, 1.35, 40.0)
+	ChapterHelpers.apply_prop_cull(shelter, 56.0, 1.20, 34.0)
+	ChapterHelpers.apply_prop_cull(sig_box, 54.0, 1.15, 32.0)
+	ChapterHelpers.apply_prop_cull(lorry, 50.0, 1.15, 32.0)
+	ChapterHelpers.apply_prop_cull(tunnel, 76.0, 1.25, 38.0)
+
 	world_root.set_meta("ch4_refs", refs)
 
 

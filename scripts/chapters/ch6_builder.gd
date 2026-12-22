@@ -209,6 +209,15 @@ static func build(world_root: Node3D) -> void:
 		13.0
 	)
 
+	# Optimasi DC & shadow hygiene untuk boardwalk, petilasan, dan gerbang Rawa Paku Bumi (air rawa tetap utuh)
+	for ch6_n: Node in root6.get_children():
+		var c6_nm: String = String(ch6_n.name)
+		if c6_nm.begins_with("Boardwalk_"):
+			ChapterHelpers.apply_prop_cull(ch6_n, 58.0, 1.25, 36.0)
+		elif c6_nm.begins_with("Ch6Petilasan_"):
+			ChapterHelpers.apply_prop_cull(ch6_n, 64.0, 1.20, 36.0)
+	ChapterHelpers.apply_prop_cull(gate_root, 68.0, 1.25, 38.0)
+
 	world_root.set_meta("ch6_refs", {
 		"patok_pillars": patok_pillars,
 		"patok_lights": patok_lights,
