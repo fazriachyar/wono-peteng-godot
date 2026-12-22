@@ -102,6 +102,8 @@ static func _build_outer_ring_multimesh(hub: Node3D, banyan_mat: Material, stone
 	root_mmi.multimesh = root_mm
 	root_mmi.material_override = banyan_mat
 	root_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root_mmi.visibility_range_end = 74.0
+	root_mmi.visibility_range_end_margin = 6.0
 	hub.add_child(root_mmi)
 
 	# 28 batu berlumut luar
@@ -127,6 +129,8 @@ static func _build_outer_ring_multimesh(hub: Node3D, banyan_mat: Material, stone
 	rock_mmi.multimesh = rock_mm
 	rock_mmi.material_override = stone_mat
 	rock_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rock_mmi.visibility_range_end = 70.0
+	rock_mmi.visibility_range_end_margin = 6.0
 	hub.add_child(rock_mmi)
 
 
@@ -271,6 +275,7 @@ static func build(world_root: Node3D) -> void:
 	for ri: int in range(root_specs.size()):
 		var rs: Array = root_specs[ri]
 		_spawn_solid_root(banyan_root, "BanyanRoot_%d" % ri, rs[0] as Vector3, rs[1] as Vector3, float(rs[2]), float(rs[3]), banyan_mat)
+	ChapterHelpers.apply_prop_cull(banyan_root, 72.0, 0.85, 42.0)
 
 	# === 3. ALTAR SEGEL INTI & RUNE ===
 	ChapterHelpers.spawn_box(hub, "AltarBase", Vector3(0.0, 0.91, -1.8), Vector3(2.4, 1.1, 1.8), stone_mat, true)
@@ -347,6 +352,7 @@ static func build(world_root: Node3D) -> void:
 		)
 		l_int.interact_radius = 4.2
 		lantern_interacts.append(l_int)
+		ChapterHelpers.apply_prop_cull(l_root, 62.0, 0.85, 40.0)
 
 	# === 5. GERBANG MASUK SELATAN ===
 	var gy_s: float = TerrainBuilder.height_at(0.0, 39.0, false) - base_y

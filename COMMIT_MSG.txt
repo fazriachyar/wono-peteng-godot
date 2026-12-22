@@ -1,1 +1,1 @@
-v0.92.0 (v161): Add shared ChapterHelpers.apply_prop_cull() and apply AABB culling & shadow hygiene to Bab 4 Stasiun Loko and Bab 6 Rawa Paku Bumi [PATCH_ONLY]
+v0.93.0 (v162): Apply ChapterHelpers.apply_prop_cull() AABB culling & shadow hygiene to Bab 2B Jurang Kabut and Bab 7 Jantung Wono Peteng [PATCH_ONLY]

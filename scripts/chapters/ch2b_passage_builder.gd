@@ -246,6 +246,7 @@ static func _build_cave_exit_portal(parent: Node3D, pos: Vector3, rock_mat: Mate
 	lt.shadow_enabled = false
 	grp.add_child(lt)
 	house_lights.append(lt)
+	ChapterHelpers.apply_prop_cull(grp, 74.0, 0.85, 42.0)
 
 
 static func _build_fallen_trunk_arch(parent: Node3D, pos: Vector3, bark_mat: Material, rock_mat: Material) -> void:
@@ -268,6 +269,7 @@ static func _build_fallen_trunk_arch(parent: Node3D, pos: Vector3, bark_mat: Mat
 	trunk.rotation_degrees = Vector3(8.0, 12.0, 82.0)
 	trunk.material_override = bark_mat
 	grp.add_child(trunk)
+	ChapterHelpers.apply_prop_cull(grp, 68.0, 0.85, 42.0)
 
 
 static func _build_old_shelter(parent: Node3D, pos: Vector3, wood_mat: Material, roof_mat: Material, glow_mat: Material) -> void:
@@ -302,6 +304,7 @@ static func _build_old_shelter(parent: Node3D, pos: Vector3, wood_mat: Material,
 	wick.position = Vector3(1.2, 1.95, 1.0)
 	wick.material_override = glow_mat
 	grp.add_child(wick)
+	ChapterHelpers.apply_prop_cull(grp, 64.0, 0.85, 38.0)
 
 
 static func _build_mushroom_hollow(parent: Node3D, rock_mat: Material, bark_mat: Material) -> void:
@@ -363,6 +366,7 @@ static func _build_mushroom_hollow(parent: Node3D, rock_mat: Material, bark_mat:
 		cap.position = Vector3(0.0, 0.23, 0.0)
 		cap.material_override = cap_mat
 		m_node.add_child(cap)
+		ChapterHelpers.apply_prop_cull(m_node, 34.0, 0.85, 28.0)
 
 
 static func _build_trail_cairn_post(parent: Node3D, pos: Vector3, rock_mat: Material, wood_mat: Material, glow_mat: Material) -> void:
@@ -379,6 +383,7 @@ static func _build_trail_cairn_post(parent: Node3D, pos: Vector3, rock_mat: Mate
 	bulb.position = Vector3(0.0, 1.82, 0.0)
 	bulb.material_override = glow_mat
 	grp.add_child(bulb)
+	ChapterHelpers.apply_prop_cull(grp, 54.0, 0.85, 36.0)
 
 
 static func _build_stone_boundary_marker(parent: Node3D, pos: Vector3, rock_mat: Material, glow_mat: Material) -> void:
@@ -395,6 +400,7 @@ static func _build_stone_boundary_marker(parent: Node3D, pos: Vector3, rock_mat:
 	flame.position = Vector3(0.0, 1.40, 0.0)
 	flame.material_override = glow_mat
 	grp.add_child(flame)
+	ChapterHelpers.apply_prop_cull(grp, 54.0, 0.85, 36.0)
 
 
 static func _build_chasm_warning_sign(parent: Node3D, pos: Vector3, wood_mat: Material) -> void:
@@ -412,6 +418,7 @@ static func _build_chasm_warning_sign(parent: Node3D, pos: Vector3, wood_mat: Ma
 	lbl.modulate = Color(0.98, 0.84, 0.56)
 	lbl.position = Vector3(0.0, 1.82, 0.06)
 	grp.add_child(lbl)
+	ChapterHelpers.apply_prop_cull(grp, 52.0, 0.85, 34.0)
 
 
 static func _build_chasm_rim_boulders(parent: Node3D, rock_mat: Material, moss_mat: Material) -> void:
@@ -427,6 +434,7 @@ static func _build_chasm_rim_boulders(parent: Node3D, rock_mat: Material, moss_m
 			var mat_use: Material = rock_mat if (i % 3 != 0) else moss_mat
 			var b: Node3D = _add_box(parent, "RimBoulder", Vector3(bx, by + sz.y * 0.25, bz), sz, mat_use, true)
 			b.rotation_degrees = Vector3(rng.randf_range(-12.0, 12.0), rng.randf_range(0.0, 360.0), rng.randf_range(-12.0, 12.0))
+			ChapterHelpers.apply_prop_cull(b, 72.0, 1.8, 52.0)
 
 
 static func _build_dukuh_sela_gapura(parent: Node3D, pos: Vector3, rock_mat: Material, wood_mat: Material, glow_mat: Material, house_lights: Array[OmniLight3D]) -> void:
@@ -481,6 +489,7 @@ static func _build_dukuh_sela_gapura(parent: Node3D, pos: Vector3, rock_mat: Mat
 	gate_cs.shape = gate_box
 	enter_node.add_child(gate_cs)
 	grp.add_child(enter_node)
+	ChapterHelpers.apply_prop_cull(grp, 78.0, 0.85, 44.0)
 
 
 static func _override_bridge_concrete_anchors(node: Node, concrete_mat: Material) -> void:
@@ -537,6 +546,7 @@ static func _build_chasm_ravine_detail(parent: Node3D, ravine_mat: Material, roc
 		var mat_use: Material = ravine_mat if (i % 2 == 0) else moss_mat
 		var rock: Node3D = _add_box(grp, "RavineBoulder_%d" % i, Vector3(bx, -29.8 + sz.y * 0.42, bz), sz, mat_use, false)
 		rock.rotation_degrees = Vector3(rng.randf_range(-14.0, 14.0), rng.randf_range(0.0, 360.0), rng.randf_range(-14.0, 14.0))
+		ChapterHelpers.apply_prop_cull(rock, 78.0, 99.0, 78.0)
 
 	# Teras dinding tebing curam di bawah bibir selatan & utara jembatan agar kedalaman jurang terasa nyata
 	for wall_sign: float in [-1.0, 1.0]:
@@ -548,6 +558,7 @@ static func _build_chasm_ravine_detail(parent: Node3D, ravine_mat: Material, roc
 			var lmat: Material = ravine_mat if (j % 3 == 0) else (rock_mat if (j % 3 == 1) else moss_mat)
 			var ledge: Node3D = _add_box(grp, "CliffLedge", Vector3(lx, ly, lz), lsz, lmat, false)
 			ledge.rotation_degrees = Vector3(rng.randf_range(-8.0, 8.0), rng.randf_range(-20.0, 20.0), rng.randf_range(-10.0, 10.0))
+			ChapterHelpers.apply_prop_cull(ledge, 78.0, 99.0, 78.0)
 
 
 static func _add_box(parent: Node3D, node_name: String, pos: Vector3, sz: Vector3, mat: Material, with_col: bool) -> Node3D:
