@@ -1,1 +1,1 @@
-v0.79.0 (v148): Full-map benchmark suite covering all 11 scenarios across every chapter/zone (Ch1-Ch7 + Ch2B & Kalirejo), clean monochrome UI, and Ch4 chase guard during benchmark [PATCH_ONLY]
+v0.80.0 (v149): Final clean monochrome glass pass on Equipment Panel & Logbook Reader (removed all remaining amber/warm-gold accents and buttons) [PATCH_ONLY]

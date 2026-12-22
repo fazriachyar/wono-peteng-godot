@@ -139,7 +139,7 @@ func _build_ui() -> void:
 	var title_lbl: Label = Label.new()
 	title_lbl.text = "PERLENGKAPAN & STAT BIMA"
 	title_lbl.add_theme_font_size_override("font_size", 21)
-	title_lbl.add_theme_color_override("font_color", Color(0.96, 0.84, 0.56))
+	title_lbl.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99))
 	if _font_title != null:
 		title_lbl.add_theme_font_override("font", _font_title)
 	title_vb.add_child(title_lbl)
@@ -155,9 +155,9 @@ func _build_ui() -> void:
 	close_btn.text = "Tutup"
 	close_btn.custom_minimum_size = Vector2(92, 36)
 	close_btn.focus_mode = Control.FOCUS_NONE
-	close_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.20, 0.14, 0.12, 0.94), Color(0.78, 0.42, 0.34, 0.85), 8, 1))
-	close_btn.add_theme_stylebox_override("hover", _make_box_style(Color(0.30, 0.18, 0.15, 0.98), Color(0.94, 0.58, 0.48, 0.95), 8, 1))
-	close_btn.add_theme_color_override("font_color", Color(0.98, 0.90, 0.86))
+	close_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.09, 0.10, 0.12, 0.90), Color(1.0, 1.0, 1.0, 0.20), 8, 1))
+	close_btn.add_theme_stylebox_override("hover", _make_box_style(Color(0.16, 0.18, 0.21, 0.96), Color(1.0, 1.0, 1.0, 0.42), 8, 1))
+	close_btn.add_theme_color_override("font_color", Color(0.94, 0.96, 0.98))
 	close_btn.pressed.connect(close_panel)
 	hdr.add_child(close_btn)
 
@@ -195,19 +195,19 @@ func _build_ui() -> void:
 	_stamina_val_lbl = stam_row["val"] as Label
 	left_vb.add_child(stam_row["root"] as Control)
 
-	var hung_row: Dictionary = _make_stat_row("Energi / Lapar", Color(0.86, 0.58, 0.22))
+	var hung_row: Dictionary = _make_stat_row("Energi / Lapar", Color(0.76, 0.80, 0.85))
 	_hunger_bar = hung_row["bar"] as ProgressBar
 	_hunger_val_lbl = hung_row["val"] as Label
 	left_vb.add_child(hung_row["root"] as Control)
 
-	var batt_row: Dictionary = _make_stat_row("Baterai Senter", Color(0.94, 0.82, 0.28))
+	var batt_row: Dictionary = _make_stat_row("Baterai Senter", Color(0.92, 0.95, 0.98))
 	_battery_bar = batt_row["bar"] as ProgressBar
 	_battery_val_lbl = batt_row["val"] as Label
 	left_vb.add_child(batt_row["root"] as Control)
 
 	_tension_lbl = Label.new()
 	_tension_lbl.add_theme_font_size_override("font_size", 12)
-	_tension_lbl.add_theme_color_override("font_color", Color(0.84, 0.78, 0.68))
+	_tension_lbl.add_theme_color_override("font_color", Color(0.78, 0.82, 0.86))
 	left_vb.add_child(_tension_lbl)
 
 	left_vb.add_child(_make_section_label("PERLENGKAPAN DINAS POLHUT"))
@@ -240,7 +240,7 @@ func _build_ui() -> void:
 	_clues_lbl = Label.new()
 	_clues_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_clues_lbl.add_theme_font_size_override("font_size", 12)
-	_clues_lbl.add_theme_color_override("font_color", Color(0.80, 0.78, 0.72))
+	_clues_lbl.add_theme_color_override("font_color", Color(0.78, 0.82, 0.86))
 	right_vb.add_child(_clues_lbl)
 
 
@@ -270,10 +270,10 @@ func refresh() -> void:
 		mental_col = Color(0.95, 0.44, 0.38)
 	elif t >= 0.52:
 		mental_txt = "Waspada Tinggi"
-		mental_col = Color(0.95, 0.76, 0.38)
+		mental_col = Color(0.96, 0.97, 0.99)
 	elif t >= 0.32:
 		mental_txt = "Siaga"
-		mental_col = Color(0.88, 0.84, 0.62)
+		mental_col = Color(0.82, 0.86, 0.90)
 	_tension_lbl.text = "Kondisi Mental: %s" % mental_txt
 	_tension_lbl.add_theme_color_override("font_color", mental_col)
 
@@ -347,7 +347,7 @@ func _add_equip_row(title_txt: String, sub_txt: String, icon_path: String, btn_t
 	var tlbl: Label = Label.new()
 	tlbl.text = title_txt
 	tlbl.add_theme_font_size_override("font_size", 13)
-	tlbl.add_theme_color_override("font_color", Color(0.96, 0.92, 0.84))
+	tlbl.add_theme_color_override("font_color", Color(0.94, 0.96, 0.98))
 	tvb.add_child(tlbl)
 
 	var slbl: Label = Label.new()
@@ -361,7 +361,7 @@ func _add_equip_row(title_txt: String, sub_txt: String, icon_path: String, btn_t
 	btn.custom_minimum_size = Vector2(78, 32)
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.add_theme_stylebox_override("normal", _make_box_style(Color(1.0, 1.0, 1.0, 0.14), Color(1.0, 1.0, 1.0, 0.45), 6, 1))
-	btn.add_theme_color_override("font_color", Color(1.0, 0.95, 0.84))
+	btn.add_theme_color_override("font_color", Color(0.95, 0.97, 0.99))
 	btn.pressed.connect(cb)
 	hb.add_child(btn)
 
@@ -485,7 +485,7 @@ func _make_stat_row(label_txt: String, bar_col: Color) -> Dictionary:
 	var v: Label = Label.new()
 	v.text = "100%"
 	v.add_theme_font_size_override("font_size", 12)
-	v.add_theme_color_override("font_color", Color(0.98, 0.92, 0.78))
+	v.add_theme_color_override("font_color", Color(0.94, 0.96, 0.98))
 	hb.add_child(v)
 
 	var bar: ProgressBar = ProgressBar.new()

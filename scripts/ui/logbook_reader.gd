@@ -156,9 +156,9 @@ func _build_ui() -> void:
 	_close_btn.text = "Tutup"
 	_close_btn.custom_minimum_size = Vector2(88, 36)
 	_close_btn.focus_mode = Control.FOCUS_NONE
-	_close_btn.add_theme_stylebox_override("normal", _make_btn_style(Color(0.24, 0.17, 0.11, 0.92), Color(0.55, 0.40, 0.24)))
-	_close_btn.add_theme_stylebox_override("hover", _make_btn_style(Color(0.32, 0.22, 0.14, 0.96), Color(0.75, 0.56, 0.34)))
-	_close_btn.add_theme_color_override("font_color", Color(0.96, 0.90, 0.78))
+	_close_btn.add_theme_stylebox_override("normal", _make_btn_style(Color(0.08, 0.09, 0.11, 0.92), Color(1.0, 1.0, 1.0, 0.22)))
+	_close_btn.add_theme_stylebox_override("hover", _make_btn_style(Color(0.16, 0.18, 0.21, 0.96), Color(1.0, 1.0, 1.0, 0.44)))
+	_close_btn.add_theme_color_override("font_color", Color(0.94, 0.96, 0.98))
 	_close_btn.pressed.connect(_on_close_pressed)
 	top_hb.add_child(_close_btn)
 
@@ -191,9 +191,9 @@ func _build_ui() -> void:
 	_prev_btn.text = "< Sebelumnya"
 	_prev_btn.custom_minimum_size = Vector2(148, 42)
 	_prev_btn.focus_mode = Control.FOCUS_NONE
-	_prev_btn.add_theme_stylebox_override("normal", _make_btn_style(Color(0.24, 0.18, 0.12, 0.92), Color(0.55, 0.40, 0.24)))
-	_prev_btn.add_theme_stylebox_override("hover", _make_btn_style(Color(0.34, 0.24, 0.16, 0.96), Color(0.78, 0.58, 0.34)))
-	_prev_btn.add_theme_color_override("font_color", Color(0.96, 0.90, 0.78))
+	_prev_btn.add_theme_stylebox_override("normal", _make_btn_style(Color(0.08, 0.09, 0.11, 0.92), Color(1.0, 1.0, 1.0, 0.22)))
+	_prev_btn.add_theme_stylebox_override("hover", _make_btn_style(Color(0.16, 0.18, 0.21, 0.96), Color(1.0, 1.0, 1.0, 0.44)))
+	_prev_btn.add_theme_color_override("font_color", Color(0.94, 0.96, 0.98))
 	_prev_btn.pressed.connect(_on_prev_pressed)
 	nav_hb.add_child(_prev_btn)
 
@@ -210,9 +210,9 @@ func _build_ui() -> void:
 	_next_btn.text = "Berikutnya >"
 	_next_btn.custom_minimum_size = Vector2(180, 42)
 	_next_btn.focus_mode = Control.FOCUS_NONE
-	_next_btn.add_theme_stylebox_override("normal", _make_btn_style(Color(0.46, 0.24, 0.10, 0.96), Color(0.86, 0.62, 0.30)))
-	_next_btn.add_theme_stylebox_override("hover", _make_btn_style(Color(0.58, 0.30, 0.12, 1.0), Color(0.96, 0.76, 0.42)))
-	_next_btn.add_theme_color_override("font_color", Color(1.0, 0.95, 0.86))
+	_next_btn.add_theme_stylebox_override("normal", _make_btn_style(Color(0.12, 0.13, 0.16, 0.95), Color(1.0, 1.0, 1.0, 0.36)))
+	_next_btn.add_theme_stylebox_override("hover", _make_btn_style(Color(0.20, 0.22, 0.26, 0.98), Color(1.0, 1.0, 1.0, 0.62)))
+	_next_btn.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
 	_next_btn.pressed.connect(_on_next_pressed)
 	nav_hb.add_child(_next_btn)
 
@@ -258,10 +258,12 @@ func _render_page() -> void:
 
 	if is_last:
 		_next_btn.text = "Periksa Sobekan" if _is_first_time else "Selesai Baca"
-		_next_btn.add_theme_stylebox_override("normal", _make_btn_style(Color(0.56, 0.14, 0.10, 0.96), Color(0.95, 0.56, 0.42)))
+		_next_btn.add_theme_stylebox_override("normal", _make_btn_style(Color(0.92, 0.94, 0.97, 0.95), Color(1.0, 1.0, 1.0, 0.65)))
+		_next_btn.add_theme_color_override("font_color", Color(0.06, 0.07, 0.09))
 	else:
 		_next_btn.text = "Berikutnya >"
-		_next_btn.add_theme_stylebox_override("normal", _make_btn_style(Color(0.46, 0.24, 0.10, 0.96), Color(0.86, 0.62, 0.30)))
+		_next_btn.add_theme_stylebox_override("normal", _make_btn_style(Color(0.12, 0.13, 0.16, 0.95), Color(1.0, 1.0, 1.0, 0.36)))
+		_next_btn.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
 
 
 func _on_prev_pressed() -> void:
