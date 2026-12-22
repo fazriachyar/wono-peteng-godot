@@ -11,6 +11,7 @@ extends Node3D
 var _sky_mat: ShaderMaterial = null
 var _post_fx_layer: CanvasLayer = null
 var _post_fx_mat: ShaderMaterial = null
+var _last_night_render_opt: int = -1
 var _house_lights: Array[OmniLight3D] = []
 var _ch3_lanterns: Array[OmniLight3D] = []
 var _day2_mud_group: Node3D = null
@@ -273,6 +274,7 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 		world_root.remove_child(child)
 		child.queue_free()
 	_house_lights.clear()
+	_last_night_render_opt = -1
 	_ch3_lanterns.clear()
 	_day2_mud_group = null
 	_day2_plog_group = null
@@ -1556,6 +1558,29 @@ func _update_atmosphere(_delta: float) -> void:
 					l.visible = true
 					var anom_flk: float = (0.15 if (_ch1_anomaly_flicker > 0.0 and randf() < 0.45) else 1.0)
 					l.light_energy = (2.1 if i == 0 else 1.5) * genset_mult * flicker * anom_flk
+
+	# Optimasi zero-visual-loss khusus malam pekat (sun_light adalah cahaya bulan redup <= 0.32 di balik kabut):
+	# 1) Di Android High, pakai 1-split Orthogonal 32m (hemat 50% draw call shadow pass malam) & tetap 2-split PSSM 52m di siang/fajar.
+	# 2) Matikan sampling cloud_shadow_tex siang yang tak terlihat di gelap malam pada terrain, rumput, pakis, & kanopi pohon.
+	var want_night_opt: int = 1 if (sun_light.light_energy <= 0.32 and not in_menu) else 0
+	if want_night_opt != _last_night_render_opt:
+		_last_night_render_opt = want_night_opt
+		var is_mob_opt: bool = OS.has_feature("android") or OS.has_feature("mobile")
+		var is_high_opt: bool = GameManager.gfx_shadows_enabled and not GameManager.gfx_low_fx and not GameManager.quality_low
+		if is_high_opt and is_mob_opt:
+			if want_night_opt == 1:
+				sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+				sun_light.directional_shadow_max_distance = 32.0
+			else:
+				sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+				sun_light.directional_shadow_max_distance = 52.0
+		var cs_on: bool = (want_night_opt == 0) and not GameManager.gfx_low_fx
+		if world_root != null:
+			var t_mi_opt: MeshInstance3D = world_root.get_node_or_null("TerrainMesh") as MeshInstance3D
+			if t_mi_opt != null and t_mi_opt.material_override is ShaderMaterial:
+				(t_mi_opt.material_override as ShaderMaterial).set_shader_parameter("cloud_shadow_strength", 0.42 if cs_on else 0.0)
+		if forest_spawner != null and forest_spawner.has_method("set_cloud_shadow_enabled"):
+			forest_spawner.call("set_cloud_shadow_enabled", cs_on)
 
 
 func _on_skip_any_cutscene() -> void:
@@ -3956,6 +3981,7 @@ func _on_day_or_time_changed(day: int, _hour: float) -> void:
 func _apply_graphics_settings() -> void:
 	GameManager.apply_runtime_graphics()
 	_sky_update_accum = 1.0
+	_last_night_render_opt = -1
 	var is_mob_os: bool = OS.has_feature("android") or OS.has_feature("mobile")
 	var is_high_gfx: bool = GameManager.gfx_shadows_enabled and not GameManager.gfx_low_fx and not GameManager.quality_low
 	var dir_shadow_res: int = 2048 if is_high_gfx else 1024

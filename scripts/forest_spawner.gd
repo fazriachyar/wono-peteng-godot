@@ -36,6 +36,7 @@ var _grass_job_max_gz: int = 0
 var _grass_job_cap: int = 0
 var _grass_job_count: int = 0
 var _current_is_ch2: bool = false
+var _cloud_shadows_active: bool = true
 var _tree_cells: Dictionary = {}
 var _tree_chunks: Array[MultiMeshInstance3D] = []
 var _canopy_chunks: Array[MultiMeshInstance3D] = []
@@ -1087,14 +1088,14 @@ func apply_graphics_settings() -> void:
 		_grass_mat.set_shader_parameter("low_quality", is_low)
 		_grass_mat.set_shader_parameter("fade_start", maxf(6.5, _dyn_grass_radius - 2.2))
 		_grass_mat.set_shader_parameter("fade_end", _dyn_grass_radius - 0.2)
-		_grass_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.42)
+		_grass_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if (is_low or not _cloud_shadows_active) else 0.42)
 	if _fern_mat != null:
 		if want_grass_shader != null and _fern_mat.shader != want_grass_shader:
 			_fern_mat.shader = want_grass_shader
 		_fern_mat.set_shader_parameter("low_quality", is_low)
 		_fern_mat.set_shader_parameter("fade_start", 18.0 if is_low else (32.0 if is_mobile else 38.0))
 		_fern_mat.set_shader_parameter("fade_end", 22.5 if is_low else (37.0 if is_mobile else 43.0))
-		_fern_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.42)
+		_fern_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if (is_low or not _cloud_shadows_active) else 0.42)
 	if _trunk_mat != null:
 		_trunk_mat.normal_enabled = (not is_low) and (_trunk_mat.normal_texture != null)
 	if _rock_mat != null:
@@ -1105,7 +1106,7 @@ func apply_graphics_settings() -> void:
 			if want_leaves_shader != null and c_mat.shader != want_leaves_shader:
 				c_mat.shader = want_leaves_shader
 			c_mat.set_shader_parameter("low_quality", is_low)
-			c_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.38)
+			c_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if (is_low or not _cloud_shadows_active) else 0.38)
 
 	var tree_vis_dist: float = 48.0 if is_low else (76.0 if is_mobile else (88.0 if is_mob_os else TREE_VISIBILITY_DIST))
 	var under_vis_dist: float = 22.0 if is_low else (36.0 if is_mobile else (42.0 if is_mob_os else FERN_VISIBILITY_DIST))
@@ -1124,3 +1125,17 @@ func apply_graphics_settings() -> void:
 			mmi.visibility_range_end = under_vis_dist
 	_grass_job_active = false
 	_dyn_grass_last_center = Vector2(99999.0, 99999.0)
+func set_cloud_shadow_enabled(enabled: bool) -> void:
+	if _cloud_shadows_active == enabled:
+		return
+	_cloud_shadows_active = enabled
+	var is_low: bool = GameManager.gfx_low_fx
+	var grass_cs: float = 0.0 if (is_low or not enabled) else 0.42
+	var canopy_cs: float = 0.0 if (is_low or not enabled) else 0.38
+	if _grass_mat != null:
+		_grass_mat.set_shader_parameter("cloud_shadow_strength", grass_cs)
+	if _fern_mat != null:
+		_fern_mat.set_shader_parameter("cloud_shadow_strength", grass_cs)
+	for c_mat: ShaderMaterial in [_pine_canopy_mat, _tropical_canopy_mat, _olive_canopy_mat]:
+		if c_mat != null:
+			c_mat.set_shader_parameter("cloud_shadow_strength", canopy_cs)

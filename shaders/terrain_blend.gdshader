@@ -62,15 +62,15 @@ void fragment() {
 	vec3 rock_col;
 
 	if (low_quality) {
-		// Fast path Android GLES3 LOW: 3 texture fetches total (no dual anti-tiling, no normal maps, no cloud fetch)
+		// Fast path Android GLES3 LOW: weight-gated fetches (1-3 fetches total, zero normal/cloud fetch)
 		forest_col = texture(forest_tex, base_uv).rgb;
-		trail_col = texture(trail_tex, base_uv).rgb;
-		rock_col = texture(rock_tex, base_uv * 0.85).rgb;
+		trail_col = (trail_w > 0.005) ? texture(trail_tex, base_uv).rgb : forest_col;
+		rock_col = (rock_w > 0.005) ? texture(rock_tex, base_uv * 0.85).rgb : forest_col;
 	} else {
 		float w = macro_blend_weight(v_world_pos.xz);
 		forest_col = sample_non_repeating(forest_tex, v_world_pos.xz, w);
-		trail_col = sample_non_repeating(trail_tex, v_world_pos.xz, w);
-		rock_col = sample_non_repeating(rock_tex, v_world_pos.xz * 0.85, w);
+		trail_col = (trail_w > 0.005) ? sample_non_repeating(trail_tex, v_world_pos.xz, w) : forest_col;
+		rock_col = (rock_w > 0.005) ? sample_non_repeating(rock_tex, v_world_pos.xz * 0.85, w) : forest_col;
 	}
 
 	// Harmonized forest floor palette: rich cool moss in damp/shaded zones vs warm pine litter in clearings
@@ -94,12 +94,14 @@ void fragment() {
 			albedo *= cloud_shade;
 		}
 
-		// Blended tangent-space normal map
-		vec3 n_forest = texture(forest_normal, base_uv).rgb;
-		vec3 n_trail = texture(trail_normal, base_uv).rgb;
-		vec3 n_rock = texture(rock_normal, base_uv * 0.85).rgb;
-		vec3 n_blend = mix(n_forest, n_trail, trail_w);
-		n_blend = mix(n_blend, n_rock, rock_w);
+		// Blended tangent-space normal map (weight-gated: skip unused trail/rock normal fetches)
+		vec3 n_blend = texture(forest_normal, base_uv).rgb;
+		if (trail_w > 0.005) {
+			n_blend = mix(n_blend, texture(trail_normal, base_uv).rgb, trail_w);
+		}
+		if (rock_w > 0.005) {
+			n_blend = mix(n_blend, texture(rock_normal, base_uv * 0.85).rgb, rock_w);
+		}
 		NORMAL_MAP = n_blend;
 		NORMAL_MAP_DEPTH = normal_strength;
 	}

@@ -1,1 +1,1 @@
-v0.83.0 (v152): Zero-visual-loss High preset optimization in forest_spawner.gd (time-sliced double-buffered grass ring with bulk MultiMesh.buffer upload, packed int tree-cell lookup, and restored 88m Android fog-culled tree distance) [PATCH_ONLY]
+v0.84.0 (v153): Zero-visual-loss night & terrain GPU optimization (weight-gated texture/normal fetches in terrain_blend.gdshader, 1-split orthogonal night shadow pass & night cloud-shadow skip on Android High) [PATCH_ONLY]
