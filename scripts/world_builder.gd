@@ -97,15 +97,15 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 
 	# 2. Rumah Dinas Pos Pengawasan Sektor IV (Multi-Ruangan, Triplanar Crisp Textures)
 	var base_y: float = TerrainBuilder.height_at(0.0, 0.0, false)
-	var wall_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/house_wall_ext.png", Color(0.96, 0.95, 0.92), 0.90, 0.36)
-	var wall_inner_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/house_wall_int.png", Color(0.92, 0.90, 0.85), 0.88, 0.42)
-	var wood_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/wood_teak.png", Color(0.86, 0.78, 0.68), 0.84, 0.52)
-	var aged_wood_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/house_wood_beam.png", Color(0.92, 0.88, 0.82), 0.86, 0.45)
-	var forest_bark_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/mossy_bark.png", Color(0.86, 0.84, 0.80), 0.94, 0.48)
-	var door_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/village_door_wood.png", Color(0.76, 0.62, 0.48), 0.82, 0.55)
-	var floor_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/heritage_tile.png", Color(0.90, 0.88, 0.84), 0.76, 0.55)
-	var roof_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/house_roof_tile.png", Color(0.96, 0.94, 0.90), 0.86, 0.42)
-	var concrete_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/mossy_boulder.png", Color(0.76, 0.76, 0.72), 0.93, 0.48)
+	var wall_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/house_wall_ext.png", Color(0.66, 0.65, 0.61), 0.92, 0.36)
+	var wall_inner_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/house_wall_int.png", Color(0.60, 0.58, 0.54), 0.88, 0.42)
+	var wood_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/wood_teak.png", Color(0.60, 0.52, 0.44), 0.82, 0.52)
+	var aged_wood_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/house_wood_beam.png", Color(0.56, 0.52, 0.46), 0.86, 0.45)
+	var forest_bark_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/mossy_bark.png", Color(0.68, 0.66, 0.62), 0.94, 0.48)
+	var door_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/village_door_wood.png", Color(0.58, 0.46, 0.36), 0.80, 0.55)
+	var floor_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/heritage_tile.png", Color(0.56, 0.54, 0.51), 0.56, 0.55)
+	var roof_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/house_roof_tile.png", Color(0.64, 0.58, 0.52), 0.86, 0.42)
+	var concrete_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/mossy_boulder.png", Color(0.46, 0.46, 0.43), 0.93, 0.48)
 	var gate_wood_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/forbidden_gate_wood.png", Color(0.94, 0.91, 0.86), 0.90, 0.48)
 	var glass_mat: StandardMaterial3D = StandardMaterial3D.new()
 	glass_mat.albedo_color = Color(0.72, 0.85, 0.90, 0.26)
@@ -190,15 +190,21 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	_spawn_box(parent, "PorchRailR", Vector3(2.9, fy + 0.92, 5.45), Vector3(2.36, 0.12, 0.14), wood_mat, true)
 	_spawn_box(parent, "PorchBeamFront", Vector3(0.0, fy + 3.22, 5.45), Vector3(8.8, 0.26, 0.26), aged_wood_mat, false)
 
-	# 6) Plafon Kayu Interior + Atap Pelana Limasan Bertingkat
+	# 6) Plafon Kayu Interior + Balok Rangka Langit-Langit & List Plint Lantai + Atap Pelana Limasan
 	_spawn_box(parent, "Ceiling", Vector3(0.0, fy + 3.36, 0.15), Vector3(9.1, 0.16, 11.1), aged_wood_mat, true)
+	for bz: float in [-3.4, -1.6, 0.8, 3.2]:
+		_spawn_box(parent, "CeilingBeam_%d" % int(bz * 10), Vector3(0.0, fy + 3.22, bz), Vector3(8.55, 0.14, 0.16), wood_mat, false)
+	_spawn_box(parent, "BaseboardHallL", Vector3(-1.49, fy + 0.06, 2.65), Vector3(0.03, 0.12, 2.26), wood_mat, false)
+	_spawn_box(parent, "BaseboardHallR", Vector3(1.49, fy + 0.06, 2.65), Vector3(0.03, 0.12, 2.26), wood_mat, false)
+	_spawn_box(parent, "BaseboardBackL", Vector3(-1.49, fy + 0.06, -0.65), Vector3(0.03, 0.12, 1.66), wood_mat, false)
+	_spawn_box(parent, "BaseboardBackR", Vector3(1.49, fy + 0.06, -0.65), Vector3(0.03, 0.12, 1.66), wood_mat, false)
 	_build_pitched_roof(parent, Vector3(0.0, fy + 3.44, 0.15), 10.6, 12.2, 2.35, roof_mat, wood_mat)
 
 	# === MATERIAL KHUSUS PERABOTAN & DAPUR (TEKSTUR GEMINI IMAGE + NORMAL MAP) ===
-	var table_wood_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/furniture_table_wood.png", Color(0.96, 0.93, 0.89), 0.72, 0.85)
-	var chair_rattan_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/furniture_chair_wood.png", Color(0.96, 0.94, 0.90), 0.78, 1.55)
-	var kitchen_tile_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/kitchen_counter_tile.png", Color(0.95, 0.93, 0.89), 0.56, 1.30)
-	var kitchen_cab_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/kitchen_cabinet_wood.png", Color(0.94, 0.92, 0.88), 0.84, 0.90)
+	var table_wood_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/furniture_table_wood.png", Color(0.72, 0.68, 0.63), 0.68, 0.85)
+	var chair_rattan_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/furniture_chair_wood.png", Color(0.74, 0.71, 0.66), 0.76, 1.55)
+	var kitchen_tile_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/kitchen_counter_tile.png", Color(0.68, 0.67, 0.64), 0.44, 1.30)
+	var kitchen_cab_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/kitchen_cabinet_wood.png", Color(0.68, 0.65, 0.60), 0.82, 0.90)
 
 	# === PERABOTAN & DETAIL SETIAP RUANGAN (TATA LETAK RAPI, JALUR TENGAH 100% TERBUKA!) ===
 	# 1) Meja & Kursi Jaga (dengan 4 kaki utuh + tekstur kayu jati & rotan Gemini)
@@ -256,11 +262,11 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	var shed_roof: MeshInstance3D = _spawn_box(parent, "ShedRoof", Vector3(6.2, shed_y + 2.48, -1.8), Vector3(3.15, 0.12, 3.35), shed_roof_mat, false)
 	shed_roof.rotation_degrees.z = -10.0
 
-	# Lampu Pos
-	house_lights.append(_spawn_local_light(parent, "PorchLight", Vector3(0.0, fy + 2.95, 4.75), Color(1.0, 0.72, 0.36), 2.5, 16.0))
-	house_lights.append(_spawn_local_light(parent, "HallLight", Vector3(0.0, fy + 2.95, 0.6), Color(1.0, 0.84, 0.58), 1.4, 12.0))
-	house_lights.append(_spawn_local_light(parent, "ArchiveLight", Vector3(-3.0, fy + 2.85, 1.0), Color(0.96, 0.78, 0.48), 1.0, 9.0))
-	house_lights.append(_spawn_local_light(parent, "KitchenLight", Vector3(0.0, fy + 2.85, -3.4), Color(0.92, 0.82, 0.62), 1.0, 10.0))
+	# Lampu Gantung Enamel Pos Sektor IV (kabel plafon + kap besi vintage + bohlam menyala sinkron dengan lampu)
+	house_lights.append(_spawn_pendant_lamp(parent, "PorchLight", Vector3(0.0, fy + 2.88, 4.75), fy + 3.28, Color(1.0, 0.70, 0.34), 2.35, 16.0))
+	house_lights.append(_spawn_pendant_lamp(parent, "HallLight", Vector3(0.0, fy + 2.86, 0.6), fy + 3.28, Color(1.0, 0.86, 0.64), 1.55, 12.5))
+	house_lights.append(_spawn_pendant_lamp(parent, "ArchiveLight", Vector3(-3.0, fy + 2.80, 1.0), fy + 3.28, Color(0.98, 0.76, 0.44), 1.15, 9.5))
+	house_lights.append(_spawn_pendant_lamp(parent, "KitchenLight", Vector3(0.0, fy + 2.82, -3.4), fy + 3.28, Color(0.92, 0.86, 0.72), 1.20, 10.5))
 
 	# === OBJEK INTERAKSI CERITA CHAPTER 1 ===
 	_spawn_interactable(
@@ -2534,6 +2540,66 @@ static func _spawn_local_light(
 	light.distance_fade_begin = 28.0
 	light.distance_fade_length = 12.0
 	parent.add_child(light)
+	return light
+
+
+static func _spawn_pendant_lamp(
+	parent: Node3D,
+	node_name: String,
+	pos: Vector3,
+	ceiling_y: float,
+	color: Color,
+	energy: float,
+	omni_range: float
+) -> OmniLight3D:
+	var cord_len: float = maxf(0.10, ceiling_y - (pos.y + 0.08))
+	var metal_mat: StandardMaterial3D = StandardMaterial3D.new()
+	metal_mat.albedo_color = Color(0.14, 0.17, 0.15)
+	metal_mat.roughness = 0.55
+	metal_mat.metallic = 0.45
+	var cord_mi: MeshInstance3D = MeshInstance3D.new()
+	cord_mi.name = node_name + "_Cord"
+	var cord_mesh: CylinderMesh = CylinderMesh.new()
+	cord_mesh.top_radius = 0.008
+	cord_mesh.bottom_radius = 0.008
+	cord_mesh.height = cord_len
+	cord_mesh.radial_segments = 6
+	cord_mi.mesh = cord_mesh
+	cord_mi.material_override = metal_mat
+	cord_mi.position = Vector3(pos.x, pos.y + 0.08 + cord_len * 0.5, pos.z)
+	cord_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(cord_mi)
+	var shade_mi: MeshInstance3D = MeshInstance3D.new()
+	shade_mi.name = node_name + "_Shade"
+	var shade_mesh: CylinderMesh = CylinderMesh.new()
+	shade_mesh.top_radius = 0.045
+	shade_mesh.bottom_radius = 0.19
+	shade_mesh.height = 0.11
+	shade_mesh.radial_segments = 12
+	shade_mi.mesh = shade_mesh
+	shade_mi.material_override = metal_mat
+	shade_mi.position = Vector3(pos.x, pos.y + 0.06, pos.z)
+	shade_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(shade_mi)
+	var light: OmniLight3D = _spawn_local_light(parent, node_name, pos, color, energy, omni_range)
+	light.omni_attenuation = 1.45
+	var bulb_mi: MeshInstance3D = MeshInstance3D.new()
+	bulb_mi.name = "BulbGlow"
+	var bulb_mesh: SphereMesh = SphereMesh.new()
+	bulb_mesh.radius = 0.045
+	bulb_mesh.height = 0.09
+	bulb_mesh.radial_segments = 10
+	bulb_mesh.rings = 6
+	bulb_mi.mesh = bulb_mesh
+	var bulb_mat: StandardMaterial3D = StandardMaterial3D.new()
+	bulb_mat.albedo_color = color.lightened(0.35)
+	bulb_mat.emission_enabled = true
+	bulb_mat.emission = color
+	bulb_mat.emission_energy_multiplier = 2.4
+	bulb_mat.roughness = 0.2
+	bulb_mi.material_override = bulb_mat
+	bulb_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	light.add_child(bulb_mi)
 	return light
 
 
