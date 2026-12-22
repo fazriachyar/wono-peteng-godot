@@ -3248,6 +3248,24 @@ static func _build_abandoned_village_house(
 	var fence: MeshInstance3D = _spawn_box(h, "BrokenFence", Vector3(-w * 0.38, 0.52, d * 0.5 + 1.95), Vector3(2.2, 0.08, 0.08), bark_m, false)
 	fence.rotation_degrees = Vector3(4.0, 8.0, -14.0)
 	_spawn_box(h, "FencePost", Vector3(-w * 0.38 - 0.9, 0.48, d * 0.5 + 1.95), Vector3(0.10, 0.98, 0.10), bark_m, false)
+
+	# Culling & shadow hygiene zero-visual-loss untuk Dukuh Sela berkabut pekat (pangkas ratusan DC & shadow caster tersembunyi)
+	for ch_node: Node in h.get_children():
+		if not (ch_node is MeshInstance3D):
+			continue
+		var mi: MeshInstance3D = ch_node as MeshInstance3D
+		var nm: String = mi.name
+		if nm.begins_with("Inner"):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.visibility_range_end = 26.0
+			mi.visibility_range_end_margin = 3.0
+		elif nm.begins_with("CornerPost") or nm.begins_with("Win") or nm.begins_with("Broken") or nm == "FencePost":
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.visibility_range_end = 42.0
+			mi.visibility_range_end_margin = 4.0
+		else:
+			mi.visibility_range_end = 68.0
+			mi.visibility_range_end_margin = 5.0
 	return h
 
 

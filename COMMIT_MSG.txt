@@ -1,1 +1,1 @@
-v0.84.0 (v153): Zero-visual-loss night & terrain GPU optimization (weight-gated texture/normal fetches in terrain_blend.gdshader, 1-split orthogonal night shadow pass & night cloud-shadow skip on Android High) [PATCH_ONLY]
+v0.85.0 (v154): Fix GLES3 runtime shadow-mode shader recompile hitch in main_controller.gd & add fog-matched culling/shadow hygiene to Dukuh Sela village houses in world_builder.gd [PATCH_ONLY]
