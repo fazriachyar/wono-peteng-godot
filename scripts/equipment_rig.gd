@@ -225,25 +225,34 @@ func setup_rig(character_root: Node3D = null) -> void:
 	_is_setup = true
 
 
+var _last_led_state: int = -1
+
+
 func _update_flashlight_led() -> void:
 	if _flashlight_led_mesh == null or not is_instance_valid(_flashlight_led_mesh) or _flashlight_led_mat == null:
 		return
 	var show_led: bool = (not Engine.is_editor_hint()) and _flashlight_socket != null and _flashlight_socket.visible and GameManager.flashlight_on
-	_flashlight_led_mesh.visible = show_led
+	if _flashlight_led_mesh.visible != show_led:
+		_flashlight_led_mesh.visible = show_led
 	if not show_led:
+		_last_led_state = 0
 		return
 	var batt: float = GameManager.flashlight_battery
-	if batt > 50.0:
+	var led_state: int = 1 if batt > 50.0 else (2 if batt > 20.0 else (3 if sin(Time.get_ticks_msec() * 0.014) > 0.0 else 4))
+	if led_state == _last_led_state:
+		return
+	_last_led_state = led_state
+	if led_state == 1:
 		_flashlight_led_mat.albedo_color = Color(0.24, 0.95, 0.45)
-	elif batt > 20.0:
+	elif led_state == 2:
 		_flashlight_led_mat.albedo_color = Color(0.98, 0.78, 0.22)
+	elif led_state == 3:
+		_flashlight_led_mat.albedo_color = Color(1.0, 0.20, 0.16)
 	else:
-		var blink_on: bool = sin(Time.get_ticks_msec() * 0.014) > 0.0
-		_flashlight_led_mat.albedo_color = Color(1.0, 0.20, 0.16) if blink_on else Color(0.22, 0.04, 0.04)
+		_flashlight_led_mat.albedo_color = Color(0.22, 0.04, 0.04)
 
 
 func _process(delta: float) -> void:
-	_update_flashlight_led()
 	if Engine.is_editor_hint():
 		if editor_preview_mode == EditorPreviewMode.OFF:
 			return
@@ -261,11 +270,11 @@ func _process(delta: float) -> void:
 		sync_item_offsets()
 		_apply_procedural_skeleton_pose(0.0)
 		return
-	if not _is_setup:
+	if not _is_setup or GameManager.state != GameManager.GameState.PLAYING:
 		return
+	_update_flashlight_led()
 	# Decay sway di render-frame agar mulus bebas jitter saat swipe kamera/tengok kanan-kiri
 	_sway_lag = _sway_lag.lerp(Vector2.ZERO, 1.0 - exp(-delta * 18.0))
-	sync_item_offsets()
 	_apply_procedural_skeleton_pose(delta)
 
 

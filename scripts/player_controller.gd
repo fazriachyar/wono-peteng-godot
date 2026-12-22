@@ -48,6 +48,10 @@ var _air_fall_speed: float = 0.0
 var _land_dip: float = 0.0
 var _fl_lag_yaw: float = 0.0
 var _fl_lag_pitch: float = 0.0
+var _last_fl_dim_mult: float = -1.0
+var _last_fl_warm_t: float = -1.0
+var _last_fl_base_energy: float = -1.0
+var _los_query: PhysicsRayQueryParameters3D = null
 
 
 func _ready() -> void:
@@ -146,6 +150,9 @@ func _apply_flashlight_state() -> void:
 		return
 	var on: bool = GameManager.flashlight_on
 	_last_flashlight_on = on
+	_last_fl_dim_mult = -1.0
+	_last_fl_warm_t = -1.0
+	_last_fl_base_energy = -1.0
 	var single_light: bool = GameManager.gfx_low_fx
 	var is_mob: bool = OS.has_feature("android") or OS.has_feature("mobile")
 	flashlight.visible = on
@@ -603,14 +610,19 @@ func _physics_process(delta: float) -> void:
 				_low_batt_click_cd = randf_range(3.2, 5.5)
 				AudioManager.play_sfx("res://assets/audio/sfx/flashlight_click.ogg", -15.0, 0.16)
 		var dim_mult: float = 0.22 if flickered else (0.82 if batt < 15.0 else 1.0)
-		flashlight.light_energy = base_energy * dim_mult
 		var warm_t: float = clampf((20.0 - batt) / 20.0, 0.0, 1.0)
-		flashlight.light_color = Color(1.0, 0.96, 0.89).lerp(Color(1.0, 0.78, 0.52), warm_t)
-		if not GameManager.gfx_low_fx:
-			if _flashlight_spill != null and _flashlight_spill.visible:
-				_flashlight_spill.light_energy = 2.05 * dim_mult
-			if _flashlight_fill != null and _flashlight_fill.visible:
-				_flashlight_fill.light_energy = 0.45 * dim_mult
+		if absf(dim_mult - _last_fl_dim_mult) > 0.005 or absf(base_energy - _last_fl_base_energy) > 0.01:
+			_last_fl_dim_mult = dim_mult
+			_last_fl_base_energy = base_energy
+			flashlight.light_energy = base_energy * dim_mult
+			if not GameManager.gfx_low_fx:
+				if _flashlight_spill != null and _flashlight_spill.visible:
+					_flashlight_spill.light_energy = 2.05 * dim_mult
+				if _flashlight_fill != null and _flashlight_fill.visible:
+					_flashlight_fill.light_energy = 0.45 * dim_mult
+		if absf(warm_t - _last_fl_warm_t) > 0.01:
+			_last_fl_warm_t = warm_t
+			flashlight.light_color = Color(1.0, 0.96, 0.89).lerp(Color(1.0, 0.78, 0.52), warm_t)
 
 	_interact_check_accum += delta
 	if _interact_check_accum >= 0.08:
@@ -680,10 +692,13 @@ func _has_line_of_sight(item: Interactable) -> bool:
 	var dist: float = from_pos.distance_to(to_pos)
 	if dist < 0.25:
 		return true
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from_pos, to_pos)
-	query.collision_mask = 1 # Hanya Layer 1 (World / Dinding / Pintu Tertutup)
-	query.exclude = [get_rid(), item.get_rid()]
-	var hit: Dictionary = space_state.intersect_ray(query)
+	if _los_query == null:
+		_los_query = PhysicsRayQueryParameters3D.new()
+		_los_query.collision_mask = 1 # Hanya Layer 1 (World / Dinding / Pintu Tertutup)
+	_los_query.from = from_pos
+	_los_query.to = to_pos
+	_los_query.exclude = [get_rid(), item.get_rid()]
+	var hit: Dictionary = space_state.intersect_ray(_los_query)
 	if hit.is_empty():
 		return true
 	var hit_pos: Vector3 = hit.get("position", to_pos)
@@ -714,11 +729,12 @@ func _update_interact_target() -> void:
 			if not item.can_interact():
 				continue
 			var to_item: Vector3 = item.global_position - cam_pos
-			var dist: float = to_item.length()
 			var max_r: float = 3.85 if item.action_id == "ch7_attack_boss" else minf(item.interact_radius, 3.6)
-			if dist > max_r:
+			var dist_sq: float = to_item.length_squared()
+			if dist_sq > max_r * max_r:
 				continue
-			var dot: float = cam_fwd.dot(to_item.normalized())
+			var dist: float = sqrt(dist_sq)
+			var dot: float = cam_fwd.dot(to_item / maxf(dist, 0.0001))
 			if dot < 0.45 and dist > 1.65:
 				continue
 			if not _has_line_of_sight(item):
