@@ -1,1 +1,1 @@
-v0.99.0 (v168): Optimize Ch7EntityBoss (distance early-out before LOS raycast, reusable PhysicsRayQueryParameters3D, dirty-checked 3D healthbar & eye material updates) [PATCH_ONLY]
+v1.0.0 (code 173 / v169): milestone 1.0.0 static audit pass, NpcMarker idle process sleep, cached mobile platform & NPC AnimationPlayer in MainController, and README v1.0.0 refresh [PATCH_ONLY]

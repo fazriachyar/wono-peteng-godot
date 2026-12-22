@@ -1,4 +1,4 @@
-# Wono Peteng (v0.99.0)
+# Wono Peteng (v1.0.0)
 
 Game **3D Survival Horror** berlatar hutan Indonesia yang dibangun dengan **Godot Engine 4.8 (GL Compatibility / OpenGL ES 3.0)** agar stabil dan ramah suhu di perangkat Android (Adreno, Mali, PowerVR) maupun PC/macOS.
 
@@ -21,7 +21,7 @@ Kamu berperan sebagai **Bima**, petugas Polisi Kehutanan (Polhut) yang ditugaska
 - **Kontrol Dual-Mode:** Keyboard & Mouse (*pointer lock*) di PC/macOS serta *Multi-Touch Virtual Joystick*, *Touch Look*, dan tombol aksi kontekstual di Android.
 
 ## Unduh & Build APK Android
-- **Unduh Langsung (GitHub Releases):** Buka halaman **Releases** pada repositori ini lalu unduh **`WonoPeteng.apk`** (`com.fazriachyar.wonopeteng`, versi **0.99.0** / `versionCode 172`).
+- **Unduh Langsung (GitHub Releases):** Buka halaman **Releases** pada repositori ini lalu unduh **`WonoPeteng.apk`** (`com.fazriachyar.wonopeteng`, versi **1.0.0** / `versionCode 173`).
 - **Build Otomatis (GitHub Actions):** Setiap *push* ke branch `main` otomatis menjalankan workflow `.github/workflows/android-apk.yml` untuk *headless import*, validasi GDScript, ekspor APK Godot 4.8, dan publikasi ke **Releases**.
 
 ## Menjalankan di PC / Editor
@@ -29,7 +29,8 @@ Kamu berperan sebagai **Bima**, petugas Polisi Kehutanan (Polhut) yang ditugaska
 2. Clone repositori ini dan buka `project.godot` di Godot Editor (atau jalankan via CLI: `godot --path .`).
 3. Tekan **F5** untuk memainkan dari awal, atau gunakan menu *Debug Chapter Skip* di layar utama untuk pengujian per chapter.
 
-## Sorotan Pembaruan v0.13.0
-- Ikon aplikasi baru bertema realistis (Radio HT & Senter Tua di meja kayu jati Pos Sektor IV, 432×432 PNG).
-- Kalibrasi ulang *look-sway* & sinkronisasi render-frame pada rig tangan agar senter/kapak tetap *steady* saat menoleh atau *swipe* kamera.
-- Upgrade aset 3D Blender & tekstur detail pada Stasiun Loko Tua (Chapter 4) dan Kantor Pusat (Chapter 5), penghapusan plang instruksi non-diegetik, serta penambahan mekanik pertarungan Boss Chapter 7 (tebasan kapak + 3D healthbar + regenerasi HP).
+## Sorotan Pembaruan v1.0.0
+- **UI/UX Clean Monochrome Glass:** Unifikasi penuh Main Menu bergaya PC, Options Hub 5 tab, HUD gameplay, logbook, dan Peta GPS Taktis tanpa aksen amber.
+- **Benchmark 11 Skenario & Monitor Termal Android:** Suite benchmark otomatis mencakup seluruh bab (Bab 1 sampai Bab 7 + Desa Kalirejo & Malam Hujan) lengkap dengan pembacaan suhu perangkat dan persentase baterai real-time di Android.
+- **Optimasi 60 FPS Android GLES3:** Cap skala render 1080p HiDPI, AABB culling terpadu di seluruh bab, pemangkasan chunk hutan pada bab berkabut pekat, penghapusan alokasi `StyleBoxFlat` per frame di HUD, serta caching raycast, audio, NPC `AnimationPlayer`, dan sleep `_process` untuk `NpcMarker` tersembunyi.
+- **Stabilitas Save/Load & Audit Penuh 1.0.0:** Perbaikan kompatibilitas slot simpanan Bab 2B (`Jembatan Gantung`) serta audit statis menyeluruh pada seluruh skrip game.

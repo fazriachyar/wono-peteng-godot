@@ -96,6 +96,7 @@ var _night_grass_jumpscare_timer: float = 0.0
 var _night_grass_cooldown: float = 0.0
 var _night_grass_warned: bool = false
 var _menu_time: float = 0.0
+var _is_mobile_platform: bool = OS.has_feature("android") or OS.has_feature("mobile")
 var _ambient_scare_timer: float = 28.0
 var _fork_trigger_cooldown: float = 0.0
 
@@ -1561,8 +1562,7 @@ func _update_atmosphere(_delta: float) -> void:
 		var genset_mult: float = 0.0 if power_dead else (1.65 if QuestManager.ch1_genset_running else 0.55)
 		var flicker: float = 1.0 + sin(_menu_time * 13.0) * 0.05
 		var p_pos_hl: Vector3 = player.global_position if (player != null and is_instance_valid(player)) else Vector3.ZERO
-		var is_mob_hl: bool = OS.has_feature("android") or OS.has_feature("mobile")
-		var hl_max_sq: float = 676.0 if GameManager.gfx_low_fx else (1296.0 if is_mob_hl else 999999.0)
+		var hl_max_sq: float = 676.0 if GameManager.gfx_low_fx else (1296.0 if _is_mobile_platform else 999999.0)
 		for i: int in range(_house_lights.size()):
 			var l: OmniLight3D = _house_lights[i]
 			if is_instance_valid(l):
@@ -1582,9 +1582,8 @@ func _update_atmosphere(_delta: float) -> void:
 	var want_night_opt: int = 1 if (sun_light.light_energy <= 0.32 and not in_menu) else 0
 	if want_night_opt != _last_night_render_opt:
 		_last_night_render_opt = want_night_opt
-		var is_mob_opt: bool = OS.has_feature("android") or OS.has_feature("mobile")
 		var is_high_opt: bool = GameManager.gfx_shadows_enabled and not GameManager.gfx_low_fx and not GameManager.quality_low
-		if is_high_opt and is_mob_opt:
+		if is_high_opt and _is_mobile_platform:
 			sun_light.directional_shadow_max_distance = 32.0 if want_night_opt == 1 else 52.0
 		var cs_on: bool = (want_night_opt == 0) and not GameManager.gfx_low_fx
 		if world_root != null:
@@ -4985,9 +4984,8 @@ func _update_dynamic_npcs(delta: float) -> void:
 			if talk_t <= 0.0:
 				npc.set_meta("target_yaw", float(npc.get_meta("base_yaw", npc.rotation.y)))
 				var pool_r: PackedStringArray = npc.get_meta("anim_pool", PackedStringArray(["Idle"])) as PackedStringArray
-				var ap_r: AnimationPlayer = WorldBuilder._find_animation_player(npc)
-				if ap_r != null and not pool_r.is_empty():
-					WorldBuilder.play_npc_animation(ap_r, pool_r[0], true)
+				if ap_cull != null and not pool_r.is_empty():
+					WorldBuilder.play_npc_animation(ap_cull, pool_r[0], true)
 				npc.set_meta("pose_timer", randf_range(7.0, 13.0))
 			continue
 
@@ -4997,9 +4995,8 @@ func _update_dynamic_npcs(delta: float) -> void:
 			npc.set_meta("oneshot_return_timer", maxf(0.0, oneshot_t))
 			if oneshot_t <= 0.0:
 				var pool_o: PackedStringArray = npc.get_meta("anim_pool", PackedStringArray(["Idle"])) as PackedStringArray
-				var ap_o: AnimationPlayer = WorldBuilder._find_animation_player(npc)
-				if ap_o != null and not pool_o.is_empty():
-					WorldBuilder.play_npc_animation(ap_o, pool_o[0], true)
+				if ap_cull != null and not pool_o.is_empty():
+					WorldBuilder.play_npc_animation(ap_cull, pool_o[0], true)
 			continue
 
 		var pose_t: float = float(npc.get_meta("pose_timer", 9.0)) - delta
@@ -5011,9 +5008,8 @@ func _update_dynamic_npcs(delta: float) -> void:
 				npc.set_meta("pose_index", next_i)
 				var next_anim: String = pool[next_i]
 				var is_oneshot: bool = ONESHOT_ANIMS.has(next_anim)
-				var ap_n: AnimationPlayer = WorldBuilder._find_animation_player(npc)
-				if ap_n != null:
-					WorldBuilder.play_npc_animation(ap_n, next_anim, not is_oneshot)
+				if ap_cull != null:
+					WorldBuilder.play_npc_animation(ap_cull, next_anim, not is_oneshot)
 				if is_oneshot:
 					npc.set_meta("oneshot_return_timer", 2.6)
 			npc.set_meta("pose_timer", randf_range(8.5, 14.5))

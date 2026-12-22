@@ -46,6 +46,7 @@ func _sync_visibility() -> void:
 	var is_target: bool = (not npc_id.is_empty() and target_npc == npc_id)
 	var is_optional_talk: bool = (not available_action_id.is_empty() and QuestManager.is_action_available(available_action_id))
 	visible = is_target or is_optional_talk
+	set_process(visible)
 
 
 func _process(delta: float) -> void:
