@@ -1,1 +1,1 @@
-v137 (v0.68.0): Complete PC-style UI/UX unification across Quest Journal, Decision Choices, Loading Screen, Warung Shop & Achievement Toast
+v0.69.0 (v138): Clean monochrome glass UI/UX without amber borders [PATCH_ONLY]

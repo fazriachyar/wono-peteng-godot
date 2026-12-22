@@ -113,7 +113,7 @@ func _build_ui() -> void:
 
 	var panel: PanelContainer = PanelContainer.new()
 	panel.custom_minimum_size = Vector2(780, 490)
-	panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.07, 0.08, 0.10, 0.96), Color(0.76, 0.58, 0.28, 0.85), 12, 2))
+	panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.03, 0.035, 0.048, 0.88), Color(1.0, 1.0, 1.0, 0.16), 8, 1))
 	center.add_child(panel)
 
 	var margin: MarginContainer = MarginContainer.new()
@@ -360,7 +360,7 @@ func _add_equip_row(title_txt: String, sub_txt: String, icon_path: String, btn_t
 	btn.text = btn_txt
 	btn.custom_minimum_size = Vector2(78, 32)
 	btn.focus_mode = Control.FOCUS_NONE
-	btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.32, 0.24, 0.12, 0.95), Color(0.86, 0.68, 0.34, 0.85), 6, 1))
+	btn.add_theme_stylebox_override("normal", _make_box_style(Color(1.0, 1.0, 1.0, 0.14), Color(1.0, 1.0, 1.0, 0.45), 6, 1))
 	btn.add_theme_color_override("font_color", Color(1.0, 0.95, 0.84))
 	btn.pressed.connect(cb)
 	hb.add_child(btn)
@@ -378,7 +378,7 @@ func _rebuild_inventory_list() -> void:
 		owned_any = true
 		var meta: Dictionary = ITEM_CATALOG[item_id]
 		var card: PanelContainer = PanelContainer.new()
-		card.add_theme_stylebox_override("panel", _make_box_style(Color(0.10, 0.12, 0.15, 0.92), Color(0.82, 0.68, 0.38, 0.28), 8, 1))
+		card.add_theme_stylebox_override("panel", _make_box_style(Color(0.06, 0.07, 0.09, 0.84), Color(1.0, 1.0, 1.0, 0.14), 6, 1))
 		_inv_list_vb.add_child(card)
 
 		var hb: HBoxContainer = HBoxContainer.new()
@@ -462,7 +462,7 @@ func _make_section_label(txt: String) -> Label:
 	var lbl: Label = Label.new()
 	lbl.text = txt
 	lbl.add_theme_font_size_override("font_size", 12)
-	lbl.add_theme_color_override("font_color", Color(0.88, 0.72, 0.42))
+	lbl.add_theme_color_override("font_color", Color(0.88, 0.91, 0.95))
 	if _font_mono != null:
 		lbl.add_theme_font_override("font", _font_mono)
 	return lbl
