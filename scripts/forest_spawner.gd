@@ -78,8 +78,8 @@ func _ensure_resources() -> void:
 	_grass_mat.set_shader_parameter("dry_tip_color", Color(0.41, 0.43, 0.21, 1.0))
 	_grass_mat.set_shader_parameter("wind_strength", 0.14)
 	_grass_mat.set_shader_parameter("wind_speed", 2.15)
-	_grass_mat.set_shader_parameter("fade_start", maxf(3.5, _dyn_grass_radius - 4.5))
-	_grass_mat.set_shader_parameter("fade_end", _dyn_grass_radius - 0.5)
+	_grass_mat.set_shader_parameter("fade_start", maxf(6.5, _dyn_grass_radius - 2.2))
+	_grass_mat.set_shader_parameter("fade_end", _dyn_grass_radius - 0.2)
 	_grass_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.42)
 	if cloud_tex != null:
 		_grass_mat.set_shader_parameter("cloud_shadow_tex", cloud_tex)
@@ -92,8 +92,8 @@ func _ensure_resources() -> void:
 	_fern_mat.set_shader_parameter("dry_tip_color", Color(0.28, 0.38, 0.17, 1.0))
 	_fern_mat.set_shader_parameter("wind_strength", 0.075)
 	_fern_mat.set_shader_parameter("wind_speed", 1.35)
-	_fern_mat.set_shader_parameter("fade_start", 26.0 if is_low else 44.0)
-	_fern_mat.set_shader_parameter("fade_end", 34.0 if is_low else 58.0)
+	_fern_mat.set_shader_parameter("fade_start", 18.0 if is_low else (32.0 if is_mobile else 38.0))
+	_fern_mat.set_shader_parameter("fade_end", 22.5 if is_low else (37.0 if is_mobile else 43.0))
 	_fern_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.42)
 	if cloud_tex != null:
 		_fern_mat.set_shader_parameter("cloud_shadow_tex", cloud_tex)
@@ -243,7 +243,7 @@ func populate_forest(is_ch2: bool) -> void:
 				var wy: float = TerrainBuilder.height_at(wx, wz, is_ch2)
 				var s: float = rng.randf_range(0.68, 1.18)
 				var basis: Basis = Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(s, s * rng.randf_range(0.82, 1.25), s))
-				fern_xforms.append(Transform3D(basis, Vector3(wx, wy - 0.04, wz)))
+				fern_xforms.append(Transform3D(basis, Vector3(wx, wy + 0.01, wz)))
 				var shade: float = rng.randf_range(0.66, 1.06)
 				fern_colors.append(Color(shade * 0.88, shade, shade * 0.85, 1.0))
 
@@ -409,6 +409,8 @@ func _tree_shade_factor(wx: float, wz: float) -> float:
 func update_player_focus(focus_world_pos: Vector3) -> void:
 	if _grass_mat != null:
 		_grass_mat.set_shader_parameter("player_pos", focus_world_pos)
+	if _fern_mat != null:
+		_fern_mat.set_shader_parameter("player_pos", focus_world_pos)
 	if _dyn_grass_mm == null:
 		return
 
@@ -456,12 +458,12 @@ func update_player_focus(focus_world_pos: Vector3) -> void:
 					continue
 
 			var wy: float = TerrainBuilder.height_at(wx, wz, _current_is_ch2)
-			var h_scale: float = (0.70 + _hash2(gx, gz, 67) * 0.52) * (1.0 - shade_under * 0.36)
-			var w_scale: float = 0.78 + _hash2(gx, gz, 83) * 0.38
+			var h_scale: float = (0.85 + _hash2(gx, gz, 67) * 0.50) * (1.0 - shade_under * 0.22)
+			var w_scale: float = 0.82 + _hash2(gx, gz, 83) * 0.38
 			var yaw: float = _hash2(gx, gz, 101) * TAU
 			var basis: Basis = Basis(Vector3.UP, yaw).scaled(Vector3(w_scale, h_scale, w_scale))
 
-			_dyn_grass_mm.set_instance_transform(count, Transform3D(basis, Vector3(wx, wy - 0.03, wz)))
+			_dyn_grass_mm.set_instance_transform(count, Transform3D(basis, Vector3(wx, wy + 0.015, wz)))
 			var tone: float = (0.72 + _hash2(gx, gz, 131) * 0.38) * (1.0 - shade_under * 0.24)
 			_dyn_grass_mm.set_instance_color(count, Color(tone * 0.92, tone, tone * 0.86, 1.0))
 			count += 1
@@ -880,7 +882,7 @@ func _build_grass_clump_mesh() -> ArrayMesh:
 		var ring_r: float = (0.13 + float(idx % 3) * 0.06) if is_outer else (0.025 + float(idx % 3) * 0.035)
 		var offset: Vector3 = dir * ring_r
 		var half_w: float = 0.022 + float(idx % 3) * 0.0032
-		var height: float = (0.22 + float(idx % 4) * 0.048) if is_outer else (0.27 + float(idx % 4) * 0.045)
+		var height: float = (0.28 + float(idx % 4) * 0.055) if is_outer else (0.34 + float(idx % 4) * 0.055)
 		var bend: Vector3 = dir * ((0.11 + float(idx % 3) * 0.04) if is_outer else (0.04 + float(idx % 2) * 0.03))
 
 		var b0: Vector3 = offset - perp * half_w
@@ -998,15 +1000,15 @@ func apply_graphics_settings() -> void:
 		if want_grass_shader != null and _grass_mat.shader != want_grass_shader:
 			_grass_mat.shader = want_grass_shader
 		_grass_mat.set_shader_parameter("low_quality", is_low)
-		_grass_mat.set_shader_parameter("fade_start", maxf(3.5, _dyn_grass_radius - 4.5))
-		_grass_mat.set_shader_parameter("fade_end", _dyn_grass_radius - 0.5)
+		_grass_mat.set_shader_parameter("fade_start", maxf(6.5, _dyn_grass_radius - 2.2))
+		_grass_mat.set_shader_parameter("fade_end", _dyn_grass_radius - 0.2)
 		_grass_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.42)
 	if _fern_mat != null:
 		if want_grass_shader != null and _fern_mat.shader != want_grass_shader:
 			_fern_mat.shader = want_grass_shader
 		_fern_mat.set_shader_parameter("low_quality", is_low)
-		_fern_mat.set_shader_parameter("fade_start", 16.0 if is_low else 44.0)
-		_fern_mat.set_shader_parameter("fade_end", 23.0 if is_low else 58.0)
+		_fern_mat.set_shader_parameter("fade_start", 18.0 if is_low else (32.0 if is_mobile else 38.0))
+		_fern_mat.set_shader_parameter("fade_end", 22.5 if is_low else (37.0 if is_mobile else 43.0))
 		_fern_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.42)
 	if _trunk_mat != null:
 		_trunk_mat.normal_enabled = (not is_low) and (_trunk_mat.normal_texture != null)
