@@ -1,1 +1,1 @@
-v0.76.0 (v145): Audio mix & bus architecture polish (dedicated buses, Master limiter, pause-menu LPF muffling, smooth A/B music & ambient crossfades, organic SFX variation) [PATCH_ONLY]
+v0.77.0 (v146): Chapter 6 & 7 wet-swamp PBR & ancient sanctum polish (rippled swamp water, boardwalk stilts, wet stone/mud roughness, Pendopo pillar stone bases & seal rune contrast) [PATCH_ONLY]

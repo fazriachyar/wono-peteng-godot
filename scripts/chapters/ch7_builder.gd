@@ -140,49 +140,51 @@ static func build(world_root: Node3D) -> void:
 	var banyan_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/ch7_banyan_bark.png",
 		"res://assets/textures/mossy_bark.png",
-		Color(0.46, 0.44, 0.40), 0.96, 0.0, Vector3(2.4, 2.4, 1.0), true,
+		Color(0.32, 0.30, 0.27), 0.86, 0.0, Vector3(2.4, 2.4, 1.0), true,
 		"res://assets/textures/ch7_banyan_bark_normal.png",
 		"res://assets/textures/mossy_bark_normal.png"
 	)
 	var cliff_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/cliff_rock_dark.png",
 		"res://assets/textures/cliff_rock_dark.png",
-		Color(0.42, 0.44, 0.48), 0.94, 0.0, Vector3(2.5, 2.5, 1.0), true,
+		Color(0.30, 0.32, 0.35), 0.78, 0.03, Vector3(2.5, 2.5, 1.0), true,
 		"res://assets/textures/cliff_rock_dark_normal.png",
 		"res://assets/textures/cliff_rock_dark_normal.png"
 	)
 	var stone_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/mossy_boulder.png",
 		"res://assets/textures/mossy_boulder.png",
-		Color(0.46, 0.52, 0.48), 0.94, 0.0, Vector3(2.2, 2.2, 1.0), true,
+		Color(0.36, 0.40, 0.36), 0.80, 0.02, Vector3(2.2, 2.2, 1.0), true,
 		"res://assets/textures/mossy_boulder_normal.png",
 		"res://assets/textures/mossy_boulder_normal.png"
 	)
 	var wood_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/village_wood_aged.png",
 		"res://assets/textures/village_wood_aged.png",
-		Color(0.56, 0.48, 0.40), 0.90, 0.0, Vector3(2.0, 2.0, 1.0), true
+		Color(0.38, 0.32, 0.26), 0.82, 0.0, Vector3(2.0, 2.0, 1.0), true,
+		"res://assets/textures/forbidden_gate_wood_normal.png",
+		"res://assets/textures/forbidden_gate_wood_normal.png"
 	)
 	var roof_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/house_roof_tile.png",
 		"res://assets/textures/house_roof_tile.png",
-		Color(0.42, 0.36, 0.32), 0.92, 0.0, Vector3(2.6, 2.6, 1.0), true,
+		Color(0.32, 0.27, 0.24), 0.84, 0.0, Vector3(2.6, 2.6, 1.0), true,
 		"res://assets/textures/house_roof_tile_normal.png",
 		"res://assets/textures/house_roof_tile_normal.png"
 	)
 	var leaf_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/jungle_leaf_alpha.png",
 		"res://assets/textures/jungle_leaf_alpha.png",
-		Color(0.24, 0.34, 0.24), 0.95, 0.0, Vector3(3.0, 3.0, 1.0), true
+		Color(0.16, 0.24, 0.17), 0.88, 0.0, Vector3(3.0, 3.0, 1.0), true
 	)
 	var rune_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/ch7_seal_rune.png",
 		"res://assets/textures/bus_stop_sign.png",
-		Color(0.95, 0.72, 0.44), 0.55, 0.08
+		Color(0.92, 0.62, 0.34), 0.42, 0.18
 	)
 	rune_mat.emission_enabled = true
-	rune_mat.emission = Color(0.85, 0.24, 0.16)
-	rune_mat.emission_energy_multiplier = 0.9
+	rune_mat.emission = Color(0.90, 0.22, 0.14)
+	rune_mat.emission_energy_multiplier = 1.35
 	rune_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 
 	# === 1. PENDOPO SEGEL INTI (16x16 m) + 8 PILAR SOLID (Stealth Cover!) ===
@@ -199,6 +201,7 @@ static func build(world_root: Node3D) -> void:
 	]
 	for pi: int in range(pillar_coords.size()):
 		var pc: Vector2 = pillar_coords[pi]
+		ChapterHelpers.spawn_box(hub, "PendopoPillarBase_%d" % pi, Vector3(pc.x, 0.56, pc.y), Vector3(1.02, 0.42, 1.02), stone_mat, false)
 		ChapterHelpers.spawn_box(hub, "PendopoPillar_%d" % pi, Vector3(pc.x, 2.76, pc.y), Vector3(0.72, 4.8, 0.72), wood_mat, true)
 
 	# Balok & atap joglo bertingkat (tanpa collision)

@@ -31,28 +31,28 @@ static func build(world_root: Node3D) -> void:
 	var mud_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/ch6_swamp_mud.png",
 		"res://assets/textures/forest_ground.png",
-		Color(0.36, 0.34, 0.32), 0.96, 0.0, Vector3(4.0, 4.0, 1.0), true,
+		Color(0.24, 0.23, 0.21), 0.62, 0.04, Vector3(4.0, 4.0, 1.0), true,
 		"res://assets/textures/forest_ground_normal.png",
 		"res://assets/textures/forest_ground_normal.png"
 	)
 	var stone_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/ch6_petilasan_stone.png",
 		"res://assets/textures/mossy_boulder.png",
-		Color(0.46, 0.44, 0.42), 0.94, 0.0, Vector3(2.2, 2.2, 1.0), true,
+		Color(0.36, 0.37, 0.34), 0.76, 0.02, Vector3(2.2, 2.2, 1.0), true,
 		"res://assets/textures/mossy_boulder_normal.png",
 		"res://assets/textures/mossy_boulder_normal.png"
 	)
 	var wood_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/village_wood_aged.png",
 		"res://assets/textures/forbidden_gate_wood.png",
-		Color(0.52, 0.44, 0.36), 0.93, 0.0, Vector3(2.0, 2.0, 1.0), true,
+		Color(0.36, 0.30, 0.25), 0.80, 0.0, Vector3(2.0, 2.0, 1.0), true,
 		"res://assets/textures/forbidden_gate_wood_normal.png",
 		"res://assets/textures/forbidden_gate_wood_normal.png"
 	)
 	var bark_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/mossy_bark.png",
 		"res://assets/textures/mossy_bark.png",
-		Color(0.38, 0.36, 0.34), 0.96, 0.0, Vector3(2.4, 2.4, 1.0), true,
+		Color(0.28, 0.27, 0.25), 0.84, 0.0, Vector3(2.4, 2.4, 1.0), true,
 		"res://assets/textures/mossy_bark_normal.png",
 		"res://assets/textures/mossy_bark_normal.png"
 	)
@@ -65,10 +65,16 @@ static func build(world_root: Node3D) -> void:
 	swamp_water.mesh = water_mesh
 	swamp_water.position = Vector3(0.0, -0.32, 0.0)
 	var water_mat: StandardMaterial3D = StandardMaterial3D.new()
-	water_mat.albedo_color = Color(0.07, 0.08, 0.075, 0.82)
-	water_mat.roughness = 0.25
-	water_mat.metallic = 0.12
+	water_mat.albedo_color = Color(0.035, 0.048, 0.045, 0.86)
+	water_mat.roughness = 0.14
+	water_mat.metallic = 0.22
 	water_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	water_mat.uv1_scale = Vector3(18.0, 18.0, 1.0)
+	var water_nrm: Texture2D = ChapterHelpers.load_tex_fallback("res://assets/textures/forest_ground_normal.png")
+	if water_nrm != null:
+		water_mat.normal_enabled = true
+		water_mat.normal_texture = water_nrm
+		water_mat.normal_scale = 0.18
 	swamp_water.material_override = water_mat
 	root6.add_child(swamp_water)
 
@@ -249,6 +255,9 @@ static func _build_boardwalk(parent: Node3D, p_from: Vector2, p_to: Vector2, mat
 		holder.rotation = Vector3(pitch, yaw, 0.0)
 		parent.add_child(holder)
 		ChapterHelpers.spawn_box(holder, "Deck", Vector3.ZERO, Vector3(2.45, deck_h, slen + 0.30), mat, true)
+		if i % 2 == 1 and i < pts.size() - 2:
+			ChapterHelpers.spawn_box(holder, "StiltL", Vector3(-1.12, -0.42, 0.0), Vector3(0.18, 0.96, 0.18), mat, false)
+			ChapterHelpers.spawn_box(holder, "StiltR", Vector3(1.12, -0.42, 0.0), Vector3(0.18, 0.96, 0.18), mat, false)
 
 static func _build_swamp_multimesh(parent: Node3D, bark_mat: StandardMaterial3D, stone_mat: StandardMaterial3D) -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
