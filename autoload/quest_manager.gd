@@ -3063,6 +3063,7 @@ func handle_story_action(action_id: String) -> bool:
 				GameManager.push_notification("PAK DARMA MENGEJAR!", "Gerbang Pendopo Utara terbuka! Lari ke utara menuju Jantung Wono Peteng sekarang!", 6.0)
 				GameManager.cutscene_requested.emit("ch6_pursuit_awakening")
 			quest_updated.emit()
+			GameManager.save_game()
 			return true
 
 		"ch6_exit_pendopo":

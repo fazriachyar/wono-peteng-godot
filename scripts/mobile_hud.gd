@@ -2966,7 +2966,10 @@ func _refresh_ending_text() -> void:
 		"wono_peteng_rises":
 			_ending_title_lbl.text = "BAD ENDING — WONO PETENG BANGKIT"
 			_ending_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.28, 0.26))
-			_ending_body_lbl.text = "Tanpa persiapan dan bukti lengkap, upaya menghancurkan Altar Segel justru memecah kurungan Sang Penunggu. Bima tumbang di bawah beringin raksasa saat kabut hitam meluap keluar melewati Rawa Paku Bumi, Pos Sektor IV, hingga menelan Halte Desa di pinggir jalan raya..."
+			if GameManager.health <= 0.0:
+				_ending_body_lbl.text = "Bima tumbang oleh serangan Wujud Asli Sang Penunggu di bawah beringin raksasa Pendopo Inti. Tanpa ada yang menahan Altar Segel, kabut hitam meluap keluar melewati Rawa Paku Bumi, Pos Sektor IV, hingga menelan Halte Desa di pinggir jalan raya..."
+			else:
+				_ending_body_lbl.text = "Tanpa persiapan dan bukti lengkap, upaya memaksa menghancurkan Altar Segel justru memecah kurungan Sang Penunggu. Bima tumbang di bawah beringin raksasa saat kabut hitam meluap keluar melewati Rawa Paku Bumi, Pos Sektor IV, hingga menelan Halte Desa di pinggir jalan raya..."
 		"bad_report":
 			_ending_title_lbl.text = "BAD ENDING — LINGKARAN TERULANG"
 			_ending_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.34, 0.28))
@@ -3128,6 +3131,7 @@ func _show_decision_panel() -> void:
 			primary_btn.text = "Langsung Berangkat ke Desa Kosong Dukuh Sela (Chapter 3)"
 	var secondary_btn: Button = _decision_panel.find_child("BtnSecondaryDecision", true, false) as Button
 	if secondary_btn != null:
+		secondary_btn.disabled = false
 		if is_ch3:
 			secondary_btn.visible = true
 			secondary_btn.text = "Kejar Pak Hendra untuk merebut berkas arsip"
@@ -3138,8 +3142,10 @@ func _show_decision_panel() -> void:
 			secondary_btn.visible = true
 			secondary_btn.text = "Perkuat Patok dengan Sesajen (Redakan Kabut Sesaat)"
 		elif is_ch7:
-			secondary_btn.visible = GameManager.is_ch7_coverup_ending_unlocked()
-			secondary_btn.text = "Perkuat Segel & Bungkam Arsip 18 Warga"
+			var coverup_ok: bool = GameManager.is_ch7_coverup_ending_unlocked()
+			secondary_btn.visible = true
+			secondary_btn.disabled = not coverup_ok
+			secondary_btn.text = "Perkuat Segel & Bungkam Arsip 18 Warga" if coverup_ok else "Perkuat Segel & Bungkam Arsip (Terkunci: Perkuat >=2 Patok Bab 6 / Kejar Hendra Bab 3)"
 		else:
 			secondary_btn.visible = true
 			secondary_btn.text = "Lapor Dulu ke Pak Hendra lewat Radio HT"

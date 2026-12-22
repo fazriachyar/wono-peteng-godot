@@ -1,7 +1,6 @@
-[PATCH_ONLY] v114 (0.48.0): Fix 4 Bug Gameplay Hasil Uji Alur End-to-End (Bab 1-7)
+[PATCH_ONLY] v115 (0.49.0): Fix 3 Bug Percabangan Cerita & Ending Bab 6-7
 
-- Fix deteksi stealth (is_sneaking) dan senter (GameManager.flashlight_on) pada Pak Darma di Bab 6 serta jeda pergerakannya saat player.input_locked
-- Kunci player.input_locked saat Panel Keputusan terbuka di mobile_hud.gd agar musuh di Bab 6 & Bab 7 tidak menyerang saat pemain memilih Patok/Ending, serta pulihkan kursor saat ditutup
-- Tambah guard GameState.PLAYING pada GameManager.apply_damage() dan emit ulang stats_changed saat HP pulih ke 70% setelah pingsan
-- Cegah tabrakan rintangan saat kejaran Bab 4 menurunkan HP <= 0 dan memicu rebuild map di tengah chase aktif
-- Bump versi ke v114 / 0.48.0 (version/code 118)
+- Tampilkan tombol Dark Ending (cover_up) di Panel Keputusan Bab 7 dalam status nonaktif dengan petunjuk syarat saat terkunci, bukan disembunyikan diam-diam
+- Tambah auto-save (GameManager.save_game()) segera setelah pemain memilih mematahkan atau memperkuat Patok Paku Bumi di Bab 6 agar progres pilihan tidak hilang jika keluar sebelum Gerbang Pendopo
+- Bedakan teks narasi Bad Ending (wono_peteng_rises) antara gugur melawan Wujud Asli Sang Penunggu (HP <= 0) dan memaksa menghancurkan Altar Segel tanpa persiapan/bukti lengkap
+- Bump versi ke v115 / 0.49.0 (version/code 119)
