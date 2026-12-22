@@ -20,6 +20,18 @@ var _rain_particles: GPUParticles3D = null
 var _rain_active: bool = false
 var _lightning_timer: float = 9.0
 var _lightning_flash: float = 0.0
+var _menu_diorama: Dictionary = {}
+var _menu_lightning_timer: float = 4.2
+var _menu_lightning_phase: int = 0
+var _menu_lightning_phase_t: float = 0.0
+var _menu_lightning_flash: float = 0.0
+var _menu_lightning_double: bool = true
+var _menu_thunder_delay: float = -1.0
+var _menu_thunder_close: bool = true
+var _menu_gate_transition_active: bool = false
+var _menu_gate_transition_t: float = 0.0
+var _menu_gate_transition_cb: Callable = Callable()
+var _menu_gate_transition_fired: bool = false
 var _story_bima: Node3D = null
 var _story_bima_anim: AnimationPlayer = null
 var _ch3_npcs: Dictionary = {}
@@ -167,6 +179,9 @@ func _ready() -> void:
 		mobile_hud.connect("game_over_retry_requested", _on_game_over_retry)
 	if mobile_hud.has_signal("benchmark_requested"):
 		mobile_hud.connect("benchmark_requested", _on_benchmark_requested)
+	if mobile_hud.has_signal("menu_start_transition_requested"):
+		mobile_hud.connect("menu_start_transition_requested", _on_menu_gate_transition_requested)
+	_ensure_menu_diorama()
 	_benchmark_runner = BenchmarkRunner.new()
 	_benchmark_runner.name = "BenchmarkRunner"
 	_benchmark_runner.setup(self)
@@ -188,7 +203,7 @@ func _ready() -> void:
 	_rebuild_world(GameManager.ChapterId.CHAPTER_1)
 	_on_state_changed(GameManager.state)
 	AudioManager.play_music("res://assets/audio/music/music_main_menu.ogg", -15.0)
-	AudioManager.play_ambient("res://assets/audio/sfx/amb_bamboo_wind.ogg", -16.0)
+	AudioManager.play_ambient("res://assets/audio/sfx/amb_night_rain.ogg", -11.0)
 
 
 func _setup_dynamic_sky() -> void:
@@ -546,8 +561,28 @@ func _on_state_changed(new_state: GameManager.GameState) -> void:
 		elif new_state == GameManager.GameState.PLAYING and not _intro_active and not _story_cs_active and not is_ch4_chase:
 			player.visible = true
 	_sync_ch1_day_props()
+	_ensure_menu_diorama()
+	var diorama_root: Node3D = _menu_diorama.get("root", null) as Node3D
+	if is_instance_valid(diorama_root):
+		diorama_root.visible = is_menu
 	if is_menu:
+		_menu_gate_transition_active = false
+		_menu_gate_transition_fired = false
+		_menu_gate_transition_t = 0.0
+		_menu_gate_transition_cb = Callable()
+		_menu_lightning_timer = randf_range(3.2, 5.8)
+		_menu_lightning_phase = 0
+		_menu_lightning_flash = 0.0
+		_menu_thunder_delay = -1.0
+		if mobile_hud != null and mobile_hud.has_method("set_menu_fade_alpha"):
+			mobile_hud.call("set_menu_fade_alpha", 0.0)
 		AudioManager.play_music("res://assets/audio/music/music_main_menu.ogg", -15.0)
+		AudioManager.play_ambient("res://assets/audio/sfx/amb_night_rain.ogg", -11.0)
+	else:
+		_menu_gate_transition_active = false
+		_menu_gate_transition_fired = false
+		if mobile_hud != null and mobile_hud.has_method("fade_out_menu_curtain"):
+			mobile_hud.call("fade_out_menu_curtain")
 	elif new_state == GameManager.GameState.PLAYING and _title_card != null and not _title_card.is_active() and not _intro_active and not _story_cs_active and not is_ch4_chase and not GameManager.intro_cutscene_pending and not GameManager.is_loading_save:
 		var defer_ch4_chase: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_4 and not QuestManager.ch4_chase_completed)
 		if not defer_ch4_chase and _last_presented_chapter != int(GameManager.current_chapter):
@@ -933,8 +968,11 @@ func _process(delta: float) -> void:
 
 	if GameManager.state == GameManager.GameState.MAIN_MENU:
 		AudioManager.stop_bio_audio()
-		_animate_menu_camera()
-		forest_spawner.update_player_focus(menu_camera.global_position)
+		_update_menu_diorama_and_storm(delta)
+		if _menu_gate_transition_active:
+			_update_menu_gate_transition(delta)
+		else:
+			_animate_menu_camera()
 		return
 
 	if _ch4_chase != null and _ch4_chase.active:
@@ -1048,14 +1086,155 @@ func _process(delta: float) -> void:
 		AudioManager.play_sfx(scares[randi() % scares.size()], -12.0, 0.08)
 
 
+func _ensure_menu_diorama() -> void:
+	if not _menu_diorama.is_empty():
+		var existing: Node3D = _menu_diorama.get("root", null) as Node3D
+		if is_instance_valid(existing):
+			return
+	_menu_diorama = MenuDioramaBuilder.build(self)
+
+
+func _on_menu_gate_transition_requested(on_done: Callable) -> void:
+	if _menu_gate_transition_active:
+		return
+	_ensure_menu_diorama()
+	var diorama_root: Node3D = _menu_diorama.get("root", null) as Node3D
+	if is_instance_valid(diorama_root):
+		diorama_root.visible = true
+	_menu_gate_transition_active = true
+	_menu_gate_transition_t = 0.0
+	_menu_gate_transition_cb = on_done
+	_menu_gate_transition_fired = false
+	AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -11.0, 0.05)
+
+
+func _update_menu_gate_transition(delta: float) -> void:
+	_menu_gate_transition_t += delta
+	var dur: float = 1.65
+	var t: float = clampf(_menu_gate_transition_t / dur, 0.0, 1.0)
+	var ease_t: float = t * t * (3.0 - 2.0 * t)
+	var origin: Vector3 = _menu_diorama.get("origin", MenuDioramaBuilder.MENU_ORIGIN) as Vector3
+	var start_pos: Vector3 = origin + Vector3(0.0, 2.22, 11.4)
+	var end_pos: Vector3 = origin + Vector3(0.0, 2.08, -5.8)
+	var cam_pos: Vector3 = start_pos.lerp(end_pos, ease_t)
+	cam_pos.y += sin(t * PI * 3.0) * 0.045 * (1.0 - t * 0.5)
+	var look_start: Vector3 = origin + Vector3(0.0, 2.48, -1.5)
+	var look_end: Vector3 = origin + Vector3(0.0, 2.05, -22.0)
+	menu_camera.global_position = cam_pos
+	menu_camera.look_at(look_start.lerp(look_end, ease_t), Vector3.UP)
+	menu_camera.fov = lerpf(58.0, 48.0, ease_t)
+	var fade_a: float = clampf((t - 0.42) / 0.54, 0.0, 1.0)
+	if mobile_hud != null and mobile_hud.has_method("set_menu_fade_alpha"):
+		mobile_hud.call("set_menu_fade_alpha", fade_a)
+	if t >= 1.0 and not _menu_gate_transition_fired:
+		_menu_gate_transition_fired = true
+		var cb: Callable = _menu_gate_transition_cb
+		_menu_gate_transition_cb = Callable()
+		if cb.is_valid():
+			cb.call()
+
+
+func _update_menu_diorama_and_storm(delta: float) -> void:
+	_ensure_menu_diorama()
+	var diorama_root: Node3D = _menu_diorama.get("root", null) as Node3D
+	if is_instance_valid(diorama_root) and not diorama_root.visible:
+		diorama_root.visible = true
+
+	# Hanging lantern wind sway + warm flame flicker
+	var lantern_pivot: Node3D = _menu_diorama.get("lantern_pivot", null) as Node3D
+	if is_instance_valid(lantern_pivot):
+		lantern_pivot.rotation.z = sin(_menu_time * 1.45) * 0.085 + sin(_menu_time * 3.1) * 0.028
+		lantern_pivot.rotation.x = cos(_menu_time * 1.12) * 0.04
+	var lantern_light: OmniLight3D = _menu_diorama.get("lantern_light", null) as OmniLight3D
+	if is_instance_valid(lantern_light):
+		lantern_light.light_energy = 3.05 + sin(_menu_time * 7.3) * 0.24 + sin(_menu_time * 13.7) * 0.14
+
+	# Subtle drifting ground mist
+	var mist_list: Array = _menu_diorama.get("mist_nodes", []) as Array
+	for idx: int in range(mist_list.size()):
+		var mq: Node3D = mist_list[idx] as Node3D
+		if is_instance_valid(mq):
+			mq.position.x += sin(_menu_time * 0.22 + float(idx) * 1.7) * delta * 0.14
+
+	# Realistic storm lightning rhythm (multi-pulse flash + distant forked bolt + delayed thunder SFX)
+	var bolt: Node3D = _menu_diorama.get("lightning_bolt", null) as Node3D
+	if _menu_lightning_phase == 0:
+		_menu_lightning_timer -= delta
+		_menu_lightning_flash = maxf(0.0, _menu_lightning_flash - delta * 4.5)
+		if is_instance_valid(bolt):
+			bolt.visible = false
+		if _menu_lightning_timer <= 0.0:
+			_menu_lightning_timer = randf_range(6.8, 16.5)
+			_menu_lightning_double = (randf() < 0.68)
+			_menu_thunder_close = (randf() < 0.55)
+			_menu_thunder_delay = randf_range(0.32, 0.78) if _menu_thunder_close else randf_range(1.05, 1.95)
+			_menu_lightning_phase = 1 if _menu_lightning_double else 3
+			_menu_lightning_phase_t = 0.0
+			if is_instance_valid(bolt):
+				bolt.position = Vector3(randf_range(-15.0, 15.0), randf_range(15.5, 19.5), -46.0)
+				bolt.rotation.z = randf_range(-0.14, 0.14)
+				bolt.scale.x = -1.0 if randf() < 0.5 else 1.0
+	elif _menu_lightning_phase == 1:
+		# Quick leader pre-flash (0.06s)
+		_menu_lightning_phase_t += delta
+		_menu_lightning_flash = 0.62
+		if is_instance_valid(bolt):
+			bolt.visible = _menu_thunder_close
+		if _menu_lightning_phase_t >= 0.06:
+			_menu_lightning_phase = 2
+			_menu_lightning_phase_t = 0.0
+	elif _menu_lightning_phase == 2:
+		# Brief dark gap between pulses (0.075s)
+		_menu_lightning_phase_t += delta
+		_menu_lightning_flash = 0.08
+		if is_instance_valid(bolt):
+			bolt.visible = false
+		if _menu_lightning_phase_t >= 0.075:
+			_menu_lightning_phase = 3
+			_menu_lightning_phase_t = 0.0
+	elif _menu_lightning_phase == 3:
+		# Brilliant main return-stroke flash (0.14s)
+		_menu_lightning_phase_t += delta
+		_menu_lightning_flash = 1.0 if _menu_thunder_close else 0.78
+		if is_instance_valid(bolt):
+			bolt.visible = true
+		if _menu_lightning_phase_t >= 0.14:
+			_menu_lightning_phase = 4
+			_menu_lightning_phase_t = 0.0
+	elif _menu_lightning_phase == 4:
+		# Natural afterglow decay
+		if is_instance_valid(bolt):
+			bolt.visible = false
+		_menu_lightning_flash = maxf(0.0, _menu_lightning_flash - delta * 3.6)
+		if _menu_lightning_flash <= 0.01:
+			_menu_lightning_flash = 0.0
+			_menu_lightning_phase = 0
+
+	var l_light: DirectionalLight3D = _menu_diorama.get("lightning_light", null) as DirectionalLight3D
+	if is_instance_valid(l_light):
+		l_light.light_energy = _menu_lightning_flash * (3.6 if _menu_thunder_close else 2.2)
+
+	# Delayed realistic thunder SFX (sound travels slower than light)
+	if _menu_thunder_delay >= 0.0:
+		_menu_thunder_delay -= delta
+		if _menu_thunder_delay <= 0.0:
+			_menu_thunder_delay = -1.0
+			if _menu_thunder_close:
+				AudioManager.play_sfx("res://assets/audio/sfx/sfx_thunder_close.ogg", -4.5, 0.07, "res://assets/audio/sfx/sfx_thunder_rumble.ogg")
+			else:
+				AudioManager.play_sfx("res://assets/audio/sfx/sfx_thunder_rumble.ogg", -7.5, 0.08, "res://assets/audio/sfx/sfx_thunder_close.ogg")
+
+
 func _animate_menu_camera() -> void:
-	var sway: float = sin(_menu_time * 0.14)
-	var drift: float = cos(_menu_time * 0.08)
-	var pos: Vector3 = Vector3(6.4 + sway * 1.1, 2.35 + sin(_menu_time * 0.22) * 0.10, 15.8 + drift * 1.1)
-	var target: Vector3 = Vector3(-0.3 + sway * 0.25, 2.55, 1.2)
+	var origin: Vector3 = _menu_diorama.get("origin", MenuDioramaBuilder.MENU_ORIGIN) as Vector3
+	var sway: float = sin(_menu_time * 0.20)
+	var drift: float = cos(_menu_time * 0.13)
+	var pos: Vector3 = origin + Vector3(sway * 0.42, 2.22 + sin(_menu_time * 0.28) * 0.055, 11.4 + drift * 0.35)
+	var target: Vector3 = origin + Vector3(sway * 0.10, 2.48, -1.5)
+	menu_camera.fov = 58.0
 	menu_camera.global_position = pos
 	menu_camera.look_at(target, Vector3.UP)
-	menu_camera.rotate_object_local(Vector3.FORWARD, 0.02 + sin(_menu_time * 0.1) * 0.008)
+	menu_camera.rotate_object_local(Vector3.FORWARD, sin(_menu_time * 0.14) * 0.005)
 
 
 func _update_atmosphere(_delta: float) -> void:
@@ -1071,7 +1250,7 @@ func _update_atmosphere(_delta: float) -> void:
 	var has_cave_here: bool = is_ch2 and (GameManager.ch2_cave_biome == int(GameManager.ch2_zone) and GameManager.ch2_cave_biome != 0)
 	var in_cave: bool = (not in_menu) and has_cave_here and player.global_position.z >= 81.5 and absf(player.global_position.x) < 17.5
 
-	var active_hour: float = 17.65 if in_menu else GameManager.hour_of_day
+	var active_hour: float = 23.4 if in_menu else GameManager.hour_of_day
 	if not in_menu and is_ch2:
 		active_hour = fmod(GameManager.hour_of_day, 24.0)
 
@@ -1149,7 +1328,7 @@ func _update_atmosphere(_delta: float) -> void:
 		or (_story_cs_active and (_story_cs_id == "day4_rain_watch" or _story_cs_id == "day5_night_terror"))
 	)
 	if in_menu:
-		base_fog = 0.016
+		base_fog = 0.019
 	elif in_cave:
 		base_fog = 0.034 + GameManager.horror_tension * 0.010
 	elif is_ch2:
@@ -1172,7 +1351,7 @@ func _update_atmosphere(_delta: float) -> void:
 			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch2_rain_fade.ogg")
 			GameManager.push_notification("Gumaman Bima", "\"Aneh... baru beberapa langkah masuk hutan, hujannya langsung reda sendiri. Malah jadi sunyi banget begini...\"", 6.5)
 
-	var rain_intensity: float = 1.0 if is_rainy_night else ch2_drizzle
+	var rain_intensity: float = 0.94 if in_menu else (1.0 if is_rainy_night else ch2_drizzle)
 	if _sky_mat != null and do_sky_sync and not use_simple_bg:
 		_sky_mat.set_shader_parameter("rain_darken", rain_intensity)
 	if rain_intensity > 0.01:
@@ -1186,6 +1365,12 @@ func _update_atmosphere(_delta: float) -> void:
 			_sky_mat.set_shader_parameter("cloud_coverage", lerpf(0.68, 0.96, rain_intensity))
 	else:
 		env.tonemap_exposure = 1.0
+	if in_menu and _menu_lightning_flash > 0.01:
+		env.ambient_light_energy += _menu_lightning_flash * 0.58
+		env.ambient_light_color = env.ambient_light_color.lerp(Color(0.46, 0.58, 0.78), _menu_lightning_flash * 0.72)
+		env.fog_light_color = env.fog_light_color.lerp(Color(0.32, 0.42, 0.58), _menu_lightning_flash * 0.65)
+		sun_light.light_energy += _menu_lightning_flash * 1.15
+		sun_light.light_color = sun_light.light_color.lerp(Color(0.80, 0.90, 1.0), _menu_lightning_flash * 0.75)
 	_update_rain_weather(_delta, rain_intensity)
 	var is_ch4_explore: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_4 and QuestManager.ch4_chase_completed and (_ch4_chase == null or not _ch4_chase.active))
 	var blk: float = _blackout_factor if ((is_ch2 or is_ch4_explore) and not in_menu and not in_cave) else 0.0
@@ -3895,8 +4080,9 @@ func _update_rain_weather(delta: float, rain_intensity: float) -> void:
 				AudioManager.play_ambient("res://assets/audio/sfx/amb_canyon_wind.ogg", -11.5)
 	if should_rain:
 		var anchor_pos: Vector3 = menu_camera.global_position if menu_camera.current else player.global_position
+		var in_menu_rain: bool = (GameManager.state == GameManager.GameState.MAIN_MENU) and not (_benchmark_runner != null and _benchmark_runner.active)
 		# Anti-hujan-masuk-rumah: Pos Sektor IV (atap x in [-5.6..5.6], z in [-6.3..6.5], gudang x in [4.6..7.8], z in [-3.6..0.2])
-		var in_ch1: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1)
+		var in_ch1: bool = (not in_menu_rain) and (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1)
 		var indoors: bool = in_ch1 and (
 			(absf(anchor_pos.x) < 5.6 and anchor_pos.z > -6.3 and anchor_pos.z < 6.5)
 			or (anchor_pos.x >= 4.6 and anchor_pos.x <= 7.8 and anchor_pos.z >= -3.6 and anchor_pos.z <= 0.2)
@@ -3919,13 +4105,16 @@ func _update_rain_weather(delta: float, rain_intensity: float) -> void:
 		_rain_particles.global_position = emit_pos
 		var rain_db: float = lerpf(-24.0, -17.0, rain_intensity) if indoors else lerpf(-23.0, -10.0, rain_intensity)
 		AudioManager.play_ambient("res://assets/audio/sfx/amb_night_rain.ogg", rain_db)
-		if rain_intensity >= 0.72:
-			_lightning_timer -= delta
-		else:
-			_lightning_timer = maxf(_lightning_timer, 4.0)
-		if _lightning_timer <= 0.0:
-			_lightning_timer = randf_range(8.5, 17.5)
-			_lightning_flash = 1.0
+		if not in_menu_rain:
+			if rain_intensity >= 0.72:
+				_lightning_timer -= delta
+			else:
+				_lightning_timer = maxf(_lightning_timer, 4.0)
+			if _lightning_timer <= 0.0:
+				_lightning_timer = randf_range(8.5, 17.5)
+				_lightning_flash = 1.0
+				var th_path: String = "res://assets/audio/sfx/sfx_thunder_close.ogg" if randf() < 0.5 else "res://assets/audio/sfx/sfx_thunder_rumble.ogg"
+				AudioManager.play_sfx(th_path, -7.0 if indoors else -4.5, 0.08)
 		if _lightning_flash > 0.01:
 			_lightning_flash = maxf(0.0, _lightning_flash - delta * 4.5)
 			if sun_light != null and is_instance_valid(sun_light):

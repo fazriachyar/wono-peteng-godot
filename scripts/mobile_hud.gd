@@ -9,6 +9,7 @@ signal runner_action(act: String)
 signal game_over_retry_requested()
 signal cutscene_choice_selected(choice_id: String)
 signal benchmark_requested()
+signal menu_start_transition_requested(on_done: Callable)
 
 var _player: PlayerController = null
 var _cutscene_active: bool = false
@@ -33,6 +34,19 @@ var _hud_buttons: Array[Control] = []
 # UI Nodes
 var _main_menu_panel: Control
 var _continue_btn: Button
+var _menu_font_title: Font = null
+var _menu_font_body: Font = null
+var _menu_root_vbox: VBoxContainer = null
+var _menu_play_sub_vbox: VBoxContainer = null
+var _menu_start_continue_btn: Button = null
+var _menu_sub_load_slot_btn: Button = null
+var _menu_fade_curtain: ColorRect = null
+var _menu_transition_busy: bool = false
+var _tab_ach_btn: Button = null
+var _tab_credits_btn: Button = null
+var _tab_debug_btn: Button = null
+var _debug_tab_box: VBoxContainer = null
+var _opt_touch_toggle_btn: Button = null
 var _gameplay_hud: Control
 var _touch_layer: Control
 var _pause_panel: Control
@@ -671,7 +685,17 @@ func _on_state_changed(new_state: GameManager.GameState) -> void:
 	_fana_logo_tap_count = 0
 	if _pause_save_btn != null:
 		_pause_save_btn.text = "Simpan Progres (Slot %d)" % GameManager.active_save_slot
-	_continue_btn.disabled = not GameManager.has_save_file()
+	if _continue_btn != null:
+		_continue_btn.disabled = not GameManager.has_save_file()
+	if new_state == GameManager.GameState.MAIN_MENU:
+		_menu_transition_busy = false
+		if _main_menu_panel != null:
+			_main_menu_panel.modulate = Color(1.0, 1.0, 1.0, 1.0)
+		if _menu_root_vbox != null:
+			_menu_root_vbox.visible = true
+		if _menu_play_sub_vbox != null:
+			_menu_play_sub_vbox.visible = false
+		_refresh_main_menu_labels()
 
 
 func _on_hud_horror_pulse(intensity: float) -> void:
@@ -2702,119 +2726,263 @@ func _build_quest_panel() -> void:
 	vb.add_child(close_btn)
 
 
+func _load_menu_fonts() -> void:
+	if _menu_font_title == null and ResourceLoader.exists("res://assets/fonts/Cinzel-Bold.ttf"):
+		_menu_font_title = ResourceLoader.load("res://assets/fonts/Cinzel-Bold.ttf") as Font
+	if _menu_font_body == null and ResourceLoader.exists("res://assets/fonts/IMFellEnglish-Regular.ttf"):
+		_menu_font_body = ResourceLoader.load("res://assets/fonts/IMFellEnglish-Regular.ttf") as Font
+
+
+func _make_clean_text_menu_button(label_text: String, font_sz: int = 23, accent: bool = false) -> Button:
+	var btn: Button = Button.new()
+	btn.text = label_text
+	btn.flat = true
+	btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	btn.custom_minimum_size = Vector2(260, 42)
+	btn.focus_mode = Control.FOCUS_NONE
+	if _menu_font_body != null:
+		btn.add_theme_font_override("font", _menu_font_body)
+	elif _menu_font_title != null:
+		btn.add_theme_font_override("font", _menu_font_title)
+	btn.add_theme_font_size_override("font_size", font_sz)
+	var base_col: Color = Color(0.96, 0.90, 0.78, 0.96) if accent else Color(0.84, 0.82, 0.76, 0.88)
+	btn.add_theme_color_override("font_color", base_col)
+	btn.add_theme_color_override("font_hover_color", Color(1.0, 0.82, 0.48, 1.0))
+	btn.add_theme_color_override("font_pressed_color", Color(1.0, 0.72, 0.30, 1.0))
+	btn.add_theme_color_override("font_disabled_color", Color(0.45, 0.46, 0.48, 0.48))
+	btn.add_theme_color_override("font_outline_color", Color(0.02, 0.025, 0.03, 0.92))
+	btn.add_theme_constant_override("outline_size", 5)
+	var empty_sb: StyleBoxEmpty = StyleBoxEmpty.new()
+	var hover_sb: StyleBoxFlat = StyleBoxFlat.new()
+	hover_sb.bg_color = Color(0.92, 0.66, 0.30, 0.08)
+	hover_sb.border_width_bottom = 1
+	hover_sb.border_color = Color(0.92, 0.68, 0.32, 0.72)
+	hover_sb.content_margin_left = 18
+	hover_sb.content_margin_right = 18
+	btn.add_theme_stylebox_override("normal", empty_sb)
+	btn.add_theme_stylebox_override("hover", hover_sb)
+	btn.add_theme_stylebox_override("pressed", hover_sb)
+	btn.add_theme_stylebox_override("focus", empty_sb)
+	btn.add_theme_stylebox_override("disabled", empty_sb)
+	return btn
+
+
+func _refresh_main_menu_labels() -> void:
+	var has_save: bool = GameManager.has_save_file()
+	if _menu_start_continue_btn != null:
+		_menu_start_continue_btn.text = "Start / Continue" if has_save else "Start"
+	if _continue_btn != null:
+		_continue_btn.disabled = not has_save
+		_continue_btn.visible = has_save
+	if _menu_sub_load_slot_btn != null:
+		_menu_sub_load_slot_btn.visible = has_save
+	if _chapter_select_btn != null:
+		_chapter_select_btn.text = "Pilih Bab (%d/%d)" % [AchievementManager.get_unlocked_chapters_count(), AchievementManager.get_total_chapters_count()]
+
+
+func set_menu_fade_alpha(alpha: float) -> void:
+	if _menu_fade_curtain == null:
+		return
+	var a: float = clampf(alpha, 0.0, 1.0)
+	_menu_fade_curtain.color = Color(0.0, 0.0, 0.0, a)
+	_menu_fade_curtain.visible = a > 0.004
+	_menu_fade_curtain.mouse_filter = Control.MOUSE_FILTER_STOP if a > 0.02 else Control.MOUSE_FILTER_IGNORE
+
+
+func fade_out_menu_curtain() -> void:
+	_menu_transition_busy = false
+	if _menu_fade_curtain == null or not _menu_fade_curtain.visible:
+		return
+	var tw: Tween = create_tween()
+	tw.tween_method(Callable(self, "set_menu_fade_alpha"), _menu_fade_curtain.color.a, 0.0, 0.55)
+
+
+func _trigger_menu_game_launch(on_done: Callable) -> void:
+	if GameManager.state == GameManager.GameState.MAIN_MENU:
+		if _menu_transition_busy:
+			return
+		_menu_transition_busy = true
+		if _settings_panel != null:
+			_settings_panel.visible = false
+		if _difficulty_panel != null:
+			_difficulty_panel.visible = false
+		if _save_slot_panel != null:
+			_save_slot_panel.visible = false
+		if _chapter_select_panel != null:
+			_chapter_select_panel.visible = false
+		if is_instance_valid(_debug_popup_panel):
+			_debug_popup_panel.visible = false
+		if _main_menu_panel != null:
+			var tw: Tween = create_tween()
+			tw.tween_property(_main_menu_panel, "modulate:a", 0.0, 0.35)
+		menu_start_transition_requested.emit(func() -> void:
+			_preload_and_run(on_done)
+		)
+	else:
+		_preload_and_run(on_done)
+
+
 func _build_main_menu() -> void:
+	_load_menu_fonts()
 	_main_menu_panel = Control.new()
 	_main_menu_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_main_menu_panel)
 
-	var left_panel: PanelContainer = PanelContainer.new()
-	left_panel.set_anchors_preset(Control.PRESET_LEFT_WIDE)
-	left_panel.offset_right = 420
-	left_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.04, 0.045, 0.05, 0.78), Color(0.84, 0.56, 0.24, 0.35), 0, 1))
-	_main_menu_panel.add_child(left_panel)
+	# Subtle atmospheric bottom gradient scrim so 3D rainy forest gate shines clearly above
+	var grad: Gradient = Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, 0.48, 0.78, 1.0])
+	grad.colors = PackedColorArray([
+		Color(0.01, 0.015, 0.02, 0.0),
+		Color(0.01, 0.015, 0.02, 0.14),
+		Color(0.01, 0.015, 0.02, 0.62),
+		Color(0.008, 0.012, 0.018, 0.86),
+	])
+	var grad_tex: GradientTexture2D = GradientTexture2D.new()
+	grad_tex.gradient = grad
+	grad_tex.fill_from = Vector2(0.5, 0.0)
+	grad_tex.fill_to = Vector2(0.5, 1.0)
+	grad_tex.width = 64
+	grad_tex.height = 256
+	var scrim: TextureRect = TextureRect.new()
+	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scrim.texture = grad_tex
+	scrim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	scrim.stretch_mode = TextureRect.STRETCH_SCALE
+	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_main_menu_panel.add_child(scrim)
 
-	var margin: MarginContainer = MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 28)
-	margin.add_theme_constant_override("margin_right", 28)
-	margin.add_theme_constant_override("margin_top", 30)
-	margin.add_theme_constant_override("margin_bottom", 24)
-	left_panel.add_child(margin)
-
-	var menu_scroll: ScrollContainer = ScrollContainer.new()
-	menu_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	menu_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	menu_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_apply_touch_scrollbar(menu_scroll)
-	margin.add_child(menu_scroll)
-
-	var vb: VBoxContainer = VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 12)
-	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	menu_scroll.add_child(vb)
-
-	var header: HBoxContainer = HBoxContainer.new()
-	header.add_theme_constant_override("separation", 14)
-	vb.add_child(header)
-
-	if ResourceLoader.exists("res://icon.png"):
-		var icon_rect: TextureRect = TextureRect.new()
-		icon_rect.texture = ResourceLoader.load("res://icon.png") as Texture2D
-		icon_rect.custom_minimum_size = Vector2(64, 64)
-		icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		header.add_child(icon_rect)
-
-	var title_vb: VBoxContainer = VBoxContainer.new()
-	header.add_child(title_vb)
+	# Centered PC-style lower stack (Title + 3 compact centered text items)
+	var center_wrap: VBoxContainer = VBoxContainer.new()
+	center_wrap.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	center_wrap.offset_top = -290
+	center_wrap.offset_bottom = -28
+	center_wrap.alignment = BoxContainer.ALIGNMENT_END
+	center_wrap.add_theme_constant_override("separation", 8)
+	center_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_main_menu_panel.add_child(center_wrap)
 
 	var title: Label = Label.new()
 	title.text = "WONO PETENG"
-	title.add_theme_font_size_override("font_size", 34)
-	title.add_theme_color_override("font_color", Color(0.96, 0.93, 0.86))
-	title_vb.add_child(title)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if _menu_font_title != null:
+		title.add_theme_font_override("font", _menu_font_title)
+	title.add_theme_font_size_override("font_size", 46)
+	title.add_theme_color_override("font_color", Color(0.95, 0.91, 0.82, 0.96))
+	title.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.03, 0.92))
+	title.add_theme_constant_override("outline_size", 7)
+	center_wrap.add_child(title)
 
-	var subtitle: Label = Label.new()
-	subtitle.text = "Pos Pengawasan Hutan - Sektor IV"
-	subtitle.add_theme_font_size_override("font_size", 14)
-	subtitle.add_theme_color_override("font_color", Color(0.86, 0.62, 0.32))
-	title_vb.add_child(subtitle)
+	# Thin atmospheric amber hairline divider
+	var rule_box: CenterContainer = CenterContainer.new()
+	rule_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center_wrap.add_child(rule_box)
+	var rule_line: ColorRect = ColorRect.new()
+	rule_line.custom_minimum_size = Vector2(168, 1)
+	rule_line.color = Color(0.86, 0.62, 0.30, 0.52)
+	rule_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rule_box.add_child(rule_line)
 
-	var spacer: Control = Control.new()
-	spacer.custom_minimum_size = Vector2(0, 12)
-	vb.add_child(spacer)
+	var gap_after_title: Control = Control.new()
+	gap_after_title.custom_minimum_size = Vector2(0, 6)
+	gap_after_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center_wrap.add_child(gap_after_title)
 
-	var start_btn: Button = _make_menu_button("Mulai Tugas Baru", true)
-	start_btn.pressed.connect(func() -> void: _open_difficulty_panel())
-	vb.add_child(start_btn)
+	# --- Primary 3-Item Menu (Start / Continue, Options, Exit) ---
+	_menu_root_vbox = VBoxContainer.new()
+	_menu_root_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	_menu_root_vbox.add_theme_constant_override("separation", 4)
+	center_wrap.add_child(_menu_root_vbox)
 
-	_continue_btn = _make_menu_button("Lanjutkan Save", false)
-	_continue_btn.pressed.connect(func() -> void: _open_save_slot_panel("load_game"))
-	vb.add_child(_continue_btn)
-
-	_chapter_select_btn = _make_menu_button("Pilih Chapter (%d/%d)" % [AchievementManager.get_unlocked_chapters_count(), AchievementManager.get_total_chapters_count()], false)
-	_chapter_select_btn.pressed.connect(_open_chapter_select_panel)
-	vb.add_child(_chapter_select_btn)
-
-	_ach_menu_btn = _make_menu_button("Galeri Lencana & Ending (%d/%d · %d/%d)" % [AchievementManager.get_unlocked_count(), AchievementManager.get_total_count(), AchievementManager.get_unlocked_endings_count(), AchievementManager.get_total_endings_count()], false)
-	_ach_menu_btn.pressed.connect(_open_achievements_panel)
-	vb.add_child(_ach_menu_btn)
-
-	var touch_toggle: Button = _make_menu_button("Mode Kontrol: %s" % ("Sentuh Android" if GameManager.is_touch_mode() else "Keyboard & Mouse"), false)
-	touch_toggle.pressed.connect(func() -> void:
-		GameManager.force_touch_controls = not GameManager.force_touch_controls
-		touch_toggle.text = "Mode Kontrol: %s" % ("Sentuh Android" if GameManager.is_touch_mode() else "Keyboard & Mouse")
+	_menu_start_continue_btn = _make_clean_text_menu_button("Start / Continue", 24, true)
+	_menu_start_continue_btn.pressed.connect(func() -> void:
+		_refresh_main_menu_labels()
+		if GameManager.has_save_file() or AchievementManager.get_unlocked_chapters_count() > 1:
+			_menu_root_vbox.visible = false
+			_menu_play_sub_vbox.visible = true
+		else:
+			_open_difficulty_panel()
 	)
-	vb.add_child(touch_toggle)
+	_menu_root_vbox.add_child(_menu_start_continue_btn)
 
-	var gfx_btn_mm: Button = _make_menu_button("Pengaturan (Grafis & Audio)", false)
-	gfx_btn_mm.pressed.connect(func() -> void: _open_settings_panel())
-	vb.add_child(gfx_btn_mm)
+	var opt_btn: Button = _make_clean_text_menu_button("Options", 22, false)
+	opt_btn.pressed.connect(func() -> void: _open_settings_panel())
+	_menu_root_vbox.add_child(opt_btn)
 
-	_update_menu_btn = _make_menu_button("Cek Update Patch (%s)" % PatchLoader.get_display_version(), false)
+	var exit_btn: Button = _make_clean_text_menu_button("Exit", 21, false)
+	exit_btn.pressed.connect(func() -> void: get_tree().quit())
+	_menu_root_vbox.add_child(exit_btn)
+
+	# --- Inline Clean Sub-Menu under Start / Continue (zero clunky popups!) ---
+	_menu_play_sub_vbox = VBoxContainer.new()
+	_menu_play_sub_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	_menu_play_sub_vbox.add_theme_constant_override("separation", 2)
+	_menu_play_sub_vbox.visible = false
+	center_wrap.add_child(_menu_play_sub_vbox)
+
+	_continue_btn = _make_clean_text_menu_button("Continue", 23, true)
+	_continue_btn.pressed.connect(func() -> void:
+		var recent_slot: int = SaveSystemHelper.get_most_recent_slot()
+		if recent_slot > 0:
+			_trigger_menu_game_launch(func() -> void: GameManager.load_game_from_slot(recent_slot))
+		else:
+			_open_save_slot_panel("load_game")
+	)
+	_menu_play_sub_vbox.add_child(_continue_btn)
+
+	_menu_sub_load_slot_btn = _make_clean_text_menu_button("Pilih Slot Save", 19, false)
+	_menu_sub_load_slot_btn.pressed.connect(func() -> void: _open_save_slot_panel("load_game"))
+	_menu_play_sub_vbox.add_child(_menu_sub_load_slot_btn)
+
+	var new_game_sub_btn: Button = _make_clean_text_menu_button("Mulai Tugas Baru", 19, false)
+	new_game_sub_btn.pressed.connect(func() -> void: _open_difficulty_panel())
+	_menu_play_sub_vbox.add_child(new_game_sub_btn)
+
+	_chapter_select_btn = _make_clean_text_menu_button("Pilih Bab (%d/%d)" % [AchievementManager.get_unlocked_chapters_count(), AchievementManager.get_total_chapters_count()], 19, false)
+	_chapter_select_btn.pressed.connect(_open_chapter_select_panel)
+	_menu_play_sub_vbox.add_child(_chapter_select_btn)
+
+	var back_sub_btn: Button = _make_clean_text_menu_button("Kembali", 17, false)
+	back_sub_btn.add_theme_color_override("font_color", Color(0.68, 0.70, 0.72, 0.78))
+	back_sub_btn.pressed.connect(func() -> void:
+		_menu_play_sub_vbox.visible = false
+		_menu_root_vbox.visible = true
+	)
+	_menu_play_sub_vbox.add_child(back_sub_btn)
+
+	# Minimal bottom-left version & patch update trigger (discreet, PC-style)
+	_update_menu_btn = Button.new()
 	_update_menu_btn.name = "MainMenuUpdateBtn"
+	_update_menu_btn.text = "%s · Cek Update" % PatchLoader.get_display_version()
+	_update_menu_btn.flat = true
+	_update_menu_btn.focus_mode = Control.FOCUS_NONE
+	_update_menu_btn.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_update_menu_btn.offset_left = 18
+	_update_menu_btn.offset_right = 270
+	_update_menu_btn.offset_top = -36
+	_update_menu_btn.offset_bottom = -10
+	_update_menu_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_update_menu_btn.add_theme_font_size_override("font_size", 12)
+	_update_menu_btn.add_theme_color_override("font_color", Color(0.76, 0.78, 0.80, 0.60))
+	_update_menu_btn.add_theme_color_override("font_hover_color", Color(0.96, 0.78, 0.42, 0.95))
+	var ver_empty: StyleBoxEmpty = StyleBoxEmpty.new()
+	_update_menu_btn.add_theme_stylebox_override("normal", ver_empty)
+	_update_menu_btn.add_theme_stylebox_override("hover", ver_empty)
+	_update_menu_btn.add_theme_stylebox_override("pressed", ver_empty)
+	_update_menu_btn.add_theme_stylebox_override("focus", ver_empty)
 	_update_menu_btn.pressed.connect(func() -> void: _open_update_panel())
-	vb.add_child(_update_menu_btn)
+	_main_menu_panel.add_child(_update_menu_btn)
 
-	var credits_btn_mm: Button = _make_menu_button("Credits", false)
-	credits_btn_mm.name = "MainMenuCreditsBtn"
-	credits_btn_mm.pressed.connect(func() -> void: _open_credits_panel())
-	vb.add_child(credits_btn_mm)
-
-	var quit_btn: Button = _make_menu_button("Keluar Game", false)
-	quit_btn.pressed.connect(func() -> void: get_tree().quit())
-	vb.add_child(quit_btn)
-
-	# Logo FaNa Interactive di pojok kanan bawah Main Menu (tekan 11x untuk buka popup Debug Mode)
+	# Subtle translucent FaNa logo in bottom-right corner
 	if ResourceLoader.exists("res://assets/textures/ui/fana_logo.png"):
 		var logo_btn: Button = Button.new()
 		logo_btn.name = "FaNaMenuLogoBtn"
 		logo_btn.flat = true
 		logo_btn.focus_mode = Control.FOCUS_NONE
 		logo_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-		logo_btn.offset_left = -196
-		logo_btn.offset_right = -14
-		logo_btn.offset_top = -114
-		logo_btn.offset_bottom = -10
+		logo_btn.offset_left = -126
+		logo_btn.offset_right = -16
+		logo_btn.offset_top = -68
+		logo_btn.offset_bottom = -12
 		logo_btn.mouse_filter = Control.MOUSE_FILTER_STOP
 		logo_btn.z_index = 10
 		var empty_sb: StyleBoxEmpty = StyleBoxEmpty.new()
@@ -2830,11 +2998,23 @@ func _build_main_menu() -> void:
 		menu_logo.set_anchors_preset(Control.PRESET_FULL_RECT)
 		menu_logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		menu_logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		menu_logo.modulate = Color(1.0, 1.0, 1.0, 0.90)
+		menu_logo.modulate = Color(1.0, 1.0, 1.0, 0.50)
 		menu_logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		logo_btn.add_child(menu_logo)
 
 		logo_btn.pressed.connect(func() -> void: _on_fana_logo_tapped(menu_logo))
+
+	# Fullscreen black fade curtain for the camera fly-through into the forest gate
+	_menu_fade_curtain = ColorRect.new()
+	_menu_fade_curtain.name = "MenuGateFadeCurtain"
+	_menu_fade_curtain.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_menu_fade_curtain.color = Color(0.0, 0.0, 0.0, 0.0)
+	_menu_fade_curtain.visible = false
+	_menu_fade_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_menu_fade_curtain.z_index = 95
+	add_child(_menu_fade_curtain)
+
+	_refresh_main_menu_labels()
 
 
 func _make_debug_chapter_button(label_text: String) -> Button:
@@ -3990,20 +4170,35 @@ func _refresh_settings_ui() -> void:
 	if _aud_voice_lbl != null:
 		_aud_voice_lbl.text = "%d%%" % int(round(GameManager.audio_voice_vol * 100.0))
 	var is_gfx_tab: bool = (_settings_tab_active == "grafis")
+	var is_aud_tab: bool = (_settings_tab_active == "audio")
+	var is_dbg_tab: bool = (_settings_tab_active == "debug")
 	if _gfx_tab_box != null:
 		_gfx_tab_box.visible = is_gfx_tab
 	if _audio_tab_box != null:
-		_audio_tab_box.visible = not is_gfx_tab
-	if _tab_gfx_btn != null:
-		_tab_gfx_btn.add_theme_stylebox_override("normal", _make_box_style(
-			Color(0.18, 0.42, 0.28, 0.96) if is_gfx_tab else Color(0.10, 0.12, 0.14, 0.90),
-			Color(0.55, 0.94, 0.68, 0.95) if is_gfx_tab else Color(0.40, 0.45, 0.50, 0.55), 8, 2 if is_gfx_tab else 1
-		))
-	if _tab_audio_btn != null:
-		_tab_audio_btn.add_theme_stylebox_override("normal", _make_box_style(
-			Color(0.18, 0.42, 0.28, 0.96) if not is_gfx_tab else Color(0.10, 0.12, 0.14, 0.90),
-			Color(0.55, 0.94, 0.68, 0.95) if not is_gfx_tab else Color(0.40, 0.45, 0.50, 0.55), 8, 2 if not is_gfx_tab else 1
-		))
+		_audio_tab_box.visible = is_aud_tab
+	if _debug_tab_box != null:
+		_debug_tab_box.visible = is_dbg_tab
+	if _opt_touch_toggle_btn != null:
+		_opt_touch_toggle_btn.text = "Mode Kontrol: %s" % ("Sentuh Android" if GameManager.is_touch_mode() else "Keyboard & Mouse")
+	for pair: Array in [
+		[_tab_gfx_btn, is_gfx_tab],
+		[_tab_audio_btn, is_aud_tab],
+		[_tab_ach_btn, false],
+		[_tab_credits_btn, false],
+		[_tab_debug_btn, is_dbg_tab],
+	]:
+		var tb: Button = pair[0] as Button
+		var on_t: bool = bool(pair[1])
+		if tb != null:
+			var sb: StyleBoxFlat = StyleBoxFlat.new()
+			sb.bg_color = Color(0.86, 0.62, 0.30, 0.16) if on_t else Color(0.08, 0.09, 0.11, 0.45)
+			sb.border_width_bottom = 2 if on_t else 1
+			sb.border_color = Color(0.94, 0.72, 0.36, 0.95) if on_t else Color(0.35, 0.38, 0.42, 0.35)
+			sb.corner_radius_top_left = 4
+			sb.corner_radius_top_right = 4
+			tb.add_theme_stylebox_override("normal", sb)
+			tb.add_theme_stylebox_override("hover", sb)
+			tb.add_theme_color_override("font_color", Color(0.98, 0.88, 0.66) if on_t else Color(0.76, 0.78, 0.82))
 
 
 func _build_settings_panel() -> void:
@@ -4013,48 +4208,51 @@ func _build_settings_panel() -> void:
 	_settings_panel.visible = false
 	add_child(_settings_panel)
 
+	_load_menu_fonts()
 	var dim: ColorRect = ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.015, 0.02, 0.025, 0.80)
+	dim.color = Color(0.01, 0.014, 0.02, 0.86)
 	_settings_panel.add_child(dim)
 
 	var card: PanelContainer = PanelContainer.new()
 	card.set_anchors_preset(Control.PRESET_CENTER)
-	card.offset_left = -290
-	card.offset_right = 290
-	card.offset_top = -230
-	card.offset_bottom = 230
-	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.055, 0.065, 0.075, 0.97), Color(0.55, 0.90, 0.66, 0.78), 16, 2))
+	card.offset_left = -350
+	card.offset_right = 350
+	card.offset_top = -255
+	card.offset_bottom = 255
+	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.038, 0.044, 0.054, 0.96), Color(0.84, 0.60, 0.28, 0.42), 10, 1))
 	_settings_panel.add_child(card)
 
 	var margin: MarginContainer = MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 20)
-	margin.add_theme_constant_override("margin_right", 20)
-	margin.add_theme_constant_override("margin_top", 16)
+	margin.add_theme_constant_override("margin_left", 22)
+	margin.add_theme_constant_override("margin_right", 22)
+	margin.add_theme_constant_override("margin_top", 18)
 	margin.add_theme_constant_override("margin_bottom", 16)
 	card.add_child(margin)
 
 	var root_vb: VBoxContainer = VBoxContainer.new()
-	root_vb.add_theme_constant_override("separation", 10)
+	root_vb.add_theme_constant_override("separation", 12)
 	margin.add_child(root_vb)
 
-	# Header & Tab Sub-Menu terpasang rapi di atas (tidak ikut ter-scroll)
+	# Clean PC-Style Header & 5 Sub-Menu Tabs (Grafis, Audio, Achievement, Credits, Debug)
 	var title: Label = Label.new()
-	title.text = "PENGATURAN GAME"
+	title.text = "OPTIONS"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 19)
-	title.add_theme_color_override("font_color", Color(0.62, 0.95, 0.72))
+	if _menu_font_title != null:
+		title.add_theme_font_override("font", _menu_font_title)
+	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_color_override("font_color", Color(0.95, 0.90, 0.80))
 	root_vb.add_child(title)
 
 	var tab_hb: HBoxContainer = HBoxContainer.new()
-	tab_hb.add_theme_constant_override("separation", 10)
+	tab_hb.add_theme_constant_override("separation", 6)
 	root_vb.add_child(tab_hb)
 
 	_tab_gfx_btn = Button.new()
-	_tab_gfx_btn.text = "Grafis & Performa"
+	_tab_gfx_btn.text = "Grafis"
 	_tab_gfx_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_tab_gfx_btn.custom_minimum_size = Vector2(0, 40)
-	_tab_gfx_btn.add_theme_font_size_override("font_size", 14)
+	_tab_gfx_btn.custom_minimum_size = Vector2(0, 38)
+	_tab_gfx_btn.add_theme_font_size_override("font_size", 13)
 	_tab_gfx_btn.pressed.connect(func() -> void:
 		_settings_tab_active = "grafis"
 		_refresh_settings_ui()
@@ -4062,15 +4260,50 @@ func _build_settings_panel() -> void:
 	tab_hb.add_child(_tab_gfx_btn)
 
 	_tab_audio_btn = Button.new()
-	_tab_audio_btn.text = "Audio & Volume"
+	_tab_audio_btn.text = "Audio"
 	_tab_audio_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_tab_audio_btn.custom_minimum_size = Vector2(0, 40)
-	_tab_audio_btn.add_theme_font_size_override("font_size", 14)
+	_tab_audio_btn.custom_minimum_size = Vector2(0, 38)
+	_tab_audio_btn.add_theme_font_size_override("font_size", 13)
 	_tab_audio_btn.pressed.connect(func() -> void:
 		_settings_tab_active = "audio"
 		_refresh_settings_ui()
 	)
 	tab_hb.add_child(_tab_audio_btn)
+
+	_tab_ach_btn = Button.new()
+	_tab_ach_btn.text = "Achievement"
+	_tab_ach_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tab_ach_btn.custom_minimum_size = Vector2(0, 38)
+	_tab_ach_btn.add_theme_font_size_override("font_size", 13)
+	_tab_ach_btn.pressed.connect(func() -> void:
+		_open_achievements_panel()
+		if _ach_panel != null:
+			_ach_panel.move_to_front()
+	)
+	tab_hb.add_child(_tab_ach_btn)
+
+	_tab_credits_btn = Button.new()
+	_tab_credits_btn.text = "Credits"
+	_tab_credits_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tab_credits_btn.custom_minimum_size = Vector2(0, 38)
+	_tab_credits_btn.add_theme_font_size_override("font_size", 13)
+	_tab_credits_btn.pressed.connect(func() -> void:
+		_open_credits_panel()
+		if _credits_panel != null:
+			_credits_panel.move_to_front()
+	)
+	tab_hb.add_child(_tab_credits_btn)
+
+	_tab_debug_btn = Button.new()
+	_tab_debug_btn.text = "Debug"
+	_tab_debug_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tab_debug_btn.custom_minimum_size = Vector2(0, 38)
+	_tab_debug_btn.add_theme_font_size_override("font_size", 13)
+	_tab_debug_btn.pressed.connect(func() -> void:
+		_settings_tab_active = "debug"
+		_refresh_settings_ui()
+	)
+	tab_hb.add_child(_tab_debug_btn)
 
 	# ScrollContainer aman untuk layar HP kecil
 	var scroll: ScrollContainer = ScrollContainer.new()
@@ -4317,7 +4550,16 @@ func _build_settings_panel() -> void:
 		shake_row.add_child(skbtn)
 		_shake_scale_btns.append(skbtn)
 
-	# 9) Tombol Benchmark Performa Otomatis (4 Scene Berat -> Export .txt)
+	# 8c) Mode Kontrol (Sentuh Android / Keyboard & Mouse)
+	_opt_touch_toggle_btn = _make_menu_button("Mode Kontrol: %s" % ("Sentuh Android" if GameManager.is_touch_mode() else "Keyboard & Mouse"), false)
+	_opt_touch_toggle_btn.custom_minimum_size = Vector2(0, 42)
+	_opt_touch_toggle_btn.pressed.connect(func() -> void:
+		GameManager.force_touch_controls = not GameManager.force_touch_controls
+		_refresh_settings_ui()
+	)
+	content.add_child(_opt_touch_toggle_btn)
+
+	# 9) Tombol Benchmark Performa Otomatis (selalu paling bawah di tab Grafis)
 	var bench_btn: Button = Button.new()
 	bench_btn.text = "BENCHMARK PERFORMA (4 SCENE BERAT -> .TXT)"
 	bench_btn.custom_minimum_size = Vector2(0, 44)
@@ -4432,6 +4674,61 @@ func _build_settings_panel() -> void:
 	)
 	_audio_tab_box.add_child(reset_aud_btn)
 
+	# Sub-Menu 3: Debug Menu (selalu tampil di Options untuk tahap development)
+	_debug_tab_box = VBoxContainer.new()
+	_debug_tab_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_debug_tab_box.add_theme_constant_override("separation", 10)
+	_debug_tab_box.visible = false
+	scroll_wrap.add_child(_debug_tab_box)
+
+	var dbg_note: Label = Label.new()
+	dbg_note.text = "Lompat langsung ke chapter atau sub-zona tertentu untuk pengujian cepat."
+	dbg_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dbg_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dbg_note.add_theme_font_size_override("font_size", 12)
+	dbg_note.add_theme_color_override("font_color", Color(0.84, 0.76, 0.62))
+	_debug_tab_box.add_child(dbg_note)
+
+	var dbg_rows: Array[Array] = [
+		[["Bab 1 (Pos)", GameManager.ChapterId.CHAPTER_1], ["Bab 2 (Hutan)", GameManager.ChapterId.CHAPTER_2], ["Bab 2B (Jurang)", GameManager.ChapterId.CHAPTER_2B], ["Bab 3 (Desa)", GameManager.ChapterId.CHAPTER_3]],
+		[["Bab 4 (Depo)", GameManager.ChapterId.CHAPTER_4], ["Bab 5 (Pos Induk)", GameManager.ChapterId.CHAPTER_5], ["Bab 6 (Rawa)", GameManager.ChapterId.CHAPTER_6], ["Bab 7 (Inti)", GameManager.ChapterId.CHAPTER_7]],
+	]
+	for row_items: Array in dbg_rows:
+		var r_hb: HBoxContainer = HBoxContainer.new()
+		r_hb.add_theme_constant_override("separation", 8)
+		_debug_tab_box.add_child(r_hb)
+		for entry_d: Array in row_items:
+			var lbl_d: String = str(entry_d[0])
+			var ch_d: GameManager.ChapterId = entry_d[1] as GameManager.ChapterId
+			var b_d: Button = _make_debug_chapter_button(lbl_d)
+			b_d.custom_minimum_size = Vector2(0, 44)
+			b_d.pressed.connect(func() -> void:
+				_settings_panel.visible = false
+				_trigger_menu_game_launch(func() -> void:
+					GameManager.start_new_game(ch_d == GameManager.ChapterId.CHAPTER_1, ch_d)
+				)
+			)
+			r_hb.add_child(b_d)
+
+	var sub_hb: HBoxContainer = HBoxContainer.new()
+	sub_hb.add_theme_constant_override("separation", 8)
+	_debug_tab_box.add_child(sub_hb)
+	for sub_d: Array in [
+		["Bab 1 H4 (Desa Kalirejo)", GameManager.Ch1SubZone.DESA_PENYANGGA],
+		["Bab 1 H5 (Kantor Dinas)", GameManager.Ch1SubZone.KANTOR_DINAS],
+	]:
+		var s_lbl: String = str(sub_d[0])
+		var s_enum: GameManager.Ch1SubZone = sub_d[1] as GameManager.Ch1SubZone
+		var sb_btn: Button = _make_debug_chapter_button(s_lbl)
+		sb_btn.custom_minimum_size = Vector2(0, 44)
+		sb_btn.pressed.connect(func() -> void:
+			_settings_panel.visible = false
+			_trigger_menu_game_launch(func() -> void:
+				GameManager.start_debug_ch1_sub_zone(s_enum)
+			)
+		)
+		sub_hb.add_child(sb_btn)
+
 	# Footer terpasang rapi di bawah (tidak pernah tertutup scroll)
 	var close_btn: Button = _make_menu_button("Simpan & Tutup", true)
 	close_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -4446,11 +4743,10 @@ func _build_settings_panel() -> void:
 func _open_credits_panel() -> void:
 	if _credits_panel == null:
 		return
-	if _settings_panel != null:
-		_settings_panel.visible = false
 	if _credits_scroll != null:
 		_credits_scroll.scroll_vertical = 0
 	_credits_panel.visible = true
+	_credits_panel.move_to_front()
 
 
 func _add_credits_section_header(parent: VBoxContainer, text_str: String) -> void:
@@ -4599,6 +4895,8 @@ func _build_credits_panel() -> void:
 	_add_credits_entry(content, "trazzz123", "CC0 Deep Monster Roar (raungan sub-bass monster) · CC0")
 	_add_credits_entry(content, "Ogrebane", "Monster Sound Effects 2 (eraman & geraman buas) · CC0")
 	_add_credits_entry(content, "psychhead_", "Horror Hit Soundpack 1 (impact & stinger jumpscare) · CC0")
+	_add_credits_entry(content, "Bidgee (Wikimedia Commons)", "Thunder.ogg (suara petir realistis — Darwin, Australia) · CC-BY-3.0")
+	_add_credits_entry(content, "Mysid (Wikimedia Commons)", "Tonitrus.ogg (suara guntur menggelegar) · Public Domain")
 
 	# 4. Engine & Teknologi
 	_add_credits_section_header(content, "ENGINE & TEKNOLOGI")
@@ -5296,7 +5594,7 @@ func _on_patch_status_changed(state: String, message: String) -> void:
 		if _auto_update_in_progress:
 			_auto_update_in_progress = false
 			if _update_menu_btn != null:
-				_update_menu_btn.text = "Cek Update Patch (%s)" % PatchLoader.get_display_version()
+				_update_menu_btn.text = "%s · Cek Update" % PatchLoader.get_display_version()
 		_update_action_mode = "check"
 		_update_action_btn.disabled = false
 		_update_action_btn.text = "Coba Cek Lagi"
@@ -5322,7 +5620,7 @@ func _on_patch_check_finished(has_update: bool, apk_required: bool, remote_ver: 
 		_update_action_btn.text = "Cek Ulang"
 		_update_recheck_btn.visible = false
 		if _update_menu_btn != null:
-			_update_menu_btn.text = "Cek Update Patch (%s)" % PatchLoader.get_display_version()
+			_update_menu_btn.text = "%s · Cek Update" % PatchLoader.get_display_version()
 	elif apk_required:
 		_update_action_mode = "download_apk"
 		_update_action_btn.disabled = false
@@ -5818,7 +6116,7 @@ func _on_save_slot_primary(slot: int, occupied: bool) -> void:
 			return
 		_close_save_slot_panel()
 		var chosen_diff: int = _pending_new_game_difficulty
-		_preload_and_run(func() -> void: GameManager.start_new_game(true, GameManager.ChapterId.CHAPTER_1, slot, chosen_diff))
+		_trigger_menu_game_launch(func() -> void: GameManager.start_new_game(true, GameManager.ChapterId.CHAPTER_1, slot, chosen_diff))
 	elif _save_slot_mode == "save_game":
 		if occupied and slot != GameManager.active_save_slot:
 			_save_slot_confirm_slot = slot
@@ -5834,7 +6132,7 @@ func _on_save_slot_primary(slot: int, occupied: bool) -> void:
 		if not occupied:
 			return
 		_close_save_slot_panel()
-		_preload_and_run(func() -> void: GameManager.load_game_from_slot(slot))
+		_trigger_menu_game_launch(func() -> void: GameManager.load_game_from_slot(slot))
 
 
 func _on_save_slot_confirmed(slot: int, action: String) -> void:
@@ -5849,7 +6147,7 @@ func _on_save_slot_confirmed(slot: int, action: String) -> void:
 		GameManager.delete_save_slot(slot)
 		_close_save_slot_panel()
 		var chosen_diff: int = _pending_new_game_difficulty
-		_preload_and_run(func() -> void: GameManager.start_new_game(true, GameManager.ChapterId.CHAPTER_1, slot, chosen_diff))
+		_trigger_menu_game_launch(func() -> void: GameManager.start_new_game(true, GameManager.ChapterId.CHAPTER_1, slot, chosen_diff))
 	elif action == "overwrite_save":
 		var ok: bool = GameManager.save_game_to_slot(slot)
 		_close_save_slot_panel()
@@ -5945,7 +6243,7 @@ func _build_debug_popup_panel() -> void:
 		dbg_btn_1.custom_minimum_size = Vector2(0, 44)
 		dbg_btn_1.pressed.connect(func() -> void:
 			_close_debug_popup_panel()
-			_preload_and_run(func() -> void:
+			_trigger_menu_game_launch(func() -> void:
 				GameManager.start_new_game(ch_enum_1 == GameManager.ChapterId.CHAPTER_1, ch_enum_1)
 			)
 		)
@@ -5967,7 +6265,7 @@ func _build_debug_popup_panel() -> void:
 		dbg_btn_2.custom_minimum_size = Vector2(0, 44)
 		dbg_btn_2.pressed.connect(func() -> void:
 			_close_debug_popup_panel()
-			_preload_and_run(func() -> void:
+			_trigger_menu_game_launch(func() -> void:
 				GameManager.start_new_game(false, ch_enum_2)
 			)
 		)
@@ -5987,7 +6285,7 @@ func _build_debug_popup_panel() -> void:
 		dbg_btn_3.custom_minimum_size = Vector2(0, 44)
 		dbg_btn_3.pressed.connect(func() -> void:
 			_close_debug_popup_panel()
-			_preload_and_run(func() -> void:
+			_trigger_menu_game_launch(func() -> void:
 				GameManager.start_debug_ch1_sub_zone(sub_zone_enum)
 			)
 		)
@@ -6322,6 +6620,6 @@ func _refresh_chapter_select_ui() -> void:
 		var ch_enum: GameManager.ChapterId = cid as GameManager.ChapterId
 		play_btn.pressed.connect(func() -> void:
 			_chapter_select_panel.visible = false
-			_preload_and_run(func() -> void: GameManager.start_new_game(ch_enum == GameManager.ChapterId.CHAPTER_1, ch_enum))
+			_trigger_menu_game_launch(func() -> void: GameManager.start_new_game(ch_enum == GameManager.ChapterId.CHAPTER_1, ch_enum))
 		)
 		row.add_child(play_btn)

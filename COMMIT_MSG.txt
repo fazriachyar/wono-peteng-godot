@@ -1,1 +1,1 @@
-[PATCH_ONLY] v125 (0.59.0): Polish Stamina Anti-Flicker + Difficulty Scaling & 2 Achievement Baru (Forest Phantom & Nightmare Survivor)
+[PATCH_ONLY] v126 (0.60.0): Overhaul Main Menu PC-Style 3D Gerbang Hutan Larangan Malam Hujan + Petir Realistis + Transisi Kamera Masuk Gerbang & Options Hub (Grafis/Benchmark, Audio, Achievement, Credits, Debug)
