@@ -1,1 +1,1 @@
-[PATCH_ONLY] v126 (0.60.0): Overhaul Main Menu PC-Style 3D Gerbang Hutan Larangan Malam Hujan + Petir Realistis + Transisi Kamera Masuk Gerbang & Options Hub (Grafis/Benchmark, Audio, Achievement, Credits, Debug)
+[PATCH_ONLY] v127 (0.60.1): Fix parse error else/elif di main_controller.gd:586 (Overhaul Main Menu)

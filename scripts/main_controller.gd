@@ -583,10 +583,10 @@ func _on_state_changed(new_state: GameManager.GameState) -> void:
 		_menu_gate_transition_fired = false
 		if mobile_hud != null and mobile_hud.has_method("fade_out_menu_curtain"):
 			mobile_hud.call("fade_out_menu_curtain")
-	elif new_state == GameManager.GameState.PLAYING and _title_card != null and not _title_card.is_active() and not _intro_active and not _story_cs_active and not is_ch4_chase and not GameManager.intro_cutscene_pending and not GameManager.is_loading_save:
-		var defer_ch4_chase: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_4 and not QuestManager.ch4_chase_completed)
-		if not defer_ch4_chase and _last_presented_chapter != int(GameManager.current_chapter):
-			_present_chapter_title_card(GameManager.current_chapter, Callable())
+		if new_state == GameManager.GameState.PLAYING and _title_card != null and not _title_card.is_active() and not _intro_active and not _story_cs_active and not is_ch4_chase and not GameManager.intro_cutscene_pending and not GameManager.is_loading_save:
+			var defer_ch4_chase: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_4 and not QuestManager.ch4_chase_completed)
+			if not defer_ch4_chase and _last_presented_chapter != int(GameManager.current_chapter):
+				_present_chapter_title_card(GameManager.current_chapter, Callable())
 
 
 func _start_intro_cutscene() -> void:
