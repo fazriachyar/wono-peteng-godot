@@ -173,6 +173,7 @@ static func spawn_local_light(
 	light.light_color = color
 	light.light_energy = energy
 	light.omni_range = omni_range
+	light.omni_attenuation = 1.40
 	light.shadow_enabled = false
 	light.distance_fade_enabled = true
 	light.distance_fade_begin = 28.0

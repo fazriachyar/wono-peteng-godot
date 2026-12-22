@@ -15,54 +15,54 @@ static func build(world_root: Node3D) -> void:
 
 	var refs: Dictionary = {}
 
-	# Material terkalibrasi Chapter 4 — tekstur Gemini 512x512 (albedo 0.82–0.95)
+	# Material PBR industrial terkalibrasi Chapter 4 (ACES night/flashlight realistic contrast)
 	var depot_wall_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/ch4_depot_brick_aged.jpg",
 		"res://assets/textures/ch4_depot_wall.png",
-		Color(0.92, 0.89, 0.86), 0.88, 0.0, Vector3(0.55, 0.55, 1.0), true
+		Color(0.70, 0.67, 0.64), 0.90, 0.0, Vector3(0.55, 0.55, 1.0), true
 	)
 	var signal_wall_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/ch4_signal_wall.png",
 		"res://assets/textures/ch4_depot_brick_aged.jpg",
-		Color(0.92, 0.92, 0.88), 0.88, 0.0, Vector3(1.8, 1.6, 1.0), true
+		Color(0.72, 0.72, 0.68), 0.90, 0.0, Vector3(1.8, 1.6, 1.0), true
 	)
 	var depot_floor_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/ch4_depot_floor.png",
 		"res://assets/textures/mossy_boulder.png",
-		Color(0.88, 0.88, 0.86), 0.88, 0.04, Vector3(2.6, 2.6, 1.0), true
+		Color(0.64, 0.64, 0.62), 0.82, 0.08, Vector3(2.6, 2.6, 1.0), true
 	)
 	var rusty_rail_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/ch4_carriage_wood.png",
 		"res://assets/textures/village_wood_aged.png",
-		Color(0.92, 0.88, 0.84), 0.86, 0.08, Vector3(1.8, 1.6, 1.0), true
+		Color(0.70, 0.66, 0.62), 0.86, 0.08, Vector3(1.8, 1.6, 1.0), true
 	)
 	var metal_rust_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/ch4_loco_iron_oil.jpg",
 		"res://assets/textures/ch4_loco_machinery.png",
-		Color(0.92, 0.90, 0.88), 0.68, 0.50, Vector3(0.75, 0.75, 1.0), true,
+		Color(0.68, 0.67, 0.65), 0.48, 0.58, Vector3(0.75, 0.75, 1.0), true,
 		"", "res://assets/textures/rusted_metal_normal.png"
 	)
 	var rust_accent_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/rusted_metal.png",
 		"res://assets/textures/ch4_loco_machinery.png",
-		Color(0.88, 0.76, 0.68), 0.78, 0.35, Vector3(1.5, 1.5, 1.0), true,
+		Color(0.68, 0.58, 0.52), 0.70, 0.42, Vector3(1.5, 1.5, 1.0), true,
 		"", "res://assets/textures/rusted_metal_normal.png"
 	)
 	var tunnel_stone_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/ch4_tunnel_stone.png",
 		"res://assets/textures/cliff_rock_dark.png",
-		Color(0.84, 0.86, 0.88), 0.92, 0.0, Vector3(2.4, 2.2, 1.0), true,
+		Color(0.62, 0.64, 0.66), 0.92, 0.0, Vector3(2.4, 2.2, 1.0), true,
 		"", "res://assets/textures/cliff_rock_dark_normal.png"
 	)
 	var door_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/village_door_wood.png",
 		"res://assets/textures/village_door_wood.png",
-		Color(0.86, 0.76, 0.68), 0.84, 0.0, Vector3.ONE
+		Color(0.68, 0.60, 0.52), 0.84, 0.0, Vector3.ONE
 	)
 	var bark_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/mossy_bark.png",
 		"res://assets/textures/mossy_bark.png",
-		Color(0.78, 0.80, 0.74), 0.93, 0.0, Vector3(2.0, 2.0, 1.0), true,
+		Color(0.62, 0.64, 0.58), 0.93, 0.0, Vector3(2.0, 2.0, 1.0), true,
 		"res://assets/textures/mossy_bark_normal.png",
 		"res://assets/textures/mossy_bark_normal.png"
 	)
@@ -70,7 +70,7 @@ static func build(world_root: Node3D) -> void:
 	var roof_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/house_roof_tile.png",
 		"res://assets/textures/house_roof_tile.png",
-		Color(0.82, 0.74, 0.66), 0.88, 0.0, Vector3(3.2, 2.4, 1.0), true,
+		Color(0.64, 0.58, 0.52), 0.88, 0.0, Vector3(3.2, 2.4, 1.0), true,
 		"res://assets/textures/house_roof_tile_normal.png",
 		"res://assets/textures/house_roof_tile_normal.png"
 	)
