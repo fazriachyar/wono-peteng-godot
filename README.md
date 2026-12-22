@@ -1,4 +1,4 @@
-# Wono Peteng (v0.97.0)
+# Wono Peteng (v0.98.0)
 
 Game **3D Survival Horror** berlatar hutan Indonesia yang dibangun dengan **Godot Engine 4.8 (GL Compatibility / OpenGL ES 3.0)** agar stabil dan ramah suhu di perangkat Android (Adreno, Mali, PowerVR) maupun PC/macOS.
 
@@ -21,7 +21,7 @@ Kamu berperan sebagai **Bima**, petugas Polisi Kehutanan (Polhut) yang ditugaska
 - **Kontrol Dual-Mode:** Keyboard & Mouse (*pointer lock*) di PC/macOS serta *Multi-Touch Virtual Joystick*, *Touch Look*, dan tombol aksi kontekstual di Android.
 
 ## Unduh & Build APK Android
-- **Unduh Langsung (GitHub Releases):** Buka halaman **Releases** pada repositori ini lalu unduh **`WonoPeteng.apk`** (`com.fazriachyar.wonopeteng`, versi **0.97.0** / `versionCode 170`).
+- **Unduh Langsung (GitHub Releases):** Buka halaman **Releases** pada repositori ini lalu unduh **`WonoPeteng.apk`** (`com.fazriachyar.wonopeteng`, versi **0.98.0** / `versionCode 171`).
 - **Build Otomatis (GitHub Actions):** Setiap *push* ke branch `main` otomatis menjalankan workflow `.github/workflows/android-apk.yml` untuk *headless import*, validasi GDScript, ekspor APK Godot 4.8, dan publikasi ke **Releases**.
 
 ## Menjalankan di PC / Editor

@@ -1,1 +1,1 @@
-v0.97.0 (v166): Throttle steady-state _update_atmosphere() Environment/light writes to 20Hz with dirty-checked sun_light transform, hoist mobile house-light check, and dirty-check bio audio updates [PATCH_ONLY]
+v0.98.0 (v167): Fix Bab 2B (chapter 8) save slot clamp bug in save_system_helper.gd and add dirty-checks to Ch6 Darma eye light & Ch4 SoundHunter eye material [PATCH_ONLY]

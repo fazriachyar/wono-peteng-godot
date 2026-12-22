@@ -246,7 +246,7 @@ static func get_slot_summary(slot: int) -> Dictionary:
 		base["occupied"] = true
 		base["corrupted"] = true
 		return base
-	var ch: int = clampi(int(data.get("chapter", 1)), 1, 7)
+	var ch: int = clampi(int(data.get("chapter", 1)), 1, 8)
 	var day_val: int = maxi(1, int(data.get("day", 1)))
 	var hour_val: float = float(data.get("hour", 13.0))
 	var meta: Dictionary = data.get("meta", {}) if data.get("meta", null) is Dictionary else {}
@@ -299,7 +299,7 @@ static func _migrate_payload_to_latest(data: Dictionary, slot: int) -> Dictionar
 	var out: Dictionary = data.duplicate(true)
 	var ver: int = int(out.get("save_version", 1))
 	if ver < 2:
-		var ch: int = clampi(int(out.get("chapter", 1)), 1, 7)
+		var ch: int = clampi(int(out.get("chapter", 1)), 1, 8)
 		var day_val: int = maxi(1, int(out.get("day", 1)))
 		var hour_val: float = float(out.get("hour", 13.0))
 		if not out.has("flashlight_on"):

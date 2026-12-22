@@ -243,7 +243,8 @@ func _process(delta: float) -> void:
 			target_eye = 3.2
 		elif current_state == HunterState.RETREAT:
 			target_eye = 1.2
-		_eye_mat.emission_energy_multiplier = lerpf(_eye_mat.emission_energy_multiplier, target_eye, minf(1.0, delta * 6.0))
+		if absf(_eye_mat.emission_energy_multiplier - target_eye) > 0.01:
+			_eye_mat.emission_energy_multiplier = lerpf(_eye_mat.emission_energy_multiplier, target_eye, minf(1.0, delta * 6.0))
 
 	match current_state:
 		HunterState.PATROL:

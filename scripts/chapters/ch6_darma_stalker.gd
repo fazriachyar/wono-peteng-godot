@@ -25,6 +25,7 @@ var _voice_timer: float = 10.0
 var _anim_player: AnimationPlayer = null
 var _eye_light: OmniLight3D = null
 var _model_root: Node3D = null
+var _last_eye_state: int = -1
 
 
 func _ready() -> void:
@@ -157,22 +158,27 @@ func _physics_process(delta: float) -> void:
 
 	# Indikator visual cahaya mata Pak Darma sesuai status aggro
 	if is_instance_valid(_eye_light):
-		if _attack_windup_timer > 0.0:
-			_eye_light.light_energy = 2.45
-			_eye_light.light_color = Color(1.0, 0.08, 0.06)
-			_eye_light.omni_range = 11.5
-		elif _pursuit_mode:
+		var eye_state: int = 3 if _attack_windup_timer > 0.0 else (2 if _pursuit_mode else (1 if _alert_timer > 0.0 else 0))
+		if eye_state == 2:
 			_eye_light.light_energy = 1.65 + sin(_pulse_time * 9.0) * 0.45
-			_eye_light.light_color = Color(1.0, 0.12, 0.10)
-			_eye_light.omni_range = 10.5
-		elif _alert_timer > 0.0:
-			_eye_light.light_energy = 1.25
-			_eye_light.light_color = Color(0.98, 0.18, 0.12)
-			_eye_light.omni_range = 8.8
-		else:
-			_eye_light.light_energy = 0.48
-			_eye_light.light_color = Color(0.85, 0.34, 0.18)
-			_eye_light.omni_range = 6.5
+			if _last_eye_state != 2:
+				_eye_light.light_color = Color(1.0, 0.12, 0.10)
+				_eye_light.omni_range = 10.5
+				_last_eye_state = 2
+		elif eye_state != _last_eye_state:
+			_last_eye_state = eye_state
+			if eye_state == 3:
+				_eye_light.light_energy = 2.45
+				_eye_light.light_color = Color(1.0, 0.08, 0.06)
+				_eye_light.omni_range = 11.5
+			elif eye_state == 1:
+				_eye_light.light_energy = 1.25
+				_eye_light.light_color = Color(0.98, 0.18, 0.12)
+				_eye_light.omni_range = 8.8
+			else:
+				_eye_light.light_energy = 0.48
+				_eye_light.light_color = Color(0.85, 0.34, 0.18)
+				_eye_light.omni_range = 6.5
 
 	var adapt_mult: float = GameManager.get_enemy_speed_multiplier("ch6_darma")
 	var move_target: Vector3
