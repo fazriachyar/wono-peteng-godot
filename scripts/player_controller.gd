@@ -43,6 +43,11 @@ var _prewarming: bool = false
 var _step_col: KinematicCollision3D = KinematicCollision3D.new()
 var _interact_check_accum: float = 0.0
 var _last_flashlight_on: bool = false
+var _was_on_floor: bool = true
+var _air_fall_speed: float = 0.0
+var _land_dip: float = 0.0
+var _fl_lag_yaw: float = 0.0
+var _fl_lag_pitch: float = 0.0
 
 
 func _ready() -> void:
@@ -317,6 +322,8 @@ func rotate_look(yaw_delta: float, pitch_delta: float) -> void:
 	rotate_y(yaw_delta)
 	_pitch = clampf(_pitch + pitch_delta, deg_to_rad(-78.0), deg_to_rad(78.0))
 	head.rotation.x = _pitch
+	_fl_lag_yaw = clampf(_fl_lag_yaw - yaw_delta * 0.55, -0.10, 0.10)
+	_fl_lag_pitch = clampf(_fl_lag_pitch - pitch_delta * 0.45, -0.08, 0.08)
 	if equipment_rig != null:
 		equipment_rig.set_look_pitch(_pitch)
 		equipment_rig.add_look_sway(yaw_delta, pitch_delta)
@@ -471,8 +478,14 @@ func _physics_process(delta: float) -> void:
 
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
+		_air_fall_speed = maxf(_air_fall_speed, -velocity.y)
 	else:
+		if not _was_on_floor and _air_fall_speed > 2.2:
+			_land_dip = maxf(_land_dip, clampf(_air_fall_speed * 0.016, 0.025, 0.11))
+			AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", -13.0, 0.08)
+		_air_fall_speed = 0.0
 		velocity.y = -0.1
+	_was_on_floor = is_on_floor()
 
 	var input_vec: Vector2 = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if _virtual_move.length_squared() > 0.01:
@@ -505,8 +518,9 @@ func _physics_process(delta: float) -> void:
 
 	var is_moving: bool = move_dir.length_squared() > 0.001
 	if is_moving:
-		velocity.x = move_dir.x * speed
-		velocity.z = move_dir.z * speed
+		var accel_t: float = 1.0 - exp(-14.5 * delta)
+		velocity.x = lerpf(velocity.x, move_dir.x * speed, accel_t)
+		velocity.z = lerpf(velocity.z, move_dir.z * speed, accel_t)
 		_bob_time += delta * (11.5 if sprinting else (4.6 if is_sneaking else 7.4))
 		_step_timer -= delta
 		if _step_timer <= 0.0 and is_on_floor():
@@ -551,8 +565,17 @@ func _physics_process(delta: float) -> void:
 		shake_x = randf_range(-trauma_sq, trauma_sq) * 0.55
 		shake_y = randf_range(-trauma_sq, trauma_sq) * 0.55
 		shake_roll = randf_range(-trauma_sq, trauma_sq) * 0.14
-	head.position = Vector3(shake_x, _current_cam_height + bob_y + shake_y, 0.0)
-	head.rotation.z = lerpf(head.rotation.z, shake_roll, 1.0 - exp(-18.0 * delta))
+	var cam_feel_scale: float = clampf(GameManager.camera_shake_scale, 0.0, 1.0)
+	_land_dip = lerpf(_land_dip, 0.0, 1.0 - exp(-11.0 * delta))
+	var bob_x: float = (cos(_bob_time * 0.5) * move_bob_amp * 0.45 * cam_feel_scale) if is_moving else 0.0
+	var strafe_roll: float = -input_vec.x * deg_to_rad(1.45) * cam_feel_scale if is_moving else 0.0
+	head.position = Vector3(shake_x + bob_x, _current_cam_height + bob_y * cam_feel_scale - _land_dip * cam_feel_scale + shake_y, 0.0)
+	head.rotation.z = lerpf(head.rotation.z, shake_roll + strafe_roll, 1.0 - exp(-12.0 * delta))
+	_fl_lag_yaw = lerpf(_fl_lag_yaw, 0.0, 1.0 - exp(-10.5 * delta))
+	_fl_lag_pitch = lerpf(_fl_lag_pitch, 0.0, 1.0 - exp(-10.5 * delta))
+	if flashlight != null:
+		flashlight.rotation.y = _fl_lag_yaw * cam_feel_scale
+		flashlight.rotation.x = _fl_lag_pitch * cam_feel_scale
 	if camera != null and not input_locked and GameManager.state == GameManager.GameState.PLAYING:
 		var target_fov: float = _base_fov + (5.5 if sprinting else (-1.8 if is_sneaking else 0.0))
 		camera.fov = lerpf(camera.fov, target_fov, 1.0 - exp(-7.5 * delta))
