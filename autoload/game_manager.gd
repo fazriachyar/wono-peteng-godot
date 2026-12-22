@@ -778,7 +778,7 @@ func apply_graphics_preset(preset_id: String, emit_and_save: bool = true) -> voi
 	match preset_id:
 		"hemat":
 			gfx_max_fps = 30
-			gfx_render_scale = 0.60
+			gfx_render_scale = 0.50
 			gfx_shadows_enabled = false
 			gfx_grass_distance = 9.0
 			gfx_low_fx = true
@@ -848,7 +848,9 @@ func load_graphics_settings() -> void:
 	var d: Dictionary = parsed
 	gfx_preset = str(d.get("gfx_preset", "hemat"))
 	gfx_max_fps = clampi(int(d.get("gfx_max_fps", 30)), 24, 120)
-	gfx_render_scale = clampf(float(d.get("gfx_render_scale", 0.60)), 0.50, 1.00)
+	gfx_render_scale = clampf(float(d.get("gfx_render_scale", 0.50)), 0.50, 1.00)
+	if gfx_preset == "hemat" and gfx_render_scale > 0.52:
+		gfx_render_scale = 0.50
 	gfx_shadows_enabled = bool(d.get("gfx_shadows_enabled", false))
 	gfx_grass_distance = clampf(float(d.get("gfx_grass_distance", 9.0)), 8.0, 22.0)
 	gfx_low_fx = bool(d.get("gfx_low_fx", true))

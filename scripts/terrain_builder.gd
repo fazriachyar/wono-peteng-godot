@@ -489,7 +489,8 @@ static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 	mi.mesh = mesh
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-	var terrain_shader: Shader = ResourceLoader.load("res://shaders/terrain_blend.gdshader") as Shader
+	var terrain_shader_path: String = "res://shaders/terrain_blend_low.gdshader" if GameManager.gfx_low_fx else "res://shaders/terrain_blend.gdshader"
+	var terrain_shader: Shader = ResourceLoader.load(terrain_shader_path) as Shader
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = terrain_shader
 	mat.set_shader_parameter("low_quality", GameManager.gfx_low_fx)

@@ -52,7 +52,7 @@ func _ready() -> void:
 	floor_snap_length = 0.25
 	safe_margin = 0.02
 	camera.near = 0.12
-	camera.far = 85.0 if GameManager.gfx_low_fx else (115.0 if GameManager.quality_low else 150.0)
+	camera.far = 62.0 if GameManager.gfx_low_fx else (115.0 if GameManager.quality_low else 150.0)
 	# Kecualikan Visual Layer 3 (mesh kepala & wajah standing_man) agar kamera FPS tidak terhalang,
 	# namun bayangan tubuh/kepala tetap jatuh di tanah dan tetap terlihat oleh MenuCamera saat cutscene.
 	camera.set_cull_mask_value(3, false)
@@ -127,7 +127,7 @@ func _ready() -> void:
 
 func _on_graphics_settings_changed() -> void:
 	if camera != null:
-		camera.far = 85.0 if GameManager.gfx_low_fx else (115.0 if GameManager.quality_low else 150.0)
+		camera.far = 62.0 if GameManager.gfx_low_fx else (115.0 if GameManager.quality_low else 150.0)
 	_apply_flashlight_state()
 
 

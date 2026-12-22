@@ -1091,7 +1091,7 @@ func _update_atmosphere(_delta: float) -> void:
 	if not in_menu and is_ch2:
 		sunset_factor *= 0.35
 
-	var use_simple_bg: bool = GameManager.gfx_low_fx and not in_menu and (in_cave or is_ch2 or is_ch3 or is_ch4_plus or day_factor < 0.18)
+	var use_simple_bg: bool = GameManager.gfx_low_fx and not in_menu
 	var want_bg_mode: Environment.BGMode = Environment.BG_COLOR if use_simple_bg else Environment.BG_SKY
 	if env.background_mode != want_bg_mode:
 		env.background_mode = want_bg_mode
@@ -1286,10 +1286,12 @@ func _update_atmosphere(_delta: float) -> void:
 		var power_dead: bool = QuestManager.is_genset_sabotaged() or (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.current_day >= 6 and not QuestManager.ch1_genset_running)
 		var genset_mult: float = 0.0 if power_dead else (1.65 if QuestManager.ch1_genset_running else 0.55)
 		var flicker: float = 1.0 + sin(_menu_time * 13.0) * 0.05
+		var p_pos_hl: Vector3 = player.global_position if (player != null and is_instance_valid(player)) else Vector3.ZERO
 		for i: int in range(_house_lights.size()):
 			var l: OmniLight3D = _house_lights[i]
 			if is_instance_valid(l):
-				if power_dead:
+				var far_culled: bool = GameManager.gfx_low_fx and l.global_position.distance_squared_to(p_pos_hl) > 676.0
+				if power_dead or far_culled:
 					l.visible = false
 					l.light_energy = 0.0
 				else:
@@ -3610,13 +3612,16 @@ func _apply_graphics_settings() -> void:
 		if player.flashlight != null:
 			player.flashlight.shadow_enabled = GameManager.gfx_shadows_enabled and not GameManager.quality_low
 	if _rain_particles != null and is_instance_valid(_rain_particles):
-		var want_rain_amt: int = 120 if GameManager.gfx_low_fx else (240 if GameManager.quality_low else 340)
+		var want_rain_amt: int = 72 if GameManager.gfx_low_fx else (240 if GameManager.quality_low else 340)
 		if _rain_particles.amount != want_rain_amt:
 			_rain_particles.amount = want_rain_amt
 	if world_root != null:
 		var t_mi: MeshInstance3D = world_root.get_node_or_null("TerrainMesh") as MeshInstance3D
 		if t_mi != null and t_mi.material_override is ShaderMaterial:
 			var t_mat: ShaderMaterial = t_mi.material_override as ShaderMaterial
+			var want_t_shader: Shader = ResourceLoader.load("res://shaders/terrain_blend_low.gdshader" if GameManager.gfx_low_fx else "res://shaders/terrain_blend.gdshader") as Shader
+			if want_t_shader != null and t_mat.shader != want_t_shader:
+				t_mat.shader = want_t_shader
 			t_mat.set_shader_parameter("low_quality", GameManager.gfx_low_fx)
 			t_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if GameManager.gfx_low_fx else 0.42)
 	if forest_spawner != null and forest_spawner.has_method("apply_graphics_settings"):
@@ -3742,7 +3747,7 @@ func _setup_rain_particles() -> void:
 		return
 	_rain_particles = GPUParticles3D.new()
 	_rain_particles.name = "NightRainParticles"
-	_rain_particles.amount = 120 if GameManager.gfx_low_fx else (240 if GameManager.quality_low else 340)
+	_rain_particles.amount = 72 if GameManager.gfx_low_fx else (240 if GameManager.quality_low else 340)
 	_rain_particles.lifetime = 0.78
 	_rain_particles.emitting = false
 	_rain_particles.visibility_aabb = AABB(Vector3(-16.0, -14.0, -16.0), Vector3(32.0, 22.0, 32.0))

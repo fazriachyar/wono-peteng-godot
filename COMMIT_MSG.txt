@@ -1,6 +1,7 @@
-[PATCH_ONLY] v105 (0.39.0): Pangkas ledakan Draw Call & Shadow Pass di preset TINGGI dan Pos Sektor IV
+[PATCH_ONLY] v106 (0.40.0): Optimasi Fillrate & Overdraw Mode HEMAT (Shader Lambert Low, 0.50x Scale, Culling 48m, BG_COLOR)
 
-- Matikan cast_shadow pada kanopi daun alpha-scissor (Canopy_C*) di Android (batang pohon tetap melempar bayangan) -> pangkas ~1,5 juta segitiga/frame di preset Tinggi
-- Gunakan 1-pass SHADOW_ORTHOGONAL (44m) di Android alih-alih 2-split SHADOW_PARALLEL_2_SPLITS -> potong 50% Draw Call bayangan matahari
-- Tambah pass _optimize_world_meshes() di scripts/world_builder.gd: matikan shadow & beri visibility_range_end (24m-54m) pada seluruh prop kecil/interior Pos Sektor IV & semua bab agar tidak ikut dirender dari tengah hutan
-- Gabungkan 35+ marka jalan putus-putus (RoadDash_*) menjadi 1 MultiMeshInstance3D tanpa shadow
+- Preset HEMAT: skala render 3D 0.60x -> 0.50x (~30.5% lebih sedikit piksel untuk Mali-G57 MC2)
+- 3 shader khusus mode HEMAT (diffuse_lambert, specular_disabled, tanpa BACKLIGHT/NORMAL_MAP/AO): cosmo_leaves_low, wind_grass_opaque_low, terrain_blend_low
+- Pangkas overdraw kanopi & jarak pandang khusus HEMAT: tree_vis_dist 72m->48m, under_vis_dist 32m->22m, camera.far 85m->62m, kepadatan pohon/pakis/rumput lebih ringan
+- Matikan sky shader prosedural (pakai BG_COLOR dinamis) di seluruh kondisi mode HEMAT + distance culling lampu rumah (>26m) & partikel hujan 120->72
+- Bump versi ke v106 / 0.40.0 (version/code 110)

@@ -65,9 +65,10 @@ func _ensure_resources() -> void:
 	var is_low: bool = GameManager.gfx_low_fx
 	var is_mobile: bool = GameManager.quality_low
 	_dyn_grass_radius = clampf(GameManager.gfx_grass_distance, 8.0, 22.0)
-	_dyn_grass_cell = 0.68 if is_low else (0.54 if is_mobile else 0.48)
+	_dyn_grass_cell = 0.78 if is_low else (0.54 if is_mobile else 0.48)
 
-	var grass_shader: Shader = ResourceLoader.load("res://shaders/wind_grass_opaque.gdshader") as Shader
+	var grass_shader_path: String = "res://shaders/wind_grass_opaque_low.gdshader" if is_low else "res://shaders/wind_grass_opaque.gdshader"
+	var grass_shader: Shader = ResourceLoader.load(grass_shader_path) as Shader
 	_grass_mat = ShaderMaterial.new()
 	_grass_mat.shader = grass_shader
 	_grass_mat.set_shader_parameter("low_quality", is_low)
@@ -109,7 +110,8 @@ func _ensure_resources() -> void:
 	elif ResourceLoader.exists("res://addons/cosmo_tree_gen/textures/bark.png"):
 		_trunk_mat.albedo_texture = ResourceLoader.load("res://addons/cosmo_tree_gen/textures/bark.png") as Texture2D
 
-	var cosmo_leaves_shader: Shader = ResourceLoader.load("res://shaders/cosmo_leaves.gdshader") as Shader
+	var leaves_shader_path: String = "res://shaders/cosmo_leaves_low.gdshader" if is_low else "res://shaders/cosmo_leaves.gdshader"
+	var cosmo_leaves_shader: Shader = ResourceLoader.load(leaves_shader_path) as Shader
 
 	# Harmonized normalized highland forest canopy palette + drifting cloud shadows + organic wind
 	_pine_canopy_mat = ShaderMaterial.new()
@@ -193,12 +195,12 @@ func populate_forest(is_ch2: bool) -> void:
 	var half_extent: float = 128.0 if (not is_ch2 and TerrainBuilder.active_chapter == 4) else (122.0 if (is_ch2 or TerrainBuilder.active_chapter == 8) else 104.0)
 	var is_low: bool = GameManager.gfx_low_fx
 	var is_mobile: bool = GameManager.quality_low
-	var tree_vis_dist: float = 72.0 if is_low else (96.0 if is_mobile else TREE_VISIBILITY_DIST)
-	var under_vis_dist: float = 32.0 if is_low else (44.0 if is_mobile else FERN_VISIBILITY_DIST)
+	var tree_vis_dist: float = 48.0 if is_low else (96.0 if is_mobile else TREE_VISIBILITY_DIST)
+	var under_vis_dist: float = 22.0 if is_low else (44.0 if is_mobile else FERN_VISIBILITY_DIST)
 
 	# CHUNK_SIZE = 56.0 (4x luas area vs 28.0) -> 4x lebih sedikit draw call MultiMesh di Android GLES3!
-	var ferns_per_chunk: int = 148 if is_low else (210 if is_mobile else 280)
-	var trees_per_chunk: int = (88 if is_low else (112 if is_mobile else 140)) if is_ch2 else (72 if is_low else (92 if is_mobile else 118))
+	var ferns_per_chunk: int = 92 if is_low else (210 if is_mobile else 280)
+	var trees_per_chunk: int = (64 if is_low else (112 if is_mobile else 140)) if is_ch2 else (54 if is_low else (92 if is_mobile else 118))
 	var rocks_per_chunk: int = (24 if is_low else (34 if is_mobile else 44)) if is_ch2 else (18 if is_low else (24 if is_mobile else 32))
 	var logs_per_chunk: int = (12 if is_low else (16 if is_mobile else 22)) if is_ch2 else (8 if is_low else (12 if is_mobile else 16))
 
@@ -977,7 +979,7 @@ func apply_graphics_settings() -> void:
 	var is_low: bool = GameManager.gfx_low_fx
 	var is_mobile: bool = GameManager.quality_low
 	var new_radius: float = clampf(GameManager.gfx_grass_distance, 8.0, 22.0)
-	var new_cell: float = 0.68 if is_low else (0.54 if is_mobile else 0.48)
+	var new_cell: float = 0.78 if is_low else (0.54 if is_mobile else 0.48)
 	var need_grass_realloc: bool = (absf(new_radius - _dyn_grass_radius) > 0.1 or absf(new_cell - _dyn_grass_cell) > 0.01)
 	_dyn_grass_radius = new_radius
 	_dyn_grass_cell = new_cell
@@ -988,27 +990,35 @@ func apply_graphics_settings() -> void:
 			_dyn_grass_mm.instance_count = capacity
 			_dyn_grass_mm.visible_instance_count = 0
 
+	var want_grass_shader: Shader = ResourceLoader.load("res://shaders/wind_grass_opaque_low.gdshader" if is_low else "res://shaders/wind_grass_opaque.gdshader") as Shader
 	if _grass_mat != null:
+		if want_grass_shader != null and _grass_mat.shader != want_grass_shader:
+			_grass_mat.shader = want_grass_shader
 		_grass_mat.set_shader_parameter("low_quality", is_low)
 		_grass_mat.set_shader_parameter("fade_start", maxf(3.5, _dyn_grass_radius - 4.5))
 		_grass_mat.set_shader_parameter("fade_end", _dyn_grass_radius - 0.5)
 		_grass_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.42)
 	if _fern_mat != null:
+		if want_grass_shader != null and _fern_mat.shader != want_grass_shader:
+			_fern_mat.shader = want_grass_shader
 		_fern_mat.set_shader_parameter("low_quality", is_low)
-		_fern_mat.set_shader_parameter("fade_start", 26.0 if is_low else 44.0)
-		_fern_mat.set_shader_parameter("fade_end", 34.0 if is_low else 58.0)
+		_fern_mat.set_shader_parameter("fade_start", 16.0 if is_low else 44.0)
+		_fern_mat.set_shader_parameter("fade_end", 23.0 if is_low else 58.0)
 		_fern_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.42)
 	if _trunk_mat != null:
 		_trunk_mat.normal_enabled = (not is_low) and (_trunk_mat.normal_texture != null)
 	if _rock_mat != null:
 		_rock_mat.normal_enabled = (not is_low) and (_rock_mat.normal_texture != null)
+	var want_leaves_shader: Shader = ResourceLoader.load("res://shaders/cosmo_leaves_low.gdshader" if is_low else "res://shaders/cosmo_leaves.gdshader") as Shader
 	for c_mat: ShaderMaterial in [_pine_canopy_mat, _tropical_canopy_mat, _olive_canopy_mat]:
 		if c_mat != null:
+			if want_leaves_shader != null and c_mat.shader != want_leaves_shader:
+				c_mat.shader = want_leaves_shader
 			c_mat.set_shader_parameter("low_quality", is_low)
 			c_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.38)
 
-	var tree_vis_dist: float = 72.0 if is_low else (96.0 if is_mobile else TREE_VISIBILITY_DIST)
-	var under_vis_dist: float = 32.0 if is_low else (44.0 if is_mobile else FERN_VISIBILITY_DIST)
+	var tree_vis_dist: float = 48.0 if is_low else (96.0 if is_mobile else TREE_VISIBILITY_DIST)
+	var under_vis_dist: float = 22.0 if is_low else (44.0 if is_mobile else FERN_VISIBILITY_DIST)
 	var is_mob_os: bool = OS.has_feature("android") or OS.has_feature("mobile")
 	var cast_tree_shadows: bool = GameManager.gfx_shadows_enabled and not is_low
 	var cast_canopy_shadows: bool = cast_tree_shadows and not is_mobile and not is_mob_os
