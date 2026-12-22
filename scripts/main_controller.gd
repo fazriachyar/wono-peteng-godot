@@ -51,6 +51,12 @@ var _ch2b_refs: Dictionary = {}
 var _ch2b_sway_time: float = 0.0
 var _ch2b_creak_timer: float = 0.0
 var _ch2b_wind_boosted: bool = false
+var _ch2b_bridge_enter_voiced: bool = false
+var _ch2b_bridge_mid_voiced: bool = false
+var _ch2b_gapura_voiced: bool = false
+var _day2_supply_delay_timer: float = -1.0
+var _ch2_fork_visits: int = 0
+var _ch2_in_fork_zone: bool = false
 var _ch1_hendra: Dictionary = {}
 var _ch1_sub_npcs: Dictionary = {}
 var _ch1_transit_bus: Node3D = null
@@ -267,6 +273,11 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	var is_ch4_plus: bool = (int(chapter) >= 4 and int(chapter) <= 7)
 	_ch2b_refs.clear()
 	_ch2b_wind_boosted = false
+	_ch2b_bridge_enter_voiced = false
+	_ch2b_bridge_mid_voiced = false
+	_ch2b_gapura_voiced = false
+	_day2_supply_delay_timer = -1.0
+	_ch2_in_fork_zone = false
 	_fork_trigger_cooldown = 2.0
 	TerrainBuilder.ch2_variant = GameManager.ch2_loop_seed if is_ch2 else 0
 	TerrainBuilder.ch2_biome = int(GameManager.ch2_zone) if is_ch2 else 0
@@ -942,8 +953,33 @@ func _process(delta: float) -> void:
 		if Vector2(player.global_position.x, player.global_position.z).length() < 9.5:
 			QuestManager.handle_story_action("arrive_post")
 
+	# Hari 2: klakson mobil kurir & notifikasi paket suplai 5 detik setelah cutscene antena
+	if _day2_supply_delay_timer > 0.0 and GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1:
+		_day2_supply_delay_timer -= delta
+		if _day2_supply_delay_timer <= 0.0:
+			_day2_supply_delay_timer = -1.0
+			QuestManager.ch1_day2_supply_notified = true
+			AudioManager.play_sfx("res://assets/audio/sfx/car_horn_distant.ogg", -4.0, 0.02)
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day2_supply_arrive.ogg", -1.2)
+			GameManager.push_notification("Suara Klakson di Jalan Raya", "Bima: \"Eh, suara klakson mobil? Kayaknya paket suplai baru aja diturunin di pinggir jalan. Coba cek ke depan deh.\"", 5.0)
+			QuestManager._refresh_objective()
+
 	# Deteksi perempatan tanpa tanda di Hutan Larangan P.T. (menghadap +Z: Kiri = +X, Lurus = +Z, Kanan = -X)
 	_fork_trigger_cooldown = maxf(0.0, _fork_trigger_cooldown - delta)
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2 and GameManager.ch2_zone == GameManager.ForestZone.LOOP_FOREST:
+		var fp: Vector3 = player.global_position
+		if fp.z > 52.0 and fp.z < 76.0 and absf(fp.x) < 16.0:
+			if not _ch2_in_fork_zone:
+				_ch2_in_fork_zone = true
+				_ch2_fork_visits += 1
+				if _ch2_fork_visits == 1 and not AudioManager.is_voice_playing():
+					AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch2_fork_1.ogg", -1.2)
+					GameManager.push_notification("Pertigaan Hutan Larangan", "Bima: \"Lho, jalannya bercabang tiga? Di peta dinas nggak ada persimpangan ini. Coba cek satu-satu deh.\"", 4.5)
+				elif _ch2_fork_visits == 2 and not AudioManager.is_voice_playing():
+					AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch2_fork_2.ogg", -1.2)
+					GameManager.push_notification("Pertigaan Hutan Larangan", "Bima: \"Balik ke pertigaan lagi. Oke, tinggal cek jalur yang belum aku lewatin.\"", 4.0)
+		elif fp.z < 42.0:
+			_ch2_in_fork_zone = false
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2 and GameManager.ch2_zone == GameManager.ForestZone.LOOP_FOREST and _fork_trigger_cooldown <= 0.0:
 		var pp: Vector3 = player.global_position
 		if pp.x > 21.0 and pp.z > 71.0:
@@ -1218,13 +1254,19 @@ func _update_atmosphere(_delta: float) -> void:
 			env.fog_density = 0.022 + GameManager.horror_tension * 0.008 + sin(_menu_time * 0.30) * 0.0008
 			env.fog_sky_affect = 0.28
 	else:
-		var genset_mult: float = 1.65 if QuestManager.ch1_genset_running else 0.55
+		var power_dead: bool = QuestManager.is_genset_sabotaged() or (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and QuestManager.ch1_day >= 6 and not QuestManager.ch1_genset_running)
+		var genset_mult: float = 0.0 if power_dead else (1.65 if QuestManager.ch1_genset_running else 0.55)
 		var flicker: float = 1.0 + sin(_menu_time * 13.0) * 0.05
 		for i: int in range(_house_lights.size()):
 			var l: OmniLight3D = _house_lights[i]
 			if is_instance_valid(l):
-				var anom_flk: float = (0.15 if (_ch1_anomaly_flicker > 0.0 and randf() < 0.45) else 1.0)
-				l.light_energy = (2.1 if i == 0 else 1.5) * genset_mult * flicker * anom_flk
+				if power_dead:
+					l.visible = false
+					l.light_energy = 0.0
+				else:
+					l.visible = true
+					var anom_flk: float = (0.15 if (_ch1_anomaly_flicker > 0.0 and randf() < 0.45) else 1.0)
+					l.light_energy = (2.1 if i == 0 else 1.5) * genset_mult * flicker * anom_flk
 
 
 func _on_skip_any_cutscene() -> void:
@@ -1353,9 +1395,9 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_cam_end = Vector3(-0.85, fy + 1.55, 5.50)
 			_story_cs_look_start = Vector3(0.0, fy + 0.22, 4.95)
 			_story_cs_look_end = Vector3(0.0, fy + 1.55, 14.5)
-			subtitle = "HARI 2 — Pintu depan terbuka sendiri padahal semalam sudah dikunci rapat!\nAda jejak sepatu berlumpur di teras... seduh kopi dulu lalu patroli patok batas."
+			subtitle = "Bima: \"Lho?! Ini pintunya kok kebuka?! Padahal semalam jelas-jelas udah kukunci rapat! Duh, tanganku sampai dingin gini. Aku butuh bikin kopi hangat dulu biar agak tenang, habis itu baru cek patok batas.\""
 		"day2_antenna":
-			_story_cs_duration = 9.0
+			_story_cs_duration = 8.5
 			var ant_y: float = TerrainBuilder.height_at(4.85, 2.2, false)
 			var darma_y: float = TerrainBuilder.height_at(0.0, -34.0, false)
 			# Kamera meluncur keluar ke sisi kanan & naik lalu mengarah lurus ke koridor utara menuju siluet Pak Darma
@@ -1364,15 +1406,34 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_start = Vector3(4.85, ant_y + 1.55, 2.2)
 			_story_cs_look_end = Vector3(0.0, darma_y + 1.45, -34.0)
 			_spawn_day2_darma_apparition(Vector3(0.0, darma_y, -34.0), Vector3(2.4, darma_y, -13.5))
-			subtitle = "Kabel antena radio tertarik lepas! Saat menoleh ke arah utara, siluet tipis berseragam Polhut tampak berdiri diam menatap di balik kabut..."
+			subtitle = "Bima: \"Kabel antenanya ketarik lepas. Eh, tunggu! Siapa tuh yang berdiri di balik kabut?! Hei!! ...Kok langsung hilang?!\""
+		"first_item_mushroom", "first_item_berry", "first_item_honey", "first_item_resin":
+			_story_cs_duration = 6.2
+			_story_cs_cam_start = p_pos + Vector3(0.0, 1.55, 0.0) - fwd * 1.6 + side * 0.9
+			_story_cs_cam_end = p_pos + Vector3(0.0, 1.25, 0.0) + fwd * 0.2 - side * 0.7
+			_story_cs_look_start = p_pos + Vector3(0.0, 0.55, 0.0) + fwd * 1.4
+			_story_cs_look_end = p_pos + Vector3(0.0, 0.45, 0.0) + fwd * 1.5
+			match cutscene_id:
+				"first_item_mushroom":
+					AudioManager.play_voice("res://assets/audio/voices/voice_bima_first_mushroom.ogg", -1.2)
+					subtitle = "Bima: \"Eh, ada jamur liar tumbuh di sini! Kayaknya jenis yang aman dimakan nih, lumayan banget buat nambah stok makanan.\""
+				"first_item_berry":
+					AudioManager.play_voice("res://assets/audio/voices/voice_bima_first_berry.ogg", -1.2)
+					subtitle = "Bima: \"Wah, ada semak berry hutan. Masih segar-segar lagi, lumayan buat ganjel lapar nanti.\""
+				"first_item_honey":
+					AudioManager.play_voice("res://assets/audio/voices/voice_bima_first_honey.ogg", -1.2)
+					subtitle = "Bima: \"Lho, ada sarang madu liar di batang pohon ini? Aman kayaknya, lebahnya udah nggak ada. Ini bagus banget buat balikin tenaga.\""
+				"first_item_resin":
+					AudioManager.play_voice("res://assets/audio/voices/voice_bima_first_resin.ogg", -1.2)
+					subtitle = "Bima: \"Oh, getah pinus! Lumayan banget nih buat bahan bakar darurat atau jaga-jaga kalau baterai senter mepet. Ambil dulu deh.\""
 		"day3_genset_sabotaged":
-			_story_cs_duration = 7.0
+			_story_cs_duration = 8.5
 			var gys: float = TerrainBuilder.height_at(0.0, -7.8, false)
 			_story_cs_cam_start = Vector3(2.3, gys + 1.35, -6.1)
 			_story_cs_cam_end = Vector3(-2.1, gys + 1.55, -9.2)
 			_story_cs_look_start = Vector3(0.0, gys + 0.72, -7.8)
 			_story_cs_look_end = Vector3(0.0, gys + 0.78, -7.8)
-			subtitle = "HARI 6 — Kabel utama genset terputus dengan bekas cakaran tajam di bodi besinya!\nIni sabotase. Segera lari ke jalan aspal selatan untuk cek akses keluar & sinyal HP!"
+			subtitle = "Bima: \"Kabel utamanya putus, ada bekas cakaran dalam lagi. Kayaknya mustahil kalau hewan yang ngelakuin ini! Sebaiknya aku cari sinyal ke arah jalan raya, siapa tahu bisa kontak Pak Hendra.\""
 		"day3_supplies_packed":
 			_story_cs_duration = 6.2
 			_story_cs_cam_start = Vector3(1.25, fy + 1.58, -3.25)
@@ -1492,7 +1553,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_bus_depart.ogg", -1.2)
 			subtitle = "Bima: \"Busi genset cadangan di pos sudah habis, dan langit mulai mendung. Aku harus naik bus antar-desa ke Warung Desa Kalirejo...\""
 		"ch1_day4_desa_meet":
-			_story_cs_duration = 81.5
+			_story_cs_duration = 26.5
 			var wy4: float = TerrainBuilder.height_at(0.0, 40.5, false) + 0.24
 			_spawn_story_bima(Vector3(0.0, TerrainBuilder.height_at(0.0, 34.4, false), 34.4), 0.0, "idle")
 			_story_cs_cam_start = Vector3(-3.6, wy4 + 1.72, 33.4)
@@ -1502,7 +1563,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			if _ch1_sub_npcs.has("jaka") and _ch1_sub_npcs["jaka"] is Dictionary:
 				WorldBuilder.play_npc_animation(_ch1_sub_npcs["jaka"].get("anim", null) as AnimationPlayer, "talking")
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_desa_meet.ogg", -1.0)
-			subtitle = "Jaka: \"Eh, Mas Bima! Petugas baru yang gantiin Pak Darma di Sektor IV, kan? Ini busi genset sama kopi cadangan yang kemarin dipesan...\""
+			subtitle = "Jaka: \"Eh, permisi Mas, petugas baru di Pos Sektor Empat, ya? Kebetulan banget ketemu di sini. Aku Jaka, ini temanku Sari.\""
 		"ch1_bus_to_office":
 			_story_cs_duration = 15.0
 			var hy_b5: float = TerrainBuilder.height_at(-2.2, 58.0, false)
@@ -1551,14 +1612,14 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_bus_return.ogg", -1.0)
 			subtitle = "Bima: \"Bus arah utara sudah datang. Saatnya kembali ke Pos Sektor IV sebelum hari makin gelap.\""
 		"ch1_day6_halte_note":
-			_story_cs_duration = 27.8
+			_story_cs_duration = 14.5
 			var hy6: float = TerrainBuilder.height_at(-2.2, 58.6, false)
 			_story_cs_cam_start = Vector3(-5.0, hy6 + 1.65, 55.2)
 			_story_cs_cam_end = Vector3(-1.2, hy6 + 1.32, 57.1)
 			_story_cs_look_start = Vector3(-2.2, hy6 + 0.95, 58.9)
 			_story_cs_look_end = Vector3(-2.2, hy6 + 0.65, 59.0)
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day6_halte_note.ogg", -1.0)
-			subtitle = "Bima: \"Halte ini kosong melompong... jalan raya sudah tertutup pohon raksasa dan kabut pekat, tidak ada lagi bus yang bisa lewat ke sini...\""
+			subtitle = "Bima: \"Lho, ini kan tas sama catatan punyanya Mas Jaka? Mereka nekat cari jalur masuk ke utara?! Bus juga nggak mungkin bisa lewat kalau jalannya ketutup begini. Balik ke pos dulu deh, siapin bekal darurat di dapur.\""
 		"ch1_day7_halte_fog":
 			_story_cs_duration = 20.8
 			var hy7: float = TerrainBuilder.height_at(-2.2, 58.6, false)
@@ -1639,13 +1700,13 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			match GameManager.ch2_zone:
 				GameManager.ForestZone.RAWA_KABUT:
 					AudioManager.play_voice("res://assets/audio/voices/voice_bima_biome_rawa.ogg", -1.2)
-					subtitle = "MEMASUKI RAWA LEMBAH KABUT. Bima: \"Sepatu langsung amblas ke lumpur... bau tanah busuk dan kabut tebal menempel di air keruh. Aku harus cari repeater radio Pak Darma di rawa ini.\"" + cave_tail
+					subtitle = "MEMASUKI RAWA KABUT. Bima: \"Duh, sepatuku langsung amblas. Baunya amis banget di sini. Pelan-pelan susuri tepi rawa ini deh, siapa tahu ada jejak yang ditinggalin.\"" + cave_tail
 				GameManager.ForestZone.JURANG_AKAR:
 					AudioManager.play_voice("res://assets/audio/voices/voice_bima_biome_jurang_akar.ogg", -1.2)
-					subtitle = "MEMASUKI JURANG AKAR KERAMAT. Bima: \"Tebing batu kanan-kiri menjulang tinggi, akar raksasa melilit kayak jaring... angin jurang menggema seperti bisikan. Aku harus cari lencana Pak Darma.\"" + cave_tail
+					subtitle = "MEMASUKI JURANG AKAR. Bima: \"Gila, akar pohonnya sampai nutupin langit gini. Anginnya juga bunyi aneh banget. Coba cek sekitar sini, barangkali ada petunjuk.\"" + cave_tail
 				GameManager.ForestZone.RIMBA_PEMBALAK:
 					AudioManager.play_voice("res://assets/audio/voices/voice_bima_biome_pembalak.ogg", -1.2)
-					subtitle = "MEMASUKI HUTAN PEMBALAK. Bima: \"Pepohonan mendadak gundul, tenda dan alat pembalak ditinggal berkarat seperti kabur terburu-buru... sunyi banget. Pasti ada catatan investigasi Pak Darma di sini.\"" + cave_tail
+					subtitle = "MEMASUKI RIMBA PEMBALAK. Bima: \"Lho, alat-alat tebang sama tendanya ditinggal gitu aja? Kayak pada kabur buru-buru. Coba periksa kamp ini dulu deh.\"" + cave_tail
 				_:
 					subtitle = "MEMASUKI %s.\nKabut tersibak... waspadai langit gelap mendadak dan kumpulkan petunjuk di area ini." % GameManager.get_forest_zone_name().to_upper()
 		"clue_pembalak", "clue_jurang", "clue_rawa":
@@ -1957,12 +2018,12 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 		"ch4_chase_victory": "res://assets/audio/voices/voice_ch4_chase_victory.ogg",
 		"ch4_chase_fail_sari": "res://assets/audio/voices/voice_ch4_chase_fail_sari.ogg",
 		"ch4_car_archive": "res://assets/audio/voices/voice_ch4_tape_1996.ogg",
-		"ch4_talk_sari": "res://assets/audio/voices/voice_sari_ch3.ogg",
-		"ch4_talk_jaka": "res://assets/audio/voices/voice_jaka_ch3.ogg",
-		"ch4_talk_darma": "res://assets/audio/voices/voice_darma_ch3_confront.ogg",
-		"ch4_tunnel_talk_sari": "res://assets/audio/voices/voice_sari_ch3.ogg",
-		"ch4_tunnel_talk_jaka": "res://assets/audio/voices/voice_jaka_ch3.ogg",
-		"ch4_tunnel_talk_darma": "res://assets/audio/voices/voice_darma_ch3_confront.ogg",
+		"ch4_talk_sari": "res://assets/audio/voices/voice_ch4_talk_sari.ogg",
+		"ch4_talk_jaka": "res://assets/audio/voices/voice_ch4_talk_jaka.ogg",
+		"ch4_talk_darma": "res://assets/audio/voices/voice_ch4_talk_darma.ogg",
+		"ch4_tunnel_talk_sari": "res://assets/audio/voices/voice_ch4_tunnel_sari.ogg",
+		"ch4_tunnel_talk_jaka": "res://assets/audio/voices/voice_ch4_tunnel_jaka.ogg",
+		"ch4_tunnel_talk_darma": "res://assets/audio/voices/voice_ch4_tunnel_darma.ogg",
 		"ch5_hendra_confess": "res://assets/audio/voices/voice_ch5_hendra_confess.ogg",
 		"ch5_hendra_key_handoff": "res://assets/audio/voices/voice_ch5_hendra_decision.ogg",
 		"ch6_pursuit_awakening": "res://assets/audio/voices/voice_ch6_pursuit_start.ogg",
@@ -2328,20 +2389,21 @@ func _update_story_cutscene(delta: float) -> void:
 					"sleep_to_day3":
 						AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day3_looting_intro.ogg", -1.5)
 						if mobile_hud.has_method("set_cutscene_subtitle"):
-							mobile_hud.call("set_cutscene_subtitle", "HARI 3 — 07:20 WIB (Suplai Habis!). Bima: \"Embunnya pekat banget... stok dapur habis dan baterai senter menipis! Aku harus cari buah hutan, madu liar, & getah pinus (resin) di hutan!\"")
+							mobile_hud.call("set_cutscene_subtitle", "HARI 3, 07:20 WIB. Bima: \"Aduh, stok makanan udah menipis, baterai senter juga hampir habis. Terpaksa keliling sekitar pos dulu deh, cari sesuatu di hutan yang sekiranya bisa dimanfaatin.\"")
 					"sleep_to_day4":
 						AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_morning_mist.ogg", -1.5)
 						if mobile_hud.has_method("set_cutscene_subtitle"):
-							mobile_hud.call("set_cutscene_subtitle", "HARI 4 — 07:15 WIB (Embun Sangat Tebal). Bima: \"Seperti terkurung dalam awan putih... seduh kopi hangat dulu, lalu tebang kayu tumbang sebelum malam turun hujan.\"")
+							mobile_hud.call("set_cutscene_subtitle", "HARI 4, 07:15 WIB. Bima: \"Wah, embun pagi ini tebel banget. Bikin kopi dulu deh di dapur biar badan agak hangat.\"")
 					"sleep_to_day5":
 						AudioManager.play_sfx("res://assets/audio/sfx/amb_bamboo_wind.ogg", -14.0, 0.0)
+						AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day5_morning.ogg", -1.5)
 						if mobile_hud.has_method("set_cutscene_subtitle"):
-							mobile_hud.call("set_cutscene_subtitle", "HARI 5 — 07:40 WIB. Embun pagi sisa hujan deras semalam masih pekat. Periksa tiang Antena Radio di samping kanan luar pos!")
+							mobile_hud.call("set_cutscene_subtitle", "HARI 5, 07:40 WIB. Bima: \"Hujannya udah reda, tapi semalam anginnya kenceng banget. Cek tiang antena di luar dulu deh, takutnya miring lagi.\"")
 					"sleep_to_day6":
 						AudioManager.play_sfx("res://assets/audio/sfx/amb_indoor_silence.ogg", -10.0, 0.0)
 						AudioManager.play_voice("res://assets/audio/voices/voice_ch1_sleep_day3.ogg", -1.5)
 						if mobile_hud.has_method("set_cutscene_subtitle"):
-							mobile_hud.call("set_cutscene_subtitle", "HARI 6 — 08:15 WIB. Bima: \"Gelap sekali... kenapa suara gensetnya mati total? Aku harus segera cek genset di belakang pos sekarang!\"")
+							mobile_hud.call("set_cutscene_subtitle", "HARI 6, 08:15 WIB. Bima: \"Lho, kok mati lampu semua? Suara gensetnya nggak kedengaran sama sekali. Cek ke belakang sekarang.\"")
 					"sleep_to_day7":
 						var py7: float = TerrainBuilder.height_at(0.0, 6.4, false)
 						_spawn_story_bima(Vector3(0.0, py7, 6.4), PI, "talking_2")
@@ -2351,7 +2413,7 @@ func _update_story_cutscene(delta: float) -> void:
 						_story_cs_look_end = Vector3(0.0, py7 + 1.44, 6.4)
 						AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day7_morning_climax.ogg", -1.2)
 						if mobile_hud.has_method("set_cutscene_subtitle"):
-							mobile_hud.call("set_cutscene_subtitle", "HARI 7 — 08:00 WIB (KLIMAKS BAB 1). Bima: \"Tepat seminggu aku terkurung di Pos Sektor IV... malam ini setelah panggilan darurat terakhir, aku sendiri yang akan masuk Hutan Larangan mencari Pak Darma!\"")
+							mobile_hud.call("set_cutscene_subtitle", "HARI 7, 08:00 WIB. Bima: \"Udah tujuh hari di sini. Coba cek ke halte sekali lagi deh, siapa tahu kabutnya mulai tipis.\"")
 		else:
 			fade_a = 0.0
 		if mobile_hud.has_method("set_cutscene_fade"):
@@ -2374,31 +2436,24 @@ func _update_story_cutscene(delta: float) -> void:
 	elif _story_cs_id == "ch1_day4_desa_meet":
 		menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, ease_t)
 		menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, ease_t), Vector3.UP)
-		if _story_cs_time >= 17.5 and _story_cs_beat < 1:
+		if _story_cs_time >= 7.6 and _story_cs_beat < 1:
 			_story_cs_beat = 1
 			if _ch1_sub_npcs.has("jaka") and _ch1_sub_npcs["jaka"] is Dictionary:
 				WorldBuilder.play_npc_animation(_ch1_sub_npcs["jaka"].get("anim", null) as AnimationPlayer, "idle")
-			if _ch1_sub_npcs.has("sari") and _ch1_sub_npcs["sari"] is Dictionary:
-				WorldBuilder.play_npc_animation(_ch1_sub_npcs["sari"].get("anim", null) as AnimationPlayer, "talking")
-			if mobile_hud.has_method("set_cutscene_subtitle"):
-				mobile_hud.call("set_cutscene_subtitle", "Sari: \"Kenalin, aku Sari. Aku ke sini mau ketemu Pak Darma untuk wawancara soal sejarah Dukuh Sela, tapi nomornya mendadak mati total...\"")
-		if _story_cs_time >= 34.0 and _story_cs_beat < 2:
-			_story_cs_beat = 2
-			if _ch1_sub_npcs.has("jaka") and _ch1_sub_npcs["jaka"] is Dictionary:
-				WorldBuilder.play_npc_animation(_ch1_sub_npcs["jaka"].get("anim", null) as AnimationPlayer, "talking")
-			if mobile_hud.has_method("set_cutscene_subtitle"):
-				mobile_hud.call("set_cutscene_subtitle", "Jaka: \"Pak Darma nggak pernah ninggalin pos tanpa pamit. Apalagi kabut dari hutan utara turun makin cepat dan suara kentongan sering terdengar tengah malam.\"")
-		if _story_cs_time >= 47.0 and _story_cs_beat < 3:
-			_story_cs_beat = 3
-			if mobile_hud.has_method("set_cutscene_subtitle"):
-				mobile_hud.call("set_cutscene_subtitle", "Sari: \"Mas Bima, boleh kita tukar nomor HP? Kalau ada kejanggalan di pos atau kabar soal Pak Darma, tolong langsung kabari aku ya.\"")
-		if _story_cs_time >= 63.2 and not _story_cs_voice_played:
-			_story_cs_voice_played = true
 			if is_instance_valid(_story_bima_anim):
 				WorldBuilder.play_npc_animation(_story_bima_anim, "talking")
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_bima_desa_reply.ogg", -1.0)
 			if mobile_hud.has_method("set_cutscene_subtitle"):
-				mobile_hud.call("set_cutscene_subtitle", "Bima: \"Terima kasih banyak, Jaka, Mbak Sari. Nomor kalian sudah kusimpan di HP dinas. Aku harus naik bus sore balik ke pos sebelum hujan deras turun.\"")
+				mobile_hud.call("set_cutscene_subtitle", "Bima: \"Oh, iya Mas, aku Bima. Ini lagi nyari busi cadangan buat genset pos, tapi stok di warung ternyata lagi kosong.\"")
+		if _story_cs_time >= 15.6 and _story_cs_beat < 2:
+			_story_cs_beat = 2
+			if is_instance_valid(_story_bima_anim):
+				WorldBuilder.play_npc_animation(_story_bima_anim, "idle")
+			if _ch1_sub_npcs.has("jaka") and _ch1_sub_npcs["jaka"] is Dictionary:
+				WorldBuilder.play_npc_animation(_ch1_sub_npcs["jaka"].get("anim", null) as AnimationPlayer, "talking")
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_jaka_busi.ogg", -1.0)
+			if mobile_hud.has_method("set_cutscene_subtitle"):
+				mobile_hud.call("set_cutscene_subtitle", "Jaka: \"Lho, cari busi genset? Di mobilku ada satu cadangan nggak kepake, ambil aja Mas. Tapi boleh tanya dikit nggak soal petugas sebelum Mas, Pak Darma?\"")
 	elif _story_cs_id == "ch1_day5_hendra_office":
 		menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, ease_t)
 		menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, ease_t), Vector3.UP)
@@ -2619,6 +2674,8 @@ func _finish_story_cutscene() -> void:
 			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 	if finished_id == "ch1_hendra_welcome":
 		_sync_ch1_day_props()
+	elif finished_id == "day2_antenna" and not QuestManager.ch1_day2_supply_notified:
+		_day2_supply_delay_timer = 5.2
 	elif finished_id == "ch3_darma_confront":
 		AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -4.0, 0.02)
 		_sync_ch3_npcs()
@@ -2896,7 +2953,12 @@ func _update_blackout_fog_event(delta: float) -> void:
 				_blackout_timer = 3.4
 				_blackout_violation = 0.0
 				AudioManager.play_sfx("res://assets/audio/sfx/amb_bamboo_wind.ogg", -6.0, 0.04)
-				AudioManager.play_voice("res://assets/audio/voices/voice_bima_blackout_fog.ogg")
+				AudioManager.play_voice_random_no_repeat("blackout_fog", [
+					"res://assets/audio/voices/voice_bima_blackout_fog.ogg",
+					"res://assets/audio/voices/voice_bima_blackout_fog_2.ogg",
+					"res://assets/audio/voices/voice_bima_blackout_fog_3.ogg",
+					"res://assets/audio/voices/voice_bima_blackout_fog_4.ogg",
+				], -0.8)
 				GameManager.horror_pulse.emit(0.55)
 				GameManager.push_notification(
 					"KABUT & LANGIT GELAP TOTAL!",
@@ -4123,7 +4185,11 @@ func _update_ch1_night_anomaly(delta: float) -> void:
 			_ch1_anomaly_flicker = 3.2
 			AudioManager.play_sfx_3d("res://assets/audio/sfx/sfx_ch1_anomaly_knock.ogg", door_pos, 0.0, 28.0)
 			AudioManager.play_sfx("res://assets/audio/sfx/crt_static.ogg", -6.0, 0.08)
-			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ht_static_react.ogg", -0.5)
+			AudioManager.play_voice_random_no_repeat("noise", [
+				"res://assets/audio/voices/voice_bima_react_noise_1.ogg",
+				"res://assets/audio/voices/voice_bima_react_noise_2.ogg",
+				"res://assets/audio/voices/voice_bima_react_noise_3.ogg",
+			], -0.5)
 			GameManager.horror_tension = maxf(GameManager.horror_tension, 0.85)
 			GameManager.horror_pulse.emit(0.78)
 			GameManager.push_notification("Anomali Pos Sektor IV", "Bima: \"Bayangan hitam baru saja melintas di luar jendela!\"", 4.5)
@@ -4340,6 +4406,20 @@ func _update_ch2b_bridge_and_wind(delta: float) -> void:
 		if _ch2b_creak_timer <= 0.0:
 			_ch2b_creak_timer = randf_range(3.0, 4.8)
 			AudioManager.play_sfx("res://assets/audio/sfx/door_creak.ogg", -11.0, 0.14)
+
+	# Voiceline momen besar Bab 2B: naik jembatan gantung, tengah jembatan, dan melihat Gapura Dukuh Sela
+	if on_bridge and not _ch2b_bridge_enter_voiced:
+		_ch2b_bridge_enter_voiced = true
+		AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch2b_bridge_enter.ogg", -1.0)
+		GameManager.push_notification("Jembatan Gantung Jurang", "Bima: \"Serius harus nyebrang lewat sini? Jurangnya dalam banget. Pelan-pelan, Bima, jangan lihat ke bawah.\"", 4.5)
+	if on_bridge and absf(p.z) <= 5.0 and not _ch2b_bridge_mid_voiced and not AudioManager.is_voice_playing():
+		_ch2b_bridge_mid_voiced = true
+		AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch2b_bridge_mid.ogg", -1.0)
+		GameManager.push_notification("Tengah Jembatan", "Bima: \"Aduh, goyang banget lagi. Tahan, dikit lagi sampai seberang.\"", 3.8)
+	if p.z <= -55.0 and not _ch2b_gapura_voiced and not AudioManager.is_voice_playing():
+		_ch2b_gapura_voiced = true
+		AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch2b_see_gapura.ogg", -1.0)
+		GameManager.push_notification("Gapura Dukuh Sela", "Bima: \"Dukuh Sela. Jadi beneran ada di balik jurang ini.\"", 4.2)
 
 	# Panggilan Radio HT Pak Hendra yang terputus statis setelah menyeberang ke punggung bukit utara
 	if p.z < -24.0 and not QuestManager.ch2b_hendra_ht_done:

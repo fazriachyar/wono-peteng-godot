@@ -17,6 +17,8 @@ var ch1_phone_tutorial_apps: Array[String] = []
 var ch1_logbook_read: bool = false
 var ch1_notice_board_inspected: bool = false
 var harvested_mushrooms: Dictionary = {}
+var discovered_items: Dictionary = {}
+var ch1_day2_supply_notified: bool = false
 var ch1_yard_logs_cleared: Array[bool] = [false, false, false, false, false, false]
 var ch1_day1_coffee_done: bool = false
 var ch1_day1_waited_dusk: bool = false
@@ -160,6 +162,8 @@ func reset_all() -> void:
 	ch1_logbook_read = false
 	ch1_notice_board_inspected = false
 	harvested_mushrooms.clear()
+	discovered_items.clear()
+	ch1_day2_supply_notified = false
 	ch1_yard_logs_cleared = [false, false, false, false, false, false]
 	ch1_day1_coffee_done = false
 	ch1_day1_waited_dusk = false
@@ -942,11 +946,21 @@ func get_active_objective_data() -> Dictionary:
 				Vector2(4.85, 2.2)
 			)
 		if not ch1_supply_collected:
+			if not ch1_day2_supply_notified:
+				return _make_obj(
+					"day2_post_antenna",
+					"Halaman Pos Sektor IV",
+					"[Hari 2] Tenangkan diri di sekitar pos setelah melihat siluet di balik kabut.",
+					"Kabel antena radio sempat tertarik lepas dan sosok samar terlihat di balik kabut utara lalu menghilang.",
+					"Halaman sekitar Pos Sektor IV",
+					"",
+					Vector2(0.0, 6.0)
+				)
 			return _make_obj(
 				"day2_supply",
 				"Kardus Paket Suplai",
-				"[Hari 2] Ambil Kardus Paket Suplai di pinggir jalan aspal & baca nota kurir.",
-				"Kabel antena sempat tertarik lepas dan siluet berseragam terlihat di Gerbang Utara. Pesan kurir logistik baru masuk — ia meninggalkan kardus suplai di tepi utara jalan aspal KM 14.",
+				"[Hari 2] Cek pinggir jalan aspal selatan — terdengar klakson mobil kurir suplai.",
+				"Terdengar suara klakson mobil dari arah jalan raya selatan. Kemungkinan kurir baru saja menurunkan paket suplai di tepi jalan aspal KM 14.",
 				"Tepi utara jalan aspal selatan",
 				"",
 				Vector2(4.4, 47.4)
@@ -1001,9 +1015,9 @@ func get_active_objective_data() -> Dictionary:
 					break
 			return _make_obj(
 				"day3_looting",
-				f_names[f_idx],
-				"[Hari 3] Suplai habis! Cari Berry, Madu & Getah Pinus (charge senter) di hutan (%d/6)." % get_ch1_forage_count(),
-				"Embun pagi sangat pekat dan persediaan dapur habis serta baterai senter menipis. Jelajahi pinggir hutan sekitar pos untuk looting 2 Buah Berry, 2 Madu Liar, dan 2 Getah Pinus/Resin!",
+				"Cari Bekal Hutan",
+				"[Hari 3] Stok menipis! Cari sesuatu di sekitar hutan yang bisa dimanfaatkan (%d/6)." % get_ch1_forage_count(),
+				"Persediaan makanan menipis dan baterai senter hampir habis. Jelajahi pinggir hutan sekitar pos untuk mencari bahan atau barang apa saja yang bisa dimanfaatkan.",
 				"Pinggir hutan sekitar Pos Sektor IV",
 				"",
 				f_coords[f_idx]
@@ -1919,7 +1933,11 @@ func handle_story_action(action_id: String) -> bool:
 		add_consumable("mushroom", 1)
 		AchievementManager.record_mushroom(1)
 		AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -8.0, 0.12)
-		GameManager.push_notification("Jamur Hutan (+1)", "Jamur hutan masuk ke tas.", 2.2)
+		if not bool(discovered_items.get("mushroom", false)):
+			discovered_items["mushroom"] = true
+			GameManager.cutscene_requested.emit("first_item_mushroom")
+		else:
+			GameManager.push_notification("Jamur Hutan (+1)", "Jamur hutan masuk ke tas.", 2.2)
 		return true
 	match action_id:
 		# === HARI 1 ===
@@ -2004,12 +2022,18 @@ func handle_story_action(action_id: String) -> bool:
 			AchievementManager.record_forage(1)
 			add_consumable(item_k, 1)
 			AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -6.0, 0.06)
+			var first_cs: String = ""
+			if item_k in ["berry", "honey", "resin"] and not bool(discovered_items.get(item_k, false)):
+				discovered_items[item_k] = true
+				first_cs = "first_item_" + item_k
 			if get_ch1_forage_count() >= 6:
 				GameManager.hour_of_day = minf(GameManager.hour_of_day + 0.25, 14.5)
-				_add_log("Hari 3 — Looting Hutan", "Berhasil mengumpulkan Berry, Madu Liar, dan Getah Pinus (Resin charge senter) dari hutan sekitar pos! Tekan slot 3-5 untuk memakai.")
+				_add_log("Hari 3 - Bekal Hutan", "Berhasil mengumpulkan cukup bahan dari hutan sekitar pos untuk jaga-jaga.")
 				GameManager.cutscene_requested.emit("day3_looting_done")
+			elif not first_cs.is_empty():
+				GameManager.cutscene_requested.emit(first_cs)
 			else:
-				GameManager.push_notification("%s Diambil (%d/6)" % [item_n, get_ch1_forage_count()], "Masuk ke ransel (slot bawah). Kumpulkan sisa bekal & resin senter!", 4.0)
+				GameManager.push_notification("%s Diambil (%d/6)" % [item_n, get_ch1_forage_count()], "Masuk ke ransel (slot bawah).", 3.2)
 
 		"clear_extra_log_0", "clear_extra_log_1", "clear_extra_log_2", "clear_extra_log_3", "clear_extra_log_4", "clear_extra_log_5":
 			var eidx: int = int(action_id.split("_")[3])
@@ -2426,7 +2450,7 @@ func handle_story_action(action_id: String) -> bool:
 			ch1_torn_pages_found = true
 			AchievementManager.check_archivist()
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -4.0, 0.03)
-			AudioManager.play_voice("res://assets/audio/voices/voice_bima_torn_pages.ogg")
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch2_final_log.ogg")
 			_add_log("Sobekan Log Pak Darma (Hari 6)", "Sesuai memo dari Kantor Dinas, di laci nakas kamar tidur Pos Sektor IV terselip sobekan halaman log: \"Darma tidak cuti! Jangan percaya laporan kantor. Segel Dukuh Sela melemah — jangan keluar jalur malam!\" Tidur sebelum Hari ke-7.")
 			GameManager.push_notification(
 				"Sobekan Kertas — Catatan Pak Darma",
@@ -2592,7 +2616,7 @@ func handle_story_action(action_id: String) -> bool:
 				return false
 			ch2_clue_rawa = true
 			AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -4.0, 0.02)
-			AudioManager.play_voice("res://assets/audio/voices/voice_darma_ht_day3.ogg")
+			AudioManager.play_voice("res://assets/audio/voices/voice_darma_ch2_rawa_tape.ogg")
 			_add_log("Tas Lapangan & Repeater Pak Darma", "Rekaman terakhir menyebut Pak Darma berlari ke Gua Labirin Petilasan membawa Buku Log Terakhir.")
 			GameManager.cutscene_requested.emit("clue_rawa")
 
@@ -3092,7 +3116,7 @@ func handle_story_action(action_id: String) -> bool:
 			if ch7_darma_talked:
 				return false
 			ch7_darma_talked = true
-			AudioManager.play_voice("res://assets/audio/voices/voice_darma_ch3_confront.ogg")
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch7_darma_bound.ogg")
 			_add_log("Pak Darma (Terikat Akar)", "\"Saat kalian menerobos ke Pos Induk, aku kembali ke gerbang rel menahan Sang Penunggu. Akarnya menyeretku ke Rawa Paku Bumi — kabut merasuki tubuhku untuk memburumu di tiga patok tadi, lalu menarik dan mengikatku di altar ini begitu kau menembus gerbang! Perjanjian 1966 hanya putus bila Paku Bumi dipatahkan dan arsip aslinya dibawa ke sini.\"")
 			GameManager.push_notification("Pak Darma", "Akar beringin melilit kakinya. Ia memohon Bima menyalakan 3 lentera sebelum Sang Penunggu kembali.", 5.5)
 
@@ -3102,7 +3126,7 @@ func handle_story_action(action_id: String) -> bool:
 			ch7_ally_talked = true
 			var is_sari7: bool = (GameManager.ch3_choice == "save_villagers")
 			var ally_name7: String = "Sari" if is_sari7 else "Jaka"
-			AudioManager.play_voice("res://assets/audio/voices/voice_sari_ch3.ogg" if is_sari7 else "res://assets/audio/voices/voice_jaka_ch3.ogg")
+			AudioManager.play_voice("res://assets/audio/voices/voice_sari_ch3.ogg" if is_sari7 else "res://assets/audio/voices/voice_ch7_jaka_gate.ogg")
 			var ally_line7: String = "\"Maaf kami terpisah di balik Pos Induk — engkel Jaka tak sanggup lewat rawa, jadi kami memutar lewat punggung bukit timur hingga Gerbang Selatan ini. Aku berjaga di sini sambil menjaga jalur mundur; sosok-sosok itu benci cahaya langsung — sorot matanya lalu lari ke lentera berikutnya!\"" if is_sari7 else "\"Maaf kami terpisah di balik Pos Induk — kami memutar lewat punggung bukit timur menghindari rawa sampai ke Gerbang Selatan ini. Sari menjaga jalur belakang sementara aku berjaga di sini; sosok-sosok itu benci cahaya langsung — sorot matanya lalu lari ke lentera berikutnya!\""
 			_add_log("%s (Gerbang Selatan)" % ally_name7, ally_line7)
 			GameManager.heal_and_feed(20.0, 10.0, 30.0)
@@ -3112,7 +3136,7 @@ func handle_story_action(action_id: String) -> bool:
 			if ch7_hendra_talked or GameManager.ch5_hendra_fate != "redeemed":
 				return false
 			ch7_hendra_talked = true
-			AudioManager.play_voice("res://assets/audio/voices/voice_hendra_ch3.ogg")
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch7_hendra_redeemed.ogg")
 			_add_log("Pak Hendra (Menebus Kesalahan)", "\"Tiga puluh tahun aku menutup mata. Malam ini aku berjaga di belakangmu, Bima — apa pun yang kau putuskan di altar.\"")
 			GameManager.heal_and_feed(0.0, 0.0, 15.0, 60.0)
 			GameManager.push_notification("Pak Hendra", "Pak Hendra menyerahkan baterai senter cadangan. Senter +60%.", 4.5)
@@ -3156,6 +3180,8 @@ func serialize() -> Dictionary:
 		"ch1_patok_checked": ch1_patok_checked,
 		"ch1_patrol_logs_cleared": ch1_patrol_logs_cleared,
 		"ch1_day2_antenna_checked": ch1_day2_antenna_checked,
+		"ch1_day2_supply_notified": ch1_day2_supply_notified,
+		"discovered_items": discovered_items,
 		"ch1_supply_collected": ch1_supply_collected,
 		"ch1_day2_waited_night": ch1_day2_waited_night,
 		"ch1_day2_radio_done": ch1_day2_radio_done,
@@ -3275,6 +3301,9 @@ func deserialize(data: Dictionary) -> void:
 		for pi_d: int in range(mini(5, plogs.size())):
 			ch1_patrol_logs_cleared[pi_d] = bool(plogs[pi_d])
 	ch1_day2_antenna_checked = bool(data.get("ch1_day2_antenna_checked", false))
+	ch1_day2_supply_notified = bool(data.get("ch1_day2_supply_notified", ch1_day2_antenna_checked))
+	var di_raw: Variant = data.get("discovered_items", {})
+	discovered_items = di_raw.duplicate() if di_raw is Dictionary else {}
 	ch1_supply_collected = bool(data.get("ch1_supply_collected", false))
 	ch1_day2_radio_done = bool(data.get("ch1_day2_radio_done", false))
 	ch1_day2_waited_night = bool(data.get("ch1_day2_waited_night", ch1_day2_radio_done))

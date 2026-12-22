@@ -1,1 +1,12 @@
-v0.35.0 (code 105) [PATCH_ONLY]: Fix pop-up achievement muncul 1x saja (tanpa spam/beruntun) & fix unlimited jamur sekitar Posko 4 (one-shot + hilang + tersimpan di save)
+[PATCH_ONLY] v102 (0.36.0): Perombakan total 130 voiceline Google Gemini TTS & perbaikan alur cerita
+
+- Hapus seluruh 109 audio voiceline lama + 2 file orphan (voice_ch4_ally_rescue, voice_hendra_day1_hint)
+- Generate ulang seluruh 130 voiceline (107 revisi + 23 baru) dengan 15 karakter tetap Google Gemini TTS (id-ID)
+- Simpan mapping permanen di assets/audio/voices/voice_cast_manifest.json
+- Perbaiki 7 bug audio & alur cerita (Anomali Malam, Bangun Hari 5, Halte Hari 6, Rawa Kabut Bab 2, Gua Labirin Bab 2, 6 cutscene Depo/Terowongan Bab 4, 4 dialog Bab 7)
+- Pisahkan cutscene Antena Hari 2 dari paket suplai (+ klakson mobil kurir 5 detik kemudian)
+- Tambah 4 mini-cutscene penemuan item pertama Hari 3 (Jamur, Berry, Madu, Getah Pinus)
+- Fix plot hole busi genset di Warung Kalirejo Hari 4 (sekuens 3-baris natural)
+- Matikan total seluruh lampu pos pada sabotase genset Hari 6
+- Tambah trigger voiceline momen besar (Pertigaan Hutan Larangan Bab 2, Jembatan Gantung & Gapura Dukuh Sela Bab 2B)
+- Tambah anti-repeat randomizer untuk 4 variasi kabut gelap & 3 variasi reaksi suara aneh

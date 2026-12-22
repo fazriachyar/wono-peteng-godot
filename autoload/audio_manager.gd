@@ -13,6 +13,7 @@ var _voice_queue_vol_db: float = -1.5
 var _music_base_db: float = -18.0
 var _ambient_base_db: float = -20.0
 var _voice_base_db: float = -1.5
+var _last_random_voice: Dictionary = {}
 var _heartbeat_player: AudioStreamPlayer
 var _breathing_player: AudioStreamPlayer
 
@@ -209,6 +210,25 @@ func _on_voice_finished() -> void:
 
 func is_voice_playing() -> bool:
 	return (_voice_player != null and _voice_player.playing) or not _voice_queue.is_empty()
+
+
+func play_voice_random_no_repeat(category: String, paths: Array, volume_db: float = -1.5) -> String:
+	var valid: Array[String] = []
+	for item in paths:
+		var vp: String = str(item)
+		if not vp.is_empty() and (_stream_cache.has(vp) or ResourceLoader.exists(vp)):
+			valid.append(vp)
+	if valid.is_empty():
+		return ""
+	var last_picked: String = str(_last_random_voice.get(category, ""))
+	var pool: Array[String] = []
+	for vp2: String in valid:
+		if vp2 != last_picked or valid.size() == 1:
+			pool.append(vp2)
+	var chosen: String = pool[randi() % pool.size()]
+	_last_random_voice[category] = chosen
+	play_voice(chosen, volume_db)
+	return chosen
 
 
 func stop_voice() -> void:
