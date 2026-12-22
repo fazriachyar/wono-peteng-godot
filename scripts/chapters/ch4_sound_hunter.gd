@@ -24,10 +24,12 @@ var _search_timer: float = 0.0
 var _retreat_timer: float = 0.0
 var _growl_cooldown: float = 0.0
 var _attack_cooldown: float = 0.0
+var _attack_windup_timer: float = 0.0
 var _anim_time: float = 0.0
 
 var _body_pivot: Node3D = null
 var _head_pivot: Node3D = null
+var _eye_mat: StandardMaterial3D = null
 
 
 func _ready() -> void:
@@ -66,11 +68,11 @@ func _build_silhouette_mesh() -> void:
 	void_mat.albedo_color = Color(0.02, 0.02, 0.025)
 	void_mat.roughness = 0.98
 
-	var eye_mat: StandardMaterial3D = StandardMaterial3D.new()
-	eye_mat.albedo_color = Color(0.86, 0.92, 0.88)
-	eye_mat.emission_enabled = true
-	eye_mat.emission = Color(0.72, 0.88, 0.82)
-	eye_mat.emission_energy_multiplier = 2.6
+	_eye_mat = StandardMaterial3D.new()
+	_eye_mat.albedo_color = Color(0.86, 0.92, 0.88)
+	_eye_mat.emission_enabled = true
+	_eye_mat.emission = Color(0.72, 0.88, 0.82)
+	_eye_mat.emission_energy_multiplier = 2.6
 
 	# Jubah tinggi ramping melayang bungkuk (~2.35 m) — tanpa OmniLight3D demi performa Android GLES3!
 	var torso: MeshInstance3D = MeshInstance3D.new()
@@ -132,7 +134,7 @@ func _build_silhouette_mesh() -> void:
 		sl_box.size = Vector3(0.05, 0.025, 0.03)
 		slit.mesh = sl_box
 		slit.position = Vector3(ex, 0.03, -0.22)
-		slit.material_override = eye_mat
+		slit.material_override = _eye_mat
 		_head_pivot.add_child(slit)
 
 
@@ -183,29 +185,65 @@ func _pick_farthest_patrol_point() -> Vector3:
 
 
 func _process(delta: float) -> void:
+	if GameManager.state != GameManager.GameState.PLAYING or _player == null or _player.input_locked:
+		return
+
 	_anim_time += delta
 	_growl_cooldown = maxf(0.0, _growl_cooldown - delta)
 	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
-
-	if GameManager.state != GameManager.GameState.PLAYING or _player == null or _player.input_locked:
-		return
 
 	# Catatan: Pemburu Kabut sengaja TIDAK memeriksa GameManager.flashlight_on!
 	var p_pos: Vector3 = _player.global_position
 	var p_dist: float = Vector2(global_position.x - p_pos.x, global_position.z - p_pos.z).length()
 	var p_speed: float = Vector2(_player.velocity.x, _player.velocity.z).length()
 
-	# Cek terkaman (hanya jika tidak sedang retreat)
+	# Tension horor berdasarkan kedekatan Pemburu Kabut saat tidak retreat
+	if current_state != HunterState.RETREAT and p_dist < 22.0:
+		var t_val: float = clampf(1.0 - (p_dist / 22.0), 0.18, 0.92)
+		GameManager.horror_tension = maxf(GameManager.horror_tension, t_val)
+
+	# Windup telegraph serangan (0.32s) agar pemain punya celah reaksi yang adil
+	if _attack_windup_timer > 0.0:
+		_attack_windup_timer -= delta
+		_move_toward_xz(p_pos, 1.35, delta)
+		if _body_pivot != null:
+			_body_pivot.rotation.x = lerpf(_body_pivot.rotation.x, 0.36, minf(1.0, delta * 12.0))
+		if _eye_mat != null:
+			_eye_mat.emission_energy_multiplier = 6.5
+		if _attack_windup_timer <= 0.0:
+			var hit_dist: float = 1.55 if _player.is_sneaking else 2.35
+			if p_dist <= hit_dist:
+				_attack_cooldown = 4.5
+				_retreat_timer = 6.5
+				current_state = HunterState.RETREAT
+				# SFX screech hantu berkeliaran dihilangkan sesuai arahan desain Chapter 4
+				GameManager.record_segment_fail("ch4_hunter")
+				GameManager.trigger_haptic(55)
+				GameManager.apply_damage(25.0, "Pemburu Kabut menerkam ke arah suaramu! Jongkok (Sneak) & diam saat ia mendekat.")
+			else:
+				_attack_cooldown = 1.8
+				current_state = HunterState.SEARCH
+				_search_timer = 2.6
+		return
+
+	# Mulai telegraph terkaman (hanya jika tidak sedang retreat)
 	if current_state != HunterState.RETREAT and _attack_cooldown <= 0.0:
 		var strike_dist: float = 1.15 if _player.is_sneaking else 1.95
 		if p_dist <= strike_dist:
-			_attack_cooldown = 4.5
-			_retreat_timer = 6.5
-			current_state = HunterState.RETREAT
-			# SFX screech hantu berkeliaran dihilangkan sesuai arahan desain Chapter 4
-			GameManager.record_segment_fail("ch4_hunter")
-			GameManager.apply_damage(25.0, "Pemburu Kabut menerkam ke arah suaramu! Jongkok (Sneak) & diam saat ia mendekat.")
+			_attack_windup_timer = 0.32
+			GameManager.trigger_haptic(25)
+			GameManager.horror_pulse.emit(0.55)
 			return
+
+	if _eye_mat != null:
+		var target_eye: float = 2.2
+		if current_state == HunterState.INVESTIGATE:
+			target_eye = 4.2
+		elif current_state == HunterState.SEARCH:
+			target_eye = 3.2
+		elif current_state == HunterState.RETREAT:
+			target_eye = 1.2
+		_eye_mat.emission_energy_multiplier = lerpf(_eye_mat.emission_energy_multiplier, target_eye, minf(1.0, delta * 6.0))
 
 	match current_state:
 		HunterState.PATROL:

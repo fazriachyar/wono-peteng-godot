@@ -19,6 +19,8 @@ var _patrol_idx: int = 0
 var _pursuit_mode: bool = false
 var _alert_timer: float = 0.0
 var _attack_cooldown: float = 0.0
+var _attack_windup_timer: float = 0.0
+var _pulse_time: float = 0.0
 var _voice_timer: float = 10.0
 var _anim_player: AnimationPlayer = null
 var _eye_light: OmniLight3D = null
@@ -125,6 +127,7 @@ func _physics_process(delta: float) -> void:
 	if _player == null or not is_instance_valid(_player) or _player.input_locked:
 		return
 
+	_pulse_time += delta
 	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
 	_voice_timer -= delta
 
@@ -152,20 +155,44 @@ func _physics_process(delta: float) -> void:
 		var t_val: float = clampf(1.0 - (flat_dist / 26.0), 0.15, 0.95)
 		GameManager.horror_tension = maxf(GameManager.horror_tension, t_val)
 
+	# Indikator visual cahaya mata Pak Darma sesuai status aggro
+	if is_instance_valid(_eye_light):
+		if _attack_windup_timer > 0.0:
+			_eye_light.light_energy = 2.45
+			_eye_light.light_color = Color(1.0, 0.08, 0.06)
+			_eye_light.omni_range = 11.5
+		elif _pursuit_mode:
+			_eye_light.light_energy = 1.65 + sin(_pulse_time * 9.0) * 0.45
+			_eye_light.light_color = Color(1.0, 0.12, 0.10)
+			_eye_light.omni_range = 10.5
+		elif _alert_timer > 0.0:
+			_eye_light.light_energy = 1.25
+			_eye_light.light_color = Color(0.98, 0.18, 0.12)
+			_eye_light.omni_range = 8.8
+		else:
+			_eye_light.light_energy = 0.48
+			_eye_light.light_color = Color(0.85, 0.34, 0.18)
+			_eye_light.omni_range = 6.5
+
+	var adapt_mult: float = GameManager.get_enemy_speed_multiplier("ch6_darma")
 	var move_target: Vector3
 	var speed: float
 	if _pursuit_mode:
 		move_target = _player.global_position
-		speed = clampf(4.25 + broken_boost * 0.45 - reinforce_calm * 0.2, 3.8, 5.1)
+		speed = clampf(4.25 + broken_boost * 0.45 - reinforce_calm * 0.2, 3.8, 5.1) * adapt_mult
 	elif _alert_timer > 0.0:
 		move_target = _player.global_position
-		speed = clampf(3.1 + broken_boost - reinforce_calm, 2.5, 4.6)
+		speed = clampf(3.1 + broken_boost - reinforce_calm, 2.5, 4.6) * adapt_mult
 	else:
 		var pt: Vector3 = PATROL_POINTS[_patrol_idx]
 		move_target = Vector3(pt.x, global_position.y, pt.z)
 		speed = clampf(2.0 + broken_boost * 0.4, 1.8, 3.2)
 		if Vector2(move_target.x - global_position.x, move_target.z - global_position.z).length() < 2.4:
 			_patrol_idx = (_patrol_idx + 1) % PATROL_POINTS.size()
+
+	if _attack_windup_timer > 0.0:
+		move_target = _player.global_position
+		speed *= 0.30
 
 	var dir: Vector3 = move_target - global_position
 	dir.y = 0.0
@@ -185,11 +212,25 @@ func _physics_process(delta: float) -> void:
 			-5.5, 34.0
 		)
 
-	if flat_dist < 2.1 and _attack_cooldown <= 0.0:
-		_attack_cooldown = 2.6
+	# Windup telegraph serangan Pak Darma (0.36s) agar bisa dihindari pemain
+	if _attack_windup_timer > 0.0:
+		_attack_windup_timer -= delta
+		if _attack_windup_timer <= 0.0:
+			if flat_dist <= 2.55:
+				_attack_cooldown = 2.6
+				GameManager.record_segment_fail("ch6_darma")
+				GameManager.trigger_haptic(55)
+				GameManager.apply_damage(24.0, "Serangan Pak Darma yang dirasuki kabut")
+			else:
+				_attack_cooldown = 1.8
+	elif flat_dist < 2.1 and _attack_cooldown <= 0.0:
+		_attack_windup_timer = 0.36
+		GameManager.trigger_haptic(26)
+		GameManager.horror_pulse.emit(0.55)
 		AudioManager.play_sfx_3d(
 			"res://assets/audio/sfx/sfx_ch6_darma_growl.ogg",
 			global_position + Vector3(0.0, 1.4, 0.0),
 			-2.5, 25.0
 		)
-		GameManager.apply_damage(24.0, "Serangan Pak Darma yang dirasuki kabut")
+		if _anim_player != null:
+			WorldBuilder.play_npc_animation(_anim_player, "yelling")

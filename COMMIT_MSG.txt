@@ -1,6 +1,1 @@
-[PATCH_ONLY] v120 (0.54.0): Fix Parse Error Ch7EntityBoss CI & Tambah 3D HP Bar + Kombat Penunggu Bayangan Bab 7
-
-- Fix GDScript Parse Error di scripts/chapters/ch7_entity_boss.gd baris 694-697 (kurang 1 tab indentasi di dalam elif _lose_sight_timer > 2.5:) yang memblokir build CI v119
-- Tambah 3D HP Bar (45 HP, billboard + hit-flash) dan collider tebasan kapak (Interactable ch7_attack_stalker_0/1) pada kedua Penunggu Bayangan (Ch7Stalker_0 & Ch7Stalker_1) di Bab 7
-- Tambah handler serangan kapak (_on_ch7_stalker_attacked), guard player.input_locked agar tidak menyerang saat cutscene/Panel Keputusan, dan otomatis kalahkan sisa Penunggu Bayangan saat Boss Utama tumbang
-- Bump versi ke v120 / 0.54.0 (version/code 124)
+[PATCH_ONLY] v121 (0.55.0): Polish AI Stealth & Telegraph Serangan (Pemburu Kabut Bab 4 & Pak Darma Bab 6)
