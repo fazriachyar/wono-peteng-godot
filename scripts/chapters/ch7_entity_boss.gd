@@ -57,6 +57,10 @@ var _hit_interact: Interactable = null
 var _hp_bar_root: Node3D = null
 var _hp_fill_pivot: Node3D = null
 var _hp_fill_mat: StandardMaterial3D = null
+var _los_query: PhysicsRayQueryParameters3D = null
+var _last_hp_bar_state: int = -1
+var _last_eye_mode: int = -1
+var _last_eye_energy: float = -1.0
 
 
 func _ready() -> void:
@@ -316,17 +320,21 @@ func _update_healthbar_3d() -> void:
 		_hp_fill_pivot.scale.x = maxf(0.001, ratio)
 		_hp_fill_pivot.scale.y = (1.0 + sin(_anim_time * 9.0) * 0.20) if _is_recovering else 1.0
 	if _hp_fill_mat != null:
-		if _hit_react_timer > 0.32:
-			_hp_fill_mat.albedo_color = Color(1.0, 0.95, 0.78)
-		elif current_state == BossState.STUNNED:
-			_hp_fill_mat.albedo_color = Color(1.0, 0.84, 0.28)
-		elif _is_recovering:
+		var bar_state: int = 4 if _hit_react_timer > 0.32 else (3 if current_state == BossState.STUNNED else (2 if _is_recovering else (1 if _phase2_triggered else 0)))
+		if bar_state == 2:
 			var pulse: float = 0.5 + 0.5 * sin(_anim_time * 9.0)
 			_hp_fill_mat.albedo_color = Color(0.95, 0.34, 0.12).lerp(Color(0.28, 0.96, 0.44), pulse)
-		elif _phase2_triggered:
-			_hp_fill_mat.albedo_color = Color(0.96, 0.10, 0.32)
-		else:
-			_hp_fill_mat.albedo_color = Color(0.88, 0.12, 0.10)
+			_last_hp_bar_state = 2
+		elif bar_state != _last_hp_bar_state:
+			_last_hp_bar_state = bar_state
+			if bar_state == 4:
+				_hp_fill_mat.albedo_color = Color(1.0, 0.95, 0.78)
+			elif bar_state == 3:
+				_hp_fill_mat.albedo_color = Color(1.0, 0.84, 0.28)
+			elif bar_state == 1:
+				_hp_fill_mat.albedo_color = Color(0.96, 0.10, 0.32)
+			else:
+				_hp_fill_mat.albedo_color = Color(0.88, 0.12, 0.10)
 
 
 func receive_axe_hit(attacker_pos: Vector3) -> bool:
@@ -451,13 +459,18 @@ func _has_line_of_sight(from_pos: Vector3, to_pos: Vector3) -> bool:
 	var space: PhysicsDirectSpaceState3D = w3d.direct_space_state
 	if space == null:
 		return true
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from_pos, to_pos)
-	query.collision_mask = 1
-	query.collide_with_areas = false
-	query.collide_with_bodies = true
+	if _los_query == null:
+		_los_query = PhysicsRayQueryParameters3D.new()
+		_los_query.collision_mask = 1
+		_los_query.collide_with_areas = false
+		_los_query.collide_with_bodies = true
+	_los_query.from = from_pos
+	_los_query.to = to_pos
 	if _player != null:
-		query.exclude = [_player.get_rid()]
-	var hit: Dictionary = space.intersect_ray(query)
+		_los_query.exclude = [_player.get_rid()]
+	else:
+		_los_query.exclude = []
+	var hit: Dictionary = space.intersect_ray(_los_query)
 	return hit.is_empty()
 
 
@@ -465,8 +478,16 @@ func can_detect_player() -> bool:
 	if _player == null or _player.input_locked:
 		return false
 	var p_pos: Vector3 = _player.global_position
-	var dist_xz: float = Vector2(global_position.x - p_pos.x, global_position.z - p_pos.z).length()
+	var dx: float = global_position.x - p_pos.x
+	var dz: float = global_position.z - p_pos.z
+	var dist_sq: float = dx * dx + dz * dz
+	var max_det: float = 26.0 if GameManager.flashlight_on else 16.5
+	if dist_sq >= max_det * max_det:
+		return false
+	var dist_xz: float = sqrt(dist_sq)
 	var horiz_speed: float = Vector2(_player.velocity.x, _player.velocity.z).length()
+	if _player.is_sneaking and not GameManager.flashlight_on and horiz_speed < 0.5 and dist_xz > 4.5:
+		return false
 	var boss_eye: Vector3 = global_position + Vector3(0.0, 2.2, 0.0)
 	var player_target: Vector3 = p_pos + Vector3(0.0, 1.15 if _player.is_sneaking else 1.65, 0.0)
 	var has_los: bool = _has_line_of_sight(boss_eye, player_target)
@@ -615,15 +636,26 @@ func _process(delta: float) -> void:
 	if _eye_mat != null:
 		if current_state == BossState.STUNNED:
 			var blink: float = 0.5 + 0.5 * sin(_anim_time * 24.0)
-			_eye_mat.emission = Color(1.0, 0.92, 0.58)
-			_eye_mat.emission_energy_multiplier = 1.6 + blink * 3.8
+			if _last_eye_mode != 2:
+				_eye_mat.emission = Color(1.0, 0.92, 0.58)
+				_last_eye_mode = 2
+			_last_eye_energy = 1.6 + blink * 3.8
+			_eye_mat.emission_energy_multiplier = _last_eye_energy
 		elif _is_recovering:
 			var r_blink: float = 0.5 + 0.5 * sin(_anim_time * 10.0)
-			_eye_mat.emission = Color(0.32, 0.95, 0.45)
-			_eye_mat.emission_energy_multiplier = 2.8 + r_blink * 2.2
+			if _last_eye_mode != 1:
+				_eye_mat.emission = Color(0.32, 0.95, 0.45)
+				_last_eye_mode = 1
+			_last_eye_energy = 2.8 + r_blink * 2.2
+			_eye_mat.emission_energy_multiplier = _last_eye_energy
 		else:
-			_eye_mat.emission = Color(0.95, 0.16, 0.12)
-			_eye_mat.emission_energy_multiplier = 3.8 + flash_exposure * 2.2
+			var target_e: float = 3.8 + flash_exposure * 2.2
+			if _last_eye_mode != 0:
+				_eye_mat.emission = Color(0.95, 0.16, 0.12)
+				_last_eye_mode = 0
+			if absf(target_e - _last_eye_energy) > 0.02:
+				_last_eye_energy = target_e
+				_eye_mat.emission_energy_multiplier = target_e
 
 	# Cek stun senter setiap frame
 	step_flashlight_stun_check(delta)
@@ -664,7 +696,9 @@ func _process(delta: float) -> void:
 			if _attack_windup_timer > 0.0:
 				_attack_windup_timer -= delta
 				_move_toward_xz(p_pos, hunt_speed * 0.25, delta)
-				if _eye_mat != null:
+				if _eye_mat != null and _last_eye_mode != 3:
+					_last_eye_mode = 3
+					_last_eye_energy = 7.5
 					_eye_mat.emission = Color(1.0, 0.14, 0.08)
 					_eye_mat.emission_energy_multiplier = 7.5
 				if _body_pivot != null:

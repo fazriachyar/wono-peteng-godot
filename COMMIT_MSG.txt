@@ -1,1 +1,1 @@
-v0.98.0 (v167): Fix Bab 2B (chapter 8) save slot clamp bug in save_system_helper.gd and add dirty-checks to Ch6 Darma eye light & Ch4 SoundHunter eye material [PATCH_ONLY]
+v0.99.0 (v168): Optimize Ch7EntityBoss (distance early-out before LOS raycast, reusable PhysicsRayQueryParameters3D, dirty-checked 3D healthbar & eye material updates) [PATCH_ONLY]
