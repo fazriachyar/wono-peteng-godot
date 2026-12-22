@@ -58,7 +58,9 @@ void fragment() {
 
 	float tint_var = 0.84 + 0.18 * sin(v_world_pos.x * 0.12 + v_world_pos.z * 0.15);
 
-	ALBEDO = albedo.rgb * tex.rgb * tint_var * cloud_shade;
+	vec3 leaf_raw = albedo.rgb * tex.rgb * tint_var * cloud_shade;
+	float leaf_lum = dot(leaf_raw, vec3(0.2126, 0.7152, 0.0722));
+	ALBEDO = mix(vec3(leaf_lum), leaf_raw, 0.76) * 0.82;
 	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
 	AO = mix(0.22, 1.0, COLOR.r);
 	AO_LIGHT_AFFECT = ao_light_affect;

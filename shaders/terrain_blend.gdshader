@@ -81,9 +81,9 @@ void fragment() {
 	forest_col *= mix(0.48, 1.02, canopy_open);
 
 	// Blend forest floor -> dirt trail -> steep rocky slopes -> asphalt shoulder
-	vec3 albedo = mix(forest_col, trail_col * 1.02, trail_w);
-	albedo = mix(albedo, rock_col * 0.92, rock_w);
-	albedo = mix(albedo, vec3(0.15, 0.16, 0.17), road_w * 0.82);
+	vec3 albedo = mix(forest_col * 0.80, trail_col * 0.70, trail_w);
+	albedo = mix(albedo, rock_col * 0.74, rock_w);
+	albedo = mix(albedo, vec3(0.13, 0.14, 0.15), road_w * 0.86);
 
 	if (!low_quality) {
 		// Real-time drifting cloud shadows (skipped on LOW or when disabled)

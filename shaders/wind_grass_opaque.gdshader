@@ -7,9 +7,9 @@ render_mode cull_disabled, depth_draw_opaque;
 // - Synchronized drifting cloud shadows + gusting wind waves + warm sunlit tips.
 // - Warp-coherent `low_quality` fast path (0 fragment texture fetches, no BACKLIGHT) for low-end Android GPUs.
 uniform bool low_quality = false;
-uniform vec4 root_color : source_color = vec4(0.07, 0.12, 0.06, 1.0);
-uniform vec4 tip_color : source_color = vec4(0.28, 0.44, 0.19, 1.0);
-uniform vec4 dry_tip_color : source_color = vec4(0.42, 0.44, 0.21, 1.0);
+uniform vec4 root_color : source_color = vec4(0.10, 0.11, 0.06, 1.0);
+uniform vec4 tip_color : source_color = vec4(0.18, 0.25, 0.11, 1.0);
+uniform vec4 dry_tip_color : source_color = vec4(0.29, 0.26, 0.14, 1.0);
 uniform float wind_strength : hint_range(0.0, 0.5) = 0.14;
 uniform float wind_speed : hint_range(0.1, 4.0) = 2.15;
 uniform float roughness_value : hint_range(0.0, 1.0) = 0.84;
@@ -72,6 +72,10 @@ void fragment() {
 		ALBEDO = grad * COLOR.rgb * cloud_shade;
 		BACKLIGHT = chosen_tip * 0.42 * v_height * cloud_shade;
 	}
+	// Blend blade normals upward so grass integrates organically into terrain lighting
+	NORMAL = normalize(mix(vec3(0.0, 1.0, 0.0), FRONT_FACING ? NORMAL : -NORMAL, 0.32));
+	AO = mix(0.45, 1.0, v_height);
+	AO_LIGHT_AFFECT = 0.60;
 	ROUGHNESS = roughness_value;
-	SPECULAR = 0.08;
+	SPECULAR = 0.14;
 }

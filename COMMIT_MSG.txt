@@ -1,1 +1,1 @@
-v132 (v0.63.0): Soft shadow upgrade (2048px + PCF) & serious survival-horror daytime lighting/shaders
+v133 (v0.64.0): True Tinggi realism (100% native res + FXAA, canopy shadows on Android, angled sunlight, filmic post-FX sharpen/grading, realistic grass/asphalt/halte concrete)

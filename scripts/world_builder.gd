@@ -849,7 +849,7 @@ static func _build_asphalt_highway_at(parent: Node3D, road_z: float, road_half_w
 	road_mi.name = "%sAsphaltHighway" % name_prefix
 	road_mi.mesh = road_mesh
 	road_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var road_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/asphalt_road.png", Color(0.86, 0.87, 0.89), 0.90, 0.28)
+	var road_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/asphalt_road.png", Color(0.24, 0.25, 0.27), 0.78, 0.28)
 	road_mi.material_override = road_mat
 	parent.add_child(road_mi)
 
@@ -3621,7 +3621,7 @@ static func _build_bus_stop_shelter(parent: Node3D) -> void:
 
 	var metal_mat: StandardMaterial3D = _make_mat("res://assets/textures/rusted_metal.png", "res://assets/textures/rusted_metal_normal.png", Color(0.24, 0.34, 0.28), 0.72, 0.45, Vector3(2.0, 2.0, 1.0))
 	var wood_mat: StandardMaterial3D = _make_mat("res://assets/textures/village_wood_aged.png", "", Color(0.68, 0.56, 0.44), 0.88, 0.0, Vector3(2.0, 1.5, 1.0))
-	var conc_mat: StandardMaterial3D = _make_mat("res://assets/textures/weathered_wall.png", "res://assets/textures/weathered_wall_normal.png", Color(0.62, 0.62, 0.58), 0.94, 0.0, Vector3(2.5, 1.0, 1.0))
+	var conc_mat: StandardMaterial3D = _make_mat("res://assets/textures/weathered_wall.png", "res://assets/textures/weathered_wall_normal.png", Color(0.28, 0.29, 0.27), 0.92, 0.0, Vector3(2.5, 1.0, 1.0))
 	var sign_mat: StandardMaterial3D = StandardMaterial3D.new()
 	sign_mat.albedo_color = Color(0.95, 0.95, 0.92)
 	sign_mat.roughness = 0.65

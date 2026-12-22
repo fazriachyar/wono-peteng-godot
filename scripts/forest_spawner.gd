@@ -344,7 +344,7 @@ func populate_forest(is_ch2: bool) -> void:
 
 			var is_mob_os: bool = OS.has_feature("android") or OS.has_feature("mobile")
 			var cast_tree_shadows: bool = GameManager.gfx_shadows_enabled and not is_low
-			var cast_canopy_shadows: bool = cast_tree_shadows and not is_mobile and not is_mob_os
+			var cast_canopy_shadows: bool = cast_tree_shadows and not is_mobile
 			for a_idx: int in range(ARCHETYPE_COUNT):
 				var xf_list: Array = arch_xforms[a_idx]
 				if xf_list.is_empty():
@@ -984,7 +984,7 @@ func apply_graphics_settings() -> void:
 	var is_mobile: bool = GameManager.quality_low
 	var is_mob_os: bool = OS.has_feature("android") or OS.has_feature("mobile")
 	var new_radius: float = clampf(GameManager.gfx_grass_distance, 8.0, 22.0)
-	var new_cell: float = 0.78 if is_low else (0.58 if is_mobile else (0.56 if is_mob_os else 0.48))
+	var new_cell: float = 0.78 if is_low else (0.56 if is_mobile else 0.46)
 	var need_grass_realloc: bool = (absf(new_radius - _dyn_grass_radius) > 0.1 or absf(new_cell - _dyn_grass_cell) > 0.01)
 	_dyn_grass_radius = new_radius
 	_dyn_grass_cell = new_cell
@@ -1022,7 +1022,7 @@ func apply_graphics_settings() -> void:
 			c_mat.set_shader_parameter("low_quality", is_low)
 			c_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.38)
 
-	var tree_vis_dist: float = 48.0 if is_low else (76.0 if is_mobile else (88.0 if is_mob_os else TREE_VISIBILITY_DIST))
+	var tree_vis_dist: float = 48.0 if is_low else (76.0 if is_mobile else TREE_VISIBILITY_DIST)
 	var under_vis_dist: float = 22.0 if is_low else (36.0 if is_mobile else (42.0 if is_mob_os else FERN_VISIBILITY_DIST))
 	var cast_tree_shadows: bool = GameManager.gfx_shadows_enabled and not is_low
 	var cast_canopy_shadows: bool = cast_tree_shadows and not is_mobile and not is_mob_os

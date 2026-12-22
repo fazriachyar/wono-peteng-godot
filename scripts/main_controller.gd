@@ -9,6 +9,8 @@ extends Node3D
 @onready var mobile_hud: Control = $HudLayer/MobileHud
 
 var _sky_mat: ShaderMaterial = null
+var _post_fx_layer: CanvasLayer = null
+var _post_fx_mat: ShaderMaterial = null
 var _house_lights: Array[OmniLight3D] = []
 var _ch3_lanterns: Array[OmniLight3D] = []
 var _day2_mud_group: Node3D = null
@@ -150,6 +152,7 @@ func _ready() -> void:
 	sun_light.directional_shadow_max_distance = 62.0
 
 	_setup_dynamic_sky()
+	_setup_cinematic_post_fx()
 	_setup_rain_particles()
 
 	GameManager.register_runtime_capture(Callable(self, "_capture_runtime_save_state"))
@@ -234,6 +237,26 @@ func _setup_dynamic_sky() -> void:
 	env.glow_bloom = 0.06
 	env.glow_hdr_threshold = 1.12
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+
+
+func _setup_cinematic_post_fx() -> void:
+	if _post_fx_layer != null:
+		return
+	var sh: Shader = ResourceLoader.load("res://shaders/cinematic_post.gdshader") as Shader
+	if sh == null:
+		return
+	_post_fx_layer = CanvasLayer.new()
+	_post_fx_layer.name = "CinematicPostFxLayer"
+	_post_fx_layer.layer = 0
+	add_child(_post_fx_layer)
+	var rect: ColorRect = ColorRect.new()
+	rect.name = "PostFxRect"
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_post_fx_mat = ShaderMaterial.new()
+	_post_fx_mat.shader = sh
+	rect.material = _post_fx_mat
+	_post_fx_layer.add_child(rect)
 
 
 func _rebuild_world(chapter: GameManager.ChapterId) -> void:
@@ -1288,9 +1311,9 @@ func _update_atmosphere(_delta: float) -> void:
 
 	var solar_angle: float = ((active_hour - 6.0) / 24.0) * TAU
 	var sun_dir: Vector3 = Vector3(
-		cos(solar_angle) * 0.94,
-		sin(solar_angle),
-		-0.24
+		cos(solar_angle) * 0.82 + 0.24,
+		minf(sin(solar_angle), 0.68),
+		-0.56
 	).normalized()
 	var moon_dir: Vector3 = (-sun_dir).normalized()
 
@@ -1316,7 +1339,7 @@ func _update_atmosphere(_delta: float) -> void:
 		_sky_mat.set_shader_parameter("moon_dir", moon_dir)
 		_sky_mat.set_shader_parameter("day_factor", day_factor)
 		_sky_mat.set_shader_parameter("sunset_factor", sunset_factor)
-		_sky_mat.set_shader_parameter("cloud_coverage", 0.68 if is_ch2 else 0.54)
+		_sky_mat.set_shader_parameter("cloud_coverage", 0.68 if is_ch2 else 0.64)
 
 	var use_moon_light: bool = (sun_elev < -0.02)
 	var light_dir: Vector3 = moon_dir if use_moon_light else sun_dir
@@ -1330,22 +1353,25 @@ func _update_atmosphere(_delta: float) -> void:
 	var moon_light_col: Color = Color(0.46, 0.58, 0.78)
 	var active_light_col: Color = moon_light_col.lerp(day_light_col, day_factor).lerp(sunset_light_col, sunset_factor * 0.78)
 	sun_light.light_color = active_light_col
-	sun_light.light_energy = (0.08 if in_cave else (lerpf(0.28, 1.98, day_factor) * (0.55 if (not in_menu and is_ch2) else 1.0)))
+	sun_light.light_energy = (0.08 if in_cave else (lerpf(0.28, 1.65, day_factor) * (0.55 if (not in_menu and is_ch2) else 1.0)))
 
-	var day_amb: Color = Color(0.36, 0.44, 0.52)
-	var sunset_amb: Color = Color(0.42, 0.31, 0.29)
+	var day_amb: Color = Color(0.26, 0.33, 0.40)
+	var sunset_amb: Color = Color(0.38, 0.28, 0.26)
 	var night_amb: Color = Color(0.14, 0.19, 0.28)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR if (in_cave or use_simple_bg) else Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_sky_contribution = 0.0 if (in_cave or use_simple_bg) else lerpf(0.25, 0.82, day_factor)
+	env.ambient_light_sky_contribution = 0.0 if (in_cave or use_simple_bg) else lerpf(0.25, 0.78, day_factor)
 	env.ambient_light_color = Color(0.08, 0.09, 0.10) if in_cave else night_amb.lerp(day_amb, day_factor).lerp(sunset_amb, sunset_factor * 0.65)
-	env.ambient_light_energy = 0.24 if in_cave else lerpf(0.28, 0.39, day_factor)
-	env.fog_sun_scatter = 0.0 if in_cave else lerpf(0.04, 0.38, day_factor)
-	env.fog_aerial_perspective = 0.0 if in_cave else lerpf(0.0, 0.34, day_factor)
-	env.adjustment_contrast = lerpf(1.04, 1.14, day_factor)
-	env.adjustment_saturation = lerpf(0.96, 0.85, day_factor)
-	env.adjustment_brightness = lerpf(1.0, 0.97, day_factor)
+	env.ambient_light_energy = 0.24 if in_cave else lerpf(0.28, 0.27, day_factor)
+	env.fog_sun_scatter = 0.0 if in_cave else lerpf(0.04, 0.42, day_factor)
+	env.fog_aerial_perspective = 0.0 if in_cave else lerpf(0.0, 0.28, day_factor)
+	env.adjustment_contrast = lerpf(1.04, 1.15, day_factor)
+	env.adjustment_saturation = lerpf(0.96, 0.84, day_factor)
+	env.adjustment_brightness = lerpf(1.0, 0.95, day_factor)
+	if _post_fx_mat != null:
+		_post_fx_mat.set_shader_parameter("day_grade_mix", 0.0 if in_cave else day_factor * 0.92)
+		_post_fx_mat.set_shader_parameter("vignette_strength", lerpf(0.18, 0.32, day_factor))
 
-	var day_fog_col: Color = Color(0.46, 0.54, 0.58)
+	var day_fog_col: Color = Color(0.32, 0.39, 0.43)
 	var sunset_fog_col: Color = Color(0.68, 0.44, 0.32)
 	var night_fog_col: Color = Color(0.05, 0.075, 0.11)
 	if is_ch2 and not in_menu:
@@ -1403,7 +1429,7 @@ func _update_atmosphere(_delta: float) -> void:
 		if _sky_mat != null and do_sky_sync and not use_simple_bg:
 			_sky_mat.set_shader_parameter("cloud_coverage", lerpf(0.68, 0.96, rain_intensity))
 	else:
-		env.tonemap_exposure = lerpf(1.0, 1.04, day_factor)
+		env.tonemap_exposure = lerpf(1.0, 0.96, day_factor)
 	if in_menu and _menu_lightning_flash > 0.01:
 		env.ambient_light_energy += _menu_lightning_flash * 0.58
 		env.ambient_light_color = env.ambient_light_color.lerp(Color(0.46, 0.58, 0.78), _menu_lightning_flash * 0.72)
@@ -3943,6 +3969,10 @@ func _apply_graphics_settings() -> void:
 		vp_gfx.positional_shadow_atlas_size = 1024 if is_high_gfx else (512 if GameManager.gfx_shadows_enabled else 256)
 	if world_env != null and world_env.environment != null:
 		world_env.environment.glow_enabled = not GameManager.gfx_low_fx
+	if _post_fx_layer != null and is_instance_valid(_post_fx_layer):
+		_post_fx_layer.visible = not GameManager.gfx_low_fx
+		if _post_fx_mat != null:
+			_post_fx_mat.set_shader_parameter("sharpen_strength", 0.36 if is_high_gfx else 0.22)
 	if sun_light != null and is_instance_valid(sun_light):
 		sun_light.shadow_enabled = GameManager.gfx_shadows_enabled
 		sun_light.shadow_bias = 0.032 if is_high_gfx else 0.036

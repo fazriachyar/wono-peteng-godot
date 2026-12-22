@@ -23,8 +23,8 @@ void sky() {
 	float horizon_curve = pow(1.0 - up, 2.8);
 
 	// 1. Dynamic sky dome gradient (Bright 13:00 tropical blue -> Warm golden sunset -> Deep starry night)
-	vec3 day_zenith = vec3(0.13, 0.26, 0.46);
-	vec3 day_horizon = vec3(0.44, 0.53, 0.59);
+	vec3 day_zenith = vec3(0.11, 0.20, 0.34);
+	vec3 day_horizon = vec3(0.36, 0.43, 0.48);
 
 	vec3 sunset_zenith = vec3(0.16, 0.20, 0.36);
 	vec3 sunset_horizon = vec3(0.88, 0.44, 0.22);
