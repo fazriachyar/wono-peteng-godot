@@ -962,7 +962,7 @@ func _process(delta: float) -> void:
 			AudioManager.play_sfx("res://assets/audio/sfx/car_horn_distant.ogg", -4.0, 0.02)
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day2_supply_arrive.ogg", -1.2)
 			GameManager.push_notification("Suara Klakson di Jalan Raya", "Bima: \"Eh, suara klakson mobil? Kayaknya paket suplai baru aja diturunin di pinggir jalan. Coba cek ke depan deh.\"", 5.0)
-			QuestManager._refresh_objective()
+			QuestManager.quest_updated.emit()
 
 	# Deteksi perempatan tanpa tanda di Hutan Larangan P.T. (menghadap +Z: Kiri = +X, Lurus = +Z, Kanan = -X)
 	_fork_trigger_cooldown = maxf(0.0, _fork_trigger_cooldown - delta)
@@ -1254,7 +1254,7 @@ func _update_atmosphere(_delta: float) -> void:
 			env.fog_density = 0.022 + GameManager.horror_tension * 0.008 + sin(_menu_time * 0.30) * 0.0008
 			env.fog_sky_affect = 0.28
 	else:
-		var power_dead: bool = QuestManager.is_genset_sabotaged() or (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and QuestManager.ch1_day >= 6 and not QuestManager.ch1_genset_running)
+		var power_dead: bool = QuestManager.is_genset_sabotaged() or (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.current_day >= 6 and not QuestManager.ch1_genset_running)
 		var genset_mult: float = 0.0 if power_dead else (1.65 if QuestManager.ch1_genset_running else 0.55)
 		var flicker: float = 1.0 + sin(_menu_time * 13.0) * 0.05
 		for i: int in range(_house_lights.size()):
