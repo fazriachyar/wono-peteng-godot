@@ -1,1 +1,1 @@
-v0.69.0 (v138): Clean monochrome glass UI/UX without amber borders [PATCH_ONLY]
+v0.70.0 (v139): Clean minimalist gameplay HUD, deduplicated header, frosted touch controls [PATCH_ONLY]

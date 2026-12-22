@@ -425,7 +425,7 @@ func _process(delta: float) -> void:
 				_phone_notif_dot.visible = true
 				_phone_notif_dot.modulate.a = 0.45 + 0.55 * pulse_p
 		else:
-			_phone_btn.add_theme_stylebox_override("normal", _make_box_style(Color(1, 1, 1, 0.22), Color(1, 1, 1, 0.72), 28, 2))
+			_phone_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.04, 0.045, 0.06, 0.56), Color(1.0, 1.0, 1.0, 0.28), 28, 1))
 			_phone_btn.modulate = Color.WHITE
 			if _phone_notif_dot != null:
 				_phone_notif_dot.visible = false
@@ -489,7 +489,7 @@ func _process(delta: float) -> void:
 				if _sprint_btn_holding:
 					_sprint_touch_btn.add_theme_stylebox_override("normal", _make_glow_circle_style(Color(0.20, 0.36, 0.28, 0.78), Color(0.72, 0.98, 0.80, 0.95), Color(0.45, 0.90, 0.65, 0.45), 58, 2, 12))
 				else:
-					_sprint_touch_btn.add_theme_stylebox_override("normal", _make_box_style(Color(1, 1, 1, 0.22), Color(1, 1, 1, 0.78), 58, 2))
+					_sprint_touch_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.04, 0.045, 0.06, 0.52), Color(1.0, 1.0, 1.0, 0.30), 58, 1))
 			else:
 				if _sprint_touch_icon != null and _sneak_icon_tex != null:
 					_sprint_touch_icon.texture = _sneak_icon_tex
@@ -498,7 +498,7 @@ func _process(delta: float) -> void:
 				if _player.is_sneaking:
 					_sprint_touch_btn.add_theme_stylebox_override("normal", _make_glow_circle_style(Color(0.14, 0.30, 0.42, 0.82), Color(0.55, 0.86, 1.0, 0.96), Color(0.35, 0.75, 0.98, 0.48), 58, 2, 12))
 				else:
-					_sprint_touch_btn.add_theme_stylebox_override("normal", _make_box_style(Color(1, 1, 1, 0.20), Color(1, 1, 1, 0.72), 58, 2))
+					_sprint_touch_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.04, 0.045, 0.06, 0.52), Color(1.0, 1.0, 1.0, 0.26), 58, 1))
 
 
 func _is_point_on_hud_button(pos: Vector2) -> bool:
@@ -720,9 +720,31 @@ func _on_stats_changed(hp: float, stam: float, hung: float, _batt: float) -> voi
 		(_hunger_bar.get_parent() as Control).visible = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1)
 
 
+func _format_hud_clock_header() -> String:
+	var clock_str: String = GameManager.get_formatted_clock().replace(" | ", "  ·  ")
+	var ch_title: String = QuestManager.get_chapter_title()
+	var day_prefix: String = "Hari %d" % GameManager.current_day
+	if ch_title.begins_with(day_prefix):
+		var rest: String = ch_title.substr(day_prefix.length()).strip_edges()
+		for sep: String in ["—", "-", "·", "|", ":"]:
+			if rest.begins_with(sep):
+				rest = rest.substr(sep.length()).strip_edges()
+				break
+		if not rest.is_empty():
+			ch_title = rest
+	return "%s  ·  %s" % [clock_str, ch_title]
+
+
+func _format_hud_objective(raw_text: String) -> String:
+	var s: String = raw_text.strip_edges()
+	var tag: String = "(Hari %d)" % GameManager.current_day
+	if s.begins_with(tag):
+		s = s.substr(tag.length()).strip_edges()
+	return s
+
+
 func _on_time_changed(_day: int, _hour: float) -> void:
-	var clock_str: String = GameManager.get_formatted_clock()
-	_clock_label.text = "%s  |  %s" % [clock_str, QuestManager.get_chapter_title()]
+	_clock_label.text = _format_hud_clock_header()
 	if _phone_clock_label != null:
 		var h_val: int = int(floorf(GameManager.hour_of_day)) % 24
 		var m_val: int = int(floorf((GameManager.hour_of_day - floorf(GameManager.hour_of_day)) * 60.0)) % 60
@@ -853,8 +875,8 @@ func _refresh_quest_ui() -> void:
 	var obj: Dictionary = QuestManager.get_active_objective_data()
 	var short_text: String = str(obj.get("short_hud_text", ""))
 	var loc_hint: String = str(obj.get("location_hint", ""))
-	_clock_label.text = "%s  |  %s" % [GameManager.get_formatted_clock(), QuestManager.get_chapter_title()]
-	_objective_label.text = "Objektif: " + short_text
+	_clock_label.text = _format_hud_clock_header()
+	_objective_label.text = _format_hud_objective(short_text)
 	_quest_btn_label.text = "Quest (%s)" % QuestManager.get_completed_ratio()
 	if _map_btn_label != null:
 		var ch2_err: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2)
@@ -1350,27 +1372,27 @@ func _build_gameplay_hud() -> void:
 	# 1. Top-Left Stats Panel — ikon saja + bar tanpa teks (MOUSE_FILTER_IGNORE agar bebas drag)
 	var stats_panel: PanelContainer = PanelContainer.new()
 	_stats_panel = stats_panel
-	stats_panel.position = Vector2(18, 18)
-	stats_panel.custom_minimum_size = Vector2(172, 0)
+	stats_panel.position = Vector2(16, 16)
+	stats_panel.custom_minimum_size = Vector2(156, 0)
 	stats_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stats_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.05, 0.06, 0.08, 0.58), Color(1, 1, 1, 0.18), 12, 1))
+	stats_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.03, 0.035, 0.048, 0.54), Color(1.0, 1.0, 1.0, 0.12), 8, 1))
 	_gameplay_hud.add_child(stats_panel)
 
 	var stats_margin: MarginContainer = MarginContainer.new()
 	stats_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stats_margin.add_theme_constant_override("margin_left", 10)
-	stats_margin.add_theme_constant_override("margin_right", 12)
-	stats_margin.add_theme_constant_override("margin_top", 8)
-	stats_margin.add_theme_constant_override("margin_bottom", 8)
+	stats_margin.add_theme_constant_override("margin_left", 9)
+	stats_margin.add_theme_constant_override("margin_right", 10)
+	stats_margin.add_theme_constant_override("margin_top", 7)
+	stats_margin.add_theme_constant_override("margin_bottom", 7)
 	stats_panel.add_child(stats_margin)
 
 	var stats_vb: VBoxContainer = VBoxContainer.new()
 	stats_vb.add_theme_constant_override("separation", 6)
 	stats_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stats_margin.add_child(stats_vb)
-	_hp_bar = _add_stat_bar(stats_vb, "res://assets/textures/ui/hud_heart.png", Color(0.90, 0.28, 0.28))
-	_stamina_bar = _add_stat_bar(stats_vb, "res://assets/textures/ui/hud_stamina.png", Color(0.28, 0.84, 0.62))
-	_hunger_bar = _add_stat_bar(stats_vb, "res://assets/textures/ui/hud_hunger.png", Color(0.94, 0.62, 0.20))
+	_hp_bar = _add_stat_bar(stats_vb, "res://assets/textures/ui/hud_heart.png", Color(0.85, 0.28, 0.28))
+	_stamina_bar = _add_stat_bar(stats_vb, "res://assets/textures/ui/hud_stamina.png", Color(0.32, 0.78, 0.58))
+	_hunger_bar = _add_stat_bar(stats_vb, "res://assets/textures/ui/hud_hunger.png", Color(0.84, 0.58, 0.28))
 
 	# True radial soft deep vignette (shader CanvasItem ringan di GLES3 Android — membulat lembut & dalam, bebas sudut kotak)
 	_vignette_rect = ColorRect.new()
@@ -1401,30 +1423,38 @@ void fragment() {
 	var top_center: VBoxContainer = VBoxContainer.new()
 	_top_center_hud = top_center
 	top_center.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	top_center.offset_left = -280
-	top_center.offset_right = 280
-	top_center.offset_top = 16
-	top_center.offset_bottom = 98
+	top_center.offset_left = -240
+	top_center.offset_right = 240
+	top_center.offset_top = 14
+	top_center.offset_bottom = 86
 	top_center.alignment = BoxContainer.ALIGNMENT_CENTER
+	top_center.add_theme_constant_override("separation", 5)
 	top_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_gameplay_hud.add_child(top_center)
 
 	var clock_bg: PanelContainer = PanelContainer.new()
+	clock_bg.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	clock_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	clock_bg.add_theme_stylebox_override("panel", _make_box_style(Color(0.04, 0.045, 0.06, 0.72), Color(1.0, 1.0, 1.0, 0.16), 14, 1))
+	var clock_sb: StyleBoxFlat = _make_box_style(Color(0.03, 0.035, 0.048, 0.56), Color(1.0, 1.0, 1.0, 0.12), 10, 1)
+	clock_sb.content_margin_left = 14
+	clock_sb.content_margin_right = 14
+	clock_sb.content_margin_top = 4
+	clock_sb.content_margin_bottom = 4
+	clock_bg.add_theme_stylebox_override("panel", clock_sb)
 	top_center.add_child(clock_bg)
 	_clock_label = Label.new()
 	_clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_clock_label.add_theme_font_size_override("font_size", 17)
-	_clock_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.85))
+	_clock_label.add_theme_font_size_override("font_size", 14)
+	_clock_label.add_theme_color_override("font_color", Color(0.92, 0.94, 0.97, 0.94))
+	_clock_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.80))
 	_clock_label.add_theme_constant_override("outline_size", 2)
 	_clock_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clock_bg.add_child(_clock_label)
 
 	_objective_label = Label.new()
 	_objective_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_objective_label.add_theme_font_size_override("font_size", 15)
-	_objective_label.add_theme_color_override("font_color", Color(0.98, 0.96, 0.88))
+	_objective_label.add_theme_font_size_override("font_size", 13)
+	_objective_label.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99, 0.95))
 	_objective_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.92))
 	_objective_label.add_theme_constant_override("outline_size", 3)
 	_objective_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.88))
@@ -1623,12 +1653,12 @@ void fragment() {
 	var hotbar_bg: PanelContainer = PanelContainer.new()
 	hotbar_bg.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_hotbar_panel = hotbar_bg
-	hotbar_bg.offset_left = -202
-	hotbar_bg.offset_right = 202
-	hotbar_bg.offset_top = -88
-	hotbar_bg.offset_bottom = -14
+	hotbar_bg.offset_left = -182
+	hotbar_bg.offset_right = 182
+	hotbar_bg.offset_top = -78
+	hotbar_bg.offset_bottom = -12
 	hotbar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hotbar_bg.add_theme_stylebox_override("panel", _make_box_style(Color(0.05, 0.06, 0.07, 0.72), Color(1, 1, 1, 0.28), 12, 1))
+	hotbar_bg.add_theme_stylebox_override("panel", _make_box_style(Color(0.03, 0.035, 0.048, 0.58), Color(1.0, 1.0, 1.0, 0.14), 8, 1))
 	_gameplay_hud.add_child(hotbar_bg)
 
 	var hotbar_row: HBoxContainer = HBoxContainer.new()
@@ -1642,10 +1672,10 @@ void fragment() {
 	_hotbar_badges.clear()
 	for slot_idx: int in range(5):
 		var slot_btn: Button = Button.new()
-		slot_btn.custom_minimum_size = Vector2(66, 60)
+		slot_btn.custom_minimum_size = Vector2(60, 54)
 		slot_btn.focus_mode = Control.FOCUS_NONE
-		var border_col: Color = Color(1.0, 1.0, 1.0, 0.78) if slot_idx == 0 else Color(1.0, 1.0, 1.0, 0.20)
-		slot_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.11, 0.13, 0.15, 0.80), border_col, 8, 2 if slot_idx == 0 else 1))
+		var border_col: Color = Color(1.0, 1.0, 1.0, 0.72) if slot_idx == 0 else Color(1.0, 1.0, 1.0, 0.12)
+		slot_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.06, 0.07, 0.09, 0.68), border_col, 6, 1))
 		slot_btn.add_theme_stylebox_override("hover", _make_box_style(Color(0.18, 0.20, 0.22, 0.88), Color(1, 1, 1, 0.65), 8, 1))
 		slot_btn.add_theme_stylebox_override("pressed", _make_box_style(Color(0.28, 0.30, 0.32, 0.92), Color(1, 1, 1, 0.90), 8, 2))
 		slot_btn.button_down.connect(_on_hotbar_slot_pressed.bind(slot_idx))
@@ -1696,23 +1726,23 @@ void fragment() {
 	_joy_base.offset_right = 190
 	_joy_base.offset_bottom = -30
 	_joy_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_joy_base.add_theme_stylebox_override("panel", _make_box_style(Color(1, 1, 1, 0.14), Color(1, 1, 1, 0.55), 78, 2))
+	_joy_base.add_theme_stylebox_override("panel", _make_box_style(Color(0.03, 0.035, 0.048, 0.30), Color(1.0, 1.0, 1.0, 0.28), 78, 1))
 	_touch_layer.add_child(_joy_base)
 
-	for dir_info: Array in [["^", Vector2(68, 6)], ["v", Vector2(68, 128)], ["<", Vector2(10, 66)], [">", Vector2(130, 66)]]:
+	for dir_pos: Vector2 in [Vector2(74, 8), Vector2(74, 134), Vector2(12, 70), Vector2(138, 70)]:
 		var dir_lbl: Label = Label.new()
-		dir_lbl.text = str(dir_info[0])
-		dir_lbl.position = dir_info[1] as Vector2
-		dir_lbl.add_theme_font_size_override("font_size", 14)
-		dir_lbl.add_theme_color_override("font_color", Color(1, 1, 1, 0.58))
+		dir_lbl.text = "·"
+		dir_lbl.position = dir_pos
+		dir_lbl.add_theme_font_size_override("font_size", 16)
+		dir_lbl.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0, 0.38))
 		dir_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_joy_base.add_child(dir_lbl)
 
 	_joy_knob = Panel.new()
-	_joy_knob.size = Vector2(60, 60)
-	_joy_knob.position = Vector2(48, 48)
+	_joy_knob.size = Vector2(56, 56)
+	_joy_knob.position = Vector2(50, 50)
 	_joy_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_joy_knob.add_theme_stylebox_override("panel", _make_box_style(Color(1, 1, 1, 0.72), Color(1, 1, 1, 0.92), 30, 1))
+	_joy_knob.add_theme_stylebox_override("panel", _make_box_style(Color(0.92, 0.94, 0.98, 0.54), Color(1.0, 1.0, 1.0, 0.78), 28, 1))
 	_joy_base.add_child(_joy_knob)
 
 	if ResourceLoader.exists("res://assets/textures/ui/btn_sprint.png"):
@@ -1791,11 +1821,11 @@ func _add_stat_bar(parent: VBoxContainer, icon_path: String, fill_color: Color) 
 	parent.add_child(row)
 
 	var icon: TextureRect = TextureRect.new()
-	icon.custom_minimum_size = Vector2(20, 20)
+	icon.custom_minimum_size = Vector2(16, 16)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.modulate = fill_color.lightened(0.15)
+	icon.modulate = fill_color.lightened(0.12)
 	if ResourceLoader.exists(icon_path):
 		icon.texture = ResourceLoader.load(icon_path) as Texture2D
 	row.add_child(icon)
@@ -1803,12 +1833,12 @@ func _add_stat_bar(parent: VBoxContainer, icon_path: String, fill_color: Color) 
 	var pb: ProgressBar = ProgressBar.new()
 	pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	pb.custom_minimum_size = Vector2(118, 12)
+	pb.custom_minimum_size = Vector2(106, 7)
 	pb.value = 100.0
 	pb.show_percentage = false
 	pb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pb.add_theme_stylebox_override("background", _make_box_style(Color(0.10, 0.12, 0.14, 0.84), Color(1, 1, 1, 0.14), 6, 1))
-	pb.add_theme_stylebox_override("fill", _make_box_style(fill_color, fill_color.lightened(0.12), 6, 0))
+	pb.add_theme_stylebox_override("background", _make_box_style(Color(0.06, 0.07, 0.09, 0.78), Color(1.0, 1.0, 1.0, 0.10), 4, 1))
+	pb.add_theme_stylebox_override("fill", _make_box_style(fill_color, Color(0, 0, 0, 0), 4, 0))
 	row.add_child(pb)
 	return pb
 
@@ -1876,9 +1906,9 @@ func _make_circle_icon_btn(icon_path: String, sz: Vector2) -> Button:
 	btn.custom_minimum_size = sz
 	btn.focus_mode = Control.FOCUS_NONE
 	var rad: int = int(sz.x * 0.5)
-	btn.add_theme_stylebox_override("normal", _make_box_style(Color(1, 1, 1, 0.20), Color(1, 1, 1, 0.72), rad, 2))
-	btn.add_theme_stylebox_override("hover", _make_box_style(Color(1, 1, 1, 0.34), Color(1, 1, 1, 0.90), rad, 2))
-	btn.add_theme_stylebox_override("pressed", _make_box_style(Color(1, 1, 1, 0.48), Color(1, 1, 1, 0.98), rad, 2))
+	btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.04, 0.045, 0.06, 0.54), Color(1.0, 1.0, 1.0, 0.28), rad, 1))
+	btn.add_theme_stylebox_override("hover", _make_box_style(Color(1.0, 1.0, 1.0, 0.16), Color(1.0, 1.0, 1.0, 0.62), rad, 1))
+	btn.add_theme_stylebox_override("pressed", _make_box_style(Color(1.0, 1.0, 1.0, 0.26), Color(1.0, 1.0, 1.0, 0.88), rad, 1))
 	if ResourceLoader.exists(icon_path):
 		var tr: TextureRect = TextureRect.new()
 		tr.name = "BtnIcon"
