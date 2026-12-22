@@ -1,1 +1,1 @@
-v0.88.0 (v157-fix): Replace removed OS.get_power_percent_left() with Android ACTION_BATTERY_CHANGED level/scale + sysfs fallback in device_thermal_monitor.gd [PATCH_ONLY]
+v0.89.0 (v158): Harden DeviceThermalMonitor AndroidRuntime/BatteryManager init & add thermal diagnostic line to benchmark summary [PATCH_ONLY]

@@ -13,15 +13,18 @@ const SAMPLE_INTERVAL_MS: int = 1500
 
 static var _initialized: bool = false
 static var _is_android: bool = false
+static var _has_ar_singleton: bool = false
 static var _sdk_int: int = 0
 static var _android_runtime: Object = null
 static var _app_ctx: Variant = null
 static var _power_mgr: Variant = null
+static var _battery_mgr: Variant = null
 static var _intent_filter_cls: Variant = null
 
 static var _cpu_zone_path: String = ""
 static var _gpu_zone_path: String = ""
 static var _bat_zone_path: String = ""
+static var _last_diag: String = ""
 
 static var _last_sample_ms: int = -100000
 static var _cached: Dictionary = {
@@ -41,24 +44,29 @@ static func _ensure_init() -> void:
 	_initialized = true
 	_is_android = OS.has_feature("android")
 
-	if _is_android and Engine.has_singleton("AndroidRuntime"):
-		_android_runtime = Engine.get_singleton("AndroidRuntime")
-		if _android_runtime != null:
-			_app_ctx = _android_runtime.call("getApplicationContext")
-		_intent_filter_cls = JavaClassWrapper.wrap("android.content.IntentFilter")
-		var build_ver: Variant = JavaClassWrapper.wrap("android.os.Build$VERSION")
-		if build_ver != null:
-			var sdk_val: Variant = build_ver.SDK_INT
-			if sdk_val != null:
-				_sdk_int = int(sdk_val)
-		if _app_ctx != null:
-			_power_mgr = _app_ctx.getSystemService("power")
+	if _is_android:
+		_has_ar_singleton = Engine.has_singleton("AndroidRuntime")
+		if _has_ar_singleton:
+			_android_runtime = Engine.get_singleton("AndroidRuntime")
+			if _android_runtime != null:
+				if _android_runtime.has_method("getApplicationContext"):
+					_app_ctx = _android_runtime.call("getApplicationContext")
+				if _app_ctx == null and _android_runtime.has_method("getActivity"):
+					_app_ctx = _android_runtime.call("getActivity")
+			_intent_filter_cls = JavaClassWrapper.wrap("android.content.IntentFilter")
+			var build_ver: Variant = JavaClassWrapper.wrap("android.os.Build$VERSION")
+			if build_ver != null:
+				var sdk_val: Variant = build_ver.SDK_INT
+				if sdk_val != null:
+					_sdk_int = int(sdk_val)
+			if _app_ctx != null:
+				_power_mgr = _app_ctx.getSystemService("power")
+				_battery_mgr = _app_ctx.getSystemService("batterymanager")
 
 	_discover_thermal_zones()
 
 
 static func _discover_thermal_zones() -> void:
-	# Cari zona suhu CPU, GPU, dan baterai dari sysfs (hanya dijalankan 1x)
 	var fallback_cpu: String = ""
 	var missing_streak: int = 0
 	for i: int in range(64):
@@ -157,6 +165,11 @@ static func force_refresh() -> Dictionary:
 	return get_snapshot()
 
 
+static func get_diag_string() -> String:
+	_ensure_init()
+	return _last_diag
+
+
 static func get_snapshot() -> Dictionary:
 	_ensure_init()
 	var now_ms: int = Time.get_ticks_msec()
@@ -168,36 +181,58 @@ static func get_snapshot() -> Dictionary:
 	var bat_pct: int = -1
 	var thermal_status: int = -1
 	var headroom: float = -1.0
+	var diag_parts: PackedStringArray = PackedStringArray()
 
-	if _is_android and _app_ctx != null:
-		# 1. Suhu & persen baterai resmi Android via sticky ACTION_BATTERY_CHANGED
-		if _intent_filter_cls != null:
-			var filter_obj: Variant = _intent_filter_cls.IntentFilter("android.intent.action.BATTERY_CHANGED")
-			if filter_obj != null:
-				var bat_intent: Variant = _app_ctx.registerReceiver(null, filter_obj)
-				if bat_intent != null:
-					var raw_tenths: int = int(bat_intent.getIntExtra("temperature", -1))
-					if raw_tenths > 0:
-						bat_c = float(raw_tenths) / 10.0
-					var b_lvl: int = int(bat_intent.getIntExtra("level", -1))
-					var b_scale: int = int(bat_intent.getIntExtra("scale", -1))
-					if b_lvl >= 0 and b_scale > 0:
-						bat_pct = clampi(int(roundf(float(b_lvl) * 100.0 / float(b_scale))), 0, 100)
+	if _is_android:
+		if not _has_ar_singleton:
+			diag_parts.append("AndroidRuntime=MISSING")
+		elif _app_ctx == null:
+			diag_parts.append("AppContext=NULL")
+		else:
+			if _intent_filter_cls == null:
+				diag_parts.append("IntentFilter=NULL")
+			else:
+				var filter_obj: Variant = _intent_filter_cls.IntentFilter("android.intent.action.BATTERY_CHANGED")
+				if filter_obj == null:
+					diag_parts.append("FilterObj=NULL")
+				else:
+					var bat_intent: Variant = _app_ctx.registerReceiver(null, filter_obj)
+					if bat_intent == null:
+						diag_parts.append("BatteryIntent=NULL")
+					else:
+						var raw_tenths: int = int(bat_intent.getIntExtra("temperature", -1))
+						if raw_tenths > 0:
+							bat_c = float(raw_tenths) / 10.0
+						else:
+							diag_parts.append("BatTempExtra=%d" % raw_tenths)
+						var b_lvl: int = int(bat_intent.getIntExtra("level", -1))
+						var b_scale: int = int(bat_intent.getIntExtra("scale", -1))
+						if b_lvl >= 0 and b_scale > 0:
+							bat_pct = clampi(int(roundf(float(b_lvl) * 100.0 / float(b_scale))), 0, 100)
 
-		# 2. Status Termal resmi Android (API 29+) & Thermal Headroom (API 30+)
-		if _power_mgr != null:
-			if _sdk_int >= 29 or _sdk_int == 0:
-				var st_val: Variant = _power_mgr.getCurrentThermalStatus()
-				if st_val != null:
-					thermal_status = int(st_val)
-			if _sdk_int >= 30:
-				var hr_val: Variant = _power_mgr.getThermalHeadroom(10)
-				if hr_val != null:
-					var hr_f: float = float(hr_val)
-					if not is_nan(hr_f) and hr_f >= 0.0 and hr_f < 10.0:
-						headroom = hr_f
+			if bat_pct < 0 and _battery_mgr != null:
+				# BATTERY_PROPERTY_CAPACITY = 4
+				var cap_prop: Variant = _battery_mgr.getIntProperty(4)
+				if cap_prop != null and int(cap_prop) >= 0 and int(cap_prop) <= 100:
+					bat_pct = int(cap_prop)
 
-	# Fallback suhu baterai dari sysfs jika Android API tidak tersedia (mis. Linux/desktop)
+			if _power_mgr == null:
+				diag_parts.append("PowerMgr=NULL")
+			else:
+				if _sdk_int >= 29 or _sdk_int == 0:
+					var st_val: Variant = _power_mgr.getCurrentThermalStatus()
+					if st_val != null:
+						thermal_status = int(st_val)
+					else:
+						diag_parts.append("ThermalStatus=NULL")
+				if _sdk_int >= 30:
+					var hr_val: Variant = _power_mgr.getThermalHeadroom(10)
+					if hr_val != null:
+						var hr_f: float = float(hr_val)
+						if not is_nan(hr_f) and hr_f >= 0.0 and hr_f < 10.0:
+							headroom = hr_f
+
+	# Fallback suhu baterai dari sysfs jika Android API tidak tersedia
 	if bat_c < 0.0 and not _bat_zone_path.is_empty():
 		bat_c = _read_temp_file(_bat_zone_path)
 
@@ -209,6 +244,12 @@ static func get_snapshot() -> Dictionary:
 			cap_raw = _read_text_file("/sys/class/power_supply/BAT0/capacity").strip_edges()
 		if cap_raw.is_valid_int():
 			bat_pct = clampi(int(cap_raw), 0, 100)
+
+	if _is_android and cpu_c < 0.0 and gpu_c < 0.0:
+		diag_parts.append("sysfs=blocked")
+	if _is_android and _sdk_int > 0:
+		diag_parts.append("SDK=%d" % _sdk_int)
+	_last_diag = ", ".join(diag_parts)
 
 	_cached = {
 		"battery_c": bat_c,
