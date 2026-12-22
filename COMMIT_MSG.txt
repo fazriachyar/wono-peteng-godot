@@ -1,1 +1,1 @@
-v1.0.0 (code 173 / v169): milestone 1.0.0 static audit pass, NpcMarker idle process sleep, cached mobile platform & NPC AnimationPlayer in MainController, and README v1.0.0 refresh [PATCH_ONLY]
+v1.0.1 (code 174 / v170): TitleCardHelper idle process sleep, reusable LOS exclude array & squared-dist checks in PlayerController and MainController [PATCH_ONLY]

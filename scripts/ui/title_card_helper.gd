@@ -57,6 +57,7 @@ var _font_location: Font = null
 
 
 func _ready() -> void:
+	set_process(false)
 	layer = 96
 	visible = false
 	_load_fonts()
@@ -412,6 +413,7 @@ func play_chapter_intro(chapter: GameManager.ChapterId, current_day: int = 1, ho
 	_elapsed = 0.0
 	_on_complete = on_complete
 	visible = true
+	set_process(true)
 	_root.modulate = Color(1.0, 1.0, 1.0, 1.0)
 	_backdrop.color = Color(0.0, 0.0, 0.0, 1.0)
 	_skip_hint_lbl.visible = false
@@ -470,6 +472,7 @@ func play_location_card(location: String, date_str: String, time_str: String, no
 	_elapsed = 0.0
 	_on_complete = on_complete
 	visible = true
+	set_process(true)
 	_root.modulate = Color(1.0, 1.0, 1.0, 1.0)
 	_backdrop.color = Color(0.0, 0.0, 0.0, 1.0)
 	_skip_hint_lbl.visible = false
@@ -499,6 +502,7 @@ func cancel() -> void:
 	_active = false
 	_on_complete = Callable()
 	visible = false
+	set_process(false)
 
 
 func _play_narrator_voice(path: String) -> float:
@@ -533,6 +537,7 @@ func _complete_sequence() -> void:
 		return
 	_active = false
 	visible = false
+	set_process(false)
 	_tween = null
 	if _narrator_player != null and _narrator_player.playing:
 		_narrator_player.stop()

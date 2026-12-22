@@ -5033,8 +5033,9 @@ func _update_phantom_apparitions(delta: float) -> void:
 		if ph == null or not is_instance_valid(ph) or bool(ph.get_meta("triggered", false)):
 			continue
 		var trig_d: float = float(ph.get_meta("trigger_dist", 12.5))
-		var dist: float = p_pos.distance_to(ph.global_position)
-		if not bool(ph.get_meta("pre_react_done", false)) and dist <= trig_d + 6.5:
+		var dist_sq: float = p_pos.distance_squared_to(ph.global_position)
+		var pre_d: float = trig_d + 6.5
+		if not bool(ph.get_meta("pre_react_done", false)) and dist_sq <= pre_d * pre_d:
 			ph.set_meta("pre_react_done", true)
 			var to_p: Vector3 = p_pos - ph.global_position
 			if to_p.length_squared() > 0.01:
@@ -5042,7 +5043,7 @@ func _update_phantom_apparitions(delta: float) -> void:
 			var ap_ph: AnimationPlayer = WorldBuilder._find_animation_player(ph)
 			if ap_ph != null:
 				WorldBuilder.play_npc_animation(ap_ph, "Zombie_Scratch", false)
-		if dist <= trig_d:
+		if dist_sq <= trig_d * trig_d:
 			ph.set_meta("triggered", true)
 			var v_path: String = str(ph.get_meta("voice_path", ""))
 			if not v_path.is_empty():

@@ -52,6 +52,7 @@ var _last_fl_dim_mult: float = -1.0
 var _last_fl_warm_t: float = -1.0
 var _last_fl_base_energy: float = -1.0
 var _los_query: PhysicsRayQueryParameters3D = null
+var _los_exclude: Array[RID] = []
 
 
 func _ready() -> void:
@@ -689,15 +690,19 @@ func _has_line_of_sight(item: Interactable) -> bool:
 		return true
 	var from_pos: Vector3 = camera.global_position
 	var to_pos: Vector3 = item.global_position + Vector3(0.0, 0.35, 0.0)
-	var dist: float = from_pos.distance_to(to_pos)
-	if dist < 0.25:
+	var dist_sq: float = from_pos.distance_squared_to(to_pos)
+	if dist_sq < 0.0625:
 		return true
+	var dist: float = sqrt(dist_sq)
 	if _los_query == null:
 		_los_query = PhysicsRayQueryParameters3D.new()
 		_los_query.collision_mask = 1 # Hanya Layer 1 (World / Dinding / Pintu Tertutup)
+	_los_exclude.resize(2)
+	_los_exclude[0] = get_rid()
+	_los_exclude[1] = item.get_rid()
 	_los_query.from = from_pos
 	_los_query.to = to_pos
-	_los_query.exclude = [get_rid(), item.get_rid()]
+	_los_query.exclude = _los_exclude
 	var hit: Dictionary = space_state.intersect_ray(_los_query)
 	if hit.is_empty():
 		return true
