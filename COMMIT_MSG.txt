@@ -1,1 +1,1 @@
-[PATCH_ONLY] v123 (0.57.0): Overhaul Map Kejar-Kejaran Hutan Berkelok Panjang (462m) + 5 QTE dengan Mini-Cutscene Menuju Persembunyian Stasiun Loko
+[PATCH_ONLY] v124 (0.58.0): Fix Timing Prop QTE Slow-Mo & Penyelarasan Persembunyian Depo Loko di Akhir Kejar-Kejaran Bab 4

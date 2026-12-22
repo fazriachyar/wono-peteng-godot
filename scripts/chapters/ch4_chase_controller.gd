@@ -23,7 +23,7 @@ const LANE_POSITIONS: Array[float] = [-2.35, 0.0, 2.35]
 const INTRO_DURATION: float = 11.5
 const BIMA_S_OFFSET: float = 1.25
 const TRACK_START_S: float = 0.0
-const TRACK_END_S: float = 462.0
+const TRACK_END_S: float = 448.0
 const GHOST_MIN_DIST: float = 2.8
 const GHOST_MAX_DIST: float = 6.2
 const JUMP_DURATION: float = 0.80
@@ -609,7 +609,7 @@ func step(delta: float) -> void:
 			var is_hide_cs: bool = (_qte_cs_idx == _qte_events.size() - 1 and _qte_cs_success)
 			run_speed = 2.6 if is_hide_cs else 4.2
 		elif _qte_active:
-			run_speed = base_spd * 0.36
+			run_speed = base_spd * 0.20
 		else:
 			run_speed = base_spd
 	_track_s += run_speed * delta
@@ -700,8 +700,9 @@ func step(delta: float) -> void:
 			_start_qte_cutscene(failed_idx, false)
 			_emit_runner_hud()
 
-	var target_x: float = LANE_POSITIONS[_current_lane]
-	_lane_x = lerpf(_lane_x, target_x, clampf(delta * 14.5, 0.0, 1.0))
+	var is_hide_cs_now: bool = (_qte_cs_active and _qte_cs_idx == _qte_events.size() - 1 and _qte_cs_success)
+	var target_x: float = -3.0 if is_hide_cs_now else LANE_POSITIONS[_current_lane]
+	_lane_x = lerpf(_lane_x, target_x, clampf(delta * (5.2 if is_hide_cs_now else 14.5), 0.0, 1.0))
 	_ghost_dist = lerpf(_ghost_dist, _ghost_target_dist, clampf(delta * 2.8, 0.0, 1.0))
 	_edge_bump = lerpf(_edge_bump, 0.0, clampf(delta * 12.0, 0.0, 1.0))
 	_fov_boost = maxf(0.0, _fov_boost - delta * 6.0)
@@ -922,8 +923,8 @@ func _build_winding_forest_map() -> void:
 	)
 	var end_holder: Node3D = Node3D.new()
 	end_holder.name = "ChaseStationHideoutLandmark"
-	end_holder.position = _track_to_world(456.0, 0.0, 0.0)
-	end_holder.rotation.y = _track_yaw_light(456.0)
+	end_holder.position = _track_to_world(442.0, 0.0, 0.0)
+	end_holder.rotation.y = _track_yaw_light(442.0)
 	_chase_root.add_child(end_holder)
 
 	# Dinding samping Depo Loko Tua (tempat rombongan menyelinap sembunyi di akhir)
@@ -1224,9 +1225,9 @@ func _spawn_track_obstacles() -> void:
 					_spawn_fallen_tree_obstacle(os, lx, 2.35, bark_mat, moss_mat)
 
 	# Penanda visual di 4 titik QTE hutan (akar raksasa, batang rendah, pagar kayu tua)
-	_spawn_low_log_jump(84.5, bark_mat, moss_mat)
-	_spawn_timber_arch_duck(168.5, bark_mat, moss_mat)
-	_spawn_fallen_tree_obstacle(340.5, 0.0, 6.8, bark_mat, moss_mat)
+	_spawn_low_log_jump(86.2, bark_mat, moss_mat)
+	_spawn_timber_arch_duck(170.2, bark_mat, moss_mat)
+	_spawn_fallen_tree_obstacle(342.2, 0.0, 6.8, bark_mat, moss_mat)
 
 
 func _setup_dust_pool() -> void:
@@ -1408,8 +1409,13 @@ func _update_transforms(delta: float) -> void:
 		_ahead_track_light.position = _track_to_world(_track_s + 13.0, _lane_x * 0.45, 3.2)
 
 	if _ghost_node != null and is_instance_valid(_ghost_node):
+		var is_hide_pass: bool = (_qte_cs_active and _qte_cs_idx == _qte_events.size() - 1 and _qte_cs_success)
 		var gs: float = _track_s - _ghost_dist
 		var glat: float = _lane_x * 0.55 + sin(_elapsed * 3.4) * 0.65
+		if is_hide_pass:
+			var p_hide: float = clampf(1.0 - (_qte_cs_timer / maxf(0.1, _qte_cs_duration)), 0.0, 1.0)
+			gs = _track_s + lerpf(-_ghost_dist, 6.5, p_hide)
+			glat = 2.1
 		_ghost_node.position = _track_to_world(gs, glat, 0.0)
 		_ghost_node.rotation.y = _track_yaw_actor(gs)
 		if _ghost_light != null and is_instance_valid(_ghost_light):
