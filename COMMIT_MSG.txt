@@ -1,1 +1,1 @@
-[PATCH_ONLY] v121 (0.55.0): Polish AI Stealth & Telegraph Serangan (Pemburu Kabut Bab 4 & Pak Darma Bab 6)
+[PATCH_ONLY] v122 (0.56.0): Tambah Pilihan Tingkat Kesulitan (Cerita/Bertahan/Mimpi Buruk) Sebelum Pilih Slot Save Data

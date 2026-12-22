@@ -49,7 +49,12 @@ var _update_action_btn: Button = null
 var _update_recheck_btn: Button = null
 var _update_menu_btn: Button = null
 var _update_action_mode: String = "check"
+var _difficulty_panel: Control = null
+var _difficulty_card_btns: Array[Button] = []
+var _difficulty_title_lbls: Array[Label] = []
+var _pending_new_game_difficulty: int = GameManager.Difficulty.NORMAL
 var _save_slot_panel: Control = null
+var _save_slot_close_btn: Button = null
 var _debug_popup_panel: Control = null
 var _warung_shop_panel: Control = null
 var _warung_saldo_label: Label = null
@@ -230,6 +235,7 @@ func _ready() -> void:
 	_build_settings_panel()
 	_build_credits_panel()
 	_build_update_panel()
+	_build_difficulty_panel()
 	_build_save_slot_panel()
 	_build_debug_popup_panel()
 	_build_warung_shop_panel()
@@ -577,7 +583,13 @@ func _handle_android_back_request() -> void:
 		_warung_shop_panel.visible = false
 		return
 	if _save_slot_panel != null and _save_slot_panel.visible:
+		var was_new_game: bool = (_save_slot_mode == "new_game")
 		_close_save_slot_panel()
+		if was_new_game and GameManager.state == GameManager.GameState.MAIN_MENU:
+			_open_difficulty_panel()
+		return
+	if _difficulty_panel != null and _difficulty_panel.visible:
+		_close_difficulty_panel()
 		return
 	if _chapter_select_panel != null and _chapter_select_panel.visible:
 		_chapter_select_panel.visible = false
@@ -650,6 +662,8 @@ func _on_state_changed(new_state: GameManager.GameState) -> void:
 		_reset_joystick()
 		_joy_touch_index = -1
 		_look_touch_index = -1
+	if _difficulty_panel != null and new_state != GameManager.GameState.MAIN_MENU:
+		_difficulty_panel.visible = false
 	if _save_slot_panel != null and (new_state == GameManager.GameState.PLAYING or new_state == GameManager.GameState.ENDING):
 		_save_slot_panel.visible = false
 	if is_instance_valid(_debug_popup_panel):
@@ -2750,7 +2764,7 @@ func _build_main_menu() -> void:
 	vb.add_child(spacer)
 
 	var start_btn: Button = _make_menu_button("Mulai Tugas Baru", true)
-	start_btn.pressed.connect(func() -> void: _open_save_slot_panel("new_game"))
+	start_btn.pressed.connect(func() -> void: _open_difficulty_panel())
 	vb.add_child(start_btn)
 
 	_continue_btn = _make_menu_button("Lanjutkan Save", false)
@@ -5324,7 +5338,7 @@ func _on_patch_check_finished(has_update: bool, apk_required: bool, remote_ver: 
 		if _update_menu_btn != null:
 			_update_menu_btn.text = "Update Patch Tersedia (v%s)" % remote_ver
 	if was_auto and has_update and GameManager.state == GameManager.GameState.MAIN_MENU and not _is_preloading:
-		var other_modal_open: bool = (is_instance_valid(_save_slot_panel) and _save_slot_panel.visible) or (is_instance_valid(_debug_popup_panel) and _debug_popup_panel.visible)
+		var other_modal_open: bool = (is_instance_valid(_difficulty_panel) and _difficulty_panel.visible) or (is_instance_valid(_save_slot_panel) and _save_slot_panel.visible) or (is_instance_valid(_debug_popup_panel) and _debug_popup_panel.visible)
 		if not other_modal_open and _update_panel != null:
 			_update_progress_bar.visible = false
 			_update_panel.visible = true
@@ -5352,6 +5366,202 @@ func _on_patch_ready(new_version: String) -> void:
 	_update_recheck_btn.visible = false
 	if _update_menu_btn != null:
 		_update_menu_btn.text = "Patch v%s Siap (Restart Game)" % new_version
+
+
+func _build_difficulty_panel() -> void:
+	_difficulty_panel = Control.new()
+	_difficulty_panel.name = "DifficultySelectPanel"
+	_difficulty_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_difficulty_panel.visible = false
+	add_child(_difficulty_panel)
+
+	var dim: ColorRect = ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.015, 0.02, 0.028, 0.82)
+	_difficulty_panel.add_child(dim)
+
+	var card: PanelContainer = PanelContainer.new()
+	card.set_anchors_preset(Control.PRESET_CENTER)
+	card.offset_left = -305
+	card.offset_right = 305
+	card.offset_top = -245
+	card.offset_bottom = 245
+	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.055, 0.065, 0.08, 0.97), Color(0.88, 0.62, 0.28, 0.90), 14, 2))
+	_difficulty_panel.add_child(card)
+
+	var margin: MarginContainer = MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 18)
+	margin.add_theme_constant_override("margin_right", 18)
+	margin.add_theme_constant_override("margin_top", 16)
+	margin.add_theme_constant_override("margin_bottom", 16)
+	card.add_child(margin)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	margin.add_child(vb)
+
+	var title_lbl: Label = Label.new()
+	title_lbl.text = "PILIH TINGKAT KESULITAN"
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_lbl.add_theme_font_size_override("font_size", 20)
+	title_lbl.add_theme_color_override("font_color", Color(0.96, 0.82, 0.52))
+	vb.add_child(title_lbl)
+
+	var sub_lbl: Label = Label.new()
+	sub_lbl.text = "Tentukan tingkat tantangan sebelum memilih slot save data."
+	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sub_lbl.add_theme_font_size_override("font_size", 13)
+	sub_lbl.add_theme_color_override("font_color", Color(0.76, 0.80, 0.84))
+	vb.add_child(sub_lbl)
+
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vb.add_child(scroll)
+
+	var list_vb: VBoxContainer = VBoxContainer.new()
+	list_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_vb.add_theme_constant_override("separation", 10)
+	scroll.add_child(list_vb)
+
+	_difficulty_card_btns.clear()
+	_difficulty_title_lbls.clear()
+
+	var options: Array[Dictionary] = [
+		{
+			"diff": int(GameManager.Difficulty.STORY),
+			"title": "CERITA  (Mudah)",
+			"desc": "Fokus menikmati kisah horor. Damage musuh -35%, kecepatan musuh -14%, baterai & lapar lebih awet, jendela QTE lebih lega.",
+			"accent": Color(0.46, 0.82, 0.58),
+		},
+		{
+			"diff": int(GameManager.Difficulty.NORMAL),
+			"title": "BERTAHAN  (Normal · Disarankan)",
+			"desc": "Pengalaman bertahan hidup asli Wono Peteng dengan keseimbangan horor, manajemen senter, dan AI adaptif.",
+			"accent": Color(0.96, 0.78, 0.40),
+		},
+		{
+			"diff": int(GameManager.Difficulty.NIGHTMARE),
+			"title": "MIMPI BURUK  (Sulit)",
+			"desc": "Untuk pemain veteran. Damage +35%, musuh lebih agresif & cepat, baterai serta lapar cepat terkuras, tanpa bantuan adaptif.",
+			"accent": Color(0.96, 0.42, 0.36),
+		},
+	]
+
+	for opt: Dictionary in options:
+		var diff_id: int = int(opt["diff"])
+		var accent: Color = opt["accent"] as Color
+
+		var opt_btn: Button = Button.new()
+		opt_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		opt_btn.custom_minimum_size = Vector2(0, 88)
+		opt_btn.focus_mode = Control.FOCUS_ALL
+		opt_btn.pressed.connect(_select_difficulty_option.bind(diff_id))
+		list_vb.add_child(opt_btn)
+		_difficulty_card_btns.append(opt_btn)
+
+		var cm: MarginContainer = MarginContainer.new()
+		cm.set_anchors_preset(Control.PRESET_FULL_RECT)
+		cm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cm.add_theme_constant_override("margin_left", 14)
+		cm.add_theme_constant_override("margin_right", 14)
+		cm.add_theme_constant_override("margin_top", 10)
+		cm.add_theme_constant_override("margin_bottom", 10)
+		opt_btn.add_child(cm)
+
+		var cvb: VBoxContainer = VBoxContainer.new()
+		cvb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cvb.add_theme_constant_override("separation", 4)
+		cm.add_child(cvb)
+
+		var ot_lbl: Label = Label.new()
+		ot_lbl.text = str(opt["title"])
+		ot_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ot_lbl.add_theme_font_size_override("font_size", 15)
+		ot_lbl.add_theme_color_override("font_color", accent)
+		cvb.add_child(ot_lbl)
+		_difficulty_title_lbls.append(ot_lbl)
+
+		var od_lbl: Label = Label.new()
+		od_lbl.text = str(opt["desc"])
+		od_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		od_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		od_lbl.add_theme_font_size_override("font_size", 12)
+		od_lbl.add_theme_color_override("font_color", Color(0.84, 0.87, 0.90))
+		cvb.add_child(od_lbl)
+
+	var action_row: HBoxContainer = HBoxContainer.new()
+	action_row.add_theme_constant_override("separation", 10)
+	vb.add_child(action_row)
+
+	var back_btn: Button = _make_menu_button("Kembali", false)
+	back_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	back_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	back_btn.custom_minimum_size = Vector2(0, 48)
+	back_btn.focus_mode = Control.FOCUS_ALL
+	back_btn.pressed.connect(func() -> void: _close_difficulty_panel())
+	action_row.add_child(back_btn)
+
+	var next_btn: Button = _make_menu_button("Lanjut Pilih Slot ->", true)
+	next_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	next_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	next_btn.custom_minimum_size = Vector2(0, 48)
+	next_btn.focus_mode = Control.FOCUS_ALL
+	next_btn.pressed.connect(func() -> void:
+		_close_difficulty_panel()
+		_open_save_slot_panel("new_game")
+	)
+	action_row.add_child(next_btn)
+
+	_refresh_difficulty_cards()
+
+
+func _open_difficulty_panel() -> void:
+	if _difficulty_panel == null:
+		_open_save_slot_panel("new_game")
+		return
+	_refresh_difficulty_cards()
+	_difficulty_panel.visible = true
+	if _difficulty_card_btns.size() > _pending_new_game_difficulty:
+		_difficulty_card_btns[_pending_new_game_difficulty].grab_focus()
+
+
+func _close_difficulty_panel() -> void:
+	if _difficulty_panel != null:
+		_difficulty_panel.visible = false
+
+
+func _select_difficulty_option(diff_id: int) -> void:
+	_pending_new_game_difficulty = clampi(diff_id, 0, 2)
+	GameManager.trigger_haptic(18)
+	_refresh_difficulty_cards()
+
+
+func _refresh_difficulty_cards() -> void:
+	var base_titles: Array[String] = [
+		"CERITA  (Mudah)",
+		"BERTAHAN  (Normal · Disarankan)",
+		"MIMPI BURUK  (Sulit)",
+	]
+	var accents: Array[Color] = [
+		Color(0.46, 0.82, 0.58),
+		Color(0.96, 0.78, 0.40),
+		Color(0.96, 0.42, 0.36),
+	]
+	for i: int in range(_difficulty_card_btns.size()):
+		var selected: bool = (i == _pending_new_game_difficulty)
+		var btn: Button = _difficulty_card_btns[i]
+		var ac: Color = accents[i]
+		var bg: Color = Color(0.16, 0.14, 0.11, 0.96) if selected else Color(0.09, 0.10, 0.13, 0.86)
+		var border: Color = ac if selected else Color(0.36, 0.40, 0.46, 0.55)
+		var bw: int = 2 if selected else 1
+		btn.add_theme_stylebox_override("normal", _make_box_style(bg, border, 10, bw))
+		btn.add_theme_stylebox_override("hover", _make_box_style(bg.lightened(0.08), ac, 10, 2))
+		btn.add_theme_stylebox_override("pressed", _make_box_style(bg.lightened(0.12), ac, 10, 2))
+		btn.add_theme_stylebox_override("focus", _make_box_style(bg.lightened(0.06), ac, 10, 2))
+		if i < _difficulty_title_lbls.size():
+			_difficulty_title_lbls[i].text = base_titles[i] + ("  [DIPILIH]" if selected else "")
 
 
 func _build_save_slot_panel() -> void:
@@ -5411,11 +5621,16 @@ func _build_save_slot_panel() -> void:
 	_save_slot_list_vb.add_theme_constant_override("separation", 10)
 	scroll.add_child(_save_slot_list_vb)
 
-	var close_btn: Button = _make_menu_button("Tutup", false)
-	close_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	close_btn.custom_minimum_size = Vector2(0, 44)
-	close_btn.pressed.connect(func() -> void: _close_save_slot_panel())
-	vb.add_child(close_btn)
+	_save_slot_close_btn = _make_menu_button("Tutup", false)
+	_save_slot_close_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_save_slot_close_btn.custom_minimum_size = Vector2(0, 46)
+	_save_slot_close_btn.pressed.connect(func() -> void:
+		var back_to_diff: bool = (_save_slot_mode == "new_game" and GameManager.state == GameManager.GameState.MAIN_MENU)
+		_close_save_slot_panel()
+		if back_to_diff:
+			_open_difficulty_panel()
+	)
+	vb.add_child(_save_slot_close_btn)
 
 
 func _open_save_slot_panel(mode: String) -> void:
@@ -5426,14 +5641,17 @@ func _open_save_slot_panel(mode: String) -> void:
 	_save_slot_confirm_action = ""
 	match mode:
 		"new_game":
+			var diff_lbl: String = GameManager.get_difficulty_label(_pending_new_game_difficulty)
 			_save_slot_title_lbl.text = "MULAI TUGAS BARU — PILIH SLOT"
-			_save_slot_sub_lbl.text = "Pilih slot penyimpanan untuk permainan baru. Slot yang sudah terisi akan ditimpa setelah konfirmasi."
+			_save_slot_sub_lbl.text = "Kesulitan: %s · Pilih slot penyimpanan untuk permainan baru. Slot terisi akan ditimpa setelah konfirmasi." % diff_lbl
 		"save_game":
 			_save_slot_title_lbl.text = "SIMPAN PROGRES KE SLOT"
 			_save_slot_sub_lbl.text = "Posisi berdiri, arah pandang, equipment, stat, & kondisi sekitar saat ini akan disimpan."
 		_:
 			_save_slot_title_lbl.text = "LANJUTKAN SAVE GAME"
 			_save_slot_sub_lbl.text = "Pilih slot untuk melanjutkan tepat dari posisi terakhir kamu menyimpan."
+	if _save_slot_close_btn != null:
+		_save_slot_close_btn.text = "<- Ganti Kesulitan" if mode == "new_game" else "Tutup"
 	_refresh_save_slot_list()
 	_save_slot_panel.visible = true
 
@@ -5514,7 +5732,8 @@ func _refresh_save_slot_list() -> void:
 			var loc_s: String = str(slot_info.get("location_label", ""))
 			var saved_s: String = str(slot_info.get("saved_at", ""))
 			var hp_i: int = int(roundf(float(slot_info.get("health", 100.0))))
-			detail_lbl.text = "%s · %s\nLokasi: %s · HP %d%% · %s" % [ch_t, clk_s, loc_s, hp_i, saved_s]
+			var diff_s: String = str(slot_info.get("difficulty_label", "Bertahan"))
+			detail_lbl.text = "%s · %s · Mode %s\nLokasi: %s · HP %d%% · %s" % [ch_t, clk_s, diff_s, loc_s, hp_i, saved_s]
 			detail_lbl.add_theme_color_override("font_color", Color(0.88, 0.90, 0.92))
 		info_vb.add_child(detail_lbl)
 
@@ -5598,7 +5817,8 @@ func _on_save_slot_primary(slot: int, occupied: bool) -> void:
 			_refresh_save_slot_list()
 			return
 		_close_save_slot_panel()
-		_preload_and_run(func() -> void: GameManager.start_new_game(true, GameManager.ChapterId.CHAPTER_1, slot))
+		var chosen_diff: int = _pending_new_game_difficulty
+		_preload_and_run(func() -> void: GameManager.start_new_game(true, GameManager.ChapterId.CHAPTER_1, slot, chosen_diff))
 	elif _save_slot_mode == "save_game":
 		if occupied and slot != GameManager.active_save_slot:
 			_save_slot_confirm_slot = slot
@@ -5628,7 +5848,8 @@ func _on_save_slot_confirmed(slot: int, action: String) -> void:
 	elif action == "overwrite_new":
 		GameManager.delete_save_slot(slot)
 		_close_save_slot_panel()
-		_preload_and_run(func() -> void: GameManager.start_new_game(true, GameManager.ChapterId.CHAPTER_1, slot))
+		var chosen_diff: int = _pending_new_game_difficulty
+		_preload_and_run(func() -> void: GameManager.start_new_game(true, GameManager.ChapterId.CHAPTER_1, slot, chosen_diff))
 	elif action == "overwrite_save":
 		var ok: bool = GameManager.save_game_to_slot(slot)
 		_close_save_slot_panel()

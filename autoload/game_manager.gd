@@ -31,6 +31,12 @@ enum Ch1SubZone {
 	KANTOR_DINAS = 2,
 }
 
+enum Difficulty {
+	STORY = 0,
+	NORMAL = 1,
+	NIGHTMARE = 2,
+}
+
 signal state_changed(new_state: GameState)
 signal chapter_changed(new_chapter: ChapterId)
 signal forest_zone_changed(zone: ForestZone, loop_count: int)
@@ -48,6 +54,7 @@ const SAVE_PATH: String = "user://wono_peteng_save.json"
 const SETTINGS_PATH: String = "user://wono_peteng_settings.json"
 
 var state: GameState = GameState.MAIN_MENU
+var difficulty: Difficulty = Difficulty.NORMAL
 var current_chapter: ChapterId = ChapterId.CHAPTER_1
 var ch2_zone: ForestZone = ForestZone.LOOP_FOREST
 var ch1_sub_zone: Ch1SubZone = Ch1SubZone.POS_SEKTOR_IV
@@ -142,22 +149,27 @@ func _process(delta: float) -> void:
 		if hour_of_day >= 24.0:
 			hour_of_day -= 24.0
 
+	var drain_mult: float = get_difficulty_drain_multiplier()
 	# Lapar hanya aktif saat tugas jaga Pos Sektor IV (Chapter 1); Ch 2-7 fokus penuh ke horor
 	if current_chapter == ChapterId.CHAPTER_1:
-		hunger = maxf(0.0, hunger - delta * 0.20)
+		hunger = maxf(0.0, hunger - delta * 0.20 * drain_mult)
 		if hunger <= 0.5:
-			health = maxf(1.0, health - delta * 0.75)
+			health = maxf(1.0, health - delta * 0.75 * drain_mult)
 	else:
 		hunger = 100.0
 
 	# Baterai senter berkurang pelan; regen pasif di luar Ch 1 diperlambat agar mematikan senter jadi keputusan taktis
 	if flashlight_on:
-		flashlight_battery = maxf(0.0, flashlight_battery - delta * 0.32)
+		flashlight_battery = maxf(0.0, flashlight_battery - delta * 0.32 * drain_mult)
 		if flashlight_battery <= 0.0:
 			flashlight_on = false
 			push_notification("Senter Mati", "Baterai senter habis! Matikan sejenak untuk memulihkan daya darurat.", 3.5)
 	else:
 		var regen_rate: float = 0.14 if current_chapter == ChapterId.CHAPTER_1 else 0.045
+		if difficulty == Difficulty.STORY:
+			regen_rate *= 1.25
+		elif difficulty == Difficulty.NIGHTMARE:
+			regen_rate *= 0.80
 		flashlight_battery = minf(100.0, flashlight_battery + delta * regen_rate)
 
 	_time_emit_accum += delta
@@ -216,9 +228,62 @@ func delete_save_slot(slot: int) -> bool:
 	return ok
 
 
-func start_new_game(play_intro: bool = true, initial_chapter: ChapterId = ChapterId.CHAPTER_1, slot: int = -1) -> void:
+func get_difficulty_label(diff: int = -1) -> String:
+	var d: int = int(difficulty) if diff < 0 else clampi(diff, 0, 2)
+	match d:
+		Difficulty.STORY:
+			return "Cerita"
+		Difficulty.NIGHTMARE:
+			return "Mimpi Buruk"
+		_:
+			return "Bertahan"
+
+
+func get_difficulty_damage_multiplier() -> float:
+	match difficulty:
+		Difficulty.STORY:
+			return 0.65
+		Difficulty.NIGHTMARE:
+			return 1.35
+		_:
+			return 1.0
+
+
+func get_difficulty_drain_multiplier() -> float:
+	match difficulty:
+		Difficulty.STORY:
+			return 0.70
+		Difficulty.NIGHTMARE:
+			return 1.35
+		_:
+			return 1.0
+
+
+func get_difficulty_enemy_speed_multiplier() -> float:
+	match difficulty:
+		Difficulty.STORY:
+			return 0.86
+		Difficulty.NIGHTMARE:
+			return 1.12
+		_:
+			return 1.0
+
+
+func get_difficulty_qte_bonus_seconds() -> float:
+	match difficulty:
+		Difficulty.STORY:
+			return 0.55
+		Difficulty.NIGHTMARE:
+			return -0.20
+		_:
+			return 0.0
+
+
+func start_new_game(play_intro: bool = true, initial_chapter: ChapterId = ChapterId.CHAPTER_1, slot: int = -1, chosen_difficulty: int = -1) -> void:
 	if SaveSystemHelper.is_valid_slot(slot):
 		active_save_slot = slot
+	if chosen_difficulty >= 0 and chosen_difficulty <= 2:
+		difficulty = chosen_difficulty as Difficulty
 	pending_loaded_snapshot.clear()
 	is_loading_save = false
 	AchievementManager.reset_run_stats(initial_chapter != ChapterId.CHAPTER_1)
@@ -321,6 +386,8 @@ func load_game_from_slot(slot: int) -> bool:
 
 	active_save_slot = slot
 	is_loading_save = true
+	var diff_raw: int = clampi(int(data.get("difficulty", int(Difficulty.NORMAL))), 0, 2)
+	difficulty = diff_raw as Difficulty
 	health = clampf(float(data.get("health", 100.0)), 1.0, 100.0)
 	stamina = clampf(float(data.get("stamina", 100.0)), 0.0, 100.0)
 	hunger = clampf(float(data.get("hunger", 100.0)), 0.0, 100.0)
@@ -430,6 +497,7 @@ func save_game_to_slot(slot: int = -1) -> bool:
 	var loc_label: String = str(runtime_snap.get("location_label", SaveSystemHelper.format_chapter_label(int(current_chapter))))
 
 	var payload: Dictionary = {
+		"difficulty": int(difficulty),
 		"health": health,
 		"stamina": stamina,
 		"hunger": hunger,
@@ -463,6 +531,8 @@ func save_game_to_slot(slot: int = -1) -> bool:
 			"clock_str": SaveSystemHelper.format_clock_str(current_day, hour_of_day),
 			"location_label": loc_label,
 			"saved_at": SaveSystemHelper.format_timestamp_now(),
+			"difficulty": int(difficulty),
+			"difficulty_label": get_difficulty_label(),
 		},
 	}
 	return SaveSystemHelper.save_slot(target_slot, payload)
@@ -608,17 +678,23 @@ func trigger_haptic(duration_ms: int, amplitude: float = -1.0) -> void:
 func apply_damage(amount: float, reason: String) -> void:
 	if state != GameState.PLAYING:
 		return
-	health = maxf(0.0, health - amount)
-	AchievementManager.record_damage(amount)
-	trigger_haptic(int(clampf(amount * 3.5, 45.0, 140.0)), 0.85)
-	horror_pulse.emit(clampf(amount / 25.0, 0.35, 1.0))
+	var scaled_amount: float = maxf(1.0, amount * get_difficulty_damage_multiplier())
+	health = maxf(0.0, health - scaled_amount)
+	AchievementManager.record_damage(scaled_amount)
+	trigger_haptic(int(clampf(scaled_amount * 3.5, 45.0, 140.0)), 0.85)
+	horror_pulse.emit(clampf(scaled_amount / 25.0, 0.35, 1.0))
 	stats_changed.emit(health, stamina, hunger, flashlight_battery)
 	if health <= 0.0:
 		if current_chapter == ChapterId.CHAPTER_7:
 			push_notification("Wono Peteng Bangkit", "%s — Bima tumbang di hadapan Sang Penunggu!" % reason, 5.5)
 			trigger_ending_with_type("wono_peteng_rises")
 			return
-		health = 70.0
+		if difficulty == Difficulty.STORY:
+			health = 85.0
+		elif difficulty == Difficulty.NIGHTMARE:
+			health = 55.0
+		else:
+			health = 70.0
 		hunger = maxf(hunger, 50.0)
 		stats_changed.emit(health, stamina, hunger, flashlight_battery)
 		push_notification("Pingsan di Hutan", "%s - Kamu tersadar kembali di titik aman." % reason, 5.0)
@@ -653,21 +729,27 @@ func reset_segment_fail(seg_id: String) -> void:
 
 
 func get_qte_bonus_seconds(seg_id: String) -> float:
+	var base_bonus: float = get_difficulty_qte_bonus_seconds()
+	if difficulty == Difficulty.NIGHTMARE:
+		return base_bonus
 	var fails: int = int(_segment_fail_counts.get(seg_id, 0))
 	if fails >= 3:
-		return 0.70
+		return base_bonus + 0.70
 	if fails >= 2:
-		return 0.35
-	return 0.0
+		return base_bonus + 0.35
+	return base_bonus
 
 
 func get_enemy_speed_multiplier(seg_id: String) -> float:
+	var diff_mult: float = get_difficulty_enemy_speed_multiplier()
+	if difficulty == Difficulty.NIGHTMARE:
+		return diff_mult
 	var fails: int = int(_segment_fail_counts.get(seg_id, 0))
 	if fails >= 3:
-		return 0.85
+		return diff_mult * 0.85
 	if fails >= 2:
-		return 0.91
-	return 1.0
+		return diff_mult * 0.91
+	return diff_mult
 
 
 func reset_forest_loop_state() -> void:

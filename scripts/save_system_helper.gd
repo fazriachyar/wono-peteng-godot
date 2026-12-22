@@ -61,6 +61,16 @@ static func format_chapter_label(chapter: int) -> String:
 			return "Bab 1 — Pos Sektor IV"
 
 
+static func format_difficulty_label(diff: int) -> String:
+	match clampi(diff, 0, 2):
+		0:
+			return "Cerita"
+		2:
+			return "Mimpi Buruk"
+		_:
+			return "Bertahan"
+
+
 static func format_clock_str(day: int, hour: float) -> String:
 	var h: int = int(floorf(hour)) % 24
 	var m: int = int(floorf((hour - floorf(hour)) * 60.0)) % 60
@@ -223,6 +233,8 @@ static func get_slot_summary(slot: int) -> Dictionary:
 		"saved_at": "",
 		"saved_unix": 0,
 		"health": 100.0,
+		"difficulty": 1,
+		"difficulty_label": "Bertahan",
 		"has_exact_pos": false,
 	}
 	if not has_slot_save(slot):
@@ -247,7 +259,10 @@ static func get_slot_summary(slot: int) -> Dictionary:
 	base["location_label"] = str(meta.get("location_label", format_chapter_label(ch)))
 	base["saved_at"] = str(meta.get("saved_at", "Data Tersimpan"))
 	base["saved_unix"] = int(data.get("saved_unix", meta.get("saved_unix", 0)))
+	var diff_val: int = clampi(int(data.get("difficulty", meta.get("difficulty", 1))), 0, 2)
 	base["health"] = float(data.get("health", 100.0))
+	base["difficulty"] = diff_val
+	base["difficulty_label"] = str(meta.get("difficulty_label", format_difficulty_label(diff_val)))
 	base["has_exact_pos"] = has_pos
 	return base
 
@@ -301,5 +316,7 @@ static func _migrate_payload_to_latest(data: Dictionary, slot: int) -> Dictionar
 				"saved_at": format_timestamp_now(),
 			}
 		out["save_version"] = SAVE_VERSION
+	if not out.has("difficulty"):
+		out["difficulty"] = 1
 	out["slot"] = slot
 	return out
