@@ -1,1 +1,1 @@
-v0.88.0 (v157): Add DeviceThermalMonitor (AndroidRuntime + JavaClassWrapper + sysfs fallback) to show live battery/CPU/GPU temp & OS thermal status in Debug FPS HUD and 11-Map Benchmark logs [PATCH_ONLY]
+v0.88.0 (v157-fix): Replace removed OS.get_power_percent_left() with Android ACTION_BATTERY_CHANGED level/scale + sysfs fallback in device_thermal_monitor.gd [PATCH_ONLY]

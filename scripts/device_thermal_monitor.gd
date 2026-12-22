@@ -165,11 +165,12 @@ static func get_snapshot() -> Dictionary:
 	_last_sample_ms = now_ms
 
 	var bat_c: float = -1.0
+	var bat_pct: int = -1
 	var thermal_status: int = -1
 	var headroom: float = -1.0
 
 	if _is_android and _app_ctx != null:
-		# 1. Suhu baterai resmi Android via sticky ACTION_BATTERY_CHANGED (dalam persepuluh °C)
+		# 1. Suhu & persen baterai resmi Android via sticky ACTION_BATTERY_CHANGED
 		if _intent_filter_cls != null:
 			var filter_obj: Variant = _intent_filter_cls.IntentFilter("android.intent.action.BATTERY_CHANGED")
 			if filter_obj != null:
@@ -178,6 +179,10 @@ static func get_snapshot() -> Dictionary:
 					var raw_tenths: int = int(bat_intent.getIntExtra("temperature", -1))
 					if raw_tenths > 0:
 						bat_c = float(raw_tenths) / 10.0
+					var b_lvl: int = int(bat_intent.getIntExtra("level", -1))
+					var b_scale: int = int(bat_intent.getIntExtra("scale", -1))
+					if b_lvl >= 0 and b_scale > 0:
+						bat_pct = clampi(int(roundf(float(b_lvl) * 100.0 / float(b_scale))), 0, 100)
 
 		# 2. Status Termal resmi Android (API 29+) & Thermal Headroom (API 30+)
 		if _power_mgr != null:
@@ -198,7 +203,12 @@ static func get_snapshot() -> Dictionary:
 
 	var cpu_c: float = _read_temp_file(_cpu_zone_path)
 	var gpu_c: float = _read_temp_file(_gpu_zone_path)
-	var bat_pct: int = OS.get_power_percent_left()
+	if bat_pct < 0:
+		var cap_raw: String = _read_text_file("/sys/class/power_supply/battery/capacity").strip_edges()
+		if cap_raw.is_empty():
+			cap_raw = _read_text_file("/sys/class/power_supply/BAT0/capacity").strip_edges()
+		if cap_raw.is_valid_int():
+			bat_pct = clampi(int(cap_raw), 0, 100)
 
 	_cached = {
 		"battery_c": bat_c,
