@@ -1,1 +1,1 @@
-v0.77.0 (v146): Chapter 6 & 7 wet-swamp PBR & ancient sanctum polish (rippled swamp water, boardwalk stilts, wet stone/mud roughness, Pendopo pillar stone bases & seal rune contrast) [PATCH_ONLY]
+v0.78.0 (v147): Tactile door & interaction feel polish (stealth slow-open doors, locked-door rattle animation, latch close audio, context-aware pickup SFX & mobile haptics) [PATCH_ONLY]

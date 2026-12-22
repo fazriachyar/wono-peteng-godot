@@ -135,7 +135,14 @@ func interact() -> void:
 		var pl_c: Array[Node] = get_tree().get_nodes_in_group("player")
 		if not pl_c.is_empty() and pl_c[0].has_method("play_body_action"):
 			pl_c[0].call("play_body_action", "PickUp_Table", 0.72)
-		AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -6.0)
+		var cid_l: String = consumable_id.to_lower()
+		var pickup_sfx: String = "res://assets/audio/sfx/branch_snap.ogg"
+		if cid_l.contains("battery") or cid_l.contains("baterai") or cid_l.contains("key") or cid_l.contains("kunci"):
+			pickup_sfx = "res://assets/audio/sfx/flashlight_click.ogg"
+		elif cid_l.contains("med") or cid_l.contains("bandage") or cid_l.contains("perban") or cid_l.contains("coffee") or cid_l.contains("kopi"):
+			pickup_sfx = "res://assets/audio/sfx/paper_tear.ogg"
+		AudioManager.play_sfx(pickup_sfx, -6.5, 0.06)
+		GameManager.trigger_haptic(16, 0.30)
 		GameManager.push_notification("Item Hutan Diambil", "%s masuk ke tas." % consumable_label, 2.8)
 		used = true
 		if disappear_on_use:
@@ -147,6 +154,7 @@ func interact() -> void:
 	if not action_id.is_empty():
 		var success: bool = QuestManager.handle_story_action(action_id)
 		if success:
+			GameManager.trigger_haptic(14, 0.28)
 			var npc_holder: Node3D = get_parent() as Node3D
 			if npc_holder != null and npc_holder.is_in_group("dynamic_npc"):
 				npc_holder.set_meta("talk_timer", 7.2)
