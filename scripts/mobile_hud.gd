@@ -2774,6 +2774,48 @@ func _make_clean_text_menu_button(label_text: String, font_sz: int = 19, accent:
 	return btn
 
 
+func _make_frosted_backdrop(tint: Color = Color(0.014, 0.018, 0.026, 0.62), blur_r: float = 6.0) -> ColorRect:
+	var blur_bg: ColorRect = ColorRect.new()
+	blur_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	blur_bg.color = Color(tint.r, tint.g, tint.b, maxf(tint.a, 0.78))
+	if ResourceLoader.exists("res://shaders/pause_blur.gdshader"):
+		var b_sh: Shader = ResourceLoader.load("res://shaders/pause_blur.gdshader") as Shader
+		if b_sh != null:
+			var b_mat: ShaderMaterial = ShaderMaterial.new()
+			b_mat.shader = b_sh
+			b_mat.set_shader_parameter("blur_radius", blur_r)
+			b_mat.set_shader_parameter("tint_color", tint)
+			blur_bg.material = b_mat
+	return blur_bg
+
+
+func _make_pc_glass_panel(accent_border: Color = Color(0.86, 0.64, 0.32, 0.28)) -> StyleBoxFlat:
+	return _make_box_style(Color(0.024, 0.029, 0.038, 0.78), accent_border, 6, 1)
+
+
+func _style_pc_clean_scroll(sc: ScrollContainer) -> void:
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+
+
+func _style_pc_title(lbl: Label, sz: int = 24) -> void:
+	_load_menu_fonts()
+	if _menu_font_title != null:
+		lbl.add_theme_font_override("font", _menu_font_title)
+	lbl.add_theme_font_size_override("font_size", sz)
+	lbl.add_theme_color_override("font_color", Color(0.95, 0.90, 0.80, 0.98))
+	lbl.add_theme_color_override("font_outline_color", Color(0.01, 0.015, 0.02, 0.94))
+	lbl.add_theme_constant_override("outline_size", 5)
+
+
+func _make_pc_hairline(w: float = 180.0) -> ColorRect:
+	var line: ColorRect = ColorRect.new()
+	line.custom_minimum_size = Vector2(w, 1)
+	line.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	line.color = Color(0.86, 0.62, 0.30, 0.58)
+	return line
+
+
 func _refresh_main_menu_labels() -> void:
 	var has_save: bool = GameManager.has_save_file()
 	if _menu_start_continue_btn != null:
@@ -3126,10 +3168,14 @@ func _make_menu_button(label_text: String, primary: bool) -> Button:
 	btn.custom_minimum_size = Vector2(0, 50)
 	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	btn.add_theme_font_size_override("font_size", 17)
-	var bg: Color = Color(0.46, 0.25, 0.11, 0.92) if primary else Color(0.09, 0.10, 0.11, 0.82)
-	var border: Color = Color(0.92, 0.64, 0.30, 0.95) if primary else Color(0.48, 0.42, 0.34, 0.55)
-	btn.add_theme_stylebox_override("normal", _make_box_style(bg, border, 10, 1))
-	btn.add_theme_stylebox_override("hover", _make_box_style(bg.lightened(0.14), Color(0.96, 0.72, 0.36), 10, 2))
+	_load_menu_fonts()
+	if _menu_font_body != null:
+		btn.add_theme_font_override("font", _menu_font_body)
+	var bg: Color = Color(0.86, 0.62, 0.28, 0.22) if primary else Color(0.04, 0.05, 0.065, 0.68)
+	var border: Color = Color(0.92, 0.68, 0.34, 0.85) if primary else Color(0.54, 0.48, 0.40, 0.36)
+	btn.add_theme_color_override("font_color", Color(0.98, 0.92, 0.80) if primary else Color(0.86, 0.84, 0.78))
+	btn.add_theme_stylebox_override("normal", _make_box_style(bg, border, 6, 1))
+	btn.add_theme_stylebox_override("hover", _make_box_style(Color(0.90, 0.66, 0.32, 0.30), Color(0.96, 0.74, 0.38, 0.95), 6, 1))
 	return btn
 
 
@@ -3908,18 +3954,18 @@ func _build_achievements_panel() -> void:
 	_ach_panel.visible = false
 	add_child(_ach_panel)
 
-	var dim: ColorRect = ColorRect.new()
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.02, 0.02, 0.03, 0.86)
-	_ach_panel.add_child(dim)
+	_ach_panel.add_child(_make_frosted_backdrop(Color(0.014, 0.018, 0.026, 0.64), 6.2))
 
 	var card: PanelContainer = PanelContainer.new()
-	card.set_anchors_preset(Control.PRESET_CENTER)
-	card.offset_left = -360.0
-	card.offset_right = 360.0
-	card.offset_top = -255.0
-	card.offset_bottom = 255.0
-	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.07, 0.07, 0.09, 0.98), Color(0.76, 0.58, 0.28, 0.92), 14, 2))
+	card.anchor_left = 0.07
+	card.anchor_right = 0.93
+	card.anchor_top = 0.05
+	card.anchor_bottom = 0.95
+	card.offset_left = 0
+	card.offset_right = 0
+	card.offset_top = 0
+	card.offset_bottom = 0
+	card.add_theme_stylebox_override("panel", _make_pc_glass_panel(Color(0.86, 0.64, 0.32, 0.30)))
 	_ach_panel.add_child(card)
 
 	var margin: MarginContainer = MarginContainer.new()
@@ -3950,9 +3996,8 @@ func _build_achievements_panel() -> void:
 	hdr.add_child(title_vb)
 
 	var title_lbl: Label = Label.new()
-	title_lbl.text = "GALERI LENCANA & ENDING - WONO PETENG"
-	title_lbl.add_theme_font_size_override("font_size", 18)
-	title_lbl.add_theme_color_override("font_color", Color(0.96, 0.78, 0.36))
+	title_lbl.text = "GALERI LENCANA & ENDING"
+	_style_pc_title(title_lbl, 21)
 	title_vb.add_child(title_lbl)
 
 	_ach_stats_lbl = Label.new()
@@ -3989,6 +4034,7 @@ func _build_achievements_panel() -> void:
 
 	_ach_badges_scroll = ScrollContainer.new()
 	_ach_badges_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_style_pc_clean_scroll(_ach_badges_scroll)
 	vb.add_child(_ach_badges_scroll)
 
 	_ach_grid = GridContainer.new()
@@ -4000,6 +4046,7 @@ func _build_achievements_panel() -> void:
 
 	_ach_endings_scroll = ScrollContainer.new()
 	_ach_endings_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_style_pc_clean_scroll(_ach_endings_scroll)
 	_ach_endings_scroll.visible = false
 	vb.add_child(_ach_endings_scroll)
 
@@ -4338,15 +4385,18 @@ func _refresh_settings_ui() -> void:
 		var tb: Button = pair[0] as Button
 		var on_t: bool = bool(pair[1])
 		if tb != null:
+			if _menu_font_body != null:
+				tb.add_theme_font_override("font", _menu_font_body)
+			tb.add_theme_font_size_override("font_size", 16)
 			var sb: StyleBoxFlat = StyleBoxFlat.new()
-			sb.bg_color = Color(0.86, 0.62, 0.30, 0.16) if on_t else Color(0.08, 0.09, 0.11, 0.45)
+			sb.bg_color = Color(0.88, 0.64, 0.30, 0.12) if on_t else Color(0.0, 0.0, 0.0, 0.0)
 			sb.border_width_bottom = 2 if on_t else 1
-			sb.border_color = Color(0.94, 0.72, 0.36, 0.95) if on_t else Color(0.35, 0.38, 0.42, 0.35)
-			sb.corner_radius_top_left = 4
-			sb.corner_radius_top_right = 4
+			sb.border_color = Color(0.94, 0.72, 0.36, 0.95) if on_t else Color(0.55, 0.50, 0.42, 0.22)
 			tb.add_theme_stylebox_override("normal", sb)
 			tb.add_theme_stylebox_override("hover", sb)
-			tb.add_theme_color_override("font_color", Color(0.98, 0.88, 0.66) if on_t else Color(0.76, 0.78, 0.82))
+			tb.add_theme_stylebox_override("pressed", sb)
+			tb.add_theme_stylebox_override("focus", sb)
+			tb.add_theme_color_override("font_color", Color(0.98, 0.86, 0.58) if on_t else Color(0.78, 0.76, 0.72, 0.82))
 
 
 func _build_settings_panel() -> void:
@@ -4357,18 +4407,18 @@ func _build_settings_panel() -> void:
 	add_child(_settings_panel)
 
 	_load_menu_fonts()
-	var dim: ColorRect = ColorRect.new()
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.01, 0.014, 0.02, 0.86)
-	_settings_panel.add_child(dim)
+	_settings_panel.add_child(_make_frosted_backdrop(Color(0.014, 0.018, 0.026, 0.62), 6.2))
 
 	var card: PanelContainer = PanelContainer.new()
-	card.set_anchors_preset(Control.PRESET_CENTER)
-	card.offset_left = -350
-	card.offset_right = 350
-	card.offset_top = -255
-	card.offset_bottom = 255
-	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.038, 0.044, 0.054, 0.96), Color(0.84, 0.60, 0.28, 0.42), 10, 1))
+	card.anchor_left = 0.08
+	card.anchor_right = 0.92
+	card.anchor_top = 0.05
+	card.anchor_bottom = 0.95
+	card.offset_left = 0
+	card.offset_right = 0
+	card.offset_top = 0
+	card.offset_bottom = 0
+	card.add_theme_stylebox_override("panel", _make_pc_glass_panel(Color(0.86, 0.64, 0.32, 0.30)))
 	_settings_panel.add_child(card)
 
 	var margin: MarginContainer = MarginContainer.new()
@@ -4456,7 +4506,7 @@ func _build_settings_panel() -> void:
 	# ScrollContainer aman untuk layar HP kecil
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_style_pc_clean_scroll(scroll)
 	_apply_touch_scrollbar(scroll)
 	root_vb.add_child(scroll)
 
@@ -4712,8 +4762,8 @@ func _build_settings_panel() -> void:
 	bench_btn.text = "BENCHMARK PERFORMA (4 SCENE BERAT -> .TXT)"
 	bench_btn.custom_minimum_size = Vector2(0, 44)
 	bench_btn.add_theme_font_size_override("font_size", 14)
-	bench_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.08, 0.24, 0.30, 0.92), Color(0.32, 0.80, 0.96, 0.92), 8, 2))
-	bench_btn.add_theme_stylebox_override("hover", _make_box_style(Color(0.12, 0.32, 0.40, 0.96), Color(0.55, 0.90, 1.0, 1.0), 8, 2))
+	bench_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.86, 0.62, 0.28, 0.18), Color(0.90, 0.68, 0.34, 0.78), 6, 1))
+	bench_btn.add_theme_stylebox_override("hover", _make_box_style(Color(0.90, 0.68, 0.34, 0.28), Color(0.98, 0.78, 0.42, 0.95), 6, 1))
 	bench_btn.add_theme_color_override("font_color", Color(0.92, 0.98, 1.0))
 	bench_btn.pressed.connect(func() -> void:
 		if _settings_panel != null:
@@ -4943,18 +4993,18 @@ func _build_credits_panel() -> void:
 	_credits_panel.visible = false
 	add_child(_credits_panel)
 
-	var dim: ColorRect = ColorRect.new()
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.015, 0.02, 0.025, 0.84)
-	_credits_panel.add_child(dim)
+	_credits_panel.add_child(_make_frosted_backdrop(Color(0.014, 0.018, 0.026, 0.64), 6.2))
 
 	var card: PanelContainer = PanelContainer.new()
-	card.set_anchors_preset(Control.PRESET_CENTER)
-	card.offset_left = -300
-	card.offset_right = 300
-	card.offset_top = -245
-	card.offset_bottom = 245
-	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.055, 0.06, 0.07, 0.97), Color(0.86, 0.60, 0.28, 0.82), 16, 2))
+	card.anchor_left = 0.12
+	card.anchor_right = 0.88
+	card.anchor_top = 0.06
+	card.anchor_bottom = 0.94
+	card.offset_left = 0
+	card.offset_right = 0
+	card.offset_top = 0
+	card.offset_bottom = 0
+	card.add_theme_stylebox_override("panel", _make_pc_glass_panel(Color(0.86, 0.64, 0.32, 0.30)))
 	_credits_panel.add_child(card)
 
 	var margin: MarginContainer = MarginContainer.new()
@@ -4977,7 +5027,7 @@ func _build_credits_panel() -> void:
 
 	_credits_scroll = ScrollContainer.new()
 	_credits_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_credits_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_style_pc_clean_scroll(_credits_scroll)
 	_apply_touch_scrollbar(_credits_scroll)
 	root_vb.add_child(_credits_scroll)
 
@@ -5611,10 +5661,7 @@ func _build_update_panel() -> void:
 	_update_panel.visible = false
 	add_child(_update_panel)
 
-	var dim: ColorRect = ColorRect.new()
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.015, 0.02, 0.025, 0.82)
-	_update_panel.add_child(dim)
+	_update_panel.add_child(_make_frosted_backdrop(Color(0.014, 0.018, 0.026, 0.64), 6.0))
 
 	var card: PanelContainer = PanelContainer.new()
 	card.set_anchors_preset(Control.PRESET_CENTER)
@@ -5622,7 +5669,7 @@ func _build_update_panel() -> void:
 	card.offset_right = 265
 	card.offset_top = -175
 	card.offset_bottom = 175
-	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.055, 0.068, 0.080, 0.97), Color(0.55, 0.90, 0.66, 0.80), 16, 2))
+	card.add_theme_stylebox_override("panel", _make_pc_glass_panel(Color(0.86, 0.64, 0.32, 0.34)))
 	_update_panel.add_child(card)
 
 	var margin: MarginContainer = MarginContainer.new()
@@ -5841,18 +5888,18 @@ func _build_difficulty_panel() -> void:
 	_difficulty_panel.visible = false
 	add_child(_difficulty_panel)
 
-	var dim: ColorRect = ColorRect.new()
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.015, 0.02, 0.028, 0.82)
-	_difficulty_panel.add_child(dim)
+	_difficulty_panel.add_child(_make_frosted_backdrop(Color(0.014, 0.018, 0.026, 0.64), 6.2))
 
 	var card: PanelContainer = PanelContainer.new()
-	card.set_anchors_preset(Control.PRESET_CENTER)
-	card.offset_left = -305
-	card.offset_right = 305
-	card.offset_top = -245
-	card.offset_bottom = 245
-	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.055, 0.065, 0.08, 0.97), Color(0.88, 0.62, 0.28, 0.90), 14, 2))
+	card.anchor_left = 0.12
+	card.anchor_right = 0.88
+	card.anchor_top = 0.06
+	card.anchor_bottom = 0.94
+	card.offset_left = 0
+	card.offset_right = 0
+	card.offset_top = 0
+	card.offset_bottom = 0
+	card.add_theme_stylebox_override("panel", _make_pc_glass_panel(Color(0.86, 0.64, 0.32, 0.30)))
 	_difficulty_panel.add_child(card)
 
 	var margin: MarginContainer = MarginContainer.new()
@@ -5883,7 +5930,7 @@ func _build_difficulty_panel() -> void:
 
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_style_pc_clean_scroll(scroll)
 	vb.add_child(scroll)
 
 	var list_vb: VBoxContainer = VBoxContainer.new()
@@ -6037,18 +6084,18 @@ func _build_save_slot_panel() -> void:
 	_save_slot_panel.visible = false
 	add_child(_save_slot_panel)
 
-	var dim: ColorRect = ColorRect.new()
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.015, 0.02, 0.028, 0.80)
-	_save_slot_panel.add_child(dim)
+	_save_slot_panel.add_child(_make_frosted_backdrop(Color(0.014, 0.018, 0.026, 0.64), 6.2))
 
 	var card: PanelContainer = PanelContainer.new()
-	card.set_anchors_preset(Control.PRESET_CENTER)
-	card.offset_left = -290
-	card.offset_right = 290
-	card.offset_top = -235
-	card.offset_bottom = 235
-	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.055, 0.065, 0.08, 0.97), Color(0.88, 0.62, 0.28, 0.88), 14, 2))
+	card.anchor_left = 0.12
+	card.anchor_right = 0.88
+	card.anchor_top = 0.06
+	card.anchor_bottom = 0.94
+	card.offset_left = 0
+	card.offset_right = 0
+	card.offset_top = 0
+	card.offset_bottom = 0
+	card.add_theme_stylebox_override("panel", _make_pc_glass_panel(Color(0.86, 0.64, 0.32, 0.30)))
 	_save_slot_panel.add_child(card)
 
 	var margin: MarginContainer = MarginContainer.new()
@@ -6079,7 +6126,7 @@ func _build_save_slot_panel() -> void:
 
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_style_pc_clean_scroll(scroll)
 	vb.add_child(scroll)
 
 	_save_slot_list_vb = VBoxContainer.new()
@@ -6349,9 +6396,7 @@ func _build_debug_popup_panel() -> void:
 	_debug_popup_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_debug_popup_panel)
 
-	var backdrop: ColorRect = ColorRect.new()
-	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
-	backdrop.color = Color(0.02, 0.025, 0.03, 0.78)
+	var backdrop: ColorRect = _make_frosted_backdrop(Color(0.014, 0.018, 0.026, 0.64), 6.0)
 	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	backdrop.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
@@ -6367,7 +6412,7 @@ func _build_debug_popup_panel() -> void:
 	var card: PanelContainer = PanelContainer.new()
 	card.custom_minimum_size = Vector2(540, 0)
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
-	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.07, 0.06, 0.05, 0.97), Color(0.88, 0.60, 0.26, 0.85), 14, 2))
+	card.add_theme_stylebox_override("panel", _make_pc_glass_panel(Color(0.86, 0.64, 0.32, 0.34)))
 	center.add_child(card)
 
 	var m: MarginContainer = MarginContainer.new()
@@ -6640,11 +6685,11 @@ func _apply_subtitle_size_style() -> void:
 		if is_instance_valid(b):
 			var active: bool = (i == sz_idx)
 			b.add_theme_stylebox_override("normal", _make_box_style(
-				Color(0.18, 0.32, 0.24, 0.96) if active else Color(0.12, 0.14, 0.18, 0.90),
-				Color(0.46, 0.92, 0.62, 0.95) if active else Color(0.35, 0.38, 0.45, 0.70),
-				8, 2 if active else 1
+				Color(0.86, 0.62, 0.28, 0.22) if active else Color(0.04, 0.05, 0.065, 0.58),
+				Color(0.94, 0.72, 0.36, 0.90) if active else Color(0.45, 0.42, 0.38, 0.32),
+				6, 1
 			))
-			b.add_theme_color_override("font_color", Color(0.96, 1.0, 0.96) if active else Color(0.78, 0.82, 0.86))
+			b.add_theme_color_override("font_color", Color(0.98, 0.90, 0.74) if active else Color(0.76, 0.76, 0.74))
 
 
 func _refresh_shake_scale_buttons() -> void:
@@ -6654,11 +6699,11 @@ func _refresh_shake_scale_buttons() -> void:
 		if is_instance_valid(b):
 			var active: bool = (i == active_idx)
 			b.add_theme_stylebox_override("normal", _make_box_style(
-				Color(0.18, 0.32, 0.24, 0.96) if active else Color(0.12, 0.14, 0.18, 0.90),
-				Color(0.46, 0.92, 0.62, 0.95) if active else Color(0.35, 0.38, 0.45, 0.70),
-				8, 2 if active else 1
+				Color(0.86, 0.62, 0.28, 0.22) if active else Color(0.04, 0.05, 0.065, 0.58),
+				Color(0.94, 0.72, 0.36, 0.90) if active else Color(0.45, 0.42, 0.38, 0.32),
+				6, 1
 			))
-			b.add_theme_color_override("font_color", Color(0.96, 1.0, 0.96) if active else Color(0.78, 0.82, 0.86))
+			b.add_theme_color_override("font_color", Color(0.98, 0.90, 0.74) if active else Color(0.76, 0.76, 0.74))
 
 
 func _open_chapter_select_panel() -> void:
@@ -6675,18 +6720,18 @@ func _build_chapter_select_panel() -> void:
 	_chapter_select_panel.z_index = 45
 	add_child(_chapter_select_panel)
 
-	var dim: ColorRect = ColorRect.new()
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.02, 0.03, 0.04, 0.84)
-	_chapter_select_panel.add_child(dim)
+	_chapter_select_panel.add_child(_make_frosted_backdrop(Color(0.014, 0.018, 0.026, 0.64), 6.2))
 
 	var card: PanelContainer = PanelContainer.new()
-	card.set_anchors_preset(Control.PRESET_CENTER)
-	card.offset_left = -360
-	card.offset_right = 360
-	card.offset_top = -270
-	card.offset_bottom = 270
-	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.07, 0.08, 0.10, 0.97), Color(0.86, 0.62, 0.30, 0.88), 16, 2))
+	card.anchor_left = 0.08
+	card.anchor_right = 0.92
+	card.anchor_top = 0.05
+	card.anchor_bottom = 0.95
+	card.offset_left = 0
+	card.offset_right = 0
+	card.offset_top = 0
+	card.offset_bottom = 0
+	card.add_theme_stylebox_override("panel", _make_pc_glass_panel(Color(0.86, 0.64, 0.32, 0.30)))
 	_chapter_select_panel.add_child(card)
 
 	var margin: MarginContainer = MarginContainer.new()

@@ -1,1 +1,1 @@
-v135 (v0.66.0): Unify Game Over & Ending screens to clean PC-style blurred typography matching Main Menu and Pause Menu
+v136 (v0.67.0): Unify Options Hub, Achievements, Credits, Difficulty, Save Slots, Chapter Select & modals to PC-style frosted obsidian-amber UI
