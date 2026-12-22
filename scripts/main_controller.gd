@@ -677,7 +677,7 @@ func _start_intro_cutscene() -> void:
 	if mobile_hud.has_method("set_cutscene_active"):
 		mobile_hud.call("set_cutscene_active", true)
 	if mobile_hud.has_method("set_cutscene_subtitle"):
-		mobile_hud.call("set_cutscene_subtitle", "13:00 WIB — Halte Desa Sektor IV KM 14.\nBus antar-desa langsung melaju meninggalkan halte, menjauh ke arah timur...")
+		mobile_hud.call("set_cutscene_subtitle", "13:00 WIB - Halte Desa Sektor IV KM 14.\nBus antar-desa langsung melaju meninggalkan halte, menjauh ke arah timur...")
 
 
 func _build_intro_bus() -> Node3D:
@@ -863,9 +863,9 @@ func _update_intro_cutscene(delta: float) -> void:
 	_intro_time += delta
 	var b0y: float = TerrainBuilder.height_at(-2.0, 57.85, false) + 0.16
 
-	# Fase 0 (0.0 - 5.5s): Bus langsung melaju pergi ke timur; kamera di ruang terbuka utara jalan (bebas klip Halte >= 2.9m)
-	if _intro_time < 5.5:
-		var t0: float = clampf(_intro_time / 5.5, 0.0, 1.0)
+	# Fase 0 (0.0 - 4.5s): Bus langsung melaju pergi ke timur; kamera di ruang terbuka utara jalan
+	if _intro_time < 4.5:
+		var t0: float = clampf(_intro_time / 4.5, 0.0, 1.0)
 		var smooth0: float = t0 * t0 * (3.0 - 2.0 * t0)
 		var bus_ease: float = pow(t0, 1.55)
 		if _intro_bus != null and is_instance_valid(_intro_bus):
@@ -882,24 +882,22 @@ func _update_intro_cutscene(delta: float) -> void:
 		menu_camera.fov = lerpf(64.0, 58.0, smooth0)
 		var look0: Vector3 = Vector3(lerpf(0.4, -1.9, smooth0), b0y + 1.38, lerpf(55.6, 57.7, smooth0))
 		menu_camera.look_at(look0, Vector3.UP)
-	# Fase 1 (5.5 - 30.8s): Bus sudah jauh menjauh — baru Bima memulai monolog/dialog intro di lantai Halte Desa!
-	elif _intro_time < 30.8:
+	# Fase 1 (4.5 - 9.8s): Audio voice_bima_intro.ogg (4.04s) sinkron penuh dengan subtitle
+	elif _intro_time < 9.8:
 		if _intro_stage < 1:
 			_intro_stage = 1
 			if _intro_bima_anim != null:
 				WorldBuilder.play_npc_animation(_intro_bima_anim, "talking")
 			AudioManager.play_voice("res://assets/audio/voices/voice_bima_intro.ogg", -1.5)
 			if mobile_hud.has_method("set_cutscene_subtitle"):
-				mobile_hud.call("set_cutscene_subtitle", "13:00 WIB — Halte Desa Sektor IV KM 14.\nBima: \"Huh... akhirnya sampai juga di Halte Sektor Empat. Udara di sini dingin sekali, padahal masih jam satu siang.\"")
+				mobile_hud.call("set_cutscene_subtitle", "Bima: \"Akhirnya sampai juga... lumayan jauh ya dari kota.\"")
 		if _intro_bus != null and is_instance_valid(_intro_bus):
 			if _intro_bus.position.x < 120.0:
-				_intro_bus.position.x += delta * 22.0
+				_intro_bus.position.x += delta * 24.0
 				_intro_bus.position.y = TerrainBuilder.height_at(_intro_bus.position.x, 54.6, false) + 0.06
 			else:
 				_intro_bus.visible = false
-		if _intro_time >= 18.0 and mobile_hud.has_method("set_cutscene_subtitle"):
-			mobile_hud.call("set_cutscene_subtitle", "Bima: \"Sunyi banget, cuma suara angin dan pohon pinus. Jadi ini tempat tugasku selama seminggu ke depan... Pos Pengawasan Sektor IV, Wono Peteng.\"")
-		var t1: float = clampf((_intro_time - 5.5) / 25.3, 0.0, 1.0)
+		var t1: float = clampf((_intro_time - 4.5) / 5.3, 0.0, 1.0)
 		var smooth1: float = t1 * t1 * (3.0 - 2.0 * t1)
 		var cx1: float = lerpf(-5.8, -0.3, smooth1)
 		var cz1: float = lerpf(52.8, 54.2, smooth1)
@@ -910,8 +908,8 @@ func _update_intro_cutscene(delta: float) -> void:
 			_intro_bima.position = Vector3(-2.0, b0y, 57.85)
 			_intro_bima.rotation.y = PI
 			menu_camera.look_at(_intro_bima.global_position + Vector3(0.0, 1.38, 0.0), Vector3.UP)
-	# Fase 2 (30.8 - 44.3s): Jalanan 100% kosong dari bus — baru Bima menyeberang jalan menuju Pos Sektor IV!
-	elif _intro_time < 44.3:
+	# Fase 2 (9.8 - 15.8s): Audio voice_bima_intro_2.ogg (3.71s) sinkron penuh saat Bima menyeberang jalan
+	elif _intro_time < 15.8:
 		if _intro_stage < 2:
 			_intro_stage = 2
 			if _intro_bus != null and is_instance_valid(_intro_bus):
@@ -920,8 +918,8 @@ func _update_intro_cutscene(delta: float) -> void:
 				WorldBuilder.play_npc_animation(_intro_bima_anim, "walking")
 			AudioManager.play_voice("res://assets/audio/voices/voice_bima_intro_2.ogg", -1.5)
 			if mobile_hud.has_method("set_cutscene_subtitle"):
-				mobile_hud.call("set_cutscene_subtitle", "Bima: \"Busnya sudah jauh pergi. Itu Pak Hendra sudah berdiri menunggu di depan pos — sebaiknya aku cepat menyeberang jalan dan temui beliau.\"")
-		var walk_t: float = clampf((_intro_time - 30.8) / 13.0, 0.0, 1.0)
+				mobile_hud.call("set_cutscene_subtitle", "Bima: \"Sepi banget di sini. Udah kayak bukan jam kerja aja.\"")
+		var walk_t: float = clampf((_intro_time - 9.8) / 5.8, 0.0, 1.0)
 		var walk_x: float = lerpf(-2.0, 0.0, walk_t)
 		var walk_z: float = lerpf(57.85, 46.8, walk_t)
 		var walk_y: float = TerrainBuilder.height_at(walk_x, walk_z, false) + (0.16 * maxf(0.0, 1.0 - walk_t * 7.0))
@@ -935,7 +933,7 @@ func _update_intro_cutscene(delta: float) -> void:
 		menu_camera.global_position = cam_pos2
 		menu_camera.fov = lerpf(54.0, 58.0, cam_smooth)
 		menu_camera.look_at(Vector3(walk_x, walk_y + 1.25, walk_z - 1.4), Vector3.UP)
-	# Fase 3 (>= 44.3s): Bima sampai di pinggir jalan utara, serahkan kontrol ke pemain!
+	# Fase 3 (>= 15.8s): Bima sampai di pinggir jalan utara, serahkan kontrol ke pemain!
 	else:
 		if _intro_stage < 3:
 			_intro_stage = 3
@@ -952,9 +950,8 @@ func _update_intro_cutscene(delta: float) -> void:
 			AudioManager.play_sfx("res://assets/audio/sfx/sms_ringtone.ogg", -5.0, 0.0)
 			if mobile_hud.has_method("set_cutscene_subtitle"):
 				mobile_hud.call("set_cutscene_subtitle", "Ponsel bergetar di saku... Pak Hendra sudah menunggu di depan Pos Sektor IV!")
-		if _intro_time >= 46.5 and (not AudioManager.is_voice_playing() or _intro_time >= 50.0):
+		if _intro_time >= 17.8 and (not AudioManager.is_voice_playing() or _intro_time >= 19.5):
 			_finish_intro_cutscene()
-
 
 func _finish_intro_cutscene() -> void:
 	if not _intro_active:

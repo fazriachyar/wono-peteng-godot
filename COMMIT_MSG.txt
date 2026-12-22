@@ -1,1 +1,1 @@
-v1.0.1 (code 174 / v170): TitleCardHelper idle process sleep, reusable LOS exclude array & squared-dist checks in PlayerController and MainController [PATCH_ONLY]
+v1.0.2 (code 175 / v171): fix opening cutscene subtitles and pacing to match actual voice_bima_intro.ogg (4.04s) & voice_bima_intro_2.ogg (3.71s) audio [PATCH_ONLY]
