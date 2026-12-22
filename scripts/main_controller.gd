@@ -4068,7 +4068,7 @@ func _start_ch4_blockbuster_chase() -> void:
 		if mobile_hud.has_method("set_runner_controls_visible"):
 			mobile_hud.call("set_runner_controls_visible", false)
 		if mobile_hud.has_method("set_cutscene_active"):
-			mobile_hud.call("set_cutscene_active", true, "BAB 4 — PELARIAN DARI DESA SELA! Bima, Pak Darma, Sari & Jaka dikejar Hantu Marah menuju Stasiun Lori Tua!", false)
+			mobile_hud.call("set_cutscene_active", true, "BAB 4 — PELARIAN HUTAN LARANGAN! Lari menembus hutan berkabut menuju tempat persembunyian di dekat Stasiun Loko Tua!", false)
 	_ch4_chase.start_chase(world_root, menu_camera)
 
 

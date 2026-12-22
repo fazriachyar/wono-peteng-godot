@@ -1,1 +1,1 @@
-[PATCH_ONLY] v122 (0.56.0): Tambah Pilihan Tingkat Kesulitan (Cerita/Bertahan/Mimpi Buruk) Sebelum Pilih Slot Save Data
+[PATCH_ONLY] v123 (0.57.0): Overhaul Map Kejar-Kejaran Hutan Berkelok Panjang (462m) + 5 QTE dengan Mini-Cutscene Menuju Persembunyian Stasiun Loko
