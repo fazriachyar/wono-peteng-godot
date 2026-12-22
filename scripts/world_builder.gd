@@ -65,26 +65,40 @@ static func _optimize_world_meshes(root: Node, chapter: GameManager.ChapterId) -
 			if p_walk is Node3D:
 				rel_pos += (p_walk as Node3D).position
 			p_walk = p_walk.get_parent()
-		var in_pos_interior: bool = is_ch1_pos and absf(rel_pos.x) < 4.7 and absf(rel_pos.z) < 4.3
+		var is_arch_structure: bool = (
+			nlow.contains("wall") or nlow.contains("door") or nlow.contains("win") or nlow.contains("porch")
+			or nlow.contains("pillar") or nlow.contains("column") or nlow.contains("post") or nlow.contains("roof")
+			or nlow.contains("ceiling") or nlow.contains("floor") or nlow.contains("foundation") or nlow.contains("stair")
+			or nlow.contains("beam") or nlow.contains("gate") or nlow.contains("shed") or nlow.contains("facade")
+			or nlow.contains("sign") or nlow.contains("halte") or nlow.contains("warung") or nlow.contains("house")
+			or nlow.contains("balai") or nlow.contains("gardu") or nlow.contains("langgar") or nlow.contains("bridge")
+			or nlow.contains("part") or nlow.contains("rail") or nlow.contains("frame") or nlow.contains("glass")
+		)
+		if is_arch_structure:
+			if mi.visibility_range_end <= 0.0:
+				mi.visibility_range_end = 125.0
+				mi.visibility_range_end_margin = 10.0
+			continue
+		var in_pos_interior: bool = is_ch1_pos and absf(rel_pos.x) < 4.15 and rel_pos.z > -4.9 and rel_pos.z < 3.55
 		if max_dim < 1.55:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if mi.visibility_range_end <= 0.0:
-				mi.visibility_range_end = 24.0 if in_pos_interior else 28.0
+				mi.visibility_range_end = 24.0 if in_pos_interior else 34.0
 				mi.visibility_range_end_margin = 4.0
 		elif in_pos_interior and max_dim < 3.8:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if mi.visibility_range_end <= 0.0:
-				mi.visibility_range_end = 26.0
+				mi.visibility_range_end = 28.0
 				mi.visibility_range_end_margin = 4.0
 		elif max_dim < 4.8:
 			if is_mob_os and max_dim < 2.6:
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if mi.visibility_range_end <= 0.0:
-				mi.visibility_range_end = 54.0
+				mi.visibility_range_end = 64.0
 				mi.visibility_range_end_margin = 6.0
 		elif max_dim < 42.0:
 			if mi.visibility_range_end <= 0.0:
-				mi.visibility_range_end = 105.0
+				mi.visibility_range_end = 115.0
 				mi.visibility_range_end_margin = 8.0
 
 

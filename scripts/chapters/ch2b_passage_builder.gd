@@ -18,11 +18,11 @@ static func build(parent: Node3D) -> Dictionary:
 
 	var rock_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/cliff_rock_dark.png", Color(0.56, 0.58, 0.54), 0.94, 0.34)
 	var moss_rock_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/mossy_boulder.png", Color(0.62, 0.68, 0.60), 0.93, 0.40)
-	var concrete_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/ch2b_concrete_pillar.png", Color(0.84, 0.85, 0.82), 0.90, 0.36)
-	var ravine_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/ch2b_ravine_floor.png", Color(0.76, 0.80, 0.75), 0.92, 0.14)
-	var wood_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/house_wood_beam.png", Color(0.76, 0.70, 0.62), 0.88, 0.45)
-	var bark_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/mossy_bark.png", Color(0.78, 0.76, 0.70), 0.94, 0.46)
-	var roof_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/house_roof_tile.png", Color(0.72, 0.68, 0.62), 0.90, 0.44)
+	var concrete_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/ch2b_concrete_pillar.png", Color(0.54, 0.56, 0.53), 0.92, 0.36)
+	var ravine_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/ch2b_ravine_floor.png", Color(0.46, 0.50, 0.46), 0.94, 0.14)
+	var wood_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/house_wood_beam.png", Color(0.56, 0.50, 0.43), 0.88, 0.45)
+	var bark_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/mossy_bark.png", Color(0.58, 0.56, 0.50), 0.94, 0.46)
+	var roof_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/house_roof_tile.png", Color(0.54, 0.50, 0.45), 0.90, 0.44)
 	var glow_amber: StandardMaterial3D = _emissive_mat(Color(1.0, 0.72, 0.32), 2.4)
 	var glow_torch: StandardMaterial3D = _emissive_mat(Color(1.0, 0.55, 0.22), 2.8)
 

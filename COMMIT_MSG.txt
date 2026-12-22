@@ -1,1 +1,1 @@
-v0.72.0 (v141): Calibrated ACES PBR materials & indoor light attenuation for Desa Kalirejo & Kantor Dinas [PATCH_ONLY]
+v0.73.0 (v142): Fix Pos Sektor IV walls culled from highway + Chapter 2B PBR material polish [PATCH_ONLY]
