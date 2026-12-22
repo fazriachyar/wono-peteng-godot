@@ -213,6 +213,9 @@ func populate_forest(is_ch2: bool) -> void:
 	var is_mob_os_pop: bool = OS.has_feature("android") or OS.has_feature("mobile")
 	var tree_vis_dist: float = 48.0 if is_low else (76.0 if is_mobile else (88.0 if is_mob_os_pop else TREE_VISIBILITY_DIST))
 	var under_vis_dist: float = 22.0 if is_low else (36.0 if is_mobile else (42.0 if is_mob_os_pop else FERN_VISIBILITY_DIST))
+	if (is_mob_os_pop or is_mobile) and _is_dense_fog_chapter():
+		tree_vis_dist = minf(tree_vis_dist, 64.0)
+		under_vis_dist = minf(under_vis_dist, 34.0)
 
 	# CHUNK_SIZE = 56.0 (4x luas area vs 28.0) -> 4x lebih sedikit draw call MultiMesh di Android GLES3!
 	var ferns_per_chunk: int = 92 if is_low else (210 if is_mobile else 280)
@@ -1063,6 +1066,11 @@ func _add_tri(
 	st.add_vertex(c)
 
 
+func _is_dense_fog_chapter() -> bool:
+	var ch: GameManager.ChapterId = GameManager.current_chapter
+	return _current_is_ch2 or ch == GameManager.ChapterId.CHAPTER_2 or ch == GameManager.ChapterId.CHAPTER_3 or ch == GameManager.ChapterId.CHAPTER_6 or ch == GameManager.ChapterId.CHAPTER_7
+
+
 func apply_graphics_settings() -> void:
 	var is_low: bool = GameManager.gfx_low_fx
 	var is_mobile: bool = GameManager.quality_low
@@ -1110,6 +1118,9 @@ func apply_graphics_settings() -> void:
 
 	var tree_vis_dist: float = 48.0 if is_low else (76.0 if is_mobile else (88.0 if is_mob_os else TREE_VISIBILITY_DIST))
 	var under_vis_dist: float = 22.0 if is_low else (36.0 if is_mobile else (42.0 if is_mob_os else FERN_VISIBILITY_DIST))
+	if (is_mob_os or is_mobile) and _is_dense_fog_chapter():
+		tree_vis_dist = minf(tree_vis_dist, 64.0)
+		under_vis_dist = minf(under_vis_dist, 34.0)
 	var cast_tree_shadows: bool = GameManager.gfx_shadows_enabled and not is_low
 	var cast_canopy_shadows: bool = cast_tree_shadows and not is_mobile and not is_mob_os
 	for mmi: MultiMeshInstance3D in _tree_chunks:

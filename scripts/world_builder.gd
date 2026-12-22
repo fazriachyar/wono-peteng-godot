@@ -74,22 +74,34 @@ static func _optimize_world_meshes(root: Node, chapter: GameManager.ChapterId) -
 			or nlow.contains("balai") or nlow.contains("gardu") or nlow.contains("langgar") or nlow.contains("bridge")
 			or nlow.contains("part") or nlow.contains("rail") or nlow.contains("frame") or nlow.contains("glass")
 		)
+		if nlow.contains("glass"):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if is_arch_structure:
-			if mi.visibility_range_end <= 0.0:
+			if is_mob_os and (max_dim < 0.72 or nlow.contains("baseboard")):
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				if mi.visibility_range_end <= 0.0:
+					mi.visibility_range_end = 45.0
+					mi.visibility_range_end_margin = 5.0
+			elif mi.visibility_range_end <= 0.0:
 				mi.visibility_range_end = 125.0
 				mi.visibility_range_end_margin = 10.0
 			continue
-		var in_pos_interior: bool = is_ch1_pos and absf(rel_pos.x) < 4.15 and rel_pos.z > -4.9 and rel_pos.z < 3.55
-		if max_dim < 1.55:
+		var in_pos_interior: bool = is_ch1_pos and absf(rel_pos.x) < 4.30 and rel_pos.z > -5.10 and rel_pos.z < 3.65
+		if in_pos_interior and max_dim < 0.85:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if mi.visibility_range_end <= 0.0:
-				mi.visibility_range_end = 24.0 if in_pos_interior else 34.0
-				mi.visibility_range_end_margin = 4.0
+				mi.visibility_range_end = 16.0
+				mi.visibility_range_end_margin = 2.5
+		elif max_dim < 1.55:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if mi.visibility_range_end <= 0.0:
+				mi.visibility_range_end = 20.0 if in_pos_interior else 34.0
+				mi.visibility_range_end_margin = 3.0 if in_pos_interior else 4.0
 		elif in_pos_interior and max_dim < 3.8:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if mi.visibility_range_end <= 0.0:
-				mi.visibility_range_end = 28.0
-				mi.visibility_range_end_margin = 4.0
+				mi.visibility_range_end = 22.0
+				mi.visibility_range_end_margin = 3.0
 		elif max_dim < 4.8:
 			if is_mob_os and max_dim < 2.6:
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
