@@ -1,1 +1,1 @@
-[PATCH_ONLY] v124 (0.58.0): Fix Timing Prop QTE Slow-Mo & Penyelarasan Persembunyian Depo Loko di Akhir Kejar-Kejaran Bab 4
+[PATCH_ONLY] v125 (0.59.0): Polish Stamina Anti-Flicker + Difficulty Scaling & 2 Achievement Baru (Forest Phantom & Nightmare Survivor)

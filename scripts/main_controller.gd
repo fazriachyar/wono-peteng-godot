@@ -4187,6 +4187,7 @@ func _on_ch4_chase_finished(evaded_count: int, total_qtes: int) -> void:
 	_ch4_last_evaded = evaded_count
 	_ch4_last_total = total_qtes
 	QuestManager.ch4_chase_completed = true
+	AchievementManager.on_ch4_chase_perfect(evaded_count, total_qtes)
 	var lorry_show: Node3D = _ch4_refs.get("lorry", null) as Node3D
 	if is_instance_valid(lorry_show):
 		lorry_show.visible = true

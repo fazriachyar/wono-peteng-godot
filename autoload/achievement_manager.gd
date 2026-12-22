@@ -113,6 +113,20 @@ const DEFINITIONS: Array[Dictionary] = [
 		"secret": true,
 		"col": 3, "row": 3,
 	},
+	{
+		"id": "forest_phantom",
+		"name": "Forest Phantom",
+		"desc": "Lolos sempurna dari pelarian Hutan Larangan Bab 4 tanpa menabrak rintangan atau gagal QTE.",
+		"secret": true,
+		"col": 2, "row": 2,
+	},
+	{
+		"id": "nightmare_survivor",
+		"name": "Nightmare Survivor",
+		"desc": "Tamatkan Wono Peteng pada tingkat kesulitan Mimpi Buruk.",
+		"secret": true,
+		"col": 3, "row": 3,
+	},
 ]
 
 const ENDING_DEFINITIONS: Array[Dictionary] = [
@@ -365,6 +379,11 @@ func check_archivist() -> void:
 		unlock("archivist")
 
 
+func on_ch4_chase_perfect(evaded: int, total: int) -> void:
+	if total > 0 and evaded >= total:
+		unlock("forest_phantom")
+
+
 func on_ch4_completed() -> void:
 	if not run_stealth_damaged and not run_started_from_chapter_select:
 		unlock("silent_shadow")
@@ -394,6 +413,10 @@ func on_game_completed(ending_type: String) -> void:
 		var a4: Dictionary = unlock("completionist", false)
 		if not a4.is_empty():
 			newly_unlocked.append(a4)
+	if (not run_started_from_chapter_select) and GameManager.difficulty == GameManager.Difficulty.NIGHTMARE:
+		var a5: Dictionary = unlock("nightmare_survivor", false)
+		if not a5.is_empty():
+			newly_unlocked.append(a5)
 	if not newly_unlocked.is_empty():
 		var fresh_toasts: Array[Dictionary] = []
 		for item: Dictionary in newly_unlocked:

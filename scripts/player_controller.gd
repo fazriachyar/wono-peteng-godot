@@ -32,6 +32,7 @@ var _idle_time: float = 0.0
 var _step_timer: float = 0.0
 var _virtual_move: Vector2 = Vector2.ZERO
 var _virtual_sprint: bool = false
+var _stamina_exhausted: bool = false
 var is_sneaking: bool = false
 var _current_cam_height: float = CAMERA_HEIGHT
 var _current_target: Interactable = null
@@ -392,6 +393,7 @@ func trigger_interact() -> void:
 
 
 func teleport_to(pos: Vector3, yaw_rad: float = 0.0) -> void:
+	_stamina_exhausted = false
 	global_position = pos
 	velocity = Vector3.ZERO
 	rotation.y = yaw_rad
@@ -479,12 +481,22 @@ func _physics_process(delta: float) -> void:
 		input_vec = Vector2.ZERO
 
 	var wants_sprint: bool = (Input.is_action_pressed("sprint") or _virtual_sprint) and input_vec.length() > 0.25
-	var sprinting: bool = wants_sprint and GameManager.stamina > 4.0
+	if GameManager.stamina <= 2.0:
+		_stamina_exhausted = true
+	elif GameManager.stamina >= 18.0:
+		_stamina_exhausted = false
+	var sprinting: bool = wants_sprint and (not _stamina_exhausted) and GameManager.stamina > 2.0
+	var stamina_drain_mult: float = GameManager.get_difficulty_drain_multiplier()
 	if sprinting:
 		is_sneaking = false
-		GameManager.stamina = maxf(0.0, GameManager.stamina - delta * 22.0)
+		GameManager.stamina = maxf(0.0, GameManager.stamina - delta * 22.0 * stamina_drain_mult)
 	else:
-		GameManager.stamina = minf(100.0, GameManager.stamina + delta * 14.0)
+		var base_regen: float = 17.0 if input_vec.length_squared() <= 0.01 else 12.5
+		if GameManager.difficulty == GameManager.Difficulty.STORY:
+			base_regen *= 1.20
+		elif GameManager.difficulty == GameManager.Difficulty.NIGHTMARE:
+			base_regen *= 0.85
+		GameManager.stamina = minf(100.0, GameManager.stamina + delta * base_regen)
 
 	var speed: float = SPRINT_SPEED if sprinting else (SNEAK_SPEED if is_sneaking else WALK_SPEED)
 	var forward: Vector3 = -transform.basis.z
