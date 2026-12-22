@@ -8,33 +8,84 @@ extends RefCounted
 
 
 static func build_chapter(chapter: GameManager.ChapterId, parent: Node3D) -> Dictionary:
+	var res: Dictionary = {"house_lights": [], "guardian": null}
 	match chapter:
 		GameManager.ChapterId.CHAPTER_1:
 			if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA:
-				return build_ch1_desa_penyangga(parent)
-			if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS:
-				return build_ch1_kantor_dinas(parent)
-			return build_chapter_1(parent)
+				res = build_ch1_desa_penyangga(parent)
+			elif GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS:
+				res = build_ch1_kantor_dinas(parent)
+			else:
+				res = build_chapter_1(parent)
 		GameManager.ChapterId.CHAPTER_2:
-			return build_chapter_2(parent)
+			res = build_chapter_2(parent)
 		GameManager.ChapterId.CHAPTER_2B:
-			return Ch2bPassageBuilder.build(parent)
+			res = Ch2bPassageBuilder.build(parent)
 		GameManager.ChapterId.CHAPTER_3:
-			return build_chapter_3(parent)
+			res = build_chapter_3(parent)
 		GameManager.ChapterId.CHAPTER_4:
 			Ch4Builder.build(parent)
-			return {"house_lights": [], "guardian": null}
 		GameManager.ChapterId.CHAPTER_5:
 			Ch5Builder.build(parent)
-			return {"house_lights": [], "guardian": null}
 		GameManager.ChapterId.CHAPTER_6:
 			Ch6Builder.build(parent)
-			return {"house_lights": [], "guardian": null}
 		GameManager.ChapterId.CHAPTER_7:
 			Ch7Builder.build(parent)
-			return {"house_lights": [], "guardian": null}
 		_:
-			return build_chapter_1(parent)
+			res = build_chapter_1(parent)
+	_optimize_world_meshes(parent, chapter)
+	return res
+
+
+static func _optimize_world_meshes(root: Node, chapter: GameManager.ChapterId) -> void:
+	if root == null:
+		return
+	var is_mob_os: bool = OS.has_feature("android") or OS.has_feature("mobile")
+	var is_ch1_pos: bool = (chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV)
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		for ch: Node in cur.get_children():
+			stack.append(ch)
+		if not (cur is MeshInstance3D):
+			continue
+		var mi: MeshInstance3D = cur as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var nlow: String = mi.name.to_lower()
+		if nlow == "terrainmesh" or nlow.contains("asphalthighway") or nlow.contains("sky") or nlow.contains("water"):
+			continue
+		var aabb: AABB = mi.get_aabb()
+		var sz: Vector3 = aabb.size * mi.scale.abs()
+		var max_dim: float = maxf(sz.x, maxf(sz.y, sz.z))
+		# Hitung posisi lokal relatif terhadap root untuk deteksi interior Pos Sektor IV
+		var rel_pos: Vector3 = mi.position
+		var p_walk: Node = mi.get_parent()
+		while p_walk != null and p_walk != root:
+			if p_walk is Node3D:
+				rel_pos += (p_walk as Node3D).position
+			p_walk = p_walk.get_parent()
+		var in_pos_interior: bool = is_ch1_pos and absf(rel_pos.x) < 4.7 and absf(rel_pos.z) < 4.3
+		if max_dim < 1.55:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if mi.visibility_range_end <= 0.0:
+				mi.visibility_range_end = 24.0 if in_pos_interior else 28.0
+				mi.visibility_range_end_margin = 4.0
+		elif in_pos_interior and max_dim < 3.8:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if mi.visibility_range_end <= 0.0:
+				mi.visibility_range_end = 26.0
+				mi.visibility_range_end_margin = 4.0
+		elif max_dim < 4.8:
+			if is_mob_os and max_dim < 2.6:
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if mi.visibility_range_end <= 0.0:
+				mi.visibility_range_end = 54.0
+				mi.visibility_range_end_margin = 6.0
+		elif max_dim < 42.0:
+			if mi.visibility_range_end <= 0.0:
+				mi.visibility_range_end = 105.0
+				mi.visibility_range_end_margin = 8.0
 
 
 static func build_chapter_1(parent: Node3D) -> Dictionary:
@@ -728,10 +779,27 @@ static func _build_asphalt_highway_at(parent: Node3D, road_z: float, road_half_w
 	stripe_mat.albedo_color = Color(0.84, 0.82, 0.72)
 	stripe_mat.roughness = 0.85
 	var dash_range: int = int(road_half_l / 6.0)
+	var dash_count: int = dash_range * 2 + 1
+	var dash_mm: MultiMesh = MultiMesh.new()
+	dash_mm.transform_format = MultiMesh.TRANSFORM_3D
+	var dash_mesh: BoxMesh = BoxMesh.new()
+	dash_mesh.size = Vector3(2.8, 0.025, 0.22)
+	dash_mm.mesh = dash_mesh
+	dash_mm.instance_count = dash_count
+	var d_i: int = 0
 	for sx_idx: int in range(-dash_range, dash_range + 1):
 		var sx: float = float(sx_idx) * 6.0
 		var sy: float = maxf(TerrainBuilder.height_at(sx, road_z - road_half_w, false), TerrainBuilder.height_at(sx, road_z + road_half_w, false)) + 0.08
-		_spawn_box(parent, "%sRoadDash_%d" % [name_prefix, sx_idx], Vector3(sx, sy, road_z), Vector3(2.8, 0.025, 0.22), stripe_mat, false)
+		dash_mm.set_instance_transform(d_i, Transform3D(Basis.IDENTITY, Vector3(sx, sy, road_z)))
+		d_i += 1
+	var dash_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	dash_mmi.name = "%sRoadDashesMMI" % name_prefix
+	dash_mmi.multimesh = dash_mm
+	dash_mmi.material_override = stripe_mat
+	dash_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	dash_mmi.visibility_range_end = 78.0
+	dash_mmi.visibility_range_end_margin = 6.0
+	parent.add_child(dash_mmi)
 
 	var pole_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/village_wood_aged.png", Color(0.28, 0.20, 0.14), 0.92, 0.6)
 	var stone_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/weathered_wall.png", Color(0.86, 0.84, 0.78), 0.90, 0.90)

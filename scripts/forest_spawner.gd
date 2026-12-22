@@ -338,7 +338,9 @@ func populate_forest(is_ch2: bool) -> void:
 			if not log_xforms.is_empty():
 				_understory_chunks.append(_spawn_chunk_multimesh("FallenLogs_%d_%d" % [cx, cz], _fallen_log_mesh, _trunk_mat, log_xforms, log_colors, false, under_vis_dist))
 
+			var is_mob_os: bool = OS.has_feature("android") or OS.has_feature("mobile")
 			var cast_tree_shadows: bool = GameManager.gfx_shadows_enabled and not is_low
+			var cast_canopy_shadows: bool = cast_tree_shadows and not is_mobile and not is_mob_os
 			for a_idx: int in range(ARCHETYPE_COUNT):
 				var xf_list: Array = arch_xforms[a_idx]
 				if xf_list.is_empty():
@@ -348,7 +350,7 @@ func populate_forest(is_ch2: bool) -> void:
 					_tree_chunks.append(_spawn_chunk_multimesh("Trunks_C%d_%d_%d" % [a_idx, cx, cz], _trunk_meshes[a_idx], _trunk_mat, xf_list, tc_list, cast_tree_shadows, tree_vis_dist))
 				if _canopy_meshes[a_idx] != null:
 					# Jangan kirim instance color ke canopy agar COLOR.r (inner AO bawaan CosmoTreeGen) tetap utuh!
-					_canopy_chunks.append(_spawn_chunk_multimesh("Canopy_C%d_%d_%d" % [a_idx, cx, cz], _canopy_meshes[a_idx], _canopy_mats[a_idx], xf_list, [], cast_tree_shadows and not is_mobile, tree_vis_dist))
+					_canopy_chunks.append(_spawn_chunk_multimesh("Canopy_C%d_%d_%d" % [a_idx, cx, cz], _canopy_meshes[a_idx], _canopy_mats[a_idx], xf_list, [], cast_canopy_shadows, tree_vis_dist))
 
 	_setup_dynamic_grass_ring()
 	_spawn_foraging_items(rng, is_ch2)
@@ -1007,7 +1009,9 @@ func apply_graphics_settings() -> void:
 
 	var tree_vis_dist: float = 72.0 if is_low else (96.0 if is_mobile else TREE_VISIBILITY_DIST)
 	var under_vis_dist: float = 32.0 if is_low else (44.0 if is_mobile else FERN_VISIBILITY_DIST)
+	var is_mob_os: bool = OS.has_feature("android") or OS.has_feature("mobile")
 	var cast_tree_shadows: bool = GameManager.gfx_shadows_enabled and not is_low
+	var cast_canopy_shadows: bool = cast_tree_shadows and not is_mobile and not is_mob_os
 	for mmi: MultiMeshInstance3D in _tree_chunks:
 		if is_instance_valid(mmi):
 			mmi.visibility_range_end = tree_vis_dist
@@ -1015,7 +1019,7 @@ func apply_graphics_settings() -> void:
 	for mmi: MultiMeshInstance3D in _canopy_chunks:
 		if is_instance_valid(mmi):
 			mmi.visibility_range_end = tree_vis_dist
-			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if (cast_tree_shadows and not is_mobile) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_canopy_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for mmi: MultiMeshInstance3D in _understory_chunks:
 		if is_instance_valid(mmi):
 			mmi.visibility_range_end = under_vis_dist

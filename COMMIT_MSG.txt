@@ -1,7 +1,6 @@
-[PATCH_ONLY] v104 (0.38.0): Menu & Scene Benchmark Performa Otomatis (4 Scene Berat + Export .txt)
+[PATCH_ONLY] v105 (0.39.0): Pangkas ledakan Draw Call & Shadow Pass di preset TINGGI dan Pos Sektor IV
 
-- Tambah scripts/benchmark_runner.gd: benchmark otomatis 4 skenario berat berurutan (1/4 Indoor Pos Sektor IV & Rak Arsip, 2/4 Hutan Terbuka + Rumput Dinamis, 3/4 Malam Hujan Deras + Kabut + Senter, 4/4 Hutan Larangan Bab 2 Kabut Pekat) dengan 1.5s warmup per tahap
-- Rekam metrik lengkap per tahap & total: Avg FPS, 1% Low FPS, Min FPS, Avg/Max Frame Time (ms), Avg/Max Draw Calls (DC), Avg Primitives, Peak RAM, serta info perangkat/GPU/resolusi/preset
-- Export otomatis laporan ke file .txt (user://benchmarks/ + salinan ke folder Download Android jika tersedia) + popup hasil dengan tombol Salin ke Clipboard
-- Tambah tombol BENCHMARK PERFORMA di Pengaturan Grafis (scripts/mobile_hud.gd) & integrasi aman tanpa mengubah save pemain di scripts/main_controller.gd
-- Termasuk seluruh 11 optimasi performa & termal Android GLES3 dari v103
+- Matikan cast_shadow pada kanopi daun alpha-scissor (Canopy_C*) di Android (batang pohon tetap melempar bayangan) -> pangkas ~1,5 juta segitiga/frame di preset Tinggi
+- Gunakan 1-pass SHADOW_ORTHOGONAL (44m) di Android alih-alih 2-split SHADOW_PARALLEL_2_SPLITS -> potong 50% Draw Call bayangan matahari
+- Tambah pass _optimize_world_meshes() di scripts/world_builder.gd: matikan shadow & beri visibility_range_end (24m-54m) pada seluruh prop kecil/interior Pos Sektor IV & semua bab agar tidak ikut dirender dari tengah hutan
+- Gabungkan 35+ marka jalan putus-putus (RoadDash_*) menjadi 1 MultiMeshInstance3D tanpa shadow

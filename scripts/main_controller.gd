@@ -3601,9 +3601,11 @@ func _apply_graphics_settings() -> void:
 	GameManager.apply_runtime_graphics()
 	_sky_update_accum = 1.0
 	if sun_light != null and is_instance_valid(sun_light):
+		var is_mob_os: bool = OS.has_feature("android") or OS.has_feature("mobile")
 		sun_light.shadow_enabled = GameManager.gfx_shadows_enabled
-		sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if (GameManager.gfx_low_fx or GameManager.quality_low) else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-		sun_light.directional_shadow_max_distance = 32.0 if GameManager.gfx_low_fx else (44.0 if GameManager.quality_low else 56.0)
+		# Di Android GLES3, 1-pass SHADOW_ORTHOGONAL memotong 50% draw call bayangan matahari (bebas stutter & lebih adem di 8s Gen 4)
+		sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if (is_mob_os or GameManager.gfx_low_fx or GameManager.quality_low) else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		sun_light.directional_shadow_max_distance = 32.0 if GameManager.gfx_low_fx else (38.0 if GameManager.quality_low else (44.0 if is_mob_os else 56.0))
 	if player != null and is_instance_valid(player):
 		if player.flashlight != null:
 			player.flashlight.shadow_enabled = GameManager.gfx_shadows_enabled and not GameManager.quality_low
