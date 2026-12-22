@@ -561,8 +561,8 @@ func _on_state_changed(new_state: GameManager.GameState) -> void:
 		elif new_state == GameManager.GameState.PLAYING and not _intro_active and not _story_cs_active and not is_ch4_chase:
 			player.visible = true
 	_sync_ch1_day_props()
-	if is_menu and (GameManager.current_chapter != GameManager.ChapterId.CHAPTER_1 or GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_4):
-		GameManager.ch1_sub_zone = GameManager.Ch1SubZone.POS_SEKTOR_4
+	if is_menu and (GameManager.current_chapter != GameManager.ChapterId.CHAPTER_1 or GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV):
+		GameManager.ch1_sub_zone = GameManager.Ch1SubZone.POS_SEKTOR_IV
 		_rebuild_world(GameManager.ChapterId.CHAPTER_1)
 	_ensure_menu_diorama()
 	var diorama_root: Node3D = _menu_diorama.get("root", null) as Node3D

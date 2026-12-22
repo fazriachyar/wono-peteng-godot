@@ -1,1 +1,1 @@
-[PATCH_ONLY] v128 (0.61.0): Overhaul Gerbang Hutan Larangan Utara Pos Sektor IV dengan Tekstur Gemini PBR + Main Menu Pakai Halaman Utara Asli (Pohon Cosmo) + Menu Swipe-Scroll Tanpa Scrollbar
+[PATCH_ONLY] v129 (0.61.1): Fix enum Ch1SubZone.POS_SEKTOR_IV di main_controller.gd:564
