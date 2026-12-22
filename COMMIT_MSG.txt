@@ -1,1 +1,1 @@
-v0.78.0 (v147): Tactile door & interaction feel polish (stealth slow-open doors, locked-door rattle animation, latch close audio, context-aware pickup SFX & mobile haptics) [PATCH_ONLY]
+v0.79.0 (v148): Full-map benchmark suite covering all 11 scenarios across every chapter/zone (Ch1-Ch7 + Ch2B & Kalirejo), clean monochrome UI, and Ch4 chase guard during benchmark [PATCH_ONLY]

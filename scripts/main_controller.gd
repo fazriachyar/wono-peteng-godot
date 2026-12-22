@@ -396,7 +396,8 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 			AudioManager.play_music("res://assets/audio/music/music_ch4_depot.ogg", -13.0, "res://assets/audio/music/music_ch2_forest.ogg")
 			AudioManager.play_ambient("res://assets/audio/sfx/amb_ch4_station_wind.ogg", -13.5, "res://assets/audio/sfx/amb_old_wood_creak.ogg")
 			_sync_ch4_props(true)
-			if not QuestManager.ch4_chase_completed and _ch4_chase != null:
+			var bench_running_ch4: bool = (_benchmark_runner != null and _benchmark_runner.active)
+			if not bench_running_ch4 and not QuestManager.ch4_chase_completed and _ch4_chase != null:
 				if GameManager.state == GameManager.GameState.PLAYING and _title_card != null:
 					if _last_presented_chapter != int(GameManager.ChapterId.CHAPTER_4):
 						if _title_card.is_active():
@@ -477,7 +478,8 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 		var is_ch1_night: bool = GameManager.get_night_factor() >= 0.55
 		AudioManager.play_music("res://assets/audio/music/music_ch1_night.ogg" if is_ch1_night else "res://assets/audio/music/music_ch1_day.ogg", -15.5)
 		AudioManager.play_ambient("res://assets/audio/sfx/amb_forest_crickets.ogg" if is_ch1_night else "res://assets/audio/sfx/amb_bamboo_wind.ogg", -15.0)
-		if GameManager.state == GameManager.GameState.PLAYING and GameManager.intro_cutscene_pending:
+		var bench_running_ch1: bool = (_benchmark_runner != null and _benchmark_runner.active)
+		if not bench_running_ch1 and GameManager.state == GameManager.GameState.PLAYING and GameManager.intro_cutscene_pending:
 			GameManager.intro_cutscene_pending = false
 			if _title_card != null:
 				_present_chapter_title_card(GameManager.ChapterId.CHAPTER_1, Callable(self, "_start_intro_cutscene"))

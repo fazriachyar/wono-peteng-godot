@@ -66,6 +66,8 @@ func start_benchmark() -> void:
 		"flashlight_on": GameManager.flashlight_on,
 		"ch1_sub_zone": GameManager.ch1_sub_zone,
 		"ch2_zone": GameManager.ch2_zone,
+		"health": GameManager.health,
+		"stamina": GameManager.stamina,
 		"mouse_mode": Input.get_mouse_mode(),
 	}
 
@@ -80,9 +82,10 @@ func start_benchmark() -> void:
 	_stages = [
 		{
 			"id": "indoor_pos",
-			"name": "1/4 Indoor Pos Sektor IV & Rak Arsip",
-			"duration": 8.0,
+			"name": "1/11 Bab 1: Indoor Pos Sektor IV",
+			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_1,
+			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
 			"day": 1,
 			"hour": 20.5,
 			"flashlight": true,
@@ -90,31 +93,111 @@ func start_benchmark() -> void:
 		},
 		{
 			"id": "forest_grass",
-			"name": "2/4 Hutan Terbuka + Rumput Dinamis",
-			"duration": 10.0,
+			"name": "2/11 Bab 1: Hutan Terbuka & Rumput Siang",
+			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_1,
+			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
 			"day": 1,
 			"hour": 14.5,
-			"flashlight": true,
+			"flashlight": false,
 			"rebuild": false,
 		},
 		{
 			"id": "night_rain",
-			"name": "3/4 Malam Hujan Deras + Kabut + Senter",
-			"duration": 10.0,
+			"name": "3/11 Bab 1: Malam Hujan Deras + Kabut",
+			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_1,
+			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
 			"day": 4,
 			"hour": 22.5,
 			"flashlight": true,
 			"rebuild": false,
 		},
 		{
+			"id": "ch1_kalirejo",
+			"name": "4/11 Bab 1: Desa Kalirejo & Kantor Dinas",
+			"duration": 7.0,
+			"chapter": GameManager.ChapterId.CHAPTER_1,
+			"sub_zone": GameManager.Ch1SubZone.DESA_PENYANGGA,
+			"day": 5,
+			"hour": 15.0,
+			"flashlight": false,
+			"rebuild": true,
+		},
+		{
 			"id": "ch2_forest",
-			"name": "4/4 Hutan Larangan Bab 2 (Kabut Pekat)",
-			"duration": 10.0,
+			"name": "5/11 Bab 2: Hutan Larangan (Kabut Pekat)",
+			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_2,
+			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
 			"day": 1,
 			"hour": 23.0,
+			"flashlight": true,
+			"rebuild": true,
+		},
+		{
+			"id": "ch2b_bridge",
+			"name": "6/11 Bab 2B: Ngarai & Jembatan Gantung",
+			"duration": 7.0,
+			"chapter": GameManager.ChapterId.CHAPTER_2B,
+			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
+			"day": 1,
+			"hour": 22.5,
+			"flashlight": true,
+			"rebuild": true,
+		},
+		{
+			"id": "ch3_village",
+			"name": "7/11 Bab 3: Desa Tua Dukuh Sela",
+			"duration": 7.0,
+			"chapter": GameManager.ChapterId.CHAPTER_3,
+			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
+			"day": 1,
+			"hour": 23.0,
+			"flashlight": true,
+			"rebuild": true,
+		},
+		{
+			"id": "ch4_station",
+			"name": "8/11 Bab 4: Stasiun Loko Tua & Depo Rel",
+			"duration": 7.0,
+			"chapter": GameManager.ChapterId.CHAPTER_4,
+			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
+			"day": 1,
+			"hour": 23.5,
+			"flashlight": true,
+			"rebuild": true,
+		},
+		{
+			"id": "ch5_hq",
+			"name": "9/11 Bab 5: Pos Induk Kehutanan",
+			"duration": 7.0,
+			"chapter": GameManager.ChapterId.CHAPTER_5,
+			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
+			"day": 1,
+			"hour": 23.0,
+			"flashlight": true,
+			"rebuild": true,
+		},
+		{
+			"id": "ch6_swamp",
+			"name": "10/11 Bab 6: Rawa Paku Bumi & Petilasan",
+			"duration": 7.0,
+			"chapter": GameManager.ChapterId.CHAPTER_6,
+			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
+			"day": 1,
+			"hour": 23.5,
+			"flashlight": true,
+			"rebuild": true,
+		},
+		{
+			"id": "ch7_sanctum",
+			"name": "11/11 Bab 7: Jantung Wono Peteng (Pendopo)",
+			"duration": 7.0,
+			"chapter": GameManager.ChapterId.CHAPTER_7,
+			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
+			"day": 1,
+			"hour": 23.5,
 			"flashlight": true,
 			"rebuild": true,
 		},
@@ -134,6 +217,10 @@ func cancel_benchmark() -> void:
 func step(delta: float) -> void:
 	if not active or _stage_idx < 0 or _stage_idx >= _stages.size():
 		return
+
+	# Jaga agar pemain tidak mati atau kehabisan stamina saat melintasi arena boss/stalker
+	GameManager.health = 100.0
+	GameManager.stamina = 100.0
 
 	var st: Dictionary = _stages[_stage_idx]
 	var dur: float = float(st["duration"])
@@ -189,12 +276,15 @@ func _advance_stage() -> void:
 	GameManager.current_day = int(st["day"])
 	GameManager.hour_of_day = float(st["hour"])
 	GameManager.flashlight_on = bool(st["flashlight"])
-	GameManager.ch1_sub_zone = GameManager.Ch1SubZone.POS_SEKTOR_IV
+	var target_sub: GameManager.Ch1SubZone = st.get("sub_zone", GameManager.Ch1SubZone.POS_SEKTOR_IV) as GameManager.Ch1SubZone
+	var sub_changed: bool = (GameManager.ch1_sub_zone != target_sub)
+	GameManager.ch1_sub_zone = target_sub
 	GameManager.ch2_zone = GameManager.ForestZone.LOOP_FOREST
-	GameManager.horror_tension = 0.25 if str(st["id"]) == "ch2_forest" else 0.0
+	var sid: String = str(st["id"])
+	GameManager.horror_tension = 0.25 if (sid == "ch2_forest" or sid == "ch6_swamp" or sid == "ch7_sanctum") else 0.0
 
 	var target_chap: GameManager.ChapterId = st["chapter"] as GameManager.ChapterId
-	if bool(st["rebuild"]) or GameManager.current_chapter != target_chap:
+	if bool(st["rebuild"]) or GameManager.current_chapter != target_chap or sub_changed:
 		GameManager.current_chapter = target_chap
 		_main.call("_rebuild_world", target_chap)
 
@@ -206,7 +296,7 @@ func _advance_stage() -> void:
 			_main.menu_camera.current = false
 		_main.player.call("_apply_flashlight_state")
 
-	_animate_stage_camera(str(st["id"]), 0.0, float(st["duration"]) + WARMUP_SEC)
+	_animate_stage_camera(sid, 0.0, float(st["duration"]) + WARMUP_SEC)
 	_update_live_hud(st, float(st["duration"]))
 
 
@@ -215,7 +305,6 @@ func _animate_stage_camera(stage_id: String, t: float, total_t: float) -> void:
 		return
 	var p: Node3D = _main.player as Node3D
 	var u: float = clampf(t / maxf(total_t, 0.1), 0.0, 1.0)
-	var is_ch2: bool = (stage_id == "ch2_forest")
 
 	match stage_id:
 		"indoor_pos":
@@ -245,6 +334,15 @@ func _animate_stage_camera(stage_id: String, t: float, total_t: float) -> void:
 			p.rotation = Vector3(0.0, u * TAU, 0.0)
 			if p.has_node("Head"):
 				(p.get_node("Head") as Node3D).rotation = Vector3(deg_to_rad(-4.0 + sin(u * TAU) * 8.0), 0.0, 0.0)
+		"ch1_kalirejo":
+			# Desa Kalirejo & Kantor Dinas Kehutanan (siang cerah + deretan rumah, warung & gedung dinas)
+			var pz: float = lerpf(26.0, -14.0, u)
+			var px: float = sin(u * PI) * 2.2
+			var py: float = TerrainBuilder.height_at(px, pz, false) + 0.15
+			p.global_position = Vector3(px, py, pz)
+			p.rotation = Vector3(0.0, sin(u * TAU) * 0.55, 0.0)
+			if p.has_node("Head"):
+				(p.get_node("Head") as Node3D).rotation = Vector3(deg_to_rad(-5.0), 0.0, 0.0)
 		"ch2_forest":
 			# Hutan Larangan Bab 2 berkabut pekat + vegetasi terpadat
 			var pz: float = lerpf(46.0, 2.0, u)
@@ -254,6 +352,62 @@ func _animate_stage_camera(stage_id: String, t: float, total_t: float) -> void:
 			p.rotation = Vector3(0.0, sin(u * TAU * 1.5) * 0.75, 0.0)
 			if p.has_node("Head"):
 				(p.get_node("Head") as Node3D).rotation = Vector3(deg_to_rad(-6.0), 0.0, 0.0)
+		"ch2b_bridge":
+			# Melintas di atas Jembatan Gantung Ngarai menuju Gapura Dukuh Sela
+			var pz: float = lerpf(42.0, -34.0, u)
+			var px: float = sin(u * TAU) * 0.45
+			var py: float = maxf(TerrainBuilder.height_at(px, pz, false), 2.35)
+			p.global_position = Vector3(px, py, pz)
+			p.rotation = Vector3(0.0, sin(u * TAU) * 0.55, 0.0)
+			if p.has_node("Head"):
+				(p.get_node("Head") as Node3D).rotation = Vector3(deg_to_rad(-7.0), 0.0, 0.0)
+		"ch3_village":
+			# Menyusuri poros Desa Tua Dukuh Sela (rumah kayu, lentera, & balai desa)
+			var pz: float = lerpf(62.0, 8.0, u)
+			var px: float = sin(u * TAU) * 1.8
+			var py: float = TerrainBuilder.height_at(px, pz, false) + 0.15
+			p.global_position = Vector3(px, py, pz)
+			p.rotation = Vector3(0.0, sin(u * TAU * 1.2) * 0.65, 0.0)
+			if p.has_node("Head"):
+				(p.get_node("Head") as Node3D).rotation = Vector3(deg_to_rad(-5.0), 0.0, 0.0)
+		"ch4_station":
+			# Stasiun Loko Tua & Depo Rel (peron, gerbong besi, lokomotif, dan lampu stasiun)
+			var pz: float = lerpf(54.0, 6.0, u)
+			var px: float = lerpf(-3.5, 4.5, sin(u * PI))
+			var py: float = TerrainBuilder.height_at(px, pz, false) + 0.18
+			p.global_position = Vector3(px, py, pz)
+			p.rotation = Vector3(0.0, sin(u * TAU) * 0.70, 0.0)
+			if p.has_node("Head"):
+				(p.get_node("Head") as Node3D).rotation = Vector3(deg_to_rad(-4.0), 0.0, 0.0)
+		"ch5_hq":
+			# Pos Induk Kehutanan (halaman, gerbang utara, dan bangunan kantor utama)
+			var pz: float = lerpf(24.0, -10.0, u)
+			var px: float = sin(u * PI * 1.5) * 3.0
+			var py: float = TerrainBuilder.height_at(px, pz, false) + 0.15
+			p.global_position = Vector3(px, py, pz)
+			p.rotation = Vector3(0.0, sin(u * TAU) * 0.60, 0.0)
+			if p.has_node("Head"):
+				(p.get_node("Head") as Node3D).rotation = Vector3(deg_to_rad(-5.0), 0.0, 0.0)
+		"ch6_swamp":
+			# Rawa Paku Bumi menyusuri boardwalk kayu di atas air rawa melewati petilasan tengah
+			var pz: float = lerpf(50.0, -18.0, u)
+			var px: float = sin(u * TAU) * 0.65
+			var py: float = maxf(TerrainBuilder.height_at(px, pz, false) + 0.12, 0.05)
+			p.global_position = Vector3(px, py, pz)
+			p.rotation = Vector3(0.0, sin(u * TAU * 1.25) * 0.75, 0.0)
+			if p.has_node("Head"):
+				(p.get_node("Head") as Node3D).rotation = Vector3(deg_to_rad(-7.0), 0.0, 0.0)
+		"ch7_sanctum":
+			# Jantung Wono Peteng mengorbit halaman depan Pendopo Segel Inti & Pohon Beringin Raksasa
+			var ang: float = lerpf(-0.65, 0.65, u)
+			var rad: float = lerpf(26.0, 14.5, u)
+			var px: float = sin(ang) * rad
+			var pz: float = cos(ang) * rad
+			var py: float = TerrainBuilder.height_at(px, pz, false) + 0.25
+			p.global_position = Vector3(px, py, pz)
+			p.rotation = Vector3(0.0, atan2(-px, -pz) + sin(u * TAU) * 0.22, 0.0)
+			if p.has_node("Head"):
+				(p.get_node("Head") as Node3D).rotation = Vector3(deg_to_rad(4.0 + sin(u * PI) * 6.0), 0.0, 0.0)
 
 	if _main.forest_spawner != null:
 		_main.forest_spawner.update_player_focus(p.global_position)
@@ -333,7 +487,7 @@ func _build_report_text() -> String:
 		int(dt.get("year", 2026)), int(dt.get("month", 1)), int(dt.get("day", 1)),
 		int(dt.get("hour", 0)), int(dt.get("minute", 0)), int(dt.get("second", 0))
 	]
-	var app_ver: String = str(ProjectSettings.get_setting("application/config/version", "0.38.0"))
+	var app_ver: String = str(ProjectSettings.get_setting("application/config/version", "0.79.0"))
 	var eng_v: Dictionary = Engine.get_version_info()
 	var godot_ver: String = "%d.%d.%d" % [int(eng_v.get("major", 4)), int(eng_v.get("minor", 8)), int(eng_v.get("patch", 0))]
 	var win_sz: Vector2i = DisplayServer.window_get_size()
@@ -344,7 +498,7 @@ func _build_report_text() -> String:
 
 	var lines: PackedStringArray = PackedStringArray()
 	lines.append("============================================================")
-	lines.append("WONO PETENG - LAPORAN BENCHMARK PERFORMA GLES3")
+	lines.append("WONO PETENG - LAPORAN BENCHMARK SEMUA MAP (GLES3)")
 	lines.append("============================================================")
 	lines.append("Waktu Uji     : %s" % ts_str)
 	lines.append("Versi Game    : v%s (Godot %s | %s)" % [app_ver, godot_ver, RenderingServer.get_current_rendering_method()])
@@ -359,6 +513,7 @@ func _build_report_text() -> String:
 		"ON" if GameManager.gfx_low_fx else "OFF",
 		GameManager.gfx_grass_distance
 	])
+	lines.append("Total Skenario: %d Map / Skenario" % _stage_results.size())
 	lines.append("------------------------------------------------------------")
 
 	var total_avg_fps: float = 0.0
@@ -366,20 +521,32 @@ func _build_report_text() -> String:
 	var total_dc: float = 0.0
 	var peak_dc_all: int = 0
 	var peak_ram_all: float = 0.0
+	var worst_name: String = "-"
+	var worst_fps: float = 9999.0
+	var best_name: String = "-"
+	var best_fps: float = 0.0
 
 	for r: Dictionary in _stage_results:
-		lines.append("%s (%d frame)" % [str(r["name"]), int(r["frames"])])
-		lines.append("  FPS        : Avg %.1f | 1%% Low %.1f | Min %.1f" % [float(r["avg_fps"]), float(r["low1_fps"]), float(r["min_fps"])])
+		var r_avg: float = float(r["avg_fps"])
+		var r_name: String = str(r["name"])
+		lines.append("%s (%d frame)" % [r_name, int(r["frames"])])
+		lines.append("  FPS        : Avg %.1f | 1%% Low %.1f | Min %.1f" % [r_avg, float(r["low1_fps"]), float(r["min_fps"])])
 		lines.append("  Frame Time : Avg %.1f ms | Max %.1f ms" % [float(r["avg_ms"]), float(r["max_ms"])])
 		lines.append("  Render     : Avg DC %.0f (Max %d) | Avg Primitives %dK | RAM %.0f MB" % [
 			float(r["avg_dc"]), int(r["max_dc"]), int(int(r["avg_prim"]) / 1000), float(r["ram_mb"])
 		])
 		lines.append("")
-		total_avg_fps += float(r["avg_fps"])
+		total_avg_fps += r_avg
 		total_low1 += float(r["low1_fps"])
 		total_dc += float(r["avg_dc"])
 		peak_dc_all = maxi(peak_dc_all, int(r["max_dc"]))
 		peak_ram_all = maxf(peak_ram_all, float(r["ram_mb"]))
+		if r_avg < worst_fps:
+			worst_fps = r_avg
+			worst_name = r_name
+		if r_avg > best_fps:
+			best_fps = r_avg
+			best_name = r_name
 
 	var st_cnt: float = float(maxi(1, _stage_results.size()))
 	var ov_fps: float = total_avg_fps / st_cnt
@@ -395,8 +562,10 @@ func _build_report_text() -> String:
 		rating = "STABIL PLAYABLE (30 FPS CLASS)"
 
 	lines.append("------------------------------------------------------------")
-	lines.append("RINGKASAN KESELURUHAN")
+	lines.append("RINGKASAN KESELURUHAN (%d MAP)" % _stage_results.size())
 	lines.append("  Rata-rata FPS     : %.1f FPS (1%% Low: %.1f FPS)" % [ov_fps, ov_low1])
+	lines.append("  Map Terberat      : %s (%.1f FPS)" % [worst_name, worst_fps if worst_fps < 9000.0 else 0.0])
+	lines.append("  Map Paling Ringan : %s (%.1f FPS)" % [best_name, best_fps])
 	lines.append("  Rata-rata DC      : %.0f (Puncak: %d DC)" % [ov_dc, peak_dc_all])
 	lines.append("  Puncak RAM Statis : %.0f MB" % peak_ram_all)
 	lines.append("  Status Performa   : %s" % rating)
@@ -466,6 +635,8 @@ func _finish_and_restore() -> void:
 		GameManager.flashlight_on = bool(_saved_state.get("flashlight_on", false))
 		GameManager.ch1_sub_zone = _saved_state.get("ch1_sub_zone", GameManager.Ch1SubZone.POS_SEKTOR_IV)
 		GameManager.ch2_zone = _saved_state.get("ch2_zone", GameManager.ForestZone.LOOP_FOREST)
+		GameManager.health = float(_saved_state.get("health", 100.0))
+		GameManager.stamina = float(_saved_state.get("stamina", 100.0))
 		GameManager.current_chapter = GameManager.ChapterId.CHAPTER_1
 		GameManager.set_state(GameManager.GameState.MAIN_MENU)
 
@@ -482,8 +653,33 @@ func _finish_and_restore() -> void:
 	finished.emit()
 
 
+func _style_clean_button(btn: Button, primary: bool = false) -> void:
+	var n_sb: StyleBoxFlat = StyleBoxFlat.new()
+	n_sb.bg_color = Color(0.92, 0.94, 0.96, 0.94) if primary else Color(0.11, 0.12, 0.14, 0.88)
+	n_sb.border_color = Color(1.0, 1.0, 1.0, 0.22)
+	n_sb.set_border_width_all(1)
+	n_sb.set_corner_radius_all(8)
+	n_sb.set_content_margin_all(8)
+
+	var h_sb: StyleBoxFlat = n_sb.duplicate() as StyleBoxFlat
+	h_sb.bg_color = Color(1.0, 1.0, 1.0, 1.0) if primary else Color(0.18, 0.20, 0.23, 0.94)
+	h_sb.border_color = Color(1.0, 1.0, 1.0, 0.42)
+
+	var p_sb: StyleBoxFlat = n_sb.duplicate() as StyleBoxFlat
+	p_sb.bg_color = Color(0.80, 0.83, 0.86, 0.94) if primary else Color(0.08, 0.09, 0.11, 0.95)
+
+	btn.add_theme_stylebox_override("normal", n_sb)
+	btn.add_theme_stylebox_override("hover", h_sb)
+	btn.add_theme_stylebox_override("pressed", p_sb)
+	btn.add_theme_stylebox_override("focus", h_sb)
+	var txt_col: Color = Color(0.06, 0.07, 0.09) if primary else Color(0.92, 0.94, 0.96)
+	btn.add_theme_color_override("font_color", txt_col)
+	btn.add_theme_color_override("font_hover_color", txt_col)
+	btn.add_theme_color_override("font_pressed_color", txt_col)
+
+
 func _build_ui() -> void:
-	# 1. Bar Live Benchmark di bagian atas layar
+	# 1. Bar Live Benchmark di bagian atas layar (Clean Monochrome Glass)
 	_hud_bar = PanelContainer.new()
 	_hud_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	_hud_bar.offset_left = 18
@@ -491,9 +687,9 @@ func _build_ui() -> void:
 	_hud_bar.offset_top = 14
 	_hud_bar.offset_bottom = 96
 	var bar_sb: StyleBoxFlat = StyleBoxFlat.new()
-	bar_sb.bg_color = Color(0.05, 0.07, 0.10, 0.88)
-	bar_sb.border_color = Color(0.32, 0.78, 0.94, 0.85)
-	bar_sb.set_border_width_all(2)
+	bar_sb.bg_color = Color(0.05, 0.055, 0.065, 0.88)
+	bar_sb.border_color = Color(1.0, 1.0, 1.0, 0.18)
+	bar_sb.set_border_width_all(1)
 	bar_sb.set_corner_radius_all(10)
 	bar_sb.set_content_margin_all(10)
 	_hud_bar.add_theme_stylebox_override("panel", bar_sb)
@@ -509,35 +705,44 @@ func _build_ui() -> void:
 	hb.add_child(vb)
 
 	_stage_lbl = Label.new()
-	_stage_lbl.text = "Menyiapkan Benchmark..."
+	_stage_lbl.text = "Menyiapkan Benchmark Semua Map..."
 	_stage_lbl.add_theme_font_size_override("font_size", 15)
-	_stage_lbl.add_theme_color_override("font_color", Color(0.96, 0.86, 0.45))
+	_stage_lbl.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99))
 	vb.add_child(_stage_lbl)
 
 	_metrics_lbl = Label.new()
 	_metrics_lbl.text = "FPS: -- | DC: --"
 	_metrics_lbl.add_theme_font_size_override("font_size", 13)
-	_metrics_lbl.add_theme_color_override("font_color", Color(0.86, 0.94, 0.98))
+	_metrics_lbl.add_theme_color_override("font_color", Color(0.76, 0.79, 0.84))
 	vb.add_child(_metrics_lbl)
 
 	_progress_bar = ProgressBar.new()
 	_progress_bar.min_value = 0.0
 	_progress_bar.max_value = 100.0
 	_progress_bar.show_percentage = false
-	_progress_bar.custom_minimum_size = Vector2(0, 8)
+	_progress_bar.custom_minimum_size = Vector2(0, 6)
+	var pb_bg: StyleBoxFlat = StyleBoxFlat.new()
+	pb_bg.bg_color = Color(1.0, 1.0, 1.0, 0.12)
+	pb_bg.set_corner_radius_all(3)
+	var pb_fill: StyleBoxFlat = StyleBoxFlat.new()
+	pb_fill.bg_color = Color(0.94, 0.96, 0.99, 0.95)
+	pb_fill.set_corner_radius_all(3)
+	_progress_bar.add_theme_stylebox_override("background", pb_bg)
+	_progress_bar.add_theme_stylebox_override("fill", pb_fill)
 	vb.add_child(_progress_bar)
 
 	var cancel_btn: Button = Button.new()
 	cancel_btn.text = "BATALKAN"
 	cancel_btn.custom_minimum_size = Vector2(108, 44)
 	cancel_btn.add_theme_font_size_override("font_size", 13)
+	_style_clean_button(cancel_btn, false)
 	cancel_btn.pressed.connect(cancel_benchmark)
 	hb.add_child(cancel_btn)
 
 	# 2. Popup Hasil Benchmark + Export .txt + Salin ke Clipboard
 	_result_overlay = ColorRect.new()
 	_result_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_result_overlay.color = Color(0.02, 0.03, 0.05, 0.88)
+	_result_overlay.color = Color(0.02, 0.025, 0.03, 0.88)
 	_result_overlay.visible = false
 	add_child(_result_overlay)
 
@@ -548,9 +753,9 @@ func _build_ui() -> void:
 	var card: PanelContainer = PanelContainer.new()
 	card.custom_minimum_size = Vector2(680, 480)
 	var card_sb: StyleBoxFlat = StyleBoxFlat.new()
-	card_sb.bg_color = Color(0.07, 0.09, 0.12, 0.98)
-	card_sb.border_color = Color(0.32, 0.78, 0.94, 0.90)
-	card_sb.set_border_width_all(2)
+	card_sb.bg_color = Color(0.06, 0.065, 0.075, 0.96)
+	card_sb.border_color = Color(1.0, 1.0, 1.0, 0.18)
+	card_sb.set_border_width_all(1)
 	card_sb.set_corner_radius_all(14)
 	card_sb.set_content_margin_all(18)
 	card.add_theme_stylebox_override("panel", card_sb)
@@ -561,17 +766,17 @@ func _build_ui() -> void:
 	card.add_child(cvb)
 
 	var title: Label = Label.new()
-	title.text = "HASIL BENCHMARK PERFORMA WONO PETENG"
+	title.text = "HASIL BENCHMARK SEMUA MAP - WONO PETENG"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 18)
-	title.add_theme_color_override("font_color", Color(0.96, 0.84, 0.42))
+	title.add_theme_font_size_override("font_size", 17)
+	title.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99))
 	cvb.add_child(title)
 
 	_path_lbl = Label.new()
 	_path_lbl.text = ""
 	_path_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_path_lbl.add_theme_font_size_override("font_size", 11)
-	_path_lbl.add_theme_color_override("font_color", Color(0.64, 0.88, 0.74))
+	_path_lbl.add_theme_color_override("font_color", Color(0.72, 0.76, 0.81))
 	cvb.add_child(_path_lbl)
 
 	_result_box = TextEdit.new()
@@ -579,6 +784,15 @@ func _build_ui() -> void:
 	_result_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_result_box.custom_minimum_size = Vector2(0, 290)
 	_result_box.add_theme_font_size_override("font_size", 12)
+	var tb_sb: StyleBoxFlat = StyleBoxFlat.new()
+	tb_sb.bg_color = Color(0.035, 0.04, 0.048, 0.96)
+	tb_sb.border_color = Color(1.0, 1.0, 1.0, 0.12)
+	tb_sb.set_border_width_all(1)
+	tb_sb.set_corner_radius_all(8)
+	tb_sb.set_content_margin_all(10)
+	_result_box.add_theme_stylebox_override("normal", tb_sb)
+	_result_box.add_theme_stylebox_override("read_only", tb_sb)
+	_result_box.add_theme_color_override("font_readonly_color", Color(0.90, 0.92, 0.95))
 	cvb.add_child(_result_box)
 
 	var btn_row: HBoxContainer = HBoxContainer.new()
@@ -590,6 +804,7 @@ func _build_ui() -> void:
 	_copy_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_copy_btn.custom_minimum_size = Vector2(0, 44)
 	_copy_btn.add_theme_font_size_override("font_size", 13)
+	_style_clean_button(_copy_btn, true)
 	_copy_btn.pressed.connect(func() -> void:
 		DisplayServer.clipboard_set(_last_report_text)
 		_copy_btn.text = "TERSALIN KE CLIPBOARD!"
@@ -600,6 +815,7 @@ func _build_ui() -> void:
 	retry_btn.text = "ULANGI"
 	retry_btn.custom_minimum_size = Vector2(110, 44)
 	retry_btn.add_theme_font_size_override("font_size", 13)
+	_style_clean_button(retry_btn, false)
 	retry_btn.pressed.connect(func() -> void:
 		_result_overlay.visible = false
 		start_benchmark()
@@ -610,5 +826,6 @@ func _build_ui() -> void:
 	close_btn.text = "TUTUP"
 	close_btn.custom_minimum_size = Vector2(120, 44)
 	close_btn.add_theme_font_size_override("font_size", 13)
+	_style_clean_button(close_btn, false)
 	close_btn.pressed.connect(_finish_and_restore)
 	btn_row.add_child(close_btn)
