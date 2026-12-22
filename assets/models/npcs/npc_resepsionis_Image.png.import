@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/npc_resepsionis_Image.png-4c340a678f63bee2187
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

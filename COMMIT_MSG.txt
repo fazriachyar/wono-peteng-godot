@@ -1,12 +1,11 @@
-[PATCH_ONLY] v102 (0.36.0): Perombakan total 130 voiceline Google Gemini TTS & perbaikan alur cerita
+[PATCH_ONLY] v103 (0.37.0): Optimasi total performa & termal Android GLES3 (Helio G99 & Snapdragon 8s Gen 4)
 
-- Hapus seluruh 109 audio voiceline lama + 2 file orphan (voice_ch4_ally_rescue, voice_hendra_day1_hint)
-- Generate ulang seluruh 130 voiceline (107 revisi + 23 baru) dengan 15 karakter tetap Google Gemini TTS (id-ID)
-- Simpan mapping permanen di assets/audio/voices/voice_cast_manifest.json
-- Perbaiki 7 bug audio & alur cerita (Anomali Malam, Bangun Hari 5, Halte Hari 6, Rawa Kabut Bab 2, Gua Labirin Bab 2, 6 cutscene Depo/Terowongan Bab 4, 4 dialog Bab 7)
-- Pisahkan cutscene Antena Hari 2 dari paket suplai (+ klakson mobil kurir 5 detik kemudian)
-- Tambah 4 mini-cutscene penemuan item pertama Hari 3 (Jamur, Berry, Madu, Getah Pinus)
-- Fix plot hole busi genset di Warung Kalirejo Hari 4 (sekuens 3-baris natural)
-- Matikan total seluruh lampu pos pada sabotase genset Hari 6
-- Tambah trigger voiceline momen besar (Pertigaan Hutan Larangan Bab 2, Jembatan Gantung & Gapura Dukuh Sela Bab 2B)
-- Tambah anti-repeat randomizer untuk 4 variasi kabut gelap & 3 variasi reaksi suara aneh
+- Chunking hutan 2x lebih lebar (CHUNK_SIZE 28m -> 56m) + dynamic visibility_range_end sesuai preset (potong ~75% draw call MultiMesh)
+- Jalur cepat shader low_quality di terrain_blend.gdshader (10 -> 3 texture fetch), cosmo_leaves.gdshader, dan wind_grass_opaque.gdshader (0 fetch + tanpa BACKLIGHT)
+- Rumput dinamis lebih ringan: 10 helai lebar (30 tris vs 60 tris), grid lebih lega, dan skip tree-shade lookup di mode Hemat
+- Desimasi 3 model GLB terberat via Blender dengan rig & animasi utuh: archive_bookshelf (144k -> 3.6k tris), standing_man (68k -> 16.5k tris), standing_man_cutscene (68k -> 15.1k tris)
+- Kompresi VRAM ETC2/ASTC + mipmap untuk 88 tekstur 3D (UI/ikon 2D tetap lossless)
+- Ganti collider terrain trimesh 25k tris -> HeightMapShape3D O(1)
+- Rebalance preset grafis (Hemat 0.60x/9m, Seimbang 0.75x/13m, Tinggi 0.85x mobile/17m), konsolidasi lampu senter mobile, aktifkan shader cache mobile
+- Optimasi CPU hot path: reuse KinematicCollision3D, throttle raycast interaksi (12.5Hz), sky uniform (8Hz + BG_COLOR di kabut pekat LOW), NPC animasi jarak jauh, partikel hujan, & auto-hide vignette saat tenang
+- Monitor performa kini menampilkan frame time (ms), serta perbaikan bonus bug Ch2B (apply_damage & door_wood_creak.ogg)

@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/item_honeycomb_0.jpg-fb8bc92b6be392b8f3171e00
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

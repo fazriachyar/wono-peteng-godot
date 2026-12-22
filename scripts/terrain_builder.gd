@@ -492,11 +492,12 @@ static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 	var terrain_shader: Shader = ResourceLoader.load("res://shaders/terrain_blend.gdshader") as Shader
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = terrain_shader
+	mat.set_shader_parameter("low_quality", GameManager.gfx_low_fx)
 	mat.set_shader_parameter("detail_scale", 0.25)
 	mat.set_shader_parameter("macro_scale", 0.075)
 	mat.set_shader_parameter("roughness_base", 0.72 if (is_ch2 and ch2_biome == 2) else 0.92)
 	mat.set_shader_parameter("normal_strength", 0.95)
-	mat.set_shader_parameter("cloud_shadow_strength", 0.42)
+	mat.set_shader_parameter("cloud_shadow_strength", 0.0 if GameManager.gfx_low_fx else 0.42)
 	mat.set_shader_parameter("cloud_shadow_scale", 0.011)
 	mat.set_shader_parameter("cloud_speed", 0.0055)
 
@@ -542,7 +543,16 @@ static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 	body.collision_layer = 1
 	body.collision_mask = 0
 	var col: CollisionShape3D = CollisionShape3D.new()
-	col.shape = mesh.create_trimesh_shape()
+	var hm: HeightMapShape3D = HeightMapShape3D.new()
+	hm.map_width = verts_per_side
+	hm.map_depth = verts_per_side
+	var hdata: PackedFloat32Array = PackedFloat32Array()
+	hdata.resize(verts_per_side * verts_per_side)
+	for hi: int in range(positions.size()):
+		hdata[hi] = positions[hi].y
+	hm.map_data = hdata
+	col.shape = hm
+	col.scale = Vector3(step, 1.0, step)
 	body.add_child(col)
 	mi.add_child(body)
 

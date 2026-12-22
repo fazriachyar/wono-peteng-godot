@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/item_mushroom_cluster_1.jpg-bd8f95cc72c12b6c0
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

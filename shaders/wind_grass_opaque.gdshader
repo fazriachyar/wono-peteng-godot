@@ -5,6 +5,8 @@ render_mode cull_disabled, depth_draw_opaque;
 // - Zero alpha discard -> preserves Early-Z rejection even with thousands of dense blades.
 // - Smooth distance scale fade at ring edge (zero popping).
 // - Synchronized drifting cloud shadows + gusting wind waves + warm sunlit tips.
+// - Warp-coherent `low_quality` fast path (0 fragment texture fetches, no BACKLIGHT) for low-end Android GPUs.
+uniform bool low_quality = false;
 uniform vec4 root_color : source_color = vec4(0.07, 0.12, 0.06, 1.0);
 uniform vec4 tip_color : source_color = vec4(0.28, 0.44, 0.19, 1.0);
 uniform vec4 dry_tip_color : source_color = vec4(0.42, 0.44, 0.21, 1.0);
@@ -34,16 +36,22 @@ void vertex() {
 	float dist_scale = 1.0 - smoothstep(fade_start, fade_end, dist_to_player);
 	VERTEX *= max(dist_scale, 0.001);
 
-	// Multi-frequency gusting wind wave traveling across the forest
+	// Gusting wind wave traveling across the forest
 	float bend = v_height * v_height;
-	float gust = 0.55 + 0.45 * sin(TIME * 0.65 + world_origin.x * 0.08 + world_origin.z * 0.06);
-	float phase = TIME * wind_speed + world_origin.x * 0.34 + world_origin.z * 0.26;
-	float wave = sin(phase) * 0.68 + sin(phase * 1.9 + world_origin.x * 0.55) * 0.32;
-	VERTEX.x += wave * wind_strength * gust * bend;
-	VERTEX.z += cos(phase * 0.85) * wind_strength * 0.48 * gust * bend;
-	VERTEX.y -= abs(wave) * wind_strength * 0.16 * bend;
+	if (low_quality) {
+		float phase = TIME * wind_speed + world_origin.x * 0.34 + world_origin.z * 0.26;
+		VERTEX.x += sin(phase) * wind_strength * 0.75 * bend;
+		v_world_pos = world_origin;
+	} else {
+		float gust = 0.55 + 0.45 * sin(TIME * 0.65 + world_origin.x * 0.08 + world_origin.z * 0.06);
+		float phase = TIME * wind_speed + world_origin.x * 0.34 + world_origin.z * 0.26;
+		float wave = sin(phase) * 0.68 + sin(phase * 1.9 + world_origin.x * 0.55) * 0.32;
+		VERTEX.x += wave * wind_strength * gust * bend;
+		VERTEX.z += cos(phase * 0.85) * wind_strength * 0.48 * gust * bend;
+		VERTEX.y -= abs(wave) * wind_strength * 0.16 * bend;
+		v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	}
 
-	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_dry_mix = 0.5 + 0.5 * sin(world_origin.x * 0.17 + cos(world_origin.z * 0.13));
 }
 
@@ -52,13 +60,18 @@ void fragment() {
 	vec3 chosen_tip = mix(tip_color.rgb, dry_tip_color.rgb, v_dry_mix * 0.38);
 	vec3 grad = mix(root_color.rgb, chosen_tip, smoothstep(0.0, 1.0, v_height));
 
-	// Synchronized drifting cloud shadow
-	vec2 cloud_uv = v_world_pos.xz * cloud_shadow_scale + vec2(TIME * cloud_speed, TIME * cloud_speed * 0.45);
-	float cloud_sample = texture(cloud_shadow_tex, cloud_uv).r;
-	float cloud_shade = 1.0 - smoothstep(0.42, 0.78, cloud_sample) * cloud_shadow_strength;
-
-	ALBEDO = grad * COLOR.rgb * cloud_shade;
-	BACKLIGHT = chosen_tip * 0.42 * v_height * cloud_shade;
+	if (low_quality) {
+		ALBEDO = grad * COLOR.rgb;
+	} else {
+		float cloud_shade = 1.0;
+		if (cloud_shadow_strength > 0.001) {
+			vec2 cloud_uv = v_world_pos.xz * cloud_shadow_scale + vec2(TIME * cloud_speed, TIME * cloud_speed * 0.45);
+			float cloud_sample = texture(cloud_shadow_tex, cloud_uv).r;
+			cloud_shade = 1.0 - smoothstep(0.42, 0.78, cloud_sample) * cloud_shadow_strength;
+		}
+		ALBEDO = grad * COLOR.rgb * cloud_shade;
+		BACKLIGHT = chosen_tip * 0.42 * v_height * cloud_shade;
+	}
 	ROUGHNESS = roughness_value;
 	SPECULAR = 0.08;
 }

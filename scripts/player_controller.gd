@@ -22,6 +22,7 @@ var character_model: Node3D = null
 var equipment_rig: EquipmentRig = null
 var _flashlight_fill: OmniLight3D = null
 var _flashlight_spill: SpotLight3D = null
+var _hand_soft_light: OmniLight3D = null
 var _phone_open: bool = false
 var input_locked: bool = false
 
@@ -37,6 +38,9 @@ var _current_target: Interactable = null
 var _shake_strength: float = 0.0
 var _low_batt_click_cd: float = 0.0
 var _prewarming: bool = false
+var _step_col: KinematicCollision3D = KinematicCollision3D.new()
+var _interact_check_accum: float = 0.0
+var _last_flashlight_on: bool = false
 
 
 func _ready() -> void:
@@ -48,7 +52,7 @@ func _ready() -> void:
 	floor_snap_length = 0.25
 	safe_margin = 0.02
 	camera.near = 0.12
-	camera.far = 165.0
+	camera.far = 85.0 if GameManager.gfx_low_fx else (115.0 if GameManager.quality_low else 150.0)
 	# Kecualikan Visual Layer 3 (mesh kepala & wajah standing_man) agar kamera FPS tidak terhalang,
 	# namun bayangan tubuh/kepala tetap jatuh di tanah dan tetap terlihat oleh MenuCamera saat cutscene.
 	camera.set_cull_mask_value(3, false)
@@ -94,15 +98,15 @@ func _ready() -> void:
 	camera.add_child(_flashlight_fill)
 
 	# Cahaya lembut khusus tubuh/tangan (Layer 2 saja) agar tetap terbaca natural di gua gelap tanpa overexposure
-	var hand_soft_light: OmniLight3D = OmniLight3D.new()
-	hand_soft_light.name = "HandSoftLight"
-	hand_soft_light.position = Vector3(-0.15, 0.25, -0.20)
-	hand_soft_light.light_color = Color(0.94, 0.88, 0.80)
-	hand_soft_light.light_energy = 0.22
-	hand_soft_light.omni_range = 1.8
-	hand_soft_light.shadow_enabled = false
-	hand_soft_light.light_cull_mask = 2
-	camera.add_child(hand_soft_light)
+	_hand_soft_light = OmniLight3D.new()
+	_hand_soft_light.name = "HandSoftLight"
+	_hand_soft_light.position = Vector3(-0.15, 0.25, -0.20)
+	_hand_soft_light.light_color = Color(0.94, 0.88, 0.80)
+	_hand_soft_light.light_energy = 0.22
+	_hand_soft_light.omni_range = 1.8
+	_hand_soft_light.shadow_enabled = false
+	_hand_soft_light.light_cull_mask = 2
+	camera.add_child(_hand_soft_light)
 
 	character_model = get_node_or_null("CharacterRoot/CharacterModel") as Node3D
 	equipment_rig = get_node_or_null("EquipmentRig") as EquipmentRig
@@ -122,6 +126,8 @@ func _ready() -> void:
 
 
 func _on_graphics_settings_changed() -> void:
+	if camera != null:
+		camera.far = 85.0 if GameManager.gfx_low_fx else (115.0 if GameManager.quality_low else 150.0)
 	_apply_flashlight_state()
 
 
@@ -129,14 +135,19 @@ func _apply_flashlight_state() -> void:
 	if _prewarming:
 		return
 	var on: bool = GameManager.flashlight_on
+	_last_flashlight_on = on
 	var single_light: bool = GameManager.gfx_low_fx
+	var is_mob: bool = OS.has_feature("android") or OS.has_feature("mobile")
 	flashlight.visible = on
 	flashlight.shadow_enabled = GameManager.gfx_shadows_enabled and not GameManager.quality_low
 	flashlight.spot_angle = 34.0 if single_light else 28.0
 	if _flashlight_spill != null:
 		_flashlight_spill.visible = on and not single_light
+	# Di Android/mobile, konsolidasi lampu senter (matikan fill omni light agar bebas thermal throttling di 8s Gen 4)
 	if _flashlight_fill != null:
-		_flashlight_fill.visible = on and not single_light
+		_flashlight_fill.visible = on and not single_light and not is_mob
+	if _hand_soft_light != null:
+		_hand_soft_light.visible = not single_light
 
 
 func _prewarm_equipment_shaders() -> void:
@@ -502,10 +513,9 @@ func _physics_process(delta: float) -> void:
 			var lifted_xf: Transform3D = Transform3D(global_transform.basis, pre_pos + up_motion)
 			var fwd_step: Vector3 = step_dir * 0.28
 			if not test_move(lifted_xf, fwd_step):
-				var col := KinematicCollision3D.new()
 				var drop_xf: Transform3D = Transform3D(global_transform.basis, pre_pos + up_motion + fwd_step)
-				if test_move(drop_xf, Vector3(0.0, -0.36, 0.0), col):
-					var step_h: float = (pre_pos.y + 0.34 + col.get_travel().y) - pre_pos.y
+				if test_move(drop_xf, Vector3(0.0, -0.36, 0.0), _step_col):
+					var step_h: float = (pre_pos.y + 0.34 + _step_col.get_travel().y) - pre_pos.y
 					if step_h > 0.02 and step_h <= 0.34:
 						global_position = Vector3(pre_pos.x + fwd_step.x * 0.5, pre_pos.y + step_h + 0.01, pre_pos.z + fwd_step.z * 0.5)
 
@@ -530,8 +540,9 @@ func _physics_process(delta: float) -> void:
 	if equipment_rig != null:
 		equipment_rig.update_animation(delta, is_moving, sprinting, _pitch, bob_y, is_sneaking, not is_on_floor())
 
-	# Flashlight sync & low-battery flicker (mode Hemat: 1 SpotLight3D saja agar ringan di Android GLES3)
-	_apply_flashlight_state()
+	# Flashlight sync & low-battery flicker (hanya sinkronisasi ulang saat status senter berubah)
+	if _last_flashlight_on != GameManager.flashlight_on:
+		_apply_flashlight_state()
 	_low_batt_click_cd = maxf(0.0, _low_batt_click_cd - delta)
 	if GameManager.flashlight_on and not _prewarming:
 		var base_energy: float = 7.8 if GameManager.gfx_low_fx else 7.2
@@ -548,12 +559,15 @@ func _physics_process(delta: float) -> void:
 		var warm_t: float = clampf((20.0 - batt) / 20.0, 0.0, 1.0)
 		flashlight.light_color = Color(1.0, 0.96, 0.89).lerp(Color(1.0, 0.78, 0.52), warm_t)
 		if not GameManager.gfx_low_fx:
-			if _flashlight_spill != null:
-				_flashlight_spill.light_energy = 1.85 * dim_mult
-			if _flashlight_fill != null:
+			if _flashlight_spill != null and _flashlight_spill.visible:
+				_flashlight_spill.light_energy = 2.05 * dim_mult
+			if _flashlight_fill != null and _flashlight_fill.visible:
 				_flashlight_fill.light_energy = 0.45 * dim_mult
 
-	_update_interact_target()
+	_interact_check_accum += delta
+	if _interact_check_accum >= 0.08:
+		_interact_check_accum = 0.0
+		_update_interact_target()
 
 
 func _process(delta: float) -> void:

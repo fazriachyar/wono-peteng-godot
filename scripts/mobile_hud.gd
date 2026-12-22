@@ -95,6 +95,7 @@ var _hunger_bar: ProgressBar
 var _vignette_rect: ColorRect = null
 var _vignette_mat: ShaderMaterial = null
 var _vignette_pulse: float = 0.0
+var _vignette_accum: float = 0.0
 var _stats_panel: PanelContainer = null
 var _hotbar_panel: PanelContainer = null
 var _phone_btn: Button = null
@@ -331,9 +332,10 @@ func _process(delta: float) -> void:
 		if _perf_accum >= 0.5:
 			_perf_accum = 0.0
 			var fps_v: int = int(Performance.get_monitor(Performance.TIME_FPS))
+			var frame_ms: float = Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
 			var dc_v: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 			var mem_mb: int = int(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0)
-			_perf_label.text = "FPS: %d  |  DC: %d  |  RAM: %d MB" % [fps_v, dc_v, mem_mb]
+			_perf_label.text = "FPS: %d (%.1f ms)  |  DC: %d  |  RAM: %d MB" % [fps_v, frame_ms, dc_v, mem_mb]
 	elif _perf_label != null and _perf_label.visible:
 		_perf_label.visible = false
 	if _notif_timer > 0.0:
@@ -379,22 +381,29 @@ func _process(delta: float) -> void:
 			_phone_btn.modulate = Color.WHITE
 			if _phone_notif_dot != null:
 				_phone_notif_dot.visible = false
-	# Update radial soft deep vignette (ambient horror depth + low-HP crimson & tension pulse)
+	# Update radial soft deep vignette (throttled 20Hz + auto-hide saat tenang di mode Hemat untuk hemat fill-rate Mali-G57)
 	_vignette_pulse = maxf(0.0, _vignette_pulse - delta * 1.35)
-	if _vignette_mat != null and GameManager.state == GameManager.GameState.PLAYING:
+	_vignette_accum += delta
+	if _vignette_mat != null and GameManager.state == GameManager.GameState.PLAYING and _vignette_accum >= 0.05:
+		_vignette_accum = 0.0
 		var low_hp_t: float = clampf((50.0 - GameManager.health) / 50.0, 0.0, 1.0)
 		var low_stam_t: float = clampf((30.0 - GameManager.stamina) / 30.0, 0.0, 1.0) * 0.24
 		var low_hung_t: float = (clampf((25.0 - GameManager.hunger) / 25.0, 0.0, 1.0) * 0.22) if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 else 0.0
 		var base_t: float = clampf((GameManager.horror_tension - 0.35) / 0.65, 0.0, 1.0) * 0.44
 		var beat: float = 0.84 + 0.16 * sin(Time.get_ticks_msec() * (0.0110 if low_hp_t > 0.35 else 0.0072))
 		var danger_t: float = maxf(maxf(low_hp_t * 0.72, base_t), maxf(low_stam_t, low_hung_t)) * beat + _vignette_pulse * 0.52
-		var final_intensity: float = clampf(0.38 + danger_t * 0.54, 0.34, 0.90)
-		var red_mix: float = clampf(low_hp_t * 0.95 + _vignette_pulse * 0.65, 0.0, 1.0)
-		var vig_col: Color = Color(0.02, 0.02, 0.03, 1.0).lerp(Color(0.38, 0.02, 0.02, 1.0), red_mix)
-		var dyn_inner: float = lerpf(0.32, 0.18, clampf(danger_t, 0.0, 1.0))
-		_vignette_mat.set_shader_parameter("vignette_color", vig_col)
-		_vignette_mat.set_shader_parameter("intensity", final_intensity)
-		_vignette_mat.set_shader_parameter("inner_radius", dyn_inner)
+		if _vignette_rect != null and GameManager.gfx_low_fx and danger_t < 0.08 and _vignette_pulse < 0.02:
+			_vignette_rect.visible = false
+		else:
+			if _vignette_rect != null and not _vignette_rect.visible:
+				_vignette_rect.visible = true
+			var final_intensity: float = clampf(0.38 + danger_t * 0.54, 0.34, 0.90)
+			var red_mix: float = clampf(low_hp_t * 0.95 + _vignette_pulse * 0.65, 0.0, 1.0)
+			var vig_col: Color = Color(0.02, 0.02, 0.03, 1.0).lerp(Color(0.38, 0.02, 0.02, 1.0), red_mix)
+			var dyn_inner: float = lerpf(0.32, 0.18, clampf(danger_t, 0.0, 1.0))
+			_vignette_mat.set_shader_parameter("vignette_color", vig_col)
+			_vignette_mat.set_shader_parameter("intensity", final_intensity)
+			_vignette_mat.set_shader_parameter("inner_radius", dyn_inner)
 	if _ach_toast_timer > 0.0:
 		_ach_toast_timer = maxf(0.0, _ach_toast_timer - delta)
 		if _ach_toast_timer <= 0.0 and _ach_toast_panel != null:
@@ -3931,7 +3940,7 @@ func _build_settings_panel() -> void:
 	sc_hb.add_child(_gfx_scale_lbl)
 
 	_gfx_scale_slider = HSlider.new()
-	_gfx_scale_slider.min_value = 0.65
+	_gfx_scale_slider.min_value = 0.50
 	_gfx_scale_slider.max_value = 1.00
 	_gfx_scale_slider.step = 0.05
 	_gfx_scale_slider.value_changed.connect(func(v: float) -> void:
@@ -3958,7 +3967,7 @@ func _build_settings_panel() -> void:
 	gr_hb.add_child(_gfx_grass_lbl)
 
 	_gfx_grass_slider = HSlider.new()
-	_gfx_grass_slider.min_value = 10.0
+	_gfx_grass_slider.min_value = 8.0
 	_gfx_grass_slider.max_value = 22.0
 	_gfx_grass_slider.step = 1.0
 	_gfx_grass_slider.value_changed.connect(func(v: float) -> void:

@@ -6,10 +6,10 @@ extends Node3D
 # yang di-instance massal via MultiMeshInstance3D per chunk agar tetap kencang di Android GLES3!
 
 
-const CHUNK_SIZE: float = 28.0
-const GRASS_VISIBILITY_DIST: float = 46.0
-const FERN_VISIBILITY_DIST: float = 58.0
-const TREE_VISIBILITY_DIST: float = 138.0
+const CHUNK_SIZE: float = 56.0
+const GRASS_VISIBILITY_DIST: float = 40.0
+const FERN_VISIBILITY_DIST: float = 54.0
+const TREE_VISIBILITY_DIST: float = 128.0
 const ARCHETYPE_COUNT: int = 6
 
 var _grass_mesh: ArrayMesh
@@ -25,6 +25,9 @@ var _dyn_grass_radius: float = 25.0
 var _dyn_grass_cell: float = 1.05
 var _current_is_ch2: bool = false
 var _tree_cells: Dictionary = {}
+var _tree_chunks: Array[MultiMeshInstance3D] = []
+var _canopy_chunks: Array[MultiMeshInstance3D] = []
+var _understory_chunks: Array[MultiMeshInstance3D] = []
 
 # 6 arketipe pohon hasil CosmoTreeBuilder.build():
 # 0: Pinus Tinggi Pegunungan (pine_bough_alpha.png)
@@ -59,34 +62,37 @@ func _ensure_resources() -> void:
 	if ResourceLoader.exists("res://assets/textures/sky_clouds.png"):
 		cloud_tex = ResourceLoader.load("res://assets/textures/sky_clouds.png") as Texture2D
 
+	var is_low: bool = GameManager.gfx_low_fx
 	var is_mobile: bool = GameManager.quality_low
-	_dyn_grass_radius = clampf(GameManager.gfx_grass_distance, 10.0, 22.0)
-	_dyn_grass_cell = 0.42 if is_mobile else 0.36
+	_dyn_grass_radius = clampf(GameManager.gfx_grass_distance, 8.0, 22.0)
+	_dyn_grass_cell = 0.68 if is_low else (0.54 if is_mobile else 0.48)
 
 	var grass_shader: Shader = ResourceLoader.load("res://shaders/wind_grass_opaque.gdshader") as Shader
 	_grass_mat = ShaderMaterial.new()
 	_grass_mat.shader = grass_shader
+	_grass_mat.set_shader_parameter("low_quality", is_low)
 	_grass_mat.set_shader_parameter("root_color", Color(0.06, 0.11, 0.05, 1.0))
 	_grass_mat.set_shader_parameter("tip_color", Color(0.27, 0.42, 0.18, 1.0))
 	_grass_mat.set_shader_parameter("dry_tip_color", Color(0.41, 0.43, 0.21, 1.0))
 	_grass_mat.set_shader_parameter("wind_strength", 0.14)
 	_grass_mat.set_shader_parameter("wind_speed", 2.15)
-	_grass_mat.set_shader_parameter("fade_start", _dyn_grass_radius - 6.5)
+	_grass_mat.set_shader_parameter("fade_start", maxf(3.5, _dyn_grass_radius - 4.5))
 	_grass_mat.set_shader_parameter("fade_end", _dyn_grass_radius - 0.5)
-	_grass_mat.set_shader_parameter("cloud_shadow_strength", 0.42)
+	_grass_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.42)
 	if cloud_tex != null:
 		_grass_mat.set_shader_parameter("cloud_shadow_tex", cloud_tex)
 
 	_fern_mat = ShaderMaterial.new()
 	_fern_mat.shader = grass_shader
+	_fern_mat.set_shader_parameter("low_quality", is_low)
 	_fern_mat.set_shader_parameter("root_color", Color(0.05, 0.11, 0.05, 1.0))
 	_fern_mat.set_shader_parameter("tip_color", Color(0.20, 0.36, 0.16, 1.0))
 	_fern_mat.set_shader_parameter("dry_tip_color", Color(0.28, 0.38, 0.17, 1.0))
 	_fern_mat.set_shader_parameter("wind_strength", 0.075)
 	_fern_mat.set_shader_parameter("wind_speed", 1.35)
-	_fern_mat.set_shader_parameter("fade_start", 48.0)
-	_fern_mat.set_shader_parameter("fade_end", 62.0)
-	_fern_mat.set_shader_parameter("cloud_shadow_strength", 0.42)
+	_fern_mat.set_shader_parameter("fade_start", 26.0 if is_low else 44.0)
+	_fern_mat.set_shader_parameter("fade_end", 34.0 if is_low else 58.0)
+	_fern_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.42)
 	if cloud_tex != null:
 		_fern_mat.set_shader_parameter("cloud_shadow_tex", cloud_tex)
 
@@ -97,7 +103,7 @@ func _ensure_resources() -> void:
 	if ResourceLoader.exists("res://assets/textures/mossy_bark.png"):
 		_trunk_mat.albedo_texture = ResourceLoader.load("res://assets/textures/mossy_bark.png") as Texture2D
 		if ResourceLoader.exists("res://assets/textures/mossy_bark_normal.png"):
-			_trunk_mat.normal_enabled = true
+			_trunk_mat.normal_enabled = not is_low
 			_trunk_mat.normal_scale = 1.05
 			_trunk_mat.normal_texture = ResourceLoader.load("res://assets/textures/mossy_bark_normal.png") as Texture2D
 	elif ResourceLoader.exists("res://addons/cosmo_tree_gen/textures/bark.png"):
@@ -108,12 +114,13 @@ func _ensure_resources() -> void:
 	# Harmonized normalized highland forest canopy palette + drifting cloud shadows + organic wind
 	_pine_canopy_mat = ShaderMaterial.new()
 	_pine_canopy_mat.shader = cosmo_leaves_shader
+	_pine_canopy_mat.set_shader_parameter("low_quality", is_low)
 	_pine_canopy_mat.set_shader_parameter("albedo", Color(0.42, 0.58, 0.36, 1.0))
 	_pine_canopy_mat.set_shader_parameter("backlight", Color(0.30, 0.44, 0.21, 1.0))
 	_pine_canopy_mat.set_shader_parameter("ao_light_affect", 0.58)
 	_pine_canopy_mat.set_shader_parameter("wind_strength", 0.14)
 	_pine_canopy_mat.set_shader_parameter("wind_speed", 1.35)
-	_pine_canopy_mat.set_shader_parameter("cloud_shadow_strength", 0.38)
+	_pine_canopy_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.38)
 	if cloud_tex != null:
 		_pine_canopy_mat.set_shader_parameter("cloud_shadow_tex", cloud_tex)
 	if ResourceLoader.exists("res://assets/textures/pine_bough_alpha.png"):
@@ -121,12 +128,13 @@ func _ensure_resources() -> void:
 
 	_tropical_canopy_mat = ShaderMaterial.new()
 	_tropical_canopy_mat.shader = cosmo_leaves_shader
+	_tropical_canopy_mat.set_shader_parameter("low_quality", is_low)
 	_tropical_canopy_mat.set_shader_parameter("albedo", Color(0.35, 0.53, 0.27, 1.0))
 	_tropical_canopy_mat.set_shader_parameter("backlight", Color(0.36, 0.52, 0.23, 1.0))
 	_tropical_canopy_mat.set_shader_parameter("ao_light_affect", 0.60)
 	_tropical_canopy_mat.set_shader_parameter("wind_strength", 0.18)
 	_tropical_canopy_mat.set_shader_parameter("wind_speed", 1.50)
-	_tropical_canopy_mat.set_shader_parameter("cloud_shadow_strength", 0.38)
+	_tropical_canopy_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.38)
 	if cloud_tex != null:
 		_tropical_canopy_mat.set_shader_parameter("cloud_shadow_tex", cloud_tex)
 	if ResourceLoader.exists("res://assets/textures/branchlet_01.png"):
@@ -134,12 +142,13 @@ func _ensure_resources() -> void:
 
 	_olive_canopy_mat = ShaderMaterial.new()
 	_olive_canopy_mat.shader = cosmo_leaves_shader
+	_olive_canopy_mat.set_shader_parameter("low_quality", is_low)
 	_olive_canopy_mat.set_shader_parameter("albedo", Color(0.41, 0.49, 0.25, 1.0))
 	_olive_canopy_mat.set_shader_parameter("backlight", Color(0.38, 0.47, 0.22, 1.0))
 	_olive_canopy_mat.set_shader_parameter("ao_light_affect", 0.62)
 	_olive_canopy_mat.set_shader_parameter("wind_strength", 0.16)
 	_olive_canopy_mat.set_shader_parameter("wind_speed", 1.40)
-	_olive_canopy_mat.set_shader_parameter("cloud_shadow_strength", 0.38)
+	_olive_canopy_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.38)
 	if cloud_tex != null:
 		_olive_canopy_mat.set_shader_parameter("cloud_shadow_tex", cloud_tex)
 	if ResourceLoader.exists("res://assets/textures/branchlet_01.png"):
@@ -153,7 +162,7 @@ func _ensure_resources() -> void:
 	if ResourceLoader.exists("res://assets/textures/mossy_boulder.png"):
 		_rock_mat.albedo_texture = ResourceLoader.load("res://assets/textures/mossy_boulder.png") as Texture2D
 		if ResourceLoader.exists("res://assets/textures/mossy_boulder_normal.png"):
-			_rock_mat.normal_enabled = true
+			_rock_mat.normal_enabled = not is_low
 			_rock_mat.normal_scale = 1.15
 			_rock_mat.normal_texture = ResourceLoader.load("res://assets/textures/mossy_boulder_normal.png") as Texture2D
 	elif ResourceLoader.exists("res://assets/textures/cave_limestone.png"):
@@ -174,17 +183,24 @@ func populate_forest(is_ch2: bool) -> void:
 	_dyn_grass_last_center = Vector2(99999.0, 99999.0)
 	_current_is_ch2 = is_ch2
 	_tree_cells.clear()
+	_tree_chunks.clear()
+	_canopy_chunks.clear()
+	_understory_chunks.clear()
 
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = (202602 + TerrainBuilder.ch2_variant * 131 + TerrainBuilder.ch2_biome * 977) if is_ch2 else 202601
 
 	var half_extent: float = 128.0 if (not is_ch2 and TerrainBuilder.active_chapter == 4) else (122.0 if (is_ch2 or TerrainBuilder.active_chapter == 8) else 104.0)
+	var is_low: bool = GameManager.gfx_low_fx
 	var is_mobile: bool = GameManager.quality_low
+	var tree_vis_dist: float = 72.0 if is_low else (96.0 if is_mobile else TREE_VISIBILITY_DIST)
+	var under_vis_dist: float = 32.0 if is_low else (44.0 if is_mobile else FERN_VISIBILITY_DIST)
 
-	var ferns_per_chunk: int = (62 if is_mobile else 92)
-	var trees_per_chunk: int = (32 if is_mobile else 42) if is_ch2 else (24 if is_mobile else 34)
-	var rocks_per_chunk: int = (10 if is_mobile else 14) if is_ch2 else (7 if is_mobile else 10)
-	var logs_per_chunk: int = (5 if is_mobile else 7) if is_ch2 else (3 if is_mobile else 5)
+	# CHUNK_SIZE = 56.0 (4x luas area vs 28.0) -> 4x lebih sedikit draw call MultiMesh di Android GLES3!
+	var ferns_per_chunk: int = 148 if is_low else (210 if is_mobile else 280)
+	var trees_per_chunk: int = (88 if is_low else (112 if is_mobile else 140)) if is_ch2 else (72 if is_low else (92 if is_mobile else 118))
+	var rocks_per_chunk: int = (24 if is_low else (34 if is_mobile else 44)) if is_ch2 else (18 if is_low else (24 if is_mobile else 32))
+	var logs_per_chunk: int = (12 if is_low else (16 if is_mobile else 22)) if is_ch2 else (8 if is_low else (12 if is_mobile else 16))
 
 	var min_cx: int = int(floorf(-half_extent / CHUNK_SIZE))
 	var max_cx: int = int(floorf(half_extent / CHUNK_SIZE))
@@ -316,22 +332,23 @@ func populate_forest(is_ch2: bool) -> void:
 				log_colors.append(Color(lv * 0.92, lv, lv * 0.86, 1.0))
 
 			if not fern_xforms.is_empty():
-				_spawn_chunk_multimesh("Ferns_%d_%d" % [cx, cz], _fern_mesh, _fern_mat, fern_xforms, fern_colors, false, FERN_VISIBILITY_DIST)
+				_understory_chunks.append(_spawn_chunk_multimesh("Ferns_%d_%d" % [cx, cz], _fern_mesh, _fern_mat, fern_xforms, fern_colors, false, under_vis_dist))
 			if not rock_xforms.is_empty():
-				_spawn_chunk_multimesh("Rocks_%d_%d" % [cx, cz], _rock_mesh, _rock_mat, rock_xforms, [], false, FERN_VISIBILITY_DIST)
+				_understory_chunks.append(_spawn_chunk_multimesh("Rocks_%d_%d" % [cx, cz], _rock_mesh, _rock_mat, rock_xforms, [], false, under_vis_dist))
 			if not log_xforms.is_empty():
-				_spawn_chunk_multimesh("FallenLogs_%d_%d" % [cx, cz], _fallen_log_mesh, _trunk_mat, log_xforms, log_colors, false, FERN_VISIBILITY_DIST)
+				_understory_chunks.append(_spawn_chunk_multimesh("FallenLogs_%d_%d" % [cx, cz], _fallen_log_mesh, _trunk_mat, log_xforms, log_colors, false, under_vis_dist))
 
+			var cast_tree_shadows: bool = GameManager.gfx_shadows_enabled and not is_low
 			for a_idx: int in range(ARCHETYPE_COUNT):
 				var xf_list: Array = arch_xforms[a_idx]
 				if xf_list.is_empty():
 					continue
 				var tc_list: Array = arch_trunk_colors[a_idx]
 				if _trunk_meshes[a_idx] != null:
-					_spawn_chunk_multimesh("Trunks_C%d_%d_%d" % [a_idx, cx, cz], _trunk_meshes[a_idx], _trunk_mat, xf_list, tc_list, true, TREE_VISIBILITY_DIST)
+					_tree_chunks.append(_spawn_chunk_multimesh("Trunks_C%d_%d_%d" % [a_idx, cx, cz], _trunk_meshes[a_idx], _trunk_mat, xf_list, tc_list, cast_tree_shadows, tree_vis_dist))
 				if _canopy_meshes[a_idx] != null:
 					# Jangan kirim instance color ke canopy agar COLOR.r (inner AO bawaan CosmoTreeGen) tetap utuh!
-					_spawn_chunk_multimesh("Canopy_C%d_%d_%d" % [a_idx, cx, cz], _canopy_meshes[a_idx], _canopy_mats[a_idx], xf_list, [], not is_mobile, TREE_VISIBILITY_DIST)
+					_canopy_chunks.append(_spawn_chunk_multimesh("Canopy_C%d_%d_%d" % [a_idx, cx, cz], _canopy_meshes[a_idx], _canopy_mats[a_idx], xf_list, [], cast_tree_shadows and not is_mobile, tree_vis_dist))
 
 	_setup_dynamic_grass_ring()
 	_spawn_foraging_items(rng, is_ch2)
@@ -390,7 +407,7 @@ func update_player_focus(focus_world_pos: Vector3) -> void:
 		return
 
 	var cur_xz: Vector2 = Vector2(focus_world_pos.x, focus_world_pos.z)
-	if cur_xz.distance_to(_dyn_grass_last_center) < (2.6 if GameManager.gfx_low_fx else 1.85):
+	if cur_xz.distance_to(_dyn_grass_last_center) < (3.0 if GameManager.gfx_low_fx else 2.2):
 		return
 	_dyn_grass_last_center = cur_xz
 
@@ -425,11 +442,12 @@ func update_player_focus(focus_world_pos: Vector3) -> void:
 			if _is_excluded_for_grass(wx, wz, _current_is_ch2):
 				continue
 
-			# Understory shading: tetap rapat menutupi tanah, hanya sedikit lebih pendek & teduh tepat di dekat batang pohon
-			var shade_under: float = _tree_shade_factor(wx, wz)
-			var h_keep: float = _hash2(gx, gz, 47)
-			if shade_under > 0.55 and h_keep < shade_under * 0.25:
-				continue
+			# Understory shading (dilewati di mode Hemat agar loop CPU update_player_focus jauh lebih ringan)
+			var shade_under: float = 0.0 if GameManager.gfx_low_fx else _tree_shade_factor(wx, wz)
+			if shade_under > 0.55:
+				var h_keep: float = _hash2(gx, gz, 47)
+				if h_keep < shade_under * 0.25:
+					continue
 
 			var wy: float = TerrainBuilder.height_at(wx, wz, _current_is_ch2)
 			var h_scale: float = (0.70 + _hash2(gx, gz, 67) * 0.52) * (1.0 - shade_under * 0.36)
@@ -453,7 +471,7 @@ func _spawn_chunk_multimesh(
 	colors: Array,
 	cast_shadows: bool,
 	vis_dist: float
-) -> void:
+) -> MultiMeshInstance3D:
 	var mm: MultiMesh = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = not colors.is_empty()
@@ -472,6 +490,7 @@ func _spawn_chunk_multimesh(
 	mmi.visibility_range_end = vis_dist
 	mmi.visibility_range_end_margin = 5.0
 	add_child(mmi)
+	return mmi
 
 
 func _dist_point_to_segment_2d(p: Vector2, a: Vector2, b: Vector2) -> float:
@@ -844,17 +863,17 @@ func _build_cosmo_tree_archetypes() -> void:
 func _build_grass_clump_mesh() -> ArrayMesh:
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# 20 helai rumput ramping berlapis (lingkar dalam tegak + lingkar luar melengkung) menutup tanah penuh
-	for idx: int in range(20):
-		var is_outer: bool = (idx >= 8)
-		var ring_count: float = 12.0 if is_outer else 8.0
-		var ring_i: int = (idx - 8) if is_outer else idx
-		var ang: float = float(ring_i) * (TAU / ring_count) + (0.26 if is_outer else 0.0) + float(idx % 3) * 0.14
+	# 10 helai rumput lebih lebar (30 tris/rumpun vs 60 tris) -> 50% lebih ringan di GPU Android tapi tetap rimbun!
+	for idx: int in range(10):
+		var is_outer: bool = (idx >= 4)
+		var ring_count: float = 6.0 if is_outer else 4.0
+		var ring_i: int = (idx - 4) if is_outer else idx
+		var ang: float = float(ring_i) * (TAU / ring_count) + (0.38 if is_outer else 0.0) + float(idx % 3) * 0.16
 		var dir: Vector3 = Vector3(cos(ang), 0.0, sin(ang))
 		var perp: Vector3 = Vector3(-dir.z, 0.0, dir.x)
-		var ring_r: float = (0.12 + float(idx % 3) * 0.055) if is_outer else (0.02 + float(idx % 3) * 0.032)
+		var ring_r: float = (0.13 + float(idx % 3) * 0.06) if is_outer else (0.025 + float(idx % 3) * 0.035)
 		var offset: Vector3 = dir * ring_r
-		var half_w: float = 0.015 + float(idx % 3) * 0.0022
+		var half_w: float = 0.022 + float(idx % 3) * 0.0032
 		var height: float = (0.22 + float(idx % 4) * 0.048) if is_outer else (0.27 + float(idx % 4) * 0.045)
 		var bend: Vector3 = dir * ((0.11 + float(idx % 3) * 0.04) if is_outer else (0.04 + float(idx % 2) * 0.03))
 
@@ -953,17 +972,51 @@ func _add_tri(
 
 
 func apply_graphics_settings() -> void:
-	_dyn_grass_radius = clampf(GameManager.gfx_grass_distance, 10.0, 22.0)
+	var is_low: bool = GameManager.gfx_low_fx
+	var is_mobile: bool = GameManager.quality_low
+	var new_radius: float = clampf(GameManager.gfx_grass_distance, 8.0, 22.0)
+	var new_cell: float = 0.68 if is_low else (0.54 if is_mobile else 0.48)
+	var need_grass_realloc: bool = (absf(new_radius - _dyn_grass_radius) > 0.1 or absf(new_cell - _dyn_grass_cell) > 0.01)
+	_dyn_grass_radius = new_radius
+	_dyn_grass_cell = new_cell
+	if need_grass_realloc and _dyn_grass_mm != null:
+		var max_cells_side: int = int(ceilf((_dyn_grass_radius * 2.0) / _dyn_grass_cell)) + 2
+		var capacity: int = max_cells_side * max_cells_side
+		if _dyn_grass_mm.instance_count != capacity:
+			_dyn_grass_mm.instance_count = capacity
+			_dyn_grass_mm.visible_instance_count = 0
+
 	if _grass_mat != null:
-		_grass_mat.set_shader_parameter("fade_start", maxf(4.0, _dyn_grass_radius - 5.5))
+		_grass_mat.set_shader_parameter("low_quality", is_low)
+		_grass_mat.set_shader_parameter("fade_start", maxf(3.5, _dyn_grass_radius - 4.5))
 		_grass_mat.set_shader_parameter("fade_end", _dyn_grass_radius - 0.5)
-		_grass_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if GameManager.gfx_low_fx else 0.42)
+		_grass_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.42)
 	if _fern_mat != null:
-		_fern_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if GameManager.gfx_low_fx else 0.42)
-	if _pine_canopy_mat != null:
-		_pine_canopy_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if GameManager.gfx_low_fx else 0.38)
-	if _tropical_canopy_mat != null:
-		_tropical_canopy_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if GameManager.gfx_low_fx else 0.38)
-	if _olive_canopy_mat != null:
-		_olive_canopy_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if GameManager.gfx_low_fx else 0.38)
+		_fern_mat.set_shader_parameter("low_quality", is_low)
+		_fern_mat.set_shader_parameter("fade_start", 26.0 if is_low else 44.0)
+		_fern_mat.set_shader_parameter("fade_end", 34.0 if is_low else 58.0)
+		_fern_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.42)
+	if _trunk_mat != null:
+		_trunk_mat.normal_enabled = (not is_low) and (_trunk_mat.normal_texture != null)
+	if _rock_mat != null:
+		_rock_mat.normal_enabled = (not is_low) and (_rock_mat.normal_texture != null)
+	for c_mat: ShaderMaterial in [_pine_canopy_mat, _tropical_canopy_mat, _olive_canopy_mat]:
+		if c_mat != null:
+			c_mat.set_shader_parameter("low_quality", is_low)
+			c_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.38)
+
+	var tree_vis_dist: float = 72.0 if is_low else (96.0 if is_mobile else TREE_VISIBILITY_DIST)
+	var under_vis_dist: float = 32.0 if is_low else (44.0 if is_mobile else FERN_VISIBILITY_DIST)
+	var cast_tree_shadows: bool = GameManager.gfx_shadows_enabled and not is_low
+	for mmi: MultiMeshInstance3D in _tree_chunks:
+		if is_instance_valid(mmi):
+			mmi.visibility_range_end = tree_vis_dist
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_tree_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for mmi: MultiMeshInstance3D in _canopy_chunks:
+		if is_instance_valid(mmi):
+			mmi.visibility_range_end = tree_vis_dist
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if (cast_tree_shadows and not is_mobile) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for mmi: MultiMeshInstance3D in _understory_chunks:
+		if is_instance_valid(mmi):
+			mmi.visibility_range_end = under_vis_dist
 	_dyn_grass_last_center = Vector2(99999.0, 99999.0)

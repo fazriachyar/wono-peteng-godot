@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/npc_phantom_swamp_Image_24.png-962da81b51bdbc
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

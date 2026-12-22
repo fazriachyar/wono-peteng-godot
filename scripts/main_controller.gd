@@ -99,6 +99,8 @@ var _blackout_violation: float = 0.0
 var _flow_last_obj_id: String = ""
 var _flow_stagnant_timer: float = 0.0
 var _ch2_rain_fade_voiced: bool = false
+var _sky_update_accum: float = 1.0
+var _npc_update_accum: float = 0.0
 
 # State Cutscene Cinematic Awal (Bima turun dari bus) & Cutscene Cerita GTA-Style
 var _intro_active: bool = false
@@ -1072,7 +1074,15 @@ func _update_atmosphere(_delta: float) -> void:
 	if not in_menu and is_ch2:
 		sunset_factor *= 0.35
 
-	if _sky_mat != null:
+	var use_simple_bg: bool = GameManager.gfx_low_fx and not in_menu and (in_cave or is_ch2 or is_ch3 or is_ch4_plus or day_factor < 0.18)
+	var want_bg_mode: Environment.BGMode = Environment.BG_COLOR if use_simple_bg else Environment.BG_SKY
+	if env.background_mode != want_bg_mode:
+		env.background_mode = want_bg_mode
+	_sky_update_accum += _delta
+	var do_sky_sync: bool = (_sky_update_accum >= 0.12)
+	if do_sky_sync:
+		_sky_update_accum = 0.0
+	if _sky_mat != null and do_sky_sync and not use_simple_bg:
 		_sky_mat.set_shader_parameter("sun_dir", sun_dir)
 		_sky_mat.set_shader_parameter("moon_dir", moon_dir)
 		_sky_mat.set_shader_parameter("day_factor", day_factor)
@@ -1145,7 +1155,7 @@ func _update_atmosphere(_delta: float) -> void:
 			GameManager.push_notification("Gumaman Bima", "\"Aneh... baru beberapa langkah masuk hutan, hujannya langsung reda sendiri. Malah jadi sunyi banget begini...\"", 6.5)
 
 	var rain_intensity: float = 1.0 if is_rainy_night else ch2_drizzle
-	if _sky_mat != null:
+	if _sky_mat != null and do_sky_sync and not use_simple_bg:
 		_sky_mat.set_shader_parameter("rain_darken", rain_intensity)
 	if rain_intensity > 0.01:
 		base_fog += 0.016 * rain_intensity
@@ -1154,7 +1164,7 @@ func _update_atmosphere(_delta: float) -> void:
 		env.ambient_light_color = env.ambient_light_color.lerp(Color(0.032, 0.045, 0.068), rain_intensity * 0.72)
 		env.fog_light_color = env.fog_light_color.lerp(Color(0.018, 0.028, 0.044), rain_intensity * 0.80)
 		env.tonemap_exposure = lerpf(1.0, 0.76, rain_intensity)
-		if _sky_mat != null:
+		if _sky_mat != null and do_sky_sync and not use_simple_bg:
 			_sky_mat.set_shader_parameter("cloud_coverage", lerpf(0.68, 0.96, rain_intensity))
 	else:
 		env.tonemap_exposure = 1.0
@@ -1170,6 +1180,8 @@ func _update_atmosphere(_delta: float) -> void:
 	env.fog_density = base_fog + sin(_menu_time * 0.35) * 0.0006
 	# Jaga agar kabut malam tidak menghapus detail awan, bulan, dan bintang di langit (kecuali saat Kabut Gelap Total!)
 	env.fog_sky_affect = lerpf(0.24 if (in_cave or (is_ch2 and GameManager.ch2_zone == GameManager.ForestZone.RAWA_KABUT)) else 0.16, 1.0, blk)
+	if use_simple_bg:
+		env.background_color = env.fog_light_color
 
 	var is_ch2b_env: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2B)
 	if is_ch2b_env and not in_menu:
@@ -3570,13 +3582,24 @@ func _on_day_or_time_changed(day: int, _hour: float) -> void:
 
 func _apply_graphics_settings() -> void:
 	GameManager.apply_runtime_graphics()
+	_sky_update_accum = 1.0
 	if sun_light != null and is_instance_valid(sun_light):
 		sun_light.shadow_enabled = GameManager.gfx_shadows_enabled
 		sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if (GameManager.gfx_low_fx or GameManager.quality_low) else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-		sun_light.directional_shadow_max_distance = 36.0 if GameManager.gfx_low_fx else (48.0 if GameManager.quality_low else 62.0)
+		sun_light.directional_shadow_max_distance = 32.0 if GameManager.gfx_low_fx else (44.0 if GameManager.quality_low else 56.0)
 	if player != null and is_instance_valid(player):
 		if player.flashlight != null:
-			player.flashlight.shadow_enabled = GameManager.gfx_shadows_enabled and not GameManager.gfx_low_fx
+			player.flashlight.shadow_enabled = GameManager.gfx_shadows_enabled and not GameManager.quality_low
+	if _rain_particles != null and is_instance_valid(_rain_particles):
+		var want_rain_amt: int = 120 if GameManager.gfx_low_fx else (240 if GameManager.quality_low else 340)
+		if _rain_particles.amount != want_rain_amt:
+			_rain_particles.amount = want_rain_amt
+	if world_root != null:
+		var t_mi: MeshInstance3D = world_root.get_node_or_null("TerrainMesh") as MeshInstance3D
+		if t_mi != null and t_mi.material_override is ShaderMaterial:
+			var t_mat: ShaderMaterial = t_mi.material_override as ShaderMaterial
+			t_mat.set_shader_parameter("low_quality", GameManager.gfx_low_fx)
+			t_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if GameManager.gfx_low_fx else 0.42)
 	if forest_spawner != null and forest_spawner.has_method("apply_graphics_settings"):
 		forest_spawner.call("apply_graphics_settings")
 
@@ -3700,7 +3723,7 @@ func _setup_rain_particles() -> void:
 		return
 	_rain_particles = GPUParticles3D.new()
 	_rain_particles.name = "NightRainParticles"
-	_rain_particles.amount = 340 if GameManager.gfx_low_fx else 520
+	_rain_particles.amount = 120 if GameManager.gfx_low_fx else (240 if GameManager.quality_low else 340)
 	_rain_particles.lifetime = 0.78
 	_rain_particles.emitting = false
 	_rain_particles.visibility_aabb = AABB(Vector3(-16.0, -14.0, -16.0), Vector3(32.0, 22.0, 32.0))
@@ -4405,7 +4428,7 @@ func _update_ch2b_bridge_and_wind(delta: float) -> void:
 		_ch2b_creak_timer -= delta
 		if _ch2b_creak_timer <= 0.0:
 			_ch2b_creak_timer = randf_range(3.0, 4.8)
-			AudioManager.play_sfx("res://assets/audio/sfx/door_creak.ogg", -11.0, 0.14)
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -11.0, 0.14)
 
 	# Voiceline momen besar Bab 2B: naik jembatan gantung, tengah jembatan, dan melihat Gapura Dukuh Sela
 	if on_bridge and not _ch2b_bridge_enter_voiced:
@@ -4432,7 +4455,7 @@ func _update_ch2b_bridge_and_wind(delta: float) -> void:
 
 	# Jaring pengaman jika pemain terjatuh jauh ke dalam jurang
 	if p.y < -15.0:
-		GameManager.modify_health(-15.0)
+		GameManager.apply_damage(15.0, "Terjatuh ke Jurang Kabut")
 		AudioManager.play_sfx("res://assets/audio/sfx/amb_canyon_wind.ogg", -4.0, 0.08)
 		GameManager.push_notification("Terjatuh ke Jurang Kabut!", "Bima berhasil berpegangan di tepi tebing selatan. Seberangi jembatan gantung dengan hati-hati!", 4.5)
 		player.teleport_to(Vector3(0.0, 2.65, 20.6), 0.0)
@@ -4441,13 +4464,28 @@ func _update_ch2b_bridge_and_wind(delta: float) -> void:
 func _update_dynamic_npcs(delta: float) -> void:
 	if GameManager.state != GameManager.GameState.PLAYING:
 		return
+	_npc_update_accum += delta
+	if _npc_update_accum < 0.10:
+		return
+	var step_dt: float = _npc_update_accum
+	_npc_update_accum = 0.0
+	delta = step_dt
 	var npcs: Array[Node] = get_tree().get_nodes_in_group("dynamic_npc")
 	if npcs.is_empty():
 		return
+	var p_pos: Vector3 = player.global_position if player != null else Vector3.ZERO
+	var max_anim_dist_sq: float = (32.0 * 32.0) if GameManager.gfx_low_fx else (48.0 * 48.0)
 	const ONESHOT_ANIMS: PackedStringArray = ["Interact", "PickUp_Table", "Yes", "Idle_Rail_Call", "Chest_Open", "Consume"]
 	for n: Node in npcs:
 		var npc: Node3D = n as Node3D
 		if npc == null or not is_instance_valid(npc) or not npc.visible:
+			continue
+		var is_far_npc: bool = player != null and npc.global_position.distance_squared_to(p_pos) > max_anim_dist_sq
+		var ap_cull: AnimationPlayer = WorldBuilder._find_animation_player(npc)
+		if ap_cull != null:
+			if ap_cull.active == is_far_npc:
+				ap_cull.active = not is_far_npc
+		if is_far_npc:
 			continue
 		var is_seated: bool = str(npc.get_meta("talk_anim", "")).begins_with("Sitting")
 		if not is_seated:

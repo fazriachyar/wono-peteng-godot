@@ -3,6 +3,8 @@ render_mode cull_disabled;
 
 // 100% Android GLES3-safe two-sided foliage shader for baked CosmoTreeGen canopies.
 // Preserves CosmoTreeGen's baked canopy normals & COLOR.r inner AO, plus drifting cloud shadows & gusting wind.
+// Includes warp-coherent `low_quality` fast path to cut overdraw/ALU cost on Mali-G57 & mobile GPUs.
+uniform bool low_quality = false;
 uniform vec4 albedo : source_color = vec4(1.0);
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap, repeat_disable;
 uniform float alpha_scissor_threshold : hint_range(0.0, 1.0) = 0.45;
@@ -27,30 +29,42 @@ float wind_wave(float t, float phase) {
 
 void vertex() {
 	vec3 world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	float macro_gust = 0.65 + 0.45 * sin(TIME * 0.55 + world_position.x * 0.07 + world_position.z * 0.05);
-	float phase = dot(world_position, vec3(0.85, 0.65, 1.15)) * wind_phase_scale;
-	float height_flex = clamp(VERTEX.y * 0.10, 0.15, 1.45);
-	float sway = (1.0 - UV.y * 0.65) * wind_strength * macro_gust * height_flex * wind_wave(TIME * wind_speed, phase);
-	VERTEX += normalize(wind_direction * mat3(MODEL_MATRIX)) * sway;
-	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	if (low_quality) {
+		float phase = (world_position.x + world_position.z) * 0.45;
+		float sway = (1.0 - UV.y * 0.65) * wind_strength * 0.65 * sin(TIME * wind_speed + phase);
+		VERTEX.x += sway;
+		v_world_pos = world_position;
+	} else {
+		float macro_gust = 0.65 + 0.45 * sin(TIME * 0.55 + world_position.x * 0.07 + world_position.z * 0.05);
+		float phase = dot(world_position, vec3(0.85, 0.65, 1.15)) * wind_phase_scale;
+		float height_flex = clamp(VERTEX.y * 0.10, 0.15, 1.45);
+		float sway = (1.0 - UV.y * 0.65) * wind_strength * macro_gust * height_flex * wind_wave(TIME * wind_speed, phase);
+		VERTEX += normalize(wind_direction * mat3(MODEL_MATRIX)) * sway;
+		v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	}
 }
 
 void fragment() {
 	vec4 tex = texture(albedo_texture, UV);
+	ALPHA = albedo.a * tex.a;
+	ALPHA_SCISSOR_THRESHOLD = low_quality ? max(alpha_scissor_threshold, 0.55) : alpha_scissor_threshold;
 
-	vec2 cloud_uv = v_world_pos.xz * cloud_shadow_scale + vec2(TIME * cloud_speed, TIME * cloud_speed * 0.45);
-	float cloud_sample = texture(cloud_shadow_tex, cloud_uv).r;
-	float cloud_shade = 1.0 - smoothstep(0.42, 0.78, cloud_sample) * cloud_shadow_strength;
+	float cloud_shade = 1.0;
+	if (!low_quality && cloud_shadow_strength > 0.001) {
+		vec2 cloud_uv = v_world_pos.xz * cloud_shadow_scale + vec2(TIME * cloud_speed, TIME * cloud_speed * 0.45);
+		float cloud_sample = texture(cloud_shadow_tex, cloud_uv).r;
+		cloud_shade = 1.0 - smoothstep(0.42, 0.78, cloud_sample) * cloud_shadow_strength;
+	}
 
 	float tint_var = 0.92 + 0.16 * sin(v_world_pos.x * 0.12 + v_world_pos.z * 0.15);
 
 	ALBEDO = albedo.rgb * tex.rgb * tint_var * cloud_shade;
-	ALPHA = albedo.a * tex.a;
-	ALPHA_SCISSOR_THRESHOLD = alpha_scissor_threshold;
 	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
 	AO = COLOR.r;
 	AO_LIGHT_AFFECT = ao_light_affect;
-	BACKLIGHT = backlight * cloud_shade;
+	if (!low_quality) {
+		BACKLIGHT = backlight * cloud_shade;
+	}
 	ROUGHNESS = 0.94;
 	SPECULAR = 0.18;
 }

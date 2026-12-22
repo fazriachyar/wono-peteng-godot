@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/item_berry_cluster_0.jpg-ed41f7c191ce1f8f084a
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

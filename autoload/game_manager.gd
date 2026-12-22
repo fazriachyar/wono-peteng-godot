@@ -774,26 +774,27 @@ func choose_forest_branch(dir: String) -> void:
 
 func apply_graphics_preset(preset_id: String, emit_and_save: bool = true) -> void:
 	gfx_preset = preset_id
+	var is_mob: bool = OS.has_feature("android") or OS.has_feature("mobile")
 	match preset_id:
 		"hemat":
 			gfx_max_fps = 30
-			gfx_render_scale = 0.75
+			gfx_render_scale = 0.60
 			gfx_shadows_enabled = false
-			gfx_grass_distance = 11.5
+			gfx_grass_distance = 9.0
 			gfx_low_fx = true
 			quality_low = true
 		"seimbang":
 			gfx_max_fps = 45
-			gfx_render_scale = 0.85
+			gfx_render_scale = 0.75
 			gfx_shadows_enabled = true
-			gfx_grass_distance = 14.5
+			gfx_grass_distance = 13.0
 			gfx_low_fx = false
 			quality_low = true
 		"tinggi":
 			gfx_max_fps = 60
-			gfx_render_scale = 1.00
+			gfx_render_scale = 0.85 if is_mob else 1.00
 			gfx_shadows_enabled = true
-			gfx_grass_distance = 20.0
+			gfx_grass_distance = 17.0
 			gfx_low_fx = false
 			quality_low = false
 	apply_runtime_graphics()
@@ -806,7 +807,7 @@ func apply_runtime_graphics() -> void:
 	Engine.max_fps = clampi(gfx_max_fps, 24, 120)
 	var vp: Viewport = get_viewport()
 	if vp != null:
-		vp.scaling_3d_scale = clampf(gfx_render_scale, 0.65, 1.00)
+		vp.scaling_3d_scale = clampf(gfx_render_scale, 0.50, 1.00)
 
 
 func save_graphics_settings() -> void:
@@ -847,9 +848,9 @@ func load_graphics_settings() -> void:
 	var d: Dictionary = parsed
 	gfx_preset = str(d.get("gfx_preset", "hemat"))
 	gfx_max_fps = clampi(int(d.get("gfx_max_fps", 30)), 24, 120)
-	gfx_render_scale = clampf(float(d.get("gfx_render_scale", 0.75)), 0.65, 1.00)
+	gfx_render_scale = clampf(float(d.get("gfx_render_scale", 0.60)), 0.50, 1.00)
 	gfx_shadows_enabled = bool(d.get("gfx_shadows_enabled", false))
-	gfx_grass_distance = clampf(float(d.get("gfx_grass_distance", 12.0)), 10.0, 22.0)
+	gfx_grass_distance = clampf(float(d.get("gfx_grass_distance", 9.0)), 8.0, 22.0)
 	gfx_low_fx = bool(d.get("gfx_low_fx", true))
 	gfx_show_fps = bool(d.get("gfx_show_fps", false))
 	diegetic_hud_enabled = bool(d.get("diegetic_hud_enabled", true))

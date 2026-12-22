@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/npc_sopir_bus_Image_16.png-ae227268729d39bc0c
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

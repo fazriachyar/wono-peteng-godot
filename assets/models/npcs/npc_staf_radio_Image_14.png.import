@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/npc_staf_radio_Image_14.png-01a323ad4b1081054
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

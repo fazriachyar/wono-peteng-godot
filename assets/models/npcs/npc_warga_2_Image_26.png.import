@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/npc_warga_2_Image_26.png-5d99991df9c49103d1e4
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7

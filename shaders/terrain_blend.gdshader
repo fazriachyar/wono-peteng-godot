@@ -6,6 +6,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 // - Slope-based mossy volcanic rock blending on steep hills & cliffs
 // - Micro-detail normal mapping for pine needles, moss, pebbles, and rock
 // - Real-time drifting cloud shadows synchronized with realistic_sky.gdshader
+// - Warp-coherent `low_quality` fast path (3 fetches vs 10 fetches) for Mali-G57 / low-end Android GLES3
 uniform sampler2D forest_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D forest_normal : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D trail_tex : source_color, filter_linear_mipmap, repeat_enable;
@@ -14,6 +15,7 @@ uniform sampler2D rock_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D rock_normal : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D cloud_shadow_tex : filter_linear_mipmap, repeat_enable;
 
+uniform bool low_quality = false;
 uniform float detail_scale : hint_range(0.05, 1.0) = 0.25;
 uniform float macro_scale : hint_range(0.02, 0.5) = 0.075;
 uniform float roughness_base : hint_range(0.5, 1.0) = 0.92;
@@ -50,15 +52,26 @@ void fragment() {
 	float road_w = clamp(COLOR.b, 0.0, 1.0);
 	float canopy_open = clamp(COLOR.a, 0.35, 1.0);
 
-	float w = macro_blend_weight(v_world_pos.xz);
-
-	vec3 forest_col = sample_non_repeating(forest_tex, v_world_pos.xz, w);
-	vec3 trail_col = sample_non_repeating(trail_tex, v_world_pos.xz, w);
-	vec3 rock_col = sample_non_repeating(rock_tex, v_world_pos.xz * 0.85, w);
-
 	// Steep slope -> automatic mossy volcanic rock outcrop
 	float slope = 1.0 - clamp(v_world_normal.y, 0.0, 1.0);
 	float rock_w = smoothstep(0.16, 0.42, slope) * (1.0 - road_w);
+
+	vec2 base_uv = v_world_pos.xz * detail_scale;
+	vec3 forest_col;
+	vec3 trail_col;
+	vec3 rock_col;
+
+	if (low_quality) {
+		// Fast path Android GLES3 LOW: 3 texture fetches total (no dual anti-tiling, no normal maps, no cloud fetch)
+		forest_col = texture(forest_tex, base_uv).rgb;
+		trail_col = texture(trail_tex, base_uv).rgb;
+		rock_col = texture(rock_tex, base_uv * 0.85).rgb;
+	} else {
+		float w = macro_blend_weight(v_world_pos.xz);
+		forest_col = sample_non_repeating(forest_tex, v_world_pos.xz, w);
+		trail_col = sample_non_repeating(trail_tex, v_world_pos.xz, w);
+		rock_col = sample_non_repeating(rock_tex, v_world_pos.xz * 0.85, w);
+	}
 
 	// Harmonized forest floor palette: rich cool moss in damp/shaded zones vs warm pine litter in clearings
 	float macro_wave = 0.5 + 0.5 * sin(v_world_pos.x * 0.085 + cos(v_world_pos.z * 0.07)) * cos(v_world_pos.z * 0.105);
@@ -72,23 +85,26 @@ void fragment() {
 	albedo = mix(albedo, rock_col * 0.92, rock_w);
 	albedo = mix(albedo, vec3(0.15, 0.16, 0.17), road_w * 0.82);
 
-	// Real-time drifting cloud shadows (old-school AAA atmosphere, ultra cheap on GLES3)
-	vec2 cloud_uv = v_world_pos.xz * cloud_shadow_scale + vec2(TIME * cloud_speed, TIME * cloud_speed * 0.45);
-	float cloud_sample = texture(cloud_shadow_tex, cloud_uv).r;
-	float cloud_shade = 1.0 - smoothstep(0.42, 0.78, cloud_sample) * cloud_shadow_strength;
-	albedo *= cloud_shade;
+	if (!low_quality) {
+		// Real-time drifting cloud shadows (skipped on LOW or when disabled)
+		if (cloud_shadow_strength > 0.001) {
+			vec2 cloud_uv = v_world_pos.xz * cloud_shadow_scale + vec2(TIME * cloud_speed, TIME * cloud_speed * 0.45);
+			float cloud_sample = texture(cloud_shadow_tex, cloud_uv).r;
+			float cloud_shade = 1.0 - smoothstep(0.42, 0.78, cloud_sample) * cloud_shadow_strength;
+			albedo *= cloud_shade;
+		}
 
-	// Blended tangent-space normal map
-	vec2 n_uv = v_world_pos.xz * detail_scale;
-	vec3 n_forest = texture(forest_normal, n_uv).rgb;
-	vec3 n_trail = texture(trail_normal, n_uv).rgb;
-	vec3 n_rock = texture(rock_normal, n_uv * 0.85).rgb;
-	vec3 n_blend = mix(n_forest, n_trail, trail_w);
-	n_blend = mix(n_blend, n_rock, rock_w);
+		// Blended tangent-space normal map
+		vec3 n_forest = texture(forest_normal, base_uv).rgb;
+		vec3 n_trail = texture(trail_normal, base_uv).rgb;
+		vec3 n_rock = texture(rock_normal, base_uv * 0.85).rgb;
+		vec3 n_blend = mix(n_forest, n_trail, trail_w);
+		n_blend = mix(n_blend, n_rock, rock_w);
+		NORMAL_MAP = n_blend;
+		NORMAL_MAP_DEPTH = normal_strength;
+	}
 
 	ALBEDO = albedo;
-	NORMAL_MAP = n_blend;
-	NORMAL_MAP_DEPTH = normal_strength;
 	ROUGHNESS = mix(roughness_base, 0.80, trail_w * 0.45 + rock_w * 0.25);
 	SPECULAR = 0.10;
 }
