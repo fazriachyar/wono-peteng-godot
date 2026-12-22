@@ -792,9 +792,9 @@ func apply_graphics_preset(preset_id: String, emit_and_save: bool = true) -> voi
 			quality_low = true
 		"tinggi":
 			gfx_max_fps = 60
-			gfx_render_scale = 0.85 if is_mob else 1.00
+			gfx_render_scale = 0.78 if is_mob else 1.00
 			gfx_shadows_enabled = true
-			gfx_grass_distance = 17.0
+			gfx_grass_distance = 15.0 if is_mob else 17.0
 			gfx_low_fx = false
 			quality_low = false
 	apply_runtime_graphics()
@@ -851,6 +851,12 @@ func load_graphics_settings() -> void:
 	gfx_render_scale = clampf(float(d.get("gfx_render_scale", 0.50)), 0.50, 1.00)
 	if gfx_preset == "hemat" and gfx_render_scale > 0.52:
 		gfx_render_scale = 0.50
+	var is_mob_load: bool = OS.has_feature("android") or OS.has_feature("mobile")
+	if is_mob_load and gfx_preset == "tinggi":
+		if gfx_render_scale > 0.80:
+			gfx_render_scale = 0.78
+		if gfx_grass_distance > 15.5:
+			gfx_grass_distance = 15.0
 	gfx_shadows_enabled = bool(d.get("gfx_shadows_enabled", false))
 	gfx_grass_distance = clampf(float(d.get("gfx_grass_distance", 9.0)), 8.0, 22.0)
 	gfx_low_fx = bool(d.get("gfx_low_fx", true))

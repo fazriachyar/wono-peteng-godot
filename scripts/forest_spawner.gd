@@ -64,8 +64,9 @@ func _ensure_resources() -> void:
 
 	var is_low: bool = GameManager.gfx_low_fx
 	var is_mobile: bool = GameManager.quality_low
+	var is_mob_os_res: bool = OS.has_feature("android") or OS.has_feature("mobile")
 	_dyn_grass_radius = clampf(GameManager.gfx_grass_distance, 8.0, 22.0)
-	_dyn_grass_cell = 0.78 if is_low else (0.54 if is_mobile else 0.48)
+	_dyn_grass_cell = 0.78 if is_low else (0.58 if is_mobile else (0.56 if is_mob_os_res else 0.48))
 
 	var grass_shader_path: String = "res://shaders/wind_grass_opaque_low.gdshader" if is_low else "res://shaders/wind_grass_opaque.gdshader"
 	var grass_shader: Shader = ResourceLoader.load(grass_shader_path) as Shader
@@ -195,8 +196,9 @@ func populate_forest(is_ch2: bool) -> void:
 	var half_extent: float = 128.0 if (not is_ch2 and TerrainBuilder.active_chapter == 4) else (122.0 if (is_ch2 or TerrainBuilder.active_chapter == 8) else 104.0)
 	var is_low: bool = GameManager.gfx_low_fx
 	var is_mobile: bool = GameManager.quality_low
-	var tree_vis_dist: float = 48.0 if is_low else (96.0 if is_mobile else TREE_VISIBILITY_DIST)
-	var under_vis_dist: float = 22.0 if is_low else (44.0 if is_mobile else FERN_VISIBILITY_DIST)
+	var is_mob_os_pop: bool = OS.has_feature("android") or OS.has_feature("mobile")
+	var tree_vis_dist: float = 48.0 if is_low else (76.0 if is_mobile else (88.0 if is_mob_os_pop else TREE_VISIBILITY_DIST))
+	var under_vis_dist: float = 22.0 if is_low else (36.0 if is_mobile else (42.0 if is_mob_os_pop else FERN_VISIBILITY_DIST))
 
 	# CHUNK_SIZE = 56.0 (4x luas area vs 28.0) -> 4x lebih sedikit draw call MultiMesh di Android GLES3!
 	var ferns_per_chunk: int = 92 if is_low else (210 if is_mobile else 280)
@@ -978,8 +980,9 @@ func _add_tri(
 func apply_graphics_settings() -> void:
 	var is_low: bool = GameManager.gfx_low_fx
 	var is_mobile: bool = GameManager.quality_low
+	var is_mob_os: bool = OS.has_feature("android") or OS.has_feature("mobile")
 	var new_radius: float = clampf(GameManager.gfx_grass_distance, 8.0, 22.0)
-	var new_cell: float = 0.78 if is_low else (0.54 if is_mobile else 0.48)
+	var new_cell: float = 0.78 if is_low else (0.58 if is_mobile else (0.56 if is_mob_os else 0.48))
 	var need_grass_realloc: bool = (absf(new_radius - _dyn_grass_radius) > 0.1 or absf(new_cell - _dyn_grass_cell) > 0.01)
 	_dyn_grass_radius = new_radius
 	_dyn_grass_cell = new_cell
@@ -1017,9 +1020,8 @@ func apply_graphics_settings() -> void:
 			c_mat.set_shader_parameter("low_quality", is_low)
 			c_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.38)
 
-	var tree_vis_dist: float = 48.0 if is_low else (96.0 if is_mobile else TREE_VISIBILITY_DIST)
-	var under_vis_dist: float = 22.0 if is_low else (44.0 if is_mobile else FERN_VISIBILITY_DIST)
-	var is_mob_os: bool = OS.has_feature("android") or OS.has_feature("mobile")
+	var tree_vis_dist: float = 48.0 if is_low else (76.0 if is_mobile else (88.0 if is_mob_os else TREE_VISIBILITY_DIST))
+	var under_vis_dist: float = 22.0 if is_low else (36.0 if is_mobile else (42.0 if is_mob_os else FERN_VISIBILITY_DIST))
 	var cast_tree_shadows: bool = GameManager.gfx_shadows_enabled and not is_low
 	var cast_canopy_shadows: bool = cast_tree_shadows and not is_mobile and not is_mob_os
 	for mmi: MultiMeshInstance3D in _tree_chunks:

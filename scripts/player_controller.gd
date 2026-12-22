@@ -52,7 +52,8 @@ func _ready() -> void:
 	floor_snap_length = 0.25
 	safe_margin = 0.02
 	camera.near = 0.12
-	camera.far = 62.0 if GameManager.gfx_low_fx else (115.0 if GameManager.quality_low else 150.0)
+	var is_mob_cam_r: bool = OS.has_feature("android") or OS.has_feature("mobile")
+	camera.far = 62.0 if GameManager.gfx_low_fx else (96.0 if GameManager.quality_low else (112.0 if is_mob_cam_r else 150.0))
 	# Kecualikan Visual Layer 3 (mesh kepala & wajah standing_man) agar kamera FPS tidak terhalang,
 	# namun bayangan tubuh/kepala tetap jatuh di tanah dan tetap terlihat oleh MenuCamera saat cutscene.
 	camera.set_cull_mask_value(3, false)
@@ -127,7 +128,8 @@ func _ready() -> void:
 
 func _on_graphics_settings_changed() -> void:
 	if camera != null:
-		camera.far = 62.0 if GameManager.gfx_low_fx else (115.0 if GameManager.quality_low else 150.0)
+		var is_mob_cam_u: bool = OS.has_feature("android") or OS.has_feature("mobile")
+		camera.far = 62.0 if GameManager.gfx_low_fx else (96.0 if GameManager.quality_low else (112.0 if is_mob_cam_u else 150.0))
 	_apply_flashlight_state()
 
 
@@ -139,7 +141,7 @@ func _apply_flashlight_state() -> void:
 	var single_light: bool = GameManager.gfx_low_fx
 	var is_mob: bool = OS.has_feature("android") or OS.has_feature("mobile")
 	flashlight.visible = on
-	flashlight.shadow_enabled = GameManager.gfx_shadows_enabled and not GameManager.quality_low
+	flashlight.shadow_enabled = GameManager.gfx_shadows_enabled and not GameManager.quality_low and not is_mob
 	flashlight.spot_angle = 34.0 if single_light else 28.0
 	if _flashlight_spill != null:
 		_flashlight_spill.visible = on and not single_light

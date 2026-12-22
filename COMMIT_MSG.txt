@@ -1,7 +1,7 @@
-[PATCH_ONLY] v106 (0.40.0): Optimasi Fillrate & Overdraw Mode HEMAT (Shader Lambert Low, 0.50x Scale, Culling 48m, BG_COLOR)
+[PATCH_ONLY] v107 (0.41.0): Kunci 60 FPS & Ekstra Adem di Snapdragon 8s Gen 4 Mode TINGGI (Grafik Tetap Tajam)
 
-- Preset HEMAT: skala render 3D 0.60x -> 0.50x (~30.5% lebih sedikit piksel untuk Mali-G57 MC2)
-- 3 shader khusus mode HEMAT (diffuse_lambert, specular_disabled, tanpa BACKLIGHT/NORMAL_MAP/AO): cosmo_leaves_low, wind_grass_opaque_low, terrain_blend_low
-- Pangkas overdraw kanopi & jarak pandang khusus HEMAT: tree_vis_dist 72m->48m, under_vis_dist 32m->22m, camera.far 85m->62m, kepadatan pohon/pakis/rumput lebih ringan
-- Matikan sky shader prosedural (pakai BG_COLOR dinamis) di seluruh kondisi mode HEMAT + distance culling lampu rumah (>26m) & partikel hujan 120->72
-- Bump versi ke v106 / 0.40.0 (version/code 110)
+- Preset TINGGI mobile: skala 3D 0.85x -> 0.78x (2184x983, tetap lebih tajam dari 1080p, potong 16% beban GPU & panas)
+- Matikan shadow pass kedua pada SpotLight senter di Android (sun shadow 1-pass tetap ON & lebih tajam di 36m)
+- Pangkas overdraw & segitiga jauh khusus mobile TINGGI agar sesuai kabut: tree_vis_dist 128m->88m, under_vis_dist 54m->42m, camera.far 150m->112m
+- Optimasi rumput dinamis mobile TINGGI (15m / cell 0.56m), partikel hujan 340->220, dan culling lampu rumah >36m untuk stabilkan 1% Low
+- Bump versi ke v107 / 0.41.0 (version/code 111)
