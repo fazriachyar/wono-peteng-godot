@@ -1,1 +1,1 @@
-v136 (v0.67.0): Unify Options Hub, Achievements, Credits, Difficulty, Save Slots, Chapter Select & modals to PC-style frosted obsidian-amber UI
+v137 (v0.68.0): Complete PC-style UI/UX unification across Quest Journal, Decision Choices, Loading Screen, Warung Shop & Achievement Toast

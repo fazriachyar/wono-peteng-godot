@@ -2631,10 +2631,7 @@ func _build_quest_panel() -> void:
 	_quest_panel.visible = false
 	add_child(_quest_panel)
 
-	var dim: ColorRect = ColorRect.new()
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.02, 0.02, 0.03, 0.68)
-	_quest_panel.add_child(dim)
+	_quest_panel.add_child(_make_frosted_backdrop(Color(0.014, 0.018, 0.026, 0.60), 5.5))
 
 	# Responsif untuk semua rasio layar Android agar tidak pernah keluar layar!
 	var card: Control = Control.new()
@@ -3431,18 +3428,15 @@ func _build_decision_panel() -> void:
 	_decision_panel.visible = false
 	add_child(_decision_panel)
 
-	var dim: ColorRect = ColorRect.new()
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.02, 0.025, 0.03, 0.84)
-	_decision_panel.add_child(dim)
+	_decision_panel.add_child(_make_frosted_backdrop(Color(0.014, 0.018, 0.026, 0.68), 6.5))
 
 	var card: PanelContainer = PanelContainer.new()
 	card.set_anchors_preset(Control.PRESET_CENTER)
-	card.offset_left = -300
-	card.offset_right = 300
+	card.offset_left = -310
+	card.offset_right = 310
 	card.offset_top = -220
 	card.offset_bottom = 220
-	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.06, 0.075, 0.09, 0.97), Color(0.92, 0.68, 0.28, 0.92), 16, 2))
+	card.add_theme_stylebox_override("panel", _make_pc_glass_panel(Color(0.88, 0.64, 0.30, 0.36)))
 	_decision_panel.add_child(card)
 
 	var margin: MarginContainer = MarginContainer.new()
@@ -3458,11 +3452,11 @@ func _build_decision_panel() -> void:
 
 	var ttl: Label = Label.new()
 	ttl.name = "DecisionTitle"
-	ttl.text = "KEPUTUSAN AKHIR — POS SEKTOR IV"
+	ttl.text = "KEPUTUSAN AKHIR : POS SEKTOR IV"
 	ttl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ttl.add_theme_font_size_override("font_size", 21)
-	ttl.add_theme_color_override("font_color", Color(0.96, 0.78, 0.36))
+	_style_pc_title(ttl, 22)
 	vb.add_child(ttl)
+	vb.add_child(_make_pc_hairline(180.0))
 
 	var desc: Label = Label.new()
 	desc.name = "DecisionDesc"
@@ -4188,7 +4182,7 @@ func _on_achievement_unlocked(ach_data: Dictionary) -> void:
 		_ach_toast_panel.offset_top = 64.0
 		_ach_toast_panel.offset_bottom = 136.0
 		_ach_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_ach_toast_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.12, 0.10, 0.06, 0.96), Color(0.95, 0.76, 0.30, 0.98), 12, 2))
+		_ach_toast_panel.add_theme_stylebox_override("panel", _make_pc_glass_panel(Color(0.92, 0.72, 0.34, 0.65)))
 		add_child(_ach_toast_panel)
 		var tm: MarginContainer = MarginContainer.new()
 		tm.add_theme_constant_override("margin_left", 10)
@@ -5235,25 +5229,27 @@ func _build_loading_overlay() -> void:
 	var title: Label = Label.new()
 	title.text = "WONO PETENG"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 18)
-	title.add_theme_color_override("font_color", Color(0.92, 0.87, 0.78, 0.92))
+	_style_pc_title(title, 26)
 	vb.add_child(title)
+	vb.add_child(_make_pc_hairline(160.0))
 
 	_loading_bar = ProgressBar.new()
 	_loading_bar.min_value = 0.0
 	_loading_bar.max_value = 100.0
 	_loading_bar.value = 0.0
 	_loading_bar.show_percentage = false
-	_loading_bar.custom_minimum_size = Vector2(260, 5)
-	_loading_bar.add_theme_stylebox_override("background", _make_box_style(Color(0.14, 0.15, 0.17, 0.85), Color(0, 0, 0, 0), 3, 0))
-	_loading_bar.add_theme_stylebox_override("fill", _make_box_style(Color(0.86, 0.62, 0.30, 0.95), Color(0, 0, 0, 0), 3, 0))
+	_loading_bar.custom_minimum_size = Vector2(260, 3)
+	_loading_bar.add_theme_stylebox_override("background", _make_box_style(Color(0.12, 0.13, 0.15, 0.78), Color(0, 0, 0, 0), 2, 0))
+	_loading_bar.add_theme_stylebox_override("fill", _make_box_style(Color(0.90, 0.66, 0.32, 0.96), Color(0, 0, 0, 0), 2, 0))
 	vb.add_child(_loading_bar)
 
 	_loading_status_lbl = Label.new()
 	_loading_status_lbl.text = "Memuat..."
 	_loading_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_loading_status_lbl.add_theme_font_size_override("font_size", 12)
-	_loading_status_lbl.add_theme_color_override("font_color", Color(0.68, 0.70, 0.74, 0.85))
+	if _menu_font_body != null:
+		_loading_status_lbl.add_theme_font_override("font", _menu_font_body)
+	_loading_status_lbl.add_theme_font_size_override("font_size", 14)
+	_loading_status_lbl.add_theme_color_override("font_color", Color(0.76, 0.74, 0.70, 0.88))
 	vb.add_child(_loading_status_lbl)
 
 
@@ -6530,9 +6526,7 @@ func _build_warung_shop_panel() -> void:
 	_warung_shop_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_warung_shop_panel)
 
-	var backdrop: ColorRect = ColorRect.new()
-	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
-	backdrop.color = Color(0.02, 0.025, 0.03, 0.72)
+	var backdrop: ColorRect = _make_frosted_backdrop(Color(0.014, 0.018, 0.026, 0.62), 5.8)
 	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	backdrop.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
@@ -6548,7 +6542,7 @@ func _build_warung_shop_panel() -> void:
 	var card: PanelContainer = PanelContainer.new()
 	card.custom_minimum_size = Vector2(460, 0)
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
-	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.08, 0.07, 0.05, 0.97), Color(0.88, 0.68, 0.34, 0.85), 14, 2))
+	card.add_theme_stylebox_override("panel", _make_pc_glass_panel(Color(0.88, 0.66, 0.34, 0.34)))
 	center.add_child(card)
 
 	var m: MarginContainer = MarginContainer.new()
