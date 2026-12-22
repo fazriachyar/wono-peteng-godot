@@ -1,7 +1,6 @@
-[PATCH_ONLY] v117 (0.51.0): Fix Android Lifecycle, Tombol Kembali (Back), Keep Screen On, & Audio Background
+[PATCH_ONLY] v118 (0.52.0): Fix & Upgrade Peta GPS HP (Bab 2B, Desa Kalirejo, Kantor Dinas, & Label Zona)
 
-- Set get_tree().quit_on_go_back = false dan DisplayServer.screen_set_keep_on(true) di GameManager._ready() agar tombol Back Android tidak langsung menutup paksa game dan layar tidak redup/terkunci saat cutscene panjang
-- Tambah navigasi cerdas Tombol Kembali Android di mobile_hud.gd: menutup panel/overlay teratas terlebih dahulu, menjeda/melanjutkan gameplay, serta konfirmasi tekan 2x dalam 2 detik untuk keluar dari Main Menu
-- Bisukan Master audio bus otomatis saat aplikasi berpindah ke background atau ada panggilan masuk (NOTIFICATION_APPLICATION_PAUSED/FOCUS_OUT) di AudioManager dan aktifkan lagi saat kembali
-- Reset Engine.time_scale = 1.0 otomatis saat game dijeda atau kembali ke Main Menu
-- Bump versi ke v117 / 0.51.0 (version/code 121)
+- Tambah peta GPS khusus Chapter 2B (Jalur Jurang Kabut): menggambar jalur berliku S-curve, jurang kabut, Jembatan Gantung, dan 6 landmark asli (menggantikan fallback peta Bab 1/Bab 2 yang salah)
+- Tambah peta GPS khusus sub-zona Bab 1 Desa Kalirejo (Jalan Raya, Halte Bus, Warung Desa) dan Kantor Dinas Kehutanan
+- Tambah label nama sektor/zona aktif di sudut kiri atas Peta GPS untuk semua bab (Bab 1 hingga Bab 7)
+- Bump versi ke v118 / 0.52.0 (version/code 122)

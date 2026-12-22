@@ -133,7 +133,27 @@ static func get_chapter_landmarks() -> Array[Dictionary]:
 			{"name": "Sumur Tua Berlumut", "pos": Vector2(0.0, -34.0)},
 			{"name": "Gerbang Segel Utara", "pos": Vector2(0.0, -74.0)},
 		]
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2B:
+		return [
+			{"name": "Mulut Gua Labirin", "pos": Vector2(0.0, 93.5)},
+			{"name": "Pohon Tumbang Lengkung", "pos": Vector2(TerrainBuilder.ch2b_trail_x(64.0), 64.0)},
+			{"name": "Ceruk Jamur Hutan", "pos": Vector2(-18.0, 54.0)},
+			{"name": "Gubuk Patroli Tua", "pos": Vector2(TerrainBuilder.ch2b_trail_x(46.0) + 6.8, 46.0)},
+			{"name": "Jembatan Gantung Jurang", "pos": Vector2(0.0, 0.0)},
+			{"name": "Gapura Dukuh Sela", "pos": Vector2(0.0, -78.0)},
+		]
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1:
+		if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA:
+			return [
+				{"name": "Jalan Raya Kalirejo", "pos": Vector2(0.0, 22.0)},
+				{"name": "Halte Bus Desa Kalirejo", "pos": Vector2(-4.2, 29.2)},
+				{"name": "Warung Desa Kalirejo", "pos": Vector2(0.0, 36.2)},
+			]
+		if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS:
+			return [
+				{"name": "Kantor Dinas Kehutanan", "pos": Vector2(0.0, 0.0)},
+				{"name": "Halaman & Bus Dinas", "pos": Vector2(0.0, 14.0)},
+			]
 		return [
 			{"name": "Pos Sektor IV", "pos": Vector2(0.0, 0.0)},
 			{"name": "Jalan Aspal KM 14", "pos": Vector2(0.0, 52.0)},
@@ -171,12 +191,25 @@ func _world_to_map(wx: float, wz: float, map_rect: Rect2, is_ch2: bool) -> Vecto
 		var nx4: float = clampf((wx + 65.0) / 130.0, 0.03, 0.97)
 		var nz4: float = clampf((wz + 65.0) / 130.0, 0.03, 0.97)
 		return Vector2(map_rect.position.x + nx4 * map_rect.size.x, map_rect.position.y + nz4 * map_rect.size.y)
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2B:
+		# Chapter 2B Jalur Jurang Kabut: x in [-55..+55], z in [-90..+104] (Gapura Utara = -Z di atas)
+		var nx2b: float = clampf((wx + 55.0) / 110.0, 0.03, 0.97)
+		var nz2b: float = clampf((wz + 90.0) / 194.0, 0.03, 0.97)
+		return Vector2(map_rect.position.x + nx2b * map_rect.size.x, map_rect.position.y + nz2b * map_rect.size.y)
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3:
 		# Chapter 3 Dukuh Sela: x in [-92..+92], z in [-92..+84] (Utara = -Z di atas peta)
 		var nx3: float = clampf((wx + 92.0) / 184.0, 0.03, 0.97)
 		var nz3: float = clampf((wz + 92.0) / 176.0, 0.03, 0.97)
 		return Vector2(map_rect.position.x + nx3 * map_rect.size.x, map_rect.position.y + nz3 * map_rect.size.y)
 	if not is_ch2:
+		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA:
+			var nxd: float = clampf((wx + 45.0) / 90.0, 0.03, 0.97)
+			var nzd: float = clampf((wz - 4.0) / 52.0, 0.03, 0.97)
+			return Vector2(map_rect.position.x + nxd * map_rect.size.x, map_rect.position.y + nzd * map_rect.size.y)
+		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS:
+			var nxk: float = clampf((wx + 35.0) / 70.0, 0.03, 0.97)
+			var nzk: float = clampf((wz + 35.0) / 70.0, 0.03, 0.97)
+			return Vector2(map_rect.position.x + nxk * map_rect.size.x, map_rect.position.y + nzk * map_rect.size.y)
 		# Chapter 1: x in [-65..+65], z in [-92..+72] (Utara = -Z di atas peta)
 		var nx: float = clampf((wx + 65.0) / 130.0, 0.03, 0.97)
 		var nz: float = clampf((wz + 92.0) / 164.0, 0.03, 0.97)
@@ -294,6 +327,45 @@ func _draw() -> void:
 				col6 = Color(0.42, 0.92, 0.58, 0.95)
 			draw_circle(patok_map_pts[pi6], 5.0, col6)
 		draw_circle(p6_n, 5.5, Color(0.98, 0.80, 0.34, 0.95) if QuestManager.is_ch6_patoks_done() else Color(0.50, 0.28, 0.26, 0.88))
+	elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2B:
+		# Jurang Kabut (z = -18..+18)
+		var ch_tl: Vector2 = _world_to_map(-55.0, -18.0, map_rect, false)
+		var ch_br: Vector2 = _world_to_map(55.0, 18.0, map_rect, false)
+		draw_rect(Rect2(ch_tl, ch_br - ch_tl), Color(0.10, 0.16, 0.22, 0.80), true)
+		draw_dashed_line(ch_tl, Vector2(ch_br.x, ch_tl.y), Color(0.50, 0.64, 0.76, 0.65), 1.4, 5.0)
+		draw_dashed_line(Vector2(ch_tl.x, ch_br.y), ch_br, Color(0.50, 0.64, 0.76, 0.65), 1.4, 5.0)
+		# Jalur setapak berliku selatan (z = 93.5..20.0) & utara (z = -20.0..-78.0)
+		var s_pts: PackedVector2Array = PackedVector2Array()
+		for si: int in range(20):
+			var sz: float = lerpf(93.5, 20.0, float(si) / 19.0)
+			s_pts.append(_world_to_map(TerrainBuilder.ch2b_trail_x(sz), sz, map_rect, false))
+		draw_polyline(s_pts, Color(0.56, 0.46, 0.30, 0.90), 2.8, true)
+		var n_pts: PackedVector2Array = PackedVector2Array()
+		for ni: int in range(18):
+			var nz: float = lerpf(-20.0, -78.0, float(ni) / 17.0)
+			n_pts.append(_world_to_map(TerrainBuilder.ch2b_trail_x(nz), nz, map_rect, false))
+		draw_polyline(n_pts, Color(0.56, 0.46, 0.30, 0.90), 2.8, true)
+		# Jembatan Gantung Kayu (z = +19.5..-19.5)
+		draw_line(_world_to_map(0.0, 19.5, map_rect, false), _world_to_map(0.0, -19.5, map_rect, false), Color(0.92, 0.68, 0.32, 0.98), 4.2)
+		# Gapura Dukuh Sela di utara
+		draw_circle(_world_to_map(0.0, -78.0, map_rect, false), 5.0, Color(0.96, 0.56, 0.24, 0.92))
+	elif not is_ch2 and GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA:
+		# Jalan Raya Desa Kalirejo (z = 22)
+		var dr_l: Vector2 = _world_to_map(-44.0, 22.0, map_rect, false)
+		var dr_r: Vector2 = _world_to_map(44.0, 22.0, map_rect, false)
+		draw_line(dr_l, dr_r, Color(0.32, 0.35, 0.38, 0.95), 7.0)
+		draw_dashed_line(dr_l, dr_r, Color(0.86, 0.80, 0.56, 0.75), 1.5, 6.0)
+		# Halte & Warung Desa Kalirejo
+		var halte_p: Vector2 = _world_to_map(-4.2, 29.2, map_rect, false)
+		draw_rect(Rect2(halte_p - Vector2(6.0, 4.0), Vector2(12.0, 8.0)), Color(0.28, 0.44, 0.52, 0.90), true)
+		var wrg_p: Vector2 = _world_to_map(0.0, 38.0, map_rect, false)
+		draw_rect(Rect2(wrg_p - Vector2(12.0, 8.0), Vector2(24.0, 16.0)), Color(0.46, 0.36, 0.24, 0.92), true)
+		draw_rect(Rect2(wrg_p - Vector2(12.0, 8.0), Vector2(24.0, 16.0)), Color(0.92, 0.78, 0.48, 0.90), false, 1.2)
+	elif not is_ch2 and GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS:
+		var kd_p: Vector2 = _world_to_map(0.0, 0.0, map_rect, false)
+		draw_rect(Rect2(kd_p - Vector2(16.0, 11.0), Vector2(32.0, 22.0)), Color(0.30, 0.42, 0.38, 0.92), true)
+		draw_rect(Rect2(kd_p - Vector2(16.0, 11.0), Vector2(32.0, 22.0)), Color(0.85, 0.78, 0.52, 0.90), false, 1.2)
+		draw_line(_world_to_map(-30.0, 18.0, map_rect, false), _world_to_map(30.0, 18.0, map_rect, false), Color(0.32, 0.35, 0.38, 0.95), 6.0)
 	elif not is_ch2:
 		# Jalan Raya Aspal KM 14 (z = 52)
 		var r_left: Vector2 = _world_to_map(-62.0, 52.0, map_rect, false)
@@ -379,9 +451,35 @@ func _draw() -> void:
 	])
 	draw_colored_polygon(arrow, Color(0.24, 0.96, 0.86, 1.0))
 
-	# 7. Kompas mini & Legenda bawah
+	# 7. Header zona, Kompas mini & Legenda bawah
 	if font != null:
+		var zone_lbl: String = _get_active_zone_title()
+		draw_string(font, Vector2(map_rect.position.x + 6.0, map_rect.position.y + 13.0), zone_lbl, HORIZONTAL_ALIGNMENT_LEFT, map_rect.size.x - 30.0, 10, Color(0.70, 0.86, 0.82, 0.88))
 		draw_string(font, Vector2(map_rect.end.x - 18.0, map_rect.position.y + 14.0), "U", HORIZONTAL_ALIGNMENT_CENTER, 14.0, 11, Color(0.95, 0.80, 0.45))
 		var dist_m: float = p_world.distance_to(target_world)
 		var legend_y: float = size.y - 8.0
 		draw_string(font, Vector2(pad, legend_y), "▲ Bima   ◆ Target: %s (%.0fm)" % [str(target_info["name"]), dist_m], HORIZONTAL_ALIGNMENT_LEFT, size.x - pad * 2.0, 11, Color(0.84, 0.92, 0.88))
+
+
+func _get_active_zone_title() -> String:
+	match GameManager.current_chapter:
+		GameManager.ChapterId.CHAPTER_1:
+			if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA:
+				return "DESA KALIREJO (BAB 1)"
+			if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS:
+				return "KANTOR DINAS KEHUTANAN (BAB 1)"
+			return "POS SEKTOR IV (BAB 1)"
+		GameManager.ChapterId.CHAPTER_2B:
+			return "JALUR JURANG KABUT (BAB 2B)"
+		GameManager.ChapterId.CHAPTER_3:
+			return "DUKUH SELA (BAB 3)"
+		GameManager.ChapterId.CHAPTER_4:
+			return "REL & DEPO TUA (BAB 4)"
+		GameManager.ChapterId.CHAPTER_5:
+			return "POS INDUK KEHUTANAN (BAB 5)"
+		GameManager.ChapterId.CHAPTER_6:
+			return "RAWA PAKU BUMI (BAB 6)"
+		GameManager.ChapterId.CHAPTER_7:
+			return "JANTUNG WONO PETENG (BAB 7)"
+		_:
+			return "WONO PETENG"
