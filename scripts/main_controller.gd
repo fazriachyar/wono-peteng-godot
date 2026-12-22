@@ -1480,7 +1480,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_cam_end = Vector3(-1.35, fy + 1.68, 2.15)
 			_story_cs_look_start = Vector3(-1.08, fy + 0.96, 2.45)
 			_story_cs_look_end = Vector3(0.0, fy + 1.95, -24.0)
-			subtitle = "HARI 7 — Bima: \"Pak Hendra! Genset disabotase, jalan keluar tertutup! Saya masuk Hutan Larangan cari Pak Darma!\"\nRadio dibajak suara terputus Pak Darma — kentongan bertalu dan Gerbang Utara terbuka sendiri!"
+			subtitle = "HARI 7 - Bima: \"Pak Hendra, saya sudah tahu Bapak berbohong soal Pak Darma! Jalan keluar tertutup dan genset disabotase - saya masuk Hutan Larangan sendiri!\"\nRadio dibajak suara terputus Pak Darma, kentongan bertalu, dan Gerbang Utara terbuka sendiri!"
 		"read_logbook":
 			_story_cs_duration = 6.8
 			_story_cs_cam_start = Vector3(-2.1, fy + 1.75, 2.0)
@@ -1652,7 +1652,10 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_start = Vector3(-2.2, hy6 + 0.95, 58.9)
 			_story_cs_look_end = Vector3(-2.2, hy6 + 0.65, 59.0)
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day6_halte_note.ogg", -1.0)
-			subtitle = "Bima: \"Lho, ini kan tas sama catatan punyanya Mas Jaka? Mereka nekat cari jalur masuk ke utara?! Bus juga nggak mungkin bisa lewat kalau jalannya ketutup begini. Balik ke pos dulu deh, siapin bekal darurat di dapur.\""
+			if QuestManager.ch1_day5_warned_sari_jaka:
+				subtitle = "Bima: \"Benar saja... Mas Jaka menepati janjinya meninggalkan catatan di halte sebelum mereka masuk jalur utara. Bus juga nggak mungkin bisa lewat kalau jalannya ketutup begini. Balik ke pos dulu deh, siapin bekal darurat di dapur.\""
+			else:
+				subtitle = "Bima: \"Lho, ini kan tas sama catatan punyanya Mas Jaka? Mereka nekat cari jalur masuk ke utara?! Bus juga nggak mungkin bisa lewat kalau jalannya ketutup begini. Balik ke pos dulu deh, siapin bekal darurat di dapur.\""
 		"ch1_day7_halte_fog":
 			_story_cs_duration = 20.8
 			var hy7: float = TerrainBuilder.height_at(-2.2, 58.6, false)
@@ -1970,7 +1973,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_cam_end = Vector3(-5.2, fy5_c + 1.55, 7.6)
 			_story_cs_look_start = Vector3(-8.2, fy5_c + 1.38, 6.2)
 			_story_cs_look_end = Vector3(-8.2, fy5_c + 1.38, 6.2)
-			subtitle = "Pak Hendra: \"Tiga puluh tahun lalu aku selamat dari Wono Peteng... dan dipaksa menutupi semua laporannya.\"\nAmbil Kunci Ruang Arsip di Ruang Rapat Lama (sayap timur) untuk membuka dokumen 1966!"
+			subtitle = "Pak Hendra: \"Tiga puluh tahun lalu, di 1996, aku selamat saat regu lama tumbang di Wono Peteng... lalu pada 2011 Pak Darma menggantikan penjaga sebelumnya selama 15 tahun. Aku dipaksa menutupi semua laporannya.\"\nAmbil Kunci Ruang Arsip di Ruang Rapat Lama (sayap timur) untuk membuka dokumen 1966!"
 		"ch5_blackout_event":
 			_story_cs_duration = 6.4
 			var fy5_b: float = TerrainBuilder.height_at(0.0, 0.0, false) + 0.32
@@ -2011,7 +2014,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_end = Vector3(0.0, y6_p + 2.0, -68.0)
 			GameManager.horror_pulse.emit(0.85)
 			AudioManager.play_sfx("res://assets/audio/sfx/ch6_patok_break.ogg", -4.5, 0.04)
-			subtitle = "Sosok Pak Darma muncul dari kabut rawa! Ketiga Petilasan telah diputuskan — LARI ke Gerbang Beringin Utara (Z = -68)!"
+			subtitle = "Sosok Pak Darma muncul dari kabut rawa! Ketiga Petilasan telah diputuskan - LARI ke Gerbang Beringin Utara sekarang!"
 		"ch7_altar_awakening":
 			_story_cs_duration = 6.2
 			var y7_a: float = TerrainBuilder.height_at(0.0, 0.0, false)
@@ -2279,7 +2282,8 @@ func _update_story_cutscene(delta: float) -> void:
 			if _story_cs_beat < 3:
 				_story_cs_beat = 3
 				if mobile_hud.has_method("set_cutscene_subtitle"):
-					mobile_hud.call("set_cutscene_subtitle", "Sari: \"Syukurlah... kaki Jaka dan Pak Darma sudah gemetar semua. Kita benar-benar nyaris tidak selamat tadi.\"")
+					var sari_relieved_line: String = "Sari: \"Syukurlah... untung kau sempat balik bergabung setelah mengejar Pak Hendra tadi. Kaki Jaka dan Pak Darma sudah gemetar semua.\"" if GameManager.ch3_choice == "chase_hendra" else "Sari: \"Syukurlah... kaki Jaka dan Pak Darma sudah gemetar semua. Kita benar-benar nyaris tidak selamat tadi.\""
+					mobile_hud.call("set_cutscene_subtitle", sari_relieved_line)
 			if _story_cs_time >= 34.5 and _story_cs_beat < 4:
 				_story_cs_beat = 4
 				if _cs_ch4_bima_anim != null and is_instance_valid(_cs_ch4_bima_anim):
@@ -2819,7 +2823,7 @@ func _finish_story_cutscene() -> void:
 				h_in_off.collision_layer = 0
 		GameManager.push_notification("Kesempatan Investigasi", "Pak Hendra keluar ke ruang arsip belakang. Cepat periksa meja kerja lama Pak Darma di sayap barat-utara ruangan!", 6.0)
 	elif finished_id == "ch1_day5_darma_desk":
-		GameManager.push_notification("Bukti Ditemukan!", "Foto 1996 & memo Pak Darma mengarah ke nakas kamar tidur Pos Sektor IV. Cepat naik bus kembali ke pos!", 6.0)
+		GameManager.push_notification("Bukti Ditemukan!", "Foto 1996 & memo Pak Darma mengarah ke nakas kamar Pos Sektor IV. Sempatkan peringatkan Sari & Jaka di Warung seberang, atau langsung naik bus pulang!", 6.5)
 	elif finished_id == "ch1_bus_return_post":
 		if is_instance_valid(_ch1_transit_bus):
 			_ch1_transit_bus.queue_free()

@@ -922,7 +922,7 @@ func _get_phone_message_threads() -> Array[Dictionary]:
 	if QuestManager.ch2_clue_pembalak or QuestManager.ch2_clue_jurang or QuestManager.ch2_clue_rawa:
 		bima_notes.append({"sender": "Catatan Bima", "text": "Petunjuk Hutan Larangan terkumpul (%d/3). Waspadai langit gelap mendadak!" % QuestManager.get_ch2_clue_count(), "mine": true})
 	if QuestManager.ch2_final_log_found:
-		bima_notes.append({"sender": "Catatan Bima", "text": "Buku Log Terakhir ditemukan! Semua mengarah ke Desa Sela — segera pulang ke Pos Sektor IV!", "mine": true})
+		bima_notes.append({"sender": "Catatan Bima", "text": "Buku Log Terakhir & Peta Rahasia ditemukan! Semua mengarah ke Dukuh Sela lewat Jembatan Jurang Kabut.", "mine": true})
 	if not bima_notes.is_empty():
 		threads.append({
 			"id": "catatan_bima",
@@ -3102,15 +3102,15 @@ func _show_decision_panel() -> void:
 		elif is_ch6:
 			desc.text = "Bisikan ingatan Pak Darma menggema dari balik patok. Tentukan tindakan Bima pada Patok Paku Bumi ini:"
 		elif is_ch7:
-			var status_true: String = "SYARAT TERPENUHI" if GameManager.is_ch7_true_ending_unlocked() else "SYARAT KURANG (butuh >=2 Patok dipatahkan + Berkas 1966)"
-			desc.text = "Ketiga Lentera Penanda Arah telah selaras. Status Memutus Perjanjian: %s.\nTentukan nasib Wono Peteng di depan Altar Segel:" % status_true
+			var status_true: String = "Segel sudah cukup melemah untuk diputus" if GameManager.is_ch7_true_ending_unlocked() else "Segel masih terlalu kuat (butuh Arsip 1966 & minimal 2 Patok dipatahkan)"
+			desc.text = "Ketiga Lentera Penanda Arah telah selaras. %s.\nTentukan nasib Wono Peteng di depan Altar Segel:" % status_true
 		else:
 			desc.text = "Semua bukti dari Hutan Larangan ada di tanganmu. Pilih langkah Bima sebelum menuju Dukuh Sela:"
 	var keeper_btn: Button = _decision_panel.find_child("BtnReplaceKeeper", true, false) as Button
 	if keeper_btn != null:
 		keeper_btn.visible = is_ch7
 		if is_ch7:
-			keeper_btn.text = "Ambil Alih Sumpah Penjaga 15 Tahun (Sacrifice Ending)"
+			keeper_btn.text = "Ambil Alih Sumpah Penjaga 15 Tahun"
 	var primary_btn: Button = _decision_panel.find_child("BtnPrimaryDecision", true, false) as Button
 	if primary_btn != null:
 		if is_ch3:
@@ -3121,7 +3121,7 @@ func _show_decision_panel() -> void:
 			primary_btn.text = "Patahkan Patok dengan Kapak (Entitas Makin Agresif)"
 		elif is_ch7:
 			if GameManager.is_ch7_true_ending_unlocked():
-				primary_btn.text = "Tebas & Putus Perjanjian 1966 (True Ending)"
+				primary_btn.text = "Tebas & Putus Perjanjian 1966"
 			else:
 				primary_btn.text = "Paksa Hancurkan Altar Segel (Risiko Fatal!)"
 		else:
@@ -3139,7 +3139,7 @@ func _show_decision_panel() -> void:
 			secondary_btn.text = "Perkuat Patok dengan Sesajen (Redakan Kabut Sesaat)"
 		elif is_ch7:
 			secondary_btn.visible = GameManager.is_ch7_coverup_ending_unlocked()
-			secondary_btn.text = "Perkuat Segel & Bungkam Arsip 18 Warga (Dark Ending)"
+			secondary_btn.text = "Perkuat Segel & Bungkam Arsip 18 Warga"
 		else:
 			secondary_btn.visible = true
 			secondary_btn.text = "Lapor Dulu ke Pak Hendra lewat Radio HT"
@@ -3664,7 +3664,8 @@ func _refresh_achievements_ui() -> void:
 			estat.add_theme_color_override("font_color", accent if e_done else Color(0.50, 0.54, 0.62))
 			ehb.add_child(estat)
 			var edesc: Label = Label.new()
-			edesc.text = str(ed.get("desc", "")) if e_done else ("Petunjuk: %s" % str(ed.get("hint", "")))
+			var can_show_hint: bool = AchievementManager.get_unlocked_endings_count() > 0
+			edesc.text = str(ed.get("desc", "")) if e_done else (("Petunjuk: %s" % str(ed.get("hint", ""))) if can_show_hint else "Tamatkan cerita sekali untuk membuka petunjuk cabang ending ini.")
 			edesc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			edesc.add_theme_font_size_override("font_size", 13)
 			edesc.add_theme_color_override("font_color", Color(0.90, 0.92, 0.94) if e_done else Color(0.66, 0.70, 0.76))
@@ -3699,13 +3700,14 @@ func _refresh_achievements_ui() -> void:
 		var tvb: VBoxContainer = VBoxContainer.new()
 		tvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		hb.add_child(tvb)
+		var is_secret_locked: bool = (not done) and bool(d.get("secret", false))
 		var nm: Label = Label.new()
-		nm.text = str(d.get("name", "")) + ("  [TERBUKA]" if done else "")
+		nm.text = "Lencana Rahasia" if is_secret_locked else (str(d.get("name", "")) + ("  [TERBUKA]" if done else ""))
 		nm.add_theme_font_size_override("font_size", 14)
 		nm.add_theme_color_override("font_color", Color(0.98, 0.84, 0.42) if done else Color(0.68, 0.70, 0.75))
 		tvb.add_child(nm)
 		var ds: Label = Label.new()
-		ds.text = str(d.get("desc", ""))
+		ds.text = "Lanjutkan alur cerita untuk membuka lencana ini." if is_secret_locked else str(d.get("desc", ""))
 		ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		ds.add_theme_font_size_override("font_size", 11)
 		ds.add_theme_color_override("font_color", Color(0.88, 0.88, 0.90) if done else Color(0.55, 0.58, 0.64))

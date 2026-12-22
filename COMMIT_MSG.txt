@@ -1,8 +1,9 @@
-[PATCH_ONLY] v109 (0.43.0): Polish UI/UX Mobile, Safe Area, Subtitle Kontras Tinggi, Pilih Chapter & Galeri Ending
+[PATCH_ONLY] v110 (0.44.0): Audit Naratif - Bebas Spoiler UI, Fix 10 Plot Hole & Voiceline Sari Bab 7
 
-- Tambah Mobile Safe-Area Inset otomatis (DisplayServer.get_display_safe_area) agar HUD bebas poni/punch-hole
-- Tingkatkan keterbacaan HUD & Subtitle (font lebih besar + outline hitam tegas) + pengaturan Ukuran Subtitle (Kecil/Normal/Besar)
-- Tambah menu resmi Pilih Chapter (8 bab persistent unlock otomatis via AchievementManager)
-- Upgrade panel Achievement menjadi Galeri 2-Tab: Lencana Achievement (16) & Galeri Ending (4 Cabang + petunjuk non-spoiler)
-- Fix urutan clamp gfx_grass_distance (15m) pada load_graphics_settings() untuk mobile TINGGI
-- Bump versi ke v109 / 0.43.0 (version/code 113)
+- Sensor 8 lencana cerita (secret: true) & kunci petunjuk Ending hingga tamat 1x agar Menu Utama bebas spoiler
+- Hapus label meta (True/Sacrifice/Dark Ending, Ch 5/6/7, Z = -68) dari tombol keputusan, objektif & subtitle
+- Bersihkan spoiler prematur objektif Hari 2, Bab 3 (Sari/Jaka), Bab 4 (Pemburu Kabut) & GPS Ruang Arsip Bab 5
+- Fix notifikasi usang gerbong tua timur Bab 4, notifikasi salah Hari 4-5, catatan HP Bab 2->2B & syarat True Ending
+- Perjelas kronologi 1966-1996-2011-2026 di dialog Pak Hendra Bab 5, variasi dialog Hari 6 & nada curiga Hari 7
+- Tambah audio resmi Sari Bab 7 (voice_ch7_sari_gate.ogg, Gemini TTS Kore) menggantikan reuse suara Bab 3
+- Bump versi ke v110 / 0.44.0 (version/code 114)

@@ -518,14 +518,10 @@ func transition_to_chapter(new_chapter: ChapterId) -> void:
 		ChapterId.CHAPTER_3:
 			push_notification("Bab 3 — Dukuh Sela", "Selidiki rumah-rumah kosong untuk menemukan 3 petunjuk warga.", 3.5)
 		ChapterId.CHAPTER_4:
-			var ch4_msg: String = "Stasiun Loko Tua berkabut tebal. Pemburu Kabut peka suara keras — jongkok (Sneak) & diam bila ia mendekat!"
-			if ch3_choice == "save_villagers":
-				ch4_msg = "Selamatkan Sari di gerbong tua timur & periksa mobil dinas Pak Hendra. Waspadai Pemburu Kabut yang peka suara keras!"
-			elif ch3_choice == "chase_hendra":
-				ch4_msg = "Lacak berkas arsip di mobil dinas Pak Hendra & bebaskan Jaka di gerbong tua timur. Waspadai Pemburu Kabut!"
-			push_notification("Bab 4 — Stasiun Loko Tua", ch4_msg, 6.5)
+			var ch4_msg: String = "Kalian lolos dari kejaran. Koordinasi dengan Sari, Jaka, dan Pak Darma di dekat Depo Loko Tua, lalu cari jalan keluar lewat terowongan utara."
+			push_notification("Bab 4 - Stasiun Loko Tua", ch4_msg, 6.5)
 		ChapterId.CHAPTER_5:
-			push_notification("Bab 5 — Pos Induk", "Temukan arsip rahasia tahun 1966 di dalam Pos Induk.", 3.5)
+			push_notification("Bab 5 - Pos Induk", "Masuki Pos Induk Kehutanan dan telusuri sumber suara statis radio.", 3.5)
 		ChapterId.CHAPTER_6:
 			push_notification("Bab 6 — Rawa Paku Bumi", "Periksa tiga patok keramat di tengah rawa berkabut.", 3.5)
 		ChapterId.CHAPTER_7:

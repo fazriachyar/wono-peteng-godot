@@ -104,7 +104,7 @@ static func get_chapter_landmarks() -> Array[Dictionary]:
 			{"name": "Lobi Pos Induk", "pos": Vector2(0.0, 8.6)},
 			{"name": "Ruang Radio Pusat", "pos": Vector2(-8.2, 6.2)},
 			{"name": "Ruang Rapat Lama", "pos": Vector2(7.6, 5.4)},
-			{"name": "Ruang Arsip 1966", "pos": Vector2(-8.2, -6.5)},
+			{"name": "Ruang Arsip", "pos": Vector2(-8.2, -6.5)},
 			{"name": "Gudang Peralatan", "pos": Vector2(8.5, -6.0)},
 			{"name": "Gerbang Parkir Utara", "pos": Vector2(0.0, -46.0)},
 		]
