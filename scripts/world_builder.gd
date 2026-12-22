@@ -3382,6 +3382,20 @@ static func _spawn_ch3_abandoned_multimeshes(parent: Node3D, mats: Dictionary) -
 	return {"weeds": weed_mmi, "planks": plank_mmi, "leaves": leaf_mmi}
 
 
+static func _apply_ch3_cull(node: Node, max_dist: float, disable_small_shadow: bool = true) -> void:
+	if node == null:
+		return
+	for ch: Node in node.get_children():
+		if ch is MeshInstance3D:
+			var mi: MeshInstance3D = ch as MeshInstance3D
+			mi.visibility_range_end = max_dist
+			mi.visibility_range_end_margin = 4.0
+			if disable_small_shadow:
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if ch.get_child_count() > 0:
+			_apply_ch3_cull(ch, max_dist, disable_small_shadow)
+
+
 static func build_chapter_3(parent: Node3D) -> Dictionary:
 	var village_lanterns: Array[OmniLight3D] = []
 	var result: Dictionary = {
@@ -3440,6 +3454,7 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 		Vector3(1.52, 1.50, 1.32), Vector3(1.0, 1.4, 1.0), false, false
 	)
 	var l1: OmniLight3D = _spawn_local_light(gardu, "GarduLantern", Vector3(1.2, 2.25, 1.1), Color(1.0, 0.68, 0.30), 1.45, 15.0)
+	_apply_ch3_cull(gardu, 52.0, true)
 	village_lanterns.append(l1)
 	b_count += 1
 
@@ -3485,6 +3500,7 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 		Color(0.55, 0.38, 0.20), "res://assets/models/darma_logbook.glb", true, false
 	)
 	var l2: OmniLight3D = _spawn_local_light(balai, "BalaiLantern", Vector3(-4.2, 2.95, 2.8), Color(1.0, 0.66, 0.28), 1.35, 16.0)
+	_apply_ch3_cull(balai, 62.0, false)
 	village_lanterns.append(l2)
 	b_count += 1
 
@@ -3507,6 +3523,7 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 	# Bedug tua miring di serambi
 	var bedug: MeshInstance3D = _spawn_box(langgar, "BedugTua", Vector3(-2.1, 1.35, 2.45), Vector3(0.95, 0.85, 1.35), mats["bark"], true)
 	bedug.rotation_degrees = Vector3(0.0, 16.0, -5.0)
+	_apply_ch3_cull(langgar, 58.0, true)
 	b_count += 1
 
 	# === #4 WARUNG / GUDANG KAYU TUA (Timur — tempat Jaka terluka, gelap total) ===
@@ -3524,6 +3541,7 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 	for li: int in range(3):
 		var lg: MeshInstance3D = _spawn_box(gudang, "TimberLog_%d" % li, Vector3(-2.6, 0.35 + float(li) * 0.28, 3.4 + float(li) * 0.30), Vector3(2.8, 0.34, 0.34), mats["bark"], true)
 		lg.rotation_degrees.y = 12.0 + float(li) * 6.0
+	_apply_ch3_cull(gudang, 58.0, true)
 	b_count += 1
 
 	# === #5..#14: 10 RUMAH WARGA KAYU & BAMBU (4 Variasi Bentuk, Rotasi, Ukuran — SEMUA GELAP!) ===
@@ -3605,6 +3623,7 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 	wp_r.rotation_degrees.z = 5.0
 	var w_beam: MeshInstance3D = _spawn_box(well, "WellBeam", Vector3(0.0, 2.65, 0.0), Vector3(2.8, 0.18, 0.18), mats["wood"], false)
 	w_beam.rotation_degrees.z = -3.0
+	_apply_ch3_cull(well, 48.0, true)
 	_spawn_interactable(
 		parent, "ClueSesajenSumur", "Periksa Jejak Sesajen Tua di Tepi Sumur", "ch3_clue_sesajen",
 		Vector3(0.0, wy + 0.25, -32.2), Vector3(0.75, 0.22, 0.75),
@@ -3625,6 +3644,7 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 		var cloth: MeshInstance3D = _spawn_box(gate_n, "RitualCloth_%d" % int(kx * 10), Vector3(kx, 3.85, 0.28), Vector3(0.28, 1.25, 0.03), cloth_white, false)
 		cloth.rotation_degrees = Vector3(5.0, 0.0, kx * 3.0)
 	var l3: OmniLight3D = _spawn_local_light(gate_n, "SealLantern", Vector3(0.0, 3.4, 0.8), Color(0.95, 0.28, 0.20), 1.4, 15.0)
+	_apply_ch3_cull(gate_n, 64.0, true)
 	village_lanterns.append(l3)
 
 	# === GERBANG SELATAN DESA (0, 72) — Titik Masuk Bima & Kedatangan Pak Hendra ===
@@ -3635,6 +3655,7 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 	_spawn_box(gate_s, "PillarL", Vector3(-3.0, 2.2, 0.0), Vector3(0.54, 4.4, 0.54), mats["bark"], true)
 	_spawn_box(gate_s, "PillarR", Vector3(3.0, 2.2, 0.0), Vector3(0.54, 4.4, 0.54), mats["bark"], true)
 	_spawn_box(gate_s, "CrossBeam", Vector3(0.0, 4.15, 0.0), Vector3(7.0, 0.44, 0.52), mats["wood"], false)
+	_apply_ch3_cull(gate_s, 54.0, true)
 
 	# === Prop MultiMesh Terbengkalai (3 draw call saja!) ===
 	var mms: Dictionary = _spawn_ch3_abandoned_multimeshes(parent, mats)

@@ -4016,7 +4016,7 @@ func _apply_graphics_settings() -> void:
 			player.flashlight.shadow_enabled = GameManager.gfx_shadows_enabled and not GameManager.quality_low and not is_mob_fl
 	if _rain_particles != null and is_instance_valid(_rain_particles):
 		var is_mob_rp: bool = OS.has_feature("android") or OS.has_feature("mobile")
-		var want_rain_amt: int = 72 if GameManager.gfx_low_fx else (160 if GameManager.quality_low else (220 if is_mob_rp else 340))
+		var want_rain_amt: int = 72 if GameManager.gfx_low_fx else (120 if GameManager.quality_low else (150 if is_mob_rp else 340))
 		if _rain_particles.amount != want_rain_amt:
 			_rain_particles.amount = want_rain_amt
 	if world_root != null:
@@ -4152,10 +4152,11 @@ func _setup_rain_particles() -> void:
 	_rain_particles = GPUParticles3D.new()
 	_rain_particles.name = "NightRainParticles"
 	var is_mob_rs: bool = OS.has_feature("android") or OS.has_feature("mobile")
-	_rain_particles.amount = 72 if GameManager.gfx_low_fx else (160 if GameManager.quality_low else (220 if is_mob_rs else 340))
+	_rain_particles.amount = 72 if GameManager.gfx_low_fx else (120 if GameManager.quality_low else (150 if is_mob_rs else 340))
 	_rain_particles.lifetime = 0.78
 	_rain_particles.emitting = false
-	_rain_particles.visibility_aabb = AABB(Vector3(-16.0, -14.0, -16.0), Vector3(32.0, 22.0, 32.0))
+	_rain_particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_rain_particles.visibility_aabb = AABB(Vector3(-12.0, -12.0, -12.0), Vector3(24.0, 20.0, 24.0))
 	var pm: ParticleProcessMaterial = ParticleProcessMaterial.new()
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	pm.emission_box_extents = Vector3(8.5, 0.5, 8.5)
@@ -4166,7 +4167,7 @@ func _setup_rain_particles() -> void:
 	pm.initial_velocity_max = 23.0
 	_rain_particles.process_material = pm
 	var qm: QuadMesh = QuadMesh.new()
-	qm.size = Vector2(0.025, 0.64)
+	qm.size = Vector2(0.028, 0.72) if is_mob_rs else Vector2(0.025, 0.64)
 	var rmat: StandardMaterial3D = StandardMaterial3D.new()
 	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

@@ -1,1 +1,1 @@
-v0.89.0 (v158): Harden DeviceThermalMonitor AndroidRuntime/BatteryManager init & add thermal diagnostic line to benchmark summary [PATCH_ONLY]
+v0.90.0 (v159): Optimize Bab 1 night rain overdraw/shadow hygiene & add fog-matched culling for Bab 3 Dukuh Sela landmarks toward locked 60 FPS [PATCH_ONLY]
