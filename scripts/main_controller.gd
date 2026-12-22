@@ -233,10 +233,10 @@ func _setup_dynamic_sky() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.adjustment_enabled = true
 	env.glow_normalized = true
-	env.glow_intensity = 0.34
-	env.glow_strength = 0.70
-	env.glow_bloom = 0.06
-	env.glow_hdr_threshold = 1.12
+	env.glow_intensity = 0.24
+	env.glow_strength = 0.58
+	env.glow_bloom = 0.02
+	env.glow_hdr_threshold = 1.38
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 
 
@@ -1357,7 +1357,7 @@ func _update_atmosphere(_delta: float) -> void:
 	var moon_light_col: Color = Color(0.46, 0.58, 0.78)
 	var active_light_col: Color = moon_light_col.lerp(day_light_col, day_factor).lerp(sunset_light_col, sunset_factor * 0.78)
 	sun_light.light_color = active_light_col
-	sun_light.light_energy = (0.08 if in_cave else (lerpf(0.28, 1.65, day_factor) * (0.55 if (not in_menu and is_ch2) else 1.0)))
+	sun_light.light_energy = (0.08 if in_cave else (lerpf(0.28, 1.38, day_factor) * (0.55 if (not in_menu and is_ch2) else 1.0)))
 
 	var day_amb: Color = Color(0.26, 0.33, 0.40)
 	var sunset_amb: Color = Color(0.38, 0.28, 0.26)
@@ -1366,7 +1366,7 @@ func _update_atmosphere(_delta: float) -> void:
 	env.ambient_light_sky_contribution = 0.0 if (in_cave or use_simple_bg) else lerpf(0.25, 0.78, day_factor)
 	env.ambient_light_color = Color(0.08, 0.09, 0.10) if in_cave else night_amb.lerp(day_amb, day_factor).lerp(sunset_amb, sunset_factor * 0.65)
 	env.ambient_light_energy = 0.24 if in_cave else lerpf(0.28, 0.27, day_factor)
-	env.fog_sun_scatter = 0.0 if in_cave else lerpf(0.04, 0.42, day_factor)
+	env.fog_sun_scatter = 0.0 if in_cave else lerpf(0.04, 0.14, day_factor)
 	env.fog_aerial_perspective = 0.0 if in_cave else lerpf(0.0, 0.28, day_factor)
 	env.adjustment_contrast = lerpf(1.04, 1.15, day_factor)
 	env.adjustment_saturation = lerpf(0.96, 0.84, day_factor)
@@ -1412,8 +1412,8 @@ func _update_atmosphere(_delta: float) -> void:
 		if GameManager.current_day >= 2 and active_hour >= 5.5 and active_hour < 10.5:
 			var morning_mist: float = clampf((10.5 - active_hour) / 3.0, 0.0, 1.0)
 			var day_mist_boost: float = 1.0 + clampf(float(GameManager.current_day - 2) * 0.12, 0.0, 0.45)
-			base_fog += morning_mist * 0.022 * day_mist_boost
-			env.fog_light_color = env.fog_light_color.lerp(Color(0.72, 0.78, 0.82), morning_mist * 0.78)
+			base_fog += morning_mist * 0.015 * day_mist_boost
+			env.fog_light_color = env.fog_light_color.lerp(Color(0.46, 0.52, 0.56), morning_mist * 0.62)
 	var ch2_drizzle: float = 0.0
 	if is_ch2 and not in_menu and not in_cave and GameManager.ch2_zone == GameManager.ForestZone.LOOP_FOREST and GameManager.ch2_loop_count == 0:
 		# Gerimis sisa badai Hari 7 di pintu masuk Hutan Larangan (z=-108), lalu reda mendadak saat masuk lebih dalam (z>=-58)

@@ -885,7 +885,7 @@ func apply_graphics_preset(preset_id: String, emit_and_save: bool = true) -> voi
 			quality_low = true
 		"tinggi":
 			gfx_max_fps = 60
-			gfx_render_scale = 1.00
+			gfx_render_scale = _get_high_render_scale() if is_mob else 1.00
 			gfx_shadows_enabled = true
 			gfx_grass_distance = 22.0
 			gfx_low_fx = false
@@ -894,6 +894,20 @@ func apply_graphics_preset(preset_id: String, emit_and_save: bool = true) -> voi
 	if emit_and_save:
 		save_graphics_settings()
 		graphics_settings_changed.emit()
+
+
+func _get_high_render_scale() -> float:
+	if not (OS.has_feature("android") or OS.has_feature("mobile")):
+		return 1.00
+	var vp: Viewport = get_viewport()
+	if vp == null:
+		return 0.85
+	var vp_sz: Vector2 = vp.get_visible_rect().size
+	var short_side: float = minf(vp_sz.x, vp_sz.y)
+	if short_side > 1080.0:
+		# Smart HiDPI cap: jaga render 3D tetap di atas 1080p (~0.85x pada layar 2800x1260) agar GPU tidak overheat
+		return snappedf(clampf(1080.0 / short_side, 0.78, 0.86), 0.01)
+	return 1.00
 
 
 func apply_runtime_graphics() -> void:
@@ -952,7 +966,12 @@ func load_graphics_settings() -> void:
 	gfx_shadows_enabled = bool(d.get("gfx_shadows_enabled", false))
 	gfx_grass_distance = clampf(float(d.get("gfx_grass_distance", 9.0)), 8.0, 22.0)
 	if gfx_preset == "tinggi":
-		gfx_render_scale = maxf(gfx_render_scale, 1.00)
+		var target_high_scale: float = _get_high_render_scale()
+		if OS.has_feature("android") or OS.has_feature("mobile"):
+			if gfx_render_scale > 0.96:
+				gfx_render_scale = target_high_scale
+		else:
+			gfx_render_scale = maxf(gfx_render_scale, 1.00)
 		gfx_grass_distance = maxf(gfx_grass_distance, 22.0)
 	gfx_low_fx = bool(d.get("gfx_low_fx", true))
 	gfx_show_fps = bool(d.get("gfx_show_fps", false))
