@@ -148,6 +148,7 @@ func _ready() -> void:
 	GameManager.cutscene_requested.connect(_on_cutscene_requested)
 	QuestManager.quest_updated.connect(_sync_ch1_day_props)
 	QuestManager.ch7_boss_attacked.connect(_on_ch7_boss_attacked)
+	QuestManager.ch7_stalker_attacked.connect(_on_ch7_stalker_attacked)
 	GameManager.graphics_settings_changed.connect(_apply_graphics_settings)
 	_apply_graphics_settings()
 	GameManager.time_changed.connect(_on_day_or_time_changed)
@@ -3496,6 +3497,72 @@ func _on_ch7_boss_attacked() -> void:
 		boss7.receive_axe_hit(player.global_position)
 
 
+func _on_ch7_stalker_attacked(stalker_index: int) -> void:
+	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_7 or _ch7_refs.is_empty() or player == null:
+		return
+	if not _ch7_refs.has("stalkers") or not (_ch7_refs["stalkers"] is Array):
+		return
+	var stalkers: Array = _ch7_refs["stalkers"]
+	if stalker_index < 0 or stalker_index >= stalkers.size():
+		return
+	if not (stalkers[stalker_index] is Dictionary):
+		return
+	var d: Dictionary = stalkers[stalker_index] as Dictionary
+	if bool(d.get("dead", false)) or float(d.get("hit_cd", 0.0)) > 0.0:
+		return
+	var sn: Node3D = d.get("node", null) as Node3D
+	if sn == null or not is_instance_valid(sn):
+		return
+	d["hit_cd"] = 0.72
+	d["hit_react"] = 0.45
+	var new_hp: float = maxf(0.0, float(d.get("hp", 45.0)) - 22.5)
+	d["hp"] = new_hp
+	var away: Vector3 = Vector3(sn.global_position.x - player.global_position.x, 0.0, sn.global_position.z - player.global_position.z)
+	if away.length_squared() < 0.001:
+		away = Vector3(0.0, 0.0, -1.0)
+	away = away.normalized()
+	var nx: float = sn.global_position.x + away.x * 0.85
+	var nz: float = sn.global_position.z + away.z * 0.85
+	sn.global_position = Vector3(nx, TerrainBuilder.height_at(nx, nz, false), nz)
+	AudioManager.play_sfx("res://assets/audio/sfx/sfx_axe_boss_impact.ogg", -1.5, 0.08)
+	AudioManager.play_sfx("res://assets/audio/sfx/wood_chop.ogg", -3.0, 0.08)
+	GameManager.trigger_haptic(55, 0.85)
+	GameManager.horror_pulse.emit(0.45)
+	var sa: AnimationPlayer = d.get("anim", null) as AnimationPlayer
+	if sa != null and is_instance_valid(sa):
+		d["anim_name"] = "reaction_hit"
+		WorldBuilder.play_npc_animation(sa, "reaction_hit")
+	if new_hp <= 0.0:
+		_defeat_ch7_stalker(d)
+		GameManager.push_notification("Penunggu Bayangan Tumbang!", "Satu bayangan penjaga Altar berhasil dipukul mundur!", 3.2)
+
+
+func _defeat_ch7_stalker(d: Dictionary) -> void:
+	d["dead"] = true
+	d["hp"] = 0.0
+	var hp_root: Node3D = d.get("hp_bar_root", null) as Node3D
+	if hp_root != null and is_instance_valid(hp_root):
+		hp_root.visible = false
+	var hit_int: Interactable = d.get("hit_interact", null) as Interactable
+	if hit_int != null and is_instance_valid(hit_int):
+		hit_int.visible = false
+		hit_int.collision_layer = 0
+	var sa: AnimationPlayer = d.get("anim", null) as AnimationPlayer
+	if sa != null and is_instance_valid(sa):
+		var chosen_d: String = ""
+		for an: String in sa.get_animation_list():
+			if an.to_lower().contains("death"):
+				chosen_d = an
+				break
+		if not chosen_d.is_empty():
+			var ar: Animation = sa.get_animation(chosen_d)
+			if ar != null:
+				ar.loop_mode = Animation.LOOP_NONE
+			d["anim_name"] = chosen_d
+			sa.speed_scale = 1.0
+			sa.play(chosen_d, 0.12)
+
+
 func _sync_ch7_props() -> void:
 	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_7 or _ch7_refs.is_empty():
 		return
@@ -4396,6 +4463,7 @@ func _update_ch7_stalkers(delta: float) -> void:
 		return
 	if not _ch7_refs.has("stalkers") or not (_ch7_refs["stalkers"] is Array):
 		return
+	var cam_live: Camera3D = get_viewport().get_camera_3d() if get_viewport() != null else null
 	var stalkers: Array = _ch7_refs["stalkers"]
 	for item: Variant in stalkers:
 		if not (item is Dictionary):
@@ -4403,6 +4471,34 @@ func _update_ch7_stalkers(delta: float) -> void:
 		var d: Dictionary = item as Dictionary
 		var sn: Node3D = d.get("node", null) as Node3D
 		if sn == null or not is_instance_valid(sn):
+			continue
+		if QuestManager.ch7_boss_defeated and not bool(d.get("dead", false)):
+			_defeat_ch7_stalker(d)
+			continue
+		if bool(d.get("dead", false)):
+			continue
+		# Selalu hadapkan 3D HP bar ke kamera pemain
+		var hp_root: Node3D = d.get("hp_bar_root", null) as Node3D
+		if hp_root != null and is_instance_valid(hp_root):
+			hp_root.visible = true
+			if cam_live != null:
+				var look_t: Vector3 = hp_root.global_position * 2.0 - cam_live.global_position
+				look_t.y = hp_root.global_position.y
+				if hp_root.global_position.distance_squared_to(look_t) > 0.001:
+					hp_root.look_at(look_t, Vector3.UP)
+			var fill_p: Node3D = d.get("hp_fill_pivot", null) as Node3D
+			if fill_p != null and is_instance_valid(fill_p):
+				fill_p.scale.x = maxf(0.001, clampf(float(d.get("hp", 45.0)) / maxf(1.0, float(d.get("max_hp", 45.0))), 0.0, 1.0))
+			var fill_m: StandardMaterial3D = d.get("hp_fill_mat", null) as StandardMaterial3D
+			if fill_m != null:
+				fill_m.albedo_color = Color(1.0, 0.95, 0.78) if float(d.get("hit_react", 0.0)) > 0.22 else Color(0.92, 0.34, 0.14)
+		if player.input_locked:
+			continue
+		var hit_cd: float = maxf(0.0, float(d.get("hit_cd", 0.0)) - delta)
+		d["hit_cd"] = hit_cd
+		var hit_react: float = maxf(0.0, float(d.get("hit_react", 0.0)) - delta)
+		d["hit_react"] = hit_react
+		if hit_react > 0.0:
 			continue
 		var atk_cd: float = maxf(0.0, float(d.get("attack_cd", 0.0)) - delta)
 		d["attack_cd"] = atk_cd

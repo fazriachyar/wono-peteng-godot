@@ -1,7 +1,6 @@
-[PATCH_ONLY] v119 (0.53.0): Overhaul Pertarungan Boss Bab 7 (Telegraph Serangan, Fase 2 Enrage, & Fix Cooldown Pause)
+[PATCH_ONLY] v120 (0.54.0): Fix Parse Error Ch7EntityBoss CI & Tambah 3D HP Bar + Kombat Penunggu Bayangan Bab 7
 
-- Fix bug cooldown & timer boss Bab 7 yang tetap berjalan saat game di-Pause atau input terkunci (guard GameState.PLAYING dipindah ke atas)
-- Tambah telegraph serangan 0.42 detik sebelum tebasan boss mendarat (mata merah menyala, ancang-ancang tubuh, getar haptik peringatan) sehingga pemain bisa menghindar keluar jangkauan 2.95m atau membatalkannya dengan tebasan/stun senter
-- Tambah Fase 2 Enrage saat HP Boss <= 50% (kecepatan buru naik ke 6.10, warna bar HP berubah crimson-magenta, auman + notifikasi fase) serta hit-flash pada bar HP 3D
-- Seimbangkan regenerasi HP boss agar tidak memulihkan 5.2 HP/detik di tengah pengejaran aktif (hanya pulih saat PATROL/RECOVER >= 7 detik atau pelan 2.2 HP/detik saat RETREAT)
-- Bump versi ke v119 / 0.53.0 (version/code 123)
+- Fix GDScript Parse Error di scripts/chapters/ch7_entity_boss.gd baris 694-697 (kurang 1 tab indentasi di dalam elif _lose_sight_timer > 2.5:) yang memblokir build CI v119
+- Tambah 3D HP Bar (45 HP, billboard + hit-flash) dan collider tebasan kapak (Interactable ch7_attack_stalker_0/1) pada kedua Penunggu Bayangan (Ch7Stalker_0 & Ch7Stalker_1) di Bab 7
+- Tambah handler serangan kapak (_on_ch7_stalker_attacked), guard player.input_locked agar tidak menyerang saat cutscene/Panel Keputusan, dan otomatis kalahkan sisa Penunggu Bayangan saat Boss Utama tumbang
+- Bump versi ke v120 / 0.54.0 (version/code 124)

@@ -4,6 +4,7 @@ signal quest_updated()
 signal inventory_updated()
 signal dialogue_logged(speaker: String, text: String)
 signal ch7_boss_attacked()
+signal ch7_stalker_attacked(stalker_index: int)
 signal logbook_reader_requested(first_time: bool)
 signal warung_shop_requested()
 signal notice_board_opened()
@@ -1703,6 +1704,8 @@ func is_action_available(action_id: String) -> bool:
 				return true
 			"ch7_attack_boss":
 				return not ch7_boss_defeated
+			"ch7_attack_stalker_0", "ch7_attack_stalker_1":
+				return not ch7_boss_defeated
 			"ch7_talk_darma":
 				return not ch7_darma_talked
 			"ch7_talk_ally":
@@ -3098,6 +3101,13 @@ func handle_story_action(action_id: String) -> bool:
 			if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_7 or ch7_boss_defeated:
 				return false
 			ch7_boss_attacked.emit()
+			return true
+
+		"ch7_attack_stalker_0", "ch7_attack_stalker_1":
+			if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_7 or ch7_boss_defeated:
+				return false
+			var s_idx7: int = 0 if action_id.ends_with("_0") else 1
+			ch7_stalker_attacked.emit(s_idx7)
 			return true
 
 		"ch7_seal_altar":

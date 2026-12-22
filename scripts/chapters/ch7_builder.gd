@@ -452,6 +452,76 @@ static func build(world_root: Node3D) -> void:
 		sn.name = "Ch7Stalker_%d" % si
 		sn.position = stalker_spawns[si]
 		var s_res: Dictionary = WorldBuilder.spawn_creepy_monster(sn, "StalkerModel_%d" % si, Vector3.ZERO, PI, "mutant_idle", 0.96)
+
+		# Collider tebasan kapak agar Penunggu Bayangan bisa dilawan seperti Boss utama
+		var s_hit: Interactable = Interactable.new()
+		s_hit.name = "StalkerHitInteract_%d" % si
+		s_hit.prompt_label = "Tebas Penunggu Bayangan (Kapak)"
+		s_hit.action_id = "ch7_attack_stalker_%d" % si
+		s_hit.interact_context = "chop"
+		s_hit.one_shot = false
+		s_hit.disappear_on_use = false
+		s_hit.interact_radius = 3.5
+		s_hit.position = Vector3(0.0, 1.35, 0.0)
+		var s_cs: CollisionShape3D = CollisionShape3D.new()
+		var s_cap: CapsuleShape3D = CapsuleShape3D.new()
+		s_cap.radius = 0.90
+		s_cap.height = 2.55
+		s_cs.shape = s_cap
+		s_hit.add_child(s_cs)
+		sn.add_child(s_hit)
+
+		# 3D HP Bar di atas kepala Penunggu Bayangan
+		var s_hp_root: Node3D = Node3D.new()
+		s_hp_root.name = "StalkerHealthBar3D_%d" % si
+		s_hp_root.position = Vector3(0.0, 2.75, 0.0)
+		sn.add_child(s_hp_root)
+
+		var s_b_mat: StandardMaterial3D = StandardMaterial3D.new()
+		s_b_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		s_b_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		s_b_mat.albedo_color = Color(0.24, 0.05, 0.05, 0.92)
+		s_b_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var s_b_mi: MeshInstance3D = MeshInstance3D.new()
+		var s_b_q: QuadMesh = QuadMesh.new()
+		s_b_q.size = Vector2(1.18, 0.17)
+		s_b_mi.mesh = s_b_q
+		s_b_mi.position = Vector3(0.0, 0.0, -0.004)
+		s_b_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		s_b_mi.material_override = s_b_mat
+		s_hp_root.add_child(s_b_mi)
+
+		var s_bg_mat: StandardMaterial3D = StandardMaterial3D.new()
+		s_bg_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		s_bg_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		s_bg_mat.albedo_color = Color(0.05, 0.04, 0.05, 0.90)
+		s_bg_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var s_bg_mi: MeshInstance3D = MeshInstance3D.new()
+		var s_bg_q: QuadMesh = QuadMesh.new()
+		s_bg_q.size = Vector2(1.12, 0.12)
+		s_bg_mi.mesh = s_bg_q
+		s_bg_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		s_bg_mi.material_override = s_bg_mat
+		s_hp_root.add_child(s_bg_mi)
+
+		var s_fill_pivot: Node3D = Node3D.new()
+		s_fill_pivot.name = "HpFillPivot"
+		s_fill_pivot.position = Vector3(-0.53, 0.0, 0.008)
+		s_hp_root.add_child(s_fill_pivot)
+
+		var s_fill_mat: StandardMaterial3D = StandardMaterial3D.new()
+		s_fill_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		s_fill_mat.albedo_color = Color(0.92, 0.34, 0.14)
+		s_fill_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var s_fill_mi: MeshInstance3D = MeshInstance3D.new()
+		var s_fill_q: QuadMesh = QuadMesh.new()
+		s_fill_q.size = Vector2(1.06, 0.085)
+		s_fill_mi.mesh = s_fill_q
+		s_fill_mi.position = Vector3(0.53, 0.0, 0.0)
+		s_fill_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		s_fill_mi.material_override = s_fill_mat
+		s_fill_pivot.add_child(s_fill_mi)
+
 		hub.add_child(sn)
 		stalkers.append({
 			"node": sn,
@@ -460,6 +530,15 @@ static func build(world_root: Node3D) -> void:
 			"target": Vector3(stalker_spawns[si].x, TerrainBuilder.height_at(stalker_spawns[si].x, stalker_spawns[si].z, false), stalker_spawns[si].z),
 			"wait": float(si) * 1.4,
 			"attack_cd": 0.0,
+			"hp": 45.0,
+			"max_hp": 45.0,
+			"dead": false,
+			"hit_cd": 0.0,
+			"hit_react": 0.0,
+			"hp_bar_root": s_hp_root,
+			"hp_fill_pivot": s_fill_pivot,
+			"hp_fill_mat": s_fill_mat,
+			"hit_interact": s_hit,
 		})
 
 	world_root.set_meta("ch7_refs", {

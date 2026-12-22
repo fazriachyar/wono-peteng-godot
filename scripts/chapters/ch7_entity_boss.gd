@@ -691,10 +691,10 @@ func _process(delta: float) -> void:
 					_play_roar_3d(-3.5)
 					GameManager.trigger_haptic(28, 0.55)
 				elif _lose_sight_timer > 2.5:
-				_last_known_pos = _player.global_position
-				_has_last_known = true
-				_investigate_timer = 5.5
-				current_state = BossState.PATROL
+					_last_known_pos = _player.global_position
+					_has_last_known = true
+					_investigate_timer = 5.5
+					current_state = BossState.PATROL
 		BossState.PATROL:
 			if _scan_pause > 0.0:
 				_scan_pause -= delta
