@@ -899,14 +899,11 @@ func apply_graphics_preset(preset_id: String, emit_and_save: bool = true) -> voi
 func _get_high_render_scale() -> float:
 	if not (OS.has_feature("android") or OS.has_feature("mobile")):
 		return 1.00
-	var vp: Viewport = get_viewport()
-	if vp == null:
-		return 0.85
-	var vp_sz: Vector2 = vp.get_visible_rect().size
-	var short_side: float = minf(vp_sz.x, vp_sz.y)
+	var win_sz: Vector2i = DisplayServer.window_get_size()
+	var short_side: float = float(mini(win_sz.x, win_sz.y))
 	if short_side > 1080.0:
-		# Smart HiDPI cap: jaga render 3D tetap di atas 1080p (~0.85x pada layar 2800x1260) agar GPU tidak overheat
-		return snappedf(clampf(1080.0 / short_side, 0.78, 0.86), 0.01)
+		# Cap resolusi render 3D ke 1080p pada layar HiDPI/1.5K/WQHD (mis. 2800x1260 -> 0.86x = 2408x1084) agar GPU lebih adem
+		return snappedf(clampf(1080.0 / short_side, 0.55, 1.00), 0.01)
 	return 1.00
 
 
@@ -968,7 +965,7 @@ func load_graphics_settings() -> void:
 	if gfx_preset == "tinggi":
 		var target_high_scale: float = _get_high_render_scale()
 		if OS.has_feature("android") or OS.has_feature("mobile"):
-			if gfx_render_scale > 0.96:
+			if gfx_render_scale > target_high_scale + 0.01:
 				gfx_render_scale = target_high_scale
 		else:
 			gfx_render_scale = maxf(gfx_render_scale, 1.00)
