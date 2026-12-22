@@ -693,40 +693,140 @@ static func _build_forbidden_gate(
 	stone_mat: Material,
 	with_crossbars: bool
 ) -> void:
-	# Umpak batu + 2 tiang kayu utama tua + penyangga miring + atap kanopi kayu
-	_spawn_box(parent, "GateBaseL", center + Vector3(-2.7, 0.24, 0.0), Vector3(0.92, 0.48, 0.92), stone_mat, true)
-	_spawn_box(parent, "GateBaseR", center + Vector3(2.7, 0.24, 0.0), Vector3(0.92, 0.48, 0.92), stone_mat, true)
-	_spawn_box(parent, "GatePillarL", center + Vector3(-2.7, 2.35, 0.0), Vector3(0.46, 4.3, 0.46), gate_wood_mat, true)
-	_spawn_box(parent, "GatePillarR", center + Vector3(2.7, 2.35, 0.0), Vector3(0.46, 4.3, 0.46), gate_wood_mat, true)
-	_spawn_box(parent, "GateTopBeam", center + Vector3(0.0, 4.35, 0.0), Vector3(6.6, 0.42, 0.50), gate_wood_mat, true)
-	_spawn_box(parent, "GateSubBeam", center + Vector3(0.0, 3.85, 0.0), Vector3(5.4, 0.24, 0.34), gate_wood_mat, false)
+	# Overhaul Gerbang Hutan Larangan (Sektor IV) dengan tekstur PBR Gemini (batu vulkanik berlumut, kayu jati tua, papan Hutan Larangan)
+	var volcanic_stone_mat: Material = stone_mat
+	if ResourceLoader.exists("res://assets/textures/gate_volcanic_stone.jpg"):
+		volcanic_stone_mat = _triplanar_mat("res://assets/textures/gate_volcanic_stone.jpg", Color(0.92, 0.94, 0.92), 0.84, 0.55)
+	var teak_mat: Material = gate_wood_mat
+	if ResourceLoader.exists("res://assets/textures/gate_aged_teak.jpg"):
+		teak_mat = _triplanar_mat("res://assets/textures/gate_aged_teak.jpg", Color(0.90, 0.88, 0.84), 0.78, 0.50)
 
-	# Siku penyangga diagonal di kiri dan kanan atas
-	var brace_l: MeshInstance3D = _spawn_box(parent, "GateBraceL", center + Vector3(-2.05, 3.72, 0.0), Vector3(1.15, 0.20, 0.24), gate_wood_mat, false)
-	brace_l.rotation_degrees.z = 42.0
-	var brace_r: MeshInstance3D = _spawn_box(parent, "GateBraceR", center + Vector3(2.05, 3.72, 0.0), Vector3(1.15, 0.20, 0.24), gate_wood_mat, false)
-	brace_r.rotation_degrees.z = -42.0
+	var iron_mat: StandardMaterial3D = StandardMaterial3D.new()
+	iron_mat.albedo_color = Color(0.08, 0.085, 0.092)
+	iron_mat.roughness = 0.42
+	iron_mat.metallic = 0.74
 
-	# Kanopi kecil di atas gerbang
-	var cap_f: MeshInstance3D = _spawn_box(parent, "GateCanopyF", center + Vector3(0.0, 4.78, 0.42), Vector3(6.9, 0.14, 1.15), roof_mat, false)
+	var sign_mat: StandardMaterial3D = StandardMaterial3D.new()
+	if ResourceLoader.exists("res://assets/textures/gate_hutan_larangan_sign.jpg"):
+		sign_mat.albedo_texture = ResourceLoader.load("res://assets/textures/gate_hutan_larangan_sign.jpg") as Texture2D
+		sign_mat.albedo_color = Color(0.96, 0.94, 0.90)
+	else:
+		sign_mat.albedo_color = Color(0.18, 0.14, 0.10)
+	sign_mat.roughness = 0.76
+
+	# 1. Pilar batu vulkanik berlumut bertingkat + tembok sayap rendah yang menyatu dengan tanah hutan
+	for side: float in [-1.0, 1.0]:
+		var s_tag: String = "L" if side < 0.0 else "R"
+		var px: float = side * 3.05
+		# Umpak bertingkat
+		_spawn_box(parent, "GateStonePlinthA_%s" % s_tag, center + Vector3(px, 0.34, 0.0), Vector3(1.52, 0.68, 1.52), volcanic_stone_mat, true)
+		_spawn_box(parent, "GateStonePlinthB_%s" % s_tag, center + Vector3(px, 0.80, 0.0), Vector3(1.26, 0.28, 1.26), volcanic_stone_mat, true)
+		# Badan pilar batu andesit
+		_spawn_box(parent, "GateStonePier_%s" % s_tag, center + Vector3(px, 1.98, 0.0), Vector3(1.02, 2.12, 1.02), volcanic_stone_mat, true)
+		# Mahkota pilar batu (corbel)
+		_spawn_box(parent, "GateStoneCap_%s" % s_tag, center + Vector3(px, 3.16, 0.0), Vector3(1.28, 0.26, 1.28), volcanic_stone_mat, true)
+		# Tembok sayap batu rendah mengapit gerbang ke arah hutan
+		_spawn_box(parent, "GateWingWall_%s" % s_tag, center + Vector3(px + side * 2.15, 0.68, 0.18), Vector3(3.30, 1.36, 0.64), volcanic_stone_mat, true)
+		_spawn_box(parent, "GateWingCap_%s" % s_tag, center + Vector3(px + side * 2.15, 1.42, 0.18), Vector3(3.44, 0.16, 0.78), volcanic_stone_mat, false)
+		# Tiang kayu jati utama berdiri di atas pilar batu hingga atap
+		_spawn_box(parent, "GatePillar_%s" % s_tag, center + Vector3(px, 4.18, 0.0), Vector3(0.44, 2.02, 0.44), teak_mat, true)
+		# Pelat besi pengikat pangkal tiang kayu
+		_spawn_box(parent, "GateIronCollar_%s" % s_tag, center + Vector3(px, 3.36, 0.0), Vector3(0.50, 0.16, 0.50), iron_mat, false)
+
+	# 2. Balok lintang ganda kayu jati tua + siku penyangga diagonal berat
+	_spawn_box(parent, "GateTopBeam", center + Vector3(0.0, 5.06, 0.0), Vector3(7.65, 0.44, 0.56), teak_mat, true)
+	_spawn_box(parent, "GateSubBeam", center + Vector3(0.0, 4.38, 0.0), Vector3(6.20, 0.28, 0.38), teak_mat, false)
+	var brace_l: MeshInstance3D = _spawn_box(parent, "GateBraceL", center + Vector3(-2.32, 4.02, 0.0), Vector3(1.38, 0.24, 0.28), teak_mat, false)
+	brace_l.rotation_degrees.z = 44.0
+	var brace_r: MeshInstance3D = _spawn_box(parent, "GateBraceR", center + Vector3(2.32, 4.02, 0.0), Vector3(1.38, 0.24, 0.28), teak_mat, false)
+	brace_r.rotation_degrees.z = -44.0
+
+	# 3. Atap kanopi kayu limasan bertingkat dramatis dengan kaso overhanging
+	var cap_f: MeshInstance3D = _spawn_box(parent, "GateCanopyF", center + Vector3(0.0, 5.62, 0.74), Vector3(8.55, 0.16, 1.92), roof_mat, false)
 	cap_f.rotation_degrees.x = 24.0
-	var cap_b: MeshInstance3D = _spawn_box(parent, "GateCanopyB", center + Vector3(0.0, 4.78, -0.42), Vector3(6.9, 0.14, 1.15), roof_mat, false)
+	var cap_b: MeshInstance3D = _spawn_box(parent, "GateCanopyB", center + Vector3(0.0, 5.62, -0.74), Vector3(8.55, 0.16, 1.92), roof_mat, false)
 	cap_b.rotation_degrees.x = -24.0
-	_spawn_box(parent, "GateRidge", center + Vector3(0.0, 5.02, 0.0), Vector3(7.0, 0.18, 0.22), gate_wood_mat, false)
+	_spawn_box(parent, "GateRidge", center + Vector3(0.0, 6.02, 0.0), Vector3(8.75, 0.24, 0.30), teak_mat, false)
+	# Ujung bubungan khas gerbang hutan Jawa
+	_spawn_box(parent, "GateFinialL", center + Vector3(-4.28, 6.18, 0.0), Vector3(0.24, 0.32, 0.34), teak_mat, false)
+	_spawn_box(parent, "GateFinialR", center + Vector3(4.28, 6.18, 0.0), Vector3(0.24, 0.32, 0.34), teak_mat, false)
 
-	# Papan peringatan "HUTAN LARANGAN"
-	_spawn_box(parent, "GateSignPlaque", center + Vector3(0.0, 3.35, 0.24), Vector3(2.5, 0.62, 0.10), gate_wood_mat, false)
+	# 4. Papan kayu besar bertekstur Gemini: "HUTAN LARANGAN — SEKTOR IV"
+	_spawn_box(parent, "GateSignBack", center + Vector3(0.0, 3.82, 0.22), Vector3(2.96, 1.18, 0.12), teak_mat, false)
+	var sign_face: MeshInstance3D = MeshInstance3D.new()
+	sign_face.name = "GateSignPlaqueFace"
+	var sign_quad: QuadMesh = QuadMesh.new()
+	sign_quad.size = Vector2(2.86, 1.10)
+	sign_face.mesh = sign_quad
+	sign_face.material_override = sign_mat
+	sign_face.position = center + Vector3(0.0, 3.82, 0.29)
+	parent.add_child(sign_face)
+
+	# 5. Lentera minyak gantung di pilar kiri (berayun & menyala hangat saat malam/hujan)
+	_spawn_box(parent, "GateLanternBracket", center + Vector3(-2.12, 3.45, 0.56), Vector3(0.95, 0.07, 0.07), iron_mat, false)
+	var lantern_pivot: Node3D = Node3D.new()
+	lantern_pivot.name = "GateHangingLanternPivot"
+	lantern_pivot.position = center + Vector3(-1.72, 3.42, 0.56)
+	parent.add_child(lantern_pivot)
+
+	_spawn_box(lantern_pivot, "LanternChain", Vector3(0.0, -0.22, 0.0), Vector3(0.035, 0.44, 0.035), iron_mat, false)
+	_spawn_box(lantern_pivot, "LanternTop", Vector3(0.0, -0.46, 0.0), Vector3(0.28, 0.07, 0.28), iron_mat, false)
+	_spawn_box(lantern_pivot, "LanternBot", Vector3(0.0, -0.88, 0.0), Vector3(0.25, 0.07, 0.25), iron_mat, false)
+
+	var glass_mat: StandardMaterial3D = StandardMaterial3D.new()
+	glass_mat.albedo_color = Color(1.0, 0.80, 0.44)
+	glass_mat.emission_enabled = true
+	glass_mat.emission = Color(1.0, 0.60, 0.20)
+	glass_mat.emission_energy_multiplier = 4.6
+	_spawn_box(lantern_pivot, "LanternCore", Vector3(0.0, -0.67, 0.0), Vector3(0.17, 0.34, 0.17), glass_mat, false)
+
+	var l_omni: OmniLight3D = OmniLight3D.new()
+	l_omni.name = "GateHangingLanternLight"
+	l_omni.position = Vector3(0.0, -0.67, 0.15)
+	l_omni.light_color = Color(1.0, 0.64, 0.26)
+	l_omni.light_energy = 3.2
+	l_omni.omni_range = 16.5
+	l_omni.omni_attenuation = 1.4
+	l_omni.shadow_enabled = false
+	lantern_pivot.add_child(l_omni)
+
+	# 6. Genangan air hujan reflektif di jalur tanah depan gerbang
+	var puddle_mat: StandardMaterial3D = StandardMaterial3D.new()
+	puddle_mat.albedo_color = Color(0.03, 0.045, 0.06, 0.82)
+	puddle_mat.roughness = 0.05
+	puddle_mat.metallic = 0.30
+	puddle_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	for pd: Array in [
+		[Vector2(-0.85, 3.6), Vector2(2.0, 3.2), 0.15],
+		[Vector2(0.90, 6.2), Vector2(1.8, 2.8), -0.18],
+		[Vector2(-0.30, 8.8), Vector2(2.2, 2.9), 0.10],
+	]:
+		var off2: Vector2 = pd[0] as Vector2
+		var p_wx: float = center.x + off2.x
+		var p_wz: float = center.z + off2.y
+		var p_wy: float = TerrainBuilder.height_at(p_wx, p_wz, false) + 0.04
+		var pud: MeshInstance3D = MeshInstance3D.new()
+		pud.name = "GateWetPuddle"
+		var pm: PlaneMesh = PlaneMesh.new()
+		pm.size = pd[1] as Vector2
+		pud.mesh = pm
+		pud.material_override = puddle_mat
+		pud.position = Vector3(p_wx, p_wy, p_wz)
+		pud.rotation.y = float(pd[2])
+		parent.add_child(pud)
 
 	if with_crossbars:
-		# Palang melintang kayu horizontal & silang X (memblokir jalan masuk Hutan Larangan)
-		var bar_hi: MeshInstance3D = _spawn_box(parent, "GateCrossBarHi", center + Vector3(0.0, 1.85, 0.16), Vector3(5.55, 0.26, 0.16), gate_wood_mat, true)
-		bar_hi.rotation_degrees.z = -2.5
-		var bar_lo: MeshInstance3D = _spawn_box(parent, "GateCrossBarLo", center + Vector3(0.0, 0.96, -0.14), Vector3(5.55, 0.26, 0.16), gate_wood_mat, true)
-		bar_lo.rotation_degrees.z = 2.0
-		var diag_a: MeshInstance3D = _spawn_box(parent, "GateCrossDiagA", center + Vector3(0.0, 1.42, 0.02), Vector3(5.75, 0.22, 0.14), gate_wood_mat, false)
-		diag_a.rotation_degrees.z = 16.5
-		var diag_b: MeshInstance3D = _spawn_box(parent, "GateCrossDiagB", center + Vector3(0.0, 1.42, -0.02), Vector3(5.75, 0.22, 0.14), gate_wood_mat, false)
-		diag_b.rotation_degrees.z = -16.5
+		# Palang melintang kayu jati tua + rantai besi berkarat (memblokir jalan masuk Hutan Larangan)
+		var bar_hi: MeshInstance3D = _spawn_box(parent, "GateCrossBarHi", center + Vector3(0.0, 1.92, 0.16), Vector3(5.65, 0.24, 0.16), teak_mat, true)
+		bar_hi.rotation_degrees.z = -2.2
+		var bar_lo: MeshInstance3D = _spawn_box(parent, "GateCrossBarLo", center + Vector3(0.0, 1.02, -0.14), Vector3(5.65, 0.24, 0.16), teak_mat, true)
+		bar_lo.rotation_degrees.z = 1.8
+		var diag_a: MeshInstance3D = _spawn_box(parent, "GateCrossDiagA", center + Vector3(0.0, 1.48, 0.02), Vector3(5.85, 0.20, 0.14), teak_mat, false)
+		diag_a.rotation_degrees.z = 16.0
+		var diag_b: MeshInstance3D = _spawn_box(parent, "GateCrossDiagB", center + Vector3(0.0, 1.48, -0.02), Vector3(5.85, 0.20, 0.14), teak_mat, false)
+		diag_b.rotation_degrees.z = -16.0
+		# Gembok & plat besi di persilangan tengah palang
+		_spawn_box(parent, "GatePadlockPlate", center + Vector3(0.0, 1.48, 0.14), Vector3(0.32, 0.36, 0.12), iron_mat, false)
 
 
 static func _build_asphalt_highway(parent: Node3D) -> void:

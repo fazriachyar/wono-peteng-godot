@@ -37,6 +37,11 @@ var _continue_btn: Button
 var _menu_font_title: Font = null
 var _menu_font_body: Font = null
 var _menu_root_vbox: VBoxContainer = null
+var _menu_scroll: ScrollContainer = null
+var _menu_swipe_active: bool = false
+var _menu_swipe_moved: bool = false
+var _menu_swipe_start_y: float = 0.0
+var _menu_swipe_start_scroll: int = 0
 var _menu_play_sub_vbox: VBoxContainer = null
 var _menu_start_continue_btn: Button = null
 var _menu_sub_load_slot_btn: Button = null
@@ -2733,12 +2738,14 @@ func _load_menu_fonts() -> void:
 		_menu_font_body = ResourceLoader.load("res://assets/fonts/IMFellEnglish-Regular.ttf") as Font
 
 
-func _make_clean_text_menu_button(label_text: String, font_sz: int = 23, accent: bool = false) -> Button:
+func _make_clean_text_menu_button(label_text: String, font_sz: int = 21, accent: bool = false) -> Button:
 	var btn: Button = Button.new()
 	btn.text = label_text
 	btn.flat = true
 	btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	btn.custom_minimum_size = Vector2(260, 42)
+	btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	btn.custom_minimum_size = Vector2(240, 36)
+	btn.mouse_filter = Control.MOUSE_FILTER_PASS
 	btn.focus_mode = Control.FOCUS_NONE
 	if _menu_font_body != null:
 		btn.add_theme_font_override("font", _menu_font_body)
@@ -2822,6 +2829,42 @@ func _trigger_menu_game_launch(on_done: Callable) -> void:
 		_preload_and_run(on_done)
 
 
+func _on_menu_scroll_gui_input(event: InputEvent) -> void:
+	if _menu_scroll == null:
+		return
+	if event is InputEventScreenTouch:
+		var st: InputEventScreenTouch = event as InputEventScreenTouch
+		if st.pressed:
+			_menu_swipe_active = true
+			_menu_swipe_moved = false
+			_menu_swipe_start_y = st.position.y
+			_menu_swipe_start_scroll = _menu_scroll.scroll_vertical
+		else:
+			_menu_swipe_active = false
+	elif event is InputEventScreenDrag and _menu_swipe_active:
+		var sd: InputEventScreenDrag = event as InputEventScreenDrag
+		var dy: float = _menu_swipe_start_y - sd.position.y
+		if absf(dy) > 8.0:
+			_menu_swipe_moved = true
+		_menu_scroll.scroll_vertical = maxi(0, _menu_swipe_start_scroll + int(roundf(dy)))
+	elif event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed:
+				_menu_swipe_active = true
+				_menu_swipe_moved = false
+				_menu_swipe_start_y = mb.position.y
+				_menu_swipe_start_scroll = _menu_scroll.scroll_vertical
+			else:
+				_menu_swipe_active = false
+	elif event is InputEventMouseMotion and _menu_swipe_active:
+		var mm: InputEventMouseMotion = event as InputEventMouseMotion
+		var dy_m: float = _menu_swipe_start_y - mm.position.y
+		if absf(dy_m) > 8.0:
+			_menu_swipe_moved = true
+		_menu_scroll.scroll_vertical = maxi(0, _menu_swipe_start_scroll + int(roundf(dy_m)))
+
+
 func _build_main_menu() -> void:
 	_load_menu_fonts()
 	_main_menu_panel = Control.new()
@@ -2851,13 +2894,18 @@ func _build_main_menu() -> void:
 	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_main_menu_panel.add_child(scrim)
 
-	# Centered PC-style lower stack (Title + 3 compact centered text items)
+	# Centered PC-style lower stack with proportional anchors (never overflows!) + invisible swipe-to-scroll
 	var center_wrap: VBoxContainer = VBoxContainer.new()
-	center_wrap.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	center_wrap.offset_top = -290
-	center_wrap.offset_bottom = -28
+	center_wrap.anchor_left = 0.16
+	center_wrap.anchor_right = 0.84
+	center_wrap.anchor_top = 0.48
+	center_wrap.anchor_bottom = 0.96
+	center_wrap.offset_left = 0
+	center_wrap.offset_right = 0
+	center_wrap.offset_top = 0
+	center_wrap.offset_bottom = 0
 	center_wrap.alignment = BoxContainer.ALIGNMENT_END
-	center_wrap.add_theme_constant_override("separation", 8)
+	center_wrap.add_theme_constant_override("separation", 6)
 	center_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_main_menu_panel.add_child(center_wrap)
 
@@ -2866,61 +2914,88 @@ func _build_main_menu() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if _menu_font_title != null:
 		title.add_theme_font_override("font", _menu_font_title)
-	title.add_theme_font_size_override("font_size", 46)
+	title.add_theme_font_size_override("font_size", 40)
 	title.add_theme_color_override("font_color", Color(0.95, 0.91, 0.82, 0.96))
 	title.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.03, 0.92))
-	title.add_theme_constant_override("outline_size", 7)
+	title.add_theme_constant_override("outline_size", 6)
 	center_wrap.add_child(title)
 
-	# Thin atmospheric amber hairline divider
 	var rule_box: CenterContainer = CenterContainer.new()
 	rule_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center_wrap.add_child(rule_box)
 	var rule_line: ColorRect = ColorRect.new()
-	rule_line.custom_minimum_size = Vector2(168, 1)
+	rule_line.custom_minimum_size = Vector2(150, 1)
 	rule_line.color = Color(0.86, 0.62, 0.30, 0.52)
 	rule_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rule_box.add_child(rule_line)
 
-	var gap_after_title: Control = Control.new()
-	gap_after_title.custom_minimum_size = Vector2(0, 6)
-	gap_after_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	center_wrap.add_child(gap_after_title)
+	# Clean ScrollContainer: swipe-to-scroll on touch/mouse with ZERO visible scrollbar on left/right!
+	_menu_scroll = ScrollContainer.new()
+	_menu_scroll.name = "MainMenuInvisibleScroll"
+	_menu_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_menu_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_menu_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_menu_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_menu_scroll.clip_contents = true
+	_menu_scroll.gui_input.connect(_on_menu_scroll_gui_input)
+	center_wrap.add_child(_menu_scroll)
+
+	var scroll_content: VBoxContainer = VBoxContainer.new()
+	scroll_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll_content.alignment = BoxContainer.ALIGNMENT_CENTER
+	scroll_content.add_theme_constant_override("separation", 2)
+	scroll_content.mouse_filter = Control.MOUSE_FILTER_PASS
+	_menu_scroll.add_child(scroll_content)
 
 	# --- Primary 3-Item Menu (Start / Continue, Options, Exit) ---
 	_menu_root_vbox = VBoxContainer.new()
+	_menu_root_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_menu_root_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	_menu_root_vbox.add_theme_constant_override("separation", 4)
-	center_wrap.add_child(_menu_root_vbox)
+	_menu_root_vbox.add_theme_constant_override("separation", 3)
+	scroll_content.add_child(_menu_root_vbox)
 
-	_menu_start_continue_btn = _make_clean_text_menu_button("Start / Continue", 24, true)
+	_menu_start_continue_btn = _make_clean_text_menu_button("Start / Continue", 22, true)
 	_menu_start_continue_btn.pressed.connect(func() -> void:
+		if _menu_swipe_moved:
+			return
 		_refresh_main_menu_labels()
 		if GameManager.has_save_file() or AchievementManager.get_unlocked_chapters_count() > 1:
 			_menu_root_vbox.visible = false
 			_menu_play_sub_vbox.visible = true
+			_menu_scroll.scroll_vertical = 0
 		else:
 			_open_difficulty_panel()
 	)
 	_menu_root_vbox.add_child(_menu_start_continue_btn)
 
-	var opt_btn: Button = _make_clean_text_menu_button("Options", 22, false)
-	opt_btn.pressed.connect(func() -> void: _open_settings_panel())
+	var opt_btn: Button = _make_clean_text_menu_button("Options", 20, false)
+	opt_btn.pressed.connect(func() -> void:
+		if _menu_swipe_moved:
+			return
+		_open_settings_panel()
+	)
 	_menu_root_vbox.add_child(opt_btn)
 
-	var exit_btn: Button = _make_clean_text_menu_button("Exit", 21, false)
-	exit_btn.pressed.connect(func() -> void: get_tree().quit())
+	var exit_btn: Button = _make_clean_text_menu_button("Exit", 19, false)
+	exit_btn.pressed.connect(func() -> void:
+		if _menu_swipe_moved:
+			return
+		get_tree().quit()
+	)
 	_menu_root_vbox.add_child(exit_btn)
 
-	# --- Inline Clean Sub-Menu under Start / Continue (zero clunky popups!) ---
+	# --- Inline Clean Sub-Menu under Start / Continue (swipeable, zero scrollbar!) ---
 	_menu_play_sub_vbox = VBoxContainer.new()
+	_menu_play_sub_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_menu_play_sub_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	_menu_play_sub_vbox.add_theme_constant_override("separation", 2)
 	_menu_play_sub_vbox.visible = false
-	center_wrap.add_child(_menu_play_sub_vbox)
+	scroll_content.add_child(_menu_play_sub_vbox)
 
-	_continue_btn = _make_clean_text_menu_button("Continue", 23, true)
+	_continue_btn = _make_clean_text_menu_button("Continue", 21, true)
 	_continue_btn.pressed.connect(func() -> void:
+		if _menu_swipe_moved:
+			return
 		var recent_slot: int = SaveSystemHelper.get_most_recent_slot()
 		if recent_slot > 0:
 			_trigger_menu_game_launch(func() -> void: GameManager.load_game_from_slot(recent_slot))
@@ -2929,23 +3004,38 @@ func _build_main_menu() -> void:
 	)
 	_menu_play_sub_vbox.add_child(_continue_btn)
 
-	_menu_sub_load_slot_btn = _make_clean_text_menu_button("Pilih Slot Save", 19, false)
-	_menu_sub_load_slot_btn.pressed.connect(func() -> void: _open_save_slot_panel("load_game"))
+	_menu_sub_load_slot_btn = _make_clean_text_menu_button("Pilih Slot Save", 18, false)
+	_menu_sub_load_slot_btn.pressed.connect(func() -> void:
+		if _menu_swipe_moved:
+			return
+		_open_save_slot_panel("load_game")
+	)
 	_menu_play_sub_vbox.add_child(_menu_sub_load_slot_btn)
 
-	var new_game_sub_btn: Button = _make_clean_text_menu_button("Mulai Tugas Baru", 19, false)
-	new_game_sub_btn.pressed.connect(func() -> void: _open_difficulty_panel())
+	var new_game_sub_btn: Button = _make_clean_text_menu_button("Mulai Tugas Baru", 18, false)
+	new_game_sub_btn.pressed.connect(func() -> void:
+		if _menu_swipe_moved:
+			return
+		_open_difficulty_panel()
+	)
 	_menu_play_sub_vbox.add_child(new_game_sub_btn)
 
-	_chapter_select_btn = _make_clean_text_menu_button("Pilih Bab (%d/%d)" % [AchievementManager.get_unlocked_chapters_count(), AchievementManager.get_total_chapters_count()], 19, false)
-	_chapter_select_btn.pressed.connect(_open_chapter_select_panel)
+	_chapter_select_btn = _make_clean_text_menu_button("Pilih Bab (%d/%d)" % [AchievementManager.get_unlocked_chapters_count(), AchievementManager.get_total_chapters_count()], 18, false)
+	_chapter_select_btn.pressed.connect(func() -> void:
+		if _menu_swipe_moved:
+			return
+		_open_chapter_select_panel()
+	)
 	_menu_play_sub_vbox.add_child(_chapter_select_btn)
 
-	var back_sub_btn: Button = _make_clean_text_menu_button("Kembali", 17, false)
+	var back_sub_btn: Button = _make_clean_text_menu_button("Kembali", 16, false)
 	back_sub_btn.add_theme_color_override("font_color", Color(0.68, 0.70, 0.72, 0.78))
 	back_sub_btn.pressed.connect(func() -> void:
+		if _menu_swipe_moved:
+			return
 		_menu_play_sub_vbox.visible = false
 		_menu_root_vbox.visible = true
+		_menu_scroll.scroll_vertical = 0
 	)
 	_menu_play_sub_vbox.add_child(back_sub_btn)
 

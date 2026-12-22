@@ -1,1 +1,1 @@
-[PATCH_ONLY] v127 (0.60.1): Fix parse error else/elif di main_controller.gd:586 (Overhaul Main Menu)
+[PATCH_ONLY] v128 (0.61.0): Overhaul Gerbang Hutan Larangan Utara Pos Sektor IV dengan Tekstur Gemini PBR + Main Menu Pakai Halaman Utara Asli (Pohon Cosmo) + Menu Swipe-Scroll Tanpa Scrollbar

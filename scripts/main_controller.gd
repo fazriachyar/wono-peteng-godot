@@ -561,6 +561,9 @@ func _on_state_changed(new_state: GameManager.GameState) -> void:
 		elif new_state == GameManager.GameState.PLAYING and not _intro_active and not _story_cs_active and not is_ch4_chase:
 			player.visible = true
 	_sync_ch1_day_props()
+	if is_menu and (GameManager.current_chapter != GameManager.ChapterId.CHAPTER_1 or GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_4):
+		GameManager.ch1_sub_zone = GameManager.Ch1SubZone.POS_SEKTOR_4
+		_rebuild_world(GameManager.ChapterId.CHAPTER_1)
 	_ensure_menu_diorama()
 	var diorama_root: Node3D = _menu_diorama.get("root", null) as Node3D
 	if is_instance_valid(diorama_root):
@@ -973,6 +976,7 @@ func _process(delta: float) -> void:
 			_update_menu_gate_transition(delta)
 		else:
 			_animate_menu_camera()
+		forest_spawner.update_player_focus(menu_camera.global_position)
 		return
 
 	if _ch4_chase != null and _ch4_chase.active:
@@ -1086,12 +1090,41 @@ func _process(delta: float) -> void:
 		AudioManager.play_sfx(scares[randi() % scares.size()], -12.0, 0.08)
 
 
+func _get_north_gate_origin() -> Vector3:
+	var gy: float = TerrainBuilder.height_at(0.0, -78.0, false)
+	return Vector3(0.0, gy, -78.0)
+
+
 func _ensure_menu_diorama() -> void:
 	if not _menu_diorama.is_empty():
 		var existing: Node3D = _menu_diorama.get("root", null) as Node3D
 		if is_instance_valid(existing):
 			return
-	_menu_diorama = MenuDioramaBuilder.build(self)
+	# Ringan: hanya efek badai petir (DirectionalLight3D + siluet kilat bercabang) di atas Halaman Utara Pos Sektor IV yang asli!
+	var gate_pos: Vector3 = _get_north_gate_origin()
+	var root: Node3D = Node3D.new()
+	root.name = "MainMenuNorthStormFX"
+	root.position = gate_pos
+	add_child(root)
+
+	var lightning_light: DirectionalLight3D = DirectionalLight3D.new()
+	lightning_light.name = "MenuLightningFlashLight"
+	lightning_light.light_color = Color(0.76, 0.88, 1.0)
+	lightning_light.light_energy = 0.0
+	lightning_light.shadow_enabled = false
+	lightning_light.rotation_degrees = Vector3(-40.0, 16.0, 0.0)
+	root.add_child(lightning_light)
+
+	var lightning_bolt: Node3D = MenuDioramaBuilder.build_lightning_bolt()
+	lightning_bolt.position = Vector3(8.0, 20.0, -52.0)
+	lightning_bolt.visible = false
+	root.add_child(lightning_bolt)
+
+	_menu_diorama = {
+		"root": root,
+		"lightning_light": lightning_light,
+		"lightning_bolt": lightning_bolt,
+	}
 
 
 func _on_menu_gate_transition_requested(on_done: Callable) -> void:
@@ -1110,19 +1143,18 @@ func _on_menu_gate_transition_requested(on_done: Callable) -> void:
 
 func _update_menu_gate_transition(delta: float) -> void:
 	_menu_gate_transition_t += delta
-	var dur: float = 1.65
+	var dur: float = 1.70
 	var t: float = clampf(_menu_gate_transition_t / dur, 0.0, 1.0)
 	var ease_t: float = t * t * (3.0 - 2.0 * t)
-	var origin: Vector3 = _menu_diorama.get("origin", MenuDioramaBuilder.MENU_ORIGIN) as Vector3
-	var start_pos: Vector3 = origin + Vector3(0.0, 2.22, 11.4)
-	var end_pos: Vector3 = origin + Vector3(0.0, 2.08, -5.8)
-	var cam_pos: Vector3 = start_pos.lerp(end_pos, ease_t)
-	cam_pos.y += sin(t * PI * 3.0) * 0.045 * (1.0 - t * 0.5)
-	var look_start: Vector3 = origin + Vector3(0.0, 2.48, -1.5)
-	var look_end: Vector3 = origin + Vector3(0.0, 2.05, -22.0)
-	menu_camera.global_position = cam_pos
+	var cam_z: float = lerpf(-66.4, -84.5, ease_t)
+	var ground_y: float = TerrainBuilder.height_at(0.0, cam_z, false)
+	var cam_y: float = ground_y + lerpf(2.20, 2.02, ease_t) + sin(t * PI * 3.0) * 0.045 * (1.0 - t * 0.5)
+	var gate_y: float = TerrainBuilder.height_at(0.0, -78.0, false)
+	var look_start: Vector3 = Vector3(0.0, gate_y + 2.55, -78.5)
+	var look_end: Vector3 = Vector3(0.0, TerrainBuilder.height_at(0.0, -96.0, false) + 2.05, -98.0)
+	menu_camera.global_position = Vector3(0.0, cam_y, cam_z)
 	menu_camera.look_at(look_start.lerp(look_end, ease_t), Vector3.UP)
-	menu_camera.fov = lerpf(58.0, 48.0, ease_t)
+	menu_camera.fov = lerpf(56.0, 46.0, ease_t)
 	var fade_a: float = clampf((t - 0.42) / 0.54, 0.0, 1.0)
 	if mobile_hud != null and mobile_hud.has_method("set_menu_fade_alpha"):
 		mobile_hud.call("set_menu_fade_alpha", fade_a)
@@ -1140,23 +1172,17 @@ func _update_menu_diorama_and_storm(delta: float) -> void:
 	if is_instance_valid(diorama_root) and not diorama_root.visible:
 		diorama_root.visible = true
 
-	# Hanging lantern wind sway + warm flame flicker
-	var lantern_pivot: Node3D = _menu_diorama.get("lantern_pivot", null) as Node3D
-	if is_instance_valid(lantern_pivot):
-		lantern_pivot.rotation.z = sin(_menu_time * 1.45) * 0.085 + sin(_menu_time * 3.1) * 0.028
-		lantern_pivot.rotation.x = cos(_menu_time * 1.12) * 0.04
-	var lantern_light: OmniLight3D = _menu_diorama.get("lantern_light", null) as OmniLight3D
-	if is_instance_valid(lantern_light):
-		lantern_light.light_energy = 3.05 + sin(_menu_time * 7.3) * 0.24 + sin(_menu_time * 13.7) * 0.14
+	# Animasi lentera gantung asli di Gerbang Utara Pos Sektor IV (berayun kena angin hujan & kerlip api)
+	if world_root != null:
+		var lantern_pivot: Node3D = world_root.get_node_or_null("GateHangingLanternPivot") as Node3D
+		if is_instance_valid(lantern_pivot):
+			lantern_pivot.rotation.z = sin(_menu_time * 1.55) * 0.09 + sin(_menu_time * 3.2) * 0.03
+			lantern_pivot.rotation.x = cos(_menu_time * 1.18) * 0.045
+			var l_omni: OmniLight3D = lantern_pivot.get_node_or_null("GateHangingLanternLight") as OmniLight3D
+			if is_instance_valid(l_omni):
+				l_omni.light_energy = 3.25 + sin(_menu_time * 7.3) * 0.25 + sin(_menu_time * 13.7) * 0.14
 
-	# Subtle drifting ground mist
-	var mist_list: Array = _menu_diorama.get("mist_nodes", []) as Array
-	for idx: int in range(mist_list.size()):
-		var mq: Node3D = mist_list[idx] as Node3D
-		if is_instance_valid(mq):
-			mq.position.x += sin(_menu_time * 0.22 + float(idx) * 1.7) * delta * 0.14
-
-	# Realistic storm lightning rhythm (multi-pulse flash + distant forked bolt + delayed thunder SFX)
+	# Ritme petir badai realistis (multi-pulse flash + siluet kilat bercabang + jeda suara guntur fisik)
 	var bolt: Node3D = _menu_diorama.get("lightning_bolt", null) as Node3D
 	if _menu_lightning_phase == 0:
 		_menu_lightning_timer -= delta
@@ -1171,11 +1197,10 @@ func _update_menu_diorama_and_storm(delta: float) -> void:
 			_menu_lightning_phase = 1 if _menu_lightning_double else 3
 			_menu_lightning_phase_t = 0.0
 			if is_instance_valid(bolt):
-				bolt.position = Vector3(randf_range(-15.0, 15.0), randf_range(15.5, 19.5), -46.0)
+				bolt.position = Vector3(randf_range(-16.0, 16.0), randf_range(17.5, 22.0), -52.0)
 				bolt.rotation.z = randf_range(-0.14, 0.14)
 				bolt.scale.x = -1.0 if randf() < 0.5 else 1.0
 	elif _menu_lightning_phase == 1:
-		# Quick leader pre-flash (0.06s)
 		_menu_lightning_phase_t += delta
 		_menu_lightning_flash = 0.62
 		if is_instance_valid(bolt):
@@ -1184,7 +1209,6 @@ func _update_menu_diorama_and_storm(delta: float) -> void:
 			_menu_lightning_phase = 2
 			_menu_lightning_phase_t = 0.0
 	elif _menu_lightning_phase == 2:
-		# Brief dark gap between pulses (0.075s)
 		_menu_lightning_phase_t += delta
 		_menu_lightning_flash = 0.08
 		if is_instance_valid(bolt):
@@ -1193,7 +1217,6 @@ func _update_menu_diorama_and_storm(delta: float) -> void:
 			_menu_lightning_phase = 3
 			_menu_lightning_phase_t = 0.0
 	elif _menu_lightning_phase == 3:
-		# Brilliant main return-stroke flash (0.14s)
 		_menu_lightning_phase_t += delta
 		_menu_lightning_flash = 1.0 if _menu_thunder_close else 0.78
 		if is_instance_valid(bolt):
@@ -1202,7 +1225,6 @@ func _update_menu_diorama_and_storm(delta: float) -> void:
 			_menu_lightning_phase = 4
 			_menu_lightning_phase_t = 0.0
 	elif _menu_lightning_phase == 4:
-		# Natural afterglow decay
 		if is_instance_valid(bolt):
 			bolt.visible = false
 		_menu_lightning_flash = maxf(0.0, _menu_lightning_flash - delta * 3.6)
@@ -1214,7 +1236,6 @@ func _update_menu_diorama_and_storm(delta: float) -> void:
 	if is_instance_valid(l_light):
 		l_light.light_energy = _menu_lightning_flash * (3.6 if _menu_thunder_close else 2.2)
 
-	# Delayed realistic thunder SFX (sound travels slower than light)
 	if _menu_thunder_delay >= 0.0:
 		_menu_thunder_delay -= delta
 		if _menu_thunder_delay <= 0.0:
@@ -1226,15 +1247,17 @@ func _update_menu_diorama_and_storm(delta: float) -> void:
 
 
 func _animate_menu_camera() -> void:
-	var origin: Vector3 = _menu_diorama.get("origin", MenuDioramaBuilder.MENU_ORIGIN) as Vector3
 	var sway: float = sin(_menu_time * 0.20)
 	var drift: float = cos(_menu_time * 0.13)
-	var pos: Vector3 = origin + Vector3(sway * 0.42, 2.22 + sin(_menu_time * 0.28) * 0.055, 11.4 + drift * 0.35)
-	var target: Vector3 = origin + Vector3(sway * 0.10, 2.48, -1.5)
-	menu_camera.fov = 58.0
-	menu_camera.global_position = pos
+	var cx: float = sway * 0.45
+	var cz: float = -66.4 + drift * 0.35
+	var cy: float = TerrainBuilder.height_at(cx, cz, false) + 2.20 + sin(_menu_time * 0.28) * 0.055
+	var gate_y: float = TerrainBuilder.height_at(0.0, -78.0, false)
+	var target: Vector3 = Vector3(sway * 0.12, gate_y + 2.55, -78.5)
+	menu_camera.fov = 56.0
+	menu_camera.global_position = Vector3(cx, cy, cz)
 	menu_camera.look_at(target, Vector3.UP)
-	menu_camera.rotate_object_local(Vector3.FORWARD, sin(_menu_time * 0.14) * 0.005)
+	menu_camera.rotate_object_local(Vector3.FORWARD, sin(_menu_time * 0.14) * 0.004)
 
 
 func _update_atmosphere(_delta: float) -> void:
