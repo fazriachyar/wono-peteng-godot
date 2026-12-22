@@ -1,1 +1,1 @@
-v0.81.0 (v150): Dynamic horror tension post-processing (peripheral chromatic aberration, cool dread grade, vignette/grain response) & fix Chapter 2B save slot label [PATCH_ONLY]
+v0.83.0 (v152): Zero-visual-loss High preset optimization in forest_spawner.gd (time-sliced double-buffered grass ring with bulk MultiMesh.buffer upload, packed int tree-cell lookup, and restored 88m Android fog-culled tree distance) [PATCH_ONLY]

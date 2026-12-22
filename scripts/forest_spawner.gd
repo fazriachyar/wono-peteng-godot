@@ -23,6 +23,18 @@ var _dyn_grass_mm: MultiMesh = null
 var _dyn_grass_last_center: Vector2 = Vector2(99999.0, 99999.0)
 var _dyn_grass_radius: float = 25.0
 var _dyn_grass_cell: float = 1.05
+var _grass_work_buf: PackedFloat32Array = PackedFloat32Array()
+var _grass_job_active: bool = false
+var _grass_job_center: Vector2 = Vector2.ZERO
+var _grass_job_cell: float = 0.46
+var _grass_job_r2: float = 484.0
+var _grass_job_half_extent: float = 104.0
+var _grass_job_min_gx: int = 0
+var _grass_job_max_gx: int = 0
+var _grass_job_gz: int = 0
+var _grass_job_max_gz: int = 0
+var _grass_job_cap: int = 0
+var _grass_job_count: int = 0
 var _current_is_ch2: bool = false
 var _tree_cells: Dictionary = {}
 var _tree_chunks: Array[MultiMeshInstance3D] = []
@@ -184,6 +196,7 @@ func populate_forest(is_ch2: bool) -> void:
 	_dyn_grass_mmi = null
 	_dyn_grass_mm = null
 	_dyn_grass_last_center = Vector2(99999.0, 99999.0)
+	_grass_job_active = false
 	_current_is_ch2 = is_ch2
 	_tree_cells.clear()
 	_tree_chunks.clear()
@@ -255,7 +268,7 @@ func populate_forest(is_ch2: bool) -> void:
 					continue
 				var wy: float = TerrainBuilder.height_at(wx, wz, is_ch2)
 
-				var tkey: Vector2i = Vector2i(int(floorf(wx / 4.0)), int(floorf(wz / 4.0)))
+				var tkey: int = int(floorf(wx / 4.0)) * 100003 + int(floorf(wz / 4.0))
 				if not _tree_cells.has(tkey):
 					_tree_cells[tkey] = []
 				(_tree_cells[tkey] as Array).append(Vector2(wx, wz))
@@ -369,6 +382,8 @@ func _setup_dynamic_grass_ring() -> void:
 	_dyn_grass_mm.mesh = _grass_mesh
 	_dyn_grass_mm.instance_count = capacity
 	_dyn_grass_mm.visible_instance_count = 0
+	_grass_work_buf.resize(capacity * 16)
+	_grass_job_active = false
 
 	_dyn_grass_mmi = MultiMeshInstance3D.new()
 	_dyn_grass_mmi.name = "DynamicPlayerGrassRing"
@@ -392,7 +407,7 @@ func _tree_shade_factor(wx: float, wz: float) -> float:
 	var min_d2: float = 999.0
 	for dz: int in range(-1, 2):
 		for dx: int in range(-1, 2):
-			var key: Vector2i = Vector2i(cx + dx, cz + dz)
+			var key: int = (cx + dx) * 100003 + (cz + dz)
 			if not _tree_cells.has(key):
 				continue
 			var arr: Array = _tree_cells[key]
@@ -406,33 +421,56 @@ func _tree_shade_factor(wx: float, wz: float) -> float:
 	return clampf(1.0 - sqrt(min_d2) / 3.4, 0.0, 1.0)
 
 
-func update_player_focus(focus_world_pos: Vector3) -> void:
-	if _grass_mat != null:
-		_grass_mat.set_shader_parameter("player_pos", focus_world_pos)
-	if _fern_mat != null:
-		_fern_mat.set_shader_parameter("player_pos", focus_world_pos)
-	if _dyn_grass_mm == null:
-		return
+func _process(_delta: float) -> void:
+	if _grass_job_active:
+		_step_grass_job(8)
 
-	var cur_xz: Vector2 = Vector2(focus_world_pos.x, focus_world_pos.z)
-	if cur_xz.distance_to(_dyn_grass_last_center) < (3.0 if GameManager.gfx_low_fx else 2.2):
-		return
+
+func _start_grass_job(cur_xz: Vector2, immediate: bool) -> void:
 	_dyn_grass_last_center = cur_xz
-
 	var cell: float = _dyn_grass_cell
 	var r: float = _dyn_grass_radius
-	var r2: float = r * r
-	var half_extent: float = 128.0 if (not _current_is_ch2 and TerrainBuilder.active_chapter == 4) else (122.0 if (_current_is_ch2 or TerrainBuilder.active_chapter == 8) else 104.0)
-
-	var min_gx: int = int(floorf((cur_xz.x - r) / cell))
-	var max_gx: int = int(ceilf((cur_xz.x + r) / cell))
-	var min_gz: int = int(floorf((cur_xz.y - r) / cell))
-	var max_gz: int = int(ceilf((cur_xz.y + r) / cell))
-
 	var cap: int = _dyn_grass_mm.instance_count
-	var count: int = 0
+	if _grass_work_buf.size() != cap * 16:
+		_grass_work_buf.resize(cap * 16)
 
-	for gz: int in range(min_gz, max_gz + 1):
+	_grass_job_center = cur_xz
+	_grass_job_cell = cell
+	_grass_job_r2 = r * r
+	_grass_job_half_extent = 128.0 if (not _current_is_ch2 and TerrainBuilder.active_chapter == 4) else (122.0 if (_current_is_ch2 or TerrainBuilder.active_chapter == 8) else 104.0)
+	_grass_job_min_gx = int(floorf((cur_xz.x - r) / cell))
+	_grass_job_max_gx = int(ceilf((cur_xz.x + r) / cell))
+	_grass_job_gz = int(floorf((cur_xz.y - r) / cell))
+	_grass_job_max_gz = int(ceilf((cur_xz.y + r) / cell))
+	_grass_job_cap = cap
+	_grass_job_count = 0
+	_grass_job_active = true
+
+	if immediate:
+		_step_grass_job(9999)
+
+
+func _step_grass_job(max_rows: int) -> void:
+	if not _grass_job_active or _dyn_grass_mm == null:
+		_grass_job_active = false
+		return
+
+	var cell: float = _grass_job_cell
+	var r2: float = _grass_job_r2
+	var half_extent: float = _grass_job_half_extent
+	var cx_center: float = _grass_job_center.x
+	var cz_center: float = _grass_job_center.y
+	var min_gx: int = _grass_job_min_gx
+	var max_gx: int = _grass_job_max_gx
+	var max_gz: int = _grass_job_max_gz
+	var cap: int = _grass_job_cap
+	var count: int = _grass_job_count
+	var low_fx: bool = GameManager.gfx_low_fx
+	var is_ch2: bool = _current_is_ch2
+	var rows_done: int = 0
+
+	while _grass_job_gz <= max_gz and rows_done < max_rows and count < cap:
+		var gz: int = _grass_job_gz
 		for gx: int in range(min_gx, max_gx + 1):
 			if count >= cap:
 				break
@@ -443,32 +481,77 @@ func update_player_focus(focus_world_pos: Vector3) -> void:
 
 			if absf(wx) > half_extent or absf(wz) > half_extent:
 				continue
-			var dx: float = wx - cur_xz.x
-			var dz: float = wz - cur_xz.y
+			var dx: float = wx - cx_center
+			var dz: float = wz - cz_center
 			if dx * dx + dz * dz > r2:
 				continue
-			if _is_excluded_for_grass(wx, wz, _current_is_ch2):
+			if _is_excluded_for_grass(wx, wz, is_ch2):
 				continue
 
-			# Understory shading (dilewati di mode Hemat agar loop CPU update_player_focus jauh lebih ringan)
-			var shade_under: float = 0.0 if GameManager.gfx_low_fx else _tree_shade_factor(wx, wz)
+			# Understory shading (dilewati di mode Hemat agar loop CPU jauh lebih ringan)
+			var shade_under: float = 0.0 if low_fx else _tree_shade_factor(wx, wz)
 			if shade_under > 0.55:
 				var h_keep: float = _hash2(gx, gz, 47)
 				if h_keep < shade_under * 0.25:
 					continue
 
-			var wy: float = TerrainBuilder.height_at(wx, wz, _current_is_ch2)
+			var wy: float = TerrainBuilder.height_at(wx, wz, is_ch2)
 			var h_scale: float = (0.85 + _hash2(gx, gz, 67) * 0.50) * (1.0 - shade_under * 0.22)
 			var w_scale: float = 0.82 + _hash2(gx, gz, 83) * 0.38
 			var yaw: float = _hash2(gx, gz, 101) * TAU
-			var basis: Basis = Basis(Vector3.UP, yaw).scaled(Vector3(w_scale, h_scale, w_scale))
-
-			_dyn_grass_mm.set_instance_transform(count, Transform3D(basis, Vector3(wx, wy + 0.015, wz)))
+			var c_w: float = cos(yaw) * w_scale
+			var s_w: float = sin(yaw) * w_scale
 			var tone: float = (0.72 + _hash2(gx, gz, 131) * 0.38) * (1.0 - shade_under * 0.24)
-			_dyn_grass_mm.set_instance_color(count, Color(tone * 0.92, tone, tone * 0.86, 1.0))
-			count += 1
 
-	_dyn_grass_mm.visible_instance_count = count
+			# Tulis langsung ke PackedFloat32Array (12 float Transform3D row-major + 4 float RGBA)
+			# tanpa alokasi Basis/Transform3D/Color per sel.
+			var idx: int = count * 16
+			_grass_work_buf[idx] = c_w
+			_grass_work_buf[idx + 1] = 0.0
+			_grass_work_buf[idx + 2] = s_w
+			_grass_work_buf[idx + 3] = wx
+			_grass_work_buf[idx + 4] = 0.0
+			_grass_work_buf[idx + 5] = h_scale
+			_grass_work_buf[idx + 6] = 0.0
+			_grass_work_buf[idx + 7] = wy + 0.015
+			_grass_work_buf[idx + 8] = -s_w
+			_grass_work_buf[idx + 9] = 0.0
+			_grass_work_buf[idx + 10] = c_w
+			_grass_work_buf[idx + 11] = wz
+			_grass_work_buf[idx + 12] = tone * 0.92
+			_grass_work_buf[idx + 13] = tone
+			_grass_work_buf[idx + 14] = tone * 0.86
+			_grass_work_buf[idx + 15] = 1.0
+			count += 1
+		_grass_job_gz += 1
+		rows_done += 1
+
+	_grass_job_count = count
+	if _grass_job_gz > max_gz or count >= cap:
+		_dyn_grass_mm.buffer = _grass_work_buf
+		_dyn_grass_mm.visible_instance_count = count
+		_grass_job_active = false
+
+
+func update_player_focus(focus_world_pos: Vector3) -> void:
+	if _grass_mat != null:
+		_grass_mat.set_shader_parameter("player_pos", focus_world_pos)
+	if _fern_mat != null:
+		_fern_mat.set_shader_parameter("player_pos", focus_world_pos)
+	if _dyn_grass_mm == null:
+		return
+
+	var cur_xz: Vector2 = Vector2(focus_world_pos.x, focus_world_pos.z)
+	var dist: float = cur_xz.distance_to(_dyn_grass_last_center)
+	if dist > 16.0:
+		# Lompatan besar (awal map / teleport / warmup benchmark): isi penuh langsung 1x
+		_start_grass_job(cur_xz, true)
+		return
+	if _grass_job_active:
+		return
+	if dist < (3.2 if GameManager.gfx_low_fx else 2.6):
+		return
+	_start_grass_job(cur_xz, false)
 
 
 func _spawn_chunk_multimesh(
@@ -994,6 +1077,8 @@ func apply_graphics_settings() -> void:
 		if _dyn_grass_mm.instance_count != capacity:
 			_dyn_grass_mm.instance_count = capacity
 			_dyn_grass_mm.visible_instance_count = 0
+			_grass_work_buf.resize(capacity * 16)
+			_grass_job_active = false
 
 	var want_grass_shader: Shader = ResourceLoader.load("res://shaders/wind_grass_opaque_low.gdshader" if is_low else "res://shaders/wind_grass_opaque.gdshader") as Shader
 	if _grass_mat != null:
@@ -1022,7 +1107,7 @@ func apply_graphics_settings() -> void:
 			c_mat.set_shader_parameter("low_quality", is_low)
 			c_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.38)
 
-	var tree_vis_dist: float = 48.0 if is_low else (76.0 if is_mobile else TREE_VISIBILITY_DIST)
+	var tree_vis_dist: float = 48.0 if is_low else (76.0 if is_mobile else (88.0 if is_mob_os else TREE_VISIBILITY_DIST))
 	var under_vis_dist: float = 22.0 if is_low else (36.0 if is_mobile else (42.0 if is_mob_os else FERN_VISIBILITY_DIST))
 	var cast_tree_shadows: bool = GameManager.gfx_shadows_enabled and not is_low
 	var cast_canopy_shadows: bool = cast_tree_shadows and not is_mobile and not is_mob_os
@@ -1037,4 +1122,5 @@ func apply_graphics_settings() -> void:
 	for mmi: MultiMeshInstance3D in _understory_chunks:
 		if is_instance_valid(mmi):
 			mmi.visibility_range_end = under_vis_dist
+	_grass_job_active = false
 	_dyn_grass_last_center = Vector2(99999.0, 99999.0)
