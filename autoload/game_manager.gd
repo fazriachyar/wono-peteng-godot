@@ -109,6 +109,9 @@ var _stats_emit_accum: float = 0.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if get_tree() != null:
+		get_tree().quit_on_go_back = false
+	DisplayServer.screen_set_keep_on(true)
 	quality_low = OS.has_feature("android") or OS.has_feature("mobile")
 	load_graphics_settings()
 	force_touch_controls = DisplayServer.is_touchscreen_available() or OS.has_feature("android")
@@ -122,11 +125,6 @@ func _notification(what: int) -> void:
 			if state == GameState.PLAYING:
 				set_paused(true)
 				save_game()
-		NOTIFICATION_WM_GO_BACK_REQUEST:
-			if state == GameState.PLAYING:
-				set_paused(true)
-			elif state == GameState.PAUSED:
-				set_paused(false)
 
 
 func _process(delta: float) -> void:
@@ -544,10 +542,13 @@ func return_to_post_after_ch2() -> void:
 func set_paused(paused: bool) -> void:
 	if state != GameState.PLAYING and state != GameState.PAUSED:
 		return
+	if paused:
+		Engine.time_scale = 1.0
 	set_state(GameState.PAUSED if paused else GameState.PLAYING)
 
 
 func return_to_main_menu() -> void:
+	Engine.time_scale = 1.0
 	intro_cutscene_pending = false
 	save_game()
 	set_state(GameState.MAIN_MENU)

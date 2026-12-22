@@ -17,6 +17,7 @@ var _last_random_voice: Dictionary = {}
 var _heartbeat_player: AudioStreamPlayer
 var _breathing_player: AudioStreamPlayer
 var _voice_duck_db: float = 0.0
+var _app_background_muted: bool = false
 
 const SFX_POOL_SIZE: int = 8
 const PRELOAD_SFX_PATHS: Array[String] = [
@@ -73,6 +74,21 @@ func _vol_offset_db(vol: float) -> float:
 	if vol <= 0.01:
 		return -80.0
 	return linear_to_db(clampf(vol, 0.01, 1.0))
+
+
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_APPLICATION_PAUSED:
+			AudioServer.set_bus_mute(0, true)
+			_app_background_muted = true
+		NOTIFICATION_APPLICATION_FOCUS_OUT:
+			if OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("mobile"):
+				AudioServer.set_bus_mute(0, true)
+				_app_background_muted = true
+		NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN:
+			if _app_background_muted:
+				AudioServer.set_bus_mute(0, false)
+				_app_background_muted = false
 
 
 func _process(delta: float) -> void:

@@ -1,8 +1,7 @@
-[PATCH_ONLY] v116 (0.50.0): Polish Game Feel, Voice Ducking Audio, & Haptik Mobile
+[PATCH_ONLY] v117 (0.51.0): Fix Android Lifecycle, Tombol Kembali (Back), Keep Screen On, & Audio Background
 
-- Tambah Automatic Voice Ducking (-7.5 dB halus) di AudioManager agar suara dialog/voiceline selalu jernih di atas musik dan ambience hutan
-- Tambah umpan balik Getar Haptik HP (GameManager.trigger_haptic) pada serangan musuh, horror pulse, tebasan kapak boss Bab 7, kematian boss, dan pematahan Patok Bab 6
-- Tingkatkan guncangan kamera menjadi trauma-squared dengan roll halus serta tambah Dynamic Sprint FOV Kick di player_controller.gd
-- Tambah pengaman _exit_tree() pada ch7_entity_boss.gd agar Engine.time_scale selalu pulih ke 1.0 jika scene keluar di tengah hit-stop
-- Tambah opsi Aksesibilitas Getar Haptik HP & Intensitas Guncangan Kamera (Mati/Sedang/Penuh) di panel Pengaturan mobile_hud.gd (tersimpan di settings)
-- Bump versi ke v116 / 0.50.0 (version/code 120)
+- Set get_tree().quit_on_go_back = false dan DisplayServer.screen_set_keep_on(true) di GameManager._ready() agar tombol Back Android tidak langsung menutup paksa game dan layar tidak redup/terkunci saat cutscene panjang
+- Tambah navigasi cerdas Tombol Kembali Android di mobile_hud.gd: menutup panel/overlay teratas terlebih dahulu, menjeda/melanjutkan gameplay, serta konfirmasi tekan 2x dalam 2 detik untuk keluar dari Main Menu
+- Bisukan Master audio bus otomatis saat aplikasi berpindah ke background atau ada panggilan masuk (NOTIFICATION_APPLICATION_PAUSED/FOCUS_OUT) di AudioManager dan aktifkan lagi saat kembali
+- Reset Engine.time_scale = 1.0 otomatis saat game dijeda atau kembali ke Main Menu
+- Bump versi ke v117 / 0.51.0 (version/code 121)

@@ -114,6 +114,7 @@ var _ach_endings_scroll: ScrollContainer = null
 var _sub_size_btns: Array[Button] = []
 var _shake_scale_btns: Array[Button] = []
 var _haptic_chk: CheckButton = null
+var _last_back_press_msec: int = 0
 var _hotbar_panel: PanelContainer = null
 var _phone_btn: Button = null
 var _phone_notif_dot: Panel = null
@@ -560,6 +561,58 @@ func _input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
 		_reset_all_touch_inputs()
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_handle_android_back_request()
+
+
+func _handle_android_back_request() -> void:
+	if _debug_popup_panel != null and _debug_popup_panel.visible:
+		_close_debug_popup_panel()
+		return
+	if _logbook_reader != null and _logbook_reader.visible:
+		_logbook_reader.visible = false
+		_on_logbook_reader_closed()
+		return
+	if _warung_shop_panel != null and _warung_shop_panel.visible:
+		_warung_shop_panel.visible = false
+		return
+	if _save_slot_panel != null and _save_slot_panel.visible:
+		_close_save_slot_panel()
+		return
+	if _chapter_select_panel != null and _chapter_select_panel.visible:
+		_chapter_select_panel.visible = false
+		return
+	if _ach_panel != null and _ach_panel.visible:
+		_ach_panel.visible = false
+		return
+	if _settings_panel != null and _settings_panel.visible:
+		_settings_panel.visible = false
+		return
+	if _credits_panel != null and _credits_panel.visible:
+		_credits_panel.visible = false
+		return
+	if _update_panel != null and _update_panel.visible:
+		_update_panel.visible = false
+		return
+	if _phone_panel != null and _phone_panel.visible:
+		toggle_phone()
+		return
+	if _quest_panel != null and _quest_panel.visible:
+		toggle_quest_panel()
+		return
+	if _decision_panel != null and _decision_panel.visible:
+		return
+	if GameManager.state == GameManager.GameState.PLAYING:
+		GameManager.set_paused(true)
+	elif GameManager.state == GameManager.GameState.PAUSED:
+		GameManager.set_paused(false)
+	elif GameManager.state == GameManager.GameState.MAIN_MENU:
+		var now_ms: int = Time.get_ticks_msec()
+		if _last_back_press_msec > 0 and (now_ms - _last_back_press_msec) <= 2000:
+			get_tree().quit()
+		else:
+			_last_back_press_msec = now_ms
+			GameManager.push_notification("Keluar Game?", "Tekan tombol Kembali sekali lagi dalam 2 detik untuk keluar.", 2.2)
 
 
 func _reset_all_touch_inputs() -> void:
