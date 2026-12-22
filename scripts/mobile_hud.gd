@@ -3224,86 +3224,112 @@ func _build_pause_panel() -> void:
 
 
 func _build_ending_panel() -> void:
+	_load_menu_fonts()
 	_ending_panel = Control.new()
 	_ending_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_ending_panel.visible = false
 	add_child(_ending_panel)
 
-	var dim: ColorRect = ColorRect.new()
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.02, 0.025, 0.03, 0.88)
-	_ending_panel.add_child(dim)
+	# Full-screen midnight frosted-glass blur backdrop (unified with Main Menu & Pause Menu)
+	var blur_bg: ColorRect = ColorRect.new()
+	blur_bg.name = "EndingBlurBackdrop"
+	blur_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	blur_bg.color = Color(0.015, 0.020, 0.028, 0.86)
+	if ResourceLoader.exists("res://shaders/pause_blur.gdshader"):
+		var b_sh: Shader = ResourceLoader.load("res://shaders/pause_blur.gdshader") as Shader
+		if b_sh != null:
+			var b_mat: ShaderMaterial = ShaderMaterial.new()
+			b_mat.shader = b_sh
+			b_mat.set_shader_parameter("blur_radius", 7.0)
+			b_mat.set_shader_parameter("tint_color", Color(0.014, 0.018, 0.026, 0.72))
+			blur_bg.material = b_mat
+	_ending_panel.add_child(blur_bg)
 
-	var card: PanelContainer = PanelContainer.new()
-	card.set_anchors_preset(Control.PRESET_CENTER)
-	card.offset_left = -310
-	card.offset_right = 310
-	card.offset_top = -245
-	card.offset_bottom = 245
-	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.06, 0.07, 0.085, 0.97), Color(0.92, 0.66, 0.28, 0.92), 16, 2))
-	_ending_panel.add_child(card)
-
-	var margin: MarginContainer = MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 22)
-	margin.add_theme_constant_override("margin_right", 22)
-	margin.add_theme_constant_override("margin_top", 18)
-	margin.add_theme_constant_override("margin_bottom", 18)
-	card.add_child(margin)
-
-	var vb: VBoxContainer = VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 12)
-	margin.add_child(vb)
+	var wrap: VBoxContainer = VBoxContainer.new()
+	wrap.anchor_left = 0.14
+	wrap.anchor_right = 0.86
+	wrap.anchor_top = 0.08
+	wrap.anchor_bottom = 0.92
+	wrap.offset_left = 0
+	wrap.offset_right = 0
+	wrap.offset_top = 0
+	wrap.offset_bottom = 0
+	wrap.alignment = BoxContainer.ALIGNMENT_CENTER
+	wrap.add_theme_constant_override("separation", 10)
+	_ending_panel.add_child(wrap)
 
 	_ending_title_lbl = Label.new()
-	_ending_title_lbl.text = "WONO PETENG — AKHIR CERITA"
+	_ending_title_lbl.text = "WONO PETENG : AKHIR CERITA"
 	_ending_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_ending_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_ending_title_lbl.add_theme_font_size_override("font_size", 22)
-	_ending_title_lbl.add_theme_color_override("font_color", Color(0.95, 0.72, 0.32))
-	vb.add_child(_ending_title_lbl)
+	if _menu_font_title != null:
+		_ending_title_lbl.add_theme_font_override("font", _menu_font_title)
+	_ending_title_lbl.add_theme_font_size_override("font_size", 28)
+	_ending_title_lbl.add_theme_color_override("font_color", Color(0.95, 0.78, 0.44, 0.98))
+	_ending_title_lbl.add_theme_color_override("font_outline_color", Color(0.01, 0.015, 0.02, 0.95))
+	_ending_title_lbl.add_theme_constant_override("outline_size", 6)
+	wrap.add_child(_ending_title_lbl)
+
+	var divider: ColorRect = ColorRect.new()
+	divider.custom_minimum_size = Vector2(200, 1)
+	divider.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	divider.color = Color(0.88, 0.64, 0.30, 0.68)
+	wrap.add_child(divider)
 
 	var sc: ScrollContainer = ScrollContainer.new()
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	vb.add_child(sc)
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	wrap.add_child(sc)
 
 	var content_vb: VBoxContainer = VBoxContainer.new()
 	content_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content_vb.add_theme_constant_override("separation", 12)
+	content_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	content_vb.add_theme_constant_override("separation", 14)
 	sc.add_child(content_vb)
 
 	_ending_body_lbl = Label.new()
 	_ending_body_lbl.text = ""
 	_ending_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_ending_body_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_ending_body_lbl.add_theme_font_size_override("font_size", 15)
+	if _menu_font_body != null:
+		_ending_body_lbl.add_theme_font_override("font", _menu_font_body)
+	_ending_body_lbl.add_theme_font_size_override("font_size", 17)
+	_ending_body_lbl.add_theme_color_override("font_color", Color(0.92, 0.89, 0.83, 0.95))
+	_ending_body_lbl.add_theme_color_override("font_outline_color", Color(0.01, 0.015, 0.02, 0.92))
+	_ending_body_lbl.add_theme_constant_override("outline_size", 4)
 	content_vb.add_child(_ending_body_lbl)
 
-	var sum_panel: PanelContainer = PanelContainer.new()
-	sum_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.04, 0.05, 0.065, 0.92), Color(0.45, 0.50, 0.58, 0.55), 10, 1))
-	content_vb.add_child(sum_panel)
-
-	var sum_margin: MarginContainer = MarginContainer.new()
-	sum_margin.add_theme_constant_override("margin_left", 14)
-	sum_margin.add_theme_constant_override("margin_right", 14)
-	sum_margin.add_theme_constant_override("margin_top", 10)
-	sum_margin.add_theme_constant_override("margin_bottom", 10)
-	sum_panel.add_child(sum_margin)
+	var sum_rule: ColorRect = ColorRect.new()
+	sum_rule.custom_minimum_size = Vector2(120, 1)
+	sum_rule.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	sum_rule.color = Color(0.64, 0.56, 0.42, 0.42)
+	content_vb.add_child(sum_rule)
 
 	_ending_summary_lbl = Label.new()
 	_ending_summary_lbl.text = ""
 	_ending_summary_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_ending_summary_lbl.add_theme_font_size_override("font_size", 13)
-	_ending_summary_lbl.add_theme_color_override("font_color", Color(0.82, 0.86, 0.92))
-	sum_margin.add_child(_ending_summary_lbl)
+	_ending_summary_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if _menu_font_body != null:
+		_ending_summary_lbl.add_theme_font_override("font", _menu_font_body)
+	_ending_summary_lbl.add_theme_font_size_override("font_size", 14)
+	_ending_summary_lbl.add_theme_color_override("font_color", Color(0.78, 0.82, 0.86, 0.88))
+	content_vb.add_child(_ending_summary_lbl)
 
-	var again_btn: Button = _make_menu_button("Main Ulang dari Chapter 1", true)
+	var btn_row: VBoxContainer = VBoxContainer.new()
+	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn_row.add_theme_constant_override("separation", 6)
+	wrap.add_child(btn_row)
+
+	var again_btn: Button = _make_clean_text_menu_button("Main Ulang dari Bab 1", 20, true)
+	again_btn.custom_minimum_size = Vector2(260, 32)
 	again_btn.pressed.connect(func() -> void: GameManager.start_new_game())
-	vb.add_child(again_btn)
+	btn_row.add_child(again_btn)
 
-	var menu_btn: Button = _make_menu_button("Kembali ke Main Menu", false)
+	var menu_btn: Button = _make_clean_text_menu_button("Kembali ke Main Menu", 19, false)
+	menu_btn.custom_minimum_size = Vector2(240, 30)
 	menu_btn.pressed.connect(func() -> void: GameManager.return_to_main_menu())
-	vb.add_child(menu_btn)
+	btn_row.add_child(menu_btn)
 
 
 func _build_decision_recap_text() -> String:
@@ -5462,74 +5488,91 @@ func update_runner_hud(current_lane: int, progress: float, safe_lanes: Array, ac
 
 
 func _build_game_over_panel() -> void:
+	_load_menu_fonts()
 	_game_over_panel = Control.new()
 	_game_over_panel.name = "GameOverOverlay"
 	_game_over_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_game_over_panel.visible = false
 	add_child(_game_over_panel)
 
-	var dim: ColorRect = ColorRect.new()
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.05, 0.01, 0.01, 0.90)
-	_game_over_panel.add_child(dim)
+	# Full-screen crimson frosted-glass blur backdrop (matches Main Menu & Pause Menu)
+	var blur_bg: ColorRect = ColorRect.new()
+	blur_bg.name = "GameOverBlurBackdrop"
+	blur_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	blur_bg.color = Color(0.055, 0.012, 0.014, 0.84)
+	if ResourceLoader.exists("res://shaders/pause_blur.gdshader"):
+		var b_sh: Shader = ResourceLoader.load("res://shaders/pause_blur.gdshader") as Shader
+		if b_sh != null:
+			var b_mat: ShaderMaterial = ShaderMaterial.new()
+			b_mat.shader = b_sh
+			b_mat.set_shader_parameter("blur_radius", 6.5)
+			b_mat.set_shader_parameter("tint_color", Color(0.06, 0.010, 0.012, 0.70))
+			blur_bg.material = b_mat
+	_game_over_panel.add_child(blur_bg)
 
-	var card: PanelContainer = PanelContainer.new()
-	card.set_anchors_preset(Control.PRESET_CENTER)
-	card.offset_left = -280
-	card.offset_right = 280
-	card.offset_top = -150
-	card.offset_bottom = 150
-	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.08, 0.04, 0.04, 0.96), Color(0.72, 0.16, 0.14, 0.92), 12, 2))
-	_game_over_panel.add_child(card)
-
-	var vb: VBoxContainer = VBoxContainer.new()
-	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 16)
-	card.add_child(vb)
+	var center_wrap: VBoxContainer = VBoxContainer.new()
+	center_wrap.anchor_left = 0.16
+	center_wrap.anchor_right = 0.84
+	center_wrap.anchor_top = 0.16
+	center_wrap.anchor_bottom = 0.84
+	center_wrap.offset_left = 0
+	center_wrap.offset_right = 0
+	center_wrap.offset_top = 0
+	center_wrap.offset_bottom = 0
+	center_wrap.alignment = BoxContainer.ALIGNMENT_CENTER
+	center_wrap.add_theme_constant_override("separation", 10)
+	_game_over_panel.add_child(center_wrap)
 
 	_game_over_title_lbl = Label.new()
 	_game_over_title_lbl.text = "GAME OVER"
 	_game_over_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_game_over_title_lbl.add_theme_font_size_override("font_size", 28)
-	_game_over_title_lbl.add_theme_color_override("font_color", Color(0.95, 0.24, 0.20))
-	vb.add_child(_game_over_title_lbl)
+	_game_over_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if _menu_font_title != null:
+		_game_over_title_lbl.add_theme_font_override("font", _menu_font_title)
+	_game_over_title_lbl.add_theme_font_size_override("font_size", 34)
+	_game_over_title_lbl.add_theme_color_override("font_color", Color(0.92, 0.24, 0.20, 0.98))
+	_game_over_title_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.005, 0.005, 0.96))
+	_game_over_title_lbl.add_theme_constant_override("outline_size", 7)
+	center_wrap.add_child(_game_over_title_lbl)
+
+	var divider: ColorRect = ColorRect.new()
+	divider.custom_minimum_size = Vector2(180, 1)
+	divider.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	divider.color = Color(0.84, 0.24, 0.20, 0.72)
+	center_wrap.add_child(divider)
 
 	_game_over_reason_lbl = Label.new()
 	_game_over_reason_lbl.text = "Kamu gagal melarikan diri."
 	_game_over_reason_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_game_over_reason_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_game_over_reason_lbl.add_theme_font_size_override("font_size", 15)
-	_game_over_reason_lbl.add_theme_color_override("font_color", Color(0.90, 0.86, 0.82))
-	vb.add_child(_game_over_reason_lbl)
+	_game_over_reason_lbl.custom_minimum_size = Vector2(460, 0)
+	if _menu_font_body != null:
+		_game_over_reason_lbl.add_theme_font_override("font", _menu_font_body)
+	_game_over_reason_lbl.add_theme_font_size_override("font_size", 17)
+	_game_over_reason_lbl.add_theme_color_override("font_color", Color(0.88, 0.84, 0.80, 0.94))
+	_game_over_reason_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.01, 0.01, 0.92))
+	_game_over_reason_lbl.add_theme_constant_override("outline_size", 4)
+	center_wrap.add_child(_game_over_reason_lbl)
 
-	var btn_row: HBoxContainer = HBoxContainer.new()
-	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	btn_row.add_theme_constant_override("separation", 16)
-	vb.add_child(btn_row)
+	var spacer: Control = Control.new()
+	spacer.custom_minimum_size = Vector2(0, 12)
+	center_wrap.add_child(spacer)
 
-	var retry_btn: Button = Button.new()
-	retry_btn.text = "ULANGI PELARIAN"
-	retry_btn.custom_minimum_size = Vector2(200, 48)
-	retry_btn.add_theme_font_size_override("font_size", 15)
-	retry_btn.add_theme_color_override("font_color", Color(0.98, 0.94, 0.88))
-	retry_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.38, 0.10, 0.08, 0.94), Color(0.88, 0.30, 0.24, 0.95), 8, 2))
+	var retry_btn: Button = _make_clean_text_menu_button("Ulangi Pelarian", 21, true)
+	retry_btn.custom_minimum_size = Vector2(240, 34)
 	retry_btn.pressed.connect(func() -> void:
 		hide_game_over()
 		game_over_retry_requested.emit()
 	)
-	btn_row.add_child(retry_btn)
+	center_wrap.add_child(retry_btn)
 
-	var menu_btn: Button = Button.new()
-	menu_btn.text = "MENU UTAMA"
-	menu_btn.custom_minimum_size = Vector2(160, 48)
-	menu_btn.add_theme_font_size_override("font_size", 15)
-	menu_btn.add_theme_color_override("font_color", Color(0.86, 0.84, 0.80))
-	menu_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.12, 0.12, 0.14, 0.92), Color(0.45, 0.44, 0.42, 0.80), 8, 1))
+	var menu_btn: Button = _make_clean_text_menu_button("Kembali ke Main Menu", 19, false)
+	menu_btn.custom_minimum_size = Vector2(240, 32)
 	menu_btn.pressed.connect(func() -> void:
 		hide_game_over()
-		GameManager.set_state(GameManager.GameState.MAIN_MENU)
+		GameManager.return_to_main_menu()
 	)
-	btn_row.add_child(menu_btn)
+	center_wrap.add_child(menu_btn)
 
 
 func show_game_over(title_text: String, reason_text: String) -> void:
@@ -5540,7 +5583,10 @@ func show_game_over(title_text: String, reason_text: String) -> void:
 	set_cutscene_active(false)
 	_game_over_title_lbl.text = title_text
 	_game_over_reason_lbl.text = reason_text
+	_game_over_panel.modulate.a = 0.0
 	_game_over_panel.visible = true
+	var tw: Tween = create_tween()
+	tw.tween_property(_game_over_panel, "modulate:a", 1.0, 0.45)
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
 
