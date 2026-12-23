@@ -607,22 +607,53 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 		furn_overrides, conc_mat, wood_mat, dark_wood_mat, metal_mat, dark_trim_mat,
 		office_wall_mat, ch5_wall_w, ch5_roof_w, bark_mat, glass_mat, paper_mat
 	)
-	_apply_hq_cull(detail_root, 72.0, 1.25, 38.0)
+	_apply_hq_cull(detail_root, 58.0, 1.85, 22.0)
 
 	# Optimasi DC & shadow hygiene untuk kompleks Kalirejo / Kantor Dinas / Pos Induk (nol ubah visual)
-	_apply_hq_cull(bldg, 82.0, 1.35, 38.0)
-	_apply_hq_cull(ch5_warung, 58.0, 1.25, 34.0)
-	_apply_hq_cull(gate_n, 64.0, 1.20, 36.0)
+	_apply_hq_cull(bldg, 82.0, 1.85, 24.0)
+	_cull_hq_interior_props(bldg)
+	_apply_hq_cull(ch5_warung, 52.0, 1.80, 22.0)
+	_apply_hq_cull(gate_n, 58.0, 1.65, 24.0)
 	for hq_ch: Node in hq_root.get_children():
 		var nm: String = String(hq_ch.name)
 		if nm.begins_with("ParkedCar_"):
-			_apply_hq_cull(hq_ch, 58.0, 1.15, 34.0)
+			_apply_hq_cull(hq_ch, 52.0, 1.75, 22.0)
 		elif nm.begins_with("HqVillageHouse_"):
-			_apply_hq_cull(hq_ch, 68.0, 1.30, 38.0)
+			_apply_hq_cull(hq_ch, 62.0, 1.85, 24.0)
 
 	if not is_ch1_day_mode:
 		world_root.set_meta("ch5_refs", refs)
 	return {"house_lights": hq_lights, "guardian": null, "ch1_sub_npcs": ch1_sub_npcs}
+
+
+static func _cull_hq_interior_props(bldg: Node3D) -> void:
+	if bldg == null:
+		return
+	for ch: Node in bldg.get_children():
+		var nm: String = ch.name
+		if (
+			nm.begins_with("WinSouth_") or nm.begins_with("WinNorth_")
+			or nm.begins_with("WinWest_") or nm.begins_with("WinEast_")
+		):
+			_set_tree_cull_and_shadow(ch, 34.0, true)
+		elif (
+			nm.begins_with("Lobby") or nm.begins_with("Radio")
+			or nm.begins_with("Meeting") or nm.begins_with("MeetChair")
+			or nm.begins_with("Archive") or nm.begins_with("StorageRack")
+			or nm.begins_with("NeonFix_") or nm.begins_with("Darma")
+		):
+			_set_tree_cull_and_shadow(ch, 21.0, true)
+
+
+static func _set_tree_cull_and_shadow(node: Node, max_dist: float, disable_shadow: bool) -> void:
+	if node is MeshInstance3D:
+		var mi: MeshInstance3D = node as MeshInstance3D
+		mi.visibility_range_end = max_dist
+		mi.visibility_range_end_margin = 3.0
+		if disable_shadow:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for sub: Node in node.get_children():
+		_set_tree_cull_and_shadow(sub, max_dist, disable_shadow)
 
 
 static func _apply_hq_cull(node: Node, max_dist: float, small_shadow_cutoff: float = 0.0, small_dist: float = 0.0) -> void:

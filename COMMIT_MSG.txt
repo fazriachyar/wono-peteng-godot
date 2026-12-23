@@ -1,1 +1,1 @@
-v1.2.48: Aktifkan MSAA 3D 2x khusus preset Tinggi & haluskan CAS sharpening (0.55 -> 0.28) untuk kurangi aliasing tepi objek tipis [PATCH_ONLY]
+v1.2.49: Pangkas draw call Desa Kalirejo (4/14) & Bab 5 Pos Induk (12/14) via interior prop culling & shadow cutoff di ch5_builder.gd [PATCH_ONLY]
