@@ -127,9 +127,6 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 	# Lantai keramik tua + atap beton/seng + ramp masuk selatan & utara agar mulus tanpa nyangkut
 	ChapterHelpers.spawn_box(bldg, "MainFloor", Vector3(0.0, 0.16, 0.0), Vector3(24.4, 0.32, 24.4), tile_floor_mat, true)
 	ChapterHelpers.spawn_box(bldg, "MainRoof", Vector3(0.0, 3.82, 0.0), Vector3(25.8, 0.22, 25.8), metal_mat, true)
-	# Teras & anak tangga beton depan Pintu Utama Kantor Dinas agar tanah tidak tembus antara MainFloor & HqWalkwayNorth
-	ChapterHelpers.spawn_box(bldg, "SouthEntrancePorch", Vector3(0.0, 0.14, 13.2), Vector3(5.8, 0.28, 2.2), conc_mat, true)
-	ChapterHelpers.spawn_box(bldg, "SouthEntranceStep", Vector3(0.0, 0.08, 14.45), Vector3(5.8, 0.16, 0.9), conc_mat, true)
 	WorldBuilder._spawn_walkable_ramp(bldg, "SouthEntranceRamp", Vector3(0.0, -0.04, 14.8), Vector3(0.0, 0.33, 12.1), 3.6)
 	WorldBuilder._spawn_walkable_ramp(bldg, "NorthExitRamp", Vector3(0.0, -0.04, -14.2), Vector3(0.0, 0.33, -12.1), 3.4)
 
@@ -469,6 +466,9 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 	WorldBuilder._build_asphalt_highway_at(hq_root, 24.0, 4.1, 120.0, "HqMain")
 	for zi: int in range(-3, 4):
 		WorldBuilder._spawn_box(hq_root, "HqZebra_%d" % zi, Vector3(float(zi) * 0.95, base_y + 0.085, 24.0), Vector3(0.48, 0.025, 6.8), zebra_mat, false)
+	# Teras & anak tangga beton depan Pintu Utama Kantor Dinas agar tanah tidak tembus antara MainFloor & HqWalkwayNorth
+	ChapterHelpers.spawn_box(bldg, "SouthEntrancePorch", Vector3(0.0, 0.14, 13.2), Vector3(5.8, 0.28, 2.2), conc_mat, true)
+	ChapterHelpers.spawn_box(bldg, "SouthEntranceStep", Vector3(0.0, 0.08, 14.45), Vector3(5.8, 0.16, 0.9), conc_mat, true)
 	WorldBuilder._spawn_box(hq_root, "HqWalkwayNorth", Vector3(0.0, base_y + 0.05, 17.0), Vector3(5.6, 0.10, 6.2), conc_mat, true)
 	WorldBuilder._spawn_box(hq_root, "HqWalkwaySouth", Vector3(0.0, base_y + 0.05, 32.8), Vector3(6.4, 0.10, 9.6), conc_mat, true)
 

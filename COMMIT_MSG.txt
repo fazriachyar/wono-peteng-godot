@@ -1,9 +1,4 @@
-[PATCH_ONLY] v1.2.50: Fix 10 bug visual, NPC, properti & HUD Bab 1 (Pos Sektor IV, Halte, Desa Kalirejo, Kantor Dinas, Gerbang Utara)
+[PATCH_ONLY] v1.2.51: Fix urutan deklarasi conc_mat di ch5_builder.gd + seluruh perbaikan 10 bug Bab 1
 
-- Gerbang Utara: rapikan bekas cakaran flush pada balok palang atas & ganti kubus hitam gembok menjadi plat/gembok besi berkarat realistis
-- Kantor Dinas: tambah teras & anak tangga beton depan pintu utama (tutup celah tanah), pisahkan posisi Pak Hendra & Mbak Nita di lobi
-- HUD & Quest: tampilkan nama sub-zona aktif (Desa Kalirejo / Kantor Dinas Kehutanan) dan refresh objektif langsung saat pindah sub-zona
-- Interaksi: bersihkan target interaksi stale saat rebuild dunia (perbaiki prompt Mbak Tari nyangkut di Halte Pos Sektor IV)
-- Halte KM 14: geser & pendekkan tiang rambu bus agar tidak menembus papan HALTE DESA maupun atap halte
-- Desa Kalirejo: hilangkan marka putus-putus di tengah zebra cross, rapikan plang penunjuk arah agar tidak menembus tiang, tutup celah dinding-atap Warung, dan naikkan spanduk Warung di atas lisplang
-- Pos Sektor IV: sesuaikan kemiringan batang kayu tumbang dengan kontur lereng terrain agar tidak melayang
+- Memindahkan spawn SouthEntrancePorch & SouthEntranceStep ke bawah deklarasi conc_mat (sebelah HqWalkwayNorth) agar lulus compile check Godot 4.8 headless
+- Menyertakan seluruh perbaikan 10 bug visual, NPC, properti & HUD Bab 1 dari v1.2.50
