@@ -257,6 +257,12 @@ static func _optimize_world_meshes(root: Node, chapter: GameManager.ChapterId) -
 			if p_walk is Node3D:
 				rel_pos += (p_walk as Node3D).position
 			p_walk = p_walk.get_parent()
+		if nlow.contains("doorleaf") or (mi.get_parent() is DoorInteractable):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+			if mi.visibility_range_end <= 0.0:
+				mi.visibility_range_end = 90.0
+				mi.visibility_range_end_margin = 8.0
+			continue
 		var is_arch_structure: bool = (
 			nlow.contains("wall") or nlow.contains("door") or nlow.contains("win") or nlow.contains("porch")
 			or nlow.contains("pillar") or nlow.contains("column") or nlow.contains("post") or nlow.contains("roof")
@@ -2266,10 +2272,12 @@ static func _spawn_hinged_door(
 	door.pivot_node_path = door.get_path_to(pivot)
 
 	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.name = node_name + "_DoorLeaf"
 	var bm: BoxMesh = BoxMesh.new()
-	bm.size = Vector3(width - 0.01, height - 0.01, 0.08)
+	bm.size = Vector3(width + 0.02, height + 0.01, 0.11)
 	mi.mesh = bm
 	mi.material_override = door_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	door.add_child(mi)
 
 	var knob_mat: StandardMaterial3D = StandardMaterial3D.new()

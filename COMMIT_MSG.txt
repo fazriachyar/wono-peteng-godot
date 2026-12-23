@@ -1,1 +1,1 @@
-v1.2.46: Rapikan tipografi disclaimer fiktif menjadi 3 baris seimbang dengan line_spacing [PATCH_ONLY]
+v1.2.47: Fix cahaya matahari tembus pintu tertutup (nama mesh DoorLeaf, shadow DOUBLE_SIDED, & shadow_normal_bias 1.6 -> 0.65) [PATCH_ONLY]

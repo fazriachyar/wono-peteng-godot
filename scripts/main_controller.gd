@@ -167,6 +167,8 @@ func _ready() -> void:
 	menu_camera.near = 0.15
 	menu_camera.far = 195.0
 	sun_light.shadow_enabled = true
+	sun_light.shadow_bias = 0.025
+	sun_light.shadow_normal_bias = 0.65
 	sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if GameManager.quality_low else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun_light.directional_shadow_max_distance = 62.0
 
