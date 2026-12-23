@@ -2149,6 +2149,28 @@ static func _spawn_framed_window(
 	_spawn_box(root, "MullionV", Vector3(0.0, 0.0, 0.0), Vector3(0.055, height - 0.10, 0.08), wood_mat, false)
 
 
+static func _apply_orm_if_exists(mat: StandardMaterial3D, albedo_path: String, use_metallic_channel: bool = false) -> void:
+	if albedo_path.is_empty() or GameManager.gfx_low_fx:
+		return
+	var orm_path: String = albedo_path.get_basename() + "_orm.png"
+	if not ResourceLoader.exists(orm_path):
+		return
+	var orm_tex: Texture2D = ResourceLoader.load(orm_path) as Texture2D
+	if orm_tex == null:
+		return
+	mat.ao_enabled = true
+	mat.ao_texture = orm_tex
+	mat.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	mat.ao_light_affect = 0.42
+	mat.roughness = 1.0
+	mat.roughness_texture = orm_tex
+	mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+	if use_metallic_channel:
+		mat.metallic = 1.0
+		mat.metallic_texture = orm_tex
+		mat.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
+
+
 static func _triplanar_mat(tex_path: String, tint: Color, roughness: float, uv_scale: float) -> StandardMaterial3D:
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
 	mat.albedo_color = tint
@@ -2162,6 +2184,7 @@ static func _triplanar_mat(tex_path: String, tint: Color, roughness: float, uv_s
 		mat.normal_enabled = true
 		mat.normal_scale = 0.88
 		mat.normal_texture = ResourceLoader.load(normal_path) as Texture2D
+	_apply_orm_if_exists(mat, tex_path, false)
 	return mat
 
 
@@ -3078,10 +3101,16 @@ static func _make_mat(albedo_path: String, normal_path: String, tint: Color, rou
 	mat.uv1_scale = uv_scale
 	if not albedo_path.is_empty() and ResourceLoader.exists(albedo_path):
 		mat.albedo_texture = ResourceLoader.load(albedo_path) as Texture2D
-	if not normal_path.is_empty() and ResourceLoader.exists(normal_path):
+	var resolved_normal: String = normal_path
+	if resolved_normal.is_empty() and not albedo_path.is_empty():
+		var auto_nrm: String = albedo_path.get_basename() + "_normal.png"
+		if ResourceLoader.exists(auto_nrm):
+			resolved_normal = auto_nrm
+	if not resolved_normal.is_empty() and ResourceLoader.exists(resolved_normal):
 		mat.normal_enabled = true
 		mat.normal_scale = 0.75
-		mat.normal_texture = ResourceLoader.load(normal_path) as Texture2D
+		mat.normal_texture = ResourceLoader.load(resolved_normal) as Texture2D
+	_apply_orm_if_exists(mat, albedo_path, metal > 0.05)
 	return mat
 
 

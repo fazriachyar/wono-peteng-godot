@@ -122,6 +122,16 @@ func _ensure_resources() -> void:
 			_trunk_mat.normal_enabled = not is_low
 			_trunk_mat.normal_scale = 1.05
 			_trunk_mat.normal_texture = ResourceLoader.load("res://assets/textures/mossy_bark_normal.png") as Texture2D
+		if not is_low and ResourceLoader.exists("res://assets/textures/mossy_bark_orm.png"):
+			var bark_orm: Texture2D = ResourceLoader.load("res://assets/textures/mossy_bark_orm.png") as Texture2D
+			if bark_orm != null:
+				_trunk_mat.ao_enabled = true
+				_trunk_mat.ao_texture = bark_orm
+				_trunk_mat.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+				_trunk_mat.ao_light_affect = 0.42
+				_trunk_mat.roughness = 1.0
+				_trunk_mat.roughness_texture = bark_orm
+				_trunk_mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
 	elif ResourceLoader.exists("res://addons/cosmo_tree_gen/textures/bark.png"):
 		_trunk_mat.albedo_texture = ResourceLoader.load("res://addons/cosmo_tree_gen/textures/bark.png") as Texture2D
 
@@ -182,6 +192,16 @@ func _ensure_resources() -> void:
 			_rock_mat.normal_enabled = not is_low
 			_rock_mat.normal_scale = 1.15
 			_rock_mat.normal_texture = ResourceLoader.load("res://assets/textures/mossy_boulder_normal.png") as Texture2D
+		if not is_low and ResourceLoader.exists("res://assets/textures/mossy_boulder_orm.png"):
+			var rock_orm: Texture2D = ResourceLoader.load("res://assets/textures/mossy_boulder_orm.png") as Texture2D
+			if rock_orm != null:
+				_rock_mat.ao_enabled = true
+				_rock_mat.ao_texture = rock_orm
+				_rock_mat.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+				_rock_mat.ao_light_affect = 0.42
+				_rock_mat.roughness = 1.0
+				_rock_mat.roughness_texture = rock_orm
+				_rock_mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
 	elif ResourceLoader.exists("res://assets/textures/cave_limestone.png"):
 		_rock_mat.albedo_texture = ResourceLoader.load("res://assets/textures/cave_limestone.png") as Texture2D
 

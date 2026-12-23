@@ -1,4 +1,1 @@
-v1.2.36 (versionCode 223) [PATCH_ONLY]: Remove all primitive meshes & fantasy particles from WorldDetailProps for pure grounded PBR realism
-
-- Removed fireflies/embers (SphereMesh emissive), stepping stones (SphereMesh), straight twigs (CylinderMesh), basalt shards (PrismMesh), scattered BoxMesh debris, and extra red patrol ribbons from scripts/world/world_detail_props.gd.
-- Kept only grounded Blender PBR GLB narrative vignettes (Bab 1-3) and subtle alpha-cutout fallen leaf clusters (jungle_leaf_alpha.png).
+v1.2.37: Paket PBR ORM (AO+Roughness+Metallic) & 25 Normal Map permukaan dunia + auto-binding GLES3 [APK_REQUIRED]

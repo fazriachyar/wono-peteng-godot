@@ -613,6 +613,23 @@ static func _triplanar_mat(tex_path: String, tint: Color, rough: float, uv_scale
 		mat.uv1_triplanar = true
 		mat.uv1_world_triplanar = true
 		mat.uv1_scale = Vector3(uv_scale, uv_scale, uv_scale)
+		var nrm_path: String = tex_path.get_basename() + "_normal.png"
+		if ResourceLoader.exists(nrm_path):
+			mat.normal_enabled = true
+			mat.normal_scale = 0.88
+			mat.normal_texture = ResourceLoader.load(nrm_path) as Texture2D
+		if not GameManager.gfx_low_fx:
+			var orm_path: String = tex_path.get_basename() + "_orm.png"
+			if ResourceLoader.exists(orm_path):
+				var orm_tex: Texture2D = ResourceLoader.load(orm_path) as Texture2D
+				if orm_tex != null:
+					mat.ao_enabled = true
+					mat.ao_texture = orm_tex
+					mat.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+					mat.ao_light_affect = 0.42
+					mat.roughness = 1.0
+					mat.roughness_texture = orm_tex
+					mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
 	return mat
 
 

@@ -32,14 +32,40 @@ static func make_material(
 	mat.metallic = metallic
 	mat.uv1_scale = uv_scale
 	mat.uv1_triplanar = triplanar
+	var resolved_albedo: String = ""
+	if not albedo_preferred.is_empty() and ResourceLoader.exists(albedo_preferred):
+		resolved_albedo = albedo_preferred
+	elif not albedo_fallback.is_empty() and ResourceLoader.exists(albedo_fallback):
+		resolved_albedo = albedo_fallback
 	var tex: Texture2D = load_tex_fallback(albedo_preferred, albedo_fallback)
 	if tex != null:
 		mat.albedo_texture = tex
-	var nrm: Texture2D = load_tex_fallback(normal_preferred, normal_fallback)
+	var auto_nrm_path: String = (resolved_albedo.get_basename() + "_normal.png") if not resolved_albedo.is_empty() else ""
+	var nrm: Texture2D = null
+	if not auto_nrm_path.is_empty() and ResourceLoader.exists(auto_nrm_path):
+		nrm = ResourceLoader.load(auto_nrm_path) as Texture2D
+	else:
+		nrm = load_tex_fallback(normal_preferred, normal_fallback)
 	if nrm != null:
 		mat.normal_enabled = true
 		mat.normal_scale = 0.85
 		mat.normal_texture = nrm
+	if not resolved_albedo.is_empty() and not GameManager.gfx_low_fx:
+		var orm_path: String = resolved_albedo.get_basename() + "_orm.png"
+		if ResourceLoader.exists(orm_path):
+			var orm_tex: Texture2D = ResourceLoader.load(orm_path) as Texture2D
+			if orm_tex != null:
+				mat.ao_enabled = true
+				mat.ao_texture = orm_tex
+				mat.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+				mat.ao_light_affect = 0.42
+				mat.roughness = 1.0
+				mat.roughness_texture = orm_tex
+				mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+				if metallic > 0.05:
+					mat.metallic = 1.0
+					mat.metallic_texture = orm_tex
+					mat.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
 	return mat
 
 
