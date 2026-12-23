@@ -43,19 +43,45 @@ func get_prompt() -> String:
 		return "Nyalakan Genset Pos"
 	if action_id == "wait_time":
 		return QuestManager.get_wait_prompt_label()
+	if action_id == "ch4_lever_switch":
+		if not QuestManager.ch4_signal_unlocked:
+			return "Buka Sandi Panel Tuas Wesel (4 Digit)"
+		return "Tarik Tuas Pemindah Jalur Rel"
 	if action_id == "ch4_lorry_push":
+		if not QuestManager.ch4_brake_key_taken:
+			return "Periksa Rem Lori (Terkunci)"
 		var stg: int = QuestManager.ch4_lorry_stage
 		if stg >= 2:
-			return "Dorong Lori Kayu — Dobrak Gerbang! (3/3)"
+			return "Dorong Lori Kayu - Dobrak Gerbang! (3/3)"
 		return "Dorong Lori Kayu (Tahap %d/3)" % (stg + 1)
 	if action_id == "ch5_talk_hendra":
 		return "Temui Pak Hendra (Kunci Pendopo)" if QuestManager.ch5_hendra_confessed else "Bicara dengan Pak Hendra"
+	if action_id == "ch5_archive_1966":
+		if not QuestManager.ch5_safe_unlocked:
+			return "Buka Sandi Brankas Arsip 1966 (4 Digit)"
+		return "Baca Berkas Asli Perjanjian 1966"
+	if action_id == "ch5_exit_north_gate":
+		if not QuestManager.ch5_breaker_restored:
+			return "Gerbang Utara (Daya Mati - Cek Gudang)"
+		return "Buka Gerbang Utara Menuju Rawa Paku Bumi (Chapter 6)"
+	if action_id == "ch6_patok_1" or action_id == "ch6_patok_2" or action_id == "ch6_patok_3":
+		var idx_p6: int = int(action_id.substr(action_id.length() - 1)) - 1
+		if idx_p6 >= 0 and idx_p6 < 3 and not QuestManager.ch6_braziers_lit[idx_p6]:
+			return "Patok Terbungkus Kabut (Nyalakan Angklo Bara Dulu)"
+	if action_id == "ch6_exit_pendopo":
+		if not QuestManager.is_ch6_guardians_aligned():
+			return "Gerbang Pendopo Tersegel (Putar 2 Arca Dwarapala)"
+		return "Masuk Gerbang Pendopo Inti (Chapter 7)"
 	if action_id == "ch7_attack_boss":
 		return "Tebas Penunggu (Kapak)"
 	if action_id == "ch7_seal_altar":
-		if QuestManager.is_ch7_lanterns_done():
+		if QuestManager.is_ch7_ritual_ready():
 			return "Tebas / Aktifkan Altar Segel (Keputusan Final)"
-		return "Altar Segel (Nyalakan Lentera %d/3 dulu)" % QuestManager.get_ch7_lantern_count()
+		if not QuestManager.is_ch7_lanterns_done():
+			return "Altar Segel (Nyalakan Lentera %d/3 dulu)" % QuestManager.get_ch7_lantern_count()
+		if not QuestManager.ch7_gong_struck:
+			return "Altar Segel (Tabuh Gong Perunggu Pendopo dulu)"
+		return "Altar Segel (Nyalakan 2 Kuali Kemenyan dulu)" 
 	return prompt_label
 
 
@@ -65,13 +91,13 @@ func get_interact_context() -> String:
 	if not consumable_id.is_empty():
 		return "pickup"
 	match action_id:
-		"read_logbook", "read_torn_pages", "ch2_clue_pembalak", "ch2_final_log", "ch3_clue_daftar", "ch3_clue_pesan", "ch4_car_archive", "ch5_archive_1966":
+		"read_logbook", "read_torn_pages", "ch2_clue_pembalak", "ch2_final_log", "ch3_clue_daftar", "ch3_clue_pesan", "ch3_note_klinik", "ch3_note_kades", "ch4_car_archive", "ch4_clue_depot_log", "ch4_clue_carriage_note", "ch4_note_telegraph", "ch5_archive_1966", "ch5_clue_lobby_ledger", "ch5_clue_radio_log", "ch5_note_darma_photo", "ch6_clue_camp_1996", "ch6_clue_boat_1996", "ch6_note_bagus_dogtag", "ch7_clue_prasasti_1966", "ch7_clue_darma_diary", "ch7_note_sesajen_1966":
 			return "read"
 		"use_radio", "ch2_clue_rawa":
 			return "radio"
 		"pickup_fuel":
 			return "fuel"
-		"start_genset", "ch4_lever_switch":
+		"start_genset", "ch4_lever_switch", "ch5_breaker_switch", "ch6_brazier_1", "ch6_brazier_2", "ch6_brazier_3", "ch6_guardian_left", "ch6_guardian_right", "ch7_ritual_gong", "ch7_cauldron_left", "ch7_cauldron_right":
 			return "power"
 		"pickup_road_supply", "day1_unpack", "pack_emergency_supplies", "ch4_lorry_push", "ch5_pickup_battery", "ch5_pickup_medkit":
 			return "box"
@@ -89,7 +115,7 @@ func get_interact_context() -> String:
 			return "inspect"
 		"enter_chapter_2", "ch2_exit_gate", "ch2b_enter_dukuh_sela", "ch4_exit_tunnel", "ch5_exit_north_gate":
 			return "gate"
-		"ch3_talk_sari", "ch3_talk_jaka", "ch3_confront_darma", "ch3_confront_hendra", "ch1_talk_hendra", "ch3_clue_sesajen", "ch3_kentongan", "ch4_ally_rescue", "ch4_talk_sari", "ch4_talk_jaka", "ch4_talk_darma", "ch4_tunnel_talk_sari", "ch4_tunnel_talk_jaka", "ch4_tunnel_talk_darma", "ch5_talk_hendra":
+		"ch3_talk_sari", "ch3_talk_jaka", "ch3_confront_darma", "ch3_confront_hendra", "ch1_talk_hendra", "ch3_clue_sesajen", "ch3_kentongan", "ch3_kades_lockbox", "ch4_ally_rescue", "ch4_talk_sari", "ch4_talk_jaka", "ch4_talk_darma", "ch4_tunnel_talk_sari", "ch4_tunnel_talk_jaka", "ch4_tunnel_talk_darma", "ch4_clue_brake_key", "ch5_talk_hendra":
 			return "inspect"
 		"ch5_archive_key":
 			return "pickup"

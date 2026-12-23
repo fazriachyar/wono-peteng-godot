@@ -6,6 +6,7 @@ signal dialogue_logged(speaker: String, text: String)
 signal ch7_boss_attacked()
 signal ch7_stalker_attacked(stalker_index: int)
 signal logbook_reader_requested(first_time: bool)
+signal keypad_puzzle_requested(puzzle_id: String, title: String, clue_text: String, expected_code: String)
 signal warung_shop_requested()
 signal notice_board_opened()
 
@@ -103,6 +104,11 @@ var ch3_clue_daftar: bool = false
 var ch3_clue_pesan: bool = false
 var ch3_clue_sesajen: bool = false
 var ch3_kentongan_rung: bool = false
+var ch3_kentongan_strikes: int = 0
+var ch3_kentongan_signal_done: bool = false
+var ch3_kades_box_opened: bool = false
+var ch3_note_klinik_read: bool = false
+var ch3_note_kades_read: bool = false
 var ch3_talked_sari: bool = false
 var ch3_talked_jaka: bool = false
 var ch3_confronted_darma: bool = false
@@ -114,7 +120,12 @@ var ch4_talked_sari: bool = false
 var ch4_talked_jaka: bool = false
 var ch4_talked_darma: bool = false
 var ch4_car_inspected: bool = false
+var ch4_clue_depot_log: bool = false
+var ch4_clue_carriage_note: bool = false
+var ch4_signal_unlocked: bool = false
 var ch4_lever_pulled: bool = false
+var ch4_brake_key_taken: bool = false
+var ch4_note_telegraph_read: bool = false
 var ch4_lorry_stage: int = 0 # 0..3 (3 = gerbang terowongan jebol)
 var ch4_tunnel_talked_sari: bool = false
 var ch4_tunnel_talked_jaka: bool = false
@@ -123,18 +134,35 @@ var ch4_tunnel_talked_darma: bool = false
 # === CHAPTER 5: Pos Induk Kehutanan & Gudang Arsip Lama (5 Babak) ===
 var ch5_hendra_confessed: bool = false
 var ch5_archive_key_found: bool = false
+var ch5_clue_lobby_ledger: bool = false
+var ch5_clue_radio_log: bool = false
+var ch5_safe_unlocked: bool = false
 var ch5_blackout_active: bool = false
+var ch5_breaker_restored: bool = false
+var ch5_note_darma_photo_read: bool = false
 var ch5_pendopo_key_received: bool = false
 var ch5_battery_taken: bool = false
 var ch5_medkit_taken: bool = false
 
 # === CHAPTER 6: Rawa Paku Bumi & Tiga Petilasan ===
+var ch6_clue_camp_1996: bool = false
+var ch6_clue_boat_1996: bool = false
+var ch6_note_bagus_dogtag: bool = false
+var ch6_braziers_lit: Array[bool] = [false, false, false]
 var ch6_patok_states: Array[String] = ["", "", ""]
 var ch6_pending_patok_idx: int = -1
+var ch6_guardian_left_aligned: bool = false
+var ch6_guardian_right_aligned: bool = false
 var ch6_pursuit_started: bool = false
 
 # === CHAPTER 7: Jantung Wono Peteng (Klimaks Final & 4 Ending) ===
+var ch7_clue_prasasti_1966: bool = false
+var ch7_clue_darma_diary: bool = false
+var ch7_note_sesajen_1966: bool = false
 var ch7_lanterns_lit: Array[bool] = [false, false, false]
+var ch7_gong_struck: bool = false
+var ch7_cauldron_left_lit: bool = false
+var ch7_cauldron_right_lit: bool = false
 var ch7_boss_defeated: bool = false
 var ch7_darma_talked: bool = false
 var ch7_ally_talked: bool = false
@@ -238,6 +266,11 @@ func reset_all() -> void:
 	ch3_clue_pesan = false
 	ch3_clue_sesajen = false
 	ch3_kentongan_rung = false
+	ch3_kentongan_strikes = 0
+	ch3_kentongan_signal_done = false
+	ch3_kades_box_opened = false
+	ch3_note_klinik_read = false
+	ch3_note_kades_read = false
 	ch3_talked_sari = false
 	ch3_talked_jaka = false
 	ch3_confronted_darma = false
@@ -247,21 +280,43 @@ func reset_all() -> void:
 	ch4_talked_jaka = false
 	ch4_talked_darma = false
 	ch4_car_inspected = false
+	ch4_clue_depot_log = false
+	ch4_clue_carriage_note = false
+	ch4_signal_unlocked = false
 	ch4_lever_pulled = false
+	ch4_brake_key_taken = false
+	ch4_note_telegraph_read = false
 	ch4_lorry_stage = 0
 	ch4_tunnel_talked_sari = false
 	ch4_tunnel_talked_jaka = false
 	ch4_tunnel_talked_darma = false
 	ch5_hendra_confessed = false
 	ch5_archive_key_found = false
+	ch5_clue_lobby_ledger = false
+	ch5_clue_radio_log = false
+	ch5_safe_unlocked = false
 	ch5_blackout_active = false
+	ch5_breaker_restored = false
+	ch5_note_darma_photo_read = false
 	ch5_pendopo_key_received = false
 	ch5_battery_taken = false
 	ch5_medkit_taken = false
+	ch6_clue_camp_1996 = false
+	ch6_clue_boat_1996 = false
+	ch6_note_bagus_dogtag = false
+	ch6_braziers_lit = [false, false, false]
 	ch6_patok_states = ["", "", ""]
 	ch6_pending_patok_idx = -1
+	ch6_guardian_left_aligned = false
+	ch6_guardian_right_aligned = false
 	ch6_pursuit_started = false
+	ch7_clue_prasasti_1966 = false
+	ch7_clue_darma_diary = false
+	ch7_note_sesajen_1966 = false
 	ch7_lanterns_lit = [false, false, false]
+	ch7_gong_struck = false
+	ch7_cauldron_left_lit = false
+	ch7_cauldron_right_lit = false
 	ch7_boss_defeated = false
 	ch7_darma_talked = false
 	ch7_ally_talked = false
@@ -303,6 +358,18 @@ func is_ch6_patoks_done() -> bool:
 	return get_ch6_patok_done_count() >= 3
 
 
+func get_ch6_braziers_lit_count() -> int:
+	var c: int = 0
+	for b: bool in ch6_braziers_lit:
+		if b:
+			c += 1
+	return c
+
+
+func is_ch6_guardians_aligned() -> bool:
+	return ch6_guardian_left_aligned and ch6_guardian_right_aligned
+
+
 func get_ch7_lantern_count() -> int:
 	var c7: int = 0
 	for lit: bool in ch7_lanterns_lit:
@@ -313,6 +380,14 @@ func get_ch7_lantern_count() -> int:
 
 func is_ch7_lanterns_done() -> bool:
 	return get_ch7_lantern_count() >= 3
+
+
+func is_ch7_cauldrons_lit() -> bool:
+	return ch7_cauldron_left_lit and ch7_cauldron_right_lit
+
+
+func is_ch7_ritual_ready() -> bool:
+	return is_ch7_lanterns_done() and ch7_gong_struck and is_ch7_cauldrons_lit()
 
 
 func get_patrol_log_count() -> int:
@@ -513,15 +588,55 @@ func get_active_objective_data() -> Dictionary:
 					"",
 					Vector2(-16.5, 36.0)
 				)
+			if not ch4_signal_unlocked:
+				if not ch4_clue_depot_log:
+					return _make_obj(
+						"ch4_clue_depot_log",
+						"Manifest 1966 (Depo Loko)",
+						"[Stasiun Loko] Cari petunjuk sandi tuas wesel di meja kerja Depo Loko Tua.",
+						"Kotak pengunci tuas wesel di Pos Jaga Rel membutuhkan sandi 4 digit. Periksa Manifest Penutupan Jalur 1966 di meja kerja dalam Depo Loko Tua.",
+						"Meja kerja Depo Loko Tua (-19.5, -8.3)",
+						"",
+						Vector2(-19.55, -8.3)
+					)
+				if not ch4_clue_carriage_note:
+					return _make_obj(
+						"ch4_clue_carriage_note",
+						"Catatan Masinis (Gerbong #1)",
+						"[Stasiun Loko] Periksa Catatan Masinis Terakhir di Gerbong Kayu Timur #1.",
+						"Manifest 1966 menyebut nomor lokomotif terakhir disimpan oleh masinis di Gerbong Kayu Timur #1. Temukan 2 digit terakhir sandi panel wesel di sana.",
+						"Gerbong Kayu Timur #1 (20, 8)",
+						"",
+						Vector2(20.0, 8.0)
+					)
+				return _make_obj(
+					"ch4_lever_switch",
+					"Panel Sandi Tuas (Pos Jaga)",
+					"[Stasiun Loko] Masukkan sandi 4 digit di Pos Jaga Rel (Tahun Tutup + No. Loko).",
+					"Gabungkan 2 digit tahun penutupan jalur (1966) dan 2 digit nomor lokomotif terakhir (Loko 04) untuk membuka gembok panel tuas wesel di Pos Jaga Rel.",
+					"Pos Jaga Rel (-11.5, -26)",
+					"",
+					Vector2(-11.5, -26.0)
+				)
 			if not ch4_lever_pulled:
 				return _make_obj(
 					"ch4_lever_switch",
 					"Tuas Jalur Rel (Pos Jaga)",
 					"[Stasiun Loko] Tarik tuas pemindah jalur rel di dalam Pos Jaga Rel.",
-					"Sesuai rencana Jaka, masuklah ke Pos Jaga Rel di sisi barat rel dan tarik tuas wesel ke jalur utama utara agar lori kayu bisa menghantam gerbang terowongan.",
+					"Gembok panel wesel sudah terbuka! Tarik tuas wesel ke jalur utama utara agar lori kayu bisa menghantam gerbang terowongan.",
 					"Pos Jaga Rel (-11.5, -26)",
 					"",
 					Vector2(-11.5, -26.0)
+				)
+			if not ch4_brake_key_taken:
+				return _make_obj(
+					"ch4_clue_brake_key",
+					"Kunci Rem Lori (Gerbong #2)",
+					"[Stasiun Loko] Ambil Kunci Pelepas Rem Lori di Gerbong Kayu Timur #2.",
+					"Rem besi lori kayu terkunci akibat sabotase tahun 1996. Cari Kunci Pelepas Rem di dalam Gerbong Kayu Timur #2 agar lori bisa didorong.",
+					"Gerbong Kayu Timur #2 (20, -16)",
+					"",
+					Vector2(20.0, -16.0)
 				)
 			if ch4_lorry_stage < 3:
 				var lz_map: Array[float] = [-18.0, -34.0, -50.0]
@@ -529,7 +644,7 @@ func get_active_objective_data() -> Dictionary:
 					"ch4_lorry_push",
 					"Lori Kayu (%d/3)" % ch4_lorry_stage,
 					"[Stasiun Loko] Dorong lori kayu untuk mendobrak gerbang terowongan (%d/3)!" % ch4_lorry_stage,
-					"Dorong lori kayu berat di rel utama sebanyak 3 kali untuk menjebol gerbang besi terowongan utara. Suara derit lori bisa memancing ancaman — tetap waspada!",
+					"Rem lori sudah dilepas! Dorong lori kayu berat di rel utama sebanyak 3 kali untuk menjebol gerbang besi terowongan utara. Suara derit lori memancing Pemburu Kabut, tetap waspada!",
 					"Rel utama utara",
 					"",
 					Vector2(0.0, lz_map[clampi(ch4_lorry_stage, 0, 2)])
@@ -564,12 +679,42 @@ func get_active_objective_data() -> Dictionary:
 					"",
 					Vector2(7.6, 5.4)
 				)
+			if not ch5_safe_unlocked and not GameManager.ch5_archive_1966_found:
+				if not ch5_clue_lobby_ledger:
+					return _make_obj(
+						"ch5_clue_lobby_ledger",
+						"Register Mutasi 1996 (Lobi)",
+						"[Pos Induk] Periksa Buku Register Mutasi di Meja Piket Lobi (clue sandi brankas).",
+						"Berkas 1966 di Ruang Arsip terkunci dalam brankas sandi 4 digit. Cek Buku Register Mutasi di Meja Piket Lobi untuk mencari tahun manipulasi tragedi Regu Polhut.",
+						"Meja Piket Lobi (-1.55, 8.6)",
+						"",
+						Vector2(-1.55, 8.6)
+					)
+				if not ch5_clue_radio_log:
+					return _make_obj(
+						"ch5_clue_radio_log",
+						"Pita Log Radio (Ruang Radio)",
+						"[Pos Induk] Periksa Pita Log Transmisi di konsol Ruang Radio Pusat.",
+						"Cari 2 digit terakhir sandi brankas (tahun penugasan Pak Darma) pada Pita Log Transmisi di meja konsol Ruang Radio Pusat.",
+						"Konsol Ruang Radio (-9.55, 4.35)",
+						"",
+						Vector2(-9.55, 4.35)
+					)
+				return _make_obj(
+					"ch5_archive_1966",
+					"Brankas Arsip 1966",
+					"[Pos Induk] Buka Brankas Ruang Arsip (Sandi: Tahun Regu 96 + Tugas Darma 11).",
+					"Masuk ke Ruang Arsip di sayap barat utara dan masukkan sandi 4 digit (9611) untuk membuka Brankas Berkas Asli Perjanjian 1966.",
+					"Ruang Arsip (-8.2, -6.5)",
+					"",
+					Vector2(-8.2, -6.5)
+				)
 			if not GameManager.ch5_archive_1966_found:
 				return _make_obj(
 					"ch5_archive_1966",
 					"Berkas Perjanjian 1966",
-					"[Pos Induk] Buka Ruang Arsip & baca Berkas Asli Perjanjian 1966.",
-					"Gunakan kunci untuk membuka pintu Ruang Arsip di sayap barat utara gedung. Baca dokumen asli tentang 3 Paku Bumi & Sang Penunggu.",
+					"[Pos Induk] Baca Berkas Asli Perjanjian 1966 di meja Ruang Arsip.",
+					"Brankas arsip sudah terbuka! Baca Berkas Asli Perjanjian 1966 tentang 3 Paku Bumi dan Sang Penunggu.",
 					"Ruang Arsip (-8.2, -6.5)",
 					"",
 					Vector2(-8.2, -6.5)
@@ -579,43 +724,86 @@ func get_active_objective_data() -> Dictionary:
 					"ch5_return_hendra",
 					"Pak Hendra (BLACKOUT!)",
 					"[Pos Induk] LISTRIK PADAM! Kembali ke Ruang Radio menemui Pak Hendra sekarang!",
-					"Seluruh lampu gedung padam setelah berkas 1966 dibuka! Suara ketukan & entitas mengelilingi halaman parkir — segera kembali ke Ruang Radio untuk mendapatkan Kunci Pendopo Petilasan.",
+					"Seluruh lampu gedung padam setelah berkas 1966 dibuka! Suara ketukan & entitas mengelilingi halaman parkir. Segera kembali ke Ruang Radio untuk mendapatkan Kunci Pendopo Petilasan.",
 					"Ruang Radio Pusat (-8.2, 6.2)",
 					"pak_hendra_ch5",
 					Vector2(-8.2, 6.2)
 				)
+			if not ch5_breaker_restored:
+				return _make_obj(
+					"ch5_breaker_switch",
+					"Panel Sekring Darurat (Gudang)",
+					"[Pos Induk] Nyalakan Panel Sekring Darurat di Gudang Peralatan agar Gerbang Utara terbuka!",
+					"Kunci magnetik Gerbang Parkir Utara mati akibat blackout! Masuk ke Gudang Peralatan (sayap timur utara) dan naikkan tuas Panel Sekring Darurat.",
+					"Gudang Peralatan (6.8, -0.3)",
+					"",
+					Vector2(6.8, -0.3)
+				)
 			return _make_obj(
 				"ch5_exit_north_gate",
 				"Gerbang Parkir Utara",
-				"[Pos Induk] Bawa Kunci Pendopo & buka Gerbang Utara menuju Rawa Paku Bumi!",
-				"Keputusan sudah diambil dan Kunci Pendopo Petilasan ada di tanganmu. Keluar lewat pintu utara melewati halaman parkir menuju Rawa Paku Bumi.",
+				"[Pos Induk] Daya gerbang pulih! Bawa Kunci Pendopo & keluar lewat Gerbang Utara!",
+				"Kunci Pendopo sudah di tangan dan daya gerbang utara aktif kembali. Lewati halaman parkir berkabut menuju Rawa Paku Bumi.",
 				"Gerbang Parkir Utara (0, -46)",
 				"",
 				Vector2(0.0, -46.0)
 			)
 		GameManager.ChapterId.CHAPTER_6:
+			if not ch6_clue_camp_1996 and get_ch6_braziers_lit_count() == 0 and get_ch6_patok_done_count() == 0:
+				return _make_obj(
+					"ch6_clue_camp_1996",
+					"Kamp Regu Polhut 1996",
+					"[Rawa Paku Bumi] Periksa Tas Lapangan Regu Polhut 1996 di persimpangan dermaga.",
+					"Di persimpangan awal jembatan kayu terdapat sisa peralatan Regu Polhut 1996 yang hilang. Periksa catatan mereka untuk mengetahui cara menyibak selubung kabut pada 3 Patok Paku Bumi.",
+					"Persimpangan Dermaga (-2, 26)",
+					"",
+					Vector2(-1.95, 26.2)
+				)
 			if not is_ch6_patoks_done():
 				var p_pos6: Array[Vector2] = [Vector2(-42.0, 10.0), Vector2(0.0, -8.0), Vector2(42.0, 10.0)]
+				var b_pos6: Array[Vector2] = [Vector2(-38.4, 13.4), Vector2(-3.6, -4.8), Vector2(38.4, 13.4)]
 				var p_names6: Array[String] = ["Petilasan Barat (Beringin Tua)", "Petilasan Tengah (Sumur Darah)", "Petilasan Timur (Batu Altar)"]
 				var p_idx6: int = 0
 				for i6: int in range(3):
 					if ch6_patok_states[i6].is_empty():
 						p_idx6 = i6
 						break
+				if not ch6_braziers_lit[p_idx6]:
+					return _make_obj(
+						"ch6_brazier_%d" % (p_idx6 + 1),
+						"Angklo Bara - %s" % p_names6[p_idx6],
+						"[Rawa Paku Bumi] Nyalakan Angklo Bara di %s untuk menyibak selubung Patok (%d/3)." % [p_names6[p_idx6], get_ch6_patok_done_count()],
+						"Patok Paku Bumi di %s masih terbungkus kabut gaib. Nyalakan Angklo Bara besi di tepi pelataran batu agar segel patok bisa disentuh!" % p_names6[p_idx6],
+						p_names6[p_idx6],
+						"",
+						b_pos6[p_idx6]
+					)
 				return _make_obj(
 					"ch6_patoks",
 					p_names6[p_idx6],
-					"[Rawa Paku Bumi] Proses 3 Patok Petilasan (%d/3 — Patah: %d | Kuat: %d)." % [get_ch6_patok_done_count(), GameManager.ch6_patok_broken, GameManager.ch6_patok_reinforced],
-					"Susuri jembatan papan rawa menuju 3 Petilasan Kuno (Barat, Tengah, Timur). Di tiap patok, tentukan apakah akan mematahkannya dengan kapak atau memperkuatnya.",
+					"[Rawa Paku Bumi] Proses Patok %s (%d/3 - Patah: %d | Kuat: %d)." % [p_names6[p_idx6], get_ch6_patok_done_count(), GameManager.ch6_patok_broken, GameManager.ch6_patok_reinforced],
+					"Angklo Bara sudah menyala dan selubung kabut terbuka! Pilih untuk MEMATAHKAN atau MEMPERKUAT Patok Paku Bumi sambil mewaspadai bayangan Pak Darma.",
 					p_names6[p_idx6],
 					"",
 					p_pos6[p_idx6]
 				)
+			if not is_ch6_guardians_aligned():
+				var g_pos: Vector2 = Vector2(-5.1, -62.35) if not ch6_guardian_left_aligned else Vector2(5.1, -62.35)
+				var g_done: int = (1 if ch6_guardian_left_aligned else 0) + (1 if ch6_guardian_right_aligned else 0)
+				return _make_obj(
+					"ch6_guardians",
+					"Arca Dwarapala Gerbang Utara (%d/2)" % g_done,
+					"[Rawa Paku Bumi] Putar kedua Arca Dwarapala di Gerbang Utara saling berhadapan (%d/2)!" % g_done,
+					"Ketiga Patok sudah diproses, tapi segel Gerbang Pendopo masih terkunci! Putar kedua Arca Dwarapala batu di kanan-kiri gerbang agar saling menghadap ke tengah gerbang sambil menghindari kejaran!",
+					"Gerbang Pendopo Utara (0, -62)",
+					"",
+					g_pos
+				)
 			return _make_obj(
 				"ch6_exit_pendopo",
 				"Gerbang Pendopo Inti (Utara)",
-				"[Rawa Paku Bumi] LARI! Pak Darma mengejar — tembus Gerbang Pendopo Inti di Utara!",
-				"Ketiga patok telah ditentukan nasibnya dan Gerbang Utara terbuka! Hindari Pak Darma yang dirasuki kabut dan lari masuk ke Jantung Wono Peteng.",
+				"[Rawa Paku Bumi] SEGEL TERBUKA! Terobos Gerbang Pendopo Inti sekarang!",
+				"Kedua Arca Dwarapala sudah sejajar dan segel Gerbang Utara runtuh! Lari masuk ke Jantung Wono Peteng (Chapter 7) sekarang!",
 				"Gerbang Pendopo Inti (-Z)",
 				"",
 				Vector2(0.0, -64.0)
@@ -640,11 +828,33 @@ func get_active_objective_data() -> Dictionary:
 					"",
 					l_pos7[l_idx7]
 				)
+			if not ch7_gong_struck:
+				return _make_obj(
+					"ch7_ritual_gong",
+					"Gong Perunggu Pendopo",
+					"[Klimaks] 3 Lentera aktif! Tabuh Gong Perunggu di sudut Pendopo untuk meruntuhkan perisai Altar!",
+					"Ketiga Lentera Penanda Arah sudah menyala. Naik ke Pendopo Segel Inti dan tabuh Gong Perunggu kuno di sisi barat laut untuk meruntuhkan perisai resonansi Altar Segel.",
+					"Gong Perunggu Pendopo (-4.6, -4.35)",
+					"",
+					Vector2(-4.6, -4.35)
+				)
+			if not is_ch7_cauldrons_lit():
+				var c_pos7: Vector2 = Vector2(-3.55, -1.55) if not ch7_cauldron_left_lit else Vector2(3.55, -1.55)
+				var c_done7: int = (1 if ch7_cauldron_left_lit else 0) + (1 if ch7_cauldron_right_lit else 0)
+				return _make_obj(
+					"ch7_cauldrons",
+					"Kuali Pedupaan Kemenyan (%d/2)" % c_done7,
+					"[Klimaks] Nyalakan kedua Kuali Pedupaan Kemenyan pengapit Altar (%d/2)!" % c_done7,
+					"Perisai Altar sudah runtuh oleh dentuman Gong! Nyalakan kedua Kuali Pedupaan Kemenyan di kiri dan kanan Altar Segel untuk membuka Keputusan Final.",
+					"Pendopo Segel Inti (pengapit Altar)",
+					"",
+					c_pos7
+				)
 			return _make_obj(
 				"ch7_seal_altar",
 				"Altar Segel Inti",
-				"[Klimaks] Semua lentera aktif! Tebas / aktifkan Altar Segel di Pendopo untuk Keputusan Final!",
-				"Ketiga Lentera Penanda Arah telah menyala dan rune Altar Segel berpendar. Naik ke Pendopo Segel Inti, lalu tebas dengan Kapak atau aktifkan Altar Segel. Pilihan akhir yang tersedia bergantung pada keputusanmu sejak Chapter 3 hingga Chapter 6.",
+				"[Klimaks] Ritual Pendopo lengkap! Tebas / aktifkan Altar Segel untuk Keputusan Final!",
+				"Ketiga Lentera, Gong Perunggu, dan kedua Kuali Kemenyan telah selaras! Tebas dengan Kapak atau aktifkan Altar Segel untuk menentukan akhir Wono Peteng.",
 				"Pendopo Segel Inti (tengah arena)",
 				"",
 				Vector2(0.0, -1.8)
@@ -698,12 +908,22 @@ func get_active_objective_data() -> Dictionary:
 				"",
 				next_pos
 			)
+		if not ch3_kentongan_signal_done:
+			return _make_obj(
+				"ch3_kentongan",
+				"Gardu Ronda (Sandi Kentongan)",
+				"[Dukuh Sela] Bunyikan Sandi Aman Warga di Kentongan Gardu Ronda (%d/3 ketukan)." % ch3_kentongan_strikes,
+				"Terdengar tangisan samar dari Langgar Tua, tetapi penghuninya takut keluar. Dari Buku Daftar Warga tertulis Sandi Aman Warga: pukul Kentongan di Gardu Ronda 3 kali agar warga yang bersembunyi berani muncul.",
+				"Gardu Ronda Miring (Selatan)",
+				"",
+				Vector2(-7.5, 60.5)
+			)
 		if not ch3_talked_sari:
 			return _make_obj(
 				"ch3_talk_sari",
 				"Langgar Tua (Barat)",
-				"[Dukuh Sela] Terdengar suara tangisan dari barat! Periksa Langgar Tua sekarang.",
-				"Setelah 3 petunjuk terkumpul, terdengar bisikan dan tangisan samar dari arah barat desa. Dekati Langgar/Mushola Tua terbengkalai untuk memeriksa siapa yang bersembunyi di sana.",
+				"[Dukuh Sela] Sandi kentongan terjawab! Temui warga yang keluar di Langgar Tua.",
+				"Setelah 3 ketukan sandi aman, pintu belakang Langgar Tua terdengar dibuka pelan. Dekati serambi Langgar Tua di barat desa untuk menemui Sari.",
 				"Belakang serambi Langgar Tua (Barat)",
 				"sari",
 				Vector2(-50.8, -14.2)
@@ -718,12 +938,22 @@ func get_active_objective_data() -> Dictionary:
 				"jaka",
 				Vector2(52.8, -26.5)
 			)
+		if not ch3_kades_box_opened:
+			return _make_obj(
+				"ch3_kades_lockbox",
+				"Peti Arsip Kades (Balai Desa)",
+				"[Dukuh Sela] Pecahkan kode gembok Peti Arsip Kades di Balai Desa Tua.",
+				"Jaka menyebut Pak Kades mengunci bukti Kontrak 1966 & surat tugas palsu di Peti Arsip Balai Desa. Gabungkan 2 digit jumlah nama yang dicoret di Buku Daftar + 2 digit siklus tahun di Sumur Tua.",
+				"Balai Desa Tua (tengah desa)",
+				"",
+				Vector2(-0.15, 2.45)
+			)
 		if not ch3_confronted_darma:
 			return _make_obj(
 				"ch3_confront_darma",
 				"Pak Darma (Gerbang Segel Utara)",
-				"[Dukuh Sela] Menuju Gerbang Segel Utara! Hadapi Pak Darma di tengah kabut.",
-				"Jaka membongkar motif tim penyegel Pak Hendra. Berjalanlah ke Gerbang Segel Utara yang berkabut pekat untuk menghadapi Pak Darma.",
+				"[Dukuh Sela] Bawa bukti Kontrak 1966 ke Gerbang Segel Utara & hadapi Pak Darma!",
+				"Salinan Kontrak 1966 dan bukti tanda tangan Pak Hendra sudah di tanganmu. Berjalanlah ke Gerbang Segel Utara yang berkabut pekat untuk menghadapi Pak Darma.",
 				"Gerbang Segel Utara (-Z)",
 				"pak_darma",
 				Vector2(0.0, -70.5)
@@ -1472,32 +1702,39 @@ func get_active_objective() -> String:
 func get_quest_checklist() -> Array[Dictionary]:
 	match GameManager.current_chapter:
 		GameManager.ChapterId.CHAPTER_4:
+			var ch4_clue_count: int = (1 if ch4_clue_depot_log else 0) + (1 if ch4_clue_carriage_note else 0)
 			return [
 				{"text": "Babak 1: Koordinasi dengan Sari, Jaka & Pak Darma (%d/3)" % get_ch4_briefing_count(), "done": is_ch4_briefing_done()},
 				{"text": "Babak 2: Periksa mobil dinas terperosok (Peta 3 Patok & Kaset 1996)", "done": ch4_car_inspected},
-				{"text": "Babak 3: Tarik tuas pemindah jalur rel di pos jaga", "done": ch4_lever_pulled},
-				{"text": "Babak 4: Dorong lori kayu mendobrak gerbang terowongan (%d/3)" % ch4_lorry_stage, "done": ch4_lorry_stage >= 3},
-				{"text": "Babak 5: Masuki terowongan menuju Pos Induk Kehutanan (Ch 5)", "done": false},
+				{"text": "Babak 3: Kumpulkan petunjuk sandi wesel (Depo & Gerbong #1: %d/2)" % ch4_clue_count, "done": ch4_clue_count >= 2 or ch4_signal_unlocked},
+				{"text": "Babak 4: Buka sandi panel & tarik tuas pemindah jalur rel", "done": ch4_lever_pulled},
+				{"text": "Babak 5: Ambil Kunci Rem Lori (Gerbong #2) & dobrak terowongan (%d/3)" % ch4_lorry_stage, "done": ch4_lorry_stage >= 3},
+				{"text": "Babak 6: Masuki terowongan menuju Pos Induk Kehutanan (Ch 5)", "done": false},
 			]
 		GameManager.ChapterId.CHAPTER_5:
+			var ch5_clue_count: int = (1 if ch5_clue_lobby_ledger else 0) + (1 if ch5_clue_radio_log else 0)
 			return [
 				{"text": "Babak 1: Temukan Pak Hendra di Ruang Radio Pusat", "done": ch5_hendra_confessed},
 				{"text": "Babak 2: Ambil Kunci Ruang Arsip di Ruang Rapat Lama", "done": ch5_archive_key_found},
-				{"text": "Babak 3: Buka Ruang Arsip & baca Berkas Perjanjian 1966", "done": GameManager.ch5_archive_1966_found},
-				{"text": "Babak 4: Hadapi Event Blackout & kembali ke Pak Hendra", "done": ch5_pendopo_key_received},
-				{"text": "Babak 5: Buka Gerbang Utara menuju Rawa Paku Bumi (Ch 6)", "done": false},
+				{"text": "Babak 3: Kumpulkan petunjuk sandi brankas (Lobi & Radio: %d/2)" % ch5_clue_count, "done": ch5_clue_count >= 2 or ch5_safe_unlocked},
+				{"text": "Babak 4: Buka Brankas Ruang Arsip & baca Berkas 1966", "done": GameManager.ch5_archive_1966_found},
+				{"text": "Babak 5: Hadapi Blackout, temui Pak Hendra & aktifkan Sekring Gudang", "done": ch5_pendopo_key_received and ch5_breaker_restored},
+				{"text": "Babak 6: Buka Gerbang Utara menuju Rawa Paku Bumi (Ch 6)", "done": false},
 			]
 		GameManager.ChapterId.CHAPTER_6:
 			return [
-				{"text": "Babak 1: Petilasan Barat — Pohon Beringin Tua (%s)" % ("Selesai" if not ch6_patok_states[0].is_empty() else "Belum"), "done": not ch6_patok_states[0].is_empty()},
-				{"text": "Babak 2: Petilasan Tengah — Sumur Darah Kering (%s)" % ("Selesai" if not ch6_patok_states[1].is_empty() else "Belum"), "done": not ch6_patok_states[1].is_empty()},
-				{"text": "Babak 3: Petilasan Timur — Batu Altar Timur (%s)" % ("Selesai" if not ch6_patok_states[2].is_empty() else "Belum"), "done": not ch6_patok_states[2].is_empty()},
-				{"text": "Babak 4: Lolos dari Pak Darma & Masuki Gerbang Pendopo Inti (Ch 7)", "done": false},
+				{"text": "Babak 1: Selidiki jejak Regu Polhut 1996 di Kamp Dermaga", "done": ch6_clue_camp_1996},
+				{"text": "Babak 2: Nyalakan Angklo Bara & proses Patok Barat (Beringin Tua)", "done": not ch6_patok_states[0].is_empty()},
+				{"text": "Babak 3: Nyalakan Angklo Bara & proses Patok Tengah (Sumur Darah)", "done": not ch6_patok_states[1].is_empty()},
+				{"text": "Babak 4: Nyalakan Angklo Bara & proses Patok Timur (Batu Altar)", "done": not ch6_patok_states[2].is_empty()},
+				{"text": "Babak 5: Putar 2 Arca Dwarapala Gerbang Utara (%d/2) & masuk Pendopo (Ch 7)" % ((1 if ch6_guardian_left_aligned else 0) + (1 if ch6_guardian_right_aligned else 0)), "done": is_ch6_guardians_aligned()},
 			]
 		GameManager.ChapterId.CHAPTER_7:
 			return [
 				{"text": "Babak 1: Nyalakan 3 Lentera Penanda Arah (%d/3)" % get_ch7_lantern_count(), "done": is_ch7_lanterns_done()},
-				{"text": "Babak 2: Aktifkan / Tebas Altar Segel Inti & Tentukan Akhir Wono Peteng", "done": GameManager.state == GameManager.GameState.ENDING},
+				{"text": "Babak 2: Tabuh Gong Perunggu Pendopo untuk meruntuhkan perisai Altar", "done": ch7_gong_struck},
+				{"text": "Babak 3: Nyalakan 2 Kuali Pedupaan Kemenyan pengapit Altar (%d/2)" % ((1 if ch7_cauldron_left_lit else 0) + (1 if ch7_cauldron_right_lit else 0)), "done": is_ch7_cauldrons_lit()},
+				{"text": "Babak 4: Aktifkan / Tebas Altar Segel Inti & Tentukan Akhir Wono Peteng", "done": GameManager.state == GameManager.GameState.ENDING},
 			]
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2B:
 		return [
@@ -1507,10 +1744,12 @@ func get_quest_checklist() -> Array[Dictionary]:
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3:
 		return [
 			{"text": "Babak 1: Kumpulkan petunjuk awal di desa kosong (%d/3)" % get_ch3_clue_count(), "done": is_ch3_clues_done()},
-			{"text": "Babak 2: Temukan Sari yang bersembunyi di Langgar Tua Barat", "done": ch3_talked_sari},
-			{"text": "Babak 3: Temukan Jaka yang terluka di dekat Gudang Timur", "done": ch3_talked_jaka},
-			{"text": "Babak 4: Hadapi Pak Darma di Gerbang Segel Utara", "done": ch3_confronted_darma},
-			{"text": "Babak 5: Hadapi Pak Hendra di Gerbang Selatan Dukuh Sela", "done": not GameManager.ch3_choice.is_empty()},
+			{"text": "Babak 2: Bunyikan Sandi Aman Warga (3 ketukan kentongan Gardu Ronda)", "done": ch3_kentongan_signal_done},
+			{"text": "Babak 3: Temui Sari yang keluar dari persembunyian di Langgar Tua", "done": ch3_talked_sari},
+			{"text": "Babak 4: Temui Jaka yang terluka di dekat Gudang Kayu Timur", "done": ch3_talked_jaka},
+			{"text": "Babak 5: Buka Peti Arsip Kades di Balai Desa (kode 4 digit)", "done": ch3_kades_box_opened},
+			{"text": "Babak 6: Hadapi Pak Darma di Gerbang Segel Utara dengan bukti 1966", "done": ch3_confronted_darma},
+			{"text": "Babak 7: Hadapi Pak Hendra di Gerbang Selatan Dukuh Sela", "done": not GameManager.ch3_choice.is_empty()},
 		]
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1:
 		if GameManager.ch2_returned_to_post:
@@ -1666,6 +1905,14 @@ func is_action_available(action_id: String) -> bool:
 				return ch4_lorry_stage >= 3 and not ch4_tunnel_talked_darma
 			"ch4_car_archive":
 				return ch4_chase_completed and not ch4_car_inspected
+			"ch4_clue_depot_log":
+				return ch4_chase_completed and not ch4_clue_depot_log
+			"ch4_clue_carriage_note":
+				return ch4_chase_completed and not ch4_clue_carriage_note
+			"ch4_clue_brake_key":
+				return ch4_chase_completed and not ch4_brake_key_taken
+			"ch4_note_telegraph":
+				return ch4_chase_completed and not ch4_note_telegraph_read
 			"ch4_lever_switch":
 				return is_ch4_briefing_done() and ch4_car_inspected and not ch4_lever_pulled
 			"ch4_lorry_push":
@@ -1680,10 +1927,18 @@ func is_action_available(action_id: String) -> bool:
 				return (not ch5_hendra_confessed) or (GameManager.ch5_archive_1966_found and not ch5_pendopo_key_received)
 			"ch5_archive_key":
 				return ch5_hendra_confessed and not ch5_archive_key_found
+			"ch5_clue_lobby_ledger":
+				return not ch5_clue_lobby_ledger
+			"ch5_clue_radio_log":
+				return not ch5_clue_radio_log
+			"ch5_note_darma_photo":
+				return ch5_archive_key_found and not ch5_note_darma_photo_read
 			"ch5_archive_1966":
 				return ch5_archive_key_found and not GameManager.ch5_archive_1966_found
 			"ch5_choose_redeem_hendra", "ch5_choose_abandon_hendra":
 				return GameManager.ch5_archive_1966_found and not ch5_pendopo_key_received
+			"ch5_breaker_switch":
+				return ch5_blackout_active and not ch5_breaker_restored
 			"ch5_pickup_battery":
 				return not ch5_battery_taken
 			"ch5_pickup_medkit":
@@ -1700,6 +1955,18 @@ func is_action_available(action_id: String) -> bool:
 				return not ch7_lanterns_lit[1]
 			"ch7_lantern_3":
 				return not ch7_lanterns_lit[2]
+			"ch7_clue_prasasti_1966":
+				return not ch7_clue_prasasti_1966
+			"ch7_clue_darma_diary":
+				return not ch7_clue_darma_diary
+			"ch7_note_sesajen_1966":
+				return not ch7_note_sesajen_1966
+			"ch7_ritual_gong":
+				return is_ch7_lanterns_done() and not ch7_gong_struck
+			"ch7_cauldron_left":
+				return ch7_gong_struck and not ch7_cauldron_left_lit
+			"ch7_cauldron_right":
+				return ch7_gong_struck and not ch7_cauldron_right_lit
 			"ch7_seal_altar":
 				return true
 			"ch7_attack_boss":
@@ -1720,12 +1987,28 @@ func is_action_available(action_id: String) -> bool:
 				return false
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_6:
 		match action_id:
+			"ch6_clue_camp_1996":
+				return not ch6_clue_camp_1996
+			"ch6_clue_boat_1996":
+				return not ch6_clue_boat_1996
+			"ch6_note_bagus_dogtag":
+				return not ch6_note_bagus_dogtag
+			"ch6_brazier_1":
+				return not ch6_braziers_lit[0]
+			"ch6_brazier_2":
+				return not ch6_braziers_lit[1]
+			"ch6_brazier_3":
+				return not ch6_braziers_lit[2]
 			"ch6_patok_1":
 				return ch6_patok_states[0].is_empty()
 			"ch6_patok_2":
 				return ch6_patok_states[1].is_empty()
 			"ch6_patok_3":
 				return ch6_patok_states[2].is_empty()
+			"ch6_guardian_left":
+				return is_ch6_patoks_done() and not ch6_guardian_left_aligned
+			"ch6_guardian_right":
+				return is_ch6_patoks_done() and not ch6_guardian_right_aligned
 			"ch6_exit_pendopo":
 				return is_ch6_patoks_done()
 			_:
@@ -1746,12 +2029,18 @@ func is_action_available(action_id: String) -> bool:
 				return not ch3_clue_pesan
 			"ch3_clue_sesajen":
 				return not ch3_clue_sesajen
+			"ch3_note_klinik":
+				return not ch3_note_klinik_read
+			"ch3_note_kades":
+				return not ch3_note_kades_read
 			"ch3_talk_sari":
-				return is_ch3_clues_done() and not ch3_talked_sari
+				return is_ch3_clues_done() and ch3_kentongan_signal_done and not ch3_talked_sari
 			"ch3_talk_jaka":
 				return ch3_talked_sari and not ch3_talked_jaka
+			"ch3_kades_lockbox":
+				return not ch3_kades_box_opened
 			"ch3_confront_darma":
-				return ch3_talked_sari and ch3_talked_jaka and not ch3_confronted_darma
+				return ch3_talked_sari and ch3_talked_jaka and ch3_kades_box_opened and not ch3_confronted_darma
 			"ch3_confront_hendra":
 				return ch3_confronted_darma and GameManager.ch3_choice.is_empty()
 			"ch3_choose_save_villagers", "ch3_choose_chase_hendra":
@@ -2672,58 +2961,91 @@ func handle_story_action(action_id: String) -> bool:
 			GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_3)
 			return true
 
-		# === CHAPTER 3: Desa Kosong Dukuh Sela (5 Babak Investigasi) ===
+		# === CHAPTER 3: Desa Kosong Dukuh Sela (7 Babak Investigasi & Puzzle) ===
 		"ch3_kentongan":
 			ch3_kentongan_rung = true
 			AudioManager.play_sfx("res://assets/audio/sfx/kentongan.ogg", -4.0, 0.04)
-			AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -8.0, 0.06)
-			GameManager.horror_pulse.emit(0.35)
-			GameManager.push_notification("Kentongan Gardu Ronda", "Suara kentongan tua menggema di desa kosong... sesuatu berbisik dari balik kabut.", 4.5)
+			if is_ch3_clues_done() and not ch3_kentongan_signal_done:
+				ch3_kentongan_strikes += 1
+				if ch3_kentongan_strikes == 1:
+					GameManager.push_notification("Sandi Kentongan (1/3)", "Tung! Gema pertama memecah kabut Dukuh Sela. Pukul 2 kali lagi untuk Sandi Aman Warga.", 4.5)
+				elif ch3_kentongan_strikes == 2:
+					AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -8.0, 0.05)
+					GameManager.push_notification("Sandi Kentongan (2/3)", "Tung! Tangisan samar di arah Langgar Tua mendadak berhenti. Satu ketukan lagi...", 4.5)
+				else:
+					ch3_kentongan_signal_done = true
+					AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -5.0, 0.03)
+					AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch3_kentongan_done.ogg", -1.0)
+					GameManager.horror_pulse.emit(0.45)
+					_add_log("Sandi Kentongan Terjawab", "Tiga ketukan kentongan (Sandi Aman Warga) membuat penyintas di Langgar Tua Barat berani membuka pintu persembunyiannya.")
+					GameManager.push_notification("Sandi Aman Warga (3/3)!", "Pintu belakang Langgar Tua di barat terdengar terbuka pelan. Seseorang berani keluar menemuimu!", 6.5)
+			else:
+				AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -8.0, 0.06)
+				GameManager.horror_pulse.emit(0.30)
+				GameManager.push_notification("Kentongan Gardu Ronda", "Suara kentongan tua menggema di desa kosong... sesuatu berbisik dari balik kabut.", 4.5)
 
 		"ch3_clue_daftar":
 			if ch3_clue_daftar:
 				return false
 			ch3_clue_daftar = true
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
-			_add_log("Balai Desa Tua", "Buku daftar warga berhenti di tanggal 14: 18 nama dicoret dengan tinta merah — 'tidak mengungsi, diambil'.")
+			_add_log("Balai Desa Tua", "Buku daftar warga berhenti di tanggal 14: 18 nama dicoret tinta merah ('tidak mengungsi, diambil'). Catatan sampul: 'Sandi Aman Warga: pukul kentongan Gardu Ronda 3 kali agar warga di Langgar berani keluar.'")
 			if is_ch3_clues_done():
 				AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -4.0, 0.04)
 				AudioManager.play_sfx("res://assets/audio/sfx/ghost_knock_door.ogg", -6.0, 0.04)
 				GameManager.horror_pulse.emit(0.55)
-				GameManager.push_notification("Suara dari Barat!", "Terdengar tangisan & bisikan samar dari arah Langgar Tua di barat desa! Seseorang bersembunyi di sana...", 7.0)
+				GameManager.push_notification("Warga Bersembunyi di Langgar!", "Terdengar tangisan di barat, tapi pintu dikunci dari dalam. Bunyikan Sandi Aman Warga (3 ketukan kentongan di Gardu Ronda)!", 7.5)
 			else:
-				GameManager.push_notification("Petunjuk Dukuh Sela (%d/3)" % get_ch3_clue_count(), "Buku daftar warga: 18 nama dicoret tinta merah. Cari petunjuk lainnya!", 5.0)
+				GameManager.push_notification("Petunjuk Dukuh Sela (%d/3)" % get_ch3_clue_count(), "18 nama dicoret tinta merah & catatan Sandi Kentongan 3 ketukan ditemukan!", 5.5)
 
 		"ch3_clue_pesan":
 			if ch3_clue_pesan:
 				return false
 			ch3_clue_pesan = true
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -4.0, 0.04)
-			_add_log("Rumah Selatan-Barat", "Pesan terakhir warga: 'Kalau pintu diketuk 3 kali setelah kentongan, lari ke Langgar — jangan ke Gerbang Utara!'")
+			_add_log("Rumah Selatan-Barat", "Pesan terakhir warga: 'Kalau kabut turun, lari ke Langgar dan tunggu 3 ketukan kentongan. Sebelum hilang, Pak Kades mengunci bukti perjanjian 1966 di Peti Arsip Balai Desa.'")
 			if is_ch3_clues_done():
 				AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -4.0, 0.04)
 				AudioManager.play_sfx("res://assets/audio/sfx/ghost_knock_door.ogg", -6.0, 0.04)
 				GameManager.horror_pulse.emit(0.55)
-				GameManager.push_notification("Suara dari Barat!", "Terdengar tangisan & bisikan samar dari arah Langgar Tua di barat desa! Seseorang bersembunyi di sana...", 7.0)
+				GameManager.push_notification("Warga Bersembunyi di Langgar!", "Terdengar tangisan di barat, tapi pintu dikunci dari dalam. Bunyikan Sandi Aman Warga (3 ketukan kentongan di Gardu Ronda)!", 7.5)
 			else:
-				GameManager.push_notification("Petunjuk Dukuh Sela (%d/3)" % get_ch3_clue_count(), "Pesan terakhir ditemukan! Warga sempat bersembunyi di Langgar Tua.", 5.0)
+				GameManager.push_notification("Petunjuk Dukuh Sela (%d/3)" % get_ch3_clue_count(), "Pesan warga: tunggu 3 ketukan kentongan & Pak Kades mengunci arsip 1966 di Balai Desa.", 5.5)
 
 		"ch3_clue_sesajen":
 			if ch3_clue_sesajen:
 				return false
 			ch3_clue_sesajen = true
 			AudioManager.play_sfx("res://assets/audio/sfx/ghost_scratch_wood.ogg", -6.0, 0.05)
-			_add_log("Sumur Tua Berlumut", "Jejak sesajen tua masih berbau kemenyan dingin — di sampingnya tergores angka '15 TAHUN'.")
+			_add_log("Sumur Tua Berlumut", "Jejak sesajen kemenyan dingin dengan goresan angka '15 TAHUN' (1966 -> 1981 -> 1996). Tiga kali pergantian penjaga, dan nama ketiga bukan warga desa.")
 			if is_ch3_clues_done():
 				AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -4.0, 0.04)
 				AudioManager.play_sfx("res://assets/audio/sfx/ghost_knock_door.ogg", -6.0, 0.04)
 				GameManager.horror_pulse.emit(0.55)
-				GameManager.push_notification("Suara dari Barat!", "Terdengar tangisan & bisikan samar dari arah Langgar Tua di barat desa! Seseorang bersembunyi di sana...", 7.0)
+				GameManager.push_notification("Warga Bersembunyi di Langgar!", "Terdengar tangisan di barat, tapi pintu dikunci dari dalam. Bunyikan Sandi Aman Warga (3 ketukan kentongan di Gardu Ronda)!", 7.5)
 			else:
-				GameManager.push_notification("Petunjuk Dukuh Sela (%d/3)" % get_ch3_clue_count(), "Jejak sesajen '15 TAHUN' ditemukan di tepi sumur!", 5.0)
+				GameManager.push_notification("Petunjuk Dukuh Sela (%d/3)" % get_ch3_clue_count(), "Goresan '15 TAHUN' (1966-1981-1996) ditemukan di tepi sumur!", 5.5)
+
+		"ch3_note_klinik":
+			if ch3_note_klinik_read:
+				return false
+			ch3_note_klinik_read = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch3_note_klinik.ogg", -1.0)
+			_add_log("Catatan Bidan Desa", "Tiga malam sebelum desa kosong, semua warga mengigau mendengar suara peluit lori kayu 1966 dari arah stasiun utara. Siapa pun yang menjawab suara itu langsung hilang saat fajar.")
+			GameManager.push_notification("Catatan Bidan Desa", "Warga mengaku mendengar suara peluit lori kayu 1966 dari utara sebelum menghilang.", 6.0)
+
+		"ch3_note_kades":
+			if ch3_note_kades_read:
+				return false
+			ch3_note_kades_read = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch3_note_kades.ogg", -1.0)
+			_add_log("Surat Robek Pak Kades", "'Orang berseragam hijau dari Pos Induk mengancam desa agar tutup mulut soal Regu Polhut 1996 yang tewas di Rawa Paku Bumi. Jika terjadi apa-apa padaku, buka peti besi di Balai Desa!'")
+			GameManager.push_notification("Surat Robek Pak Kades", "Pak Kades diancam pejabat Pos Induk agar membungkam tragedi Regu Polhut 1996!", 6.5)
 
 		"ch3_talk_sari":
-			if not is_ch3_clues_done() or ch3_talked_sari:
+			if not is_ch3_clues_done() or not ch3_kentongan_signal_done or ch3_talked_sari:
 				return false
 			ch3_talked_sari = true
 			_add_log("Sari (Langgar Tua)", "Warga tidak semuanya pergi — Wono Peteng meminta penjaga pengganti tiap 15 tahun. Pak Darma sengaja memancingmu ke sini! Cari Jaka di dekat Gudang Kayu Timur.")
@@ -2734,11 +3056,26 @@ func handle_story_action(action_id: String) -> bool:
 				return false
 			ch3_talked_jaka = true
 			AudioManager.play_voice("res://assets/audio/voices/voice_jaka_ch3.ogg")
-			_add_log("Jaka (Gudang Timur)", "Laporan cuti Pak Darma palsu — tim penyegel Pak Hendra menuju Dukuh Sela untuk menutup semua saksi! Pak Darma menunggumu di Gerbang Segel Utara.")
+			_add_log("Jaka (Gudang Timur)", "Laporan cuti Pak Darma palsu — tim penyegel Pak Hendra menuju Dukuh Sela! Jaka berbisik: 'Buka Peti Arsip Kades di Balai Desa dulu! Kodenya: jumlah nama yang dicoret di Buku Daftar + siklus tahun di Sumur Tua.'")
 			GameManager.cutscene_requested.emit("ch3_jaka_found")
 
+		"ch3_kades_lockbox":
+			if ch3_kades_box_opened:
+				return false
+			if not ch3_talked_jaka:
+				AudioManager.play_sfx("res://assets/audio/sfx/door_lock.ogg", -5.0, 0.04)
+				GameManager.push_notification("Peti Arsip Terkunci", "Peti besi ini digembok 4 angka. Cari penyintas di desa dulu untuk tahu kombinasi kodenya.", 5.0)
+				return false
+			keypad_puzzle_requested.emit(
+				"ch3_kades_lockbox",
+				"PETI ARSIP KADES (1966)",
+				"Petunjuk Jaka: gabungkan 2 digit jumlah nama warga yang dicoret tinta merah di Buku Daftar + 2 digit siklus tahun pergantian penjaga di Sumur Tua.",
+				"1815"
+			)
+			return true
+
 		"ch3_confront_darma":
-			if not ch3_talked_jaka or ch3_confronted_darma:
+			if not ch3_talked_jaka or not ch3_kades_box_opened or ch3_confronted_darma:
 				return false
 			ch3_confronted_darma = true
 			ch3_hendra_arrived = true
@@ -2873,9 +3210,93 @@ func handle_story_action(action_id: String) -> bool:
 			_add_log("Mobil Dinas — Kaset 1996", "Ditemukan Peta 3 Patok Induk Segel & rekaman 1996: penutupan jalur lori dilakukan agar tidak ada saksi keluar dari hutan! Saatnya tarik tuas wesel di Pos Jaga Rel.")
 			GameManager.cutscene_requested.emit("ch4_car_archive")
 
+		"ch4_clue_depot_log":
+			if not ch4_chase_completed or ch4_clue_depot_log:
+				return false
+			ch4_clue_depot_log = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -4.5, 0.03)
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch4_depot_log.ogg", -1.0)
+			_add_log(
+				"Manifest Penutupan Jalur 1966",
+				"Ditemukan di meja kerja Depo Loko Tua: Jalur lori kayu resmi ditutup mendadak pada 14 Oktober 1966 atas perintah Pos Induk. Catatan kaki di pojok halaman menyebut: 'Sandi kunci wesel: 2 digit tahun tutup + 2 digit nomor lokomotif terakhir. Buku masinis tertinggal di Gerbong Timur #1.'"
+			)
+			GameManager.push_notification(
+				"Clue Sandi #1: Tahun 1966",
+				"2 digit pertama sandi panel wesel: 66. Cari nomor lokomotif terakhir di Gerbong Kayu Timur #1!",
+				7.0
+			)
+
+		"ch4_clue_carriage_note":
+			if not ch4_chase_completed or ch4_clue_carriage_note:
+				return false
+			ch4_clue_carriage_note = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -4.5, 0.03)
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch4_carriage_note.ogg", -1.0)
+			GameManager.horror_pulse.emit(0.35)
+			_add_log(
+				"Catatan Masinis Terakhir (Gerbong #1)",
+				"'Loko No. 04 mati total tepat di mulut terowongan saat sirene penutupan dibunyikan. Gerbang besi sudah dikunci dari luar! Dan suara peluit kereta di kabut itu bukan milik kami... makhluk itu menirunya untuk memancing pekerja keluar gerbong.'"
+			)
+			GameManager.push_notification(
+				"Clue Sandi #2: Loko No. 04",
+				"2 digit terakhir sandi panel wesel: 04. Gabungkan dengan tahun penutupan jalur (1966) di Pos Jaga Rel!",
+				7.0
+			)
+
+		"ch4_clue_brake_key":
+			if not ch4_chase_completed or ch4_brake_key_taken:
+				return false
+			ch4_brake_key_taken = true
+			AudioManager.play_sfx("res://assets/audio/sfx/door_lock.ogg", -4.0, 0.04)
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch4_brake_key.ogg", -1.0)
+			_add_log(
+				"Kunci Rem Lori & Catatan Regu Polhut 1996",
+				"Di Gerbong Timur #2 ditemukan Kunci Pelepas Rem Lori beserta sobekan laporan Regu Polhut 1996: 'Kami sempat sampai di Stasiun Loko, tapi rem lori disabotase dan dikunci dari dalam sebelum kami tiba. Kami terpaksa mundur ke Rawa Paku Bumi...'"
+			)
+			GameManager.push_notification(
+				"Kunci Pelepas Rem Diambil",
+				"Kunci rem lori & catatan Regu Polhut 1996 didapat! Sekarang lori kayu di rel utama bisa didorong.",
+				6.5
+			)
+
+		"ch4_note_telegraph":
+			if not ch4_chase_completed or ch4_note_telegraph_read:
+				return false
+			ch4_note_telegraph_read = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -4.5, 0.03)
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch4_note_telegraph.ogg", -1.0)
+			GameManager.horror_pulse.emit(0.42)
+			_add_log(
+				"Transkrip Telegram Darurat 14 Okt 1966",
+				"Diterima di meja telegraf Pos Jaga Rel dari Pos Induk Kehutanan: 'SEGEL GERBANG TEROWONGAN SEKARANG. KUNCI TUAS WESEL. BIARKAN PENUMPANG LOKO 04 DI DALAM. JANGAN ADA SAKSI KELUAR SEKTOR IV.'"
+			)
+			GameManager.push_notification(
+				"Arsip Telegram 1966",
+				"Pos Induk sengaja menyegel terowongan dan mengorbankan pekerja Loko 04 pada 1966. Dicatat di Logbook.",
+				7.0
+			)
+
 		"ch4_lever_switch":
 			if not is_ch4_briefing_done() or not ch4_car_inspected or ch4_lever_pulled:
 				return false
+			if not ch4_signal_unlocked:
+				var hint_parts: Array[String] = []
+				if ch4_clue_depot_log:
+					hint_parts.append("Tahun tutup jalur: 1966")
+				else:
+					hint_parts.append("2 digit awal: cek Manifest 1966 di meja kerja Depo Loko Tua")
+				if ch4_clue_carriage_note:
+					hint_parts.append("Lokomotif terakhir: No. 04")
+				else:
+					hint_parts.append("2 digit akhir: cek Catatan Masinis di Gerbong Kayu Timur #1")
+				keypad_puzzle_requested.emit(
+					"ch4_signal_lockbox",
+					"GEMBOK PANEL TUAS WESEL",
+					"Masukkan 4 digit sandi (Tahun Tutup + No. Loko).
+" + " | ".join(hint_parts),
+					"6604"
+				)
+				return true
 			ch4_lever_pulled = true
 			AudioManager.play_sfx("res://assets/audio/sfx/ch4_lever_clank.ogg", -3.0, 0.04, "res://assets/audio/sfx/door_lock.ogg")
 			GameManager.emit_noise(Vector3(-11.5, 0.0, -26.0), 34.0, "lever")
@@ -2884,6 +3305,14 @@ func handle_story_action(action_id: String) -> bool:
 
 		"ch4_lorry_push":
 			if not ch4_lever_pulled or ch4_lorry_stage >= 3:
+				return false
+			if not ch4_brake_key_taken:
+				AudioManager.play_sfx("res://assets/audio/sfx/door_lock.ogg", -3.5, 0.04)
+				GameManager.push_notification(
+					"Rem Lori Terkunci!",
+					"Roda lori kayu digembok sabotase! Cari Kunci Pelepas Rem di Gerbong Kayu Timur #2 terlebih dahulu.",
+					6.0
+				)
 				return false
 			ch4_lorry_stage += 1
 			var l_pos_z: Array[float] = [-18.0, -34.0, -50.0, -65.0]
@@ -2951,9 +3380,77 @@ func handle_story_action(action_id: String) -> bool:
 			_add_log("Ruang Rapat Lama", "Kunci Ruang Arsip ditemukan di bawah berkas rapat tua. Sekarang buka Ruang Arsip di sayap barat utara.")
 			GameManager.push_notification("Kunci Ruang Arsip Diambil", "Pintu Ruang Arsip di koridor utara-barat kini bisa dibuka!", 5.0)
 
+		"ch5_clue_lobby_ledger":
+			if ch5_clue_lobby_ledger:
+				return false
+			ch5_clue_lobby_ledger = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -4.5, 0.03)
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch5_lobby_ledger.ogg", -1.0)
+			_add_log(
+				"Buku Register Mutasi 1996 (Lobi)",
+				"Seluruh laporan hilangnya Regu Polhut Sektor IV pada November 1996 dicoret tinta merah dan diubah menjadi 'Mengundurkan Diri Massal' dengan paraf Kepala Dinas. Di margin halaman tertulis: 'Sandi brankas arsip: Tahun Regu 96 + Tahun Tugas Pengganti.'"
+			)
+			GameManager.push_notification(
+				"Clue Brankas #1: Tahun 1996",
+				"2 digit pertama sandi brankas arsip: 96. Cari tahun penugasan pengganti (Pak Darma) di Ruang Radio!",
+				7.0
+			)
+
+		"ch5_clue_radio_log":
+			if ch5_clue_radio_log:
+				return false
+			ch5_clue_radio_log = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -4.5, 0.03)
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch5_radio_log.ogg", -1.0)
+			GameManager.horror_pulse.emit(0.35)
+			_add_log(
+				"Pita Log Transmisi Radio 2011",
+				"Catatan transmisi 12 Agustus 2011: 'Penugasan tunggal Darmawan ke Pos Sektor 4 disetujui. Putus jalur radio darurat setelah 15 hari agar kontrak 1966 tidak bocor ke publik. TTD: Hendra.'"
+			)
+			GameManager.push_notification(
+				"Clue Brankas #2: Tahun 2011",
+				"2 digit terakhir sandi brankas arsip: 11. Gabungkan dengan tahun tragedi 1996 di Brankas Ruang Arsip!",
+				7.0
+			)
+
+		"ch5_note_darma_photo":
+			if not ch5_archive_key_found or ch5_note_darma_photo_read:
+				return false
+			ch5_note_darma_photo_read = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -4.5, 0.03)
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch5_note_darma_photo.ogg", -1.0)
+			GameManager.horror_pulse.emit(0.40)
+			_add_log(
+				"Catatan Balik Foto Polhut 1996",
+				"Tulisan tangan Pak Darma di belakang bingkai: 'Baris depan: Hendra, Bagus (adikku), Suyono, Tarto. Hanya Hendra yang kembali dari Rawa Paku Bumi. Aku bersedia menjaga Sektor 4 sejak 2011 bukan demi dinas, melainkan agar jasad Bagus tidak pernah jadi tumbal berikutnya.'"
+			)
+			GameManager.push_notification(
+				"Rahasia Foto Polhut 1996",
+				"Adik Pak Darma ikut hilang dalam regu 1996 di Rawa Paku Bumi. Dicatat di Logbook.",
+				7.0
+			)
+
 		"ch5_archive_1966":
 			if not ch5_archive_key_found or GameManager.ch5_archive_1966_found:
 				return false
+			if not ch5_safe_unlocked:
+				var ch5_hints: Array[String] = []
+				if ch5_clue_lobby_ledger:
+					ch5_hints.append("Tragedi Regu Polhut: 1996")
+				else:
+					ch5_hints.append("2 digit awal: cek Buku Register di Meja Piket Lobi")
+				if ch5_clue_radio_log:
+					ch5_hints.append("Penugasan Pak Darma: 2011")
+				else:
+					ch5_hints.append("2 digit akhir: cek Pita Log di Konsol Ruang Radio")
+				keypad_puzzle_requested.emit(
+					"ch5_archive_safe",
+					"BRANKAS ARSIP RAHASIA 1966",
+					"Masukkan 4 digit sandi (Tahun Regu + Tahun Tugas Darma).
+" + " | ".join(ch5_hints),
+					"9611"
+				)
+				return true
 			GameManager.ch5_archive_1966_found = true
 			AchievementManager.check_archivist()
 			ch5_blackout_active = true
@@ -3012,9 +3509,30 @@ func handle_story_action(action_id: String) -> bool:
 			AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -6.0, 0.04)
 			GameManager.push_notification("Kotak P3K Diambil", "Nyawa +50, Stamina +35%, +2 herbal cadangan.", 3.5)
 
+		"ch5_breaker_switch":
+			if not ch5_blackout_active or ch5_breaker_restored:
+				return false
+			ch5_breaker_restored = true
+			AudioManager.play_sfx("res://assets/audio/sfx/ch4_lever_clank.ogg", -3.5, 0.04, "res://assets/audio/sfx/door_lock.ogg")
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch5_breaker_restored.ogg", -1.0)
+			GameManager.horror_pulse.emit(0.45)
+			_add_log(
+				"Panel Sekring Darurat & Catatan Teknisi 1996",
+				"Tuas sekring darurat dinaikkan! Daya kunci elektromagnetik Gerbang Parkir Utara kembali aktif. Di balik pintu panel tertempel memo teknisi 1996: 'Di Rawa Paku Bumi, memperkuat 3 patok hanya menunda siklus 15 tahun lagi; menghancurkannya akan memaksa Sang Penunggu keluar ke Pendopo Inti.'"
+			)
+			GameManager.push_notification(
+				"Daya Gerbang Utara Pulih!",
+				"Panel sekring aktif & catatan 3 Paku Bumi ditemukan! Segera keluar lewat Gerbang Parkir Utara.",
+				6.5
+			)
+
 		"ch5_exit_north_gate":
 			if not ch5_pendopo_key_received:
 				GameManager.push_notification("Gerbang Terkunci", "Kembali ke Ruang Radio dan dapatkan Kunci Pendopo Petilasan dari Pak Hendra!", 4.5)
+				return false
+			if not ch5_breaker_restored:
+				AudioManager.play_sfx("res://assets/audio/sfx/door_lock.ogg", -3.5, 0.04)
+				GameManager.push_notification("Kunci Magnetik Mati!", "Gerbang Parkir Utara tidak mendapat daya akibat blackout! Nyalakan Panel Sekring Darurat di Gudang Peralatan dulu.", 6.0)
 				return false
 			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -4.0, 0.03)
 			_add_log("Rawa Paku Bumi", "Menembus halaman parkir berkabut menuju Lingkar Tiga Patok / Rawa Paku Bumi (Chapter 6).")
@@ -3023,11 +3541,87 @@ func handle_story_action(action_id: String) -> bool:
 			return true
 
 		# === CHAPTER 6: Rawa Paku Bumi & Tiga Petilasan ===
+		"ch6_clue_camp_1996":
+			if ch6_clue_camp_1996:
+				return false
+			ch6_clue_camp_1996 = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -4.5, 0.03)
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch6_camp_1996.ogg", -1.0)
+			_add_log(
+				"Catatan Lapangan Bagus (Regu Polhut 1996)",
+				"Ditemukan di tas lapangan persimpangan rawa: 'Hendra lari duluan ke selatan setelah rem lori disabotase. Suyono dan Tarto tertahan di dekat perahu timur. Tiga Patok Paku Bumi di sini diselimuti kabut dingin yang tidak bisa disentuh; nyalakan dulu Angklo Bara besi di tiap pelataran untuk menyibak selubungnya.'"
+			)
+			GameManager.push_notification(
+				"Catatan Regu Polhut 1996",
+				"Nyalakan Angklo Bara di tiap pulau Petilasan dulu untuk menyibak selubung kabut pada Patok!",
+				7.0
+			)
+
+		"ch6_clue_boat_1996":
+			if ch6_clue_boat_1996:
+				return false
+			ch6_clue_boat_1996 = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -4.5, 0.03)
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch6_boat_1996.ogg", -1.0)
+			GameManager.horror_pulse.emit(0.42)
+			_add_log(
+				"Jurnal Terakhir Suyono & Tarto (Perahu 1996)",
+				"'Jangan percaya sosok penjaga yang berkeliaran di kabut rawa! Sang Penunggu meniru rupa orang yang memikul rasa bersalah paling berat. Untuk membuka Gerbang Utara Pendopo setelah 3 Patok selesai, putar kedua Arca Dwarapala batu agar saling berhadapan ke tengah gerbang.'"
+			)
+			GameManager.push_notification(
+				"Petunjuk Gerbang Pendopo",
+				"Sosok di rawa hanyalah gema rasa bersalah Pak Darma. Putar 2 Arca Dwarapala di Gerbang Utara nanti!",
+				7.0
+			)
+
+		"ch6_note_bagus_dogtag":
+			if ch6_note_bagus_dogtag:
+				return false
+			ch6_note_bagus_dogtag = true
+			AudioManager.play_sfx("res://assets/audio/sfx/door_lock.ogg", -4.5, 0.04)
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch6_note_bagus.ogg", -1.0)
+			GameManager.horror_pulse.emit(0.48)
+			_add_log(
+				"Lencana Polhut Bagus (Adik Pak Darma)",
+				"Lencana logam berlumur lumpur ditemukan di tepi Sumur Darah Kering. Di belakangnya tergores pesan dengan ujung pisau: 'Untuk Mas Darma - Jangan pernah kembali ke rawa ini. Biarkan aku yang jadi batas terakhir.'"
+			)
+			GameManager.push_notification(
+				"Lencana Bagus (1996)",
+				"Pesan terakhir adik Pak Darma di Sumur Darah Kering telah dicatat ke Logbook.",
+				7.0
+			)
+
+		"ch6_brazier_1", "ch6_brazier_2", "ch6_brazier_3":
+			if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_6:
+				return false
+			var b_idx6: int = int(action_id.substr(action_id.length() - 1)) - 1
+			if b_idx6 < 0 or b_idx6 > 2 or ch6_braziers_lit[b_idx6]:
+				return false
+			ch6_braziers_lit[b_idx6] = true
+			AudioManager.play_sfx("res://assets/audio/sfx/wood_chop.ogg", -3.0, 0.04)
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch6_brazier_lit.ogg", -1.0)
+			GameManager.horror_pulse.emit(0.45)
+			var b_names6: Array[String] = ["Petilasan Barat (Beringin Tua)", "Petilasan Tengah (Sumur Darah)", "Petilasan Timur (Batu Altar)"]
+			_add_log("Angklo Bara Menyala (%d/3)" % get_ch6_braziers_lit_count(), "Bara ritual di %s berkobar menembus kabut! Selubung gaib pada Patok Paku Bumi terbuka." % b_names6[b_idx6])
+			GameManager.push_notification(
+				"Angklo Bara Menyala!",
+				"Selubung kabut %s terbuka! Sekarang periksa Patok Paku Bumi di tengah pelataran." % b_names6[b_idx6],
+				5.5
+			)
+
 		"ch6_patok_1", "ch6_patok_2", "ch6_patok_3":
 			if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_6:
 				return false
 			var p_idx6: int = int(action_id.substr(action_id.length() - 1)) - 1
 			if p_idx6 < 0 or p_idx6 > 2 or not ch6_patok_states[p_idx6].is_empty():
+				return false
+			if not ch6_braziers_lit[p_idx6]:
+				AudioManager.play_sfx("res://assets/audio/sfx/door_lock.ogg", -4.0, 0.04)
+				GameManager.push_notification(
+					"Patok Terbungkus Kabut!",
+					"Nyalakan dulu Angklo Bara besi di tepi pelataran batu ini untuk menyibak selubung Patok!",
+					5.5
+				)
 				return false
 			ch6_pending_patok_idx = p_idx6
 			var echo_pos6: Array[Vector3] = [Vector3(-42.0, 2.0, 10.0), Vector3(0.0, 2.0, -8.0), Vector3(42.0, 2.0, 10.0)]
@@ -3074,11 +3668,41 @@ func handle_story_action(action_id: String) -> bool:
 			GameManager.save_game()
 			return true
 
+		"ch6_guardian_left":
+			if not is_ch6_patoks_done() or ch6_guardian_left_aligned:
+				return false
+			ch6_guardian_left_aligned = true
+			AudioManager.play_sfx("res://assets/audio/sfx/ch4_lever_clank.ogg", -2.5, 0.04, "res://assets/audio/sfx/door_wood_creak.ogg")
+			GameManager.horror_pulse.emit(0.55)
+			if is_ch6_guardians_aligned():
+				AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch6_guardians_aligned.ogg", -1.0)
+				_add_log("Segel Dwarapala Terbuka", "Kedua Arca Dwarapala kini saling berhadapan! Penghalang segel Gerbang Utara Pendopo runtuh.")
+				GameManager.push_notification("Segel Gerbang Runtuh!", "Kedua Arca Dwarapala sejajar! Terobos masuk ke Gerbang Pendopo Inti sekarang!", 6.0)
+			else:
+				GameManager.push_notification("Arca Dwarapala Kiri Sejajar (1/2)", "Putar juga Arca Dwarapala di sisi kanan gerbang agar saling berhadapan!", 5.0)
+
+		"ch6_guardian_right":
+			if not is_ch6_patoks_done() or ch6_guardian_right_aligned:
+				return false
+			ch6_guardian_right_aligned = true
+			AudioManager.play_sfx("res://assets/audio/sfx/ch4_lever_clank.ogg", -2.5, 0.04, "res://assets/audio/sfx/door_wood_creak.ogg")
+			GameManager.horror_pulse.emit(0.55)
+			if is_ch6_guardians_aligned():
+				AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch6_guardians_aligned.ogg", -1.0)
+				_add_log("Segel Dwarapala Terbuka", "Kedua Arca Dwarapala kini saling berhadapan! Penghalang segel Gerbang Utara Pendopo runtuh.")
+				GameManager.push_notification("Segel Gerbang Runtuh!", "Kedua Arca Dwarapala sejajar! Terobos masuk ke Gerbang Pendopo Inti sekarang!", 6.0)
+			else:
+				GameManager.push_notification("Arca Dwarapala Kanan Sejajar (1/2)", "Putar juga Arca Dwarapala di sisi kiri gerbang agar saling berhadapan!", 5.0)
+
 		"ch6_exit_pendopo":
 			if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_6:
 				return false
 			if not is_ch6_patoks_done():
 				GameManager.push_notification("Gerbang Pendopo Tersegel", "Selesaikan %d Patok Petilasan lagi sebelum masuk ke Jantung Wono Peteng!" % (3 - get_ch6_patok_done_count()), 4.5)
+				return false
+			if not is_ch6_guardians_aligned():
+				AudioManager.play_sfx("res://assets/audio/sfx/door_lock.ogg", -3.5, 0.04)
+				GameManager.push_notification("Segel Dwarapala Masih Terkunci!", "Putar kedua Arca Dwarapala batu di kiri dan kanan gerbang agar saling berhadapan!", 5.5)
 				return false
 			AudioManager.play_sfx("res://assets/audio/sfx/seal_ritual_drone.ogg", -3.0, 0.0)
 			_add_log("Jantung Wono Peteng", "Bima berhasil lolos dari kejaran Pak Darma dan menembus Gerbang Pendopo Inti (Chapter 7).")
@@ -3114,11 +3738,106 @@ func handle_story_action(action_id: String) -> bool:
 			ch7_stalker_attacked.emit(s_idx7)
 			return true
 
+		"ch7_clue_prasasti_1966":
+			if ch7_clue_prasasti_1966:
+				return false
+			ch7_clue_prasasti_1966 = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -4.5, 0.03)
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch7_prasasti_1966.ogg", -1.0)
+			_add_log(
+				"Prasasti Asal-Usul Perjanjian 1966",
+				"Pahatan batu di reruntuhan candi mengungkap kebenaran 1966: saat proyek rel kayu menggusur tanah larangan ini, para mandor dan tetua menancapkan 3 Paku Bumi dengan kontrak darah 15 tahunan. Tata cara membuka Altar Segel Inti: Nyalakan 3 Lentera -> Tabuh Gong Perunggu Pendopo -> Nyalakan 2 Kuali Kemenyan pengapit Altar."
+			)
+			GameManager.push_notification(
+				"Prasasti Perjanjian 1966",
+				"Urutan ritual Pendopo: 3 Lentera -> Tabuh Gong Perunggu -> Nyalakan 2 Kuali Kemenyan -> Altar Segel!",
+				7.5
+			)
+
+		"ch7_clue_darma_diary":
+			if ch7_clue_darma_diary:
+				return false
+			ch7_clue_darma_diary = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -4.5, 0.03)
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch7_darma_diary.ogg", -1.0)
+			GameManager.horror_pulse.emit(0.42)
+			_add_log(
+				"Buku Harian Terakhir Pak Darma",
+				"Terselip di ransel dekat Altar: 'Aku menahan Sang Penunggu di gerbang terowongan agar Bima, Sari, dan Jaka bisa lolos. Aku sudah ikhlas melepaskan Bagus di rawa 1996. Bima, jangan biarkan aku atau Hendra mengulang siklus 15 tahun lagi. Akhiri semua di Altar malam ini.'"
+			)
+			GameManager.push_notification(
+				"Pesan Terakhir Pak Darma",
+				"Catatan perpisahan Pak Darma di dalam Pendopo telah dicatat ke Logbook.",
+				6.5
+			)
+
+		"ch7_note_sesajen_1966":
+			if ch7_note_sesajen_1966:
+				return false
+			ch7_note_sesajen_1966 = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -4.5, 0.03)
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch7_note_cycles.ogg", -1.0)
+			GameManager.horror_pulse.emit(0.45)
+			_add_log(
+				"Daftar Korban 4 Siklus Wono Peteng (1966-2026)",
+				"Gulungan kain di samping lentera pecah mencatat seluruh tumbal siklus 15 tahun: 1966 (Pekerja Loko 04 disegel di terowongan), 1981 (18 warga Dukuh Sela hilang dalam kabut), 1996 (Regu Polhut Bagus, Suyono, Tarto gugur di Rawa Paku Bumi), 2011 (Pak Darma dikorbankan menjaga Pos 4), 2026 (Bima)."
+			)
+			GameManager.push_notification(
+				"Arsip 4 Siklus Wono Peteng",
+				"Seluruh rangkaian tragedi 1966, 1981, 1996, 2011, hingga 2026 kini utuh di Logbook.",
+				7.0
+			)
+
+		"ch7_ritual_gong":
+			if not is_ch7_lanterns_done() or ch7_gong_struck:
+				return false
+			ch7_gong_struck = true
+			AudioManager.play_sfx("res://assets/audio/sfx/kentongan.ogg", -1.0, 0.02)
+			AudioManager.play_sfx("res://assets/audio/sfx/seal_ritual_drone.ogg", -3.0, 0.0)
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch7_gong_struck.ogg", -1.0)
+			GameManager.horror_pulse.emit(0.75)
+			_add_log("Gong Perunggu Pendopo Ditabuh", "Dentuman gong perunggu membelah kabut kaldera dan meruntuhkan perisai resonansi Altar! Nyalakan kedua Kuali Pedupaan Kemenyan di kiri dan kanan Altar.")
+			GameManager.push_notification("Perisai Altar Runtuh!", "Dentuman Gong membangunkan kuali ritual! Nyalakan kedua Kuali Pedupaan Kemenyan pengapit Altar (0/2)!", 6.5)
+
+		"ch7_cauldron_left":
+			if not ch7_gong_struck or ch7_cauldron_left_lit:
+				return false
+			ch7_cauldron_left_lit = true
+			AudioManager.play_sfx("res://assets/audio/sfx/wood_chop.ogg", -3.0, 0.04)
+			GameManager.horror_pulse.emit(0.55)
+			if is_ch7_cauldrons_lit():
+				AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch7_cauldrons_done.ogg", -1.0)
+				_add_log("Ritual Pendopo Sempurna", "Kedua Kuali Kemenyan menyala terang! Altar Segel Inti kini terbuka penuh untuk Keputusan Final.")
+				GameManager.push_notification("Altar Segel Terbuka Penuh!", "Kedua Kuali Kemenyan menyala! Tebas atau aktifkan Altar Segel di tengah Pendopo sekarang!", 6.5)
+			else:
+				GameManager.push_notification("Kuali Kemenyan Kiri Menyala (1/2)", "Nyalakan juga Kuali Pedupaan Kemenyan di sisi kanan Altar!", 5.0)
+
+		"ch7_cauldron_right":
+			if not ch7_gong_struck or ch7_cauldron_right_lit:
+				return false
+			ch7_cauldron_right_lit = true
+			AudioManager.play_sfx("res://assets/audio/sfx/wood_chop.ogg", -3.0, 0.04)
+			GameManager.horror_pulse.emit(0.55)
+			if is_ch7_cauldrons_lit():
+				AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch7_cauldrons_done.ogg", -1.0)
+				_add_log("Ritual Pendopo Sempurna", "Kedua Kuali Kemenyan menyala terang! Altar Segel Inti kini terbuka penuh untuk Keputusan Final.")
+				GameManager.push_notification("Altar Segel Terbuka Penuh!", "Kedua Kuali Kemenyan menyala! Tebas atau aktifkan Altar Segel di tengah Pendopo sekarang!", 6.5)
+			else:
+				GameManager.push_notification("Kuali Kemenyan Kanan Menyala (1/2)", "Nyalakan juga Kuali Pedupaan Kemenyan di sisi kiri Altar!", 5.0)
+
 		"ch7_seal_altar":
 			if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_7:
 				return false
 			if not is_ch7_lanterns_done():
 				GameManager.push_notification("Altar Masih Terkunci", "Nyalakan %d Lentera Penanda Arah lagi di sekitar pendopo!" % (3 - get_ch7_lantern_count()), 4.0)
+				return false
+			if not ch7_gong_struck:
+				AudioManager.play_sfx("res://assets/audio/sfx/door_lock.ogg", -3.5, 0.04)
+				GameManager.push_notification("Perisai Resonansi Aktif!", "Tabuh Gong Perunggu Pendopo di sudut barat laut terlebih dahulu!", 5.5)
+				return false
+			if not is_ch7_cauldrons_lit():
+				AudioManager.play_sfx("res://assets/audio/sfx/door_lock.ogg", -3.5, 0.04)
+				GameManager.push_notification("Kuali Kemenyan Belum Menyala!", "Nyalakan kedua Kuali Pedupaan Kemenyan di kiri dan kanan Altar terlebih dahulu!", 5.5)
 				return false
 			AudioManager.play_sfx("res://assets/audio/sfx/wood_chop.ogg", -2.5, 0.04)
 			AudioManager.play_sfx("res://assets/audio/sfx/seal_ritual_drone.ogg", -3.0, 0.0)
@@ -3257,6 +3976,11 @@ func serialize() -> Dictionary:
 		"ch3_clue_pesan": ch3_clue_pesan,
 		"ch3_clue_sesajen": ch3_clue_sesajen,
 		"ch3_kentongan_rung": ch3_kentongan_rung,
+		"ch3_kentongan_strikes": ch3_kentongan_strikes,
+		"ch3_kentongan_signal_done": ch3_kentongan_signal_done,
+		"ch3_kades_box_opened": ch3_kades_box_opened,
+		"ch3_note_klinik_read": ch3_note_klinik_read,
+		"ch3_note_kades_read": ch3_note_kades_read,
 		"ch3_talked_sari": ch3_talked_sari,
 		"ch3_talked_jaka": ch3_talked_jaka,
 		"ch3_confronted_darma": ch3_confronted_darma,
@@ -3266,20 +3990,42 @@ func serialize() -> Dictionary:
 		"ch4_talked_jaka": ch4_talked_jaka,
 		"ch4_talked_darma": ch4_talked_darma,
 		"ch4_car_inspected": ch4_car_inspected,
+		"ch4_clue_depot_log": ch4_clue_depot_log,
+		"ch4_clue_carriage_note": ch4_clue_carriage_note,
+		"ch4_signal_unlocked": ch4_signal_unlocked,
 		"ch4_lever_pulled": ch4_lever_pulled,
+		"ch4_brake_key_taken": ch4_brake_key_taken,
+		"ch4_note_telegraph_read": ch4_note_telegraph_read,
 		"ch4_lorry_stage": ch4_lorry_stage,
 		"ch4_tunnel_talked_sari": ch4_tunnel_talked_sari,
 		"ch4_tunnel_talked_jaka": ch4_tunnel_talked_jaka,
 		"ch4_tunnel_talked_darma": ch4_tunnel_talked_darma,
 		"ch5_hendra_confessed": ch5_hendra_confessed,
 		"ch5_archive_key_found": ch5_archive_key_found,
+		"ch5_clue_lobby_ledger": ch5_clue_lobby_ledger,
+		"ch5_clue_radio_log": ch5_clue_radio_log,
+		"ch5_safe_unlocked": ch5_safe_unlocked,
 		"ch5_blackout_active": ch5_blackout_active,
+		"ch5_breaker_restored": ch5_breaker_restored,
+		"ch5_note_darma_photo_read": ch5_note_darma_photo_read,
 		"ch5_pendopo_key_received": ch5_pendopo_key_received,
 		"ch5_battery_taken": ch5_battery_taken,
 		"ch5_medkit_taken": ch5_medkit_taken,
+		"ch6_clue_camp_1996": ch6_clue_camp_1996,
+		"ch6_clue_boat_1996": ch6_clue_boat_1996,
+		"ch6_note_bagus_dogtag": ch6_note_bagus_dogtag,
+		"ch6_braziers_lit": ch6_braziers_lit,
 		"ch6_patok_states": ch6_patok_states,
+		"ch6_guardian_left_aligned": ch6_guardian_left_aligned,
+		"ch6_guardian_right_aligned": ch6_guardian_right_aligned,
 		"ch6_pursuit_started": ch6_pursuit_started,
+		"ch7_clue_prasasti_1966": ch7_clue_prasasti_1966,
+		"ch7_clue_darma_diary": ch7_clue_darma_diary,
+		"ch7_note_sesajen_1966": ch7_note_sesajen_1966,
 		"ch7_lanterns_lit": ch7_lanterns_lit,
+		"ch7_gong_struck": ch7_gong_struck,
+		"ch7_cauldron_left_lit": ch7_cauldron_left_lit,
+		"ch7_cauldron_right_lit": ch7_cauldron_right_lit,
 		"ch7_boss_defeated": ch7_boss_defeated,
 		"ch7_darma_talked": ch7_darma_talked,
 		"ch7_ally_talked": ch7_ally_talked,
@@ -3395,6 +4141,11 @@ func deserialize(data: Dictionary) -> void:
 	ch3_clue_pesan = bool(data.get("ch3_clue_pesan", ch3_talked_sari))
 	ch3_clue_sesajen = bool(data.get("ch3_clue_sesajen", ch3_talked_sari))
 	ch3_kentongan_rung = bool(data.get("ch3_kentongan_rung", false))
+	ch3_kentongan_strikes = int(data.get("ch3_kentongan_strikes", 3 if ch3_talked_sari else 0))
+	ch3_kentongan_signal_done = bool(data.get("ch3_kentongan_signal_done", ch3_talked_sari))
+	ch3_kades_box_opened = bool(data.get("ch3_kades_box_opened", ch3_confronted_darma))
+	ch3_note_klinik_read = bool(data.get("ch3_note_klinik_read", false))
+	ch3_note_kades_read = bool(data.get("ch3_note_kades_read", false))
 	ch3_talked_jaka = bool(data.get("ch3_talked_jaka", false))
 	ch3_confronted_darma = bool(data.get("ch3_confronted_darma", false))
 	ch3_hendra_arrived = bool(data.get("ch3_hendra_arrived", false))
@@ -3405,6 +4156,11 @@ func deserialize(data: Dictionary) -> void:
 	ch4_car_inspected = bool(data.get("ch4_car_inspected", false))
 	ch4_lever_pulled = bool(data.get("ch4_lever_pulled", false))
 	ch4_lorry_stage = clampi(int(data.get("ch4_lorry_stage", 0)), 0, 3)
+	ch4_clue_depot_log = bool(data.get("ch4_clue_depot_log", ch4_lever_pulled))
+	ch4_clue_carriage_note = bool(data.get("ch4_clue_carriage_note", ch4_lever_pulled))
+	ch4_signal_unlocked = bool(data.get("ch4_signal_unlocked", ch4_lever_pulled))
+	ch4_brake_key_taken = bool(data.get("ch4_brake_key_taken", ch4_lorry_stage > 0))
+	ch4_note_telegraph_read = bool(data.get("ch4_note_telegraph_read", false))
 	ch4_tunnel_talked_sari = bool(data.get("ch4_tunnel_talked_sari", false))
 	ch4_tunnel_talked_jaka = bool(data.get("ch4_tunnel_talked_jaka", false))
 	ch4_tunnel_talked_darma = bool(data.get("ch4_tunnel_talked_darma", false))
@@ -3412,6 +4168,11 @@ func deserialize(data: Dictionary) -> void:
 	ch5_archive_key_found = bool(data.get("ch5_archive_key_found", false))
 	ch5_blackout_active = bool(data.get("ch5_blackout_active", false))
 	ch5_pendopo_key_received = bool(data.get("ch5_pendopo_key_received", false))
+	ch5_clue_lobby_ledger = bool(data.get("ch5_clue_lobby_ledger", GameManager.ch5_archive_1966_found))
+	ch5_clue_radio_log = bool(data.get("ch5_clue_radio_log", GameManager.ch5_archive_1966_found))
+	ch5_safe_unlocked = bool(data.get("ch5_safe_unlocked", GameManager.ch5_archive_1966_found))
+	ch5_breaker_restored = bool(data.get("ch5_breaker_restored", ch5_pendopo_key_received and GameManager.current_chapter > GameManager.ChapterId.CHAPTER_5))
+	ch5_note_darma_photo_read = bool(data.get("ch5_note_darma_photo_read", false))
 	ch5_battery_taken = bool(data.get("ch5_battery_taken", false))
 	ch5_medkit_taken = bool(data.get("ch5_medkit_taken", false))
 	var patoks6: Variant = data.get("ch6_patok_states", ["", "", ""])
@@ -3419,12 +4180,29 @@ func deserialize(data: Dictionary) -> void:
 		ch6_patok_states = [str(patoks6[0]), str(patoks6[1]), str(patoks6[2])]
 	else:
 		ch6_patok_states = ["", "", ""]
+	var braz6: Variant = data.get("ch6_braziers_lit", null)
+	if braz6 is Array and (braz6 as Array).size() >= 3:
+		ch6_braziers_lit = [bool(braz6[0]), bool(braz6[1]), bool(braz6[2])]
+	else:
+		ch6_braziers_lit = [not ch6_patok_states[0].is_empty(), not ch6_patok_states[1].is_empty(), not ch6_patok_states[2].is_empty()]
+	ch6_clue_camp_1996 = bool(data.get("ch6_clue_camp_1996", get_ch6_patok_done_count() > 0))
+	ch6_clue_boat_1996 = bool(data.get("ch6_clue_boat_1996", false))
+	ch6_note_bagus_dogtag = bool(data.get("ch6_note_bagus_dogtag", false))
+	var past_ch6: bool = GameManager.current_chapter > GameManager.ChapterId.CHAPTER_6
+	ch6_guardian_left_aligned = bool(data.get("ch6_guardian_left_aligned", past_ch6))
+	ch6_guardian_right_aligned = bool(data.get("ch6_guardian_right_aligned", past_ch6))
 	ch6_pursuit_started = bool(data.get("ch6_pursuit_started", false))
 	var lanterns7: Variant = data.get("ch7_lanterns_lit", [false, false, false])
 	if lanterns7 is Array and lanterns7.size() == 3:
 		ch7_lanterns_lit = [bool(lanterns7[0]), bool(lanterns7[1]), bool(lanterns7[2])]
 	else:
 		ch7_lanterns_lit = [false, false, false]
+	ch7_clue_prasasti_1966 = bool(data.get("ch7_clue_prasasti_1966", false))
+	ch7_clue_darma_diary = bool(data.get("ch7_clue_darma_diary", false))
+	ch7_note_sesajen_1966 = bool(data.get("ch7_note_sesajen_1966", false))
+	ch7_gong_struck = bool(data.get("ch7_gong_struck", false))
+	ch7_cauldron_left_lit = bool(data.get("ch7_cauldron_left_lit", false))
+	ch7_cauldron_right_lit = bool(data.get("ch7_cauldron_right_lit", false))
 	ch7_boss_defeated = bool(data.get("ch7_boss_defeated", false))
 	ch7_darma_talked = bool(data.get("ch7_darma_talked", false))
 	ch7_ally_talked = bool(data.get("ch7_ally_talked", false))
@@ -3497,3 +4275,38 @@ func is_day6_supplies_packed() -> bool:
 
 func is_day7_waited_night() -> bool:
 	return ch1_day3_waited_night
+
+
+func complete_keypad_puzzle(puzzle_id: String) -> void:
+	match puzzle_id:
+		"ch3_kades_lockbox":
+			if ch3_kades_box_opened:
+				return
+			ch3_kades_box_opened = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -4.0, 0.03)
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch3_kades_box.ogg", -1.0)
+			GameManager.horror_pulse.emit(0.55)
+			_add_log("Bukti Peti Arsip Kades (1815)", "Salinan Kontrak Segel 1966 & Surat Tugas Palsu Pak Darma ditemukan! Tertera tanda tangan basah Pak Hendra sebagai Koordinator Penyegel Sektor IV. Sekarang hadapi Pak Darma di Gerbang Segel Utara!")
+			GameManager.push_notification("Bukti Kontrak 1966 Ditemukan!", "Salinan kontrak bertanda tangan Pak Hendra ada di tanganmu. Hadapi Pak Darma di Gerbang Segel Utara!", 7.0)
+			quest_updated.emit()
+			GameManager.save_game()
+		"ch4_signal_lockbox":
+			if ch4_signal_unlocked:
+				return
+			ch4_signal_unlocked = true
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -4.0, 0.03)
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch4_signal_unlocked.ogg", -1.0)
+			_add_log("Panel Tuas Wesel Terbuka (6604)", "Gembok pengaman tuas wesel di Pos Jaga Rel berhasil dibuka dengan sandi 6604. Sekarang tarik tuas wesel untuk meluruskan jalur rel ke terowongan utara!")
+			GameManager.push_notification("Panel Wesel Terbuka!", "Sandi 6604 diterima! Tarik tuas wesel sekarang untuk meluruskan jalur lori kayu.", 6.5)
+			quest_updated.emit()
+			GameManager.save_game()
+		"ch5_archive_safe":
+			if ch5_safe_unlocked:
+				return
+			ch5_safe_unlocked = true
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -4.0, 0.03)
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch5_safe_unlocked.ogg", -1.0)
+			_add_log("Brankas Arsip Terbuka (9611)", "Pintu brankas baja terbuka dengan sandi 9611! Di dalamnya tersimpan map tebal bertanda segel merah: Berkas Asli Perjanjian 1966.")
+			GameManager.push_notification("Brankas Arsip Terbuka!", "Sandi 9611 benar! Baca Berkas Asli Perjanjian 1966 di meja sekarang.", 6.5)
+			quest_updated.emit()
+			GameManager.save_game()

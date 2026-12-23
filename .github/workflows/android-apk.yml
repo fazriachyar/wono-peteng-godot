@@ -13,7 +13,7 @@ permissions:
 env:
   GODOT_VERSION: "4.8"
   GODOT_RELEASE: "stable"
-  APP_VERSION: "1.2.0"
+  APP_VERSION: "1.2.1"
   APK_NAME: "WonoPeteng.apk"
 
 jobs:
@@ -117,7 +117,13 @@ jobs:
         id: detect
         run: |
           VER_CODE=$(grep -m1 '^version/code=' export_presets.cfg | cut -d'=' -f2 | tr -d '\r\n ')
+          VER_NAME=$(grep -m1 '^version/name=' export_presets.cfg | cut -d'=' -f2 | tr -d '"\r\n ')
           echo "version_code=${VER_CODE:-1}" >> "$GITHUB_OUTPUT"
+          echo "version_name=${VER_NAME:-${APP_VERSION}}" >> "$GITHUB_OUTPUT"
+          if [ -n "$VER_CODE" ] && [ -f "autoload/patch_loader.gd" ]; then
+            sed -i -E "s/^const BASE_VERSION_CODE: int = [0-9]+/const BASE_VERSION_CODE: int = ${VER_CODE}/" autoload/patch_loader.gd
+            echo "Synced PatchLoader BASE_VERSION_CODE=${VER_CODE}"
+          fi
           COMMIT_NOTE=$(git log -1 --pretty=%s | tr -d '\r\n')
           echo "notes=$COMMIT_NOTE" >> "$GITHUB_OUTPUT"
           CHANGED=$(git diff --name-only HEAD~1 HEAD 2>/dev/null || echo "assets/")
@@ -150,7 +156,7 @@ jobs:
           python3 - << 'PYEOF'
           import json, os
           manifest = {
-              "version": "${{ env.APP_VERSION }}",
+              "version": "${{ steps.detect.outputs.version_name }}",
               "version_code": int("${{ steps.detect.outputs.version_code }}"),
               "sha": "${{ github.sha }}",
               "apk_required": "${{ steps.detect.outputs.apk_required }}" == "true",
@@ -168,10 +174,10 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest-apk
-          name: "Wono Peteng v${{ env.APP_VERSION }} (Latest Android APK & Patch PCK)"
+          name: "Wono Peteng v${{ steps.detect.outputs.version_name }} (Latest Android APK & Patch PCK)"
           body: |
             ${{ steps.detect.outputs.mode_tag }}
-            Build otomatis **v${{ env.APP_VERSION }}** (code `${{ steps.detect.outputs.version_code }}`, Godot ${{ env.GODOT_VERSION }} GLES3).
+            Build otomatis **v${{ steps.detect.outputs.version_name }}** (code `${{ steps.detect.outputs.version_code }}`, Godot ${{ env.GODOT_VERSION }} GLES3).
             Commit: `${{ github.sha }}` — ${{ steps.detect.outputs.notes }}
             - **${{ env.APK_NAME }}**: APK penuh untuk instalasi baru atau saat `[APK_REQUIRED]`.
             - **WonoPeteng-patch.pck**: Patch ringan untuk update langsung dari Main Menu saat `[PATCH_ONLY]`.

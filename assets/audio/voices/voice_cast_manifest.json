@@ -2,12 +2,12 @@
   "version": "v113",
   "tts_engine": "Google Gemini TTS",
   "language_code": "id-ID",
-  "total_voicelines": 154,
+  "total_voicelines": 178,
   "characters": {
     "Bima": {
       "gemini_voice": "Achird",
       "gender": "male",
-      "count": 84,
+      "count": 108,
       "files": [
         "voice_bima_intro.ogg",
         "voice_bima_intro_2.ogg",
@@ -92,7 +92,31 @@
         "voice_ch4_vic_b2.ogg",
         "voice_ch4_vic_b4.ogg",
         "voice_ch4_fail_b1.ogg",
-        "voice_ch4_fail_b3.ogg"
+        "voice_ch4_fail_b3.ogg",
+        "voice_bima_ch3_kentongan_done.ogg",
+        "voice_bima_ch3_kades_box.ogg",
+        "voice_bima_ch3_note_klinik.ogg",
+        "voice_bima_ch3_note_kades.ogg",
+        "voice_bima_ch4_depot_log.ogg",
+        "voice_bima_ch4_carriage_note.ogg",
+        "voice_bima_ch4_signal_unlocked.ogg",
+        "voice_bima_ch4_brake_key.ogg",
+        "voice_bima_ch4_note_telegraph.ogg",
+        "voice_bima_ch5_lobby_ledger.ogg",
+        "voice_bima_ch5_radio_log.ogg",
+        "voice_bima_ch5_safe_unlocked.ogg",
+        "voice_bima_ch5_breaker_restored.ogg",
+        "voice_bima_ch5_note_darma_photo.ogg",
+        "voice_bima_ch6_camp_1996.ogg",
+        "voice_bima_ch6_boat_1996.ogg",
+        "voice_bima_ch6_note_bagus.ogg",
+        "voice_bima_ch6_brazier_lit.ogg",
+        "voice_bima_ch6_guardians_aligned.ogg",
+        "voice_bima_ch7_prasasti_1966.ogg",
+        "voice_bima_ch7_darma_diary.ogg",
+        "voice_bima_ch7_note_cycles.ogg",
+        "voice_bima_ch7_gong_struck.ogg",
+        "voice_bima_ch7_cauldrons_done.ogg"
       ]
     },
     "Pak Hendra": {

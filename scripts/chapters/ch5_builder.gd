@@ -215,6 +215,18 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 	WorldBuilder._spawn_invisible_collider(bldg, "LobbyDutyDeskCol", Vector3(-1.55, 0.72, 8.6), Vector3(1.85, 0.85, 0.85))
 	ChapterHelpers.spawn_glb(bldg, "LobbyChairModel", "res://assets/models/ch5/ch5_office_chair.glb", Vector3(-1.55, 0.32, 7.75), Vector3.ZERO, Vector3.ONE, furn_overrides)
 	ChapterHelpers.spawn_glb(bldg, "LobbyMapBoard", "res://assets/models/ch5/ch5_wall_board.glb", Vector3(2.82, 2.05, 8.8), Vector3(0.0, -90.0, 0.0), Vector3.ONE, furn_overrides)
+	if not is_ch1_day_mode:
+		ChapterHelpers.spawn_interactable(
+			bldg, "Ch5LobbyLedgerObj", "Baca Buku Register Mutasi 1996", "ch5_clue_lobby_ledger",
+			Vector3(-1.55, 1.20, 8.6), Vector3(0.46, 0.14, 0.34), doc_mat, true, false
+		)
+		if ResourceLoader.exists("res://assets/textures/ch5_ledger_1996.png"):
+			var led_mat: StandardMaterial3D = StandardMaterial3D.new()
+			led_mat.albedo_texture = ResourceLoader.load("res://assets/textures/ch5_ledger_1996.png") as Texture2D
+			led_mat.roughness = 0.85
+			led_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			var led_q: MeshInstance3D = WorldBuilder._spawn_textured_quad(bldg, "Ch5LobbyLedgerFace", Vector3(-1.55, 1.275, 8.6), Vector2(0.44, 0.33), 0.0, led_mat)
+			led_q.rotation_degrees.x = -90.0
 
 	# B. Ruang Radio Pusat (Pak Hendra bersembunyi! Blender console & telecom rack)
 	ChapterHelpers.spawn_glb(bldg, "RadioConsoleModel", "res://assets/models/ch5/ch5_radio_console.glb", Vector3(-10.2, 0.32, 6.2), Vector3.ZERO, Vector3.ONE, furn_overrides)
@@ -249,6 +261,10 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 		if h_int != null:
 			h_int.one_shot = false
 		refs["hendra"] = hendra_info
+		ChapterHelpers.spawn_interactable(
+			bldg, "Ch5RadioLogObj", "Periksa Pita Log Transmisi Radio 2011", "ch5_clue_radio_log",
+			Vector3(-9.55, 1.24, 4.35), Vector3(0.48, 0.18, 0.36), doc_mat, true, false
+		)
 
 	# C. Ruang Rapat Lama (berisi Kunci Ruang Arsip! Blender table, chairs, wall board)
 	ChapterHelpers.spawn_glb(bldg, "MeetingTableModel", "res://assets/models/ch5/ch5_meeting_table.glb", Vector3(7.6, 0.32, 5.4), Vector3.ZERO, Vector3.ONE, furn_overrides)
@@ -292,8 +308,12 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 		)
 	else:
 		ChapterHelpers.spawn_interactable(
-			bldg, "Ch5Archive1966Obj", "Baca Berkas Asli Perjanjian 1966", "ch5_archive_1966",
+			bldg, "Ch5Archive1966Obj", "Buka Brankas Berkas Perjanjian 1966", "ch5_archive_1966",
 			Vector3(-8.2, 1.24, -6.5), Vector3(0.58, 0.18, 0.42), doc_mat, true, false
+		)
+		ChapterHelpers.spawn_interactable(
+			bldg, "Ch5DarmaPhotoNoteObj", "Periksa Balik Foto Regu Polhut 1996", "ch5_note_darma_photo",
+			Vector3(-7.6, 1.95, -0.36), Vector3(0.85, 0.72, 0.35), null, true, false
 		)
 
 	# E. Gudang Peralatan (Rak Arsip/Besi + Baterai Senter & Kotak P3K GLB!)
@@ -312,6 +332,18 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 			Vector3(8.5, 0.56, -7.8), Vector3(0.52, 0.36, 0.38), null, true, true
 		)
 		ChapterHelpers.spawn_glb(med_obj, "MedkitMesh", "res://assets/models/ch5/ch5_medkit_box.glb", Vector3(0.0, -0.22, 0.0), Vector3.ZERO, Vector3.ONE, furn_overrides)
+		# Panel Sekring Darurat Gerbang Utara di dinding selatan Gudang Peralatan
+		ChapterHelpers.spawn_box(bldg, "Ch5BreakerBoxMesh", Vector3(6.8, 1.55, -0.20), Vector3(0.56, 0.72, 0.16), metal_mat, false)
+		if ResourceLoader.exists("res://assets/textures/ch5_breaker_panel.png"):
+			var brk_mat: StandardMaterial3D = StandardMaterial3D.new()
+			brk_mat.albedo_texture = ResourceLoader.load("res://assets/textures/ch5_breaker_panel.png") as Texture2D
+			brk_mat.roughness = 0.78
+			WorldBuilder._spawn_textured_quad(bldg, "Ch5BreakerPanelFace", Vector3(6.8, 1.55, -0.285), Vector2(0.52, 0.68), 180.0, brk_mat)
+		ChapterHelpers.spawn_box(bldg, "Ch5BreakerLeverMesh", Vector3(6.8, 1.55, -0.31), Vector3(0.10, 0.24, 0.08), key_mat, false)
+		ChapterHelpers.spawn_interactable(
+			bldg, "Ch5BreakerSwitchObj", "Nyalakan Panel Sekring Darurat Gerbang Utara", "ch5_breaker_switch",
+			Vector3(6.8, 1.55, -0.32), Vector3(0.76, 0.90, 0.45), null, true, false
+		)
 
 	# === 4. TEPAT 3 OMNI LIGHT 3D INDOOR (semua mati saat Event Blackout!) ===
 	var hq_lights: Array[OmniLight3D] = []

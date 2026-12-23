@@ -178,6 +178,10 @@ static func build(world_root: Node3D) -> void:
 	var junc_w_y: float = maxf(TerrainBuilder.height_at(-3.1, 25.4, false), -0.24)
 	WorldBuilder._try_spawn_glb(swamp_props, "res://assets/models/props_ch6/ch6_polhut_survey_wreck.glb", Vector3(-3.1, junc_w_y, 25.4), Vector3(1.05, 1.05, 1.05), 0.65)
 	WorldBuilder._try_spawn_glb(swamp_props, "res://assets/models/props_ch2/ch2_polhut_field_pack.glb", Vector3(-1.95, junc_w_y + 0.04, 26.2), Vector3(1.08, 1.08, 1.08), -0.8)
+	ChapterHelpers.spawn_interactable(
+		swamp_props, "Ch6Camp1996ClueObj", "Periksa Tas Lapangan Regu Polhut 1996 (Catatan Bagus)", "ch6_clue_camp_1996",
+		Vector3(-1.95, junc_w_y + 0.75, 26.2), Vector3(1.6, 1.4, 1.6), null, true, false
+	)
 
 	# Lokasi penampakan Regu Polhut 1996 (11.5, 18.0): perahu kayu tua karam + bekas survei + lentera pecah
 	var boat_y: float = TerrainBuilder.height_at(13.8, 16.4, false)
@@ -185,11 +189,25 @@ static func build(world_root: Node3D) -> void:
 	var ph_wreck_y: float = maxf(TerrainBuilder.height_at(9.6, 19.2, false), -0.26)
 	WorldBuilder._try_spawn_glb(swamp_props, "res://assets/models/props_ch6/ch6_polhut_survey_wreck.glb", Vector3(9.6, ph_wreck_y, 19.2), Vector3(1.02, 1.02, 1.02), -1.2)
 	WorldBuilder._try_spawn_glb(swamp_props, "res://assets/models/props_ch2/ch2_darma_broken_lantern.glb", Vector3(10.6, ph_wreck_y + 0.02, 17.6), Vector3(1.12, 1.12, 1.12), 1.4)
+	ChapterHelpers.spawn_interactable(
+		swamp_props, "Ch6Boat1996ClueObj", "Periksa Jurnal Terakhir Suyono & Tarto (Perahu 1996)", "ch6_clue_boat_1996",
+		Vector3(9.9, ph_wreck_y + 0.85, 18.6), Vector3(1.8, 1.5, 1.8), null, true, false
+	)
+	if ResourceLoader.exists("res://assets/textures/ch6_polhut_journal_1996.png"):
+		var jrn_mat: StandardMaterial3D = StandardMaterial3D.new()
+		jrn_mat.albedo_texture = ResourceLoader.load("res://assets/textures/ch6_polhut_journal_1996.png") as Texture2D
+		jrn_mat.roughness = 0.88
+		jrn_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var jrn1: MeshInstance3D = WorldBuilder._spawn_textured_quad(swamp_props, "Ch6CampJournalSheet", Vector3(-1.62, junc_w_y + 0.14, 26.35), Vector2(0.46, 0.35), 22.0, jrn_mat)
+		jrn1.rotation_degrees.x = -86.0
+		var jrn2: MeshInstance3D = WorldBuilder._spawn_textured_quad(swamp_props, "Ch6BoatJournalSheet", Vector3(10.15, ph_wreck_y + 0.14, 18.35), Vector2(0.46, 0.35), -35.0, jrn_mat)
+		jrn2.rotation_degrees.x = -86.0
 
 	# 4. Bangun 3 Petilasan Kuno
 	var patok_pillars: Array = []
 	var patok_lights: Array = []
 	var patok_flame_mats: Array = []
+	var brazier_flames: Array = []
 
 	for i: int in range(3):
 		var pos2: Vector2 = PATOK_POSITIONS[i]
@@ -222,6 +240,10 @@ static func build(world_root: Node3D) -> void:
 			)
 			_spawn_static_box_collider(p_root, "BloodWellCol", Vector3(0.0, 0.85, -2.25), Vector3(2.35, 1.2, 2.35))
 			WorldBuilder._try_spawn_glb(p_root, "res://assets/models/props_ch1/ch1_ritual_offering.glb", Vector3(1.55, 0.28, -1.65), Vector3(1.12, 1.12, 1.12), -0.6)
+			ChapterHelpers.spawn_interactable(
+				p_root, "Ch6BagusDogtagObj", "Ambil Lencana Polhut Berlumur Lumpur (Sumur Darah)", "ch6_note_bagus_dogtag",
+				Vector3(1.55, 0.88, -1.65), Vector3(1.35, 1.2, 1.35), null, true, false
+			)
 			WorldBuilder._try_spawn_glb(p_root, "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", Vector3(-1.55, 0.28, -2.1), Vector3(1.1, 1.1, 1.1), 0.4)
 			WorldBuilder._try_spawn_glb(p_root, "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(-3.6, 0.28, 3.2), Vector3(1.0, 1.0, 1.0), 0.3)
 			WorldBuilder._try_spawn_glb(p_root, "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(3.6, 0.28, 3.2), Vector3(1.0, 1.0, 1.0), -0.3)
@@ -272,6 +294,30 @@ static func build(world_root: Node3D) -> void:
 		)
 		patok_lights.append(pl)
 
+		# Angklo Bara Ritual 3D interaktif per petilasan (harus dinyalakan untuk menyibak selubung kabut Patok!)
+		var braz_pos: Vector3 = Vector3(3.6, 0.28, 3.4) if i == 0 else (Vector3(-3.6, 0.28, 3.2) if i == 1 else Vector3(-3.6, 0.28, 3.4))
+		var b_flame_mat: StandardMaterial3D = StandardMaterial3D.new()
+		b_flame_mat.albedo_color = Color(1.0, 0.62, 0.22)
+		b_flame_mat.emission_enabled = true
+		b_flame_mat.emission = Color(1.0, 0.50, 0.16)
+		b_flame_mat.emission_energy_multiplier = 3.2
+		var b_flame: MeshInstance3D = MeshInstance3D.new()
+		var bsm: SphereMesh = SphereMesh.new()
+		bsm.radius = 0.24
+		bsm.height = 0.48
+		b_flame.mesh = bsm
+		b_flame.position = braz_pos + Vector3(0.0, 1.18, 0.0)
+		b_flame.material_override = b_flame_mat
+		b_flame.visible = false
+		p_root.add_child(b_flame)
+		brazier_flames.append(b_flame)
+		ChapterHelpers.spawn_interactable(
+			p_root, "Ch6BrazierInteract_%d" % (i + 1),
+			"Nyalakan Angklo Bara Petilasan (%d/3)" % (i + 1),
+			"ch6_brazier_%d" % (i + 1),
+			braz_pos + Vector3(0.0, 0.95, 0.0), Vector3(1.8, 2.0, 1.8), null, true, false
+		)
+
 		# Interactable Patok
 		ChapterHelpers.spawn_interactable(
 			p_root, "Ch6PatokInteract_%d" % (i + 1),
@@ -307,11 +353,29 @@ static func build(world_root: Node3D) -> void:
 	WorldBuilder._try_spawn_glb(gate_seal, "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", Vector3(-2.35, 0.75, 0.24), Vector3(1.25, 1.25, 1.25), 0.0)
 	WorldBuilder._try_spawn_glb(gate_seal, "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", Vector3(2.35, 0.75, 0.24), Vector3(1.25, 1.25, 1.25), 0.0)
 
-	# Sepasang arca Dwarapala batu penjaga gerbang Pendopo Inti (menghadap ke selatan ke arah pemain)
-	WorldBuilder._try_spawn_glb(gate_root, "res://assets/models/props_ch6/ch6_candi_gate_guardian.glb", Vector3(-5.1, 0.26, 1.65), Vector3(1.08, 1.08, 1.08), PI + 0.18)
+	# Sepasang arca Dwarapala batu penjaga gerbang Pendopo Inti (bisa diputar saling berhadapan untuk membuka segel!)
+	var guardian_left_pivot: Node3D = Node3D.new()
+	guardian_left_pivot.name = "NorthGuardianLeftPivot"
+	guardian_left_pivot.position = Vector3(-5.1, 0.26, 1.65)
+	guardian_left_pivot.rotation.y = PI + 0.18
+	gate_root.add_child(guardian_left_pivot)
+	WorldBuilder._try_spawn_glb(guardian_left_pivot, "res://assets/models/props_ch6/ch6_candi_gate_guardian.glb", Vector3.ZERO, Vector3(1.08, 1.08, 1.08), 0.0)
 	_spawn_static_box_collider(gate_root, "NorthGuardianColL", Vector3(-5.1, 1.4, 1.65), Vector3(1.4, 2.6, 1.4))
-	WorldBuilder._try_spawn_glb(gate_root, "res://assets/models/props_ch6/ch6_candi_gate_guardian.glb", Vector3(5.1, 0.26, 1.65), Vector3(1.08, 1.08, 1.08), PI - 0.18)
+	ChapterHelpers.spawn_interactable(
+		gate_root, "Ch6GuardianLeftInteract", "Putar Arca Dwarapala Kiri Menghadap Gerbang", "ch6_guardian_left",
+		Vector3(-5.1, 1.45, 1.65), Vector3(2.2, 2.8, 2.2), null, true, false
+	)
+	var guardian_right_pivot: Node3D = Node3D.new()
+	guardian_right_pivot.name = "NorthGuardianRightPivot"
+	guardian_right_pivot.position = Vector3(5.1, 0.26, 1.65)
+	guardian_right_pivot.rotation.y = PI - 0.18
+	gate_root.add_child(guardian_right_pivot)
+	WorldBuilder._try_spawn_glb(guardian_right_pivot, "res://assets/models/props_ch6/ch6_candi_gate_guardian.glb", Vector3.ZERO, Vector3(1.08, 1.08, 1.08), 0.0)
 	_spawn_static_box_collider(gate_root, "NorthGuardianColR", Vector3(5.1, 1.4, 1.65), Vector3(1.4, 2.6, 1.4))
+	ChapterHelpers.spawn_interactable(
+		gate_root, "Ch6GuardianRightInteract", "Putar Arca Dwarapala Kanan Menghadap Gerbang", "ch6_guardian_right",
+		Vector3(5.1, 1.45, 1.65), Vector3(2.2, 2.8, 2.2), null, true, false
+	)
 	WorldBuilder._try_spawn_glb(gate_root, "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(-4.2, 0.28, 3.6), Vector3(1.05, 1.05, 1.05), 0.3)
 	WorldBuilder._try_spawn_glb(gate_root, "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(4.2, 0.28, 3.6), Vector3(1.05, 1.05, 1.05), -0.3)
 
@@ -361,6 +425,8 @@ static func build(world_root: Node3D) -> void:
 		"patok_pillars": patok_pillars,
 		"patok_lights": patok_lights,
 		"patok_flame_mats": patok_flame_mats,
+		"brazier_flames": brazier_flames,
+		"guardian_nodes": [guardian_left_pivot, guardian_right_pivot],
 		"gate_seal": gate_seal,
 		"gate_light": gate_light,
 		"stalker": stalker,

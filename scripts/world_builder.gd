@@ -3588,6 +3588,13 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 		Vector3(-1.4, 1.32, -1.5), Vector3(0.65, 0.25, 0.48),
 		Color(0.55, 0.38, 0.20), "res://assets/models/darma_logbook.glb", true, false
 	)
+	# Puzzle #2: Peti Besi Arsip Kades Dukuh Sela (Gembok 4 Digit 1815)
+	_try_spawn_glb(balai, "res://assets/models/props_ch2/ch2_wooden_tool_crate.glb", Vector3(1.85, 0.37, -1.65), Vector3(1.05, 1.05, 1.05), -0.18)
+	_try_spawn_glb(balai, "res://assets/models/props_ch1/ch1_rusty_chain_padlock.glb", Vector3(1.85, 0.78, -1.22), Vector3(0.95, 0.95, 0.95), 0.0)
+	_spawn_invisible_interactable(
+		balai, "Ch3KadesLockbox", "Buka Peti Arsip Kades (Gembok 4 Digit)", "ch3_kades_lockbox",
+		Vector3(1.85, 0.78, -1.55), Vector3(1.35, 1.25, 1.35), false, false
+	)
 	_try_spawn_glb(balai, "res://assets/models/props_ch2/ch2b_hanging_storm_lantern.glb", Vector3(-4.2, 2.75, 2.8), Vector3(1.15, 1.15, 1.15), 0.0)
 	var l2: OmniLight3D = _spawn_local_light(balai, "BalaiLantern", Vector3(-4.2, 2.95, 2.8), Color(1.0, 0.66, 0.28), 1.35, 16.0)
 	_apply_ch3_cull(balai, 62.0, false)
@@ -3687,6 +3694,32 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 	_spawn_invisible_interactable(
 		parent, "CluePesanWarga", "Baca Pesan & Foto Terakhir Warga", "ch3_clue_pesan",
 		Vector3(-17.2, p2y + 0.55, 41.2), Vector3(1.5, 1.4, 1.5), true, false
+	)
+	# Catatan Lore Tambahan #1: Catatan Bidan Desa di teras Rumah Selatan-Timur (foreshadowing Ch4)
+	var nk_y: float = TerrainBuilder.height_at(19.2, 37.5, false)
+	var nk_mesh: MeshInstance3D = MeshInstance3D.new()
+	nk_mesh.name = "Ch3NoteKlinikMesh"
+	nk_mesh.mesh = np
+	nk_mesh.position = Vector3(19.2, nk_y + 0.08, 37.5)
+	nk_mesh.rotation_degrees.y = -32.0
+	nk_mesh.material_override = np_mat
+	parent.add_child(nk_mesh)
+	_spawn_invisible_interactable(
+		parent, "Ch3NoteKlinikObj", "Baca Catatan Bidan Desa", "ch3_note_klinik",
+		Vector3(19.2, nk_y + 0.55, 37.5), Vector3(1.5, 1.4, 1.5), true, false
+	)
+	# Catatan Lore Tambahan #2: Surat Robek Pak Kades di teras Rumah Utara-Barat (foreshadowing Ch5-Ch6)
+	var nd_y: float = TerrainBuilder.height_at(-17.4, -27.2, false)
+	var nd_mesh: MeshInstance3D = MeshInstance3D.new()
+	nd_mesh.name = "Ch3NoteKadesMesh"
+	nd_mesh.mesh = np
+	nd_mesh.position = Vector3(-17.4, nd_y + 0.08, -27.2)
+	nd_mesh.rotation_degrees.y = 64.0
+	nd_mesh.material_override = np_mat
+	parent.add_child(nd_mesh)
+	_spawn_invisible_interactable(
+		parent, "Ch3NoteKadesObj", "Baca Surat Robek Pak Kades", "ch3_note_kades",
+		Vector3(-17.4, nd_y + 0.55, -27.2), Vector3(1.5, 1.4, 1.5), true, false
 	)
 
 	# === SUMUR TUA BERLUMUT (0, -34) + Petunjuk #3: Jejak Sesajen Tua ===
@@ -3830,11 +3863,11 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 		var vis: bool = false
 		match k:
 			"sari":
-				vis = QuestManager.is_ch3_clues_done()
+				vis = QuestManager.is_ch3_clues_done() and QuestManager.ch3_kentongan_signal_done
 			"jaka":
 				vis = QuestManager.ch3_talked_sari
 			"darma":
-				vis = QuestManager.ch3_talked_jaka
+				vis = QuestManager.ch3_talked_jaka and QuestManager.ch3_kades_box_opened
 			"hendra":
 				vis = QuestManager.ch3_confronted_darma
 		if nd != null:

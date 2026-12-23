@@ -175,6 +175,17 @@ static func build(world_root: Node3D) -> void:
 	# Detail Bengkel & Industri 1966 di dalam Depo Loko Tua (Blender GLB + papan jadwal kapur)
 	WorldBuilder._try_spawn_glb(depot, "res://assets/models/props_ch4/ch4_depot_workbench.glb", Vector3(4.95, 0.32, -4.3), Vector3(1.05, 1.05, 1.05), -PI * 0.5)
 	WorldBuilder._spawn_invisible_collider(depot, "DepotBenchCol", Vector3(4.95, 0.82, -4.3), Vector3(0.86, 1.0, 1.92))
+	ChapterHelpers.spawn_interactable(
+		depot, "Ch4DepotManifestObj", "Baca Manifest Penutupan Jalur 1966", "ch4_clue_depot_log",
+		Vector3(4.45, 1.15, -4.3), Vector3(1.25, 1.2, 1.45), null, true, false
+	)
+	if ResourceLoader.exists("res://assets/textures/ch4_manifest_1966.png"):
+		var man_mat: StandardMaterial3D = StandardMaterial3D.new()
+		man_mat.albedo_texture = ResourceLoader.load("res://assets/textures/ch4_manifest_1966.png") as Texture2D
+		man_mat.roughness = 0.86
+		man_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var man_q: MeshInstance3D = WorldBuilder._spawn_textured_quad(depot, "Ch4DepotManifestSheet", Vector3(4.68, 1.24, -4.3), Vector2(0.52, 0.39), -90.0, man_mat)
+		man_q.rotation_degrees.x = -90.0
 	WorldBuilder._try_spawn_glb(depot, "res://assets/models/props_ch4/ch4_coal_bunker_shovel.glb", Vector3(3.85, 0.32, 4.85), Vector3(1.08, 1.08, 1.08), -0.35)
 	WorldBuilder._spawn_invisible_collider(depot, "DepotCoalCol", Vector3(3.85, 0.72, 4.85), Vector3(1.52, 0.85, 1.12))
 	WorldBuilder._try_spawn_glb(depot, "res://assets/models/props_ch4/ch4_oil_drum_cluster.glb", Vector3(-4.15, 0.32, 5.45), Vector3(1.05, 1.05, 1.05), 0.85)
@@ -194,8 +205,18 @@ static func build(world_root: Node3D) -> void:
 	ChapterHelpers.spawn_local_light(depot, "DepotLamp", Vector3(1.5, 3.6, 1.0), Color(1.0, 0.72, 0.36), 1.65, 18.0)
 
 	# === 5. DUA GERBONG KAYU BERKARAT (Timur Rel) + Pintu DoorInteractable ===
-	_build_rusty_carriage(station, "Ch4CarriageEast1", Vector3(20.0, TerrainBuilder.height_at(20.0, 8.0, false), 8.0), rusty_rail_mat, metal_rust_mat, door_mat, bark_mat, "Ch4Carriage1Door", "Pintu Gerbong #1")
-	_build_rusty_carriage(station, "Ch4CarriageEast2", Vector3(20.0, TerrainBuilder.height_at(20.0, -16.0, false), -16.0), rusty_rail_mat, metal_rust_mat, door_mat, bark_mat, "Ch4Carriage2Door", "Pintu Gerbong #2")
+	var c1_y: float = TerrainBuilder.height_at(20.0, 8.0, false)
+	_build_rusty_carriage(station, "Ch4CarriageEast1", Vector3(20.0, c1_y, 8.0), rusty_rail_mat, metal_rust_mat, door_mat, bark_mat, "Ch4Carriage1Door", "Pintu Gerbong #1")
+	ChapterHelpers.spawn_interactable(
+		station, "Ch4CarriageNoteObj", "Baca Catatan Masinis Terakhir (Gerbong #1)", "ch4_clue_carriage_note",
+		Vector3(20.0, c1_y + 1.15, 8.0), Vector3(1.5, 1.4, 1.6), null, true, false
+	)
+	var c2_y: float = TerrainBuilder.height_at(20.0, -16.0, false)
+	_build_rusty_carriage(station, "Ch4CarriageEast2", Vector3(20.0, c2_y, -16.0), rusty_rail_mat, metal_rust_mat, door_mat, bark_mat, "Ch4Carriage2Door", "Pintu Gerbong #2")
+	ChapterHelpers.spawn_interactable(
+		station, "Ch4BrakeKeyObj", "Ambil Kunci Pelepas Rem Lori (Gerbong #2)", "ch4_clue_brake_key",
+		Vector3(20.0, c2_y + 1.15, -16.0), Vector3(1.5, 1.4, 1.6), null, true, false
+	)
 
 	# === 5B. TEMPAT PERSEMBUNYIAN PENYINTAS (Sisi Timur Depo Loko Tua — Area Inti Stasiun!) ===
 	var shelter_y: float = TerrainBuilder.height_at(-15.8, 2.4, false)
@@ -279,6 +300,10 @@ static func build(world_root: Node3D) -> void:
 	# Meja telegraf & telepon engkol 1966 + papan jadwal kapur + lentera gantung di Pos Jaga Rel
 	WorldBuilder._try_spawn_glb(sig_box, "res://assets/models/props_ch4/ch4_signal_desk_telegraph.glb", Vector3(-1.38, 0.32, 0.45), Vector3(1.02, 1.02, 1.02), PI * 0.5)
 	WorldBuilder._spawn_invisible_collider(sig_box, "SignalDeskCol", Vector3(-1.38, 0.72, 0.45), Vector3(0.68, 0.80, 1.32))
+	ChapterHelpers.spawn_interactable(
+		sig_box, "Ch4TelegraphNoteObj", "Baca Transkrip Telegram 1966", "ch4_note_telegraph",
+		Vector3(-1.15, 1.15, 0.45), Vector3(1.15, 1.1, 1.35), null, true, false
+	)
 	WorldBuilder._try_spawn_glb(sig_box, "res://assets/models/props_ch2/ch2b_hanging_storm_lantern.glb", Vector3(1.2, 2.34, 0.0), Vector3(1.12, 1.12, 1.12), 0.0)
 	WorldBuilder._try_spawn_glb(sig_box, "res://assets/models/props_ch4/ch4_railway_signal_post.glb", Vector3(5.6, 0.0, 1.8), Vector3(1.05, 1.05, 1.05), 0.0)
 	if ResourceLoader.exists("res://assets/textures/ch4_depot_schedule_board.png"):

@@ -3475,9 +3475,9 @@ func _collapse_ch3_south_gate() -> void:
 func _sync_ch3_npcs() -> void:
 	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_3 or _ch3_npcs.is_empty():
 		return
-	var show_sari: bool = QuestManager.is_ch3_clues_done()
+	var show_sari: bool = QuestManager.is_ch3_clues_done() and QuestManager.ch3_kentongan_signal_done
 	var show_jaka: bool = QuestManager.ch3_talked_sari
-	var show_darma: bool = QuestManager.ch3_talked_jaka
+	var show_darma: bool = QuestManager.ch3_talked_jaka and QuestManager.ch3_kades_box_opened
 	var show_hendra: bool = QuestManager.ch3_confronted_darma
 
 	if _ch3_npcs.has("sari") and _ch3_npcs["sari"] is Dictionary:
@@ -3736,8 +3736,12 @@ func _sync_ch6_props() -> void:
 	var pillars6: Array = _ch6_refs.get("patok_pillars", []) as Array
 	var lights6: Array = _ch6_refs.get("patok_lights", []) as Array
 	var mats6: Array = _ch6_refs.get("patok_flame_mats", []) as Array
+	var braziers6: Array = _ch6_refs.get("brazier_flames", []) as Array
 	for i: int in range(3):
 		var st: String = QuestManager.ch6_patok_states[i]
+		var braz_lit: bool = QuestManager.ch6_braziers_lit[i]
+		if i < braziers6.size() and braziers6[i] is MeshInstance3D:
+			(braziers6[i] as MeshInstance3D).visible = braz_lit
 		if i < pillars6.size() and pillars6[i] is Node3D:
 			var ph: Node3D = pillars6[i] as Node3D
 			ph.rotation_degrees.z = 52.0 if st == "broken" else 0.0
@@ -3749,9 +3753,12 @@ func _sync_ch6_props() -> void:
 			elif st == "reinforced":
 				ol6.light_color = Color(0.45, 0.94, 0.62)
 				ol6.light_energy = 1.90
+			elif braz_lit:
+				ol6.light_color = Color(1.0, 0.56, 0.24)
+				ol6.light_energy = 1.65
 			else:
-				ol6.light_color = Color(1.0, 0.52, 0.24)
-				ol6.light_energy = 1.45
+				ol6.light_color = Color(0.46, 0.54, 0.62)
+				ol6.light_energy = 0.40
 		if i < mats6.size() and mats6[i] is StandardMaterial3D:
 			var fm6: StandardMaterial3D = mats6[i] as StandardMaterial3D
 			if st == "broken":
@@ -3760,7 +3767,19 @@ func _sync_ch6_props() -> void:
 			elif st == "reinforced":
 				fm6.emission = Color(0.45, 0.95, 0.62)
 				fm6.emission_energy_multiplier = 3.4
-	var done6: bool = QuestManager.is_ch6_patoks_done()
+			elif braz_lit:
+				fm6.emission = Color(1.0, 0.52, 0.18)
+				fm6.emission_energy_multiplier = 3.0
+			else:
+				fm6.emission = Color(0.32, 0.40, 0.48)
+				fm6.emission_energy_multiplier = 0.6
+	var g_nodes6: Array = _ch6_refs.get("guardian_nodes", []) as Array
+	if g_nodes6.size() >= 2:
+		if g_nodes6[0] is Node3D:
+			(g_nodes6[0] as Node3D).rotation.y = (PI * 0.5) if QuestManager.ch6_guardian_left_aligned else (PI + 0.18)
+		if g_nodes6[1] is Node3D:
+			(g_nodes6[1] as Node3D).rotation.y = (-PI * 0.5) if QuestManager.ch6_guardian_right_aligned else (PI - 0.18)
+	var done6: bool = QuestManager.is_ch6_patoks_done() and QuestManager.is_ch6_guardians_aligned()
 	var gate_seal: MeshInstance3D = _ch6_refs.get("gate_seal", null) as MeshInstance3D
 	if is_instance_valid(gate_seal):
 		gate_seal.visible = not done6
@@ -3867,14 +3886,28 @@ func _sync_ch7_props() -> void:
 			var lm: StandardMaterial3D = mats7[i] as StandardMaterial3D
 			lm.emission = Color(1.0, 0.78, 0.30) if lit else Color(0.45, 0.20, 0.10)
 			lm.emission_energy_multiplier = 3.5 if lit else 0.8
-	var done7: bool = QuestManager.is_ch7_lanterns_done()
+	var c_flames7: Array = _ch7_refs.get("cauldron_flames", []) as Array
+	if c_flames7.size() >= 2:
+		if c_flames7[0] is MeshInstance3D:
+			(c_flames7[0] as MeshInstance3D).visible = QuestManager.ch7_cauldron_left_lit
+		if c_flames7[1] is MeshInstance3D:
+			(c_flames7[1] as MeshInstance3D).visible = QuestManager.ch7_cauldron_right_lit
+	var ritual_ready7: bool = QuestManager.is_ch7_ritual_ready()
+	var gong_done7: bool = QuestManager.ch7_gong_struck
 	var altar_l: OmniLight3D = _ch7_refs.get("altar_light", null) as OmniLight3D
 	if is_instance_valid(altar_l):
-		altar_l.light_energy = 2.1 if done7 else 0.85
-		altar_l.light_color = Color(1.0, 0.56, 0.24) if done7 else Color(0.92, 0.28, 0.18)
+		if ritual_ready7:
+			altar_l.light_energy = 2.5
+			altar_l.light_color = Color(1.0, 0.78, 0.34)
+		elif gong_done7:
+			altar_l.light_energy = 1.65
+			altar_l.light_color = Color(1.0, 0.52, 0.24)
+		else:
+			altar_l.light_energy = 0.85
+			altar_l.light_color = Color(0.92, 0.28, 0.18)
 	var rune7: StandardMaterial3D = _ch7_refs.get("altar_rune_mat", null) as StandardMaterial3D
 	if rune7 != null:
-		rune7.emission_energy_multiplier = 2.6 if done7 else 0.9
+		rune7.emission_energy_multiplier = 3.2 if ritual_ready7 else (1.8 if gong_done7 else 0.9)
 
 
 func _sync_ch1_day_props() -> void:

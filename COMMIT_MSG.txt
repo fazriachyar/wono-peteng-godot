@@ -1,1 +1,1 @@
-v1.2.0 (code 187 / v183): World Detailing Mega-Update across Ch1, Ch2/2B, Ch3, Ch4, Ch6, Ch7 - 46 custom sculpted Blender GLB props, 11 custom weathered textures, redesigned Pos Sektor IV 1996 notice board & door interaction priority fix [APK_REQUIRED]
+v1.2.1 (code 188 / v184): Story & Puzzle Overhaul Ch3-Ch7, 24 Bima TTS voicelines, 5 prop textures & PatchLoader BASE_VERSION_CODE auto-sync fix [APK_REQUIRED]

@@ -201,6 +201,7 @@ var _hotbar_icons: Array[TextureRect] = []
 var _hotbar_badges: Array[Label] = []
 var _hotbar_item_ids: Array[String] = ["flashlight", "", "", "", ""]
 var _logbook_reader: LogbookReader = null
+var _keypad_modal: KeypadPuzzleModal = null
 var _phone_equip_selected_id: String = ""
 
 # Quest & Phone content nodes
@@ -299,10 +300,16 @@ func _ready() -> void:
 	_logbook_reader.torn_page_confirmed.connect(_on_logbook_torn_page_confirmed)
 	_logbook_reader.closed.connect(_on_logbook_reader_closed)
 	add_child(_logbook_reader)
+	_keypad_modal = KeypadPuzzleModal.new()
+	_keypad_modal.name = "KeypadPuzzleOverlay"
+	_keypad_modal.puzzle_solved.connect(_on_keypad_puzzle_solved)
+	_keypad_modal.puzzle_closed.connect(_on_keypad_puzzle_closed)
+	add_child(_keypad_modal)
 
 	QuestManager.quest_updated.connect(_refresh_quest_ui)
 	QuestManager.inventory_updated.connect(_refresh_inventory_ui)
 	QuestManager.logbook_reader_requested.connect(_open_logbook_reader)
+	QuestManager.keypad_puzzle_requested.connect(_open_keypad_puzzle)
 	QuestManager.warung_shop_requested.connect(_open_warung_shop)
 	PatchLoader.status_changed.connect(_on_patch_status_changed)
 	PatchLoader.update_check_finished.connect(_on_patch_check_finished)
@@ -585,7 +592,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed and GameManager.gamepad_active:
 		GameManager.notify_gamepad_activity(false)
 
-	var logbook_open: bool = (_logbook_reader != null and _logbook_reader.visible)
+	var logbook_open: bool = (_logbook_reader != null and _logbook_reader.visible) or (_keypad_modal != null and _keypad_modal.visible)
 	if not GameManager.is_touch_mode() or _phone_panel.visible or _quest_panel.visible or _cutscene_active or logbook_open:
 		return
 
@@ -654,6 +661,9 @@ func _notification(what: int) -> void:
 func _handle_android_back_request() -> void:
 	if _debug_popup_panel != null and _debug_popup_panel.visible:
 		_close_debug_popup_panel()
+		return
+	if _keypad_modal != null and _keypad_modal.visible:
+		_keypad_modal.close_modal()
 		return
 	if _logbook_reader != null and _logbook_reader.visible:
 		_logbook_reader.visible = false
@@ -1407,6 +1417,32 @@ func _on_logbook_reader_closed() -> void:
 			_player.input_locked = false
 		if not GameManager.is_touch_mode():
 			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+func _open_keypad_puzzle(puzzle_id: String, title: String, clue_text: String, expected_code: String) -> void:
+	if _keypad_modal == null:
+		return
+	if _phone_panel != null and _phone_panel.visible:
+		_phone_panel.visible = false
+	if _quest_panel != null and _quest_panel.visible:
+		_quest_panel.visible = false
+	_reset_joystick()
+	_joy_touch_index = -1
+	_look_touch_index = -1
+	_keypad_modal.open_keypad(puzzle_id, title, clue_text, expected_code)
+	if _player != null:
+		_player.input_locked = true
+	if not GameManager.is_touch_mode():
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
+func _on_keypad_puzzle_solved(puzzle_id: String, _entered_code: String) -> void:
+	_on_logbook_reader_closed()
+	QuestManager.complete_keypad_puzzle(puzzle_id)
+
+
+func _on_keypad_puzzle_closed(_puzzle_id: String) -> void:
+	_on_logbook_reader_closed()
 
 
 # --- Builders UI ---

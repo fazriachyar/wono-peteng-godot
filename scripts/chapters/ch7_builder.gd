@@ -330,15 +330,53 @@ static func build(world_root: Node3D) -> void:
 	# Gong Ageng pusaka di sayap barat laut pendopo
 	WorldBuilder._try_spawn_glb(sanctum_props, "res://assets/models/props_ch7/ch7_ritual_gong_stand.glb", Vector3(-4.6, 0.36, -4.35), Vector3(1.05, 1.05, 1.05), 0.55)
 	_spawn_static_box_collider(sanctum_props, "RitualGongCol", Vector3(-4.6, 1.45, -4.35), Vector3(2.2, 2.2, 0.85))
+	ChapterHelpers.spawn_interactable(
+		hub, "Ch7RitualGongInteract", "Tabuh Gong Perunggu Pendopo (Runtuhkan Perisai Altar)", "ch7_ritual_gong",
+		Vector3(-4.6, 1.35, -4.35), Vector3(2.2, 2.4, 2.0), null, true, false
+	)
 	# Kuali pedupaan kemenyan raksasa mengapit Altar Segel & tangga selatan (0 extra OmniLight3D)
 	WorldBuilder._try_spawn_glb(sanctum_props, "res://assets/models/props_ch7/ch7_ancient_incense_cauldron.glb", Vector3(-3.55, 0.36, -1.55), Vector3(1.05, 1.05, 1.05), 0.4)
 	WorldBuilder._try_spawn_glb(sanctum_props, "res://assets/models/props_ch7/ch7_ancient_incense_cauldron.glb", Vector3(3.55, 0.36, -1.55), Vector3(1.05, 1.05, 1.05), -0.4)
+	var cauldron_flames: Array = []
+	for ci_idx: int in range(2):
+		var cx: float = -3.55 if ci_idx == 0 else 3.55
+		var c_fmat: StandardMaterial3D = StandardMaterial3D.new()
+		c_fmat.albedo_color = Color(1.0, 0.72, 0.28)
+		c_fmat.emission_enabled = true
+		c_fmat.emission = Color(1.0, 0.62, 0.20)
+		c_fmat.emission_energy_multiplier = 3.5
+		var c_flame: MeshInstance3D = MeshInstance3D.new()
+		var csm: SphereMesh = SphereMesh.new()
+		csm.radius = 0.28
+		csm.height = 0.54
+		c_flame.mesh = csm
+		c_flame.position = Vector3(cx, 1.48, -1.55)
+		c_flame.material_override = c_fmat
+		c_flame.visible = false
+		hub.add_child(c_flame)
+		cauldron_flames.append(c_flame)
+	ChapterHelpers.spawn_interactable(
+		hub, "Ch7CauldronLeftInteract", "Nyalakan Kuali Pedupaan Kemenyan Kiri", "ch7_cauldron_left",
+		Vector3(-3.55, 1.15, -1.55), Vector3(1.8, 2.0, 1.8), null, true, false
+	)
+	ChapterHelpers.spawn_interactable(
+		hub, "Ch7CauldronRightInteract", "Nyalakan Kuali Pedupaan Kemenyan Kanan", "ch7_cauldron_right",
+		Vector3(3.55, 1.15, -1.55), Vector3(1.8, 2.0, 1.8), null, true, false
+	)
 	WorldBuilder._try_spawn_glb(sanctum_props, "res://assets/models/props_ch7/ch7_ancient_incense_cauldron.glb", Vector3(-3.1, 0.36, 7.15), Vector3(0.95, 0.95, 0.95), 0.2)
 	WorldBuilder._try_spawn_glb(sanctum_props, "res://assets/models/props_ch7/ch7_ancient_incense_cauldron.glb", Vector3(3.1, 0.36, 7.15), Vector3(0.95, 0.95, 0.95), -0.2)
 	# Sesajen di depan altar & perlengkapan Pak Darma yang terjatuh di dekat ikatannya
 	WorldBuilder._try_spawn_glb(sanctum_props, "res://assets/models/props_ch1/ch1_ritual_offering.glb", Vector3(0.0, 0.36, -0.28), Vector3(1.2, 1.2, 1.2), 0.0)
 	WorldBuilder._try_spawn_glb(sanctum_props, "res://assets/models/props_ch2/ch2_darma_broken_lantern.glb", Vector3(3.35, 0.36, -3.10), Vector3(1.12, 1.12, 1.12), 0.85)
+	ChapterHelpers.spawn_interactable(
+		hub, "Ch7CyclesLoreObj", "Baca Catatan Daftar Korban 4 Siklus (1966-2026)", "ch7_note_sesajen_1966",
+		Vector3(3.35, 0.85, -3.10), Vector3(1.3, 1.2, 1.3), null, true, false
+	)
 	WorldBuilder._try_spawn_glb(sanctum_props, "res://assets/models/props_ch2/ch2_polhut_field_pack.glb", Vector3(1.55, 0.36, -3.55), Vector3(1.08, 1.08, 1.08), -0.65)
+	ChapterHelpers.spawn_interactable(
+		hub, "Ch7DarmaDiaryObj", "Baca Buku Harian Terakhir Pak Darma", "ch7_clue_darma_diary",
+		Vector3(1.55, 0.85, -3.55), Vector3(1.4, 1.2, 1.4), null, true, false
+	)
 	# Umbul-umbul ritual mengapit tangga masuk Pendopo
 	for bpt: Array in [
 		[Vector2(-2.9, 10.6), 0.0],
@@ -362,6 +400,22 @@ static func build(world_root: Node3D) -> void:
 		WorldBuilder._try_spawn_glb(sanctum_props, "res://assets/models/props_ch7/ch7_broken_candi_ruin.glb", Vector3(rp.x, ry, rp.y), Vector3(1.12, 1.12, 1.12), float(ruin_spec[1]))
 		_spawn_static_box_collider(sanctum_props, "CandiRuinCol_%d_%d" % [int(rp.x), int(rp.y)], Vector3(rp.x, ry + 1.35, rp.y), Vector3(3.1, 2.7, 1.6))
 
+	var pras_y: float = TerrainBuilder.height_at(-16.2, 18.4, false) - base_y
+	if ResourceLoader.exists("res://assets/textures/ch7_prasasti_1966.png"):
+		var pras_stele: Node3D = Node3D.new()
+		pras_stele.name = "Ch7Prasasti1966Stele"
+		pras_stele.position = Vector3(-16.2, pras_y + 0.92, 18.4)
+		pras_stele.rotation_degrees.y = 138.0
+		sanctum_props.add_child(pras_stele)
+		ChapterHelpers.spawn_box(pras_stele, "SteleStoneBody", Vector3.ZERO, Vector3(1.18, 1.62, 0.24), stone_mat, false)
+		var pras_mat: StandardMaterial3D = StandardMaterial3D.new()
+		pras_mat.albedo_texture = ResourceLoader.load("res://assets/textures/ch7_prasasti_1966.png") as Texture2D
+		pras_mat.roughness = 0.88
+		WorldBuilder._spawn_textured_quad(pras_stele, "SteleReliefFace", Vector3(0.0, 0.02, 0.126), Vector2(1.04, 1.42), 0.0, pras_mat)
+	ChapterHelpers.spawn_interactable(
+		hub, "Ch7Prasasti1966Obj", "Baca Prasasti Asal-Usul Perjanjian 1966 (Reruntuhan Candi)", "ch7_clue_prasasti_1966",
+		Vector3(-16.2, pras_y + 1.15, 18.4), Vector3(2.2, 2.2, 2.2), null, true, false
+	)
 	ChapterHelpers.apply_prop_cull(sanctum_props, 68.0, 1.15, 38.0)
 
 	# === 2. POHON BERINGIN RAKSASA MELILIT PENDOPO ===
@@ -730,6 +784,7 @@ static func build(world_root: Node3D) -> void:
 		"lantern_lights": lantern_lights,
 		"lantern_mats": lantern_mats,
 		"lantern_interacts": lantern_interacts,
+		"cauldron_flames": cauldron_flames,
 		"altar_light": altar_light,
 		"altar_rune_mat": rune_mat,
 		"altar_interact": altar_int,
