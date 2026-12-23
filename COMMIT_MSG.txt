@@ -1,1 +1,1 @@
-[PATCH_ONLY] v1.2.27: Rombak jumpscare jadi natural (lunge 2.65m->0.84m, strobo senter redup, recoil kamera, smash-cut blackout & soft scare)
+[PATCH_ONLY] v1.2.28: Perluas micro-scare audio 3D spasial + kedipan senter ke Bab 4-7 dan haptic mikro interaksi

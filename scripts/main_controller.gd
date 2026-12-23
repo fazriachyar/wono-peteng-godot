@@ -5036,6 +5036,10 @@ func _update_ambient_micro_events(delta: float) -> void:
 		or ch == GameManager.ChapterId.CHAPTER_2
 		or ch == GameManager.ChapterId.CHAPTER_2B
 		or ch == GameManager.ChapterId.CHAPTER_3
+		or ch == GameManager.ChapterId.CHAPTER_4
+		or ch == GameManager.ChapterId.CHAPTER_5
+		or ch == GameManager.ChapterId.CHAPTER_6
+		or ch == GameManager.ChapterId.CHAPTER_7
 	)
 	if not eligible:
 		return
@@ -5046,19 +5050,51 @@ func _update_ambient_micro_events(delta: float) -> void:
 		_ambient_micro_timer = 8.0
 		return
 	var is_nm: bool = (GameManager.difficulty == GameManager.Difficulty.NIGHTMARE)
-	_ambient_micro_timer = randf_range(36.0, 62.0) if is_nm else randf_range(46.0, 78.0)
-	var pool: Array[String] = [
-		"res://assets/audio/sfx/ghost_whisper_far.ogg",
-		"res://assets/audio/sfx/branch_snap.ogg",
-		"res://assets/audio/sfx/ghost_scratch_wood.ogg",
-		"res://assets/audio/sfx/kentongan.ogg",
-	] if ch == GameManager.ChapterId.CHAPTER_1 else [
-		"res://assets/audio/sfx/ghost_whisper_far.ogg",
-		"res://assets/audio/sfx/ghost_footstep_rush.ogg",
-		"res://assets/audio/sfx/branch_snap.ogg",
-		"res://assets/audio/sfx/wood_chop.ogg",
-		"res://assets/audio/sfx/kentongan.ogg",
-	]
+	_ambient_micro_timer = randf_range(34.0, 58.0) if is_nm else randf_range(44.0, 74.0)
+	var pool: Array[String] = []
+	if ch == GameManager.ChapterId.CHAPTER_1:
+		pool = [
+			"res://assets/audio/sfx/ghost_whisper_far.ogg",
+			"res://assets/audio/sfx/branch_snap.ogg",
+			"res://assets/audio/sfx/ghost_scratch_wood.ogg",
+			"res://assets/audio/sfx/kentongan.ogg",
+		]
+	elif ch == GameManager.ChapterId.CHAPTER_4:
+		pool = [
+			"res://assets/audio/sfx/ch4_lorry_creak.ogg",
+			"res://assets/audio/sfx/ch4_hunter_growl.ogg",
+			"res://assets/audio/sfx/amb_old_wood_creak.ogg",
+			"res://assets/audio/sfx/ghost_footstep_rush.ogg",
+		]
+	elif ch == GameManager.ChapterId.CHAPTER_5:
+		pool = [
+			"res://assets/audio/sfx/ghost_knock_door.ogg",
+			"res://assets/audio/sfx/ghost_whisper_far.ogg",
+			"res://assets/audio/sfx/amb_old_wood_creak.ogg",
+			"res://assets/audio/sfx/kentongan.ogg",
+		]
+	elif ch == GameManager.ChapterId.CHAPTER_6:
+		pool = [
+			"res://assets/audio/sfx/sfx_ch6_darma_growl.ogg",
+			"res://assets/audio/sfx/branch_snap.ogg",
+			"res://assets/audio/sfx/ghost_whisper_far.ogg",
+			"res://assets/audio/sfx/kentongan.ogg",
+		]
+	elif ch == GameManager.ChapterId.CHAPTER_7:
+		pool = [
+			"res://assets/audio/sfx/ghost_whisper_far.ogg",
+			"res://assets/audio/sfx/ch4_hunter_growl.ogg",
+			"res://assets/audio/sfx/ghost_scratch_wood.ogg",
+			"res://assets/audio/sfx/kentongan.ogg",
+		]
+	else:
+		pool = [
+			"res://assets/audio/sfx/ghost_whisper_far.ogg",
+			"res://assets/audio/sfx/ghost_footstep_rush.ogg",
+			"res://assets/audio/sfx/branch_snap.ogg",
+			"res://assets/audio/sfx/wood_chop.ogg",
+			"res://assets/audio/sfx/kentongan.ogg",
+		]
 	var pick: int = randi() % pool.size()
 	if pick == _ambient_micro_last_idx and pool.size() > 1:
 		pick = (pick + 1) % pool.size()
@@ -5076,6 +5112,7 @@ func _update_ambient_micro_events(delta: float) -> void:
 	var sz: float = player.global_position.z + dir.z * dist
 	var sy: float = TerrainBuilder.height_at(sx, sz, false) + 1.35
 	AudioManager.play_sfx_3d(pool[pick], Vector3(sx, sy, sz), -4.5, 34.0)
+	GameManager.horror_tension = maxf(GameManager.horror_tension, 0.42)
 	GameManager.horror_pulse.emit(0.24)
 	GameManager.trigger_haptic(22, 0.35)
 
