@@ -4471,7 +4471,7 @@ func _spawn_road_puddles(chapter: GameManager.ChapterId, is_ch2: bool) -> void:
 	if not ResourceLoader.exists("res://shaders/rain_puddle.gdshader"):
 		return
 	var spots: Array[Array] = []
-	var is_kalirejo: bool = (chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_4) or chapter == GameManager.ChapterId.CHAPTER_5
+	var is_kalirejo: bool = (chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV) or chapter == GameManager.ChapterId.CHAPTER_5
 	if is_kalirejo:
 		spots = [
 			[Vector2(-16.0, 23.6), Vector2(3.8, 2.3), 0.2],

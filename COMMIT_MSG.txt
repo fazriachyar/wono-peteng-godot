@@ -1,1 +1,1 @@
-[PATCH_ONLY] v1.2.18: Fix parse error main_controller.gd, inertia/flicker senter, genangan hujan, dan fix torso/tubuh Bima terpotong saat lari & menunduk
+[PATCH_ONLY] v1.2.19: Fix nama enum Ch1SubZone.POS_SEKTOR_IV di main_controller.gd
