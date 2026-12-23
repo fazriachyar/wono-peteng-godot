@@ -78,22 +78,27 @@ func _ready() -> void:
 	# Sorotan senter natural & terfokus (hotspot tajam + spill lembut di pinggiran, tidak terlalu menyebar!)
 	flashlight.visible = GameManager.flashlight_on
 	flashlight.shadow_enabled = not GameManager.quality_low
-	flashlight.light_color = Color(1.0, 0.96, 0.89)
-	flashlight.light_energy = 7.2
-	flashlight.spot_range = 40.0
-	flashlight.spot_angle = 28.0
-	flashlight.spot_attenuation = 1.05
+	flashlight.light_color = Color(1.0, 0.97, 0.92)
+	flashlight.light_energy = 11.5
+	flashlight.light_specular = 0.36
+	flashlight.spot_range = 46.0
+	flashlight.spot_angle = 26.0
+	flashlight.spot_attenuation = 0.85
+	flashlight.spot_angle_attenuation = 0.28
+	flashlight.distance_fade_enabled = false
 	# Kecualikan Visual Layer 2 & 3 (tubuh pemain & equipment FPS) agar tangan/senter tidak silau atau memblokir cahaya!
 	flashlight.light_cull_mask = 0xFFFFFFF9
 
-	# Outer lens spill lembut (mengikuti rotasi flashlight secara otomatis sebagai child)
+	# Outer lens spill bulat lembut (mengikuti rotasi flashlight secara otomatis sebagai child)
 	_flashlight_spill = SpotLight3D.new()
 	_flashlight_spill.name = "FlashlightOuterSpill"
-	_flashlight_spill.light_color = Color(0.98, 0.93, 0.84)
-	_flashlight_spill.light_energy = 1.85
-	_flashlight_spill.spot_range = 20.0
-	_flashlight_spill.spot_angle = 46.0
-	_flashlight_spill.spot_attenuation = 1.75
+	_flashlight_spill.light_color = Color(0.99, 0.95, 0.88)
+	_flashlight_spill.light_energy = 2.20
+	_flashlight_spill.light_specular = 0.25
+	_flashlight_spill.spot_range = 24.0
+	_flashlight_spill.spot_angle = 44.0
+	_flashlight_spill.spot_attenuation = 1.35
+	_flashlight_spill.spot_angle_attenuation = 1.25
 	_flashlight_spill.shadow_enabled = false
 	_flashlight_spill.light_cull_mask = 0xFFFFFFF9
 	_flashlight_spill.visible = GameManager.flashlight_on
@@ -159,7 +164,10 @@ func _apply_flashlight_state() -> void:
 	var is_mob: bool = OS.has_feature("android") or OS.has_feature("mobile")
 	flashlight.visible = on
 	flashlight.shadow_enabled = GameManager.gfx_shadows_enabled and not GameManager.quality_low and not is_mob
-	flashlight.spot_angle = 34.0 if single_light else 28.0
+	flashlight.spot_angle = 27.0 if single_light else 26.0
+	flashlight.spot_angle_attenuation = 0.28
+	flashlight.spot_attenuation = 0.85
+	flashlight.spot_range = 46.0
 	if _flashlight_spill != null:
 		_flashlight_spill.visible = on and not single_light
 	# Di Android/mobile, konsolidasi lampu senter (matikan fill omni light agar bebas thermal throttling di 8s Gen 4)
@@ -194,9 +202,9 @@ func _prewarm_equipment_shaders() -> void:
 	_prewarming = false
 	if equipment_rig != null:
 		equipment_rig.end_prewarm()
-	flashlight.light_energy = 7.8 if GameManager.gfx_low_fx else 7.2
+	flashlight.light_energy = 12.2 if GameManager.gfx_low_fx else 11.5
 	if _flashlight_spill != null:
-		_flashlight_spill.light_energy = 1.85
+		_flashlight_spill.light_energy = 2.20
 	if _flashlight_fill != null:
 		_flashlight_fill.light_energy = 0.45
 	_apply_flashlight_state()
@@ -646,7 +654,7 @@ func _physics_process(delta: float) -> void:
 		_apply_flashlight_state()
 	_low_batt_click_cd = maxf(0.0, _low_batt_click_cd - delta)
 	if GameManager.flashlight_on and not _prewarming:
-		var base_energy: float = 7.8 if GameManager.gfx_low_fx else 7.2
+		var base_energy: float = 12.2 if GameManager.gfx_low_fx else 11.5
 		var batt: float = GameManager.flashlight_battery
 		var flickered: bool = false
 		if batt < 25.0:
@@ -663,12 +671,12 @@ func _physics_process(delta: float) -> void:
 			flashlight.light_energy = base_energy * dim_mult
 			if not GameManager.gfx_low_fx:
 				if _flashlight_spill != null and _flashlight_spill.visible:
-					_flashlight_spill.light_energy = 2.05 * dim_mult
+					_flashlight_spill.light_energy = 2.20 * dim_mult
 				if _flashlight_fill != null and _flashlight_fill.visible:
 					_flashlight_fill.light_energy = 0.45 * dim_mult
 		if absf(warm_t - _last_fl_warm_t) > 0.01:
 			_last_fl_warm_t = warm_t
-			flashlight.light_color = Color(1.0, 0.96, 0.89).lerp(Color(1.0, 0.78, 0.52), warm_t)
+			flashlight.light_color = Color(1.0, 0.97, 0.92).lerp(Color(1.0, 0.80, 0.54), warm_t)
 
 	_interact_check_accum += delta
 	if _interact_check_accum >= 0.08:

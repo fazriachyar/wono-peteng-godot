@@ -1,1 +1,1 @@
-v1.2.2 (code 189 / v186): Fix ch5_builder make_material compile error, GLES3 FXAA-lite + AMD CAS upscaling shader, 720p/640p/540p mobile cap & smooth 2048px shadows [APK_REQUIRED]
+v1.2.3 (code 190 / v187): Uniform bright round flashlight beam across all chapters & rain exposure balance [PATCH_ONLY]

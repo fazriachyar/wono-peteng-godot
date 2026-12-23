@@ -1448,7 +1448,7 @@ func _update_atmosphere(_delta: float) -> void:
 		env.ambient_light_energy *= lerpf(1.0, 0.48, rain_intensity)
 		env.ambient_light_color = env.ambient_light_color.lerp(Color(0.032, 0.045, 0.068), rain_intensity * 0.72)
 		env.fog_light_color = env.fog_light_color.lerp(Color(0.018, 0.028, 0.044), rain_intensity * 0.80)
-		env.tonemap_exposure = lerpf(1.0, 0.76, rain_intensity)
+		env.tonemap_exposure = lerpf(1.0, 0.94, rain_intensity)
 		if _sky_mat != null and do_sky_sync and not use_simple_bg:
 			_sky_mat.set_shader_parameter("cloud_coverage", lerpf(0.68, 0.96, rain_intensity))
 	else:
