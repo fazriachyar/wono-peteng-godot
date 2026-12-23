@@ -1,1 +1,1 @@
-v1.2.39: Tambah ReflectionProbe statis ringan (UPDATE_ONCE) di area kunci Bab 1-7 untuk pantulan logam & permukaan basah [PATCH_ONLY]
+v1.2.40: Paket aset alam Blender PBR (batu andesit berlumut, batang tumbang lapuk, tunggul akar banir) dengan tekstur PBR Gemini Image [APK_REQUIRED]

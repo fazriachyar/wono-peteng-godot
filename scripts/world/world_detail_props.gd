@@ -24,14 +24,18 @@ func _build_for_chapter(chapter: GameManager.ChapterId) -> void:
 			if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV:
 				_spawn_leaf_litter_clusters(rng, false, -34.0, 50.0, 40)
 				_spawn_ch1_porch_vignettes()
+				_spawn_ch1_nature_pbr_assets()
 		GameManager.ChapterId.CHAPTER_2:
 			_spawn_leaf_litter_clusters(rng, true, -94.0, 16.0, 48)
 			_spawn_ch2_trail_vignettes()
+			_spawn_ch2_nature_pbr_assets()
 		GameManager.ChapterId.CHAPTER_3:
 			_spawn_leaf_litter_clusters(rng, false, -56.0, 40.0, 36)
 			_spawn_ch3_crossroad_vignettes()
+			_spawn_ch3_nature_pbr_assets()
 		GameManager.ChapterId.CHAPTER_6:
 			_spawn_leaf_litter_clusters(rng, true, -66.0, 22.0, 38)
+			_spawn_ch6_nature_pbr_assets()
 	_spawn_chapter_reflection_probes(chapter)
 
 
@@ -150,7 +154,7 @@ func _spawn_ch3_crossroad_vignettes() -> void:
 		_try_spawn_glb_prop(String(it[0]), String(it[1]), Vector3(x, y, z), Vector3(sc, sc, sc), float(it[5]))
 
 
-func _try_spawn_glb_prop(node_name: String, path: String, pos: Vector3, sc: Vector3, yaw_rad: float) -> void:
+func _try_spawn_glb_prop(node_name: String, path: String, pos: Vector3, sc: Vector3, yaw_rad: float, max_dist: float = 46.0, register_wet: bool = false) -> void:
 	if not ResourceLoader.exists(path):
 		return
 	var packed: Resource = ResourceLoader.load(path)
@@ -163,16 +167,88 @@ func _try_spawn_glb_prop(node_name: String, path: String, pos: Vector3, sc: Vect
 			n3.scale = sc
 			n3.rotation.y = yaw_rad
 			add_child(n3)
-			_apply_cull_recursive(n3, 46.0)
+			_apply_cull_recursive(n3, max_dist, register_wet, path)
 
 
-func _apply_cull_recursive(root: Node, max_dist: float) -> void:
+func _spawn_nature_batch(items: Array[Array], is_ch2: bool) -> void:
+	for it: Array in items:
+		var node_name: String = String(it[0])
+		var path: String = String(it[1])
+		var x: float = float(it[2])
+		var z: float = float(it[3])
+		var sc: float = float(it[4])
+		var yaw: float = float(it[5])
+		var sink: float = float(it[6])
+		var y: float = TerrainBuilder.height_at(x, z, is_ch2) - sink
+		_try_spawn_glb_prop(node_name, path, Vector3(x, y, z), Vector3(sc, sc, sc), yaw, 52.0, true)
+
+
+func _spawn_ch1_nature_pbr_assets() -> void:
+	var items: Array[Array] = [
+		["Ch1NatBoulderA1", "res://assets/models/nature/nat_mossy_boulder_a.glb", -11.5, -14.0, 1.15, 0.42, 0.06],
+		["Ch1NatBoulderB1", "res://assets/models/nature/nat_mossy_boulder_b.glb", 10.2, -22.5, 1.05, -1.10, 0.05],
+		["Ch1NatFallenLog1", "res://assets/models/nature/nat_rotting_fallen_log.glb", -10.8, -32.0, 1.05, 0.65, 0.04],
+		["Ch1NatStump1", "res://assets/models/nature/nat_buttress_stump.glb", 11.4, -38.5, 1.10, 1.85, 0.05],
+		["Ch1NatBoulderA2", "res://assets/models/nature/nat_mossy_boulder_a.glb", -9.6, 26.0, 0.95, 2.20, 0.06],
+		["Ch1NatBoulderB2", "res://assets/models/nature/nat_mossy_boulder_b.glb", 12.2, 18.5, 1.10, -0.55, 0.05],
+	]
+	_spawn_nature_batch(items, false)
+
+
+func _spawn_ch2_nature_pbr_assets() -> void:
+	var items: Array[Array] = [
+		["Ch2NatBoulderB1", "res://assets/models/nature/nat_mossy_boulder_b.glb", -5.6, -8.5, 1.15, 0.35, 0.06],
+		["Ch2NatFallenLog1", "res://assets/models/nature/nat_rotting_fallen_log.glb", 6.2, -16.0, 1.08, -0.45, 0.04],
+		["Ch2NatStump1", "res://assets/models/nature/nat_buttress_stump.glb", -6.4, -24.5, 1.15, 1.20, 0.06],
+		["Ch2NatBoulderA1", "res://assets/models/nature/nat_mossy_boulder_a.glb", 5.2, -33.0, 1.25, 2.40, 0.06],
+		["Ch2NatFallenLog2", "res://assets/models/nature/nat_rotting_fallen_log.glb", -6.8, -42.0, 1.12, 0.92, 0.04],
+		["Ch2NatBoulderB2", "res://assets/models/nature/nat_mossy_boulder_b.glb", 6.5, -51.5, 1.10, -1.65, 0.06],
+		["Ch2NatStump2", "res://assets/models/nature/nat_buttress_stump.glb", -5.8, -60.0, 1.05, 0.55, 0.06],
+		["Ch2NatBoulderA2", "res://assets/models/nature/nat_mossy_boulder_a.glb", 5.8, -69.5, 1.18, -0.82, 0.06],
+		["Ch2NatFallenLog3", "res://assets/models/nature/nat_rotting_fallen_log.glb", -7.2, -77.5, 1.00, 1.75, 0.04],
+		["Ch2NatStump3", "res://assets/models/nature/nat_buttress_stump.glb", 6.4, -85.0, 1.20, 2.85, 0.06],
+		["Ch2NatBoulderB3", "res://assets/models/nature/nat_mossy_boulder_b.glb", -5.4, 6.0, 1.05, -0.40, 0.06],
+		["Ch2NatBoulderA3", "res://assets/models/nature/nat_mossy_boulder_a.glb", 6.2, 11.5, 0.98, 1.45, 0.06],
+	]
+	_spawn_nature_batch(items, true)
+
+
+func _spawn_ch3_nature_pbr_assets() -> void:
+	var items: Array[Array] = [
+		["Ch3NatBoulderA1", "res://assets/models/nature/nat_mossy_boulder_a.glb", -9.5, 18.0, 1.10, 0.85, 0.06],
+		["Ch3NatFallenLog1", "res://assets/models/nature/nat_rotting_fallen_log.glb", 10.4, -8.5, 1.02, -0.58, 0.04],
+		["Ch3NatStump1", "res://assets/models/nature/nat_buttress_stump.glb", -10.8, -24.0, 1.12, 2.15, 0.06],
+		["Ch3NatBoulderB1", "res://assets/models/nature/nat_mossy_boulder_b.glb", 9.8, -38.0, 1.08, 1.35, 0.06],
+	]
+	_spawn_nature_batch(items, false)
+
+
+func _spawn_ch6_nature_pbr_assets() -> void:
+	var items: Array[Array] = [
+		["Ch6NatStump1", "res://assets/models/nature/nat_buttress_stump.glb", -12.5, 14.0, 1.22, 0.45, 0.08],
+		["Ch6NatBoulderB1", "res://assets/models/nature/nat_mossy_boulder_b.glb", 13.0, 8.5, 1.18, -1.25, 0.08],
+		["Ch6NatFallenLog1", "res://assets/models/nature/nat_rotting_fallen_log.glb", -14.2, -16.5, 1.15, 0.72, 0.06],
+		["Ch6NatStump2", "res://assets/models/nature/nat_buttress_stump.glb", 12.8, -28.0, 1.18, 2.35, 0.08],
+		["Ch6NatBoulderA1", "res://assets/models/nature/nat_mossy_boulder_a.glb", -11.4, -44.0, 1.25, -0.60, 0.08],
+		["Ch6NatBoulderB2", "res://assets/models/nature/nat_mossy_boulder_b.glb", 14.0, -52.0, 1.12, 1.90, 0.08],
+	]
+	_spawn_nature_batch(items, true)
+
+
+func _apply_cull_recursive(root: Node, max_dist: float, register_wet: bool = false, wet_hint: String = "") -> void:
 	if root is GeometryInstance3D:
 		var gi: GeometryInstance3D = root as GeometryInstance3D
 		gi.visibility_range_end = max_dist
 		gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if register_wet and root is MeshInstance3D:
+			var mi: MeshInstance3D = root as MeshInstance3D
+			if mi.mesh != null:
+				for s_idx: int in range(mi.mesh.get_surface_count()):
+					var mat: Material = mi.get_active_material(s_idx)
+					if mat is StandardMaterial3D:
+						WorldBuilder.register_wettable_mat(mat as StandardMaterial3D, wet_hint, 0.95)
 	for ch: Node in root.get_children():
-		_apply_cull_recursive(ch, max_dist)
+		_apply_cull_recursive(ch, max_dist, register_wet, wet_hint)
 
 
 func _spawn_reflection_probe(
