@@ -36,6 +36,8 @@ var _virtual_sprint: bool = false
 var _stamina_exhausted: bool = false
 var _hunger_breath_timer: float = 4.0
 var _wood_creak_cooldown: float = 0.0
+var _indoor_check_timer: float = 0.0
+var _is_indoors: bool = false
 var is_sneaking: bool = false
 var _current_cam_height: float = CAMERA_HEIGHT
 var _current_target: Interactable = null
@@ -597,6 +599,7 @@ func _physics_process(delta: float) -> void:
 		speed *= 0.90
 	if _wood_creak_cooldown > 0.0:
 		_wood_creak_cooldown = maxf(0.0, _wood_creak_cooldown - delta)
+	_update_indoor_acoustic(delta)
 	if GameManager.hunger < 15.0 and GameManager.state == GameManager.GameState.PLAYING:
 		_hunger_breath_timer -= delta
 		if _hunger_breath_timer <= 0.0:
@@ -899,3 +902,35 @@ func _is_standing_on_wood_surface() -> bool:
 		return false
 	var nm: String = (obj as Node).name.to_lower()
 	return nm.contains("wood") or nm.contains("floor") or nm.contains("porch") or nm.contains("bridge") or nm.contains("plank") or nm.contains("house") or nm.contains("pos") or nm.contains("station") or nm.contains("office") or nm.contains("stair") or nm.contains("deck")
+
+
+func _exit_tree() -> void:
+	if _is_indoors and AudioManager != null and AudioManager.has_method("set_indoor_acoustic"):
+		AudioManager.set_indoor_acoustic(false)
+
+
+func _update_indoor_acoustic(delta: float) -> void:
+	if GameManager.state != GameManager.GameState.PLAYING:
+		return
+	_indoor_check_timer -= delta
+	if _indoor_check_timer > 0.0:
+		return
+	_indoor_check_timer = 0.32
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	if space == null:
+		return
+	var origin: Vector3 = global_position + Vector3(0.0, 1.55, 0.0)
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(origin, origin + Vector3(0.0, 4.6, 0.0))
+	query.exclude = [get_rid()]
+	var hit: Dictionary = space.intersect_ray(query)
+	var now_indoors: bool = false
+	if not hit.is_empty():
+		var col_obj: Object = hit.get("collider")
+		if col_obj is Node:
+			var nm: String = (col_obj as Node).name.to_lower()
+			var is_foliage: bool = nm.contains("tree") or nm.contains("leaf") or nm.contains("foliage") or nm.contains("bush") or nm.contains("bamboo") or nm.contains("canopy") or nm.contains("branch")
+			now_indoors = not is_foliage
+	if now_indoors != _is_indoors:
+		_is_indoors = now_indoors
+		if AudioManager != null and AudioManager.has_method("set_indoor_acoustic"):
+			AudioManager.set_indoor_acoustic(_is_indoors)

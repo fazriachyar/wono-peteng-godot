@@ -3239,6 +3239,8 @@ func _position_jumpscare_stalker(delta: float) -> void:
 			_night_stalker.visible = false
 			if _night_stalker_light != null and is_instance_valid(_night_stalker_light):
 				_night_stalker_light.visible = false
+			if AudioManager.has_method("trigger_scare_silence"):
+				AudioManager.trigger_scare_silence(0.65)
 			AudioManager.play_sfx("res://assets/audio/sfx/sfx_heavy_breathing.ogg", -13.5, 0.05)
 		if mobile_hud != null and mobile_hud.has_method("set_cutscene_fade"):
 			if t < recover_start:

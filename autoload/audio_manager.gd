@@ -10,6 +10,9 @@ const MUSIC_CROSSFADE_SEC: float = 1.15
 const AMBIENT_CROSSFADE_SEC: float = 1.35
 const PAUSE_LPF_OPEN_HZ: float = 20000.0
 const PAUSE_LPF_MUFFLED_HZ: float = 1150.0
+const INDOOR_LPF_MUFFLED_HZ: float = 1750.0
+const INDOOR_AMBIENT_ATTEN_DB: float = -5.2
+const SCARE_SILENCE_DUCK_DB: float = -15.0
 
 var _music_player: AudioStreamPlayer
 var _music_fade_player: AudioStreamPlayer
@@ -40,6 +43,11 @@ var _pause_lpf_factor: float = 0.0
 var _bgm_lpf: AudioEffectLowPassFilter
 var _ambient_lpf: AudioEffectLowPassFilter
 var _app_background_muted: bool = false
+var _indoor_target: float = 0.0
+var _indoor_factor: float = 0.0
+var _indoor_detail_player: AudioStreamPlayer
+var _scare_silence_hold: float = 0.0
+var _scare_duck_db: float = 0.0
 
 const SFX_POOL_SIZE: int = 8
 const PRELOAD_SFX_PATHS: Array[String] = [
@@ -106,6 +114,12 @@ func _ready() -> void:
 	_breathing_player.bus = BUS_SFX
 	_breathing_player.volume_db = -80.0
 	add_child(_breathing_player)
+
+	_indoor_detail_player = AudioStreamPlayer.new()
+	_indoor_detail_player.name = "IndoorDetailPlayer"
+	_indoor_detail_player.bus = BUS_SFX
+	_indoor_detail_player.volume_db = -80.0
+	add_child(_indoor_detail_player)
 
 	call_deferred("preload_common_sfx")
 
@@ -206,6 +220,8 @@ func _process(delta: float) -> void:
 		_heartbeat_player.stream_paused = is_paused
 	if _breathing_player != null and _breathing_player.stream_paused != is_paused:
 		_breathing_player.stream_paused = is_paused
+	if _indoor_detail_player != null and _indoor_detail_player.stream_paused != is_paused:
+		_indoor_detail_player.stream_paused = is_paused
 	var target_pause_duck: float = -3.0 if is_paused else 0.0
 	if absf(_pause_duck_db - target_pause_duck) > 0.04:
 		var p_speed: float = 10.0 if is_paused else 6.5
@@ -215,13 +231,38 @@ func _process(delta: float) -> void:
 		_pause_duck_db = target_pause_duck
 		needs_mix_update = true
 
+	var lpf_dirty: bool = false
 	var target_lpf_factor: float = 1.0 if is_paused else 0.0
 	if absf(_pause_lpf_factor - target_lpf_factor) > 0.005:
 		var lpf_speed: float = 11.0 if is_paused else 7.5
 		_pause_lpf_factor = lerpf(_pause_lpf_factor, target_lpf_factor, 1.0 - exp(-lpf_speed * delta))
-		_apply_pause_muffle_filter()
+		lpf_dirty = true
 	elif _pause_lpf_factor != target_lpf_factor:
 		_pause_lpf_factor = target_lpf_factor
+		lpf_dirty = true
+
+	var target_indoor: float = _indoor_target if GameManager.state == GameManager.GameState.PLAYING else 0.0
+	if absf(_indoor_factor - target_indoor) > 0.005:
+		_indoor_factor = lerpf(_indoor_factor, target_indoor, 1.0 - exp(-4.8 * delta))
+		lpf_dirty = true
+		needs_mix_update = true
+	elif _indoor_factor != target_indoor:
+		_indoor_factor = target_indoor
+		lpf_dirty = true
+		needs_mix_update = true
+
+	if _scare_silence_hold > 0.0:
+		_scare_silence_hold = maxf(0.0, _scare_silence_hold - delta)
+	var target_scare_duck: float = SCARE_SILENCE_DUCK_DB if _scare_silence_hold > 0.0 else 0.0
+	if absf(_scare_duck_db - target_scare_duck) > 0.05:
+		var sc_speed: float = 18.0 if target_scare_duck < _scare_duck_db else 1.45
+		_scare_duck_db = lerpf(_scare_duck_db, target_scare_duck, 1.0 - exp(-sc_speed * delta))
+		needs_mix_update = true
+	elif _scare_duck_db != target_scare_duck:
+		_scare_duck_db = target_scare_duck
+		needs_mix_update = true
+
+	if lpf_dirty:
 		_apply_pause_muffle_filter()
 
 	if _music_fade_progress < 1.0:
@@ -243,16 +284,19 @@ func _process(delta: float) -> void:
 func _apply_pause_muffle_filter() -> void:
 	# Logarithmic frequency interpolation feels smooth to the human ear.
 	var log_open: float = log(PAUSE_LPF_OPEN_HZ)
-	var log_muffled: float = log(PAUSE_LPF_MUFFLED_HZ)
-	var cutoff: float = exp(lerpf(log_open, log_muffled, clampf(_pause_lpf_factor, 0.0, 1.0)))
+	var log_pause: float = log(PAUSE_LPF_MUFFLED_HZ)
+	var log_indoor: float = log(INDOOR_LPF_MUFFLED_HZ)
+	var bgm_cutoff: float = exp(lerpf(log_open, log_pause, clampf(_pause_lpf_factor, 0.0, 1.0)))
+	var indoor_cutoff: float = exp(lerpf(log_open, log_indoor, clampf(_indoor_factor, 0.0, 1.0)))
 	if _bgm_lpf != null:
-		_bgm_lpf.cutoff_hz = cutoff
+		_bgm_lpf.cutoff_hz = bgm_cutoff
 	if _ambient_lpf != null:
-		_ambient_lpf.cutoff_hz = cutoff
+		_ambient_lpf.cutoff_hz = minf(bgm_cutoff, indoor_cutoff)
 
 
 func _apply_bgm_volumes_with_duck() -> void:
-	var bgm_off: float = _vol_offset_db(GameManager.audio_bgm_vol) + _voice_duck_db + _pause_duck_db
+	var bgm_off: float = _vol_offset_db(GameManager.audio_bgm_vol) + _voice_duck_db + _pause_duck_db + _scare_duck_db
+	var indoor_atten: float = INDOOR_AMBIENT_ATTEN_DB * clampf(_indoor_factor, 0.0, 1.0)
 	var m_in: float = sin(_music_fade_progress * PI * 0.5)
 	var m_out: float = cos(_music_fade_progress * PI * 0.5)
 	if _music_player != null:
@@ -263,9 +307,23 @@ func _apply_bgm_volumes_with_duck() -> void:
 	var a_in: float = sin(_ambient_fade_progress * PI * 0.5)
 	var a_out: float = cos(_ambient_fade_progress * PI * 0.5)
 	if _ambient_player != null:
-		_ambient_player.volume_db = _ambient_base_db + bgm_off + _fade_weight_db(a_in)
+		_ambient_player.volume_db = _ambient_base_db + bgm_off + indoor_atten + _fade_weight_db(a_in)
 	if _ambient_fade_player != null and _ambient_fade_player.playing:
-		_ambient_fade_player.volume_db = _ambient_fade_base_db + bgm_off + _fade_weight_db(a_out)
+		_ambient_fade_player.volume_db = _ambient_fade_base_db + bgm_off + indoor_atten + _fade_weight_db(a_out)
+
+	if _indoor_detail_player != null:
+		if _indoor_factor > 0.04 and GameManager.audio_bgm_vol > 0.01:
+			if _indoor_detail_player.stream == null:
+				var in_s: AudioStream = _load_stream("res://assets/audio/sfx/amb_indoor_silence.ogg")
+				if in_s != null:
+					_ensure_loop(in_s)
+					_indoor_detail_player.stream = in_s
+			if _indoor_detail_player.stream != null:
+				if not _indoor_detail_player.playing:
+					_indoor_detail_player.play()
+				_indoor_detail_player.volume_db = lerpf(-42.0, -22.5, _indoor_factor) + _vol_offset_db(GameManager.audio_bgm_vol) + _voice_duck_db * 0.5 + _scare_duck_db
+		elif _indoor_detail_player.playing:
+			_indoor_detail_player.stop()
 
 
 func apply_audio_volumes() -> void:
@@ -553,3 +611,11 @@ func update_bio_audio(tension_norm: float, fatigue_norm: float, active: bool) ->
 				_breathing_player.pitch_scale = br_pitch
 	elif _breathing_player.playing:
 		_breathing_player.stop()
+
+
+func set_indoor_acoustic(is_indoor: bool) -> void:
+	_indoor_target = 1.0 if is_indoor else 0.0
+
+
+func trigger_scare_silence(hold_sec: float = 0.65) -> void:
+	_scare_silence_hold = maxf(_scare_silence_hold, maxf(0.15, hold_sec))

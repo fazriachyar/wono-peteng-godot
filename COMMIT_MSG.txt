@@ -1,5 +1,5 @@
-v1.2.29 (versionCode 216) [APK_REQUIRED]: Replace all 33 procedural SFX with authentic CC0 1.0 open-source recordings & fix FaNa Interactive intro black screen
+v1.2.30 (versionCode 217) [PATCH_ONLY]: Dynamic indoor/outdoor acoustic occlusion & post-jumpscare silence ducking
 
-- Replaced all 33 procedurally generated SFX (wind, kentongan, rain, footsteps, creaks, doors, genset, wood chop, etc.) with real CC0 1.0 studio/field recordings from Internet Archive (SSE Library & Red Library), mastered at 44.1 kHz Ogg Vorbis with seamless crossfade loops and trimmed one-shots.
-- Updated AUDIO_CREDITS.txt with complete CC0 1.0 source URLs and original filenames.
-- Fixed FaNa Interactive startup intro black screen in scripts/mobile_hud.gd by replacing the cold-start delta-sensitive Tween with a dedicated top-most CanvasLayer (layer 125) and clamped _process(delta) state machine (3-frame warmup + minf(delta, 0.033) + explicit center anchors + fana_logo.png fallback).
+- Added set_indoor_acoustic(is_indoor) to autoload/audio_manager.gd: smoothly muffles outdoor wind/rain ambient bus via Low-Pass Filter (20kHz -> 1.75kHz) and -5.2 dB attenuation while blending in subtle indoor room-tone (amb_indoor_silence.ogg) when sheltered.
+- Added lightweight upward ceiling raycast (0.32s interval, foliage-filtered) in scripts/player_controller.gd to automatically detect indoor structures vs open forest.
+- Added trigger_scare_silence(hold_sec) in autoload/audio_manager.gd and hooked it into the jumpscare blackout phase in scripts/main_controller.gd for dramatic -15 dB shock-silence ducking before slow ambient recovery.
