@@ -107,6 +107,7 @@ var gfx_shadows_enabled: bool = true
 var gfx_grass_distance: float = 14.5
 var gfx_low_fx: bool = false
 var gfx_subtitle_size: int = 1  # 0=Kecil, 1=Normal, 2=Besar
+var gfx_subtitle_bg: bool = true
 var gfx_show_fps: bool = false
 var diegetic_hud_enabled: bool = true
 var _segment_fail_counts: Dictionary = {}
@@ -952,6 +953,7 @@ func save_graphics_settings() -> void:
 		"gfx_show_fps": gfx_show_fps,
 		"diegetic_hud_enabled": diegetic_hud_enabled,
 		"gfx_subtitle_size": gfx_subtitle_size,
+		"gfx_subtitle_bg": gfx_subtitle_bg,
 		"audio_bgm_vol": audio_bgm_vol,
 		"audio_sfx_vol": audio_sfx_vol,
 		"audio_voice_vol": audio_voice_vol,
@@ -1014,6 +1016,7 @@ func load_graphics_settings() -> void:
 	gfx_show_fps = bool(d.get("gfx_show_fps", false))
 	diegetic_hud_enabled = bool(d.get("diegetic_hud_enabled", true))
 	gfx_subtitle_size = clampi(int(d.get("gfx_subtitle_size", 1)), 0, 2)
+	gfx_subtitle_bg = bool(d.get("gfx_subtitle_bg", true))
 	audio_bgm_vol = clampf(float(d.get("audio_bgm_vol", 0.65)), 0.0, 1.0)
 	audio_sfx_vol = clampf(float(d.get("audio_sfx_vol", 0.75)), 0.0, 1.0)
 	audio_voice_vol = clampf(float(d.get("audio_voice_vol", 1.00)), 0.0, 1.0)

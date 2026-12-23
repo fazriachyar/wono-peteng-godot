@@ -47,6 +47,8 @@ var _pending_cutscene_after_title_card: String = ""
 var _ch1_anomaly_day_done: int = -1
 var _ch1_anomaly_wait: float = 0.0
 var _ch1_anomaly_flicker: float = 0.0
+var _ambient_micro_timer: float = 34.0
+var _ambient_micro_last_idx: int = -1
 var _cs_monster_node: Node3D = null
 var _cs_monster_anim: AnimationPlayer = null
 var _cs_extra_actors: Array[Node3D] = []
@@ -1048,6 +1050,7 @@ func _process(delta: float) -> void:
 	AudioManager.update_bio_audio(tension_bio, fatigue_bio, not tc_on)
 	if not tc_on:
 		_update_ch1_night_anomaly(delta)
+		_update_ambient_micro_events(delta)
 
 	# Auto-trigger tiba di Pos Sektor IV saat pemain mendekati rumah pos di Chapter 1
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and not QuestManager.ch1_arrived_post:
@@ -4663,6 +4666,61 @@ func _update_ch1_night_anomaly(delta: float) -> void:
 			GameManager.horror_tension = maxf(GameManager.horror_tension, 0.85)
 			GameManager.horror_pulse.emit(0.78)
 			GameManager.push_notification("Anomali Pos Sektor IV", "Bima: \"Bayangan hitam baru saja melintas di luar jendela!\"", 4.5)
+
+
+func _update_ambient_micro_events(delta: float) -> void:
+	if GameManager.state != GameManager.GameState.PLAYING or player == null:
+		return
+	if _intro_active or _story_cs_active or (_ch4_chase != null and _ch4_chase.active):
+		return
+	var ch: GameManager.ChapterId = GameManager.current_chapter
+	var eligible: bool = (
+		(ch == GameManager.ChapterId.CHAPTER_1 and GameManager.current_day >= 2)
+		or ch == GameManager.ChapterId.CHAPTER_2
+		or ch == GameManager.ChapterId.CHAPTER_2B
+		or ch == GameManager.ChapterId.CHAPTER_3
+	)
+	if not eligible:
+		return
+	_ambient_micro_timer -= delta
+	if _ambient_micro_timer > 0.0:
+		return
+	if AudioManager.is_voice_playing():
+		_ambient_micro_timer = 8.0
+		return
+	var is_nm: bool = (GameManager.difficulty == GameManager.Difficulty.NIGHTMARE)
+	_ambient_micro_timer = randf_range(36.0, 62.0) if is_nm else randf_range(46.0, 78.0)
+	var pool: Array[String] = [
+		"res://assets/audio/sfx/ghost_whisper_far.ogg",
+		"res://assets/audio/sfx/branch_snap.ogg",
+		"res://assets/audio/sfx/ghost_scratch_wood.ogg",
+		"res://assets/audio/sfx/kentongan.ogg",
+	] if ch == GameManager.ChapterId.CHAPTER_1 else [
+		"res://assets/audio/sfx/ghost_whisper_far.ogg",
+		"res://assets/audio/sfx/ghost_footstep_rush.ogg",
+		"res://assets/audio/sfx/branch_snap.ogg",
+		"res://assets/audio/sfx/wood_chop.ogg",
+		"res://assets/audio/sfx/kentongan.ogg",
+	]
+	var pick: int = randi() % pool.size()
+	if pick == _ambient_micro_last_idx and pool.size() > 1:
+		pick = (pick + 1) % pool.size()
+	_ambient_micro_last_idx = pick
+	var fwd: Vector3 = -player.global_transform.basis.z
+	fwd.y = 0.0
+	if fwd.length_squared() < 0.001:
+		fwd = Vector3(0.0, 0.0, -1.0)
+	else:
+		fwd = fwd.normalized()
+	var yaw_off: float = randf_range(PI * 0.65, PI * 1.35)
+	var dir: Vector3 = fwd.rotated(Vector3.UP, yaw_off)
+	var dist: float = randf_range(9.0, 17.5)
+	var sx: float = player.global_position.x + dir.x * dist
+	var sz: float = player.global_position.z + dir.z * dist
+	var sy: float = TerrainBuilder.height_at(sx, sz, false) + 1.35
+	AudioManager.play_sfx_3d(pool[pick], Vector3(sx, sy, sz), -4.5, 34.0)
+	GameManager.horror_pulse.emit(0.24)
+	GameManager.trigger_haptic(22, 0.35)
 
 
 func _capture_runtime_save_state() -> Dictionary:

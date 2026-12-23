@@ -15,6 +15,7 @@ var _player: PlayerController = null
 var _cutscene_active: bool = false
 var _cutscene_overlay: Control = null
 var _cutscene_skip_btn: Button = null
+var _cutscene_sub_bg: PanelContainer = null
 var _cutscene_sub_label: Label = null
 var _cutscene_sub_tween: Tween = null
 var _cutscene_chat_panel: PanelContainer = null
@@ -145,6 +146,7 @@ var _ach_endings_list: VBoxContainer = null
 var _ach_badges_scroll: ScrollContainer = null
 var _ach_endings_scroll: ScrollContainer = null
 var _sub_size_btns: Array[Button] = []
+var _sub_bg_chk: CheckButton = null
 var _shake_scale_btns: Array[Button] = []
 var _haptic_chk: CheckButton = null
 var _last_back_press_msec: int = 0
@@ -3712,12 +3714,19 @@ func _build_cutscene_overlay() -> void:
 	bar_bot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_cutscene_overlay.add_child(bar_bot)
 
+	_cutscene_sub_bg = PanelContainer.new()
+	_cutscene_sub_bg.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_cutscene_sub_bg.offset_left = 48
+	_cutscene_sub_bg.offset_right = -48
+	_cutscene_sub_bg.offset_top = -98
+	_cutscene_sub_bg.offset_bottom = -12
+	_cutscene_sub_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cutscene_sub_bg.visible = false
+	_cutscene_overlay.add_child(_cutscene_sub_bg)
+
 	_cutscene_sub_label = Label.new()
-	_cutscene_sub_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_cutscene_sub_label.offset_left = 48
-	_cutscene_sub_label.offset_right = -48
-	_cutscene_sub_label.offset_top = -98
-	_cutscene_sub_label.offset_bottom = -12
+	_cutscene_sub_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_cutscene_sub_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_cutscene_sub_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_cutscene_sub_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_cutscene_sub_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -3726,7 +3735,7 @@ func _build_cutscene_overlay() -> void:
 	_cutscene_sub_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
 	_cutscene_sub_label.add_theme_constant_override("outline_size", 4)
 	_cutscene_sub_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_cutscene_overlay.add_child(_cutscene_sub_label)
+	_cutscene_sub_bg.add_child(_cutscene_sub_label)
 
 	# Kartu Chat Masuk Pak Hendra di tengah-kanan layar saat Bima mengangkat HP
 	_cutscene_chat_panel = PanelContainer.new()
@@ -4330,10 +4339,17 @@ func set_cutscene_subtitle(text: String) -> void:
 		_cutscene_sub_tween.kill()
 	if text.is_empty():
 		_cutscene_sub_label.modulate.a = 0.0
+		if _cutscene_sub_bg != null:
+			_cutscene_sub_bg.visible = false
+			_cutscene_sub_bg.modulate.a = 0.0
 		return
-	_cutscene_sub_label.modulate.a = 0.0
+	_cutscene_sub_label.modulate.a = 1.0
+	var target_node: Control = _cutscene_sub_bg if _cutscene_sub_bg != null else _cutscene_sub_label
+	if _cutscene_sub_bg != null:
+		_cutscene_sub_bg.visible = true
+	target_node.modulate.a = 0.0
 	_cutscene_sub_tween = create_tween()
-	_cutscene_sub_tween.tween_property(_cutscene_sub_label, "modulate:a", 1.0, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_cutscene_sub_tween.tween_property(target_node, "modulate:a", 1.0, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
 func show_cutscene_chat(sender: String, messages: Array) -> void:
@@ -4433,6 +4449,8 @@ func _refresh_settings_ui() -> void:
 		_gfx_fps_chk.set_pressed_no_signal(GameManager.gfx_show_fps)
 	if _gfx_diegetic_chk != null:
 		_gfx_diegetic_chk.set_pressed_no_signal(GameManager.diegetic_hud_enabled)
+	if _sub_bg_chk != null:
+		_sub_bg_chk.set_pressed_no_signal(GameManager.gfx_subtitle_bg)
 	if _haptic_chk != null:
 		_haptic_chk.set_pressed_no_signal(GameManager.haptic_enabled)
 	_refresh_shake_scale_buttons()
@@ -4804,6 +4822,17 @@ func _build_settings_panel() -> void:
 		)
 		sub_row.add_child(sbtn)
 		_sub_size_btns.append(sbtn)
+
+	_sub_bg_chk = CheckButton.new()
+	_sub_bg_chk.text = "Latar Kaca Subtitle Cutscene (Monokrom)"
+	_sub_bg_chk.add_theme_font_size_override("font_size", 13)
+	_sub_bg_chk.toggled.connect(func(on: bool) -> void:
+		GameManager.gfx_subtitle_bg = on
+		GameManager.save_graphics_settings()
+		GameManager.graphics_settings_changed.emit()
+		_apply_subtitle_size_style()
+	)
+	content.add_child(_sub_bg_chk)
 
 	# 8b) Getar Haptik & Guncangan Kamera (Aksesibilitas & Game Feel Mobile)
 	_haptic_chk = CheckButton.new()
@@ -5747,9 +5776,9 @@ func set_runner_controls_visible(vis: bool) -> void:
 	_runner_controls_enabled = vis
 	if _runner_controls_overlay != null:
 		_runner_controls_overlay.visible = vis and (GameManager.state == GameManager.GameState.PLAYING)
-	if _cutscene_sub_label != null:
-		_cutscene_sub_label.offset_left = 290 if vis else 42
-		_cutscene_sub_label.offset_right = -196 if vis else -42
+	if _cutscene_sub_bg != null:
+		_cutscene_sub_bg.offset_left = 290 if vis else 42
+		_cutscene_sub_bg.offset_right = -196 if vis else -42
 
 
 func _build_update_panel() -> void:
@@ -6763,10 +6792,10 @@ func _apply_mobile_safe_area() -> void:
 		_top_right_hud.offset_left = -182.0 - pad_right
 		_top_right_hud.offset_right = -18.0 - pad_right
 		_top_right_hud.offset_top = 18.0 + pad_top
-	if _cutscene_sub_label != null and is_instance_valid(_cutscene_sub_label):
-		_cutscene_sub_label.offset_left = 48.0 + pad_left
-		_cutscene_sub_label.offset_right = -48.0 - pad_right
-		_cutscene_sub_label.offset_bottom = -12.0 - pad_bottom
+	if _cutscene_sub_bg != null and is_instance_valid(_cutscene_sub_bg):
+		_cutscene_sub_bg.offset_left = 48.0 + pad_left
+		_cutscene_sub_bg.offset_right = -48.0 - pad_right
+		_cutscene_sub_bg.offset_bottom = -12.0 - pad_bottom
 
 
 func _apply_subtitle_size_style() -> void:
@@ -6776,6 +6805,24 @@ func _apply_subtitle_size_style() -> void:
 		_cutscene_sub_label.add_theme_font_size_override("font_size", px)
 	if _cutscene_bar_bot != null and is_instance_valid(_cutscene_bar_bot):
 		_cutscene_bar_bot.offset_top = -98 if sz_idx == 0 else (-110 if sz_idx == 1 else -124)
+	if _cutscene_sub_bg != null and is_instance_valid(_cutscene_sub_bg):
+		_cutscene_sub_bg.offset_top = -90 if sz_idx == 0 else (-100 if sz_idx == 1 else -114)
+		if GameManager.gfx_subtitle_bg:
+			var sb_sub: StyleBoxFlat = _make_box_style(Color(0.03, 0.035, 0.045, 0.78), Color(1.0, 1.0, 1.0, 0.14), 8, 1)
+			sb_sub.content_margin_left = 18.0
+			sb_sub.content_margin_right = 18.0
+			sb_sub.content_margin_top = 8.0
+			sb_sub.content_margin_bottom = 8.0
+			_cutscene_sub_bg.add_theme_stylebox_override("panel", sb_sub)
+		else:
+			var sb_empty: StyleBoxEmpty = StyleBoxEmpty.new()
+			sb_empty.content_margin_left = 10.0
+			sb_empty.content_margin_right = 10.0
+			sb_empty.content_margin_top = 4.0
+			sb_empty.content_margin_bottom = 4.0
+			_cutscene_sub_bg.add_theme_stylebox_override("panel", sb_empty)
+	if _sub_bg_chk != null and is_instance_valid(_sub_bg_chk):
+		_sub_bg_chk.set_pressed_no_signal(GameManager.gfx_subtitle_bg)
 	for i: int in range(_sub_size_btns.size()):
 		var b: Button = _sub_size_btns[i]
 		if is_instance_valid(b):

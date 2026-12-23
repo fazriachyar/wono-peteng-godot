@@ -1709,7 +1709,11 @@ func is_action_available(action_id: String) -> bool:
 			"ch7_talk_darma":
 				return not ch7_darma_talked
 			"ch7_talk_ally":
-				return GameManager.ch4_ally_saved and not ch7_ally_talked
+				if not GameManager.ch4_ally_saved:
+					return false
+				if not ch7_ally_talked:
+					return true
+				return GameManager.ch3_choice == "save_villagers" and not ch7_boss_defeated
 			"ch7_talk_hendra":
 				return GameManager.ch5_hendra_fate == "redeemed" and not ch7_hendra_talked
 			_:
@@ -3132,10 +3136,20 @@ func handle_story_action(action_id: String) -> bool:
 			GameManager.push_notification("Pak Darma", "Akar beringin melilit kakinya. Ia memohon Bima menyalakan 3 lentera sebelum Sang Penunggu kembali.", 5.5)
 
 		"ch7_talk_ally":
-			if ch7_ally_talked or not GameManager.ch4_ally_saved:
+			if not GameManager.ch4_ally_saved:
 				return false
-			ch7_ally_talked = true
 			var is_sari7: bool = (GameManager.ch3_choice == "save_villagers")
+			if ch7_ally_talked:
+				if not is_sari7 or ch7_boss_defeated:
+					return false
+				AudioManager.play_voice("res://assets/audio/voices/voice_sari_ch3.ogg", -1.2)
+				GameManager.push_notification(
+					"Sari (Pengingat Taktis)",
+					"\"Kami tadi muter lewat bukit, karena kaki Jaka nggak kuat lewat rawa. Aku jaga jalur belakang. Ingat, sosok-sosok itu nggak tahan cahaya langsung. Sorot matanya, lalu langsung lari ke lentera berikutnya.\"",
+					13.0
+				)
+				return true
+			ch7_ally_talked = true
 			var ally_name7: String = "Sari" if is_sari7 else "Jaka"
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch7_sari_gate.ogg" if is_sari7 else "res://assets/audio/voices/voice_ch7_jaka_gate.ogg")
 			var ally_line7: String = "\"Maaf kami terpisah di balik Pos Induk — engkel Jaka tak sanggup lewat rawa, jadi kami memutar lewat punggung bukit timur hingga Gerbang Selatan ini. Aku berjaga di sini sambil menjaga jalur mundur; sosok-sosok itu benci cahaya langsung — sorot matanya lalu lari ke lentera berikutnya!\"" if is_sari7 else "\"Maaf kami terpisah di balik Pos Induk — kami memutar lewat punggung bukit timur menghindari rawa sampai ke Gerbang Selatan ini. Sari menjaga jalur belakang sementara aku berjaga di sini; sosok-sosok itu benci cahaya langsung — sorot matanya lalu lari ke lentera berikutnya!\""
