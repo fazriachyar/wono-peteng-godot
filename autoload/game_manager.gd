@@ -161,16 +161,22 @@ func _process(delta: float) -> void:
 	if state != GameState.PLAYING:
 		return
 
-	# Siklus waktu perlahan: 1 jam in-game ~= 55 detik nyata
-	var time_speed: float = 0.018 if current_chapter == ChapterId.CHAPTER_1 else 0.012
-	hour_of_day += delta * time_speed
+	# Siklus waktu hibrida santai: 1 jam in-game ~= 8 menit nyata (0.00208 jam/detik),
+	# dengan batas atas (soft cap) mengikuti fase cerita agar eksplorasi lama tidak merusak atmosfer siang/malam.
+	var time_speed: float = 0.00208
 	if current_chapter == ChapterId.CHAPTER_1:
-		# Di Chapter 1, pergantian hari HANYA terjadi saat Bima tidur di ranjang agar quest tidak pernah deadlock lewat tengah malam!
-		if hour_of_day >= 23.90:
-			hour_of_day = 23.90
+		var cap_hour: float = _get_ch1_story_hour_cap()
+		if hour_of_day < cap_hour:
+			hour_of_day = minf(hour_of_day + delta * time_speed, cap_hour)
 	else:
-		if hour_of_day >= 24.0:
-			hour_of_day -= 24.0
+		# Bab 2 sampai 7 adalah bab malam horor: jam tetap berjalan pelan lewat tengah malam lalu tertahan di 03:45 sebelum fajar
+		var prev_h: float = hour_of_day
+		var next_h: float = prev_h + delta * time_speed
+		if next_h >= 24.0:
+			next_h -= 24.0
+		if prev_h < 12.0 and next_h >= 3.75:
+			next_h = 3.75
+		hour_of_day = next_h
 
 	var drain_mult: float = get_difficulty_drain_multiplier()
 	# Sistem lapar aktif di seluruh bab (Bab 1-7) untuk menjaga ketegangan survival horror
@@ -201,6 +207,31 @@ func _process(delta: float) -> void:
 	if _stats_emit_accum >= 0.12:
 		_stats_emit_accum = 0.0
 		stats_changed.emit(health, stamina, hunger, flashlight_battery)
+
+
+func _get_ch1_story_hour_cap() -> float:
+	# Batas atas jam Bab 1 mengikuti progres cerita aktif; pergantian hari tetap hanya terjadi saat tidur di ranjang
+	if ch2_returned_to_post:
+		return 23.90
+	match current_day:
+		1:
+			if QuestManager.ch1_day1_waited_night:
+				return 23.90
+			if QuestManager.ch1_day1_waited_dusk:
+				return 19.25
+			return 16.75
+		2:
+			return 23.90 if QuestManager.ch1_day2_waited_night else 16.75
+		3:
+			return 23.90 if QuestManager.ch1_day3_waited_d3_night else 16.75
+		4:
+			return 23.90 if QuestManager.ch1_day4_waited_rain else 16.75
+		5:
+			return 23.90 if QuestManager.ch1_day5_waited_rain else 16.75
+		6:
+			return 17.50
+		_:
+			return 23.90 if QuestManager.ch1_day3_waited_night else 16.75
 
 
 func is_touch_mode() -> bool:

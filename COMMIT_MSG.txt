@@ -1,4 +1,5 @@
-[PATCH_ONLY] v1.2.52: Fix layar hitam tanpa HUD saat Continue Game / Load Save
+[PATCH_ONLY] v1.2.53: Sistem waktu hibrida santai + batas atas (soft cap) per fase cerita
 
-- TitleCardHelper.hide_loading() kini menutup CanvasLayer (visible = false, set_process(false)) saat tidak ada title card aktif sehingga backdrop hitam layer 96 tidak menutupi layar dan HUD setelah Continue Game
-- Tambahan pengaman hide_loading() di main_controller._on_state_changed() saat masuk state PLAYING tanpa title card aktif
+- Perlambat laju jam in-game menjadi ~8 menit nyata per 1 jam in-game (time_speed = 0.00208) agar eksplorasi terasa alami
+- Tambahkan _get_ch1_story_hour_cap() di GameManager: fase siang Bab 1 (Hari 1-7 & Desa Kalirejo/Kantor Dinas) tertahan maksimal di 16:45 (petang Hari 1 di 19:15, Hari 6 di 17:30, malam di 23:54) sehingga siang tidak pernah berubah gelap sebelum cerita berlanjut
+- Bab 2-7 (horor malam) tertahan di 03:45 sebelum fajar agar tidak pernah mendadak terbit matahari saat pemain bereksplorasi lama
