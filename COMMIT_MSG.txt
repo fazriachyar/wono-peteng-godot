@@ -1,5 +1,4 @@
-v1.2.33 (versionCode 220) [PATCH_ONLY]: Modular World Detailing (WorldDetailProps) across Bab 1-7
+v1.2.34 (versionCode 221) [PATCH_ONLY]: Upgrade all WorldDetailProps MultiMeshes to full PBR textures + normal maps & organic alpha-cutout leaf clusters
 
-- Added feature-modular scripts/world/world_detail_props.gd (class_name WorldDetailProps) hooked into WorldBuilder.build_chapter() before _optimize_world_meshes().
-- Added MultiMeshInstance3D micro-detailing (1-2 draw calls each, zero shadow overhead, distance culled): mossy trail stepping stones, Javanese bamboo patrol stakes with red warning ribbons, dry teak leaf-litter patches, industrial station/office floor debris (Bab 4-5), ritual basalt shards (Bab 7), and dynamic glowing forest fireflies / ritual embers.
-- Added chapter-specific GLB environmental storytelling vignettes (field packs, ritual offerings, twig totems, broken lanterns, tool crates) along Bab 1, Bab 2, and Bab 3 sightlines.
+- Replaced all flat-colored MultiMesh materials in scripts/world/world_detail_props.gd with real PBR albedo + normal map pairs (mossy_boulder, wood_teak, fabric_canvas, mossy_bark, ch4_carriage_wood, ch5_ledger_1996, cliff_rock_dark).
+- Replaced flat cylinder leaf-litter discs with custom 3-leaf alpha-cutout ArrayMesh clusters using jungle_leaf_alpha.png + added PBR fallen twigs MultiMesh.
