@@ -1,1 +1,1 @@
-[APK_REQUIRED] v1.2.24: Gabungan ikon APK final (hutan jati & mata merah) + intro animasi logo FaNa Interactive 60fps in-game
+[PATCH_ONLY] v1.2.25: Tambahkan kartu disclaimer cerita fiktif ala film Indonesia sebelum Bab 1 setiap New Game

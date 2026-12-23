@@ -500,7 +500,12 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 		if not bench_running_ch1 and GameManager.state == GameManager.GameState.PLAYING and GameManager.intro_cutscene_pending:
 			GameManager.intro_cutscene_pending = false
 			if _title_card != null:
-				_present_chapter_title_card(GameManager.ChapterId.CHAPTER_1, Callable(self, "_start_intro_cutscene"))
+				if player != null:
+					player.input_locked = true
+					player.set_virtual_move(Vector2.ZERO)
+				_title_card.play_fiction_disclaimer(func() -> void:
+					_present_chapter_title_card(GameManager.ChapterId.CHAPTER_1, Callable(self, "_start_intro_cutscene"))
+				)
 			else:
 				_start_intro_cutscene()
 	_sync_ch1_day_props()

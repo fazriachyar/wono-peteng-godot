@@ -41,6 +41,9 @@ var _chapter_divider: ColorRect = null
 var _chapter_title_lbl: Label = null
 
 # Fase 2: Layar Keterangan Tempat, Tanggal & Waktu
+var _disclaimer_panel: Control = null
+var _disclaimer_lbl: Label = null
+
 var _location_panel: Control = null
 var _loc_title_lbl: Label = null
 var _loc_divider: ColorRect = null
@@ -239,6 +242,37 @@ func _build_ui() -> void:
 	_backdrop.color = Color(0.0, 0.0, 0.0, 1.0)
 	_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	_root.add_child(_backdrop)
+	# === KARTU DISCLAIMER FIKTIF ALA FILM INDONESIA (NEW GAME SEBELUM BAB 1) ===
+	_disclaimer_panel = Control.new()
+	_disclaimer_panel.name = "FictionDisclaimerPanel"
+	_disclaimer_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_disclaimer_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_disclaimer_panel.visible = false
+	_root.add_child(_disclaimer_panel)
+
+	var disc_center: CenterContainer = CenterContainer.new()
+	disc_center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	disc_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_disclaimer_panel.add_child(disc_center)
+
+	var disc_margin: MarginContainer = MarginContainer.new()
+	disc_margin.add_theme_constant_override("margin_left", 72)
+	disc_margin.add_theme_constant_override("margin_right", 72)
+	disc_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	disc_center.add_child(disc_margin)
+
+	_disclaimer_lbl = Label.new()
+	_disclaimer_lbl.text = "Cerita ini hanya fiktif belaka. Jika ada kesamaan nama tokoh, tempat kejadian, ataupun cerita, itu adalah kebetulan semata dan tidak ada unsur kesengajaan."
+	_disclaimer_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_disclaimer_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_disclaimer_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_disclaimer_lbl.custom_minimum_size = Vector2(680, 140)
+	if _font_chapter_title != null:
+		_disclaimer_lbl.add_theme_font_override("font", _font_chapter_title)
+	_disclaimer_lbl.add_theme_font_size_override("font_size", 24)
+	_disclaimer_lbl.add_theme_color_override("font_color", Color(0.92, 0.90, 0.86, 0.96))
+	_disclaimer_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	disc_margin.add_child(_disclaimer_lbl)
 
 	# === FASE 1: LAYAR PEMBUKA CHAPTER MINIMALIS ALA YAKUZA ===
 	_chapter_panel = Control.new()
@@ -405,6 +439,32 @@ func _input(event: InputEvent) -> void:
 		_finish_immediately()
 
 
+func play_fiction_disclaimer(on_complete: Callable = Callable()) -> void:
+	_stop_active_sequence()
+
+	_active = true
+	_elapsed = 0.0
+	_on_complete = on_complete
+	visible = true
+	set_process(true)
+	_root.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	_backdrop.color = Color(0.0, 0.0, 0.0, 1.0)
+	_skip_hint_lbl.visible = false
+
+	_chapter_panel.visible = false
+	_location_panel.visible = false
+	_disclaimer_panel.visible = true
+	_disclaimer_panel.modulate = Color(1.0, 1.0, 1.0, 0.0)
+
+	_tween = create_tween()
+	_tween.tween_interval(0.35)
+	_tween.tween_property(_disclaimer_panel, "modulate:a", 1.0, 0.90).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_tween.tween_interval(4.20)
+	_tween.tween_property(_disclaimer_panel, "modulate:a", 0.0, 0.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_tween.tween_interval(0.25)
+	_tween.tween_callback(_complete_sequence)
+
+
 func play_chapter_intro(chapter: GameManager.ChapterId, current_day: int = 1, hour_of_day: float = 13.0, on_complete: Callable = Callable()) -> void:
 	var meta: Dictionary = get_chapter_meta(chapter, current_day, hour_of_day)
 	_stop_active_sequence()
@@ -418,6 +478,8 @@ func play_chapter_intro(chapter: GameManager.ChapterId, current_day: int = 1, ho
 	_backdrop.color = Color(0.0, 0.0, 0.0, 1.0)
 	_skip_hint_lbl.visible = false
 
+	if _disclaimer_panel != null:
+		_disclaimer_panel.visible = false
 	# Setup teks Fase 1 (Minimalis Yakuza: CHAPTER X -> garis tipis -> Nama Chapter)
 	_chapter_panel.visible = true
 	_chapter_panel.modulate = Color(1.0, 1.0, 1.0, 1.0)
@@ -477,6 +539,8 @@ func play_location_card(location: String, date_str: String, time_str: String, no
 	_backdrop.color = Color(0.0, 0.0, 0.0, 1.0)
 	_skip_hint_lbl.visible = false
 
+	if _disclaimer_panel != null:
+		_disclaimer_panel.visible = false
 	_chapter_panel.visible = false
 	_location_panel.visible = true
 	_location_panel.modulate = Color(1.0, 1.0, 1.0, 0.0)
