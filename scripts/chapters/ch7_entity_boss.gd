@@ -481,12 +481,17 @@ func can_detect_player() -> bool:
 	var dx: float = global_position.x - p_pos.x
 	var dz: float = global_position.z - p_pos.z
 	var dist_sq: float = dx * dx + dz * dz
-	var max_det: float = 26.0 if GameManager.flashlight_on else 16.5
+	var det_mult: float = GameManager.get_difficulty_ai_detection_multiplier()
+	var flash_det: float = 26.0 * det_mult
+	var walk_det: float = 16.5 * det_mult
+	var near_det: float = 7.5 * det_mult
+	var sneak_det: float = 4.5 * det_mult
+	var max_det: float = flash_det if GameManager.flashlight_on else walk_det
 	if dist_sq >= max_det * max_det:
 		return false
 	var dist_xz: float = sqrt(dist_sq)
 	var horiz_speed: float = Vector2(_player.velocity.x, _player.velocity.z).length()
-	if _player.is_sneaking and not GameManager.flashlight_on and horiz_speed < 0.5 and dist_xz > 4.5:
+	if _player.is_sneaking and not GameManager.flashlight_on and horiz_speed < 0.5 and dist_xz > sneak_det:
 		return false
 	var boss_eye: Vector3 = global_position + Vector3(0.0, 2.2, 0.0)
 	var player_target: Vector3 = p_pos + Vector3(0.0, 1.15 if _player.is_sneaking else 1.65, 0.0)
@@ -495,11 +500,11 @@ func can_detect_player() -> bool:
 	if _player.is_sneaking and not GameManager.flashlight_on:
 		if not has_los:
 			return false
-		if horiz_speed < 0.5 and dist_xz > 4.5:
+		if horiz_speed < 0.5 and dist_xz > sneak_det:
 			return false
-	if GameManager.flashlight_on and has_los and dist_xz < 26.0:
+	if GameManager.flashlight_on and has_los and dist_xz < flash_det:
 		return true
-	if not _player.is_sneaking and ((has_los and dist_xz < 16.5) or dist_xz < 7.5):
+	if not _player.is_sneaking and ((has_los and dist_xz < walk_det) or dist_xz < near_det):
 		return true
 	return false
 
@@ -678,7 +683,7 @@ func _process(delta: float) -> void:
 		BossState.RETREAT:
 			_retreat_timer -= delta
 			var away_pt: Vector3 = _pick_farthest_patrol_point()
-			_move_toward_xz(away_pt, patrol_speed * 1.35, delta)
+			_move_toward_xz(away_pt, patrol_speed * 1.35 * GameManager.get_enemy_speed_multiplier("ch7_boss"), delta)
 			if _retreat_timer <= 0.0:
 				current_state = BossState.PATROL
 		BossState.RECOVER:
@@ -695,7 +700,7 @@ func _process(delta: float) -> void:
 				_lose_sight_timer += delta
 			if _attack_windup_timer > 0.0:
 				_attack_windup_timer -= delta
-				_move_toward_xz(p_pos, hunt_speed * 0.25, delta)
+				_move_toward_xz(p_pos, hunt_speed * 0.25 * GameManager.get_enemy_speed_multiplier("ch7_boss"), delta)
 				if _eye_mat != null and _last_eye_mode != 3:
 					_last_eye_mode = 3
 					_last_eye_energy = 7.5
@@ -716,7 +721,7 @@ func _process(delta: float) -> void:
 						_attack_cooldown = 2.4
 						AudioManager.play_sfx_3d("res://assets/audio/sfx/axe_draw.ogg", global_position, -3.5, 22.0)
 			else:
-				_move_toward_xz(p_pos, hunt_speed, delta)
+				_move_toward_xz(p_pos, hunt_speed * GameManager.get_enemy_speed_multiplier("ch7_boss"), delta)
 				if _roar_cooldown <= 0.0:
 					_roar_cooldown = randf_range(11.0, 16.0)
 					_play_roar_3d(-3.0)
@@ -735,13 +740,13 @@ func _process(delta: float) -> void:
 				_set_boss_anim("mutant_idle", 0.95)
 			elif _has_last_known and _investigate_timer > 0.0:
 				_investigate_timer -= delta
-				var d_lk: float = _move_toward_xz(_last_known_pos, patrol_speed * 1.18, delta)
+				var d_lk: float = _move_toward_xz(_last_known_pos, patrol_speed * 1.18 * GameManager.get_enemy_speed_multiplier("ch7_boss"), delta)
 				if d_lk < 2.2:
 					_has_last_known = false
 					_scan_pause = 1.6
 			elif _patrol_points.size() > 0:
 				var wp: Vector3 = _patrol_points[_patrol_index]
-				var d_wp: float = _move_toward_xz(wp, patrol_speed, delta)
+				var d_wp: float = _move_toward_xz(wp, patrol_speed * GameManager.get_enemy_speed_multiplier("ch7_boss"), delta)
 				if d_wp < 2.2:
 					# Pilih titik patroli secara dinamis (prioritaskan area dekat pemain/suara, bukan putaran kaku)
 					var best_idx: int = randi() % _patrol_points.size()

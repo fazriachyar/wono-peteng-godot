@@ -140,7 +140,7 @@ func _physics_process(delta: float) -> void:
 	var player_sneaking: bool = bool(_player.get("is_sneaking")) if ("is_sneaking" in _player) else false
 	var flashlight_on: bool = GameManager.flashlight_on
 
-	var detect_range: float = 16.0 + float(GameManager.ch6_patok_broken) * 4.0
+	var detect_range: float = (16.0 + float(GameManager.ch6_patok_broken) * 4.0) * GameManager.get_difficulty_ai_detection_multiplier()
 	if player_sneaking and not flashlight_on:
 		detect_range *= 0.52
 	elif flashlight_on:
@@ -192,7 +192,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		var pt: Vector3 = PATROL_POINTS[_patrol_idx]
 		move_target = Vector3(pt.x, global_position.y, pt.z)
-		speed = clampf(2.0 + broken_boost * 0.4, 1.8, 3.2)
+		speed = clampf(2.0 + broken_boost * 0.4, 1.8, 3.2) * adapt_mult
 		if Vector2(move_target.x - global_position.x, move_target.z - global_position.z).length() < 2.4:
 			_patrol_idx = (_patrol_idx + 1) % PATROL_POINTS.size()
 

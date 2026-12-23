@@ -52,6 +52,17 @@ signal noise_emitted(world_pos: Vector3, loudness: float, source_id: String)
 
 const SAVE_PATH: String = "user://wono_peteng_save.json"
 const SETTINGS_PATH: String = "user://wono_peteng_settings.json"
+const PROFILE_PATH: String = "user://wono_peteng_profile.json"
+const ENDING_CATALOG: Array[Dictionary] = [
+	{"id": "break_pact", "title": "True Ending - Memutus Perjanjian", "hint": "Kumpulkan Berkas 1966, patahkan Paku Bumi, dan hancurkan Altar Segel."},
+	{"id": "replace_keeper", "title": "Sacrifice Ending - Penjaga Baru 15 Tahun", "hint": "Ambil alih sumpah Pak Darma di depan Altar Segel Pendopo Inti."},
+	{"id": "cover_up", "title": "Dark Ending - Bungkam & Tutup Arsip", "hint": "Perkuat segel lama atau ikuti jejak penutupan arsip."},
+	{"id": "wono_peteng_rises", "title": "Bad Ending - Wono Peteng Bangkit", "hint": "Gagal menahan Sang Penunggu di Pendopo Inti."},
+]
+var profile_unlocked_endings: Array[String] = []
+var profile_discovered_evidence: Array[String] = []
+var profile_completions: int = 0
+var profile_nightmare_cleared: bool = false
 
 var state: GameState = GameState.MAIN_MENU
 var difficulty: Difficulty = Difficulty.NORMAL
@@ -121,6 +132,7 @@ func _ready() -> void:
 	DisplayServer.screen_set_keep_on(true)
 	quality_low = OS.has_feature("android") or OS.has_feature("mobile")
 	load_graphics_settings()
+	load_profile()
 	force_touch_controls = DisplayServer.is_touchscreen_available() or OS.has_feature("android")
 	SaveSystemHelper.migrate_legacy_save_if_needed()
 	active_save_slot = SaveSystemHelper.get_most_recent_slot()
@@ -264,7 +276,17 @@ func get_difficulty_enemy_speed_multiplier() -> float:
 		Difficulty.STORY:
 			return 0.86
 		Difficulty.NIGHTMARE:
-			return 1.12
+			return 1.16
+		_:
+			return 1.0
+
+
+func get_difficulty_ai_detection_multiplier() -> float:
+	match difficulty:
+		Difficulty.STORY:
+			return 0.80
+		Difficulty.NIGHTMARE:
+			return 1.25
 		_:
 			return 1.0
 
@@ -487,6 +509,7 @@ func save_game_to_slot(slot: int = -1) -> bool:
 	active_save_slot = target_slot
 
 	var runtime_snap: Dictionary = {}
+	sync_profile_evidence_from_run()
 	if _runtime_capture_cb.is_valid():
 		var captured: Variant = _runtime_capture_cb.call()
 		if captured is Dictionary:
@@ -646,6 +669,8 @@ func trigger_ending_with_type(etype: String) -> void:
 		push_notification("Konflik Belum Berakhir", "Gerbang Segel Utara retak — cerita berlanjut ke Chapter 4!", 4.5)
 		return
 	ending_type = etype
+	sync_profile_evidence_from_run()
+	record_ending_unlocked(etype)
 	AchievementManager.on_game_completed(etype)
 	match etype:
 		"break_pact":
@@ -996,6 +1021,119 @@ func load_graphics_settings() -> void:
 	camera_shake_scale = clampf(float(d.get("camera_shake_scale", 1.0)), 0.0, 1.0)
 	quality_low = gfx_low_fx or gfx_max_fps <= 45
 	apply_runtime_graphics()
+
+
+func save_profile() -> void:
+	var payload: Dictionary = {
+		"unlocked_endings": profile_unlocked_endings,
+		"discovered_evidence": profile_discovered_evidence,
+		"completions": profile_completions,
+		"nightmare_cleared": profile_nightmare_cleared,
+	}
+	var json_str: String = JSON.stringify(payload, "\t")
+	var tmp_path: String = PROFILE_PATH + ".tmp"
+	var tmp_file: FileAccess = FileAccess.open(tmp_path, FileAccess.WRITE)
+	if tmp_file != null:
+		tmp_file.store_string(json_str)
+		tmp_file.flush()
+		tmp_file.close()
+		var abs_tmp: String = ProjectSettings.globalize_path(tmp_path)
+		var abs_dst: String = ProjectSettings.globalize_path(PROFILE_PATH)
+		if DirAccess.rename_absolute(abs_tmp, abs_dst) == OK:
+			return
+	var f: FileAccess = FileAccess.open(PROFILE_PATH, FileAccess.WRITE)
+	if f != null:
+		f.store_string(json_str)
+		f.close()
+
+
+func load_profile() -> void:
+	if not FileAccess.file_exists(PROFILE_PATH):
+		return
+	var f: FileAccess = FileAccess.open(PROFILE_PATH, FileAccess.READ)
+	if f == null:
+		return
+	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	f.close()
+	if not (parsed is Dictionary):
+		return
+	var d: Dictionary = parsed
+	profile_unlocked_endings.clear()
+	for e: Variant in d.get("unlocked_endings", []):
+		var es: String = str(e)
+		if not es.is_empty() and not profile_unlocked_endings.has(es):
+			profile_unlocked_endings.append(es)
+	profile_discovered_evidence.clear()
+	for ev: Variant in d.get("discovered_evidence", []):
+		var evs: String = str(ev)
+		if not evs.is_empty() and not profile_discovered_evidence.has(evs):
+			profile_discovered_evidence.append(evs)
+	profile_completions = maxi(0, int(d.get("completions", 0)))
+	profile_nightmare_cleared = bool(d.get("nightmare_cleared", false))
+
+
+func record_ending_unlocked(etype: String) -> void:
+	var changed: bool = false
+	if not etype.is_empty() and not profile_unlocked_endings.has(etype):
+		profile_unlocked_endings.append(etype)
+		changed = true
+	profile_completions += 1
+	changed = true
+	if difficulty == Difficulty.NIGHTMARE and not profile_nightmare_cleared:
+		profile_nightmare_cleared = true
+	if changed:
+		save_profile()
+
+
+func is_ending_unlocked(etype: String) -> bool:
+	return profile_unlocked_endings.has(etype)
+
+
+func get_profile_ending_count() -> int:
+	var c: int = 0
+	for item: Dictionary in ENDING_CATALOG:
+		if profile_unlocked_endings.has(str(item.get("id", ""))):
+			c += 1
+	return c
+
+
+func record_evidence(ev_id: String, flush_save: bool = true) -> void:
+	if ev_id.is_empty() or profile_discovered_evidence.has(ev_id):
+		return
+	profile_discovered_evidence.append(ev_id)
+	if flush_save:
+		save_profile()
+
+
+func has_profile_evidence(ev_id: String) -> bool:
+	return profile_discovered_evidence.has(ev_id)
+
+
+func get_profile_evidence_count() -> int:
+	return profile_discovered_evidence.size()
+
+
+func sync_profile_evidence_from_run() -> void:
+	var prev_cnt: int = profile_discovered_evidence.size()
+	if QuestManager.ch1_notice_board_inspected:
+		record_evidence("notice_board", false)
+	if QuestManager.ch1_logbook_read:
+		record_evidence("logbook", false)
+	if QuestManager.ch1_day5_darma_desk_checked:
+		record_evidence("photo_1996", false)
+	if QuestManager.ch1_torn_pages_found:
+		record_evidence("torn_pages", false)
+	if QuestManager.ch1_day6_halte_note_found:
+		record_evidence("halte_note", false)
+	if QuestManager.ch2_final_log_found:
+		record_evidence("map_sela", false)
+		record_evidence("ch2_final_log", false)
+	if QuestManager.ch4_car_inspected:
+		record_evidence("ch4_tape_1996", false)
+	if ch5_archive_1966_found:
+		record_evidence("archive_1966", false)
+	if profile_discovered_evidence.size() != prev_cnt:
+		save_profile()
 
 
 func set_flashlight(on: bool) -> void:

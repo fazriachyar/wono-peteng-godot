@@ -144,7 +144,8 @@ func notify_noise(noise_pos: Vector3, loudness: float, source_id: String = "") -
 	if current_state == HunterState.RETREAT or loudness <= 0.0:
 		return
 	var dist: float = Vector2(global_position.x - noise_pos.x, global_position.z - noise_pos.z).length()
-	var hear_radius: float = 78.0 if source_id == "lorry" else maxf(loudness, 12.0)
+	var det_mult: float = GameManager.get_difficulty_ai_detection_multiplier()
+	var hear_radius: float = 78.0 if source_id == "lorry" else (maxf(loudness, 12.0) * det_mult)
 	if dist <= hear_radius:
 		_target_noise_pos = noise_pos
 		_chase_speed = 6.0 if loudness >= 24.0 else 4.6
@@ -277,7 +278,8 @@ func _process(delta: float) -> void:
 			if _head_pivot != null:
 				_head_pivot.rotation.y = sin(_anim_time * 2.9) * 0.78
 			# Jika pemain tidak sneak dan masih bergerak dekat -> kejar lagi!
-			if p_dist <= 7.5 and (not _player.is_sneaking) and p_speed > 0.5:
+			var close_det: float = 7.5 * GameManager.get_difficulty_ai_detection_multiplier()
+			if p_dist <= close_det and (not _player.is_sneaking) and p_speed > 0.5:
 				_target_noise_pos = p_pos
 				_chase_speed = 5.6
 				current_state = HunterState.INVESTIGATE

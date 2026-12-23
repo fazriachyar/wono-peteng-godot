@@ -1,1 +1,1 @@
-v1.0.7 (code 180 / v176): idle _process sleep & dirty-checked grass/fern shader uniforms in ForestSpawner, plus atomic settings.json write & corruption fallback in GameManager [PATCH_ONLY]
+v1.1.0 (code 181 / v177): persistent profile with Ending Gallery & 9-item Arsip Bukti 1966, plus difficulty & Nightmare AI detection/speed scaling across Ch4, Ch6, and Ch7 [PATCH_ONLY]

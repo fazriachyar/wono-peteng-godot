@@ -3909,57 +3909,71 @@ func _on_notice_board_opened() -> void:
 
 
 func _build_phone_archives_view() -> void:
+	GameManager.sync_profile_evidence_from_run()
+	var ev_cnt: int = GameManager.get_profile_evidence_count()
+	_add_phone_info_card(
+		"KOLEKSI ARSIP & BUKTI 1966 (%d / 9)" % ev_cnt,
+		"Tersimpan permanen di profil lintas sesi permainan.",
+		Color(0.08, 0.09, 0.12, 0.92)
+	)
 	var has_any: bool = false
-	if QuestManager.ch1_day5_darma_desk_checked:
+	if QuestManager.ch1_day5_darma_desk_checked or GameManager.has_profile_evidence("photo_1996"):
 		has_any = true
 		_add_archive_item_card(
 			"Foto Polhut 1996",
 			"Foto kenangan 14-08-1996: Pak Hendra, Pak Darma & 3 petugas Sektor IV di depan Pos Polisi Hutan.",
 			"res://assets/textures/photo_1996_polhut.png"
 		)
-	if QuestManager.ch2_final_log_found:
+	if QuestManager.ch2_final_log_found or GameManager.has_profile_evidence("map_sela"):
 		has_any = true
 		_add_archive_item_card(
 			"Peta Jalur Rahasia Dukuh Sela",
 			"Peta lusuh dari balik Buku Log Terakhir Pak Darma: Gua Labirin -> Perbukitan Pinus -> Jembatan Jurang Kabut -> Dukuh Sela.",
 			"res://assets/textures/map_dukuh_sela.png"
 		)
-	if QuestManager.ch1_notice_board_inspected:
+	if QuestManager.ch1_notice_board_inspected or GameManager.has_profile_evidence("notice_board"):
 		has_any = true
 		_add_archive_item_card(
 			"Papan Info Pos Sektor IV",
 			"Peta Patroli Sektor IV, Jadwal Piket Polhut, dan Frekuensi Darurat Radio HT CH-04.",
 			"res://assets/textures/pos_sektor4_notice_board.png"
 		)
-	if QuestManager.ch1_logbook_read:
+	if QuestManager.ch1_logbook_read or GameManager.has_profile_evidence("logbook"):
 		has_any = true
 		_add_archive_item_card(
 			"Buku Log Pak Darma",
 			"Panduan tugas Polhut & catatan lapangan Hari ke-14 dan Hari ke-17 sebelum 3 halaman terakhir sobek paksa.",
 			""
 		)
-	if QuestManager.ch1_torn_pages_found:
+	if QuestManager.ch1_torn_pages_found or GameManager.has_profile_evidence("torn_pages"):
 		has_any = true
 		_add_archive_item_card(
 			"Sobekan Catatan Nakas",
-			"\"Darma tidak cuti! Jangan percaya laporan kantor. Segel Dukuh Sela melemah — jangan keluar jalur malam!\"",
+			"\"Darma tidak cuti! Jangan percaya laporan kantor. Segel Dukuh Sela melemah - jangan keluar jalur malam!\"",
 			""
 		)
-	if QuestManager.ch1_day6_halte_note_found:
+	if QuestManager.ch1_day6_halte_note_found or GameManager.has_profile_evidence("halte_note"):
 		has_any = true
 		_add_archive_item_card(
 			"Catatan Halte Jaka",
 			"\"Mas Bima, aku dan Mbak Sari nekat masuk lewat jalan setapak utara mencari jejak Pak Darma sebelum jalan tertutup total...\"",
 			""
 		)
-	if QuestManager.ch2_final_log_found:
+	if QuestManager.ch2_final_log_found or GameManager.has_profile_evidence("ch2_final_log"):
 		has_any = true
 		_add_archive_item_card(
 			"Buku Log Terakhir (Gua Labirin)",
 			"Jejak akhir Pak Darma menuju Desa Kosong Dukuh Sela dan rahasia siklus penjaga 15 tahun.",
 			""
 		)
-	if GameManager.ch5_archive_1966_found:
+	if QuestManager.ch4_car_inspected or GameManager.has_profile_evidence("ch4_tape_1996"):
+		has_any = true
+		_add_archive_item_card(
+			"Kaset Rekaman Tim 1996",
+			"\"Catatan tim 96. Kalau lori didorong ke terowongan, jangan bunyikan apa-apa. Makhluk itu nggak lihat cahaya, dia ngejar suara.\"",
+			""
+		)
+	if GameManager.ch5_archive_1966_found or GameManager.has_profile_evidence("archive_1966"):
 		has_any = true
 		_add_archive_item_card(
 			"Berkas Asli Perjanjian 1966",
@@ -6866,10 +6880,41 @@ func _refresh_chapter_select_ui() -> void:
 		return
 	var unlocked_cnt: int = AchievementManager.get_unlocked_chapters_count()
 	var total_cnt: int = AchievementManager.get_total_chapters_count()
+	var end_cnt: int = GameManager.get_profile_ending_count()
+	var ev_cnt: int = GameManager.get_profile_evidence_count()
+	var nm_tag: String = "  |  Mimpi Buruk Selesai" if GameManager.profile_nightmare_cleared else ""
 	if _chapter_select_sub_lbl != null:
-		_chapter_select_sub_lbl.text = "Bab terbuka: %d/%d  |  Mainkan ulang bab mana saja untuk berburu lencana & 4 Ending" % [unlocked_cnt, total_cnt]
+		_chapter_select_sub_lbl.text = "Bab: %d/%d  |  Ending: %d/4  |  Arsip Bukti: %d/9%s" % [unlocked_cnt, total_cnt, end_cnt, ev_cnt, nm_tag]
 	for ch: Node in _chapter_select_list.get_children():
 		ch.queue_free()
+	# Galeri Ending Permanen (clean monochrome glass)
+	var eg_card: PanelContainer = PanelContainer.new()
+	eg_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	eg_card.add_theme_stylebox_override("panel", _make_box_style(Color(1.0, 1.0, 1.0, 0.05), Color(1.0, 1.0, 1.0, 0.22), 10, 1))
+	_chapter_select_list.add_child(eg_card)
+	var eg_m: MarginContainer = MarginContainer.new()
+	eg_m.add_theme_constant_override("margin_left", 12)
+	eg_m.add_theme_constant_override("margin_right", 12)
+	eg_m.add_theme_constant_override("margin_top", 8)
+	eg_m.add_theme_constant_override("margin_bottom", 8)
+	eg_card.add_child(eg_m)
+	var eg_vb: VBoxContainer = VBoxContainer.new()
+	eg_vb.add_theme_constant_override("separation", 4)
+	eg_m.add_child(eg_vb)
+	var eg_hdr: Label = Label.new()
+	eg_hdr.text = "GALERI ENDING (%d / 4 TERBUKA)" % end_cnt
+	eg_hdr.add_theme_font_size_override("font_size", 13)
+	eg_hdr.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99))
+	eg_vb.add_child(eg_hdr)
+	for end_def: Dictionary in GameManager.ENDING_CATALOG:
+		var eid: String = str(end_def.get("id", ""))
+		var e_open: bool = GameManager.is_ending_unlocked(eid)
+		var e_lbl: Label = Label.new()
+		e_lbl.text = ("[TERBUKA] " + str(end_def.get("title", ""))) if e_open else ("[TERKUNCI] ??? - " + str(end_def.get("hint", "")))
+		e_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		e_lbl.add_theme_font_size_override("font_size", 11)
+		e_lbl.add_theme_color_override("font_color", Color(0.90, 0.94, 0.96) if e_open else Color(0.54, 0.58, 0.64))
+		eg_vb.add_child(e_lbl)
 	for entry: Dictionary in AchievementManager.CHAPTER_CATALOG:
 		var cid: int = int(entry.get("id", 1))
 		var is_open: bool = AchievementManager.is_chapter_unlocked(cid)
@@ -6899,7 +6944,7 @@ func _refresh_chapter_select_ui() -> void:
 		var title_l: Label = Label.new()
 		title_l.text = "%s - %s" % [str(entry.get("code", "")), str(entry.get("title", "")) if is_open else "Terkunci"]
 		title_l.add_theme_font_size_override("font_size", 15)
-		title_l.add_theme_color_override("font_color", Color(0.96, 0.92, 0.82) if is_open else Color(0.58, 0.62, 0.68))
+		title_l.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99) if is_open else Color(0.58, 0.62, 0.68))
 		info_vb.add_child(title_l)
 
 		var desc_l: Label = Label.new()
