@@ -1,7 +1,6 @@
-perf(ch3,gles3): recursive GLB culling in Dukuh Sela & GLES3 shader prewarm (v1.2.4)
+perf(forest,ch3): fix mobile canopy shadow leak in populate_forest & trim Ch3 overdraw (v1.2.5)
 
-- Fix non-recursive culling in WorldBuilder._build_abandoned_village_house() that left 670+ interior/door GLB meshes un-culled and casting 2-cascade shadows through closed walls in Bab 3
-- Isolate Balai Desa small GLB props (108 meshes) from shadow casting and align Ch3 fog culling distances (42-54m) & lantern distance culling (34m)
-- Add boot GLES3 shader prewarm for triplanar+normal PBR props, alpha-scissor MultiMesh weeds, and rain GPUParticles3D under Spot/Omni lights to eliminate 144-148 ms first-draw hitches
-- Prevent lightning flashes from toggling night shadow distance mid-storm
-- Bump version to 1.2.4 (versionCode 191) [PATCH_ONLY]
+- Fix ForestSpawner.populate_forest() missing `and not is_mob_os` on cast_canopy_shadows (matching apply_graphics_settings)
+- Reduce Ch3TallWeedsMM alpha-scissor overdraw (2-plane cross-card, 160 instances, 34m cull)
+- Tighten DukuhSelaPanicProps (30m) and Ch3 house outer culling (46m, shadow OFF on WallFrontTop/WallBack)
+- Bump version to 1.2.5 (versionCode 192) [PATCH_ONLY]

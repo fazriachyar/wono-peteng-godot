@@ -362,7 +362,7 @@ func populate_forest(is_ch2: bool) -> void:
 
 			var is_mob_os: bool = OS.has_feature("android") or OS.has_feature("mobile")
 			var cast_tree_shadows: bool = GameManager.gfx_shadows_enabled and not is_low
-			var cast_canopy_shadows: bool = cast_tree_shadows and not is_mobile
+			var cast_canopy_shadows: bool = cast_tree_shadows and not is_mobile and not is_mob_os
 			for a_idx: int in range(ARCHETYPE_COUNT):
 				var xf_list: Array = arch_xforms[a_idx]
 				if xf_list.is_empty():

@@ -3441,12 +3441,12 @@ static func _build_abandoned_village_house(
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.visibility_range_end = 36.0
 			mi.visibility_range_end_margin = 4.0
-		elif nm == "Foundation" or nm == "PorchDeck" or nm.contains("Roof"):
+		elif nm == "Foundation" or nm == "PorchDeck" or nm == "WallFrontTop" or nm == "WallBack" or nm.contains("Roof"):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mi.visibility_range_end = 52.0
+			mi.visibility_range_end = 46.0
 			mi.visibility_range_end_margin = 4.0
 		else:
-			mi.visibility_range_end = 52.0
+			mi.visibility_range_end = 46.0
 			mi.visibility_range_end_margin = 4.0
 	return h
 
@@ -3458,7 +3458,7 @@ static func _spawn_ch3_abandoned_multimeshes(parent: Node3D, mats: Dictionary) -
 	# 1) MultiMesh Ilalang/Semak Tinggi Liar (1 draw call!)
 	var weed_st: SurfaceTool = SurfaceTool.new()
 	weed_st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for a_deg: float in [0.0, 60.0, 120.0]:
+	for a_deg: float in [0.0, 90.0]:
 		var b: Basis = Basis(Vector3.UP, deg_to_rad(a_deg))
 		var p0: Vector3 = b * Vector3(-0.55, 0.0, 0.0)
 		var p1: Vector3 = b * Vector3(0.55, 0.0, 0.0)
@@ -3484,7 +3484,7 @@ static func _spawn_ch3_abandoned_multimeshes(parent: Node3D, mats: Dictionary) -
 
 	var weed_xforms: Array[Transform3D] = []
 	var tries: int = 0
-	while weed_xforms.size() < 260 and tries < 1400:
+	while weed_xforms.size() < 160 and tries < 1000:
 		tries += 1
 		var wx: float = rng.randf_range(-68.0, 68.0)
 		var wz: float = rng.randf_range(-74.0, 68.0)
@@ -3508,7 +3508,7 @@ static func _spawn_ch3_abandoned_multimeshes(parent: Node3D, mats: Dictionary) -
 	weed_mmi.multimesh = weed_mm
 	weed_mmi.material_override = weed_mat
 	weed_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	weed_mmi.visibility_range_end = 42.0
+	weed_mmi.visibility_range_end = 34.0
 	parent.add_child(weed_mmi)
 
 	# 2) MultiMesh Papan Kayu & Tiang Pagar Roboh Berserakan (1 draw call!)
@@ -3917,7 +3917,7 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 	_try_spawn_glb(panic_root, "res://assets/models/props_ch3/ch3_bamboo_bale_table.glb", Vector3(-13.8, bl1_y, 16.5), Vector3(1.08, 1.08, 1.08), 1.45)
 	var bl2_y: float = TerrainBuilder.height_at(15.2, -26.5, false)
 	_try_spawn_glb(panic_root, "res://assets/models/props_ch3/ch3_bamboo_bale_table.glb", Vector3(15.2, bl2_y, -26.5), Vector3(1.08, 1.08, 1.08), -1.30)
-	_apply_ch3_cull(panic_root, 38.0, true)
+	_apply_ch3_cull(panic_root, 30.0, true)
 
 	# === GERBANG SELATAN DESA (0, 72) — Titik Masuk Bima & Kedatangan Pak Hendra ===
 	var gate_s: Node3D = Node3D.new()
