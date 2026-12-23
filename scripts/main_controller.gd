@@ -507,6 +507,8 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 				if player != null:
 					player.input_locked = true
 					player.set_virtual_move(Vector2.ZERO)
+				# Tandai chapter 1 sudah diklaim agar _on_chapter_changed tidak langsung membatalkan disclaimer
+				_last_presented_chapter = int(GameManager.ChapterId.CHAPTER_1)
 				_title_card.play_fiction_disclaimer(func() -> void:
 					_present_chapter_title_card(GameManager.ChapterId.CHAPTER_1, Callable(self, "_start_intro_cutscene"))
 				)

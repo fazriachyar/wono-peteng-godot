@@ -353,7 +353,7 @@ func _ready() -> void:
 		get_viewport().size_changed.connect(_apply_mobile_safe_area)
 		call_deferred("_apply_mobile_safe_area")
 	call_deferred("_start_auto_update_check_after_splash")
-	call_deferred("_play_fana_intro_splash")
+	# Boot splash native Godot langsung menampilkan logo baru FaNa Interactive sejak awal tanpa animasi tambahan
 
 
 func bind_player(p: PlayerController) -> void:

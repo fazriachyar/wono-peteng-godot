@@ -250,23 +250,22 @@ func _build_ui() -> void:
 	_disclaimer_panel.visible = false
 	_root.add_child(_disclaimer_panel)
 
-	var disc_center: CenterContainer = CenterContainer.new()
-	disc_center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	disc_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_disclaimer_panel.add_child(disc_center)
-
 	var disc_margin: MarginContainer = MarginContainer.new()
-	disc_margin.add_theme_constant_override("margin_left", 72)
-	disc_margin.add_theme_constant_override("margin_right", 72)
+	disc_margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	disc_margin.add_theme_constant_override("margin_left", 96)
+	disc_margin.add_theme_constant_override("margin_right", 96)
+	disc_margin.add_theme_constant_override("margin_top", 48)
+	disc_margin.add_theme_constant_override("margin_bottom", 48)
 	disc_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	disc_center.add_child(disc_margin)
+	_disclaimer_panel.add_child(disc_margin)
 
 	_disclaimer_lbl = Label.new()
 	_disclaimer_lbl.text = "Cerita ini hanya fiktif belaka. Jika ada kesamaan nama tokoh, tempat kejadian, ataupun cerita, itu adalah kebetulan semata dan tidak ada unsur kesengajaan."
 	_disclaimer_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_disclaimer_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_disclaimer_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_disclaimer_lbl.custom_minimum_size = Vector2(680, 140)
+	_disclaimer_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_disclaimer_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	if _font_chapter_title != null:
 		_disclaimer_lbl.add_theme_font_override("font", _font_chapter_title)
 	_disclaimer_lbl.add_theme_font_size_override("font_size", 24)

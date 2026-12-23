@@ -1,5 +1,6 @@
-v1.2.30 (versionCode 217) [PATCH_ONLY]: Dynamic indoor/outdoor acoustic occlusion & post-jumpscare silence ducking
+v1.2.31 (versionCode 218) [APK_REQUIRED]: Instant static FaNa Interactive boot splash & fix New Game fiction disclaimer
 
-- Added set_indoor_acoustic(is_indoor) to autoload/audio_manager.gd: smoothly muffles outdoor wind/rain ambient bus via Low-Pass Filter (20kHz -> 1.75kHz) and -5.2 dB attenuation while blending in subtle indoor room-tone (amb_indoor_silence.ogg) when sheltered.
-- Added lightweight upward ceiling raycast (0.32s interval, foliage-filtered) in scripts/player_controller.gd to automatically detect indoor structures vs open forest.
-- Added trigger_scare_silence(hold_sec) in autoload/audio_manager.gd and hooked it into the jumpscare blackout phase in scripts/main_controller.gd for dramatic -15 dB shock-silence ducking before slow ambient recovery.
+- Restored assets/textures/ui/fana_boot_splash.png (1280x720) with the new flat white-on-black FaNa Interactive logo so it appears immediately on Android boot without a long black screen.
+- Disabled the post-boot animated intro overlay in scripts/mobile_hud.gd for faster, cleaner startup directly into Main Menu.
+- Fixed race condition in scripts/main_controller.gd where _on_chapter_changed immediately cancelled play_fiction_disclaimer() on New Game because _last_presented_chapter was not yet set to CHAPTER_1.
+- Updated FictionDisclaimerPanel layout in scripts/ui/title_card_helper.gd to full-rect MarginContainer for reliable centering on all Android screen sizes.
