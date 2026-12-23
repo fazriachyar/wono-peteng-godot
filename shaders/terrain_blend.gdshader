@@ -106,18 +106,18 @@ void fragment() {
 		NORMAL_MAP = n_blend;
 		float damp_n = clamp(moss_w * 0.55 + trail_w * 0.35 + (1.0 - canopy_open) * 0.45 + macro_wave * 0.20, 0.0, 1.0);
 		float puddle_n = smoothstep(0.42, 0.86, damp_n) * (1.0 - rock_w * 0.80) * rain_wetness;
-		NORMAL_MAP_DEPTH = normal_strength * (1.0 - puddle_n * 0.65);
+		NORMAL_MAP_DEPTH = normal_strength * (1.0 - puddle_n * 0.35);
 	}
 
 	float damp_patch = clamp(moss_w * 0.55 + trail_w * 0.35 + (1.0 - canopy_open) * 0.45 + macro_wave * 0.20, 0.0, 1.0);
-	float puddle_mask = smoothstep(0.42, 0.86, damp_patch) * (1.0 - rock_w * 0.80) * rain_wetness;
-	float macro_tone = mix(0.90, 1.05, macro_wave);
-	float wet_darken = mix(1.0, 0.74, rain_wetness * (0.62 + 0.38 * damp_patch));
-	float dry_rough = mix(roughness_base, 0.58, damp_patch * 0.72);
-	float dry_spec = mix(0.18, 0.34, damp_patch);
-	ALBEDO = albedo * macro_tone * mix(1.0, 0.88, damp_patch * 0.35) * wet_darken;
-	ROUGHNESS = mix(dry_rough, mix(0.30, 0.12, puddle_mask), rain_wetness);
-	SPECULAR = mix(dry_spec, mix(0.56, 0.74, puddle_mask), rain_wetness);
-	AO = clamp(mix(0.36, 1.0, canopy_open) * (0.86 + 0.14 * macro_wave) * (1.0 - rock_w * 0.18), 0.28, 1.0);
-	AO_LIGHT_AFFECT = 0.65;
+	float puddle_mask = smoothstep(0.68, 0.94, damp_patch) * (1.0 - rock_w * 0.85) * rain_wetness;
+	float macro_tone = mix(0.95, 1.04, macro_wave);
+	float wet_darken = mix(1.0, 0.86, rain_wetness * (0.55 + 0.45 * damp_patch));
+	float dry_rough = mix(roughness_base, 0.74, damp_patch * 0.65);
+	float dry_spec = mix(0.12, 0.22, damp_patch);
+	ALBEDO = albedo * macro_tone * mix(1.0, 0.93, damp_patch * 0.30) * wet_darken;
+	ROUGHNESS = mix(dry_rough, mix(0.64, 0.42, puddle_mask), rain_wetness);
+	SPECULAR = mix(dry_spec, mix(0.32, 0.44, puddle_mask), rain_wetness);
+	AO = clamp(mix(0.52, 1.0, canopy_open) * (0.90 + 0.10 * macro_wave) * (1.0 - rock_w * 0.12), 0.46, 1.0);
+	AO_LIGHT_AFFECT = 0.40;
 }

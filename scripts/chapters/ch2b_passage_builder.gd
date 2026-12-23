@@ -626,7 +626,7 @@ static func _triplanar_mat(tex_path: String, tint: Color, rough: float, uv_scale
 					mat.ao_enabled = true
 					mat.ao_texture = orm_tex
 					mat.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
-					mat.ao_light_affect = 0.42
+					mat.ao_light_affect = 0.16
 					mat.roughness = 1.0
 					mat.roughness_texture = orm_tex
 					mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN

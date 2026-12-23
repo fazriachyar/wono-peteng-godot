@@ -128,7 +128,7 @@ func _ensure_resources() -> void:
 				_trunk_mat.ao_enabled = true
 				_trunk_mat.ao_texture = bark_orm
 				_trunk_mat.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
-				_trunk_mat.ao_light_affect = 0.42
+				_trunk_mat.ao_light_affect = 0.16
 				_trunk_mat.roughness = 1.0
 				_trunk_mat.roughness_texture = bark_orm
 				_trunk_mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
@@ -199,7 +199,7 @@ func _ensure_resources() -> void:
 				_rock_mat.ao_enabled = true
 				_rock_mat.ao_texture = rock_orm
 				_rock_mat.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
-				_rock_mat.ao_light_affect = 0.42
+				_rock_mat.ao_light_affect = 0.16
 				_rock_mat.roughness = 1.0
 				_rock_mat.roughness_texture = rock_orm
 				_rock_mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN

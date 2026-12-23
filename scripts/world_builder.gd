@@ -165,14 +165,14 @@ static func _apply_wetness_to_entry(entry: Dictionary, wetness: float) -> void:
 		return
 	var w: float = clampf(wetness * float(entry["strength"]), 0.0, 1.0)
 	var base_col: Color = entry["base_albedo"] as Color
-	var dark_mult: float = lerpf(1.0, 0.78, w)
+	var dark_mult: float = lerpf(1.0, 0.89, w)
 	mat.albedo_color = Color(base_col.r * dark_mult, base_col.g * dark_mult, base_col.b * dark_mult, base_col.a)
 	var base_rough: float = float(entry["base_rough"])
 	if bool(entry["has_orm"]):
-		mat.roughness = lerpf(1.0, 0.42, w)
+		mat.roughness = lerpf(1.0, 0.78, w)
 	else:
-		mat.roughness = lerpf(base_rough, minf(base_rough, 0.34), w)
-	mat.metallic_specular = lerpf(0.50, 0.72, w)
+		mat.roughness = lerpf(base_rough, maxf(0.58, base_rough * 0.78), w)
+	mat.metallic_specular = lerpf(0.42, 0.50, w)
 
 
 static func set_rain_wetness(wetness: float, force: bool = false) -> void:
@@ -2342,7 +2342,7 @@ static func _apply_orm_if_exists(mat: StandardMaterial3D, albedo_path: String, u
 	mat.ao_enabled = true
 	mat.ao_texture = orm_tex
 	mat.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
-	mat.ao_light_affect = 0.42
+	mat.ao_light_affect = 0.16
 	mat.roughness = 1.0
 	mat.roughness_texture = orm_tex
 	mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN

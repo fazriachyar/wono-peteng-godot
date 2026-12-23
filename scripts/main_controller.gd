@@ -131,6 +131,7 @@ var _atmo_update_accum: float = 1.0
 var _last_sun_dir: Vector3 = Vector3.ZERO
 var _last_rain_intensity: float = 0.0
 var _surface_wetness: float = 0.0
+var _last_wet_in_menu: bool = true
 var _npc_update_accum: float = 0.0
 var _phantom_update_accum: float = 0.0
 var _benchmark_runner: BenchmarkRunner = null
@@ -1479,12 +1480,14 @@ func _update_atmosphere(_delta: float) -> void:
 		sun_light.light_energy += _menu_lightning_flash * 1.15
 		sun_light.light_color = sun_light.light_color.lerp(Color(0.80, 0.90, 1.0), _menu_lightning_flash * 0.75)
 	_last_rain_intensity = rain_intensity
-	var target_wet: float = rain_intensity
-	if in_menu or WorldBuilder.needs_wetness_resync():
+	var target_wet: float = (0.35 if in_menu else rain_intensity)
+	var menu_transition: bool = (_last_wet_in_menu != in_menu)
+	_last_wet_in_menu = in_menu
+	if in_menu or menu_transition or WorldBuilder.needs_wetness_resync():
 		_surface_wetness = target_wet
 		WorldBuilder.set_rain_wetness(_surface_wetness, true)
 	else:
-		var wet_rate: float = 0.10 if target_wet > _surface_wetness else 0.035
+		var wet_rate: float = 0.10 if target_wet > _surface_wetness else 0.05
 		_surface_wetness = move_toward(_surface_wetness, target_wet, maxf(_delta, 0.05) * wet_rate)
 		WorldBuilder.set_rain_wetness(_surface_wetness, false)
 	_update_rain_weather(_delta, rain_intensity)

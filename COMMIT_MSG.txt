@@ -1,1 +1,1 @@
-v1.2.41: Tambah lightweight water physics (drag kedalaman & shader riak langkah pemain) di rawa Bab 2 & Bab 6 [PATCH_ONLY]
+v1.2.42: Fix PBR glossy/plastik siang hari, pohon perak, & bayangan hitam pekat (reset wetness dari menu, kalibrasi roughness/AO, nonaktifkan ReflectionProbe GLES3) [APK_REQUIRED]

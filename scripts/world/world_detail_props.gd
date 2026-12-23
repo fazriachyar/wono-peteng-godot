@@ -36,7 +36,7 @@ func _build_for_chapter(chapter: GameManager.ChapterId) -> void:
 		GameManager.ChapterId.CHAPTER_6:
 			_spawn_leaf_litter_clusters(rng, true, -66.0, 22.0, 38)
 			_spawn_ch6_nature_pbr_assets()
-	_spawn_chapter_reflection_probes(chapter)
+	# ReflectionProbe UPDATE_ONCE dinonaktifkan: di GLES3 mobile sering menangkap frame gelap awal & bikin bayangan hitam pekat.
 
 
 func _build_leaf_cluster_mesh() -> ArrayMesh:
