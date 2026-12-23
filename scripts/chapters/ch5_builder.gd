@@ -720,8 +720,13 @@ static func _build_kalirejo_hq_detailing(
 	hq_root.add_child(det)
 
 	var foliage_mat: StandardMaterial3D = StandardMaterial3D.new()
-	foliage_mat.albedo_color = Color(0.16, 0.28, 0.14) if is_ch1_day_mode else Color(0.10, 0.17, 0.10)
-	foliage_mat.roughness = 0.90
+	foliage_mat.albedo_color = Color(0.28, 0.44, 0.22) if is_ch1_day_mode else Color(0.14, 0.24, 0.14)
+	foliage_mat.roughness = 0.92
+	if ResourceLoader.exists("res://assets/textures/mossy_bark.png"):
+		foliage_mat.albedo_texture = ResourceLoader.load("res://assets/textures/mossy_bark.png") as Texture2D
+		foliage_mat.uv1_triplanar = true
+		foliage_mat.uv1_scale = Vector3(2.2, 2.2, 2.2)
+	var bush_clusters: Array[Transform3D] = []
 	var lamp_glow_mat: StandardMaterial3D = StandardMaterial3D.new()
 	lamp_glow_mat.albedo_color = Color(0.96, 0.94, 0.84)
 	lamp_glow_mat.emission_enabled = true
@@ -769,6 +774,16 @@ static func _build_kalirejo_hq_detailing(
 	# Paving halaman apel sekitar tiang bendera + pot tanaman & bangku tunggu teras kantor
 	ChapterHelpers.spawn_box(det, "FlagPlazaPad", Vector3(-6.4, base_y + 0.04, 17.2), Vector3(4.6, 0.08, 4.2), conc_mat, true)
 	ChapterHelpers.spawn_glb(bldg, "ExteriorNoticeBoard", "res://assets/models/ch5/ch5_wall_board.glb", Vector3(2.45, 1.92, 12.16), Vector3.ZERO, Vector3(0.75, 0.75, 0.75), furn_overrides)
+	if ResourceLoader.exists("res://assets/textures/pos_sektor4_notice_board.png"):
+		var ext_not_mat: StandardMaterial3D = StandardMaterial3D.new()
+		ext_not_mat.albedo_texture = ResourceLoader.load("res://assets/textures/pos_sektor4_notice_board.png") as Texture2D
+		ext_not_mat.roughness = 0.86
+		WorldBuilder._spawn_textured_quad(bldg, "ExteriorNoticePoster", Vector3(2.12, 1.93, 12.22), Vector2(0.56, 0.42), 0.0, ext_not_mat)
+	if ResourceLoader.exists("res://assets/textures/ch1_calendar_1996.png"):
+		var ext_cal_mat: StandardMaterial3D = StandardMaterial3D.new()
+		ext_cal_mat.albedo_texture = ResourceLoader.load("res://assets/textures/ch1_calendar_1996.png") as Texture2D
+		ext_cal_mat.roughness = 0.86
+		WorldBuilder._spawn_textured_quad(bldg, "ExteriorNoticeCal", Vector3(2.78, 1.91, 12.22), Vector2(0.36, 0.38), 0.0, ext_cal_mat)
 	for side_s: float in [-1.0, 1.0]:
 		var bx: float = side_s * 5.8
 		ChapterHelpers.spawn_box(det, "PorchBenchSeat_%d" % int(side_s), Vector3(bx, base_y + 0.50, 13.05), Vector3(2.2, 0.10, 0.52), wood_mat, true)
@@ -776,7 +791,10 @@ static func _build_kalirejo_hq_detailing(
 		ChapterHelpers.spawn_box(det, "PorchBenchLegB_%d" % int(side_s), Vector3(bx + 0.85, base_y + 0.25, 13.05), Vector3(0.14, 0.50, 0.46), dark_trim_mat, false)
 		var px: float = side_s * 3.55
 		ChapterHelpers.spawn_box(det, "TerracePlanter_%d" % int(side_s), Vector3(px, base_y + 0.34, 14.5), Vector3(1.15, 0.68, 1.15), conc_mat, true)
-		ChapterHelpers.spawn_box(det, "TerraceBush_%d" % int(side_s), Vector3(px, base_y + 0.92, 14.5), Vector3(0.95, 0.68, 0.95), foliage_mat, false)
+		for b_off: Array in [[Vector3(0.0, 0.88, 0.0), Vector3(1.05, 0.78, 1.05)], [Vector3(-0.26, 0.78, 0.22), Vector3(0.68, 0.58, 0.68)], [Vector3(0.26, 0.82, -0.20), Vector3(0.72, 0.62, 0.70)], [Vector3(0.18, 0.76, 0.26), Vector3(0.62, 0.52, 0.64)]]:
+			var bo: Vector3 = b_off[0] as Vector3
+			var bs: Vector3 = b_off[1] as Vector3
+			bush_clusters.append(Transform3D(Basis.from_scale(bs), Vector3(px + bo.x, base_y + bo.y, 14.5 + bo.z)))
 
 	# --- C. SAYAP BARAT KANTOR (Pos Jaga Satpam, Menara Antena Radio 11m, & Rumah Genset) ---
 	# 1) Pos Jaga Satpam di dekat gerbang barat (x = -16.8, z = 16.0)
@@ -886,8 +904,11 @@ static func _build_kalirejo_hq_detailing(
 
 	# 3) Taman Timur & Bangku Istirahat (x = 14.5, z = 16.8)
 	ChapterHelpers.spawn_box(det, "EastGardenPlanter", Vector3(14.5, base_y + 0.30, 16.8), Vector3(3.6, 0.60, 1.6), conc_mat, true)
-	ChapterHelpers.spawn_box(det, "EastGardenBushL", Vector3(13.4, base_y + 0.86, 16.8), Vector3(1.1, 0.65, 1.1), foliage_mat, false)
-	ChapterHelpers.spawn_box(det, "EastGardenBushR", Vector3(15.6, base_y + 0.82, 16.8), Vector3(1.0, 0.58, 1.0), foliage_mat, false)
+	for eg_x: float in [13.3, 14.5, 15.7]:
+		for b_off: Array in [[Vector3(0.0, 0.84, 0.0), Vector3(1.02, 0.74, 0.98)], [Vector3(-0.24, 0.74, 0.24), Vector3(0.66, 0.54, 0.66)], [Vector3(0.24, 0.76, -0.22), Vector3(0.68, 0.56, 0.68)]]:
+			var bo: Vector3 = b_off[0] as Vector3
+			var bs: Vector3 = b_off[1] as Vector3
+			bush_clusters.append(Transform3D(Basis.from_scale(bs), Vector3(eg_x + bo.x, base_y + bo.y, 16.8 + bo.z)))
 	ChapterHelpers.spawn_box(det, "EastParkBench", Vector3(10.8, base_y + 0.48, 17.6), Vector3(2.2, 0.10, 0.54), wood_mat, true)
 	ChapterHelpers.spawn_box(det, "EastParkBenchBack", Vector3(10.8, base_y + 0.82, 17.36), Vector3(2.2, 0.42, 0.08), wood_mat, false)
 
@@ -949,19 +970,48 @@ static func _build_kalirejo_hq_detailing(
 	kr_b.rotation_degrees.x = 20.0
 	ChapterHelpers.spawn_box(kamling, "Kentongan", Vector3(-1.35, 1.88, -1.25), Vector3(0.16, 0.62, 0.16), bark_mat, false)
 
-	# Detail samping Warung Kalirejo (peti minuman, tong sampah drum, & bangku tambahan)
+	# Detail samping Warung Kalirejo (peti kayu GLB, drum air GLB, & pot tanaman organik)
 	var w_side_y: float = TerrainBuilder.height_at(6.8, 38.6, false)
-	ChapterHelpers.spawn_box(det, "WarungDrumTrash", Vector3(6.8, w_side_y + 0.44, 38.6), Vector3(0.58, 0.88, 0.58), metal_mat, true)
-	ChapterHelpers.spawn_box(det, "WarungCrateStack", Vector3(-6.8, TerrainBuilder.height_at(-6.8, 39.2, false) + 0.36, 39.2), Vector3(0.95, 0.72, 0.75), crate_mat, true)
-	ChapterHelpers.spawn_box(det, "WarungPlanter", Vector3(-6.8, TerrainBuilder.height_at(-6.8, 37.6, false) + 0.30, 37.6), Vector3(0.9, 0.60, 0.9), conc_mat, true)
-	ChapterHelpers.spawn_box(det, "WarungBush", Vector3(-6.8, TerrainBuilder.height_at(-6.8, 37.6, false) + 0.82, 37.6), Vector3(0.8, 0.58, 0.8), foliage_mat, false)
+	if not WorldBuilder._try_spawn_glb(det, "res://assets/models/props_ch1/ch1_rain_barrel.glb", Vector3(6.8, w_side_y, 38.6), Vector3(0.95, 0.95, 0.95), 0.4):
+		ChapterHelpers.spawn_box(det, "WarungDrumTrash", Vector3(6.8, w_side_y + 0.44, 38.6), Vector3(0.58, 0.88, 0.58), metal_mat, true)
+	var w_crate_y: float = TerrainBuilder.height_at(-6.8, 39.2, false)
+	if not WorldBuilder._try_spawn_glb(det, "res://assets/models/props_ch2/ch2_wooden_tool_crate.glb", Vector3(-6.8, w_crate_y, 39.2), Vector3(1.05, 1.05, 1.05), 0.22):
+		ChapterHelpers.spawn_box(det, "WarungCrateStack", Vector3(-6.8, w_crate_y + 0.36, 39.2), Vector3(0.95, 0.72, 0.75), crate_mat, true)
+	var w_plt_y: float = TerrainBuilder.height_at(-6.8, 37.6, false)
+	ChapterHelpers.spawn_box(det, "WarungPlanter", Vector3(-6.8, w_plt_y + 0.30, 37.6), Vector3(0.9, 0.60, 0.9), conc_mat, true)
+	for b_off: Array in [[Vector3(0.0, 0.78, 0.0), Vector3(0.88, 0.66, 0.88)], [Vector3(-0.20, 0.70, 0.18), Vector3(0.58, 0.48, 0.58)], [Vector3(0.20, 0.72, -0.18), Vector3(0.60, 0.50, 0.60)]]:
+		var bo: Vector3 = b_off[0] as Vector3
+		var bs: Vector3 = b_off[1] as Vector3
+		bush_clusters.append(Transform3D(Basis.from_scale(bs), Vector3(-6.8 + bo.x, w_plt_y + bo.y, 37.6 + bo.z)))
 
-	# Detail halaman 4 rumah warga (pot tanaman, tumpukan kayu bakar, & tiang jemuran antar rumah)
+	# Detail halaman 4 rumah warga (pot tanaman organik, tumpukan kayu bakar, & tiang jemuran antar rumah)
 	for hx_d: float in [-33.0, -18.5, 18.5, 33.0]:
 		var hy_d: float = TerrainBuilder.height_at(hx_d, 35.8, false)
 		ChapterHelpers.spawn_box(det, "HousePlanter_%d" % int(hx_d), Vector3(hx_d - 3.6, hy_d + 0.28, 35.8), Vector3(0.85, 0.56, 0.85), conc_mat, true)
-		ChapterHelpers.spawn_box(det, "HouseBush_%d" % int(hx_d), Vector3(hx_d - 3.6, hy_d + 0.76, 35.8), Vector3(0.75, 0.55, 0.75), foliage_mat, false)
+		for b_off: Array in [[Vector3(0.0, 0.74, 0.0), Vector3(0.82, 0.62, 0.82)], [Vector3(-0.18, 0.66, 0.16), Vector3(0.54, 0.46, 0.54)], [Vector3(0.18, 0.68, -0.16), Vector3(0.56, 0.48, 0.56)]]:
+			var bo: Vector3 = b_off[0] as Vector3
+			var bs: Vector3 = b_off[1] as Vector3
+			bush_clusters.append(Transform3D(Basis.from_scale(bs), Vector3(hx_d - 3.6 + bo.x, hy_d + bo.y, 35.8 + bo.z)))
 		ChapterHelpers.spawn_box(det, "HouseFirewood_%d" % int(hx_d), Vector3(hx_d + 4.1, hy_d + 0.32, 36.4), Vector3(1.15, 0.64, 0.65), bark_mat, true)
+	if not bush_clusters.is_empty():
+		var bush_sph: SphereMesh = SphereMesh.new()
+		bush_sph.radius = 0.42
+		bush_sph.height = 0.76
+		bush_sph.radial_segments = 10
+		bush_sph.rings = 6
+		var bush_mm: MultiMesh = MultiMesh.new()
+		bush_mm.transform_format = MultiMesh.TRANSFORM_3D
+		bush_mm.mesh = bush_sph
+		bush_mm.instance_count = bush_clusters.size()
+		for bi: int in range(bush_clusters.size()):
+			bush_mm.set_instance_transform(bi, bush_clusters[bi])
+		var bush_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		bush_mmi.name = "KalirejoOrganicBushesMM"
+		bush_mmi.multimesh = bush_mm
+		bush_mmi.material_override = foliage_mat
+		bush_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		bush_mmi.visibility_range_end = 42.0
+		det.add_child(bush_mmi)
 	for gap_x: float in [-25.8, 25.8]:
 		var g_y: float = TerrainBuilder.height_at(gap_x, 38.2, false)
 		ChapterHelpers.spawn_box(det, "ClothesPostL_%d" % int(gap_x), Vector3(gap_x - 1.6, g_y + 1.1, 38.2), Vector3(0.10, 2.2, 0.10), dark_wood_mat, true)
