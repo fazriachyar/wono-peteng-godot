@@ -2263,14 +2263,14 @@ func handle_story_action(action_id: String) -> bool:
 				AudioManager.play_sfx("res://assets/audio/sfx/crt_static.ogg", -6.0, 0.04)
 				AudioManager.play_voice("res://assets/audio/voices/voice_bima_ht_day3_static.ogg", -0.5)
 				_add_log("Laporan Hari 3 (Radio HT)", "Frekuensi penuh statis & suara samar yang meniru panggilan petugas. Tidurlah di kamar menuju Hari 4.")
-				GameManager.push_notification("Radio HT Hari 3", "Bima: \"Cuma suara kresek-kresek... seperti ada yang menirukan suaraku.\"", 5.5)
+				GameManager.push_notification("Radio HT Hari 3", "Bima: \"Cuma kresek-kresek doang... tapi kok kayak ada yang ngikutin suaraku ya? Udah, mending istirahat dulu.\"", 7.5)
 			elif GameManager.current_day == 4 and ch1_day4_rain_genset_checked and not ch1_day4_radio_done:
 				ch1_day4_radio_done = true
 				AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -4.0, 0.02)
 				AudioManager.play_sfx("res://assets/audio/sfx/crt_static.ogg", -5.5, 0.04)
 				AudioManager.play_voice("res://assets/audio/voices/voice_bima_ht_day4_static.ogg", -0.5)
 				_add_log("Laporan Hari 4 (Hujan Deras)", "Sinyal tertutup badai hujan. Tidurlah di kamar tidur untuk memulihkan tenaga.")
-				GameManager.push_notification("Radio HT Hari 4 (Badai)", "Bima: \"Kresek-kresek terus ketutup badai... terpaksa istirahat dulu malam ini.\"", 5.5)
+				GameManager.push_notification("Radio HT Hari 4 (Badai)", "Bima: \"Halo, kantor pusat? Nggak masuk sama sekali, ketutup hujan. Ya udah, istirahat dulu malam ini.\"", 9.0)
 			elif GameManager.current_day == 5 and ch1_day5_door_locked and not ch1_day5_radio_done:
 				ch1_day5_radio_done = true
 				AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -4.0, 0.02)
@@ -2278,7 +2278,7 @@ func handle_story_action(action_id: String) -> bool:
 				AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -5.0, 0.04)
 				AudioManager.play_voice("res://assets/audio/voices/voice_bima_ht_day5_static.ogg", -0.5)
 				_add_log("Laporan Hari 5 (Teror Hujan)", "Tidak ada jawaban dari kantor pusat, hanya bisikan dingin lewat speaker HT. Cobalah beristirahat di kamar.")
-				GameManager.push_notification("Radio HT Hari 5", "Bima: \"Cuma suara kresek-kresek sama bisikan dingin... radio ini tidak beres.\"", 5.5)
+				GameManager.push_notification("Radio HT Hari 5", "Bima: \"Nggak ada jawaban... malah ada suara bisikan di speaker. Ya Tuhan, radio ini kenapa sih?\"", 9.5)
 			else:
 				GameManager.push_notification("Radio HT", "Selesaikan tugas aktif & tunggu jam laporan malam sebelum menggunakan Radio HT.", 4.0)
 				return false
@@ -2469,31 +2469,31 @@ func handle_story_action(action_id: String) -> bool:
 			GameManager.cutscene_requested.emit("ch1_bus_to_desa")
 		"npc_talk_slamet":
 			AudioManager.play_voice("res://assets/audio/voices/voice_npc_warung_slamet.ogg", -1.0)
-			GameManager.push_notification("Pak Slamet — Penjaga Warung", "\"Sudah dua minggu tidak ada warga Dukuh Sela turun belanja ke sini. Aneh sekali...\"", 6.5)
+			GameManager.push_notification("Pak Slamet - Penjaga Warung", "\"Wis dua mingguan ini orang Dukuh Sela nggak ada yang turun belanja ke warung, Mas. Tumben banget lho.\"", 6.8)
 			return true
 		"npc_talk_karno":
 			AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_karno.ogg", -1.0)
-			GameManager.push_notification("Bu Ratna — Warga Kalirejo", "\"Sejak truk kayu liar masuk ke utara, kabut Hutan Larangan makin sering turun ke jalan aspal.\"", 6.5)
+			GameManager.push_notification("Bu Ratna - Warga Kalirejo", "\"Sejak truk-truk kayu liar sering lewat ke utara, kabut dari hutan kok jadi sering banget turun sampai jalan aspal ya, Mas.\"", 8.2)
 			return true
 		"npc_talk_teguh":
 			AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_teguh.ogg", -1.0)
-			GameManager.push_notification("Mbak Rini — Warga Kalirejo", "\"Kata sopir bus, tiap sore dekat tikungan Hutan Larangan selalu ada bayangan orang berdiri diam.\"", 6.5)
+			GameManager.push_notification("Mbak Rini - Warga Kalirejo", "\"Kata sopir bus sih, tiap sore dekat tikungan hutan selalu ada orang berdiri diam aja di pinggir jalan, Mas.\"", 9.4)
 			return true
 		"npc_talk_wiro":
 			AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_wiro.ogg", -1.0)
-			GameManager.push_notification("Mbah Wiro — Sesepuh Kalirejo", "\"Sejak 1966 ada patok batas Wono Peteng yang tidak boleh digeser. Kalau dilanggar, kabutnya menagih.\"", 7.0)
+			GameManager.push_notification("Mbah Wiro - Sesepuh Kalirejo", "\"Dari tahun 66, patok Wono Peteng itu nggak boleh digeser, Le. Kalau dilanggar, kabutnya pasti nagih.\"", 14.8)
 			return true
 		"npc_talk_udin":
 			AudioManager.play_voice("res://assets/audio/voices/voice_npc_sopir_udin.ogg", -1.0)
-			GameManager.push_notification("Mbak Tari — Penumpang Bus Desa", "\"Bus terakhir berangkat sebelum maghrib. Kata sopirnya, mesin pernah mati mendadak tepat di depan Hutan Larangan!\"", 6.5)
+			GameManager.push_notification("Mbak Tari - Penumpang Bus Desa", "\"Bus terakhir lewat sebelum maghrib, Mas. Katanya dulu mesin bus pernah mati mendadak pas lewat depan hutan.\"", 7.6)
 			return true
 		"npc_talk_dimas":
 			AudioManager.play_voice("res://assets/audio/voices/voice_npc_resepsionis_dimas.ogg", -1.0)
-			GameManager.push_notification("Mbak Nita — Resepsionis Dinas", "\"Selamat siang Mas Bima, Pak Hendra sudah menunggu di ruang kantor sebelah utara.\"", 6.0)
+			GameManager.push_notification("Mbak Nita - Resepsionis Dinas", "\"Selamat siang, Mas Bima. Pak Hendra sudah menunggu di ruang kantor sebelah utara. Silakan langsung masuk.\"", 6.4)
 			return true
 		"npc_talk_agus":
 			AudioManager.play_voice("res://assets/audio/voices/voice_npc_staf_agus.ogg", -1.0)
-			GameManager.push_notification("Pak Agus — Staf Radio Polhut", "\"Psst... saluran radio sektor 4 semalam menangkap suara mirip Pak Darma dari arah Dukuh Sela.\"", 6.8)
+			GameManager.push_notification("Pak Agus - Staf Radio Polhut", "\"Sst, Mas Bima... semalam frekuensi Sektor Empat sempat nangkap suara mirip Pak Darma dari arah Dukuh Sela. Hati-hati ya.\"", 11.4)
 			return true
 		"day4_talk_sari_jaka":
 			if GameManager.current_day == 5 and ch1_day5_darma_desk_checked and not ch1_day5_warned_sari_jaka:

@@ -1,1 +1,1 @@
-v1.0.3 (code 176 / v172): sync Ch1 Day 1 & Day 2 cutscene subtitles and timings with actual recorded voice audio [PATCH_ONLY]
+v1.0.4 (code 177 / v173): sync all remaining voice subtitles and cutscene timings across Ch1 Day 2-7, Ch2-Ch7, Radio HT, Ch4 chase intro, and village/office NPCs [PATCH_ONLY]

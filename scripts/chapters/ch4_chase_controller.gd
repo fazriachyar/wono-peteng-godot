@@ -303,7 +303,7 @@ func start_chase(parent_world: Node3D, cam: Camera3D) -> void:
 	_chase_cam.fov = 62.0
 	AudioManager.play_sfx("res://assets/audio/sfx/ch7_boss_roar.ogg", -2.5, 0.04)
 	AudioManager.play_voice("res://assets/audio/voices/voice_ch4_chase_intro.ogg", 0.5)
-	phase_changed.emit("intro", "Pak Darma: \"Terus lari menembus hutan, Bima! Kita cari tempat sembunyi di dekat Stasiun Loko Tua!\"")
+	phase_changed.emit("intro", "Pak Darma: \"Lari, Bima! Terus ikutin rel lori di depan, jangan berhenti!\"")
 	_update_transforms(0.016)
 	_emit_runner_hud()
 
