@@ -49,6 +49,8 @@ signal cutscene_requested(cutscene_id: String)
 signal final_decision_requested()
 signal graphics_settings_changed()
 signal noise_emitted(world_pos: Vector3, loudness: float, source_id: String)
+signal autosave_triggered(label_text: String)
+signal gamepad_mode_changed(active: bool)
 
 const SAVE_PATH: String = "user://wono_peteng_save.json"
 const SETTINGS_PATH: String = "user://wono_peteng_settings.json"
@@ -108,6 +110,10 @@ var gfx_grass_distance: float = 14.5
 var gfx_low_fx: bool = false
 var gfx_subtitle_size: int = 1  # 0=Kecil, 1=Normal, 2=Besar
 var gfx_subtitle_bg: bool = true
+var hud_touch_scale: float = 1.0  # 0.80 .. 1.25
+var hud_touch_opacity: float = 0.85  # 0.40 .. 1.00
+var hud_left_handed: bool = false
+var gamepad_active: bool = false
 var gfx_show_fps: bool = false
 var diegetic_hud_enabled: bool = true
 var _segment_fail_counts: Dictionary = {}
@@ -137,6 +143,10 @@ func _ready() -> void:
 	force_touch_controls = DisplayServer.is_touchscreen_available() or OS.has_feature("android")
 	SaveSystemHelper.migrate_legacy_save_if_needed()
 	active_save_slot = SaveSystemHelper.get_most_recent_slot()
+	_register_gamepad_bindings()
+	if not Input.joy_connection_changed.is_connected(_on_joy_connection_changed):
+		Input.joy_connection_changed.connect(_on_joy_connection_changed)
+	gamepad_active = not Input.get_connected_joypads().is_empty()
 
 
 func _notification(what: int) -> void:
@@ -197,7 +207,73 @@ func _process(delta: float) -> void:
 
 
 func is_touch_mode() -> bool:
+	if gamepad_active:
+		return false
 	return force_touch_controls or DisplayServer.is_touchscreen_available()
+
+
+func notify_gamepad_activity(active: bool) -> void:
+	if gamepad_active == active:
+		return
+	gamepad_active = active
+	gamepad_mode_changed.emit(active)
+
+
+func _on_joy_connection_changed(_device: int, connected: bool) -> void:
+	if connected:
+		notify_gamepad_activity(true)
+	elif Input.get_connected_joypads().is_empty():
+		notify_gamepad_activity(false)
+
+
+func _register_gamepad_bindings() -> void:
+	var axis_map: Array[Array] = [
+		["move_left", JOY_AXIS_LEFT_X, -1.0],
+		["move_right", JOY_AXIS_LEFT_X, 1.0],
+		["move_forward", JOY_AXIS_LEFT_Y, -1.0],
+		["move_back", JOY_AXIS_LEFT_Y, 1.0],
+	]
+	for item: Array in axis_map:
+		var act: StringName = StringName(item[0])
+		if not InputMap.has_action(act):
+			continue
+		var axis_id: JoyAxis = item[1] as JoyAxis
+		var axis_val: float = float(item[2])
+		var exists: bool = false
+		for ev: InputEvent in InputMap.action_get_events(act):
+			if ev is InputEventJoypadMotion:
+				var jm: InputEventJoypadMotion = ev as InputEventJoypadMotion
+				if jm.axis == axis_id and signf(jm.axis_value) == signf(axis_val):
+					exists = true
+					break
+		if not exists:
+			var new_jm: InputEventJoypadMotion = InputEventJoypadMotion.new()
+			new_jm.axis = axis_id
+			new_jm.axis_value = axis_val
+			InputMap.action_add_event(act, new_jm)
+	var btn_map: Array[Array] = [
+		["interact", JOY_BUTTON_A],
+		["flashlight", JOY_BUTTON_Y],
+		["use_item", JOY_BUTTON_X],
+		["sprint", JOY_BUTTON_LEFT_STICK],
+		["sprint", JOY_BUTTON_LEFT_SHOULDER],
+		["pause", JOY_BUTTON_START],
+		["toggle_quest", JOY_BUTTON_BACK],
+	]
+	for b_item: Array in btn_map:
+		var act_b: StringName = StringName(b_item[0])
+		if not InputMap.has_action(act_b):
+			continue
+		var btn_id: JoyButton = b_item[1] as JoyButton
+		var b_exists: bool = false
+		for ev2: InputEvent in InputMap.action_get_events(act_b):
+			if ev2 is InputEventJoypadButton and (ev2 as InputEventJoypadButton).button_index == btn_id:
+				b_exists = true
+				break
+		if not b_exists:
+			var new_jb: InputEventJoypadButton = InputEventJoypadButton.new()
+			new_jb.button_index = btn_id
+			InputMap.action_add_event(act_b, new_jb)
 
 
 func get_night_factor() -> float:
@@ -559,7 +635,10 @@ func save_game_to_slot(slot: int = -1) -> bool:
 			"difficulty_label": get_difficulty_label(),
 		},
 	}
-	return SaveSystemHelper.save_slot(target_slot, payload)
+	var saved_ok: bool = SaveSystemHelper.save_slot(target_slot, payload)
+	if saved_ok:
+		autosave_triggered.emit("PROGRES TERSIMPAN")
+	return saved_ok
 
 
 func set_state(new_state: GameState) -> void:
@@ -954,6 +1033,9 @@ func save_graphics_settings() -> void:
 		"diegetic_hud_enabled": diegetic_hud_enabled,
 		"gfx_subtitle_size": gfx_subtitle_size,
 		"gfx_subtitle_bg": gfx_subtitle_bg,
+		"hud_touch_scale": hud_touch_scale,
+		"hud_touch_opacity": hud_touch_opacity,
+		"hud_left_handed": hud_left_handed,
 		"audio_bgm_vol": audio_bgm_vol,
 		"audio_sfx_vol": audio_sfx_vol,
 		"audio_voice_vol": audio_voice_vol,
@@ -1017,6 +1099,9 @@ func load_graphics_settings() -> void:
 	diegetic_hud_enabled = bool(d.get("diegetic_hud_enabled", true))
 	gfx_subtitle_size = clampi(int(d.get("gfx_subtitle_size", 1)), 0, 2)
 	gfx_subtitle_bg = bool(d.get("gfx_subtitle_bg", true))
+	hud_touch_scale = clampf(float(d.get("hud_touch_scale", 1.0)), 0.80, 1.25)
+	hud_touch_opacity = clampf(float(d.get("hud_touch_opacity", 0.85)), 0.40, 1.00)
+	hud_left_handed = bool(d.get("hud_left_handed", false))
 	audio_bgm_vol = clampf(float(d.get("audio_bgm_vol", 0.65)), 0.0, 1.0)
 	audio_sfx_vol = clampf(float(d.get("audio_sfx_vol", 0.75)), 0.0, 1.0)
 	audio_voice_vol = clampf(float(d.get("audio_voice_vol", 1.00)), 0.0, 1.0)

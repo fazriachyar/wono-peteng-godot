@@ -147,6 +147,13 @@ var _ach_badges_scroll: ScrollContainer = null
 var _ach_endings_scroll: ScrollContainer = null
 var _sub_size_btns: Array[Button] = []
 var _sub_bg_chk: CheckButton = null
+var _touch_scale_btns: Array[Button] = []
+var _touch_opacity_slider: HSlider = null
+var _touch_opacity_lbl: Label = null
+var _touch_left_chk: CheckButton = null
+var _autosave_pill: PanelContainer = null
+var _autosave_lbl: Label = null
+var _autosave_tween: Tween = null
 var _shake_scale_btns: Array[Button] = []
 var _haptic_chk: CheckButton = null
 var _last_back_press_msec: int = 0
@@ -305,8 +312,13 @@ func _ready() -> void:
 	_on_state_changed(GameManager.state)
 	_refresh_quest_ui()
 	_refresh_inventory_ui()
+	_build_autosave_indicator()
 	GameManager.graphics_settings_changed.connect(_apply_subtitle_size_style)
+	GameManager.graphics_settings_changed.connect(_apply_touch_hud_customization)
+	GameManager.autosave_triggered.connect(_show_autosave_indicator)
+	GameManager.gamepad_mode_changed.connect(_on_gamepad_mode_changed)
 	_apply_subtitle_size_style()
+	_apply_touch_hud_customization()
 	if OS.has_feature("mobile") or OS.has_feature("android"):
 		get_viewport().size_changed.connect(_apply_mobile_safe_area)
 		call_deferred("_apply_mobile_safe_area")
@@ -570,6 +582,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
+	if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed and GameManager.gamepad_active:
+		GameManager.notify_gamepad_activity(false)
+
 	var logbook_open: bool = (_logbook_reader != null and _logbook_reader.visible)
 	if not GameManager.is_touch_mode() or _phone_panel.visible or _quest_panel.visible or _cutscene_active or logbook_open:
 		return
@@ -587,7 +602,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_joy_center = _joy_base.get_global_rect().get_center()
 				_update_joystick(st.position)
 				get_viewport().set_input_as_handled()
-			elif _look_touch_index == -1 and st.position.x > view_w * 0.30:
+			elif _look_touch_index == -1 and ((st.position.x < view_w * 0.70) if GameManager.hud_left_handed else (st.position.x > view_w * 0.30)):
 				_look_touch_index = st.index
 				get_viewport().set_input_as_handled()
 		else:
@@ -4453,6 +4468,13 @@ func _refresh_settings_ui() -> void:
 		_sub_bg_chk.set_pressed_no_signal(GameManager.gfx_subtitle_bg)
 	if _haptic_chk != null:
 		_haptic_chk.set_pressed_no_signal(GameManager.haptic_enabled)
+	if _touch_opacity_slider != null:
+		_touch_opacity_slider.set_value_no_signal(GameManager.hud_touch_opacity)
+	if _touch_opacity_lbl != null:
+		_touch_opacity_lbl.text = "%d%%" % int(roundf(GameManager.hud_touch_opacity * 100.0))
+	if _touch_left_chk != null:
+		_touch_left_chk.set_pressed_no_signal(GameManager.hud_left_handed)
+	_refresh_touch_scale_buttons()
 	_refresh_shake_scale_buttons()
 	for pid: String in _gfx_preset_btns.keys():
 		var btn: Button = _gfx_preset_btns[pid] as Button
@@ -4873,14 +4895,95 @@ func _build_settings_panel() -> void:
 		shake_row.add_child(skbtn)
 		_shake_scale_btns.append(skbtn)
 
-	# 8c) Mode Kontrol (Sentuh Android / Keyboard & Mouse)
-	_opt_touch_toggle_btn = _make_menu_button("Mode Kontrol: %s" % ("Sentuh Android" if GameManager.is_touch_mode() else "Keyboard & Mouse"), false)
+	# 8c) Mode Kontrol (Sentuh Android / Keyboard & Mouse / Gamepad Bluetooth)
+	_opt_touch_toggle_btn = _make_menu_button("Mode Kontrol: %s" % ("Sentuh Android" if GameManager.is_touch_mode() else ("Gamepad Bluetooth" if GameManager.gamepad_active else "Keyboard & Mouse")), false)
 	_opt_touch_toggle_btn.custom_minimum_size = Vector2(0, 42)
 	_opt_touch_toggle_btn.pressed.connect(func() -> void:
+		GameManager.gamepad_active = false
 		GameManager.force_touch_controls = not GameManager.force_touch_controls
 		_refresh_settings_ui()
 	)
 	content.add_child(_opt_touch_toggle_btn)
+
+	# 8d) Kustomisasi HUD Sentuh (Ukuran, Transparansi, & Mode Kidal)
+	var touch_hdr: Label = Label.new()
+	touch_hdr.text = "Ukuran Tombol Sentuh"
+	touch_hdr.add_theme_font_size_override("font_size", 14)
+	touch_hdr.add_theme_color_override("font_color", Color(0.92, 0.94, 0.98))
+	content.add_child(touch_hdr)
+
+	var touch_sz_row: HBoxContainer = HBoxContainer.new()
+	touch_sz_row.add_theme_constant_override("separation", 8)
+	content.add_child(touch_sz_row)
+	_touch_scale_btns.clear()
+	var t_scales: Array[float] = [0.85, 1.0, 1.20]
+	var t_labels: Array[String] = ["Kecil 85%", "Normal 100%", "Besar 120%"]
+	for t_idx: int in range(t_scales.size()):
+		var tbtn: Button = Button.new()
+		tbtn.text = t_labels[t_idx]
+		tbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tbtn.custom_minimum_size = Vector2(0, 38)
+		tbtn.add_theme_font_size_override("font_size", 13)
+		var chosen_ts: float = t_scales[t_idx]
+		tbtn.pressed.connect(func() -> void:
+			GameManager.hud_touch_scale = chosen_ts
+			GameManager.save_graphics_settings()
+			GameManager.graphics_settings_changed.emit()
+			_refresh_touch_scale_buttons()
+		)
+		touch_sz_row.add_child(tbtn)
+		_touch_scale_btns.append(tbtn)
+
+	var op_row: HBoxContainer = HBoxContainer.new()
+	op_row.add_theme_constant_override("separation", 10)
+	content.add_child(op_row)
+	var op_lbl_title: Label = Label.new()
+	op_lbl_title.text = "Transparansi HUD Sentuh"
+	op_lbl_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	op_lbl_title.add_theme_font_size_override("font_size", 13)
+	op_lbl_title.add_theme_color_override("font_color", Color(0.88, 0.90, 0.94))
+	op_row.add_child(op_lbl_title)
+	_touch_opacity_lbl = Label.new()
+	_touch_opacity_lbl.text = "%d%%" % int(roundf(GameManager.hud_touch_opacity * 100.0))
+	_touch_opacity_lbl.add_theme_font_size_override("font_size", 13)
+	_touch_opacity_lbl.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
+	op_row.add_child(_touch_opacity_lbl)
+
+	_touch_opacity_slider = HSlider.new()
+	_touch_opacity_slider.min_value = 0.40
+	_touch_opacity_slider.max_value = 1.00
+	_touch_opacity_slider.step = 0.05
+	_touch_opacity_slider.value = GameManager.hud_touch_opacity
+	_touch_opacity_slider.value_changed.connect(func(v: float) -> void:
+		GameManager.hud_touch_opacity = clampf(v, 0.40, 1.00)
+		if _touch_opacity_lbl != null:
+			_touch_opacity_lbl.text = "%d%%" % int(roundf(GameManager.hud_touch_opacity * 100.0))
+		GameManager.save_graphics_settings()
+		_apply_touch_hud_customization()
+	)
+	content.add_child(_touch_opacity_slider)
+
+	_touch_left_chk = CheckButton.new()
+	_touch_left_chk.text = "Mode Tangan Kidal (Joystick Kanan, Aksi Kiri)"
+	_touch_left_chk.add_theme_font_size_override("font_size", 13)
+	_touch_left_chk.toggled.connect(func(on: bool) -> void:
+		GameManager.hud_left_handed = on
+		GameManager.save_graphics_settings()
+		GameManager.graphics_settings_changed.emit()
+	)
+	content.add_child(_touch_left_chk)
+
+	var reset_hud_btn: Button = _make_menu_button("Reset Layout HUD Sentuh Default", false)
+	reset_hud_btn.custom_minimum_size = Vector2(0, 36)
+	reset_hud_btn.pressed.connect(func() -> void:
+		GameManager.hud_touch_scale = 1.0
+		GameManager.hud_touch_opacity = 0.85
+		GameManager.hud_left_handed = false
+		GameManager.save_graphics_settings()
+		GameManager.graphics_settings_changed.emit()
+		_refresh_settings_ui()
+	)
+	content.add_child(reset_hud_btn)
 
 	# 9) Tombol Benchmark Performa Otomatis (selalu paling bawah di tab Grafis)
 	var bench_btn: Button = Button.new()
@@ -6796,6 +6899,10 @@ func _apply_mobile_safe_area() -> void:
 		_cutscene_sub_bg.offset_left = 48.0 + pad_left
 		_cutscene_sub_bg.offset_right = -48.0 - pad_right
 		_cutscene_sub_bg.offset_bottom = -12.0 - pad_bottom
+	if _autosave_pill != null and is_instance_valid(_autosave_pill):
+		_autosave_pill.offset_left = 18.0 + pad_left
+		_autosave_pill.offset_top = 18.0 + pad_top
+	_apply_touch_hud_customization()
 
 
 func _apply_subtitle_size_style() -> void:
@@ -7010,3 +7117,133 @@ func _refresh_chapter_select_ui() -> void:
 			_trigger_menu_game_launch(func() -> void: GameManager.start_new_game(ch_enum == GameManager.ChapterId.CHAPTER_1, ch_enum))
 		)
 		row.add_child(play_btn)
+
+
+func _build_autosave_indicator() -> void:
+	_autosave_pill = PanelContainer.new()
+	_autosave_pill.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_autosave_pill.offset_left = 18
+	_autosave_pill.offset_top = 18
+	_autosave_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_autosave_pill.visible = false
+	_autosave_pill.z_index = 45
+	var sb_as: StyleBoxFlat = _make_box_style(Color(0.03, 0.035, 0.045, 0.84), Color(1.0, 1.0, 1.0, 0.22), 14, 1)
+	sb_as.content_margin_left = 12.0
+	sb_as.content_margin_right = 14.0
+	sb_as.content_margin_top = 6.0
+	sb_as.content_margin_bottom = 6.0
+	_autosave_pill.add_theme_stylebox_override("panel", sb_as)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_autosave_pill.add_child(row)
+	var dot: Panel = Panel.new()
+	dot.custom_minimum_size = Vector2(8, 8)
+	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dot.add_theme_stylebox_override("panel", _make_box_style(Color(0.95, 0.97, 1.0, 0.95), Color(1.0, 1.0, 1.0, 0.0), 4, 0))
+	row.add_child(dot)
+	_autosave_lbl = Label.new()
+	_autosave_lbl.text = "PROGRES TERSIMPAN"
+	_autosave_lbl.add_theme_font_size_override("font_size", 11)
+	_autosave_lbl.add_theme_color_override("font_color", Color(0.94, 0.96, 0.99))
+	_autosave_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(_autosave_lbl)
+	add_child(_autosave_pill)
+
+
+func _show_autosave_indicator(label_text: String = "PROGRES TERSIMPAN") -> void:
+	if _autosave_pill == null or _autosave_lbl == null:
+		return
+	_autosave_lbl.text = label_text
+	if _autosave_tween != null and _autosave_tween.is_valid():
+		_autosave_tween.kill()
+	_autosave_pill.visible = true
+	_autosave_pill.modulate.a = 0.0
+	_autosave_tween = create_tween()
+	_autosave_tween.tween_property(_autosave_pill, "modulate:a", 1.0, 0.20).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_autosave_tween.tween_interval(1.60)
+	_autosave_tween.tween_property(_autosave_pill, "modulate:a", 0.0, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_autosave_tween.tween_callback(func() -> void:
+		if _autosave_pill != null:
+			_autosave_pill.visible = false
+	)
+
+
+func _on_gamepad_mode_changed(_active: bool) -> void:
+	if _touch_layer != null:
+		_touch_layer.visible = (not _cutscene_active) and (GameManager.state == GameManager.GameState.PLAYING) and GameManager.is_touch_mode()
+	if _opt_touch_toggle_btn != null and is_instance_valid(_opt_touch_toggle_btn):
+		_opt_touch_toggle_btn.text = "Mode Kontrol: %s" % ("Sentuh Android" if GameManager.is_touch_mode() else ("Gamepad Bluetooth" if GameManager.gamepad_active else "Keyboard & Mouse"))
+
+
+func _refresh_touch_scale_buttons() -> void:
+	var scales: Array[float] = [0.85, 1.0, 1.20]
+	for i: int in range(_touch_scale_btns.size()):
+		var b: Button = _touch_scale_btns[i]
+		if is_instance_valid(b):
+			var active: bool = absf(GameManager.hud_touch_scale - scales[i]) < 0.06
+			b.add_theme_stylebox_override("normal", _make_box_style(
+				Color(1.0, 1.0, 1.0, 0.16) if active else Color(0.05, 0.06, 0.08, 0.68),
+				Color(1.0, 1.0, 1.0, 0.68) if active else Color(1.0, 1.0, 1.0, 0.14),
+				6, 1
+			))
+			b.add_theme_color_override("font_color", Color(0.98, 0.99, 1.0) if active else Color(0.76, 0.78, 0.82))
+
+
+func _apply_touch_hud_customization() -> void:
+	if _touch_layer == null or not is_instance_valid(_touch_layer):
+		return
+	var s: float = clampf(GameManager.hud_touch_scale, 0.80, 1.25)
+	_touch_layer.modulate.a = clampf(GameManager.hud_touch_opacity, 0.40, 1.00)
+	var left_hand: bool = GameManager.hud_left_handed
+	if _joy_base != null and is_instance_valid(_joy_base):
+		if left_hand:
+			_joy_base.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+			_joy_base.offset_left = -190
+			_joy_base.offset_top = -186
+			_joy_base.offset_right = -34
+			_joy_base.offset_bottom = -30
+			_joy_base.pivot_offset = Vector2(156, 156)
+		else:
+			_joy_base.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+			_joy_base.offset_left = 34
+			_joy_base.offset_top = -186
+			_joy_base.offset_right = 190
+			_joy_base.offset_bottom = -30
+			_joy_base.pivot_offset = Vector2(0, 156)
+		_joy_base.scale = Vector2(s, s)
+	if _sprint_touch_btn != null and is_instance_valid(_sprint_touch_btn):
+		if left_hand:
+			_sprint_touch_btn.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+			_sprint_touch_btn.offset_left = 22
+			_sprint_touch_btn.offset_top = -142
+			_sprint_touch_btn.offset_right = 138
+			_sprint_touch_btn.offset_bottom = -26
+			_sprint_touch_btn.pivot_offset = Vector2(0, 116)
+		else:
+			_sprint_touch_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+			_sprint_touch_btn.offset_left = -138
+			_sprint_touch_btn.offset_top = -142
+			_sprint_touch_btn.offset_right = -22
+			_sprint_touch_btn.offset_bottom = -26
+			_sprint_touch_btn.pivot_offset = Vector2(116, 116)
+		_sprint_touch_btn.scale = Vector2(s, s)
+	if _interact_touch_btn != null and is_instance_valid(_interact_touch_btn):
+		var gap_x: float = 156.0 + (s - 1.0) * 120.0
+		if left_hand:
+			_interact_touch_btn.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+			_interact_touch_btn.offset_left = gap_x
+			_interact_touch_btn.offset_top = -138
+			_interact_touch_btn.offset_right = gap_x + 108.0
+			_interact_touch_btn.offset_bottom = -30
+			_interact_touch_btn.pivot_offset = Vector2(0, 108)
+		else:
+			_interact_touch_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+			_interact_touch_btn.offset_left = -(gap_x + 108.0)
+			_interact_touch_btn.offset_top = -138
+			_interact_touch_btn.offset_right = -gap_x
+			_interact_touch_btn.offset_bottom = -30
+			_interact_touch_btn.pivot_offset = Vector2(108, 108)
+		_interact_touch_btn.scale = Vector2(s, s)
+	_refresh_touch_scale_buttons()

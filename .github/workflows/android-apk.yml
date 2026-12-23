@@ -13,7 +13,7 @@ permissions:
 env:
   GODOT_VERSION: "4.8"
   GODOT_RELEASE: "stable"
-  APP_VERSION: "1.1.1"
+  APP_VERSION: "1.1.2"
   APK_NAME: "WonoPeteng.apk"
 
 jobs:

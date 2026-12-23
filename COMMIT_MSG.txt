@@ -1,1 +1,1 @@
-v1.1.1 (code 182 / v178): dynamic spatial horror micro-events in Ch1-Ch3, integrate voice_sari_ch3.ogg (154/154 voices active), and monochrome subtitle glass backdrop toggle [PATCH_ONLY]
+v1.1.2 (code 183 / v179): Touch HUD Customizer (scale, opacity, left-handed mode), native Bluetooth Gamepad support with auto-hide touch HUD, and monochrome autosave indicator [PATCH_ONLY]

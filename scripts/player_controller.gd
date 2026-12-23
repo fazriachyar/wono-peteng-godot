@@ -44,6 +44,7 @@ var _step_col: KinematicCollision3D = KinematicCollision3D.new()
 var _interact_check_accum: float = 0.0
 var _last_flashlight_on: bool = false
 var _was_on_floor: bool = true
+var _gp_r2_held: bool = false
 var _air_fall_speed: float = 0.0
 var _land_dip: float = 0.0
 var _fl_lag_yaw: float = 0.0
@@ -239,6 +240,27 @@ func _on_horror_pulse(intensity: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if GameManager.state != GameManager.GameState.PLAYING or input_locked:
 		return
+
+	if event is InputEventJoypadButton:
+		var jb: InputEventJoypadButton = event as InputEventJoypadButton
+		if jb.pressed:
+			GameManager.notify_gamepad_activity(true)
+			if jb.button_index == JOY_BUTTON_DPAD_UP:
+				phone_toggle_requested.emit()
+				return
+			elif jb.button_index == JOY_BUTTON_DPAD_DOWN:
+				map_toggle_requested.emit()
+				return
+			elif not _phone_open and jb.button_index == JOY_BUTTON_B:
+				toggle_sneak()
+				return
+			elif not _phone_open and jb.button_index == JOY_BUTTON_RIGHT_SHOULDER:
+				toggle_axe()
+				return
+	elif event is InputEventJoypadMotion:
+		var jm_act: InputEventJoypadMotion = event as InputEventJoypadMotion
+		if absf(jm_act.axis_value) > 0.28:
+			GameManager.notify_gamepad_activity(true)
 
 	if event is InputEventKey:
 		var ek: InputEventKey = event
@@ -494,6 +516,29 @@ func _physics_process(delta: float) -> void:
 		_air_fall_speed = 0.0
 		velocity.y = -0.1
 	_was_on_floor = is_on_floor()
+
+	# Right-stick Bluetooth Gamepad camera look & R2 axe swing
+	if not _phone_open and not input_locked and not Input.get_connected_joypads().is_empty():
+		var rx: float = Input.get_joy_axis(0, JOY_AXIS_RIGHT_X)
+		var ry: float = Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)
+		var rvec: Vector2 = Vector2(rx, ry)
+		var rmag: float = rvec.length()
+		if rmag > 0.16:
+			GameManager.notify_gamepad_activity(true)
+			var norm_r: Vector2 = rvec / rmag
+			var curved: float = pow(clampf((rmag - 0.16) / 0.84, 0.0, 1.0), 1.4)
+			var gp_speed: float = GameManager.look_sensitivity * 780.0 * delta
+			rotate_look(-norm_r.x * curved * gp_speed, -norm_r.y * curved * gp_speed)
+		var r2_now: bool = Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.55
+		if r2_now and not _gp_r2_held:
+			GameManager.notify_gamepad_activity(true)
+			if is_axe_equipped() and equipment_rig != null:
+				equipment_rig.trigger_swing(true)
+				AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -8.0, 0.10)
+				if _current_target != null and is_instance_valid(_current_target) and (_current_target.action_id == "ch7_seal_altar" or _current_target.action_id == "ch7_attack_boss") and _current_target.can_interact():
+					_current_target.interact()
+					_update_interact_target()
+		_gp_r2_held = r2_now
 
 	var input_vec: Vector2 = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if _virtual_move.length_squared() > 0.01:
