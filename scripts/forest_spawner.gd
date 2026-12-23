@@ -132,6 +132,7 @@ func _ensure_resources() -> void:
 				_trunk_mat.roughness = 1.0
 				_trunk_mat.roughness_texture = bark_orm
 				_trunk_mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+		WorldBuilder.register_wettable_mat(_trunk_mat, "res://assets/textures/mossy_bark.png", 0.80)
 	elif ResourceLoader.exists("res://addons/cosmo_tree_gen/textures/bark.png"):
 		_trunk_mat.albedo_texture = ResourceLoader.load("res://addons/cosmo_tree_gen/textures/bark.png") as Texture2D
 
@@ -202,6 +203,8 @@ func _ensure_resources() -> void:
 				_rock_mat.roughness = 1.0
 				_rock_mat.roughness_texture = rock_orm
 				_rock_mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+		WorldBuilder.apply_macro_detail_if_broad(_rock_mat, "res://assets/textures/mossy_boulder.png")
+		WorldBuilder.register_wettable_mat(_rock_mat, "res://assets/textures/mossy_boulder.png", 1.0)
 	elif ResourceLoader.exists("res://assets/textures/cave_limestone.png"):
 		_rock_mat.albedo_texture = ResourceLoader.load("res://assets/textures/cave_limestone.png") as Texture2D
 

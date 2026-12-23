@@ -7,6 +7,7 @@ uniform sampler2D forest_tex : source_color, filter_linear_mipmap, repeat_enable
 uniform sampler2D trail_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D rock_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform float detail_scale : hint_range(0.05, 1.0) = 0.25;
+uniform float rain_wetness : hint_range(0.0, 1.0) = 0.0;
 
 varying vec2 v_uv;
 varying float v_rock_w;
@@ -36,5 +37,5 @@ void fragment() {
 	albedo = mix(albedo, rock_col * 0.92, v_rock_w);
 	albedo = mix(albedo, vec3(0.15, 0.16, 0.17), road_w * 0.82);
 
-	ALBEDO = albedo;
+	ALBEDO = albedo * mix(1.0, 0.80, rain_wetness);
 }

@@ -1,1 +1,1 @@
-v1.2.37: Paket PBR ORM (AO+Roughness+Metallic) & 25 Normal Map permukaan dunia + auto-binding GLES3 [APK_REQUIRED]
+v1.2.38: PBR Dynamic Rain Wetness (terrain + material outdoor) & Anti-Tiling variasi makro world-space [APK_REQUIRED]

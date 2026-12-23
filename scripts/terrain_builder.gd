@@ -557,6 +557,7 @@ static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 		mat.set_shader_parameter("rock_normal", ResourceLoader.load(rock_nrm_path))
 	if ResourceLoader.exists("res://assets/textures/sky_clouds.png"):
 		mat.set_shader_parameter("cloud_shadow_tex", ResourceLoader.load("res://assets/textures/sky_clouds.png"))
+	WorldBuilder.register_terrain_shader_mat(mat)
 	mi.material_override = mat
 	parent.add_child(mi)
 

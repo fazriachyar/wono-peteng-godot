@@ -130,6 +130,7 @@ var _sky_update_accum: float = 1.0
 var _atmo_update_accum: float = 1.0
 var _last_sun_dir: Vector3 = Vector3.ZERO
 var _last_rain_intensity: float = 0.0
+var _surface_wetness: float = 0.0
 var _npc_update_accum: float = 0.0
 var _phantom_update_accum: float = 0.0
 var _benchmark_runner: BenchmarkRunner = null
@@ -1478,6 +1479,14 @@ func _update_atmosphere(_delta: float) -> void:
 		sun_light.light_energy += _menu_lightning_flash * 1.15
 		sun_light.light_color = sun_light.light_color.lerp(Color(0.80, 0.90, 1.0), _menu_lightning_flash * 0.75)
 	_last_rain_intensity = rain_intensity
+	var target_wet: float = rain_intensity
+	if in_menu or WorldBuilder.needs_wetness_resync():
+		_surface_wetness = target_wet
+		WorldBuilder.set_rain_wetness(_surface_wetness, true)
+	else:
+		var wet_rate: float = 0.10 if target_wet > _surface_wetness else 0.035
+		_surface_wetness = move_toward(_surface_wetness, target_wet, maxf(_delta, 0.05) * wet_rate)
+		WorldBuilder.set_rain_wetness(_surface_wetness, false)
 	_update_rain_weather(_delta, rain_intensity)
 	var is_ch4_explore: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_4 and QuestManager.ch4_chase_completed and (_ch4_chase == null or not _ch4_chase.active))
 	var blk: float = _blackout_factor if ((is_ch2 or is_ch4_explore) and not in_menu and not in_cave) else 0.0

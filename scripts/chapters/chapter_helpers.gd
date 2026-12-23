@@ -66,6 +66,9 @@ static func make_material(
 					mat.metallic = 1.0
 					mat.metallic_texture = orm_tex
 					mat.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
+	if not resolved_albedo.is_empty():
+		WorldBuilder.apply_macro_detail_if_broad(mat, resolved_albedo)
+		WorldBuilder.register_wettable_mat(mat, resolved_albedo)
 	return mat
 
 

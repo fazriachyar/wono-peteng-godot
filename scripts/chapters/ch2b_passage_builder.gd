@@ -630,6 +630,8 @@ static func _triplanar_mat(tex_path: String, tint: Color, rough: float, uv_scale
 					mat.roughness = 1.0
 					mat.roughness_texture = orm_tex
 					mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+		WorldBuilder.apply_macro_detail_if_broad(mat, tex_path)
+		WorldBuilder.register_wettable_mat(mat, tex_path)
 	return mat
 
 

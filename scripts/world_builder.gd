@@ -7,7 +7,130 @@ extends RefCounted
 # Gua Petilasan Labirin batu organik, dan Penunggu Gua berjubah gelap bermata merah).
 
 
+static var _wettable_mats: Array[Dictionary] = []
+static var _terrain_shader_mats: Array[WeakRef] = []
+static var _current_rain_wetness: float = 0.0
+static var _wetness_needs_resync: bool = true
+static var _macro_var_tex: Texture2D = null
+
+
+static func reset_wetness_registry() -> void:
+	_wettable_mats.clear()
+	_terrain_shader_mats.clear()
+	_wetness_needs_resync = true
+
+
+static func needs_wetness_resync() -> bool:
+	return _wetness_needs_resync
+
+
+static func register_terrain_shader_mat(mat: ShaderMaterial) -> void:
+	if mat == null:
+		return
+	_terrain_shader_mats.append(weakref(mat))
+	mat.set_shader_parameter("rain_wetness", _current_rain_wetness)
+
+
+static func _is_indoor_texture(tex_path: String) -> bool:
+	if tex_path.is_empty():
+		return false
+	var low: String = tex_path.to_lower()
+	for kw: String in ["bedroom", "kitchen", "house_wall_int", "furniture", "ch5_office", "ch5_ceramic", "ch5_tile", "ch5_metal", "cardboard", "rug", "note", "calendar", "notice", "plaque", "ledger", "journal", "photo", "breaker", "sign", "banner", "shelves"]:
+		if low.find(kw) != -1:
+			return true
+	return false
+
+
+static func _is_broad_macro_texture(tex_path: String) -> bool:
+	if tex_path.is_empty() or _is_indoor_texture(tex_path):
+		return false
+	var low: String = tex_path.to_lower()
+	for kw: String in ["asphalt", "ground", "mud", "ravine", "rock", "stone", "boulder", "brick", "concrete", "depot_floor", "depot_wall", "wall_ext", "weathered_wall", "village_house_wall", "roof", "planks", "wood_aged", "bark"]:
+		if low.find(kw) != -1:
+			return true
+	return false
+
+
+static func apply_macro_detail_if_broad(mat: StandardMaterial3D, tex_path: String) -> void:
+	if mat == null or GameManager.gfx_low_fx or not _is_broad_macro_texture(tex_path):
+		return
+	if _macro_var_tex == null and ResourceLoader.exists("res://assets/textures/pbr_macro_variation.png"):
+		_macro_var_tex = ResourceLoader.load("res://assets/textures/pbr_macro_variation.png") as Texture2D
+	if _macro_var_tex == null:
+		return
+	mat.detail_enabled = true
+	mat.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+	mat.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+	mat.detail_albedo = _macro_var_tex
+	mat.uv2_triplanar = true
+	mat.uv2_world_triplanar = true
+	mat.uv2_scale = Vector3(0.055, 0.055, 0.055)
+
+
+static func register_wettable_mat(mat: StandardMaterial3D, tex_path: String = "", wet_strength: float = 1.0) -> void:
+	if mat == null or _is_indoor_texture(tex_path):
+		return
+	var eff_strength: float = wet_strength
+	var low: String = tex_path.to_lower()
+	if low.find("asphalt") != -1 or low.find("mud") != -1 or low.find("wet") != -1:
+		eff_strength = maxf(eff_strength, 1.15)
+	elif low.find("bark") != -1 or low.find("wood") != -1:
+		eff_strength = minf(eff_strength, 0.82)
+	var entry: Dictionary = {
+		"ref": weakref(mat),
+		"base_rough": mat.roughness,
+		"base_albedo": mat.albedo_color,
+		"has_orm": mat.roughness_texture != null,
+		"strength": eff_strength,
+	}
+	_wettable_mats.append(entry)
+	if _current_rain_wetness > 0.005:
+		_apply_wetness_to_entry(entry, _current_rain_wetness)
+
+
+static func _apply_wetness_to_entry(entry: Dictionary, wetness: float) -> void:
+	var wr: WeakRef = entry["ref"] as WeakRef
+	if wr == null:
+		return
+	var mat: StandardMaterial3D = wr.get_ref() as StandardMaterial3D
+	if mat == null:
+		return
+	var w: float = clampf(wetness * float(entry["strength"]), 0.0, 1.0)
+	var base_col: Color = entry["base_albedo"] as Color
+	var dark_mult: float = lerpf(1.0, 0.78, w)
+	mat.albedo_color = Color(base_col.r * dark_mult, base_col.g * dark_mult, base_col.b * dark_mult, base_col.a)
+	var base_rough: float = float(entry["base_rough"])
+	if bool(entry["has_orm"]):
+		mat.roughness = lerpf(1.0, 0.42, w)
+	else:
+		mat.roughness = lerpf(base_rough, minf(base_rough, 0.34), w)
+	mat.metallic_specular = lerpf(0.50, 0.72, w)
+
+
+static func set_rain_wetness(wetness: float, force: bool = false) -> void:
+	var clamped: float = clampf(wetness, 0.0, 1.0)
+	if not force and not _wetness_needs_resync and absf(clamped - _current_rain_wetness) < 0.012:
+		return
+	_current_rain_wetness = clamped
+	_wetness_needs_resync = false
+	var live_terrains: Array[WeakRef] = []
+	for wr: WeakRef in _terrain_shader_mats:
+		var sm: ShaderMaterial = wr.get_ref() as ShaderMaterial
+		if sm != null:
+			sm.set_shader_parameter("rain_wetness", clamped)
+			live_terrains.append(wr)
+	_terrain_shader_mats = live_terrains
+	var live_mats: Array[Dictionary] = []
+	for entry: Dictionary in _wettable_mats:
+		var wr: WeakRef = entry["ref"] as WeakRef
+		if wr != null and wr.get_ref() != null:
+			_apply_wetness_to_entry(entry, clamped)
+			live_mats.append(entry)
+	_wettable_mats = live_mats
+
+
 static func build_chapter(chapter: GameManager.ChapterId, parent: Node3D) -> Dictionary:
+	reset_wetness_registry()
 	var res: Dictionary = {"house_lights": [], "guardian": null}
 	match chapter:
 		GameManager.ChapterId.CHAPTER_1:
@@ -2185,6 +2308,8 @@ static func _triplanar_mat(tex_path: String, tint: Color, roughness: float, uv_s
 		mat.normal_scale = 0.88
 		mat.normal_texture = ResourceLoader.load(normal_path) as Texture2D
 	_apply_orm_if_exists(mat, tex_path, false)
+	apply_macro_detail_if_broad(mat, tex_path)
+	register_wettable_mat(mat, tex_path)
 	return mat
 
 
@@ -3111,6 +3236,8 @@ static func _make_mat(albedo_path: String, normal_path: String, tint: Color, rou
 		mat.normal_scale = 0.75
 		mat.normal_texture = ResourceLoader.load(resolved_normal) as Texture2D
 	_apply_orm_if_exists(mat, albedo_path, metal > 0.05)
+	apply_macro_detail_if_broad(mat, albedo_path)
+	register_wettable_mat(mat, albedo_path)
 	return mat
 
 
