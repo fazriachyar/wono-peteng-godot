@@ -270,6 +270,10 @@ var _ending_body_lbl: Label
 var _ending_summary_lbl: Label
 
 
+static var _fana_intro_played: bool = false
+var _fana_intro_overlay: ColorRect = null
+
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -341,6 +345,7 @@ func _ready() -> void:
 		get_viewport().size_changed.connect(_apply_mobile_safe_area)
 		call_deferred("_apply_mobile_safe_area")
 	call_deferred("_start_auto_update_check_after_splash")
+	call_deferred("_play_fana_intro_splash")
 
 
 func bind_player(p: PlayerController) -> void:
@@ -7414,3 +7419,143 @@ func _apply_touch_hud_customization() -> void:
 			_interact_touch_btn.pivot_offset = Vector2(108, 108)
 		_interact_touch_btn.scale = Vector2(s, s)
 	_refresh_touch_scale_buttons()
+
+func _play_fana_intro_splash() -> void:
+	if _fana_intro_played:
+		return
+	_fana_intro_played = true
+	if DisplayServer.get_name() == "headless":
+		return
+	if not ResourceLoader.exists("res://assets/textures/ui/fana_intro/fana_p_F.png"):
+		return
+
+	var overlay: ColorRect = ColorRect.new()
+	overlay.name = "FaNaIntroOverlay"
+	overlay.color = Color(0.0, 0.0, 0.0, 1.0)
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.z_index = 200
+	add_child(overlay)
+	_fana_intro_overlay = overlay
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(center)
+
+	var vp_w: float = maxf(get_viewport().get_visible_rect().size.x, 640.0)
+	var stage_scale: float = clampf((vp_w * 0.42) / 640.0, 0.36, 0.72)
+
+	var holder: Control = Control.new()
+	holder.custom_minimum_size = Vector2(640.0 * stage_scale, 345.0 * stage_scale)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center.add_child(holder)
+
+	var stage: Control = Control.new()
+	stage.size = Vector2(640.0, 345.0)
+	stage.scale = Vector2(stage_scale, stage_scale)
+	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(stage)
+
+	var defs: Array = [
+		["fana_p_F.png", 89, 101, 107, 162, 0.08, 0.34, "pop"],
+		["fana_p_mullet.png", 25, 25, 194, 244, 0.24, 0.42, "hair_l"],
+		["fana_p_a1.png", 186, 137, 108, 128, 0.42, 0.32, "pop"],
+		["fana_p_N.png", 342, 126, 120, 137, 0.60, 0.34, "pop"],
+		["fana_p_hairN.png", 296, 50, 211, 219, 0.76, 0.44, "hair_t"],
+		["fana_p_a2.png", 507, 137, 109, 128, 0.96, 0.32, "pop"],
+	]
+
+	var tw: Tween = create_tween()
+	tw.set_parallel(true)
+
+	for item in defs:
+		var tex_path: String = "res://assets/textures/ui/fana_intro/" + String(item[0])
+		var tex: Texture2D = ResourceLoader.load(tex_path) as Texture2D
+		if tex == null:
+			continue
+		var tr: TextureRect = TextureRect.new()
+		tr.texture = tex
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var px: float = float(item[1])
+		var py: float = float(item[2])
+		var pw: float = float(item[3])
+		var ph: float = float(item[4])
+		var delay_s: float = float(item[5])
+		var dur_s: float = float(item[6])
+		var kind: String = String(item[7])
+		tr.position = Vector2(px, py)
+		tr.size = Vector2(pw, ph)
+		tr.pivot_offset = Vector2(pw * 0.5, ph * 0.5)
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tr.modulate = Color(1.0, 1.0, 1.0, 0.0)
+		stage.add_child(tr)
+
+		if kind == "pop":
+			tr.position = Vector2(px, py + 44.0)
+			tr.scale = Vector2(0.45, 0.45)
+			tw.tween_property(tr, "modulate:a", 1.0, 0.12).set_delay(delay_s)
+			tw.tween_property(tr, "position:y", py, dur_s).set_delay(delay_s).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tw.tween_property(tr, "scale", Vector2.ONE, dur_s).set_delay(delay_s).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		elif kind == "hair_l":
+			tr.position = Vector2(px - 28.0, py - 32.0)
+			tr.rotation_degrees = -16.0
+			tr.scale = Vector2(0.75, 0.75)
+			tw.tween_property(tr, "modulate:a", 1.0, 0.12).set_delay(delay_s)
+			tw.tween_property(tr, "position", Vector2(px, py), dur_s).set_delay(delay_s).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+			tw.tween_property(tr, "rotation_degrees", 0.0, dur_s).set_delay(delay_s).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+			tw.tween_property(tr, "scale", Vector2.ONE, dur_s).set_delay(delay_s).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		else:
+			tr.position = Vector2(px, py - 40.0)
+			tr.rotation_degrees = 10.0
+			tr.scale = Vector2(0.78, 0.78)
+			tw.tween_property(tr, "modulate:a", 1.0, 0.12).set_delay(delay_s)
+			tw.tween_property(tr, "position:y", py, dur_s).set_delay(delay_s).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+			tw.tween_property(tr, "rotation_degrees", 0.0, dur_s).set_delay(delay_s).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+			tw.tween_property(tr, "scale", Vector2.ONE, dur_s).set_delay(delay_s).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	# Smooth left-to-right wipe reveal for INTERACTIVE at 60 FPS
+	var sub_tex: Texture2D = ResourceLoader.load("res://assets/textures/ui/fana_intro/fana_p_sub.png") as Texture2D
+	if sub_tex != null:
+		var sub_clip: Control = Control.new()
+		sub_clip.clip_contents = true
+		sub_clip.position = Vector2(167.0, 287.0 + 10.0)
+		sub_clip.size = Vector2(0.0, 34.0)
+		sub_clip.modulate = Color(1.0, 1.0, 1.0, 0.0)
+		sub_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stage.add_child(sub_clip)
+		var sub_tr: TextureRect = TextureRect.new()
+		sub_tr.texture = sub_tex
+		sub_tr.position = Vector2.ZERO
+		sub_tr.size = Vector2(319.0, 34.0)
+		sub_tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		sub_tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		sub_tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sub_clip.add_child(sub_tr)
+		tw.tween_property(sub_clip, "modulate:a", 1.0, 0.18).set_delay(1.22)
+		tw.tween_property(sub_clip, "position:y", 287.0, 0.28).set_delay(1.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(sub_clip, "size:x", 319.0, 0.56).set_delay(1.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+	# Hold finished logo then fade cleanly into Main Menu
+	tw.tween_property(overlay, "modulate:a", 0.0, 0.45).set_delay(2.65).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.chain().tween_callback(func() -> void:
+		if is_instance_valid(overlay):
+			overlay.queue_free()
+		_fana_intro_overlay = null
+	)
+
+	# Tap anywhere to skip intro immediately
+	overlay.gui_input.connect(func(ev: InputEvent) -> void:
+		var pressed: bool = (ev is InputEventScreenTouch and (ev as InputEventScreenTouch).pressed) or (ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed)
+		if pressed and is_instance_valid(overlay):
+			if tw.is_valid():
+				tw.kill()
+			var skip_tw: Tween = create_tween()
+			skip_tw.tween_property(overlay, "modulate:a", 0.0, 0.22)
+			skip_tw.tween_callback(func() -> void:
+				if is_instance_valid(overlay):
+					overlay.queue_free()
+				_fana_intro_overlay = null
+			)
+	)

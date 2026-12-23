@@ -1,1 +1,1 @@
-[APK_REQUIRED] v1.2.23: Update ikon APK Wono Peteng (hutan jati tropis berkabut, mata merah & senter jatuh)
+[APK_REQUIRED] v1.2.24: Gabungan ikon APK final (hutan jati & mata merah) + intro animasi logo FaNa Interactive 60fps in-game
