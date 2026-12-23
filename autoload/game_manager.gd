@@ -1018,7 +1018,9 @@ func apply_runtime_graphics() -> void:
 	var vp: Viewport = get_viewport()
 	if vp != null:
 		vp.scaling_3d_scale = clampf(gfx_render_scale, 0.45, 1.00)
-		# Di gl_compatibility (GLES3), anti-aliasing & CAS ditangani langsung oleh cinematic_post.gdshader agar tanpa warning
+		# Hardware MSAA 2x di tile-buffer mobile (ringan & efektif hilangkan tepi miring bergerigi di objek tipis) khusus preset Tinggi
+		vp.msaa_3d = Viewport.MSAA_2X if (gfx_preset == "tinggi") else Viewport.MSAA_DISABLED
+		# Di gl_compatibility (GLES3), FXAA-lite & CAS ditangani oleh cinematic_post.gdshader agar tanpa warning
 		if RenderingServer.get_current_rendering_method() != "gl_compatibility":
 			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if not gfx_low_fx else Viewport.SCREEN_SPACE_AA_DISABLED
 
