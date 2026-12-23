@@ -9,7 +9,7 @@ uniform vec4 albedo : source_color = vec4(1.0);
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap, repeat_disable;
 uniform float alpha_scissor_threshold : hint_range(0.0, 1.0) = 0.45;
 uniform vec3 backlight : source_color = vec3(0.34, 0.40, 0.18);
-uniform float ao_light_affect : hint_range(0.0, 1.0) = 0.75;
+uniform float ao_light_affect : hint_range(0.0, 1.0) = 0.38;
 
 uniform vec3 wind_direction = vec3(1.0, 0.0, 0.35);
 uniform float wind_strength : hint_range(0.0, 1.0, 0.01) = 0.16;

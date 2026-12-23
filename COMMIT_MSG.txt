@@ -1,1 +1,1 @@
-v1.2.42: Fix PBR glossy/plastik siang hari, pohon perak, & bayangan hitam pekat (reset wetness dari menu, kalibrasi roughness/AO, nonaktifkan ReflectionProbe GLES3) [APK_REQUIRED]
+v1.2.43: Polish 4 titik PBR (redam ORM logam berkarat & keramik tua, haluskan AO kanopi daun, normal scale batu/batang) [APK_REQUIRED]

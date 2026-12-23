@@ -120,7 +120,7 @@ func _ensure_resources() -> void:
 		_trunk_mat.albedo_texture = ResourceLoader.load("res://assets/textures/mossy_bark.png") as Texture2D
 		if ResourceLoader.exists("res://assets/textures/mossy_bark_normal.png"):
 			_trunk_mat.normal_enabled = not is_low
-			_trunk_mat.normal_scale = 1.05
+			_trunk_mat.normal_scale = 0.80
 			_trunk_mat.normal_texture = ResourceLoader.load("res://assets/textures/mossy_bark_normal.png") as Texture2D
 		if not is_low and ResourceLoader.exists("res://assets/textures/mossy_bark_orm.png"):
 			var bark_orm: Texture2D = ResourceLoader.load("res://assets/textures/mossy_bark_orm.png") as Texture2D
@@ -145,7 +145,7 @@ func _ensure_resources() -> void:
 	_pine_canopy_mat.set_shader_parameter("low_quality", is_low)
 	_pine_canopy_mat.set_shader_parameter("albedo", Color(0.42, 0.58, 0.36, 1.0))
 	_pine_canopy_mat.set_shader_parameter("backlight", Color(0.30, 0.44, 0.21, 1.0))
-	_pine_canopy_mat.set_shader_parameter("ao_light_affect", 0.58)
+	_pine_canopy_mat.set_shader_parameter("ao_light_affect", 0.36)
 	_pine_canopy_mat.set_shader_parameter("wind_strength", 0.14)
 	_pine_canopy_mat.set_shader_parameter("wind_speed", 1.35)
 	_pine_canopy_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.38)
@@ -159,7 +159,7 @@ func _ensure_resources() -> void:
 	_tropical_canopy_mat.set_shader_parameter("low_quality", is_low)
 	_tropical_canopy_mat.set_shader_parameter("albedo", Color(0.35, 0.53, 0.27, 1.0))
 	_tropical_canopy_mat.set_shader_parameter("backlight", Color(0.36, 0.52, 0.23, 1.0))
-	_tropical_canopy_mat.set_shader_parameter("ao_light_affect", 0.60)
+	_tropical_canopy_mat.set_shader_parameter("ao_light_affect", 0.38)
 	_tropical_canopy_mat.set_shader_parameter("wind_strength", 0.18)
 	_tropical_canopy_mat.set_shader_parameter("wind_speed", 1.50)
 	_tropical_canopy_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.38)
@@ -173,7 +173,7 @@ func _ensure_resources() -> void:
 	_olive_canopy_mat.set_shader_parameter("low_quality", is_low)
 	_olive_canopy_mat.set_shader_parameter("albedo", Color(0.41, 0.49, 0.25, 1.0))
 	_olive_canopy_mat.set_shader_parameter("backlight", Color(0.38, 0.47, 0.22, 1.0))
-	_olive_canopy_mat.set_shader_parameter("ao_light_affect", 0.62)
+	_olive_canopy_mat.set_shader_parameter("ao_light_affect", 0.40)
 	_olive_canopy_mat.set_shader_parameter("wind_strength", 0.16)
 	_olive_canopy_mat.set_shader_parameter("wind_speed", 1.40)
 	_olive_canopy_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.38)
@@ -191,7 +191,7 @@ func _ensure_resources() -> void:
 		_rock_mat.albedo_texture = ResourceLoader.load("res://assets/textures/mossy_boulder.png") as Texture2D
 		if ResourceLoader.exists("res://assets/textures/mossy_boulder_normal.png"):
 			_rock_mat.normal_enabled = not is_low
-			_rock_mat.normal_scale = 1.15
+			_rock_mat.normal_scale = 0.82
 			_rock_mat.normal_texture = ResourceLoader.load("res://assets/textures/mossy_boulder_normal.png") as Texture2D
 		if not is_low and ResourceLoader.exists("res://assets/textures/mossy_boulder_orm.png"):
 			var rock_orm: Texture2D = ResourceLoader.load("res://assets/textures/mossy_boulder_orm.png") as Texture2D
