@@ -32,6 +32,7 @@ func _build_for_chapter(chapter: GameManager.ChapterId) -> void:
 			_spawn_ch3_crossroad_vignettes()
 		GameManager.ChapterId.CHAPTER_6:
 			_spawn_leaf_litter_clusters(rng, true, -66.0, 22.0, 38)
+	_spawn_chapter_reflection_probes(chapter)
 
 
 func _build_leaf_cluster_mesh() -> ArrayMesh:
@@ -172,3 +173,59 @@ func _apply_cull_recursive(root: Node, max_dist: float) -> void:
 		gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for ch: Node in root.get_children():
 		_apply_cull_recursive(ch, max_dist)
+
+
+func _spawn_reflection_probe(
+	probe_name: String,
+	pos: Vector3,
+	box_size: Vector3,
+	is_interior: bool,
+	intensity_val: float
+) -> void:
+	var probe: ReflectionProbe = ReflectionProbe.new()
+	probe.name = probe_name
+	probe.position = pos
+	probe.size = box_size
+	probe.update_mode = ReflectionProbe.UPDATE_ONCE
+	probe.enable_shadows = false
+	probe.interior = is_interior
+	probe.box_projection = is_interior
+	probe.intensity = intensity_val
+	probe.blend_distance = 4.0
+	probe.max_distance = 38.0
+	if is_interior:
+		probe.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+	else:
+		probe.ambient_mode = ReflectionProbe.AMBIENT_ENVIRONMENT
+	add_child(probe)
+
+
+func _spawn_chapter_reflection_probes(chapter: GameManager.ChapterId) -> void:
+	if GameManager.gfx_low_fx:
+		return
+	match chapter:
+		GameManager.ChapterId.CHAPTER_1:
+			if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV:
+				var base_y: float = TerrainBuilder.height_at(0.0, 0.0, false)
+				_spawn_reflection_probe("ProbePosInterior", Vector3(0.0, base_y + 1.85, 0.2), Vector3(11.0, 4.4, 13.0), true, 0.72)
+				var road_y: float = TerrainBuilder.height_at(0.0, 52.0, false)
+				_spawn_reflection_probe("ProbeAsphaltHighway", Vector3(0.0, road_y + 2.2, 52.0), Vector3(92.0, 12.0, 22.0), false, 0.78)
+		GameManager.ChapterId.CHAPTER_2:
+			var fy2: float = TerrainBuilder.height_at(0.0, -36.0, true)
+			_spawn_reflection_probe("ProbeForestCenter", Vector3(0.0, fy2 + 2.8, -36.0), Vector3(96.0, 22.0, 110.0), false, 0.68)
+		GameManager.ChapterId.CHAPTER_3:
+			var fy3: float = TerrainBuilder.height_at(0.0, -10.0, false)
+			_spawn_reflection_probe("ProbeVillageSquare", Vector3(0.0, fy3 + 2.6, -10.0), Vector3(88.0, 18.0, 96.0), false, 0.70)
+		GameManager.ChapterId.CHAPTER_4:
+			var depot_y: float = TerrainBuilder.height_at(-24.0, -4.0, false)
+			_spawn_reflection_probe("ProbeLocoDepotInterior", Vector3(-24.0, depot_y + 2.4, -4.0), Vector3(14.0, 6.0, 18.0), true, 0.80)
+			var yard_y: float = TerrainBuilder.height_at(4.0, -4.0, false)
+			_spawn_reflection_probe("ProbeRailYard", Vector3(4.0, yard_y + 2.5, -4.0), Vector3(58.0, 16.0, 74.0), false, 0.78)
+		GameManager.ChapterId.CHAPTER_5:
+			var off_y: float = TerrainBuilder.height_at(0.0, 0.0, false)
+			_spawn_reflection_probe("ProbeOfficeInterior", Vector3(0.0, off_y + 2.1, 0.0), Vector3(26.0, 6.0, 26.0), true, 0.76)
+		GameManager.ChapterId.CHAPTER_6:
+			_spawn_reflection_probe("ProbeSwampWater", Vector3(0.0, 2.2, 0.0), Vector3(140.0, 18.0, 140.0), false, 0.82)
+		GameManager.ChapterId.CHAPTER_7:
+			var hub_y: float = TerrainBuilder.height_at(0.0, 0.0, false)
+			_spawn_reflection_probe("ProbeSanctumHub", Vector3(0.0, hub_y + 2.8, 0.0), Vector3(72.0, 18.0, 72.0), false, 0.74)
