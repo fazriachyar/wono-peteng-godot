@@ -100,7 +100,7 @@ func start_benchmark() -> void:
 	_stages = [
 		{
 			"id": "indoor_pos",
-			"name": "1/11 Bab 1: Indoor Pos Sektor IV",
+			"name": "1/14 Bab 1: Indoor Pos Sektor IV",
 			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_1,
 			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
@@ -111,7 +111,7 @@ func start_benchmark() -> void:
 		},
 		{
 			"id": "forest_grass",
-			"name": "2/11 Bab 1: Hutan Terbuka & Rumput Siang",
+			"name": "2/14 Bab 1: Hutan Terbuka & Rumput Siang",
 			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_1,
 			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
@@ -122,7 +122,7 @@ func start_benchmark() -> void:
 		},
 		{
 			"id": "night_rain",
-			"name": "3/11 Bab 1: Malam Hujan Deras + Kabut",
+			"name": "3/14 Bab 1: Malam Hujan Deras + Kabut",
 			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_1,
 			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
@@ -133,7 +133,7 @@ func start_benchmark() -> void:
 		},
 		{
 			"id": "ch1_kalirejo",
-			"name": "4/11 Bab 1: Desa Kalirejo & Kantor Dinas",
+			"name": "4/14 Bab 1: Desa Kalirejo & Kantor Dinas",
 			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_1,
 			"sub_zone": GameManager.Ch1SubZone.DESA_PENYANGGA,
@@ -144,18 +144,55 @@ func start_benchmark() -> void:
 		},
 		{
 			"id": "ch2_forest",
-			"name": "5/11 Bab 2: Hutan Larangan (Kabut Pekat)",
+			"name": "5/14 Bab 2: Hutan Larangan (Kabut Pekat)",
 			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_2,
 			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
+			"ch2_zone": GameManager.ForestZone.LOOP_FOREST,
 			"day": 1,
 			"hour": 23.0,
 			"flashlight": true,
 			"rebuild": true,
 		},
 		{
+			"id": "ch2_jurang",
+			"name": "6/14 Bab 2: Bioma Jurang Akar",
+			"duration": 7.0,
+			"chapter": GameManager.ChapterId.CHAPTER_2,
+			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
+			"ch2_zone": GameManager.ForestZone.JURANG_AKAR,
+			"day": 1,
+			"hour": 22.5,
+			"flashlight": true,
+			"rebuild": true,
+		},
+		{
+			"id": "ch2_rawa",
+			"name": "7/14 Bab 2: Bioma Rawa Kabut",
+			"duration": 7.0,
+			"chapter": GameManager.ChapterId.CHAPTER_2,
+			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
+			"ch2_zone": GameManager.ForestZone.RAWA_KABUT,
+			"day": 1,
+			"hour": 23.0,
+			"flashlight": true,
+			"rebuild": true,
+		},
+		{
+			"id": "ch2_pembalak",
+			"name": "8/14 Bab 2: Bioma Rimba Pembalak",
+			"duration": 7.0,
+			"chapter": GameManager.ChapterId.CHAPTER_2,
+			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
+			"ch2_zone": GameManager.ForestZone.RIMBA_PEMBALAK,
+			"day": 1,
+			"hour": 22.5,
+			"flashlight": true,
+			"rebuild": true,
+		},
+		{
 			"id": "ch2b_bridge",
-			"name": "6/11 Bab 2B: Ngarai & Jembatan Gantung",
+			"name": "9/14 Bab 2B: Ngarai & Jembatan Gantung",
 			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_2B,
 			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
@@ -166,7 +203,7 @@ func start_benchmark() -> void:
 		},
 		{
 			"id": "ch3_village",
-			"name": "7/11 Bab 3: Desa Tua Dukuh Sela",
+			"name": "10/14 Bab 3: Desa Tua Dukuh Sela",
 			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_3,
 			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
@@ -177,7 +214,7 @@ func start_benchmark() -> void:
 		},
 		{
 			"id": "ch4_station",
-			"name": "8/11 Bab 4: Stasiun Loko Tua & Depo Rel",
+			"name": "11/14 Bab 4: Stasiun Loko Tua & Depo Rel",
 			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_4,
 			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
@@ -188,7 +225,7 @@ func start_benchmark() -> void:
 		},
 		{
 			"id": "ch5_hq",
-			"name": "9/11 Bab 5: Pos Induk Kehutanan",
+			"name": "12/14 Bab 5: Pos Induk Kehutanan",
 			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_5,
 			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
@@ -199,7 +236,7 @@ func start_benchmark() -> void:
 		},
 		{
 			"id": "ch6_swamp",
-			"name": "10/11 Bab 6: Rawa Paku Bumi & Petilasan",
+			"name": "13/14 Bab 6: Rawa Paku Bumi & Petilasan",
 			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_6,
 			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
@@ -210,7 +247,7 @@ func start_benchmark() -> void:
 		},
 		{
 			"id": "ch7_sanctum",
-			"name": "11/11 Bab 7: Jantung Wono Peteng (Pendopo)",
+			"name": "14/14 Bab 7: Jantung Wono Peteng (Pendopo)",
 			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_7,
 			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
@@ -308,12 +345,14 @@ func _advance_stage() -> void:
 	var target_sub: GameManager.Ch1SubZone = st.get("sub_zone", GameManager.Ch1SubZone.POS_SEKTOR_IV) as GameManager.Ch1SubZone
 	var sub_changed: bool = (GameManager.ch1_sub_zone != target_sub)
 	GameManager.ch1_sub_zone = target_sub
-	GameManager.ch2_zone = GameManager.ForestZone.LOOP_FOREST
+	var target_ch2_zone: GameManager.ForestZone = st.get("ch2_zone", GameManager.ForestZone.LOOP_FOREST) as GameManager.ForestZone
+	var ch2_zone_changed: bool = (GameManager.ch2_zone != target_ch2_zone)
+	GameManager.ch2_zone = target_ch2_zone
 	var sid: String = str(st["id"])
-	GameManager.horror_tension = 0.25 if (sid == "ch2_forest" or sid == "ch6_swamp" or sid == "ch7_sanctum") else 0.0
+	GameManager.horror_tension = 0.25 if (sid.begins_with("ch2_") or sid == "ch6_swamp" or sid == "ch7_sanctum") else 0.0
 
 	var target_chap: GameManager.ChapterId = st["chapter"] as GameManager.ChapterId
-	if bool(st["rebuild"]) or GameManager.current_chapter != target_chap or sub_changed:
+	if bool(st["rebuild"]) or GameManager.current_chapter != target_chap or sub_changed or ch2_zone_changed:
 		GameManager.current_chapter = target_chap
 		_main.call("_rebuild_world", target_chap)
 
@@ -381,6 +420,33 @@ func _animate_stage_camera(stage_id: String, t: float, total_t: float) -> void:
 			p.rotation = Vector3(0.0, sin(u * TAU * 1.5) * 0.75, 0.0)
 			if p.has_node("Head"):
 				(p.get_node("Head") as Node3D).rotation = Vector3(deg_to_rad(-6.0), 0.0, 0.0)
+		"ch2_jurang":
+			# Bioma Jurang Akar: jalur akar raksasa & lencana Pak Darma
+			var pz: float = lerpf(42.0, -8.0, u)
+			var px: float = TerrainBuilder.ch2_trail_x(pz)
+			var py: float = TerrainBuilder.height_at(px, pz, true)
+			p.global_position = Vector3(px, py, pz)
+			p.rotation = Vector3(0.0, sin(u * TAU) * 0.65, 0.0)
+			if p.has_node("Head"):
+				(p.get_node("Head") as Node3D).rotation = Vector3(deg_to_rad(-7.0), 0.0, 0.0)
+		"ch2_rawa":
+			# Bioma Rawa Kabut: hamparan air rawa dangkal + shader swamp_water
+			var pz: float = lerpf(44.0, -10.0, u)
+			var px: float = TerrainBuilder.ch2_trail_x(pz)
+			var py: float = maxf(TerrainBuilder.height_at(px, pz, true), -0.32)
+			p.global_position = Vector3(px, py, pz)
+			p.rotation = Vector3(0.0, sin(u * TAU * 1.25) * 0.70, 0.0)
+			if p.has_node("Head"):
+				(p.get_node("Head") as Node3D).rotation = Vector3(deg_to_rad(-8.0), 0.0, 0.0)
+		"ch2_pembalak":
+			# Bioma Rimba Pembalak: hutan gundul & bekas kamp pembalak
+			var pz: float = lerpf(32.0, -24.0, u)
+			var px: float = TerrainBuilder.ch2_trail_x(pz)
+			var py: float = TerrainBuilder.height_at(px, pz, true)
+			p.global_position = Vector3(px, py, pz)
+			p.rotation = Vector3(0.0, sin(u * TAU) * 0.70, 0.0)
+			if p.has_node("Head"):
+				(p.get_node("Head") as Node3D).rotation = Vector3(deg_to_rad(-5.5), 0.0, 0.0)
 		"ch2b_bridge":
 			# Melintas di atas Jembatan Gantung Ngarai menuju Gapura Dukuh Sela
 			var pz: float = lerpf(42.0, -34.0, u)

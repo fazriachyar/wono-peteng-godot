@@ -1,1 +1,1 @@
-v1.2.43: Polish 4 titik PBR (redam ORM logam berkarat & keramik tua, haluskan AO kanopi daun, normal scale batu/batang) [APK_REQUIRED]
+v1.2.44: Tambah 3 bioma Hutan Larangan (Jurang Akar, Rawa Kabut, Rimba Pembalak) ke BenchmarkRunner (total 14 skenario) [PATCH_ONLY]
