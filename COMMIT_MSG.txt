@@ -1,1 +1,1 @@
-[PATCH_ONLY] v1.2.11: Ganti bar lapar menjadi ikon piring-garpu bertanda minus bertingkat bergaya The Sims
+[PATCH_ONLY] v1.2.12: Fix parse error pada set_virtual_sprint dan is_stamina_exhausted di player_controller.gd

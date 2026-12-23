@@ -332,12 +332,12 @@ func set_virtual_move(vec: Vector2) -> void:
 
 func set_virtual_sprint(active: bool) -> void:
 	_virtual_sprint = active
+	if active:
+		is_sneaking = false
 
 
 func is_stamina_exhausted() -> bool:
 	return _stamina_exhausted
-	if active:
-		is_sneaking = false
 
 
 func set_sneaking(active: bool) -> void:
