@@ -2223,7 +2223,7 @@ func _build_phone_panel() -> void:
 	close_btn.text = "✕ Tutup"
 	close_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	close_btn.custom_minimum_size = Vector2(0, 38)
-	close_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.45, 0.18, 0.14, 0.90), Color(0.95, 0.55, 0.40, 0.55), 12, 1))
+	close_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.14, 0.15, 0.18, 0.90), Color(1.0, 1.0, 1.0, 0.24), 12, 1))
 	close_btn.pressed.connect(toggle_phone)
 	nav_row.add_child(close_btn)
 
@@ -2754,14 +2754,14 @@ func _build_quest_panel() -> void:
 	title.text = "BUKU CATATAN TUGAS POLHUT"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_size_override("font_size", 20)
-	title.add_theme_color_override("font_color", Color(1.0, 0.88, 0.58))
+	title.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99))
 	hdr_row.add_child(title)
 
 	var top_close_btn: Button = Button.new()
 	top_close_btn.text = "  X Tutup  "
 	top_close_btn.custom_minimum_size = Vector2(104, 38)
 	top_close_btn.add_theme_font_size_override("font_size", 15)
-	top_close_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.42, 0.14, 0.10, 0.94), Color(0.86, 0.42, 0.30), 8))
+	top_close_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.14, 0.15, 0.18, 0.92), Color(1.0, 1.0, 1.0, 0.24), 8, 1))
 	top_close_btn.pressed.connect(toggle_quest_panel)
 	hdr_row.add_child(top_close_btn)
 
@@ -3470,12 +3470,12 @@ func _refresh_ending_text() -> void:
 			_ending_body_lbl.text = "Dengan Paku Bumi yang sudah patah dan Berkas Perjanjian 1966 di tangan, Bima menebas pusat segel di Pendopo Inti bersama Pak Darma yang sadar di detik terakhir. Sinar fajar perlahan menyibak kabut Wono Peteng. Dukuh Sela terbebas dari kutukan 15 tahun — kini Bima dan para penyintas membawa bukti 18 nama warga yang dicoret ke dunia nyata." + hendra_ep_true
 		"replace_keeper":
 			_ending_title_lbl.text = "SACRIFICE ENDING — PENJAGA BARU 15 TAHUN"
-			_ending_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.72, 0.28))
+			_ending_title_lbl.add_theme_color_override("font_color", Color(0.92, 0.94, 0.98))
 			var hendra_ep_sac: String = " Pak Hendra membantu menuntun mereka keluar menuju jalan raya." if GameManager.ch5_hendra_fate == "redeemed" else " Sementara itu, Pos Induk di belakang mereka membisu tanpa kabar dari Pak Hendra."
 			_ending_body_lbl.text = "Bima mengambil alih sumpah Pak Darma di depan Altar Segel agar kabut tidak tumpah ke desa-desa di luar hutan. Pak Darma, Sari, dan Jaka berhasil keluar melihat matahari terbit." + hendra_ep_sac + " Lima belas tahun kemudian, di meja Radio HT Pos Sektor IV, Bima duduk sendirian menatap jalan aspal... menunggu petugas Polhut baru turun dari bus."
 		"cover_up":
 			_ending_title_lbl.text = "DARK ENDING — BUNGKAM & TUTUP ARSIP"
-			_ending_title_lbl.add_theme_color_override("font_color", Color(0.94, 0.48, 0.24))
+			_ending_title_lbl.add_theme_color_override("font_color", Color(0.84, 0.87, 0.92))
 			_ending_body_lbl.text = "Bima memilih menguatkan kembali segel lama dan mengubur Berkas 1966 serta nasib 18 warga Dukuh Sela. Hutan Larangan kembali tenang untuk sementara. Beberapa bulan kemudian, Bima diangkat menjadi Kepala Sektor baru — dan mulai menandatangani surat penugasan untuk petugas muda berikutnya."
 		"wono_peteng_rises":
 			_ending_title_lbl.text = "BAD ENDING — WONO PETENG BANGKIT"
@@ -3490,7 +3490,7 @@ func _refresh_ending_text() -> void:
 			_ending_body_lbl.text = "Bima menandatangani laporan palsu Pak Hendra. Kasus Hutan Larangan & Dukuh Sela ditutup rapat oleh dinas, sementara Sari, Jaka, dan Pak Darma tertinggal selamanya di balik kabut..."
 		_:
 			_ending_title_lbl.text = "WONO PETENG — SELESAI"
-			_ending_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.76, 0.34))
+			_ending_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99))
 			_ending_body_lbl.text = "Perjalanan Bima menembus kabut Wono Peteng telah mencapai akhirnya."
 	if _ending_summary_lbl != null:
 		_ending_summary_lbl.text = _build_decision_recap_text()

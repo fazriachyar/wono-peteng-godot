@@ -1,1 +1,1 @@
-v1.0.5 (code 178 / v174): pause-aware voice & bio-audio sync, monochrome cutscene subtitle fade-in & stale clear, and dirty-checked HUD _process [PATCH_ONLY]
+v1.0.6 (code 179 / v175): idle _process sleep on GpsMapCanvas, monochrome sweep on remaining amber UI elements, and squared-distance patrol lookup in Ch7EntityBoss [PATCH_ONLY]

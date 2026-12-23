@@ -65,18 +65,30 @@ func _ready() -> void:
 	err_t2.text = "GPS ERROR — HUTAN LARANGAN"
 	err_t2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	err_t2.add_theme_font_size_override("font_size", 11)
-	err_t2.add_theme_color_override("font_color", Color(0.92, 0.84, 0.72))
+	err_t2.add_theme_color_override("font_color", Color(0.84, 0.87, 0.92))
 	err_vb.add_child(err_t2)
 	add_child(_crt_overlay)
+	visibility_changed.connect(_on_visibility_changed)
+	set_process(is_visible_in_tree())
+
+
+func _on_visibility_changed() -> void:
+	var vis: bool = is_visible_in_tree()
+	set_process(vis)
+	if vis:
+		_redraw_accum = 0.10
+		queue_redraw()
 
 
 func _process(delta: float) -> void:
-	if is_visible_in_tree():
-		_pulse_time += delta
-		_redraw_accum += delta
-		if _redraw_accum >= 0.10:
-			_redraw_accum = 0.0
-			queue_redraw()
+	if not is_visible_in_tree():
+		set_process(false)
+		return
+	_pulse_time += delta
+	_redraw_accum += delta
+	if _redraw_accum >= 0.10:
+		_redraw_accum = 0.0
+		queue_redraw()
 
 
 static func get_active_objective_target() -> Dictionary:
@@ -228,10 +240,10 @@ func _draw() -> void:
 	var is_ch2: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2)
 	var font: Font = ThemeDB.fallback_font
 
-	# 1. Background peta taktis gelap + border
-	draw_rect(rect, Color(0.04, 0.065, 0.075, 0.96), true)
-	draw_rect(map_rect, Color(0.055, 0.095, 0.095, 1.0), true)
-	draw_rect(map_rect, Color(0.68, 0.24, 0.20, 0.85) if is_ch2 else Color(0.24, 0.48, 0.44, 0.72), false, 1.5)
+	# 1. Background peta taktis gelap monokrom + border tipis bersih
+	draw_rect(rect, Color(0.04, 0.045, 0.055, 0.96), true)
+	draw_rect(map_rect, Color(0.055, 0.062, 0.074, 1.0), true)
+	draw_rect(map_rect, Color(0.82, 0.28, 0.24, 0.85) if is_ch2 else Color(1.0, 1.0, 1.0, 0.20), false, 1.2)
 
 	if _crt_overlay != null:
 		_crt_overlay.visible = is_ch2
@@ -242,11 +254,11 @@ func _draw() -> void:
 		if font != null:
 			var legend_y: float = size.y - 8.0
 			var err_txt: String = "NO SIGNAL // GPS TERPUTUS DI HUTAN LARANGAN" if blink else "MENCARI SATELIT... [SINYAL ERROR]"
-			draw_string(font, Vector2(pad, legend_y), err_txt, HORIZONTAL_ALIGNMENT_CENTER, size.x - pad * 2.0, 11, Color(1.0, 0.42, 0.36) if blink else Color(0.95, 0.72, 0.42))
+			draw_string(font, Vector2(pad, legend_y), err_txt, HORIZONTAL_ALIGNMENT_CENTER, size.x - pad * 2.0, 11, Color(0.96, 0.40, 0.36) if blink else Color(0.80, 0.83, 0.88))
 		return
 
 	# 2. Grid topografi taktis
-	var grid_col: Color = Color(0.16, 0.30, 0.28, 0.32)
+	var grid_col: Color = Color(1.0, 1.0, 1.0, 0.08)
 	for gx: int in range(1, 6):
 		var x_pos: float = map_rect.position.x + map_rect.size.x * (float(gx) / 6.0)
 		draw_line(Vector2(x_pos, map_rect.position.y), Vector2(x_pos, map_rect.end.y), grid_col, 1.0)
@@ -382,8 +394,8 @@ func _draw() -> void:
 
 		# Footprint bangunan Pos Sektor IV
 		var pos_rect: Rect2 = Rect2(p_pos - Vector2(9.0, 10.0), Vector2(18.0, 20.0))
-		draw_rect(pos_rect, Color(0.32, 0.46, 0.36, 0.85), true)
-		draw_rect(pos_rect, Color(0.85, 0.78, 0.52, 0.90), false, 1.2)
+		draw_rect(pos_rect, Color(0.24, 0.27, 0.32, 0.88), true)
+		draw_rect(pos_rect, Color(1.0, 1.0, 1.0, 0.48), false, 1.2)
 	else:
 		# Jalur hutan berliku Chapter 2 (z = -114..82)
 		var trail_pts: PackedVector2Array = PackedVector2Array()
@@ -405,9 +417,9 @@ func _draw() -> void:
 	for lm: Dictionary in landmarks:
 		var lp: Vector2 = lm["pos"] as Vector2
 		var mp: Vector2 = _world_to_map(lp.x, lp.y, map_rect, is_ch2)
-		draw_circle(mp, 3.0, Color(0.68, 0.78, 0.74, 0.85))
+		draw_circle(mp, 2.8, Color(0.74, 0.78, 0.84, 0.82))
 
-	# 5. Garis rute & Pin Objektif Berikutnya (berdenyut emas)
+	# 5. Garis rute & Pin Objektif Berikutnya (clean monochrome pulse)
 	var target_info: Dictionary = get_active_objective_target()
 	var target_world: Vector2 = target_info["pos"] as Vector2
 	var target_map: Vector2 = _world_to_map(target_world.x, target_world.y, map_rect, is_ch2)
@@ -419,46 +431,58 @@ func _draw() -> void:
 		p_yaw = _player.rotation.y
 	var p_map: Vector2 = _world_to_map(p_world.x, p_world.y, map_rect, is_ch2)
 
-	draw_dashed_line(p_map, target_map, Color(0.98, 0.78, 0.30, 0.72), 1.6, 5.0)
+	draw_dashed_line(p_map, target_map, Color(0.92, 0.95, 0.99, 0.56), 1.5, 5.0)
 
 	var pulse: float = 0.5 + 0.5 * sin(_pulse_time * 4.5)
-	draw_arc(target_map, 6.0 + pulse * 6.0, 0.0, TAU, 24, Color(1.0, 0.76, 0.24, 0.78 - pulse * 0.45), 1.8)
+	draw_arc(target_map, 6.0 + pulse * 6.5, 0.0, TAU, 24, Color(1.0, 1.0, 1.0, 0.72 - pulse * 0.45), 1.6)
 	var diamond: PackedVector2Array = PackedVector2Array([
 		target_map + Vector2(0.0, -6.0),
 		target_map + Vector2(5.5, 0.0),
 		target_map + Vector2(0.0, 6.0),
 		target_map + Vector2(-5.5, 0.0),
 	])
-	draw_colored_polygon(diamond, Color(1.0, 0.80, 0.26, 1.0))
+	draw_colored_polygon(diamond, Color(0.96, 0.98, 1.0, 1.0))
 
 	# Label objektif di dekat pin
 	if font != null:
 		var lbl_pos: Vector2 = target_map + Vector2(8.0, 4.0)
 		if lbl_pos.x > map_rect.end.x - 95.0:
 			lbl_pos.x = target_map.x - 96.0
-		draw_string(font, lbl_pos, str(target_info["name"]), HORIZONTAL_ALIGNMENT_LEFT, 92.0, 10, Color(1.0, 0.88, 0.48))
+		draw_string(font, lbl_pos, str(target_info["name"]), HORIZONTAL_ALIGNMENT_LEFT, 92.0, 10, Color(0.95, 0.97, 1.0))
 
-	# 6. Marker Pemain (Bima) + Panah Arah Hadap Live
-	draw_circle(p_map, 9.0, Color(0.18, 0.85, 0.78, 0.20))
+	# 6. Marker Pemain (Bima) + Kerucut Arah Pandang (FOV Cone) + Panah Live
 	var fwd_world: Vector2 = Vector2(-sin(p_yaw), -cos(p_yaw))
 	var map_dir: Vector2 = Vector2(fwd_world.x, -fwd_world.y if is_ch2 else fwd_world.y).normalized()
 	var map_right: Vector2 = Vector2(-map_dir.y, map_dir.x)
+	var cone_len: float = 26.0
+	var cone_half_w: float = 12.5
+	var fov_cone: PackedVector2Array = PackedVector2Array([
+		p_map,
+		p_map + map_dir * cone_len + map_right * cone_half_w,
+		p_map + map_dir * (cone_len * 1.06),
+		p_map + map_dir * cone_len - map_right * cone_half_w,
+	])
+	draw_colored_polygon(fov_cone, Color(0.86, 0.93, 1.0, 0.14))
+	draw_circle(p_map, 8.5, Color(0.86, 0.93, 1.0, 0.16))
 	var arrow: PackedVector2Array = PackedVector2Array([
 		p_map + map_dir * 8.5,
 		p_map - map_dir * 5.5 + map_right * 5.2,
 		p_map - map_dir * 2.5,
 		p_map - map_dir * 5.5 - map_right * 5.2,
 	])
-	draw_colored_polygon(arrow, Color(0.24, 0.96, 0.86, 1.0))
+	draw_colored_polygon(arrow, Color(0.92, 0.96, 1.0, 1.0))
 
 	# 7. Header zona, Kompas mini & Legenda bawah
 	if font != null:
 		var zone_lbl: String = _get_active_zone_title()
-		draw_string(font, Vector2(map_rect.position.x + 6.0, map_rect.position.y + 13.0), zone_lbl, HORIZONTAL_ALIGNMENT_LEFT, map_rect.size.x - 30.0, 10, Color(0.70, 0.86, 0.82, 0.88))
-		draw_string(font, Vector2(map_rect.end.x - 18.0, map_rect.position.y + 14.0), "U", HORIZONTAL_ALIGNMENT_CENTER, 14.0, 11, Color(0.95, 0.80, 0.45))
+		draw_string(font, Vector2(map_rect.position.x + 6.0, map_rect.position.y + 13.0), zone_lbl, HORIZONTAL_ALIGNMENT_LEFT, map_rect.size.x - 32.0, 10, Color(0.82, 0.86, 0.91, 0.90))
+		var compass_c: Vector2 = Vector2(map_rect.end.x - 13.0, map_rect.position.y + 14.0)
+		draw_circle(compass_c, 8.5, Color(1.0, 1.0, 1.0, 0.10))
+		draw_arc(compass_c, 8.5, 0.0, TAU, 18, Color(1.0, 1.0, 1.0, 0.28), 1.0)
+		draw_string(font, Vector2(map_rect.end.x - 20.0, map_rect.position.y + 18.0), "U", HORIZONTAL_ALIGNMENT_CENTER, 14.0, 10, Color(0.96, 0.97, 0.99))
 		var dist_m: float = p_world.distance_to(target_world)
 		var legend_y: float = size.y - 8.0
-		draw_string(font, Vector2(pad, legend_y), "▲ Bima   ◆ Target: %s (%.0fm)" % [str(target_info["name"]), dist_m], HORIZONTAL_ALIGNMENT_LEFT, size.x - pad * 2.0, 11, Color(0.84, 0.92, 0.88))
+		draw_string(font, Vector2(pad, legend_y), "▲ Bima   ◆ Target: %s (%.0fm)" % [str(target_info["name"]), dist_m], HORIZONTAL_ALIGNMENT_LEFT, size.x - pad * 2.0, 11, Color(0.86, 0.89, 0.93))
 
 
 func _get_active_zone_title() -> String:

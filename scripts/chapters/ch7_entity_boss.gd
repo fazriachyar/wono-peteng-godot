@@ -748,13 +748,14 @@ func _process(delta: float) -> void:
 					if best_idx == _patrol_index and _patrol_points.size() > 1:
 						best_idx = (best_idx + 1) % _patrol_points.size()
 					if _player != null and randf() < 0.55:
-						var best_d: float = 9999.0
+						var best_d_sq: float = 999999.0
+						var p_pos_w: Vector3 = _player.global_position
 						for wi: int in range(_patrol_points.size()):
 							if wi == _patrol_index:
 								continue
-							var dd: float = _patrol_points[wi].distance_to(_player.global_position)
-							if dd < best_d:
-								best_d = dd
+							var dd_sq: float = _patrol_points[wi].distance_squared_to(p_pos_w)
+							if dd_sq < best_d_sq:
+								best_d_sq = dd_sq
 								best_idx = wi
 					_patrol_index = best_idx
 					_scan_pause = randf_range(0.6, 1.8)
