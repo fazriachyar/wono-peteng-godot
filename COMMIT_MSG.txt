@@ -1,4 +1,4 @@
-[PATCH_ONLY] v1.2.51: Fix urutan deklarasi conc_mat di ch5_builder.gd + seluruh perbaikan 10 bug Bab 1
+[PATCH_ONLY] v1.2.52: Fix layar hitam tanpa HUD saat Continue Game / Load Save
 
-- Memindahkan spawn SouthEntrancePorch & SouthEntranceStep ke bawah deklarasi conc_mat (sebelah HqWalkwayNorth) agar lulus compile check Godot 4.8 headless
-- Menyertakan seluruh perbaikan 10 bug visual, NPC, properti & HUD Bab 1 dari v1.2.50
+- TitleCardHelper.hide_loading() kini menutup CanvasLayer (visible = false, set_process(false)) saat tidak ada title card aktif sehingga backdrop hitam layer 96 tidak menutupi layar dan HUD setelah Continue Game
+- Tambahan pengaman hide_loading() di main_controller._on_state_changed() saat masuk state PLAYING tanpa title card aktif

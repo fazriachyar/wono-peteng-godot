@@ -504,6 +504,9 @@ func hide_loading() -> void:
 	_loading_active = false
 	if _loading_panel != null:
 		_loading_panel.visible = false
+	if not _active:
+		visible = false
+		set_process(false)
 
 
 func play_fiction_disclaimer(on_complete: Callable = Callable()) -> void:
@@ -632,6 +635,9 @@ func play_location_card(location: String, date_str: String, time_str: String, no
 func cancel() -> void:
 	_stop_active_sequence()
 	_active = false
+	_loading_active = false
+	if _loading_panel != null:
+		_loading_panel.visible = false
 	_on_complete = Callable()
 	visible = false
 	set_process(false)
