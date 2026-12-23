@@ -179,6 +179,7 @@ static func build(world_root: Node3D) -> void:
 		depot, "Ch4DepotManifestObj", "Baca Manifest Penutupan Jalur 1966", "ch4_clue_depot_log",
 		Vector3(4.45, 1.15, -4.3), Vector3(1.25, 1.2, 1.45), null, true, false
 	)
+	ChapterHelpers.spawn_survival_pickup(depot, "Ch4PickupDepotWater", Vector3(-3.2, 0.32, -3.5), "bamboo_water", "Ambil Air Bambu Depo Lori", 0.5)
 	if ResourceLoader.exists("res://assets/textures/ch4_manifest_1966.png"):
 		var man_mat: StandardMaterial3D = StandardMaterial3D.new()
 		man_mat.albedo_texture = ResourceLoader.load("res://assets/textures/ch4_manifest_1966.png") as Texture2D
@@ -304,6 +305,8 @@ static func build(world_root: Node3D) -> void:
 		sig_box, "Ch4TelegraphNoteObj", "Baca Transkrip Telegram 1966", "ch4_note_telegraph",
 		Vector3(-1.15, 1.15, 0.45), Vector3(1.15, 1.1, 1.35), null, true, false
 	)
+	ChapterHelpers.spawn_survival_pickup(sig_box, "Ch4PickupSigHoney", Vector3(-1.25, 0.32, -0.95), "honey", "Ambil Madu Bekal Pos Sinyal", -0.4)
+	ChapterHelpers.spawn_survival_pickup(station, "Ch4PickupTrackHerb", Vector3(17.5, TerrainBuilder.height_at(17.5, 8.6, false), 8.6), "herb", "Ambil Daun Herbal Tepi Rel", 0.7)
 	WorldBuilder._try_spawn_glb(sig_box, "res://assets/models/props_ch2/ch2b_hanging_storm_lantern.glb", Vector3(1.2, 2.34, 0.0), Vector3(1.12, 1.12, 1.12), 0.0)
 	WorldBuilder._try_spawn_glb(sig_box, "res://assets/models/props_ch4/ch4_railway_signal_post.glb", Vector3(5.6, 0.0, 1.8), Vector3(1.05, 1.05, 1.05), 0.0)
 	if ResourceLoader.exists("res://assets/textures/ch4_depot_schedule_board.png"):

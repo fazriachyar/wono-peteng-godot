@@ -339,6 +339,9 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 			Vector3(8.5, 0.56, -7.8), Vector3(0.52, 0.36, 0.38), null, true, true
 		)
 		ChapterHelpers.spawn_glb(med_obj, "MedkitMesh", "res://assets/models/ch5/ch5_medkit_box.glb", Vector3(0.0, -0.22, 0.0), Vector3.ZERO, Vector3.ONE, furn_overrides)
+		ChapterHelpers.spawn_survival_pickup(bldg, "Ch5PickupStorageHoney", Vector3(7.4, 0.32, -6.2), "honey", "Ambil Ransum Madu Polhut", 0.3)
+		ChapterHelpers.spawn_survival_pickup(bldg, "Ch5PickupLobbyWater", Vector3(1.6, 0.32, 8.2), "bamboo_water", "Ambil Air Minum Pos Induk", -0.5)
+		ChapterHelpers.spawn_survival_pickup(bldg, "Ch5PickupRadioHerb", Vector3(-8.2, 0.32, 4.1), "herb", "Ambil Daun Herbal Ruang Radio", 0.6)
 		# Panel Sekring Darurat Gerbang Utara di dinding selatan Gudang Peralatan
 		ChapterHelpers.spawn_box(bldg, "Ch5BreakerBoxMesh", Vector3(6.8, 1.55, -0.20), Vector3(0.56, 0.72, 0.16), metal_mat, false)
 		if ResourceLoader.exists("res://assets/textures/ch5_breaker_panel.png"):

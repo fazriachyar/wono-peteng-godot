@@ -3640,6 +3640,7 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 		gardu, "KentonganObj", "Pukul Kentongan Tua", "ch3_kentongan",
 		Vector3(1.52, 1.50, 1.32), Vector3(1.0, 1.4, 1.0), false, false
 	)
+	ChapterHelpers.spawn_survival_pickup(gardu, "Ch3PickupGarduWater", Vector3(0.85, 0.72, -1.02), "bamboo_water", "Ambil Air Bambu Pos Ronda", 0.35)
 	var l1: OmniLight3D = _spawn_local_light(gardu, "GarduLantern", Vector3(1.2, 2.25, 1.1), Color(1.0, 0.68, 0.30), 1.45, 15.0)
 	_apply_ch3_cull(gardu, 46.0, true)
 	village_lanterns.append(l1)
@@ -3874,6 +3875,9 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 		Vector3(0.0, wy + 0.02, -32.2), Vector3(0.78, 0.32, 0.78),
 		Color(0.46, 0.22, 0.12), "res://assets/models/props_ch1/ch1_ritual_offering.glb", true, false
 	)
+	ChapterHelpers.spawn_survival_pickup(parent, "Ch3PickupWellBerry", Vector3(2.2, TerrainBuilder.height_at(2.2, -31.8, false), -31.8), "berry", "Ambil Buah Berry Tepi Sumur", 0.4)
+	ChapterHelpers.spawn_survival_pickup(parent, "Ch3PickupClinicHerb", Vector3(17.4, TerrainBuilder.height_at(17.4, 38.2, false), 38.2), "herb", "Ambil Daun Herbal Bekas Klinik", -0.5)
+	ChapterHelpers.spawn_survival_pickup(parent, "Ch3PickupVillageHoney", Vector3(-15.8, TerrainBuilder.height_at(-15.8, 39.8, false), 39.8), "honey", "Ambil Sarang Madu Liar", 0.8)
 
 	# === GERBANG SEGEL UTARA (0, -74) — Nuansa Ritual Kuno + Lentera Minyak Redup #3 ===
 	var gate_n: Node3D = Node3D.new()

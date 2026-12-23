@@ -182,6 +182,7 @@ static func build(world_root: Node3D) -> void:
 		swamp_props, "Ch6Camp1996ClueObj", "Periksa Tas Lapangan Regu Polhut 1996 (Catatan Bagus)", "ch6_clue_camp_1996",
 		Vector3(-1.95, junc_w_y + 0.75, 26.2), Vector3(1.6, 1.4, 1.6), null, true, false
 	)
+	ChapterHelpers.spawn_survival_pickup(swamp_props, "Ch6PickupCampWater", Vector3(-1.05, junc_w_y + 0.02, 25.8), "bamboo_water", "Ambil Air Bambu Regu 1996", 0.4)
 
 	# Lokasi penampakan Regu Polhut 1996 (11.5, 18.0): perahu kayu tua karam + bekas survei + lentera pecah
 	var boat_y: float = TerrainBuilder.height_at(13.8, 16.4, false)
@@ -193,6 +194,7 @@ static func build(world_root: Node3D) -> void:
 		swamp_props, "Ch6Boat1996ClueObj", "Periksa Jurnal Terakhir Suyono & Tarto (Perahu 1996)", "ch6_clue_boat_1996",
 		Vector3(9.9, ph_wreck_y + 0.85, 18.6), Vector3(1.8, 1.5, 1.8), null, true, false
 	)
+	ChapterHelpers.spawn_survival_pickup(swamp_props, "Ch6PickupBoatHoney", Vector3(8.8, ph_wreck_y + 0.02, 18.4), "honey", "Ambil Madu Bekal Perahu", -0.6)
 	if ResourceLoader.exists("res://assets/textures/ch6_polhut_journal_1996.png"):
 		var jrn_mat: StandardMaterial3D = StandardMaterial3D.new()
 		jrn_mat.albedo_texture = ResourceLoader.load("res://assets/textures/ch6_polhut_journal_1996.png") as Texture2D
@@ -389,6 +391,7 @@ static func build(world_root: Node3D) -> void:
 		"ch6_exit_pendopo",
 		Vector3(0.0, 1.8, 1.4), Vector3(4.6, 3.2, 2.4)
 	)
+	ChapterHelpers.spawn_survival_pickup(gate_root, "Ch6PickupGateHerb", Vector3(-3.0, 0.28, 3.2), "herb", "Ambil Daun Herbal Gerbang Rawa", 0.5)
 
 	# 6. Dekorasi MultiMesh akar, batu, & ilalang rawa (1 draw call masing-masing — hemat Android GLES3)
 	_build_swamp_multimesh(root6, bark_mat, stone_mat)

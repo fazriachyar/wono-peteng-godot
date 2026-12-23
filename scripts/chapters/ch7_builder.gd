@@ -377,6 +377,9 @@ static func build(world_root: Node3D) -> void:
 		hub, "Ch7DarmaDiaryObj", "Baca Buku Harian Terakhir Pak Darma", "ch7_clue_darma_diary",
 		Vector3(1.55, 0.85, -3.55), Vector3(1.4, 1.2, 1.4), null, true, false
 	)
+	ChapterHelpers.spawn_survival_pickup(hub, "Ch7PickupDarmaHoney", Vector3(2.45, 0.36, -3.85), "honey", "Ambil Bekal Madu Pak Darma", -0.35)
+	ChapterHelpers.spawn_survival_pickup(hub, "Ch7PickupGongWater", Vector3(-3.35, 0.36, -4.45), "bamboo_water", "Ambil Air Bambu Darurat", 0.55)
+	ChapterHelpers.spawn_survival_pickup(hub, "Ch7PickupRuinHerb", Vector3(-14.6, TerrainBuilder.height_at(-14.6, 17.8, false) - base_y, 17.8), "herb", "Ambil Daun Herbal Pelataran", 0.8)
 	# Umbul-umbul ritual mengapit tangga masuk Pendopo
 	for bpt: Array in [
 		[Vector2(-2.9, 10.6), 0.0],

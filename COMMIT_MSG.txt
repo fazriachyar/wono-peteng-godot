@@ -1,1 +1,1 @@
-[PATCH_ONLY] v1.2.13: Aktifkan sistem lapar dan ikon peringatan piring-garpu di seluruh bab (Bab 1-7)
+[PATCH_ONLY] v1.2.14: Tambah 16 titik logistik makanan/air/herbal di Bab 3-7 agar sistem lapar seimbang di semua bab

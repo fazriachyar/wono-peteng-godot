@@ -420,3 +420,55 @@ static func apply_prop_cull(node: Node, max_dist: float, small_shadow_cutoff: fl
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if ch.get_child_count() > 0:
 			apply_prop_cull(ch, max_dist, small_shadow_cutoff, small_dist)
+
+
+static func spawn_survival_pickup(
+	parent: Node3D,
+	node_name: String,
+	pos: Vector3,
+	consumable_id: String,
+	prompt_label: String,
+	rot_y: float = 0.0
+) -> Interactable:
+	var item_labels: Dictionary = {
+		"berry": "Buah Berry Hutan",
+		"mushroom": "Jamur Hutan",
+		"herb": "Daun Herbal",
+		"honey": "Sarang Madu Liar",
+		"bamboo_water": "Air Bambu",
+		"resin": "Getah Pinus",
+	}
+	var item_glbs: Dictionary = {
+		"berry": "res://assets/models/items/item_berry_cluster.glb",
+		"mushroom": "res://assets/models/items/item_mushroom_cluster.glb",
+		"herb": "res://assets/models/items/item_herb_bundle.glb",
+		"honey": "res://assets/models/items/item_honeycomb.glb",
+		"bamboo_water": "res://assets/models/items/item_bamboo_canteen.glb",
+		"resin": "res://assets/models/items/item_pine_resin.glb",
+	}
+	var it: Interactable = Interactable.new()
+	it.name = node_name
+	it.prompt_label = prompt_label
+	it.consumable_id = consumable_id
+	it.consumable_label = str(item_labels.get(consumable_id, "Logistik"))
+	it.one_shot = true
+	it.disappear_on_use = true
+	it.interact_radius = 2.8
+	it.position = pos
+	it.rotation.y = rot_y
+	it.collision_layer = 4
+	it.collision_mask = 0
+	var col: CollisionShape3D = CollisionShape3D.new()
+	var sh: BoxShape3D = BoxShape3D.new()
+	sh.size = Vector3(0.75, 0.75, 0.75)
+	col.shape = sh
+	col.position = Vector3(0.0, 0.30, 0.0)
+	it.add_child(col)
+	var glb_path: String = str(item_glbs.get(consumable_id, ""))
+	if not glb_path.is_empty() and ResourceLoader.exists(glb_path):
+		var sc: float = 1.25 if consumable_id == "bamboo_water" else 1.15
+		var inst: Node3D = spawn_glb(it, "PickupVisual", glb_path, Vector3(0.0, 0.02, 0.0), Vector3.ZERO, Vector3(sc, sc, sc))
+		if inst != null:
+			apply_prop_cull(inst, 28.0, 0.5, 22.0)
+	parent.add_child(it)
+	return it
