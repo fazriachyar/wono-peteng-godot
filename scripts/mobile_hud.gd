@@ -270,6 +270,13 @@ var _ending_body_lbl: Label
 var _ending_summary_lbl: Label
 
 
+var _touch_scroll_containers: Array[ScrollContainer] = []
+var _ts_active_sc: ScrollContainer = null
+var _ts_touch_index: int = -1
+var _ts_start_pos: Vector2 = Vector2.ZERO
+var _ts_last_pos: Vector2 = Vector2.ZERO
+var _ts_dragging: bool = false
+var _ts_vel: float = 0.0
 static var _fana_intro_played: bool = false
 var _fana_intro_overlay: ColorRect = null
 var _fana_intro_layer: CanvasLayer = null
@@ -385,6 +392,15 @@ func toggle_phone() -> void:
 		_player.set_phone_open(will_open)
 
 
+func _force_close_phone() -> void:
+	if _phone_panel != null:
+		_phone_panel.visible = false
+	if _player != null:
+		_player.set_phone_open(false)
+	_joy_touch_index = -1
+	_look_touch_index = -1
+
+
 func toggle_map_in_phone() -> void:
 	if GameManager.state != GameManager.GameState.PLAYING or _cutscene_active:
 		return
@@ -430,6 +446,17 @@ func toggle_quest_panel() -> void:
 func _process(delta: float) -> void:
 	if _fana_intro_layer != null:
 		_tick_fana_intro(delta)
+	# Pengaman mutlak: jika UI HP tertutup tapi tangan pemain masih terkunci memegang HP, langsung lepaskan
+	if _phone_panel != null and not _phone_panel.visible and _player != null and _player.has_method("is_phone_open") and _player.is_phone_open():
+		_player.set_phone_open(false)
+	# Inersia smooth untuk universal touch-scroll
+	if not _ts_dragging and absf(_ts_vel) > 12.0 and _ts_active_sc != null and is_instance_valid(_ts_active_sc) and _ts_active_sc.is_visible_in_tree():
+		var step_px: int = int(round(_ts_vel * delta))
+		if step_px != 0:
+			_ts_active_sc.scroll_vertical = maxi(0, _ts_active_sc.scroll_vertical - step_px)
+		_ts_vel *= exp(-7.5 * delta)
+	elif not _ts_dragging:
+		_ts_vel = 0.0
 	if _perf_label != null and GameManager.gfx_show_fps and GameManager.state == GameManager.GameState.PLAYING:
 		_perf_label.visible = true
 		_perf_accum += delta
@@ -696,16 +723,70 @@ func _update_joystick(touch_pos: Vector2) -> void:
 		_player.set_virtual_move(norm)
 
 
+func _register_touch_scroll(sc: ScrollContainer) -> void:
+	if sc == null:
+		return
+	sc.follow_focus = false
+	sc.scroll_deadzone = 10
+	if not _touch_scroll_containers.has(sc):
+		_touch_scroll_containers.append(sc)
+
+
+func _find_visible_scroll_at(pos: Vector2) -> ScrollContainer:
+	for i: int in range(_touch_scroll_containers.size() - 1, -1, -1):
+		var sc: ScrollContainer = _touch_scroll_containers[i]
+		if sc == null or not is_instance_valid(sc):
+			continue
+		if not sc.is_visible_in_tree():
+			continue
+		if sc.get_global_rect().has_point(pos):
+			return sc
+	return null
+
+
 func _input(event: InputEvent) -> void:
-	# Selalu tangkap pelepasan jari (touch up) meski cutscene/UI sedang aktif agar analog & kamera tidak pernah macet!
+	# Universal smooth finger-drag scroll untuk semua ScrollContainer (meski menyentuh di atas tombol/panel/slider)
 	if event is InputEventScreenTouch:
 		var st: InputEventScreenTouch = event
-		if not st.pressed:
+		if st.pressed:
+			if _ts_touch_index == -1:
+				var hit_sc: ScrollContainer = _find_visible_scroll_at(st.position)
+				if hit_sc != null:
+					_ts_active_sc = hit_sc
+					_ts_touch_index = st.index
+					_ts_start_pos = st.position
+					_ts_last_pos = st.position
+					_ts_dragging = false
+					_ts_vel = 0.0
+		else:
+			if st.index == _ts_touch_index:
+				var was_drag: bool = _ts_dragging
+				_ts_touch_index = -1
+				_ts_dragging = false
+				if was_drag:
+					get_viewport().set_input_as_handled()
+			# Selalu tangkap pelepasan jari (touch up) meski cutscene/UI sedang aktif agar analog & kamera tidak pernah macet!
 			if st.index == _joy_touch_index:
 				_joy_touch_index = -1
 				_reset_joystick()
 			if st.index == _look_touch_index:
 				_look_touch_index = -1
+	elif event is InputEventScreenDrag:
+		var sd: InputEventScreenDrag = event
+		if sd.index == _ts_touch_index and _ts_active_sc != null and is_instance_valid(_ts_active_sc) and _ts_active_sc.is_visible_in_tree():
+			var total_d: Vector2 = sd.position - _ts_start_pos
+			var step_d: Vector2 = sd.position - _ts_last_pos
+			_ts_last_pos = sd.position
+			if not _ts_dragging:
+				# Mulai scroll vertikal hanya jika gerakan jelas vertikal (agar HSlider horizontal tetap mudah digeser)
+				if absf(total_d.y) > 10.0 and absf(total_d.y) > absf(total_d.x) * 1.15:
+					_ts_dragging = true
+					_ts_active_sc.scroll_vertical = maxi(0, _ts_active_sc.scroll_vertical - int(round(total_d.y)))
+					get_viewport().set_input_as_handled()
+			else:
+				_ts_active_sc.scroll_vertical = maxi(0, _ts_active_sc.scroll_vertical - int(round(step_d.y)))
+				_ts_vel = clampf(step_d.y * 55.0, -2400.0, 2400.0)
+				get_viewport().set_input_as_handled()
 
 
 func _notification(what: int) -> void:
@@ -1452,7 +1533,7 @@ func _open_logbook_reader(first_time: bool) -> void:
 	if _logbook_reader == null:
 		return
 	if _phone_panel != null and _phone_panel.visible:
-		_phone_panel.visible = false
+		_force_close_phone()
 	if _quest_panel != null and _quest_panel.visible:
 		_quest_panel.visible = false
 	_reset_joystick()
@@ -1481,7 +1562,7 @@ func _open_keypad_puzzle(puzzle_id: String, title: String, clue_text: String, ex
 	if _keypad_modal == null:
 		return
 	if _phone_panel != null and _phone_panel.visible:
-		_phone_panel.visible = false
+		_force_close_phone()
 	if _quest_panel != null and _quest_panel.visible:
 		_quest_panel.visible = false
 	_reset_joystick()
@@ -2080,7 +2161,8 @@ func _add_stat_bar(parent: VBoxContainer, icon_path: String, fill_color: Color) 
 
 
 func _apply_touch_scrollbar(scroll: ScrollContainer) -> void:
-	scroll.follow_focus = true
+	_register_touch_scroll(scroll)
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	var vbar: VScrollBar = scroll.get_v_scroll_bar()
 	if vbar == null:
 		return
@@ -2269,12 +2351,20 @@ func _build_phone_panel() -> void:
 	_apply_touch_scrollbar(home_scroll)
 	_phone_home_view.add_child(home_scroll)
 
+	var app_grid_margin: MarginContainer = MarginContainer.new()
+	app_grid_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	app_grid_margin.add_theme_constant_override("margin_top", 10)
+	app_grid_margin.add_theme_constant_override("margin_left", 4)
+	app_grid_margin.add_theme_constant_override("margin_right", 8)
+	app_grid_margin.add_theme_constant_override("margin_bottom", 8)
+	home_scroll.add_child(app_grid_margin)
+
 	var app_grid: GridContainer = GridContainer.new()
 	app_grid.columns = 4
 	app_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	app_grid.add_theme_constant_override("h_separation", 6)
-	app_grid.add_theme_constant_override("v_separation", 6)
-	home_scroll.add_child(app_grid)
+	app_grid.add_theme_constant_override("v_separation", 10)
+	app_grid_margin.add_child(app_grid)
 
 	var apps: Array[Dictionary] = [
 		{"id": "messages", "label": "Pesan", "icon": "res://assets/textures/ui/app_messages.png"},
@@ -2321,10 +2411,10 @@ func _build_phone_panel() -> void:
 
 		var badge_panel: PanelContainer = PanelContainer.new()
 		badge_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		badge_panel.offset_left = -20
-		badge_panel.offset_top = -5
-		badge_panel.offset_right = 5
-		badge_panel.offset_bottom = 20
+		badge_panel.offset_left = -18
+		badge_panel.offset_top = -6
+		badge_panel.offset_right = 4
+		badge_panel.offset_bottom = 16
 		badge_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		badge_panel.visible = false
 		badge_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.96, 0.18, 0.16, 1.0), Color(1.0, 0.96, 0.92, 0.95), 12, 2))
@@ -2607,8 +2697,7 @@ func _populate_phone_app(app_id: String) -> void:
 			_phone_app_title.text = "ARSIP FOTO & DOKUMEN"
 			_build_phone_archives_view()
 		"achievements":
-			if _phone_panel != null:
-				_phone_panel.visible = false
+			_force_close_phone()
 			_open_achievements_panel()
 
 
@@ -3057,8 +3146,9 @@ func _make_pc_glass_panel(accent_border: Color = Color(1.0, 1.0, 1.0, 0.14)) -> 
 
 
 func _style_pc_clean_scroll(sc: ScrollContainer) -> void:
+	_register_touch_scroll(sc)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 
 
 func _style_pc_title(lbl: Label, sz: int = 24) -> void:
@@ -3203,8 +3293,8 @@ func _build_main_menu() -> void:
 	var center_wrap: VBoxContainer = VBoxContainer.new()
 	center_wrap.anchor_left = 0.24
 	center_wrap.anchor_right = 0.76
-	center_wrap.anchor_top = 0.73
-	center_wrap.anchor_bottom = 0.992
+	center_wrap.anchor_top = 0.63
+	center_wrap.anchor_bottom = 0.945
 	center_wrap.offset_left = 0
 	center_wrap.offset_right = 0
 	center_wrap.offset_top = 0
@@ -3333,8 +3423,9 @@ func _build_main_menu() -> void:
 	)
 	_menu_play_sub_vbox.add_child(_chapter_select_btn)
 
-	var back_sub_btn: Button = _make_clean_text_menu_button("Kembali", 15, false)
-	back_sub_btn.add_theme_color_override("font_color", Color(0.68, 0.70, 0.72, 0.78))
+	var back_sub_btn: Button = _make_clean_text_menu_button("Kembali", 18, false)
+	back_sub_btn.custom_minimum_size = Vector2(180, 44)
+	back_sub_btn.add_theme_color_override("font_color", Color(0.88, 0.91, 0.95, 0.96))
 	back_sub_btn.pressed.connect(func() -> void:
 		if _menu_swipe_moved:
 			return
@@ -4218,8 +4309,7 @@ func _add_archive_item_card(title_str: String, desc_str: String, photo_path: Str
 		var btn_log: Button = _make_menu_button("Buka Buku Log", false)
 		btn_log.custom_minimum_size = Vector2(0, 32)
 		btn_log.pressed.connect(func() -> void:
-			if _phone_panel != null:
-				_phone_panel.visible = false
+			_force_close_phone()
 			QuestManager.logbook_reader_requested.emit(false)
 		)
 		vb.add_child(btn_log)
@@ -5401,8 +5491,8 @@ func _build_credits_panel() -> void:
 	var card: PanelContainer = PanelContainer.new()
 	card.anchor_left = 0.12
 	card.anchor_right = 0.88
-	card.anchor_top = 0.06
-	card.anchor_bottom = 0.94
+	card.anchor_top = 0.05
+	card.anchor_bottom = 0.895
 	card.offset_left = 0
 	card.offset_right = 0
 	card.offset_top = 0
@@ -6546,9 +6636,10 @@ func _build_save_slot_panel() -> void:
 	_save_slot_list_vb.add_theme_constant_override("separation", 10)
 	scroll.add_child(_save_slot_list_vb)
 
-	_save_slot_close_btn = _make_menu_button("Tutup", false)
+	_save_slot_close_btn = _make_menu_button("Kembali", false)
 	_save_slot_close_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_save_slot_close_btn.custom_minimum_size = Vector2(0, 46)
+	_save_slot_close_btn.custom_minimum_size = Vector2(0, 52)
+	_save_slot_close_btn.add_theme_font_size_override("font_size", 16)
 	_save_slot_close_btn.pressed.connect(func() -> void:
 		var back_to_diff: bool = (_save_slot_mode == "new_game" and GameManager.state == GameManager.GameState.MAIN_MENU)
 		_close_save_slot_panel()

@@ -249,6 +249,10 @@ func set_phone_open(opened: bool) -> void:
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE if opened else Input.MOUSE_MODE_CAPTURED)
 
 
+func is_phone_open() -> bool:
+	return _phone_open
+
+
 func _on_horror_pulse(intensity: float) -> void:
 	var scale_shake: float = clampf(GameManager.camera_shake_scale, 0.0, 1.0)
 	_shake_strength = maxf(_shake_strength, clampf(intensity, 0.0, 1.0) * 0.48 * scale_shake)
