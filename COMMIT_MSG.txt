@@ -1,1 +1,7 @@
-v1.2.3 (code 190 / v187): Uniform bright round flashlight beam across all chapters & rain exposure balance [PATCH_ONLY]
+perf(ch3,gles3): recursive GLB culling in Dukuh Sela & GLES3 shader prewarm (v1.2.4)
+
+- Fix non-recursive culling in WorldBuilder._build_abandoned_village_house() that left 670+ interior/door GLB meshes un-culled and casting 2-cascade shadows through closed walls in Bab 3
+- Isolate Balai Desa small GLB props (108 meshes) from shadow casting and align Ch3 fog culling distances (42-54m) & lantern distance culling (34m)
+- Add boot GLES3 shader prewarm for triplanar+normal PBR props, alpha-scissor MultiMesh weeds, and rain GPUParticles3D under Spot/Omni lights to eliminate 144-148 ms first-draw hitches
+- Prevent lightning flashes from toggling night shadow distance mid-storm
+- Bump version to 1.2.4 (versionCode 191) [PATCH_ONLY]

@@ -5621,6 +5621,13 @@ func _gpu_prewarm_equipment_in_frustum() -> void:
 	spot.shadow_enabled = GameManager.gfx_shadows_enabled and not GameManager.quality_low
 	stage.add_child(spot)
 
+	var omni: OmniLight3D = OmniLight3D.new()
+	omni.position = Vector3(0.3, 0.15, 0.6)
+	omni.light_energy = 0.04
+	omni.omni_range = 6.0
+	omni.shadow_enabled = false
+	stage.add_child(omni)
+
 	var prewarm_glbs: Array[String] = [
 		"res://assets/models/equipment/flashlight.glb",
 		"res://assets/models/equipment/axe.glb",

@@ -3345,17 +3345,23 @@ static func _build_abandoned_village_house(
 		_spawn_walkable_ramp(h, "HouseEntryRamp", Vector3(0.0, -0.06, d * 0.5 + 1.35), Vector3(0.0, found_h + 0.02, d * 0.5 + 0.05), 1.65)
 
 	# Jimat penolak bala (janur & kain merah putih) tergantung di atas pintu rumah warga Dukuh Sela
-	_try_spawn_glb(h, "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", Vector3(0.0, found_h + door_h + 0.08, d * 0.5 + 0.07), Vector3(1.10, 1.10, 1.10), 0.0)
-	# Interior rumah warga bervariasi (Blender GLB: bale-bale bambu + kendi terguling, kursi rotan jati, peti makan/alat)
-	if not _try_spawn_glb(h, "res://assets/models/props_ch3/ch3_bamboo_bale_table.glb", Vector3(-w * 0.22, found_h, -d * 0.22), Vector3(1.02, 1.02, 1.02), 0.12 if variant % 2 == 0 else -0.18):
-		_spawn_box(h, "InnerDipan", Vector3(-w * 0.24, found_h + 0.24, -d * 0.22), Vector3(minf(1.65, w * 0.36), 0.42, minf(1.10, d * 0.30)), wood_m, true)
+	var talisman_root: Node3D = Node3D.new()
+	talisman_root.name = "HouseTalismanProps"
+	h.add_child(talisman_root)
+	_try_spawn_glb(talisman_root, "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", Vector3(0.0, found_h + door_h + 0.08, d * 0.5 + 0.07), Vector3(1.10, 1.10, 1.10), 0.0)
+	# Interior rumah warga bervariasi (dikelompokkan agar culling & shadow-off rekursif memotong 570+ DC tersembunyi di balik dinding!)
+	var interior_root: Node3D = Node3D.new()
+	interior_root.name = "HouseInteriorProps"
+	h.add_child(interior_root)
+	if not _try_spawn_glb(interior_root, "res://assets/models/props_ch3/ch3_bamboo_bale_table.glb", Vector3(-w * 0.22, found_h, -d * 0.22), Vector3(1.02, 1.02, 1.02), 0.12 if variant % 2 == 0 else -0.18):
+		_spawn_box(interior_root, "InnerDipan", Vector3(-w * 0.24, found_h + 0.24, -d * 0.22), Vector3(minf(1.65, w * 0.36), 0.42, minf(1.10, d * 0.30)), wood_m, true)
 	_spawn_invisible_collider(h, "InnerBaleCol", Vector3(-w * 0.22, found_h + 0.25, -d * 0.22), Vector3(1.48, 0.50, 0.62))
-	if not _try_spawn_glb(h, "res://assets/models/props_ch3/ch3_javanese_chair_rattan.glb", Vector3(w * 0.24, found_h, -d * 0.14), Vector3(1.05, 1.05, 1.05), -0.65 + float(variant) * 0.45):
-		_spawn_box(h, "InnerTable", Vector3(w * 0.25, found_h + 0.38, -d * 0.18), Vector3(0.85, 0.72, 0.65), bark_m, true)
+	if not _try_spawn_glb(interior_root, "res://assets/models/props_ch3/ch3_javanese_chair_rattan.glb", Vector3(w * 0.24, found_h, -d * 0.14), Vector3(1.05, 1.05, 1.05), -0.65 + float(variant) * 0.45):
+		_spawn_box(interior_root, "InnerTable", Vector3(w * 0.25, found_h + 0.38, -d * 0.18), Vector3(0.85, 0.72, 0.65), bark_m, true)
 	if variant % 2 == 0:
-		_try_spawn_glb(h, "res://assets/models/props_ch2/ch2_logger_meal_crate.glb", Vector3(w * 0.22, found_h, d * 0.14), Vector3(0.95, 0.95, 0.95), 0.35)
+		_try_spawn_glb(interior_root, "res://assets/models/props_ch2/ch2_logger_meal_crate.glb", Vector3(w * 0.22, found_h, d * 0.14), Vector3(0.95, 0.95, 0.95), 0.35)
 	else:
-		_try_spawn_glb(h, "res://assets/models/props_ch2/ch2_wooden_tool_crate.glb", Vector3(w * 0.22, found_h, d * 0.14), Vector3(0.82, 0.82, 0.82), -0.28)
+		_try_spawn_glb(interior_root, "res://assets/models/props_ch2/ch2_wooden_tool_crate.glb", Vector3(w * 0.22, found_h, d * 0.14), Vector3(0.82, 0.82, 0.82), -0.28)
 
 	# Kolom kayu sudut tua
 	for sx: float in [-w * 0.5, w * 0.5]:
@@ -3414,23 +3420,34 @@ static func _build_abandoned_village_house(
 	fence.rotation_degrees = Vector3(4.0, 8.0, -14.0)
 	_spawn_box(h, "FencePost", Vector3(-w * 0.38 - 0.9, 0.48, d * 0.5 + 1.95), Vector3(0.10, 0.98, 0.10), bark_m, false)
 
-	# Culling & shadow hygiene zero-visual-loss untuk Dukuh Sela berkabut pekat (pangkas ratusan DC & shadow caster tersembunyi)
+	# Culling & shadow hygiene rekursif zero-visual-loss untuk Dukuh Sela berkabut pekat:
+	# Interior tertutup dinding & jimat kecil dicull ketat (shadow OFF), cangkang rumah dicocokkan dengan jarak kabut 52m.
+	_apply_ch3_cull(interior_root, 16.0, true)
+	_apply_ch3_cull(talisman_root, 26.0, true)
 	for ch_node: Node in h.get_children():
+		if ch_node == interior_root or ch_node == talisman_root:
+			continue
 		if not (ch_node is MeshInstance3D):
+			if ch_node.name == "VillageHouseDoor":
+				_apply_ch3_cull(ch_node, 44.0, true)
 			continue
 		var mi: MeshInstance3D = ch_node as MeshInstance3D
 		var nm: String = mi.name
 		if nm.begins_with("Inner"):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mi.visibility_range_end = 26.0
-			mi.visibility_range_end_margin = 3.0
-		elif nm.begins_with("CornerPost") or nm.begins_with("Win") or nm.begins_with("Broken") or nm == "FencePost":
+			mi.visibility_range_end = 16.0
+			mi.visibility_range_end_margin = 2.0
+		elif nm.begins_with("CornerPost") or nm.begins_with("Win") or nm.begins_with("Broken") or nm == "FencePost" or nm == "TornTarp":
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mi.visibility_range_end = 42.0
+			mi.visibility_range_end = 36.0
+			mi.visibility_range_end_margin = 4.0
+		elif nm == "Foundation" or nm == "PorchDeck" or nm.contains("Roof"):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.visibility_range_end = 52.0
 			mi.visibility_range_end_margin = 4.0
 		else:
-			mi.visibility_range_end = 68.0
-			mi.visibility_range_end_margin = 5.0
+			mi.visibility_range_end = 52.0
+			mi.visibility_range_end_margin = 4.0
 	return h
 
 
@@ -3491,7 +3508,7 @@ static func _spawn_ch3_abandoned_multimeshes(parent: Node3D, mats: Dictionary) -
 	weed_mmi.multimesh = weed_mm
 	weed_mmi.material_override = weed_mat
 	weed_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	weed_mmi.visibility_range_end = 72.0
+	weed_mmi.visibility_range_end = 42.0
 	parent.add_child(weed_mmi)
 
 	# 2) MultiMesh Papan Kayu & Tiang Pagar Roboh Berserakan (1 draw call!)
@@ -3513,7 +3530,7 @@ static func _spawn_ch3_abandoned_multimeshes(parent: Node3D, mats: Dictionary) -
 	plank_mmi.multimesh = plank_mm
 	plank_mmi.material_override = mats["wood"]
 	plank_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	plank_mmi.visibility_range_end = 68.0
+	plank_mmi.visibility_range_end = 38.0
 	parent.add_child(plank_mmi)
 
 	# 3) MultiMesh Tumpukan Daun Kering & Puing (1 draw call!)
@@ -3541,7 +3558,7 @@ static func _spawn_ch3_abandoned_multimeshes(parent: Node3D, mats: Dictionary) -
 	leaf_mmi.multimesh = leaf_mm
 	leaf_mmi.material_override = leaf_mat
 	leaf_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	leaf_mmi.visibility_range_end = 64.0
+	leaf_mmi.visibility_range_end = 34.0
 	parent.add_child(leaf_mmi)
 
 	return {"weeds": weed_mmi, "planks": plank_mmi, "leaves": leaf_mmi}
@@ -3622,7 +3639,7 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 		Vector3(1.52, 1.50, 1.32), Vector3(1.0, 1.4, 1.0), false, false
 	)
 	var l1: OmniLight3D = _spawn_local_light(gardu, "GarduLantern", Vector3(1.2, 2.25, 1.1), Color(1.0, 0.68, 0.30), 1.45, 15.0)
-	_apply_ch3_cull(gardu, 52.0, true)
+	_apply_ch3_cull(gardu, 46.0, true)
 	village_lanterns.append(l1)
 	b_count += 1
 
@@ -3645,15 +3662,18 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 		var raf: MeshInstance3D = _spawn_box(balai, "BalaiRafter_%d" % ri, Vector3(2.4 + float(ri) * 1.15, 4.25, 2.0), Vector3(0.14, 0.16, 4.8), mats["bark"], false)
 		raf.rotation_degrees = Vector3(24.0, 0.0, float(ri - 1) * 5.0)
 	# Kursi rotan kayu jati berantakan (Blender GLB) & meja arsip tua
+	var balai_props: Node3D = Node3D.new()
+	balai_props.name = "BalaiSmallProps"
+	balai.add_child(balai_props)
 	for ci: int in range(4):
 		var cx_b: float = -3.2 + float(ci) * 1.85
 		var cz_b: float = 0.8 - float(ci % 2) * 1.6
-		if not _try_spawn_glb(balai, "res://assets/models/props_ch3/ch3_javanese_chair_rattan.glb", Vector3(cx_b, 0.37, cz_b), Vector3(1.08, 1.08, 1.08), deg_to_rad(18.0 + float(ci) * 37.0)):
-			var ch: MeshInstance3D = _spawn_box(balai, "BalaiChair_%d" % ci, Vector3(cx_b, 0.56, cz_b), Vector3(0.56, 0.52, 0.56), mats["wood"], false)
+		if not _try_spawn_glb(balai_props, "res://assets/models/props_ch3/ch3_javanese_chair_rattan.glb", Vector3(cx_b, 0.37, cz_b), Vector3(1.08, 1.08, 1.08), deg_to_rad(18.0 + float(ci) * 37.0)):
+			var ch: MeshInstance3D = _spawn_box(balai_props, "BalaiChair_%d" % ci, Vector3(cx_b, 0.56, cz_b), Vector3(0.56, 0.52, 0.56), mats["wood"], false)
 			ch.rotation_degrees = Vector3(0.0, 18.0 + float(ci) * 37.0, 0.0)
 	_spawn_box(balai, "BalaiDesk", Vector3(-1.4, 0.78, -1.5), Vector3(1.85, 0.84, 0.88), mats["wood"], true)
-	_try_spawn_glb(balai, "res://assets/models/props_ch1/ch1_darma_folder_stack.glb", Vector3(-2.02, 1.20, -1.46), Vector3(1.15, 1.15, 1.15), 0.35)
-	_try_spawn_glb(balai, "res://assets/models/props_ch1/ch1_darma_coffee_mug.glb", Vector3(-0.78, 1.20, -1.32), Vector3(1.12, 1.12, 1.12), -0.5)
+	_try_spawn_glb(balai_props, "res://assets/models/props_ch1/ch1_darma_folder_stack.glb", Vector3(-2.02, 1.20, -1.46), Vector3(1.15, 1.15, 1.15), 0.35)
+	_try_spawn_glb(balai_props, "res://assets/models/props_ch1/ch1_darma_coffee_mug.glb", Vector3(-0.78, 1.20, -1.32), Vector3(1.12, 1.12, 1.12), -0.5)
 	# Papan nama pudar miring bertekstur cat kelupas kustom
 	var sign_board: MeshInstance3D = _spawn_box(balai, "BalaiSignBoard", Vector3(0.0, 3.35, 3.72), Vector3(4.6, 0.96, 0.10), mats["wood"], false)
 	sign_board.rotation_degrees.z = -3.5
@@ -3680,15 +3700,16 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 		Color(0.55, 0.38, 0.20), "res://assets/models/darma_logbook.glb", true, false
 	)
 	# Puzzle #2: Peti Besi Arsip Kades Dukuh Sela (Gembok 4 Digit 1815)
-	_try_spawn_glb(balai, "res://assets/models/props_ch2/ch2_wooden_tool_crate.glb", Vector3(1.85, 0.37, -1.65), Vector3(1.05, 1.05, 1.05), -0.18)
-	_try_spawn_glb(balai, "res://assets/models/props_ch1/ch1_rusty_chain_padlock.glb", Vector3(1.85, 0.78, -1.22), Vector3(0.95, 0.95, 0.95), 0.0)
+	_try_spawn_glb(balai_props, "res://assets/models/props_ch2/ch2_wooden_tool_crate.glb", Vector3(1.85, 0.37, -1.65), Vector3(1.05, 1.05, 1.05), -0.18)
+	_try_spawn_glb(balai_props, "res://assets/models/props_ch1/ch1_rusty_chain_padlock.glb", Vector3(1.85, 0.78, -1.22), Vector3(0.95, 0.95, 0.95), 0.0)
 	_spawn_invisible_interactable(
 		balai, "Ch3KadesLockbox", "Buka Peti Arsip Kades (Gembok 4 Digit)", "ch3_kades_lockbox",
 		Vector3(1.85, 0.78, -1.55), Vector3(1.35, 1.25, 1.35), false, false
 	)
-	_try_spawn_glb(balai, "res://assets/models/props_ch2/ch2b_hanging_storm_lantern.glb", Vector3(-4.2, 2.75, 2.8), Vector3(1.15, 1.15, 1.15), 0.0)
+	_try_spawn_glb(balai_props, "res://assets/models/props_ch2/ch2b_hanging_storm_lantern.glb", Vector3(-4.2, 2.75, 2.8), Vector3(1.15, 1.15, 1.15), 0.0)
 	var l2: OmniLight3D = _spawn_local_light(balai, "BalaiLantern", Vector3(-4.2, 2.95, 2.8), Color(1.0, 0.66, 0.28), 1.35, 16.0)
-	_apply_ch3_cull(balai, 62.0, false)
+	_apply_ch3_cull(balai, 54.0, false)
+	_apply_ch3_cull(balai_props, 28.0, true)
 	village_lanterns.append(l2)
 	b_count += 1
 
@@ -3714,7 +3735,7 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 		bedug.rotation_degrees = Vector3(0.0, 16.0, -5.0)
 	_spawn_invisible_collider(langgar, "BedugCol", Vector3(-2.05, 1.38, 2.45), Vector3(1.0, 1.30, 1.38))
 	_try_spawn_glb(langgar, "res://assets/models/props_ch2/ch2_darma_broken_lantern.glb", Vector3(1.85, 0.72, 2.55), Vector3(1.18, 1.18, 1.18), -0.7)
-	_apply_ch3_cull(langgar, 58.0, true)
+	_apply_ch3_cull(langgar, 50.0, true)
 	b_count += 1
 
 	# === #4 WARUNG / GUDANG KAYU TUA (Timur — tempat Jaka terluka, gelap total) ===
@@ -3736,7 +3757,7 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 	_try_spawn_glb(gudang, "res://assets/models/props_ch3/ch3_village_handcart.glb", Vector3(3.15, 0.0, 3.65), Vector3(1.05, 1.05, 1.05), -0.45)
 	_try_spawn_glb(gudang, "res://assets/models/props_ch2/ch2_wooden_tool_crate.glb", Vector3(2.15, 0.32, 2.35), Vector3(1.0, 1.0, 1.0), 0.18)
 	_try_spawn_glb(gudang, "res://assets/models/props_ch2/ch2_logger_meal_crate.glb", Vector3(0.55, 0.32, 2.45), Vector3(1.05, 1.05, 1.05), -0.25)
-	_apply_ch3_cull(gudang, 58.0, true)
+	_apply_ch3_cull(gudang, 50.0, true)
 	b_count += 1
 
 	# === #5..#14: 10 RUMAH WARGA KAYU & BAMBU (4 Variasi Bentuk, Rotasi, Ukuran — SEMUA GELAP!) ===
@@ -3845,7 +3866,7 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 	var w_beam: MeshInstance3D = _spawn_box(well, "WellBeam", Vector3(0.0, 2.65, 0.0), Vector3(2.8, 0.18, 0.18), mats["wood"], false)
 	w_beam.rotation_degrees.z = -3.0
 	_try_spawn_glb(well, "res://assets/models/props_ch3/ch3_well_pulley_bucket.glb", Vector3.ZERO, Vector3.ONE, 0.0)
-	_apply_ch3_cull(well, 48.0, true)
+	_apply_ch3_cull(well, 42.0, true)
 	_spawn_interactable(
 		parent, "ClueSesajenSumur", "Periksa Jejak Sesajen Tua di Tepi Sumur", "ch3_clue_sesajen",
 		Vector3(0.0, wy + 0.02, -32.2), Vector3(0.78, 0.32, 0.78),
@@ -3878,7 +3899,7 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 	_try_spawn_glb(gate_n, "res://assets/models/props_ch1/ch1_ritual_offering.glb", Vector3(-2.85, 0.02, 1.25), Vector3(1.28, 1.28, 1.28), 0.2)
 	_try_spawn_glb(gate_n, "res://assets/models/props_ch1/ch1_ritual_offering.glb", Vector3(2.85, 0.02, 1.25), Vector3(1.28, 1.28, 1.28), -0.3)
 	var l3: OmniLight3D = _spawn_local_light(gate_n, "SealLantern", Vector3(0.0, 3.4, 0.8), Color(0.95, 0.28, 0.20), 1.4, 15.0)
-	_apply_ch3_cull(gate_n, 64.0, true)
+	_apply_ch3_cull(gate_n, 52.0, true)
 	village_lanterns.append(l3)
 
 	# === JEJAK KEPANIKAN WARGA DUKUH SELA (Gerobak ditinggal, sepeda onthel, bale-bale teras) ===
@@ -3896,7 +3917,7 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 	_try_spawn_glb(panic_root, "res://assets/models/props_ch3/ch3_bamboo_bale_table.glb", Vector3(-13.8, bl1_y, 16.5), Vector3(1.08, 1.08, 1.08), 1.45)
 	var bl2_y: float = TerrainBuilder.height_at(15.2, -26.5, false)
 	_try_spawn_glb(panic_root, "res://assets/models/props_ch3/ch3_bamboo_bale_table.glb", Vector3(15.2, bl2_y, -26.5), Vector3(1.08, 1.08, 1.08), -1.30)
-	_apply_ch3_cull(panic_root, 56.0, true)
+	_apply_ch3_cull(panic_root, 38.0, true)
 
 	# === GERBANG SELATAN DESA (0, 72) — Titik Masuk Bima & Kedatangan Pak Hendra ===
 	var gate_s: Node3D = Node3D.new()
@@ -3906,7 +3927,7 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 	_spawn_box(gate_s, "PillarL", Vector3(-3.0, 2.2, 0.0), Vector3(0.54, 4.4, 0.54), mats["bark"], true)
 	_spawn_box(gate_s, "PillarR", Vector3(3.0, 2.2, 0.0), Vector3(0.54, 4.4, 0.54), mats["bark"], true)
 	_spawn_box(gate_s, "CrossBeam", Vector3(0.0, 4.15, 0.0), Vector3(7.0, 0.44, 0.52), mats["wood"], false)
-	_apply_ch3_cull(gate_s, 54.0, true)
+	_apply_ch3_cull(gate_s, 48.0, true)
 
 	# === Prop MultiMesh Terbengkalai (3 draw call saja!) ===
 	var mms: Dictionary = _spawn_ch3_abandoned_multimeshes(parent, mats)

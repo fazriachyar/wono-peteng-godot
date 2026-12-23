@@ -20,6 +20,7 @@ var _ch1_extra_log_group: Node3D = null
 var _ch1_forage_group: Node3D = null
 var _day3_road_group: Node3D = null
 var _rain_particles: GPUParticles3D = null
+var _gles3_prewarmed: bool = false
 var _rain_active: bool = false
 var _lightning_timer: float = 9.0
 var _lightning_flash: float = 0.0
@@ -162,6 +163,7 @@ func _ready() -> void:
 	_setup_dynamic_sky()
 	_setup_cinematic_post_fx()
 	_setup_rain_particles()
+	call_deferred("_prewarm_gles3_shaders")
 
 	GameManager.register_runtime_capture(Callable(self, "_capture_runtime_save_state"))
 	GameManager.state_changed.connect(_on_state_changed)
@@ -1495,11 +1497,18 @@ func _update_atmosphere(_delta: float) -> void:
 		var near_seal: float = clampf((-player.global_position.z - 42.0) / 30.0, 0.0, 1.0)
 		env.fog_density = 0.024 + GameManager.horror_tension * 0.008 + near_seal * 0.010 + sin(_menu_time * 0.32) * 0.0008
 		env.fog_sky_affect = 0.26
+		var p_pos_ch3: Vector3 = player.global_position if (player != null and is_instance_valid(player)) else Vector3.ZERO
+		var ch3_l_max_sq: float = 1156.0 if _is_mobile_platform else 999999.0
 		for li: int in range(_ch3_lanterns.size()):
 			var vl: OmniLight3D = _ch3_lanterns[li]
 			if is_instance_valid(vl):
-				var lf: float = 0.72 + 0.28 * sin(_menu_time * (5.2 + float(li) * 2.1)) * sin(_menu_time * 1.9 + float(li))
-				vl.light_energy = (1.35 if li < 2 else 1.25) * lf
+				if vl.global_position.distance_squared_to(p_pos_ch3) > ch3_l_max_sq:
+					vl.visible = false
+					vl.light_energy = 0.0
+				else:
+					vl.visible = true
+					var lf: float = 0.72 + 0.28 * sin(_menu_time * (5.2 + float(li) * 2.1)) * sin(_menu_time * 1.9 + float(li))
+					vl.light_energy = (1.35 if li < 2 else 1.25) * lf
 	elif is_ch4_plus and not in_menu:
 		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_4:
 			# Stasiun Loko Tua: berkabut sedang-tebal, abu-biru dingin (lebih jernih saat chase agar 4 karakter & indikator terbaca jelas)
@@ -1579,7 +1588,8 @@ func _update_atmosphere(_delta: float) -> void:
 	# 1) Di Android High, perkecil directional_shadow_max_distance ke 32m saat malam (tanpa mengubah directional_shadow_mode
 	#    agar driver GLES3 TIDAK pernah memicu kompilasi ulang varian shader 130-150 ms saat transisi siang/malam!).
 	# 2) Matikan sampling cloud_shadow_tex siang yang tak terlihat di gelap malam pada terrain, rumput, pakis, & kanopi pohon.
-	var want_night_opt: int = 1 if (sun_light.light_energy <= 0.32 and not in_menu) else 0
+	var base_sun_energy: float = sun_light.light_energy - (_lightning_flash * 1.45 if _lightning_flash > 0.01 else 0.0)
+	var want_night_opt: int = 1 if (base_sun_energy <= 0.32 and not in_menu) else 0
 	if want_night_opt != _last_night_render_opt:
 		_last_night_render_opt = want_night_opt
 		var is_high_opt: bool = GameManager.gfx_shadows_enabled and not GameManager.gfx_low_fx and not GameManager.quality_low
@@ -4207,6 +4217,111 @@ func _clear_day2_darma_apparition() -> void:
 		_cs_ghost_darma.queue_free()
 	_cs_ghost_darma = null
 	_cs_ghost_darma_mats.clear()
+
+
+func _prewarm_gles3_shaders() -> void:
+	if _gles3_prewarmed or not is_inside_tree():
+		return
+	_gles3_prewarmed = true
+	var vp: Viewport = get_viewport()
+	if vp == null:
+		return
+	var cam: Camera3D = vp.get_camera_3d()
+	if cam == null or not is_instance_valid(cam):
+		cam = menu_camera
+	if cam == null or not is_instance_valid(cam):
+		return
+
+	# Kompilasi dini varian shader GLES3 yang sebelumnya memicu lonjakan 144-148 ms saat pertama masuk layar:
+	# 1) Triplanar + Normal PBR props, 2) MultiMesh Alpha-Scissor (ilalang Bab 3), 3) GPUParticles3D hujan + Spot/Omni light.
+	var stage: Node3D = Node3D.new()
+	stage.name = "Gles3ShaderPrewarmStage"
+	stage.position = Vector3(0.0, 0.0, -2.2)
+	cam.add_child(stage)
+
+	var spot: SpotLight3D = SpotLight3D.new()
+	spot.position = Vector3(0.0, 0.2, 1.2)
+	spot.light_energy = 0.02
+	spot.spot_range = 6.0
+	spot.spot_angle = 35.0
+	spot.shadow_enabled = false
+	stage.add_child(spot)
+
+	var omni: OmniLight3D = OmniLight3D.new()
+	omni.position = Vector3(0.25, 0.15, 0.5)
+	omni.light_energy = 0.02
+	omni.omni_range = 5.0
+	omni.shadow_enabled = false
+	stage.add_child(omni)
+
+	# 1) Triplanar + Normal PBR material (dipakai seluruh props_ch* GLB)
+	var pbr_mi: MeshInstance3D = MeshInstance3D.new()
+	var pbr_box: BoxMesh = BoxMesh.new()
+	pbr_box.size = Vector3(0.02, 0.02, 0.02)
+	pbr_mi.mesh = pbr_box
+	pbr_mi.position = Vector3(-0.08, -0.08, 0.0)
+	pbr_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var pbr_mat: StandardMaterial3D = StandardMaterial3D.new()
+	pbr_mat.uv1_triplanar = true
+	pbr_mat.uv1_world_triplanar = false
+	pbr_mat.roughness = 0.85
+	if ResourceLoader.exists("res://assets/textures/pbr_props/prop_weathered_teak.png"):
+		pbr_mat.albedo_texture = ResourceLoader.load("res://assets/textures/pbr_props/prop_weathered_teak.png") as Texture2D
+	if ResourceLoader.exists("res://assets/textures/pbr_props/prop_weathered_teak_normal.png"):
+		pbr_mat.normal_enabled = true
+		pbr_mat.normal_texture = ResourceLoader.load("res://assets/textures/pbr_props/prop_weathered_teak_normal.png") as Texture2D
+	pbr_mi.material_override = pbr_mat
+	stage.add_child(pbr_mi)
+
+	# 2) MultiMesh + TRANSPARENCY_ALPHA_SCISSOR + CULL_DISABLED (ilalang Bab 3)
+	var mm: MultiMesh = MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	var mq: QuadMesh = QuadMesh.new()
+	mq.size = Vector2(0.02, 0.02)
+	mm.mesh = mq
+	mm.instance_count = 1
+	mm.set_instance_transform(0, Transform3D(Basis.IDENTITY, Vector3(0.08, -0.08, 0.0)))
+	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var weed_mat: StandardMaterial3D = StandardMaterial3D.new()
+	weed_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if ResourceLoader.exists("res://assets/textures/jungle_leaf_alpha.png"):
+		weed_mat.albedo_texture = ResourceLoader.load("res://assets/textures/jungle_leaf_alpha.png") as Texture2D
+		weed_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		weed_mat.alpha_scissor_threshold = 0.35
+	mmi.material_override = weed_mat
+	stage.add_child(mmi)
+
+	# 3) GPUParticles3D hujan (ParticleProcessMaterial + BILLBOARD_FIXED_Y + TRANSPARENCY_ALPHA)
+	var rain_pw: GPUParticles3D = GPUParticles3D.new()
+	rain_pw.amount = 2
+	rain_pw.lifetime = 0.25
+	rain_pw.emitting = true
+	rain_pw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var rpm: ParticleProcessMaterial = ParticleProcessMaterial.new()
+	rpm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	rpm.emission_box_extents = Vector3(0.02, 0.02, 0.02)
+	rpm.gravity = Vector3(0.0, -5.0, 0.0)
+	rain_pw.process_material = rpm
+	var rqm: QuadMesh = QuadMesh.new()
+	rqm.size = Vector2(0.01, 0.02)
+	var rmat: StandardMaterial3D = StandardMaterial3D.new()
+	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rmat.albedo_color = Color(0.70, 0.80, 0.92, 0.05)
+	rmat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	rqm.material = rmat
+	rain_pw.draw_pass_1 = rqm
+	stage.add_child(rain_pw)
+
+	for _f: int in range(3):
+		if not is_inside_tree():
+			break
+		await get_tree().process_frame
+
+	if is_instance_valid(stage):
+		stage.queue_free()
 
 
 func _setup_rain_particles() -> void:
