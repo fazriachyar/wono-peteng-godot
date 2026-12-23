@@ -1,7 +1,7 @@
-perf(mobile,ch3): cut triplanar prop fragment taps, fix door culling & Ch3 lantern range (v1.2.6)
+perf(cpu,ch3,bench): fix Ch3 grass-ring CPU hotspot & add CPU/Physics telemetry to BenchmarkRunner (v1.2.7)
 
-- Skip triplanar normal map on small GLB props on mobile GLES3 (halves triplanar texture fetches 6->3 per pixel while preserving full 512px triplanar albedo + roughness/metallic)
-- Fix VillageHouseDoor_Frame name match in _build_abandoned_village_house() so all 10 Ch3 hinged doors cull cleanly at 36m with shadow OFF
-- Tighten Ch3 lantern mobile cull to 26m (well beyond 15-16m omni_range) so GarduLantern and BalaiLantern never overlap
-- Widen Ch3 dirt road grass exclusion slightly (1.85m -> 2.45m) to trim near-camera grass overdraw
-- Bump version to 1.2.6 (versionCode 193) [PATCH_ONLY]
+- Add TIME_PROCESS (Avg/Max ms), TIME_PHYSICS_PROCESS (Avg/Max ms), and OBJECT_NODE_COUNT to BenchmarkRunner report
+- Eliminate 640/frame Array[Vector3] heap allocations & 9600/frame sqrt() calls in ForestSpawner._is_excluded_for_grass() for Bab 3
+- Rewrite TerrainBuilder.ch3_road_dist() with scalar squared-distance + quadrant early-outs (1x sqrt instead of 13x Vector2/sqrt)
+- Pace mobile grass-ring refill to 4 rows/frame in ForestSpawner._process() to prevent mid-walk CPU spikes
+- Bump version to 1.2.7 (versionCode 194) [PATCH_ONLY]

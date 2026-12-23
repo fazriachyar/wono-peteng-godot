@@ -426,13 +426,24 @@ func _tree_shade_factor(wx: float, wz: float) -> float:
 	return clampf(1.0 - sqrt(min_d2) / 3.4, 0.0, 1.0)
 
 
+const CH3_GRASS_PADS: Array[Vector3] = [
+	Vector3(-2.0, 4.0, 38.44), Vector3(-46.0, -12.0, 23.04), Vector3(48.0, -22.0, 23.04),
+	Vector3(0.0, -34.0, 7.84), Vector3(-7.5, 60.5, 10.24), Vector3(-20.0, 42.0, 19.36),
+	Vector3(22.0, 38.0, 21.16), Vector3(-26.0, 16.0, 21.16), Vector3(-56.0, 26.0, 16.0),
+	Vector3(26.0, 18.0, 19.36), Vector3(56.0, 22.0, 21.16), Vector3(-42.0, -40.0, 21.16),
+	Vector3(-20.0, -28.0, 16.0), Vector3(24.0, -32.0, 19.36), Vector3(52.0, -48.0, 16.0),
+]
+var _is_mobile_os_cached: bool = false
+
+
 func _ready() -> void:
+	_is_mobile_os_cached = OS.has_feature("android") or OS.has_feature("mobile")
 	set_process(false)
 
 
 func _process(_delta: float) -> void:
 	if _grass_job_active:
-		_step_grass_job(8)
+		_step_grass_job(4 if _is_mobile_os_cached else 8)
 	else:
 		set_process(false)
 
@@ -638,15 +649,10 @@ func _is_excluded_for_grass(x: float, z: float, is_ch2: bool) -> bool:
 		if TerrainBuilder.is_ch3_village:
 			if TerrainBuilder.ch3_road_dist(x, z) < 2.45:
 				return true
-			var g_pads: Array[Vector3] = [
-				Vector3(-2.0, 4.0, 6.2), Vector3(-46.0, -12.0, 4.8), Vector3(48.0, -22.0, 4.8),
-				Vector3(0.0, -34.0, 2.8), Vector3(-7.5, 60.5, 3.2), Vector3(-20.0, 42.0, 4.4),
-				Vector3(22.0, 38.0, 4.6), Vector3(-26.0, 16.0, 4.6), Vector3(-56.0, 26.0, 4.0),
-				Vector3(26.0, 18.0, 4.4), Vector3(56.0, 22.0, 4.6), Vector3(-42.0, -40.0, 4.6),
-				Vector3(-20.0, -28.0, 4.0), Vector3(24.0, -32.0, 4.4), Vector3(52.0, -48.0, 4.0),
-			]
-			for gp: Vector3 in g_pads:
-				if Vector2(x - gp.x, z - gp.y).length() < gp.z:
+			for gp: Vector3 in CH3_GRASS_PADS:
+				var dx_g: float = x - gp.x
+				var dz_g: float = z - gp.y
+				if dx_g * dx_g + dz_g * dz_g < gp.z:
 					return true
 			return false
 		if TerrainBuilder.active_chapter == 8:

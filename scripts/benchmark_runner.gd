@@ -14,9 +14,12 @@ var _stage_elapsed: float = 0.0
 var _in_warmup: bool = true
 
 var _frame_ms_samples: PackedFloat32Array = PackedFloat32Array()
+var _cpu_ms_samples: PackedFloat32Array = PackedFloat32Array()
+var _phys_ms_samples: PackedFloat32Array = PackedFloat32Array()
 var _dc_samples: PackedInt32Array = PackedInt32Array()
 var _prim_samples: PackedInt32Array = PackedInt32Array()
 var _ram_peak_mb: float = 0.0
+var _node_peak_count: int = 0
 var _stage_results: Array[Dictionary] = []
 
 var _saved_state: Dictionary = {}
@@ -249,19 +252,27 @@ func step(delta: float) -> void:
 			_in_warmup = false
 			_stage_elapsed = 0.0
 			_frame_ms_samples.clear()
+			_cpu_ms_samples.clear()
+			_phys_ms_samples.clear()
 			_dc_samples.clear()
 			_prim_samples.clear()
 			_ram_peak_mb = 0.0
+			_node_peak_count = 0
 	else:
 		var ms: float = maxf(delta * 1000.0, 0.1)
 		_frame_ms_samples.append(ms)
+		_cpu_ms_samples.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+		_phys_ms_samples.append(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0)
 		var dc: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 		var prims: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
 		var ram_mb: float = Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
+		var nodes_cnt: int = int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
 		_dc_samples.append(dc)
 		_prim_samples.append(prims)
 		if ram_mb > _ram_peak_mb:
 			_ram_peak_mb = ram_mb
+		if nodes_cnt > _node_peak_count:
+			_node_peak_count = nodes_cnt
 
 		if _stage_elapsed >= dur:
 			_record_stage_result(st)
@@ -284,9 +295,12 @@ func _advance_stage() -> void:
 	_stage_elapsed = 0.0
 	_in_warmup = true
 	_frame_ms_samples.clear()
+	_cpu_ms_samples.clear()
+	_phys_ms_samples.clear()
 	_dc_samples.clear()
 	_prim_samples.clear()
 	_ram_peak_mb = 0.0
+	_node_peak_count = 0
 
 	GameManager.current_day = int(st["day"])
 	GameManager.hour_of_day = float(st["hour"])
@@ -466,6 +480,22 @@ func _record_stage_result(st: Dictionary) -> void:
 		sum_prim += pr
 	var avg_prim: int = int(float(sum_prim) / float(maxi(1, _prim_samples.size())))
 
+	var sum_cpu: float = 0.0
+	var max_cpu: float = 0.0
+	for cm: float in _cpu_ms_samples:
+		sum_cpu += cm
+		if cm > max_cpu:
+			max_cpu = cm
+	var avg_cpu: float = sum_cpu / float(maxi(1, _cpu_ms_samples.size()))
+
+	var sum_phys: float = 0.0
+	var max_phys: float = 0.0
+	for pm: float in _phys_ms_samples:
+		sum_phys += pm
+		if pm > max_phys:
+			max_phys = pm
+	var avg_phys: float = sum_phys / float(maxi(1, _phys_ms_samples.size()))
+
 	_stage_results.append({
 		"name": str(st["name"]),
 		"frames": n,
@@ -474,6 +504,11 @@ func _record_stage_result(st: Dictionary) -> void:
 		"min_fps": min_fps,
 		"avg_ms": avg_ms,
 		"max_ms": max_ms,
+		"avg_cpu_ms": avg_cpu,
+		"max_cpu_ms": max_cpu,
+		"avg_phys_ms": avg_phys,
+		"max_phys_ms": max_phys,
+		"nodes": _node_peak_count,
 		"avg_dc": avg_dc,
 		"max_dc": max_dc,
 		"avg_prim": avg_prim,
@@ -553,6 +588,11 @@ func _build_report_text() -> String:
 		lines.append("  Frame Time : Avg %.1f ms | Max %.1f ms" % [float(r["avg_ms"]), float(r["max_ms"])])
 		lines.append("  Render     : Avg DC %.0f (Max %d) | Avg Primitives %dK | RAM %.0f MB" % [
 			float(r["avg_dc"]), int(r["max_dc"]), int(int(r["avg_prim"]) / 1000), float(r["ram_mb"])
+		])
+		lines.append("  CPU / Phys : Process Avg %.2f ms (Max %.2f ms) | Physics Avg %.2f ms (Max %.2f ms) | Nodes %d" % [
+			float(r.get("avg_cpu_ms", 0.0)), float(r.get("max_cpu_ms", 0.0)),
+			float(r.get("avg_phys_ms", 0.0)), float(r.get("max_phys_ms", 0.0)),
+			int(r.get("nodes", 0))
 		])
 		var t_str: String = str(r.get("thermal_str", ""))
 		if not t_str.is_empty():

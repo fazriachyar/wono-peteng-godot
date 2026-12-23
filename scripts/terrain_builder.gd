@@ -129,28 +129,49 @@ static func ch2b_trail_x(z: float) -> float:
 	return (sin((-z - 22.0) * 0.095) * 15.0 - cos((-z - 22.0) * 0.048) * 6.5) * mask_bridge_n * mask_gate
 
 
+static func _dist_seg_sq_2d(px: float, pz: float, ax: float, az: float, bx: float, bz: float) -> float:
+	var abx: float = bx - ax
+	var abz: float = bz - az
+	var len_sq: float = abx * abx + abz * abz
+	var t: float = clampf(((px - ax) * abx + (pz - az) * abz) / len_sq, 0.0, 1.0)
+	var dx: float = px - (ax + abx * t)
+	var dz: float = pz - (az + abz * t)
+	return dx * dx + dz * dz
+
+
 static func ch3_road_dist(x: float, z: float) -> float:
-	# Jaringan jalan tanah bercabang & gang sempit Desa Kosong Dukuh Sela (~180x180m)
-	var p: Vector2 = Vector2(x, z)
-	# Jalan utama Utara-Selatan (Gerbang Selatan -> Balai Desa -> Sumur Tua -> Gerbang Segel Utara)
-	var d: float = _dist_seg_2d(p, Vector2(0.0, 74.0), Vector2(0.0, -76.0))
-	# Cabang Barat (ke Langgar & Dusun Barat)
-	d = minf(d, _dist_seg_2d(p, Vector2(0.0, 24.0), Vector2(-48.0, 18.0)))
-	d = minf(d, _dist_seg_2d(p, Vector2(-48.0, 18.0), Vector2(-52.0, -16.0)))
-	d = minf(d, _dist_seg_2d(p, Vector2(-52.0, -16.0), Vector2(-38.0, -42.0)))
-	# Cabang Timur (ke Warung/Gudang & Kebun Timur)
-	d = minf(d, _dist_seg_2d(p, Vector2(0.0, 16.0), Vector2(48.0, 10.0)))
-	d = minf(d, _dist_seg_2d(p, Vector2(48.0, 10.0), Vector2(50.0, -24.0)))
-	d = minf(d, _dist_seg_2d(p, Vector2(50.0, -24.0), Vector2(42.0, -48.0)))
-	# Gang penghubung utara (Langgar <-> Sumur <-> Gudang)
-	d = minf(d, _dist_seg_2d(p, Vector2(-46.0, -12.0), Vector2(-18.0, -30.0)))
-	d = minf(d, _dist_seg_2d(p, Vector2(-18.0, -30.0), Vector2(0.0, -34.0)))
-	d = minf(d, _dist_seg_2d(p, Vector2(0.0, -34.0), Vector2(20.0, -30.0)))
-	d = minf(d, _dist_seg_2d(p, Vector2(20.0, -30.0), Vector2(48.0, -22.0)))
-	# Gang selatan-barat & selatan-timur ke rumah warga
-	d = minf(d, _dist_seg_2d(p, Vector2(0.0, 42.0), Vector2(-22.0, 42.0)))
-	d = minf(d, _dist_seg_2d(p, Vector2(0.0, 38.0), Vector2(22.0, 38.0)))
-	return d
+	# Jaringan jalan tanah bercabang & gang sempit Desa Kosong Dukuh Sela (~180x180m) - versi skalar cepat (1x sqrt)
+	var cz: float = clampf(z, -76.0, 74.0)
+	var d2: float = x * x + (z - cz) * (z - cz)
+	if d2 < 2.25:
+		return sqrt(d2)
+	if x < 8.0:
+		if z > 6.0 and z < 36.0:
+			d2 = minf(d2, _dist_seg_sq_2d(x, z, 0.0, 24.0, -48.0, 18.0))
+		if x < -32.0 and z > -54.0 and z < 30.0:
+			d2 = minf(d2, _dist_seg_sq_2d(x, z, -48.0, 18.0, -52.0, -16.0))
+			d2 = minf(d2, _dist_seg_sq_2d(x, z, -52.0, -16.0, -38.0, -42.0))
+		if z < 2.0 and z > -46.0:
+			d2 = minf(d2, _dist_seg_sq_2d(x, z, -46.0, -12.0, -18.0, -30.0))
+			d2 = minf(d2, _dist_seg_sq_2d(x, z, -18.0, -30.0, 0.0, -34.0))
+		if z > 30.0 and z < 54.0 and x > -34.0:
+			var cx_sw: float = clampf(x, -22.0, 0.0)
+			var dz_sw: float = z - 42.0
+			d2 = minf(d2, (x - cx_sw) * (x - cx_sw) + dz_sw * dz_sw)
+	if x > -8.0:
+		if z > -2.0 and z < 28.0:
+			d2 = minf(d2, _dist_seg_sq_2d(x, z, 0.0, 16.0, 48.0, 10.0))
+		if x > 32.0 and z > -60.0 and z < 24.0:
+			d2 = minf(d2, _dist_seg_sq_2d(x, z, 48.0, 10.0, 50.0, -24.0))
+			d2 = minf(d2, _dist_seg_sq_2d(x, z, 50.0, -24.0, 42.0, -48.0))
+		if z < -8.0 and z > -46.0:
+			d2 = minf(d2, _dist_seg_sq_2d(x, z, 0.0, -34.0, 20.0, -30.0))
+			d2 = minf(d2, _dist_seg_sq_2d(x, z, 20.0, -30.0, 48.0, -22.0))
+		if z > 26.0 and z < 50.0 and x < 34.0:
+			var cx_se: float = clampf(x, 0.0, 22.0)
+			var dz_se: float = z - 38.0
+			d2 = minf(d2, (x - cx_se) * (x - cx_se) + dz_se * dz_se)
+	return sqrt(d2)
 
 
 static func height_at(x: float, z: float, is_ch2: bool) -> float:
