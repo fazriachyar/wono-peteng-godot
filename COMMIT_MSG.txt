@@ -1,1 +1,1 @@
-[PATCH_ONLY] v1.2.9: Seimbangkan bayangan siang hari (ambient & S-curve) dan ganti pot teras Pos Sektor IV ke peti perkakas Polhut GLB
+[PATCH_ONLY] v1.2.10: Hilangkan bar stamina kiri atas dan pindahkan indikator kelelahan ke dalam tombol Lari bergaya GTA SA Android

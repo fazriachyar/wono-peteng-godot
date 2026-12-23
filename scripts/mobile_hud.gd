@@ -229,6 +229,10 @@ var _sprint_touch_label: Label
 var _sprint_icon_tex: Texture2D = null
 var _sneak_icon_tex: Texture2D = null
 var _sprint_btn_holding: bool = false
+var _sprint_stamina_fill: ColorRect = null
+var _sprint_stamina_mat: ShaderMaterial = null
+var _hud_last_sprint_fill: float = -1.0
+var _hud_last_sprint_exhausted: bool = false
 var _cutscene_fade: ColorRect
 var _qte_overlay: Control
 var _qte_btn: Button
@@ -422,14 +426,6 @@ func _process(delta: float) -> void:
 		_notif_timer -= delta
 		if _notif_timer <= 0.0:
 			_notif_panel.visible = false
-	# Dynamic Minimal HUD: redam bar stamina saat penuh, munculkan penuh saat terpakai (dirty-checked)
-	if _stamina_bar != null and _stamina_bar.get_parent() is Control:
-		var st_row: Control = _stamina_bar.get_parent() as Control
-		var st_target_a: float = 0.28 if GameManager.stamina >= 97.5 else 1.0
-		if absf(st_row.modulate.a - st_target_a) > 0.004:
-			st_row.modulate.a = lerpf(st_row.modulate.a, st_target_a, minf(1.0, delta * 5.0))
-		elif st_row.modulate.a != st_target_a:
-			st_row.modulate.a = st_target_a
 	if _hunger_bar != null and _hunger_bar.get_parent() is Control:
 		var h_row: Control = _hunger_bar.get_parent() as Control
 		var want_hunger_vis: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1)
@@ -446,7 +442,7 @@ func _process(delta: float) -> void:
 	if _hud_hotbar_wake_timer > 0.0:
 		_hud_hotbar_wake_timer = maxf(0.0, _hud_hotbar_wake_timer - delta)
 	if _stats_panel != null:
-		var stat_critical: bool = (GameManager.health < 45.0) or (GameManager.stamina < 35.0) or (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.hunger < 30.0)
+		var stat_critical: bool = (GameManager.health < 45.0) or (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.hunger < 30.0)
 		var stats_target_a: float = 1.0 if ((not diegetic_on) or stat_critical or _hud_stats_wake_timer > 0.0) else 0.18
 		if absf(_stats_panel.modulate.a - stats_target_a) > 0.004:
 			_stats_panel.modulate.a = lerpf(_stats_panel.modulate.a, stats_target_a, minf(1.0, delta * 4.5))
@@ -543,7 +539,21 @@ func _process(delta: float) -> void:
 			_center_interact_btn.modulate = Color(1.0, 1.0, 1.0, pulse)
 		if _sprint_touch_btn != null and _player != null:
 			var moving_now: bool = _player.is_moving_input()
-			var sp_state: int = (3 if _sprint_btn_holding else 2) if moving_now else (1 if _player.is_sneaking else 0)
+			var fatigue_ratio: float = clampf(1.0 - (GameManager.stamina / 100.0), 0.0, 1.0)
+			var is_exhausted: bool = _player.is_stamina_exhausted()
+			if _sprint_stamina_fill != null and _sprint_stamina_mat != null:
+				var show_fill: bool = (fatigue_ratio > 0.005) or is_exhausted
+				if _sprint_stamina_fill.visible != show_fill:
+					_sprint_stamina_fill.visible = show_fill
+				if show_fill and (absf(fatigue_ratio - _hud_last_sprint_fill) > 0.003 or is_exhausted != _hud_last_sprint_exhausted):
+					_hud_last_sprint_fill = fatigue_ratio
+					_hud_last_sprint_exhausted = is_exhausted
+					_sprint_stamina_mat.set_shader_parameter("fill_ratio", fatigue_ratio)
+					_sprint_stamina_mat.set_shader_parameter("exhausted", 1.0 if is_exhausted else 0.0)
+				elif not show_fill:
+					_hud_last_sprint_fill = 0.0
+					_hud_last_sprint_exhausted = false
+			var sp_state: int = (4 if is_exhausted else (3 if _sprint_btn_holding else 2)) if moving_now else (1 if _player.is_sneaking else 0)
 			if sp_state != _hud_last_sprint_state:
 				_hud_last_sprint_state = sp_state
 				if _sprint_styles.is_empty():
@@ -552,12 +562,13 @@ func _process(delta: float) -> void:
 						_make_glow_circle_style(Color(0.14, 0.30, 0.42, 0.82), Color(0.55, 0.86, 1.0, 0.96), Color(0.35, 0.75, 0.98, 0.48), 58, 2, 12),
 						_make_box_style(Color(0.04, 0.045, 0.06, 0.52), Color(1.0, 1.0, 1.0, 0.30), 58, 1),
 						_make_glow_circle_style(Color(0.20, 0.36, 0.28, 0.78), Color(0.72, 0.98, 0.80, 0.95), Color(0.45, 0.90, 0.65, 0.45), 58, 2, 12),
+						_make_glow_circle_style(Color(0.30, 0.12, 0.12, 0.78), Color(0.96, 0.42, 0.38, 0.95), Color(0.88, 0.26, 0.24, 0.42), 58, 2, 10),
 					]
 				if moving_now:
 					if _sprint_touch_icon != null and _sprint_icon_tex != null:
 						_sprint_touch_icon.texture = _sprint_icon_tex
 					if _sprint_touch_label != null:
-						_sprint_touch_label.text = "LARI"
+						_sprint_touch_label.text = "LELAH" if is_exhausted else "LARI"
 				else:
 					if _sprint_touch_icon != null and _sneak_icon_tex != null:
 						_sprint_touch_icon.texture = _sneak_icon_tex
@@ -779,14 +790,17 @@ func _on_hud_horror_pulse(intensity: float) -> void:
 
 
 func _on_stats_changed(hp: float, stam: float, hung: float, _batt: float) -> void:
-	if absf(hp - _last_stat_hp) >= 1.5 or absf(stam - _last_stat_stam) >= 5.0 or absf(hung - _last_stat_hung) >= 2.5:
+	if absf(hp - _last_stat_hp) >= 1.5 or absf(hung - _last_stat_hung) >= 2.5:
 		_hud_stats_wake_timer = 3.5
 		_last_stat_hp = hp
-		_last_stat_stam = stam
 		_last_stat_hung = hung
-	_hp_bar.value = hp
-	_stamina_bar.value = stam
-	_hunger_bar.value = hung
+	_last_stat_stam = stam
+	if _hp_bar != null:
+		_hp_bar.value = hp
+	if _stamina_bar != null:
+		_stamina_bar.value = stam
+	if _hunger_bar != null:
+		_hunger_bar.value = hung
 	if _hunger_bar != null and _hunger_bar.get_parent() is Control:
 		(_hunger_bar.get_parent() as Control).visible = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1)
 
@@ -1488,7 +1502,7 @@ func _build_gameplay_hud() -> void:
 	stats_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stats_margin.add_child(stats_vb)
 	_hp_bar = _add_stat_bar(stats_vb, "res://assets/textures/ui/hud_heart.png", Color(0.85, 0.28, 0.28))
-	_stamina_bar = _add_stat_bar(stats_vb, "res://assets/textures/ui/hud_stamina.png", Color(0.32, 0.78, 0.58))
+	_stamina_bar = null
 	_hunger_bar = _add_stat_bar(stats_vb, "res://assets/textures/ui/hud_hunger.png", Color(0.84, 0.58, 0.28))
 
 	# True radial soft deep vignette (shader CanvasItem ringan di GLES3 Android — membulat lembut & dalam, bebas sudut kotak)
@@ -1870,6 +1884,43 @@ void fragment() {
 	_sprint_touch_label.add_theme_color_override("font_color", Color(0.96, 0.98, 0.96))
 	_sprint_touch_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sprint_touch_btn.add_child(_sprint_touch_label)
+	# Indikator kelelahan/stamina bergaya GTA San Andreas Android di dalam bulatan tombol Lari
+	_sprint_stamina_fill = ColorRect.new()
+	_sprint_stamina_fill.name = "SprintStaminaFill"
+	_sprint_stamina_fill.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_sprint_stamina_fill.offset_left = 3
+	_sprint_stamina_fill.offset_top = 3
+	_sprint_stamina_fill.offset_right = -3
+	_sprint_stamina_fill.offset_bottom = -3
+	_sprint_stamina_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sprint_stamina_fill.visible = false
+	var sp_fill_sh: Shader = Shader.new()
+	sp_fill_sh.code = """shader_type canvas_item;
+uniform float fill_ratio : hint_range(0.0, 1.0) = 0.0;
+uniform float exhausted : hint_range(0.0, 1.0) = 0.0;
+
+void fragment() {
+	vec2 p = UV * 2.0 - 1.0;
+	float r = length(p);
+	float circle = 1.0 - smoothstep(0.95, 1.0, r);
+	float level = 1.0 - UV.y;
+	float filled = 1.0 - smoothstep(fill_ratio - 0.022, fill_ratio + 0.022, level);
+	float edge = smoothstep(0.036, 0.0, abs(level - fill_ratio)) * step(0.02, fill_ratio) * step(fill_ratio, 0.985);
+	vec3 col_low = vec3(0.76, 0.96, 0.88);
+	vec3 col_mid = vec3(0.98, 0.68, 0.24);
+	vec3 col_red = vec3(0.94, 0.26, 0.24);
+	vec3 base_col = mix(col_low, col_mid, smoothstep(0.55, 0.90, fill_ratio));
+	base_col = mix(base_col, col_red, max(exhausted, smoothstep(0.88, 1.0, fill_ratio)));
+	float pulse = (exhausted > 0.5) ? (0.86 + 0.14 * sin(TIME * 7.5)) : 1.0;
+	float alpha = circle * (filled * 0.46 * pulse + edge * 0.34);
+	COLOR = vec4(base_col + vec3(edge * 0.16), alpha);
+}
+"""
+	_sprint_stamina_mat = ShaderMaterial.new()
+	_sprint_stamina_mat.shader = sp_fill_sh
+	_sprint_stamina_fill.material = _sprint_stamina_mat
+	_sprint_touch_btn.add_child(_sprint_stamina_fill)
+	_sprint_touch_btn.move_child(_sprint_stamina_fill, 0)
 	_sprint_touch_btn.button_down.connect(func() -> void:
 		if _player == null:
 			return
