@@ -1226,7 +1226,18 @@ func _update_menu_gate_transition(delta: float) -> void:
 		var cb: Callable = _menu_gate_transition_cb
 		_menu_gate_transition_cb = Callable()
 		if cb.is_valid():
-			cb.call()
+			_fire_cb_with_loading(cb)
+
+
+func _fire_cb_with_loading(cb: Callable) -> void:
+	if _title_card != null:
+		_title_card.show_loading()
+		await get_tree().process_frame
+		await get_tree().process_frame
+	if cb.is_valid():
+		cb.call()
+	if _title_card != null and not _title_card.is_active():
+		_title_card.hide_loading()
 
 
 func _update_menu_diorama_and_storm(delta: float) -> void:

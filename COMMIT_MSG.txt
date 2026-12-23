@@ -1,1 +1,1 @@
-v1.2.44: Tambah 3 bioma Hutan Larangan (Jurang Akar, Rawa Kabut, Rimba Pembalak) ke BenchmarkRunner (total 14 skenario) [PATCH_ONLY]
+v1.2.45: Tambah layar loading minimalis 'Now loading' (spinner + font Main Menu) saat transisi New Game/Continue sebelum disclaimer & rebuild dunia [PATCH_ONLY]

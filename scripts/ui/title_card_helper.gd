@@ -43,6 +43,10 @@ var _chapter_title_lbl: Label = null
 # Fase 2: Layar Keterangan Tempat, Tanggal & Waktu
 var _disclaimer_panel: Control = null
 var _disclaimer_lbl: Label = null
+var _loading_panel: Control = null
+var _loading_spinner: Control = null
+var _loading_active: bool = false
+var _loading_angle: float = 0.0
 
 var _location_panel: Control = null
 var _loc_title_lbl: Label = null
@@ -273,6 +277,41 @@ func _build_ui() -> void:
 	_disclaimer_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	disc_margin.add_child(_disclaimer_lbl)
 
+	# === LAYAR LOADING MINIMALIS ("Now loading" + putaran di atas teks, font Main Menu) ===
+	_loading_panel = Control.new()
+	_loading_panel.name = "NowLoadingPanel"
+	_loading_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_loading_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_loading_panel.visible = false
+	_root.add_child(_loading_panel)
+
+	var load_center: CenterContainer = CenterContainer.new()
+	load_center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	load_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_loading_panel.add_child(load_center)
+
+	var load_vbox: VBoxContainer = VBoxContainer.new()
+	load_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	load_vbox.add_theme_constant_override("separation", 12)
+	load_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	load_center.add_child(load_vbox)
+
+	_loading_spinner = MinimalSpinner.new()
+	_loading_spinner.custom_minimum_size = Vector2(36, 36)
+	_loading_spinner.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_loading_spinner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	load_vbox.add_child(_loading_spinner)
+
+	var load_lbl: Label = Label.new()
+	load_lbl.text = "Now loading"
+	load_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if _font_chapter_title != null:
+		load_lbl.add_theme_font_override("font", _font_chapter_title)
+	load_lbl.add_theme_font_size_override("font_size", 19)
+	load_lbl.add_theme_color_override("font_color", Color(0.90, 0.88, 0.84, 0.92))
+	load_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	load_vbox.add_child(load_lbl)
+
 	# === FASE 1: LAYAR PEMBUKA CHAPTER MINIMALIS ALA YAKUZA ===
 	_chapter_panel = Control.new()
 	_chapter_panel.name = "YakuzaChapterPanel"
@@ -414,6 +453,10 @@ func _build_ui() -> void:
 
 
 func _process(delta: float) -> void:
+	if _loading_active and _loading_spinner != null:
+		_loading_angle = fmod(_loading_angle + delta * 4.8, TAU)
+		_loading_spinner.set("angle", _loading_angle)
+		_loading_spinner.queue_redraw()
 	if not _active:
 		return
 	_elapsed += delta
@@ -438,8 +481,33 @@ func _input(event: InputEvent) -> void:
 		_finish_immediately()
 
 
+func show_loading() -> void:
+	_stop_active_sequence()
+	_loading_active = true
+	_loading_angle = 0.0
+	visible = true
+	set_process(true)
+	_root.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	_backdrop.color = Color(0.0, 0.0, 0.0, 1.0)
+	_skip_hint_lbl.visible = false
+	_chapter_panel.visible = false
+	_location_panel.visible = false
+	_disclaimer_panel.visible = false
+	if _loading_panel != null:
+		_loading_panel.visible = true
+	if _loading_spinner != null:
+		_loading_spinner.queue_redraw()
+
+
+func hide_loading() -> void:
+	_loading_active = false
+	if _loading_panel != null:
+		_loading_panel.visible = false
+
+
 func play_fiction_disclaimer(on_complete: Callable = Callable()) -> void:
 	_stop_active_sequence()
+	hide_loading()
 
 	_active = true
 	_elapsed = 0.0
@@ -609,3 +677,11 @@ func _complete_sequence() -> void:
 	sequence_finished.emit()
 	if cb.is_valid():
 		cb.call()
+
+class MinimalSpinner extends Control:
+	var angle: float = 0.0
+	func _draw() -> void:
+		var c: Vector2 = size * 0.5
+		var r: float = minf(size.x, size.y) * 0.38
+		draw_arc(c, r, 0.0, TAU, 36, Color(1.0, 1.0, 1.0, 0.14), 2.0, true)
+		draw_arc(c, r, angle, angle + PI * 1.15, 28, Color(0.92, 0.90, 0.86, 0.94), 2.2, true)
