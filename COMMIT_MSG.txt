@@ -1,4 +1,5 @@
-v1.2.34 (versionCode 221) [PATCH_ONLY]: Upgrade all WorldDetailProps MultiMeshes to full PBR textures + normal maps & organic alpha-cutout leaf clusters
+v1.2.35 (versionCode 222) [PATCH_ONLY]: Drastically reduce & weather red patrol ribbons for natural forest realism
 
-- Replaced all flat-colored MultiMesh materials in scripts/world/world_detail_props.gd with real PBR albedo + normal map pairs (mossy_boulder, wood_teak, fabric_canvas, mossy_bark, ch4_carriage_wood, ch5_ledger_1996, cliff_rock_dark).
-- Replaced flat cylinder leaf-litter discs with custom 3-leaf alpha-cutout ArrayMesh clusters using jungle_leaf_alpha.png + added PBR fallen twigs MultiMesh.
+- Removed duplicate patrol stakes from Bab 1 in scripts/world/world_detail_props.gd and reduced Bab 2 (18 -> 3) and Bab 6 (12 -> 2) to sparse deep-forest markers.
+- Reduced Bab 1 built-in patrol stakes in scripts/world_builder.gd from 5 to 2 far-apart markers.
+- Shrunk ribbon dimensions and toned down color to faded dark crimson so they look like old weathered cloth rather than bright scout flags.

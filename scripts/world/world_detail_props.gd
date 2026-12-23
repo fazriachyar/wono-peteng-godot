@@ -32,14 +32,13 @@ func _build_for_chapter(chapter: GameManager.ChapterId) -> void:
 		GameManager.ChapterId.CHAPTER_1:
 			if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV:
 				_spawn_trail_stepping_stones(rng, false, -32.0, 52.0, 3.2, 58)
-				_spawn_bamboo_trail_stakes(rng, false, -30.0, 46.0, 14)
 				_spawn_leaf_litter_clusters(rng, false, -36.0, 52.0, 76)
 				_spawn_fallen_twigs(rng, false, -34.0, 50.0, 40)
 				_spawn_ch1_porch_vignettes()
 				_setup_firefly_field(rng, false, Vector3(0.0, 0.0, 12.0), 34.0, 28, false, true)
 		GameManager.ChapterId.CHAPTER_2:
 			_spawn_trail_stepping_stones(rng, true, -95.0, 16.0, 3.8, 70)
-			_spawn_bamboo_trail_stakes(rng, true, -90.0, 10.0, 18)
+			_spawn_bamboo_trail_stakes(rng, true, -85.0, -15.0, 3)
 			_spawn_leaf_litter_clusters(rng, true, -96.0, 18.0, 92)
 			_spawn_fallen_twigs(rng, true, -94.0, 16.0, 48)
 			_spawn_ch2_trail_vignettes()
@@ -56,7 +55,7 @@ func _build_for_chapter(chapter: GameManager.ChapterId) -> void:
 			_spawn_industrial_floor_debris(rng, Vector3(0.0, 0.0, -6.0), 22.0, 56, true)
 		GameManager.ChapterId.CHAPTER_6:
 			_spawn_trail_stepping_stones(rng, true, -68.0, 24.0, 4.0, 52)
-			_spawn_bamboo_trail_stakes(rng, true, -64.0, 18.0, 12)
+			_spawn_bamboo_trail_stakes(rng, true, -58.0, -10.0, 2)
 			_spawn_leaf_litter_clusters(rng, true, -68.0, 24.0, 72)
 			_spawn_fallen_twigs(rng, true, -66.0, 22.0, 36)
 			_setup_firefly_field(rng, true, Vector3(0.0, 0.0, -22.0), 40.0, 30, false, false)
@@ -183,11 +182,11 @@ func _spawn_bamboo_trail_stakes(rng: RandomNumberGenerator, is_ch2: bool, z_min:
 	)
 
 	var ribbon_mesh: BoxMesh = BoxMesh.new()
-	ribbon_mesh.size = Vector3(0.095, 0.19, 0.012)
+	ribbon_mesh.size = Vector3(0.065, 0.13, 0.010)
 	var ribbon_mat: StandardMaterial3D = _make_pbr_mat(
 		"res://assets/textures/fabric_canvas.png",
 		"res://assets/textures/fabric_canvas_normal.png",
-		Color(0.80, 0.20, 0.16),
+		Color(0.42, 0.14, 0.12),
 		0.90,
 		Vector3(2.0, 2.0, 1.0),
 		false,

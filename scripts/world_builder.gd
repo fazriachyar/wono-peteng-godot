@@ -4173,7 +4173,7 @@ static func _build_ch1_narrative_detailing(
 	var iron_mat: StandardMaterial3D = _make_mat("res://assets/textures/rusted_metal.png", "", Color(0.42, 0.40, 0.38), 0.76, 0.45, Vector3.ONE)
 	var bark_mat: StandardMaterial3D = _make_mat("res://assets/textures/mossy_bark.png", "", Color(0.56, 0.54, 0.48), 0.94, 0.0, Vector3(1.5, 1.5, 1.0))
 	var ribbon_mat: StandardMaterial3D = StandardMaterial3D.new()
-	ribbon_mat.albedo_color = Color(0.76, 0.24, 0.18)
+	ribbon_mat.albedo_color = Color(0.40, 0.14, 0.12)
 	ribbon_mat.roughness = 0.85
 	var leaf_mat: StandardMaterial3D = StandardMaterial3D.new()
 	leaf_mat.albedo_color = Color(0.22, 0.30, 0.15)
@@ -4237,12 +4237,12 @@ static func _build_ch1_narrative_detailing(
 		det.add_child(plbl)
 
 	var trail_stakes: Array[Vector2] = [
-		Vector2(-2.6, -18.0), Vector2(2.8, -32.0), Vector2(-2.9, -46.0), Vector2(2.6, -60.0), Vector2(-2.5, -70.0),
+		Vector2(-2.8, -24.0), Vector2(2.7, -56.0),
 	]
 	var stake_mesh: BoxMesh = BoxMesh.new()
 	stake_mesh.size = Vector3(0.09, 1.15, 0.09)
 	var rib_mesh: BoxMesh = BoxMesh.new()
-	rib_mesh.size = Vector3(0.28, 0.09, 0.03)
+	rib_mesh.size = Vector3(0.14, 0.06, 0.016)
 	var stake_mm: MultiMesh = MultiMesh.new()
 	stake_mm.transform_format = MultiMesh.TRANSFORM_3D
 	stake_mm.mesh = stake_mesh
