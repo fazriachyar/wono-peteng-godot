@@ -714,6 +714,12 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 		parent, "Day7NorthGateCheckObj", "Periksa Gembok & Cakaran Gerbang Utara", "day7_check_north_gate",
 		Vector3(0.0, gate_y + 1.4, -76.2), Vector3(4.8, 2.8, 1.8), false, false
 	)
+
+	# h) Detailing Naratif & Progresif Bab 1 (Jejak Pak Darma, Eskalasi Hari 3-7, & Jalur Patroli)
+	_build_ch1_narrative_detailing(
+		parent, base_y, fy, gate_y, halte_y, patok_coords,
+		wood_mat, aged_wood_mat, table_wood_mat, concrete_mat
+	)
 	return result
 
 
@@ -3882,3 +3888,243 @@ static func _spawn_forest_mushrooms(parent: Node3D) -> void:
 			cap.position = Vector3(ox, 0.15 * sc, oz)
 			cap.material_override = cap_mat
 			inter.add_child(cap)
+
+
+static func _build_ch1_narrative_detailing(
+	parent: Node3D,
+	base_y: float,
+	fy: float,
+	gate_y: float,
+	halte_y: float,
+	patok_coords: Array[Vector2],
+	wood_mat: StandardMaterial3D,
+	aged_wood_mat: StandardMaterial3D,
+	table_wood_mat: StandardMaterial3D,
+	concrete_mat: StandardMaterial3D
+) -> void:
+	var det: Node3D = Node3D.new()
+	det.name = "Ch1NarrativeDetailRoot"
+	parent.add_child(det)
+
+	var paper_mat: StandardMaterial3D = StandardMaterial3D.new()
+	paper_mat.albedo_color = Color(0.84, 0.80, 0.70)
+	paper_mat.roughness = 0.90
+	var folder_mat: StandardMaterial3D = StandardMaterial3D.new()
+	folder_mat.albedo_color = Color(0.68, 0.58, 0.42)
+	folder_mat.roughness = 0.86
+	var ceramic_mat: StandardMaterial3D = StandardMaterial3D.new()
+	ceramic_mat.albedo_color = Color(0.80, 0.79, 0.75)
+	ceramic_mat.roughness = 0.45
+	var coffee_mat: StandardMaterial3D = StandardMaterial3D.new()
+	coffee_mat.albedo_color = Color(0.14, 0.09, 0.06)
+	coffee_mat.roughness = 0.25
+	var dark_leather_mat: StandardMaterial3D = StandardMaterial3D.new()
+	dark_leather_mat.albedo_color = Color(0.14, 0.12, 0.10)
+	dark_leather_mat.roughness = 0.72
+	var iron_mat: StandardMaterial3D = _make_mat("res://assets/textures/rusted_metal.png", "", Color(0.42, 0.40, 0.38), 0.76, 0.45, Vector3.ONE)
+	var bark_mat: StandardMaterial3D = _make_mat("res://assets/textures/mossy_bark.png", "", Color(0.56, 0.54, 0.48), 0.94, 0.0, Vector3(1.5, 1.5, 1.0))
+	var ribbon_mat: StandardMaterial3D = StandardMaterial3D.new()
+	ribbon_mat.albedo_color = Color(0.76, 0.24, 0.18)
+	ribbon_mat.roughness = 0.85
+	var ash_mat: StandardMaterial3D = StandardMaterial3D.new()
+	ash_mat.albedo_color = Color(0.24, 0.24, 0.23)
+	ash_mat.roughness = 0.96
+	var leaf_mat: StandardMaterial3D = StandardMaterial3D.new()
+	leaf_mat.albedo_color = Color(0.22, 0.30, 0.15)
+	leaf_mat.roughness = 0.88
+	var claw_mat: StandardMaterial3D = StandardMaterial3D.new()
+	claw_mat.albedo_color = Color(0.08, 0.06, 0.05)
+	claw_mat.roughness = 0.95
+
+	# --- 1. JEJAK KEHIDUPAN LAMA PAK DARMA DI DALAM POS SEKTOR IV ---
+	# Kalender dinding 1996 + papan gantungan kunci di dekat meja piket & pintu depan
+	_spawn_box(det, "DarmaCalendarBack", Vector3(-1.50, fy + 1.88, 2.55), Vector3(0.03, 0.56, 0.42), aged_wood_mat, false)
+	_spawn_box(det, "DarmaCalendarPage", Vector3(-1.48, fy + 1.85, 2.55), Vector3(0.02, 0.46, 0.36), paper_mat, false)
+	var cal_lbl: Label3D = Label3D.new()
+	cal_lbl.name = "DarmaCalendarText"
+	cal_lbl.text = "OKTOBER 1996\nSEKTOR IV"
+	cal_lbl.font_size = 18
+	cal_lbl.pixel_size = 0.0022
+	cal_lbl.modulate = Color(0.18, 0.16, 0.14)
+	cal_lbl.position = Vector3(-1.465, fy + 1.94, 2.55)
+	cal_lbl.rotation_degrees.y = 90.0
+	det.add_child(cal_lbl)
+
+	# Cangkir kopi tertinggal & map berkas patroli di atas Meja Piket (x=-1.08, z=2.55) & Meja Arsip (x=-3.05, z=3.05)
+	_spawn_box(det, "DarmaFolderA", Vector3(-1.05, fy + 0.815, 2.25), Vector3(0.32, 0.03, 0.24), folder_mat, false)
+	_spawn_box(det, "DarmaFolderB", Vector3(-1.02, fy + 0.84, 2.28), Vector3(0.28, 0.02, 0.22), paper_mat, false)
+	var mug_mesh: CylinderMesh = CylinderMesh.new()
+	mug_mesh.top_radius = 0.045
+	mug_mesh.bottom_radius = 0.042
+	mug_mesh.height = 0.11
+	mug_mesh.radial_segments = 10
+	var mug_mi: MeshInstance3D = MeshInstance3D.new()
+	mug_mi.name = "DarmaCoffeeMug"
+	mug_mi.mesh = mug_mesh
+	mug_mi.position = Vector3(-1.18, fy + 0.85, 2.98)
+	mug_mi.material_override = ceramic_mat
+	det.add_child(mug_mi)
+	var cof_mi: MeshInstance3D = MeshInstance3D.new()
+	cof_mi.name = "DarmaCoffeeTop"
+	var cof_cyl: CylinderMesh = CylinderMesh.new()
+	cof_cyl.top_radius = 0.038
+	cof_cyl.bottom_radius = 0.038
+	cof_cyl.height = 0.01
+	cof_cyl.radial_segments = 8
+	cof_mi.mesh = cof_cyl
+	cof_mi.position = Vector3(-1.18, fy + 0.895, 2.98)
+	cof_mi.material_override = coffee_mat
+	det.add_child(cof_mi)
+
+	# Tumpukan map arsip lama di sudut meja arsip
+	_spawn_box(det, "ArchivePile1", Vector3(-3.55, fy + 0.82, 3.02), Vector3(0.34, 0.06, 0.26), folder_mat, false)
+	_spawn_box(det, "ArchivePile2", Vector3(-3.52, fy + 0.87, 3.04), Vector3(0.30, 0.04, 0.24), paper_mat, false)
+	# Sepasang sepatu bot patroli tua dekat pintu utama sisi dalam
+	_spawn_box(det, "DarmaBootL", Vector3(1.12, fy + 0.14, 3.38), Vector3(0.13, 0.28, 0.28), dark_leather_mat, false)
+	_spawn_box(det, "DarmaBootR", Vector3(1.30, fy + 0.14, 3.32), Vector3(0.13, 0.28, 0.28), dark_leather_mat, false)
+	# Papan gantungan kunci di dinding depan dekat pintu utama
+	_spawn_box(det, "KeyHookBoard", Vector3(-1.35, fy + 1.52, 3.66), Vector3(0.36, 0.18, 0.03), aged_wood_mat, false)
+
+	# --- 2. DETAIL HALAMAN POS SEKTOR IV (Tong air hujan, kayu bakar, jemuran belakang, pot teras) ---
+	var drum_y: float = TerrainBuilder.height_at(4.65, 3.55, false)
+	var drum_mesh: CylinderMesh = CylinderMesh.new()
+	drum_mesh.top_radius = 0.30
+	drum_mesh.bottom_radius = 0.30
+	drum_mesh.height = 0.90
+	drum_mesh.radial_segments = 12
+	var drum_mi: MeshInstance3D = MeshInstance3D.new()
+	drum_mi.name = "RainWaterDrum"
+	drum_mi.mesh = drum_mesh
+	drum_mi.position = Vector3(4.65, drum_y + 0.45, 3.55)
+	drum_mi.material_override = iron_mat
+	det.add_child(drum_mi)
+	_spawn_invisible_collider(det, "RainWaterDrumCol", Vector3(4.65, drum_y + 0.45, 3.55), Vector3(0.62, 0.90, 0.62))
+
+	# Tumpukan kayu bakar kering di samping kanan gudang genset
+	var fw_y: float = TerrainBuilder.height_at(8.05, -1.8, false)
+	_spawn_box(det, "ShedFirewoodStack", Vector3(8.05, fw_y + 0.34, -1.8), Vector3(0.85, 0.68, 1.55), bark_mat, true)
+	# Jemuran sederhana di belakang pos (x=-3.5, z=-6.8)
+	var cl_y: float = TerrainBuilder.height_at(-3.5, -6.8, false)
+	_spawn_box(det, "BackClothPostL", Vector3(-4.8, cl_y + 1.05, -6.8), Vector3(0.10, 2.1, 0.10), aged_wood_mat, true)
+	_spawn_box(det, "BackClothPostR", Vector3(-2.2, cl_y + 1.05, -6.8), Vector3(0.10, 2.1, 0.10), aged_wood_mat, true)
+	_spawn_box(det, "BackClothWire", Vector3(-3.5, cl_y + 1.98, -6.8), Vector3(2.6, 0.025, 0.025), iron_mat, false)
+	_spawn_box(det, "BackClothTowel", Vector3(-3.7, cl_y + 1.66, -6.8), Vector3(0.55, 0.62, 0.04), paper_mat, false)
+	# Pot tanaman tua di sudut kanan teras depan
+	_spawn_box(det, "PorchCornerPot", Vector3(3.65, fy + 0.24, 4.95), Vector3(0.56, 0.48, 0.56), concrete_mat, true)
+	_spawn_box(det, "PorchCornerPlant", Vector3(3.65, fy + 0.68, 4.95), Vector3(0.48, 0.46, 0.48), leaf_mat, false)
+
+	# --- 3. PENOMORAN PATOK BATAS & PITA PENANDA JALUR PATROLI (MultiMesh 2 draw call) ---
+	for p_i: int in range(patok_coords.size()):
+		var pt: Vector2 = patok_coords[p_i]
+		var py: float = TerrainBuilder.height_at(pt.x, pt.y, false)
+		var plbl: Label3D = Label3D.new()
+		plbl.name = "PatokNumLabel_%d" % p_i
+		plbl.text = "PTK-0%d\nSEKTOR IV" % (p_i + 1)
+		plbl.font_size = 20
+		plbl.pixel_size = 0.0036
+		plbl.modulate = Color(0.92, 0.90, 0.84)
+		plbl.outline_size = 6
+		plbl.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		plbl.position = Vector3(pt.x, py + 1.52, pt.y)
+		det.add_child(plbl)
+
+	var trail_stakes: Array[Vector2] = [
+		Vector2(-2.6, -18.0), Vector2(2.8, -32.0), Vector2(-2.9, -46.0), Vector2(2.6, -60.0), Vector2(-2.5, -70.0),
+	]
+	var stake_mesh: BoxMesh = BoxMesh.new()
+	stake_mesh.size = Vector3(0.09, 1.15, 0.09)
+	var rib_mesh: BoxMesh = BoxMesh.new()
+	rib_mesh.size = Vector3(0.28, 0.09, 0.03)
+	var stake_mm: MultiMesh = MultiMesh.new()
+	stake_mm.transform_format = MultiMesh.TRANSFORM_3D
+	stake_mm.mesh = stake_mesh
+	stake_mm.instance_count = trail_stakes.size()
+	var rib_mm: MultiMesh = MultiMesh.new()
+	rib_mm.transform_format = MultiMesh.TRANSFORM_3D
+	rib_mm.mesh = rib_mesh
+	rib_mm.instance_count = trail_stakes.size()
+	for si: int in range(trail_stakes.size()):
+		var sp: Vector2 = trail_stakes[si]
+		var sy: float = TerrainBuilder.height_at(sp.x, sp.y, false)
+		stake_mm.set_instance_transform(si, Transform3D(Basis.IDENTITY, Vector3(sp.x, sy + 0.56, sp.y)))
+		rib_mm.set_instance_transform(si, Transform3D(Basis(Vector3.UP, 0.35 if (si % 2 == 0) else -0.35), Vector3(sp.x + 0.10, sy + 0.96, sp.y)))
+	var stake_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	stake_mmi.name = "PatrolTrailStakesMM"
+	stake_mmi.multimesh = stake_mm
+	stake_mmi.material_override = aged_wood_mat
+	stake_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	det.add_child(stake_mmi)
+	var rib_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	rib_mmi.name = "PatrolTrailRibbonsMM"
+	rib_mmi.multimesh = rib_mm
+	rib_mmi.material_override = ribbon_mat
+	rib_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	det.add_child(rib_mmi)
+
+	# --- 4. ESKALASI VISUAL PROGRESIF ANTAR-HARI (Diaktifkan di main_controller._sync_ch1_day_props) ---
+	# a) Hari 3+: Susunan ranting segitiga tidak wajar di depan halaman & jalur utara
+	var day3_twigs: Node3D = Node3D.new()
+	day3_twigs.name = "Ch1Day3TwigSign"
+	day3_twigs.visible = (GameManager.current_day >= 3)
+	parent.add_child(day3_twigs)
+	for tw_pt: Vector2 in [Vector2(-4.2, 8.4), Vector2(3.6, -10.5)]:
+		var tw_y: float = TerrainBuilder.height_at(tw_pt.x, tw_pt.y, false)
+		var t1: MeshInstance3D = _spawn_box(day3_twigs, "TwigA_%d" % int(tw_pt.x * 10), Vector3(tw_pt.x, tw_y + 0.04, tw_pt.y), Vector3(0.92, 0.05, 0.06), bark_mat, false)
+		t1.rotation_degrees.y = 30.0
+		var t2: MeshInstance3D = _spawn_box(day3_twigs, "TwigB_%d" % int(tw_pt.x * 10), Vector3(tw_pt.x + 0.18, tw_y + 0.06, tw_pt.y + 0.16), Vector3(0.92, 0.05, 0.06), bark_mat, false)
+		t2.rotation_degrees.y = -32.0
+		var t3: MeshInstance3D = _spawn_box(day3_twigs, "TwigC_%d" % int(tw_pt.x * 10), Vector3(tw_pt.x + 0.08, tw_y + 0.05, tw_pt.y + 0.34), Vector3(0.84, 0.05, 0.06), bark_mat, false)
+		t3.rotation_degrees.y = 88.0
+
+	# b) Hari 4+: Sisa sesajen & abu kemenyan tua di dekat Gerbang Hutan Larangan & Patok 1/3
+	var day4_offerings: Node3D = Node3D.new()
+	day4_offerings.name = "Ch1Day4Offerings"
+	day4_offerings.visible = (GameManager.current_day >= 4)
+	parent.add_child(day4_offerings)
+	for off_pt: Vector2 in [Vector2(-3.2, -76.5), Vector2(-24.8, 25.4), Vector2(-22.8, -39.4)]:
+		var oy: float = TerrainBuilder.height_at(off_pt.x, off_pt.y, false)
+		_spawn_box(day4_offerings, "OfferMat_%d" % int(off_pt.y), Vector3(off_pt.x, oy + 0.02, off_pt.y), Vector3(0.46, 0.025, 0.46), leaf_mat, false)
+		_spawn_box(day4_offerings, "OfferBowl_%d" % int(off_pt.y), Vector3(off_pt.x, oy + 0.08, off_pt.y), Vector3(0.18, 0.10, 0.18), ash_mat, false)
+		_spawn_box(day4_offerings, "OfferPetal_%d" % int(off_pt.y), Vector3(off_pt.x + 0.12, oy + 0.04, off_pt.y - 0.10), Vector3(0.10, 0.03, 0.10), ribbon_mat, false)
+
+	# c) Hari 6+: Tas & catatan Jaka/Sari tertinggal di bangku Halte Sektor IV KM 14
+	var day6_halte: Node3D = Node3D.new()
+	day6_halte.name = "Ch1Day6HalteProp"
+	day6_halte.visible = (GameManager.current_day >= 6)
+	parent.add_child(day6_halte)
+	_try_spawn_glb(day6_halte, "res://assets/models/bima_backpack.glb", Vector3(-1.65, halte_y + 0.56, 58.95), Vector3(0.72, 0.72, 0.72), 0.55)
+	_spawn_box(day6_halte, "JakaHalteNotePaper", Vector3(-2.35, halte_y + 0.60, 58.92), Vector3(0.28, 0.02, 0.22), paper_mat, false)
+
+	# d) Hari 7+: Bekas cakaran dalam & rantai gembok putus di Gerbang Hutan Larangan
+	var day7_gate: Node3D = Node3D.new()
+	day7_gate.name = "Ch1Day7GateScratch"
+	day7_gate.visible = (GameManager.current_day >= 7)
+	parent.add_child(day7_gate)
+	for ci: int in range(3):
+		var sc_m: MeshInstance3D = _spawn_box(day7_gate, "GateClawMark_%d" % ci, Vector3(-0.35 + float(ci) * 0.22, gate_y + 1.88, -77.72), Vector3(0.06, 0.85, 0.03), claw_mat, false)
+		sc_m.rotation_degrees.z = -18.0
+	_spawn_box(day7_gate, "BrokenChainA", Vector3(0.25, gate_y + 0.06, -77.35), Vector3(0.65, 0.06, 0.10), iron_mat, false)
+	_spawn_box(day7_gate, "BrokenChainB", Vector3(-0.35, gate_y + 0.06, -77.20), Vector3(0.42, 0.06, 0.10), iron_mat, false)
+
+	# Distance culling & shadow hygiene untuk seluruh detail Bab 1 (hemat GLES3 mobile)
+	_apply_ch1_detail_cull(det, 56.0)
+	_apply_ch1_detail_cull(day3_twigs, 42.0)
+	_apply_ch1_detail_cull(day4_offerings, 42.0)
+	_apply_ch1_detail_cull(day6_halte, 48.0)
+	_apply_ch1_detail_cull(day7_gate, 48.0)
+
+
+static func _apply_ch1_detail_cull(node: Node, max_dist: float) -> void:
+	if node == null:
+		return
+	for ch: Node in node.get_children():
+		if ch is MeshInstance3D:
+			var mi: MeshInstance3D = ch as MeshInstance3D
+			mi.visibility_range_end = max_dist
+			mi.visibility_range_end_margin = 4.0
+			if mi.mesh != null:
+				var sz: Vector3 = mi.mesh.get_aabb().size
+				if maxf(sz.x, maxf(sz.y, sz.z)) < 1.25:
+					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if ch.get_child_count() > 0:
+			_apply_ch1_detail_cull(ch, max_dist)

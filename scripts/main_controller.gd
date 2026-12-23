@@ -3902,6 +3902,19 @@ func _sync_ch1_day_props() -> void:
 	if mud_group != null:
 		mud_group.visible = (day >= 2)
 
+	var d3_twigs: Node3D = world_root.get_node_or_null("Ch1Day3TwigSign") as Node3D
+	if d3_twigs != null:
+		d3_twigs.visible = (day >= 3)
+	var d4_off: Node3D = world_root.get_node_or_null("Ch1Day4Offerings") as Node3D
+	if d4_off != null:
+		d4_off.visible = (day >= 4)
+	var d6_halte: Node3D = world_root.get_node_or_null("Ch1Day6HalteProp") as Node3D
+	if d6_halte != null:
+		d6_halte.visible = (day >= 6)
+	var d7_gate: Node3D = world_root.get_node_or_null("Ch1Day7GateScratch") as Node3D
+	if d7_gate != null:
+		d7_gate.visible = (day >= 7)
+
 	var plog_group: Node3D = _day2_plog_group if is_instance_valid(_day2_plog_group) else world_root.get_node_or_null("Day2PatrolLogs") as Node3D
 	if plog_group != null:
 		plog_group.visible = (day >= 2)
