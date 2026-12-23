@@ -1,1 +1,5 @@
-[PATCH_ONLY] v1.2.28: Perluas micro-scare audio 3D spasial + kedipan senter ke Bab 4-7 dan haptic mikro interaksi
+v1.2.29 (versionCode 216) [APK_REQUIRED]: Replace all 33 procedural SFX with authentic CC0 1.0 open-source recordings & fix FaNa Interactive intro black screen
+
+- Replaced all 33 procedurally generated SFX (wind, kentongan, rain, footsteps, creaks, doors, genset, wood chop, etc.) with real CC0 1.0 studio/field recordings from Internet Archive (SSE Library & Red Library), mastered at 44.1 kHz Ogg Vorbis with seamless crossfade loops and trimmed one-shots.
+- Updated AUDIO_CREDITS.txt with complete CC0 1.0 source URLs and original filenames.
+- Fixed FaNa Interactive startup intro black screen in scripts/mobile_hud.gd by replacing the cold-start delta-sensitive Tween with a dedicated top-most CanvasLayer (layer 125) and clamped _process(delta) state machine (3-frame warmup + minf(delta, 0.033) + explicit center anchors + fana_logo.png fallback).

@@ -1,24 +1,126 @@
-Open-Source Audio Credits (Wono Peteng v0.6.0)
-==============================================
+Open-Source Audio & Asset Credits (Wono Peteng v1.2.29)
+=======================================================
+
+A. Existing Open-Source Recordings (Wikimedia Commons / PDSounds):
 1. sfx_heartbeat_loop.ogg
    Source: Wikimedia Commons / Freesound (File:Heartbeat.ogg by HerbertBoland)
    License: CC-BY 3.0 Unported
-
 2. sfx_heavy_breathing.ogg
    Source: Wikimedia Commons / PDSounds (File:Heavy_breathing_3.ogg by ezwa)
    License: Public Domain
-
 3. sfx_ch1_anomaly_knock.ogg
    Source: Wikimedia Commons / PDSounds #198 (File:Knocking_on_wood_or_door.ogg by stephan)
    License: Public Domain
-
 4. sfx_ch4_hunter_screech.ogg & sfx_ch6_darma_growl.ogg
    Source: Wikimedia Commons / PDSounds #615 (File:Monster_growls.ogg by stilgar)
    License: Public Domain
-
 5. sfx_axe_boss_impact.ogg
    Source: Wikimedia Commons (File:Closing_an_old_door.ogg)
    License: Public Domain / CC0
 
-UI Icons (Open-Source MIT):
+B. Open-Source CC0 1.0 Studio Foley & Field Recordings (Internet Archive SSE Library & Red Library):
+   License for all 33 items below: CC0 1.0 Universal (Public Domain Dedication)
+   https://creativecommons.org/publicdomain/zero/1.0/
+
+ 1. assets/audio/sfx/amb_bamboo_wind.ogg
+    Source: https://archive.org/details/Red_Library_Nature_Wind (R22-11-Blustery Wind Loop.flac)
+    License: CC0 1.0 Universal (Public Domain)
+ 2. assets/audio/sfx/amb_ch4_station_wind.ogg
+    Source: https://archive.org/details/Red_Library_Nature_Wind (R22-12-Eerie Whistling Wind.flac)
+    License: CC0 1.0 Universal (Public Domain)
+ 3. assets/audio/sfx/amb_night_rain.ogg
+    Source: https://archive.org/details/Red_Library_Nature_Rain (R10-04-Heavy Rain and Wind.flac)
+    License: CC0 1.0 Universal (Public Domain)
+ 4. assets/audio/sfx/amb_old_wood_creak.ogg
+    Source: https://archive.org/details/Red_Library_Creaks (R04-51-Creaky Wood.flac)
+    License: CC0 1.0 Universal (Public Domain)
+ 5. assets/audio/sfx/amb_indoor_silence.ogg
+    Source: https://archive.org/details/Red_Library_Ambience_2 (R10-03-Noisy Room Tone.flac)
+    License: CC0 1.0 Universal (Public Domain)
+ 6. assets/audio/sfx/amb_ch5_hq_hum.ogg
+    Source: https://archive.org/details/SSE_Library_AMBIENCE (INDUSTRIAL/AMBInd_Industrial interior; short; but can be looped_CS_USC.flac)
+    License: CC0 1.0 Universal (Public Domain)
+ 7. assets/audio/sfx/kentongan.ogg
+    Source: https://archive.org/details/Red_Library_Impacts (R28-55-Thumps on Large Hollow Wooden Surface.flac)
+    License: CC0 1.0 Universal (Public Domain)
+ 8. assets/audio/sfx/footsteps_horror.ogg
+    Source: https://archive.org/details/Red_Library_Footsteps_2 (R10-44-Footsteps in Leaves.flac)
+    License: CC0 1.0 Universal (Public Domain)
+ 9. assets/audio/sfx/ghost_footstep_rush.ogg
+    Source: https://archive.org/details/Red_Library_Footsteps_2 (R10-47-Running In from Distance.flac)
+    License: CC0 1.0 Universal (Public Domain)
+10. assets/audio/sfx/branch_snap.ogg
+    Source: https://archive.org/details/Red_Library_Foley_Props_4 (R04-32-Wood Sticks Break.flac)
+    License: CC0 1.0 Universal (Public Domain)
+11. assets/audio/sfx/door_wood_creak.ogg
+    Source: https://archive.org/details/SSE_Library_DOORS (WOOD/DOORWood_Large wooden door opens with extreme creak;_CHS_USC.flac)
+    License: CC0 1.0 Universal (Public Domain)
+12. assets/audio/sfx/door_lock.ogg
+    Source: https://archive.org/details/SSE_Library_DOORS (HARDWARE/DOORHdwr_Short door latch_CS_USC.flac)
+    License: CC0 1.0 Universal (Public Domain)
+13. assets/audio/sfx/flashlight_click.ogg
+    Source: https://archive.org/details/SSE_Library_MECHANICAL (CLICK/MECHClik_Metal clicks; several takes_CS_USC.flac)
+    License: CC0 1.0 Universal (Public Domain)
+14. assets/audio/sfx/wood_chop.ogg
+    Source: https://archive.org/details/Red_Library_Tools (R15-09-Axe Hits.flac)
+    License: CC0 1.0 Universal (Public Domain)
+15. assets/audio/sfx/paper_tear.ogg
+    Source: https://archive.org/details/Red_Library_Foley_Props_4 (R20-12-Paper Rips.flac)
+    License: CC0 1.0 Universal (Public Domain)
+16. assets/audio/sfx/ghost_knock_door.ogg
+    Source: https://archive.org/details/Red_Library_Doors (R09-18-Knocking on DOor.flac)
+    License: CC0 1.0 Universal (Public Domain)
+17. assets/audio/sfx/ghost_scratch_wood.ogg
+    Source: https://archive.org/details/Red_Library_Foley_Props_5 (R30-08-Big Wooden Scrape and Quick Movement.flac)
+    License: CC0 1.0 Universal (Public Domain)
+18. assets/audio/sfx/ghost_whisper_far.ogg
+    Source: https://archive.org/details/SSE_Library_WIND (TONAL/WINDTonl_Spooky singing ghost wind_CS_USC.flac)
+    License: CC0 1.0 Universal (Public Domain)
+19. assets/audio/sfx/genset_loop.ogg
+    Source: https://archive.org/details/Red_Library_Machines_1 (R03-49-Constant Gas Engine Noise.flac)
+    License: CC0 1.0 Universal (Public Domain)
+20. assets/audio/sfx/genset_start.ogg
+    Source: https://archive.org/details/SSE_Library_MOTORS (COMBUSTION/MOTRComb_Large industrial generator starting up_CS_USC.flac)
+    License: CC0 1.0 Universal (Public Domain)
+21. assets/audio/sfx/genset_misfire.ogg
+    Source: https://archive.org/details/Red_Library_Machines_1 (R16-52-Engine Sputtering.flac)
+    License: CC0 1.0 Universal (Public Domain)
+22. assets/audio/sfx/kettle_boil.ogg
+    Source: https://archive.org/details/Red_Library_Water_2 (R23-30-Water Bubbling.flac)
+    License: CC0 1.0 Universal (Public Domain)
+23. assets/audio/sfx/car_horn_distant.ogg
+    Source: https://archive.org/details/Red_Library_Bells_Horns_Whistles (R04-22-Long Car Horn Blast.flac)
+    License: CC0 1.0 Universal (Public Domain)
+24. assets/audio/sfx/ch4_lever_clank.ogg
+    Source: https://archive.org/details/Red_Library_Metal (R16-31-Metal Clank and Ring.flac)
+    License: CC0 1.0 Universal (Public Domain)
+25. assets/audio/sfx/ch4_lorry_creak.ogg
+    Source: https://archive.org/details/SSE_Library_TRAINS (BRAKE/TRNBrake_Train wheels stopping hard; rusty squeaks_CS_USC.flac)
+    License: CC0 1.0 Universal (Public Domain)
+26. assets/audio/sfx/axe_draw.ogg
+    Source: https://archive.org/details/Red_Library_Weapons_Swords (R27-06-Draw Sword from Sheath.flac)
+    License: CC0 1.0 Universal (Public Domain)
+27. assets/audio/sfx/crt_static.ogg
+    Source: https://archive.org/details/SSE_Library_COMMUNICATIONS (STATIC/COMStatic_Shortwave radio with electrical noises &_CS_USC.flac)
+    License: CC0 1.0 Universal (Public Domain)
+28. assets/audio/sfx/ch5_power_down.ogg
+    Source: https://archive.org/details/Red_Library_Machines_1 (R03-30-Large Factory Machines Starts, Works, Stops.flac)
+    License: CC0 1.0 Universal (Public Domain)
+29. assets/audio/sfx/ch6_patok_break.ogg
+    Source: https://archive.org/details/Red_Library_Foley_Props_5 (R29-30-Breaking Wooden Poles.flac)
+    License: CC0 1.0 Universal (Public Domain)
+30. assets/audio/sfx/ch7_flashlight_stun.ogg
+    Source: https://archive.org/details/SSE_Library_ELECTRICITY (SPARKS/ELECSprk_Loud electrical effect; sparks and hum_CS_USC.flac)
+    License: CC0 1.0 Universal (Public Domain)
+31. assets/audio/sfx/ht_button_beep.ogg
+    Source: https://archive.org/details/SSE_Library_COMMUNICATIONS (RADIO/COMRadio_Small transistor radio scanning the dial_CHS_USC.flac)
+    License: CC0 1.0 Universal (Public Domain)
+32. assets/audio/sfx/sms_ringtone.ogg
+    Source: https://archive.org/details/Red_Library_Communications (R04-27-One Single Telephone Ring.flac)
+    License: CC0 1.0 Universal (Public Domain)
+33. assets/audio/sfx/seal_ritual_drone.ogg
+    Source: https://archive.org/details/SSE_Library_DESIGNED (RUMBLE/DSGNRmbl_Background ominous rumble; loopable_CS_USC.flac)
+    License: CC0 1.0 Universal (Public Domain)
+
+C. UI Icons (Open-Source MIT):
 - assets/textures/items/item_equipment_bag.png: Derived from Lucide Icons 'backpack.svg' (https://lucide.dev, ISC/MIT License)
