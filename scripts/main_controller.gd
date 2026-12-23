@@ -20,6 +20,7 @@ var _ch1_extra_log_group: Node3D = null
 var _ch1_forage_group: Node3D = null
 var _day3_road_group: Node3D = null
 var _rain_particles: GPUParticles3D = null
+var _rain_mat: ShaderMaterial = null
 var _gles3_prewarmed: bool = false
 var _rain_active: bool = false
 var _lightning_timer: float = 9.0
@@ -4306,12 +4307,18 @@ func _prewarm_gles3_shaders() -> void:
 	rain_pw.process_material = rpm
 	var rqm: QuadMesh = QuadMesh.new()
 	rqm.size = Vector2(0.01, 0.02)
-	var rmat: StandardMaterial3D = StandardMaterial3D.new()
-	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	rmat.albedo_color = Color(0.70, 0.80, 0.92, 0.05)
-	rmat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	rqm.material = rmat
+	if ResourceLoader.exists("res://shaders/rain_streak.gdshader"):
+		var rsh: ShaderMaterial = ShaderMaterial.new()
+		rsh.shader = ResourceLoader.load("res://shaders/rain_streak.gdshader") as Shader
+		rsh.set_shader_parameter("rain_color", Color(0.74, 0.84, 0.96, 0.05))
+		rqm.material = rsh
+	else:
+		var rmat: StandardMaterial3D = StandardMaterial3D.new()
+		rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		rmat.albedo_color = Color(0.70, 0.80, 0.92, 0.05)
+		rmat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+		rqm.material = rmat
 	rain_pw.draw_pass_1 = rqm
 	stage.add_child(rain_pw)
 
@@ -4330,28 +4337,41 @@ func _setup_rain_particles() -> void:
 	_rain_particles = GPUParticles3D.new()
 	_rain_particles.name = "NightRainParticles"
 	var is_mob_rs: bool = OS.has_feature("android") or OS.has_feature("mobile")
-	_rain_particles.amount = 72 if GameManager.gfx_low_fx else (120 if GameManager.quality_low else (150 if is_mob_rs else 340))
-	_rain_particles.lifetime = 0.78
+	_rain_particles.amount = 96 if GameManager.gfx_low_fx else (150 if GameManager.quality_low else (240 if is_mob_rs else 380))
+	_rain_particles.lifetime = 0.72
+	_rain_particles.fixed_fps = 0
+	_rain_particles.interpolate = true
 	_rain_particles.emitting = false
 	_rain_particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_rain_particles.visibility_aabb = AABB(Vector3(-12.0, -12.0, -12.0), Vector3(24.0, 20.0, 24.0))
 	var pm: ParticleProcessMaterial = ParticleProcessMaterial.new()
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	pm.emission_box_extents = Vector3(8.5, 0.5, 8.5)
-	pm.direction = Vector3(0.09, -1.0, 0.05)
-	pm.spread = 3.5
-	pm.gravity = Vector3(0.0, -22.0, 0.0)
-	pm.initial_velocity_min = 17.0
-	pm.initial_velocity_max = 23.0
+	pm.emission_box_extents = Vector3(7.2, 0.9, 7.2)
+	pm.direction = Vector3(0.08, -1.0, 0.04)
+	pm.spread = 2.6
+	pm.gravity = Vector3(0.0, -24.0, 0.0)
+	pm.initial_velocity_min = 18.0
+	pm.initial_velocity_max = 25.0
+	pm.lifetime_randomness = 0.28
+	pm.scale_min = 0.72
+	pm.scale_max = 1.32
 	_rain_particles.process_material = pm
 	var qm: QuadMesh = QuadMesh.new()
-	qm.size = Vector2(0.028, 0.72) if is_mob_rs else Vector2(0.025, 0.64)
-	var rmat: StandardMaterial3D = StandardMaterial3D.new()
-	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	rmat.albedo_color = Color(0.70, 0.80, 0.92, 0.54)
-	rmat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	qm.material = rmat
+	qm.size = Vector2(0.036, 0.92) if is_mob_rs else Vector2(0.032, 0.86)
+	if ResourceLoader.exists("res://shaders/rain_streak.gdshader"):
+		_rain_mat = ShaderMaterial.new()
+		_rain_mat.shader = ResourceLoader.load("res://shaders/rain_streak.gdshader") as Shader
+		_rain_mat.set_shader_parameter("rain_color", Color(0.74, 0.84, 0.96, 0.44))
+		_rain_mat.set_shader_parameter("lightning_boost", 0.0)
+		_rain_mat.set_shader_parameter("wind_slant", 0.08)
+		qm.material = _rain_mat
+	else:
+		var rmat: StandardMaterial3D = StandardMaterial3D.new()
+		rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		rmat.albedo_color = Color(0.70, 0.80, 0.92, 0.46)
+		rmat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+		qm.material = rmat
 	_rain_particles.draw_pass_1 = qm
 	add_child(_rain_particles)
 
@@ -4400,6 +4420,9 @@ func _update_rain_weather(delta: float, rain_intensity: float) -> void:
 				elif anchor_pos.x >= 5.6:
 					emit_pos.x = maxf(anchor_pos.x, 15.6)
 		_rain_particles.global_position = emit_pos
+		if _rain_mat != null:
+			var flash_b: float = maxf(_lightning_flash, _menu_lightning_flash if in_menu_rain else 0.0)
+			_rain_mat.set_shader_parameter("lightning_boost", flash_b)
 		var rain_db: float = lerpf(-24.0, -17.0, rain_intensity) if indoors else lerpf(-23.0, -10.0, rain_intensity)
 		AudioManager.play_ambient("res://assets/audio/sfx/amb_night_rain.ogg", rain_db)
 		if not in_menu_rain:

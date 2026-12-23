@@ -1,7 +1,7 @@
-perf(cpu,ch3,bench): fix Ch3 grass-ring CPU hotspot & add CPU/Physics telemetry to BenchmarkRunner (v1.2.7)
+visual(rain): smooth 60fps tapered rain streak shader & lightning glint (v1.2.8)
 
-- Add TIME_PROCESS (Avg/Max ms), TIME_PHYSICS_PROCESS (Avg/Max ms), and OBJECT_NODE_COUNT to BenchmarkRunner report
-- Eliminate 640/frame Array[Vector3] heap allocations & 9600/frame sqrt() calls in ForestSpawner._is_excluded_for_grass() for Bab 3
-- Rewrite TerrainBuilder.ch3_road_dist() with scalar squared-distance + quadrant early-outs (1x sqrt instead of 13x Vector2/sqrt)
-- Pace mobile grass-ring refill to 4 rows/frame in ForestSpawner._process() to prevent mid-walk CPU spikes
-- Bump version to 1.2.7 (versionCode 194) [PATCH_ONLY]
+- Add shaders/rain_streak.gdshader with smooth horizontal/vertical alpha taper, soft anti-aliased edges, tip glint, wind slant, and lightning flash illumination
+- Set GPUParticles3D fixed_fps = 0 and interpolate = true in _setup_rain_particles() to eliminate 30Hz choppy/stepped raindrop motion in Main Menu & gameplay
+- Add natural lifetime_randomness, scale variation, and denser mobile rain curtain (240 drops on High, single draw call)
+- Prewarm rain_streak.gdshader in _prewarm_gles3_shaders() for zero first-draw stutter
+- Bump version to 1.2.8 (versionCode 195) [PATCH_ONLY]
