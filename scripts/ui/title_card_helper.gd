@@ -264,7 +264,7 @@ func _build_ui() -> void:
 	_disclaimer_panel.add_child(disc_margin)
 
 	_disclaimer_lbl = Label.new()
-	_disclaimer_lbl.text = "Cerita ini hanya fiktif belaka. Jika ada kesamaan nama tokoh, tempat kejadian, ataupun cerita, itu adalah kebetulan semata dan tidak ada unsur kesengajaan."
+	_disclaimer_lbl.text = "Cerita ini hanya fiktif belaka.\nJika ada kesamaan nama tokoh, tempat kejadian, ataupun cerita,\nitu adalah kebetulan semata dan tidak ada unsur kesengajaan."
 	_disclaimer_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_disclaimer_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_disclaimer_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -272,8 +272,9 @@ func _build_ui() -> void:
 	_disclaimer_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	if _font_chapter_title != null:
 		_disclaimer_lbl.add_theme_font_override("font", _font_chapter_title)
-	_disclaimer_lbl.add_theme_font_size_override("font_size", 24)
-	_disclaimer_lbl.add_theme_color_override("font_color", Color(0.92, 0.90, 0.86, 0.96))
+	_disclaimer_lbl.add_theme_font_size_override("font_size", 22)
+	_disclaimer_lbl.add_theme_constant_override("line_spacing", 8)
+	_disclaimer_lbl.add_theme_color_override("font_color", Color(0.92, 0.90, 0.86, 0.94))
 	_disclaimer_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	disc_margin.add_child(_disclaimer_lbl)
 

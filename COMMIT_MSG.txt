@@ -1,1 +1,1 @@
-v1.2.45: Tambah layar loading minimalis 'Now loading' (spinner + font Main Menu) saat transisi New Game/Continue sebelum disclaimer & rebuild dunia [PATCH_ONLY]
+v1.2.46: Rapikan tipografi disclaimer fiktif menjadi 3 baris seimbang dengan line_spacing [PATCH_ONLY]
