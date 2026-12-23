@@ -1,1 +1,1 @@
-[PATCH_ONLY] v1.2.25: Tambahkan kartu disclaimer cerita fiktif ala film Indonesia sebelum Bab 1 setiap New Game
+[PATCH_ONLY] v1.2.26: Dampak lapar kritis (<15%), derit lantai kayu responsif, dan getaran haptic Android halus

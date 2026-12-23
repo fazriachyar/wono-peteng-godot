@@ -34,6 +34,8 @@ var _step_timer: float = 0.0
 var _virtual_move: Vector2 = Vector2.ZERO
 var _virtual_sprint: bool = false
 var _stamina_exhausted: bool = false
+var _hunger_breath_timer: float = 4.0
+var _wood_creak_cooldown: float = 0.0
 var is_sneaking: bool = false
 var _current_cam_height: float = CAMERA_HEIGHT
 var _current_target: Interactable = null
@@ -248,6 +250,8 @@ func set_phone_open(opened: bool) -> void:
 func _on_horror_pulse(intensity: float) -> void:
 	var scale_shake: float = clampf(GameManager.camera_shake_scale, 0.0, 1.0)
 	_shake_strength = maxf(_shake_strength, clampf(intensity, 0.0, 1.0) * 0.48 * scale_shake)
+	if intensity >= 0.35:
+		_trigger_haptic(55 if intensity >= 0.65 else 28)
 	GameManager.trigger_haptic(int(clampf(intensity * 95.0, 28.0, 110.0)), clampf(intensity * 0.85, 0.35, 0.95))
 
 
@@ -531,6 +535,7 @@ func _physics_process(delta: float) -> void:
 		if not _was_on_floor and _air_fall_speed > 2.2:
 			_land_dip = maxf(_land_dip, clampf(_air_fall_speed * 0.016, 0.025, 0.11))
 			AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", -13.0, 0.08)
+			_trigger_haptic(18)
 		_air_fall_speed = 0.0
 		velocity.y = -0.1
 	_was_on_floor = is_on_floor()
@@ -580,9 +585,24 @@ func _physics_process(delta: float) -> void:
 			base_regen *= 1.20
 		elif GameManager.difficulty == GameManager.Difficulty.NIGHTMARE:
 			base_regen *= 0.85
+		if GameManager.hunger < 15.0:
+			base_regen *= 0.55
+		elif GameManager.hunger < 30.0:
+			base_regen *= 0.80
 		GameManager.stamina = minf(100.0, GameManager.stamina + delta * base_regen)
 
 	var speed: float = SPRINT_SPEED if sprinting else (SNEAK_SPEED if is_sneaking else WALK_SPEED)
+	if sprinting and GameManager.hunger < 15.0:
+		speed *= 0.90
+	if _wood_creak_cooldown > 0.0:
+		_wood_creak_cooldown = maxf(0.0, _wood_creak_cooldown - delta)
+	if GameManager.hunger < 15.0 and GameManager.state == GameManager.GameState.PLAYING:
+		_hunger_breath_timer -= delta
+		if _hunger_breath_timer <= 0.0:
+			_hunger_breath_timer = randf_range(7.5, 10.5)
+			AudioManager.play_sfx("res://assets/audio/sfx/sfx_heavy_breathing.ogg", -18.0, 0.06)
+	else:
+		_hunger_breath_timer = minf(_hunger_breath_timer, 3.5)
 	var forward: Vector3 = -transform.basis.z
 	var right: Vector3 = transform.basis.x
 	var move_dir: Vector3 = (right * input_vec.x + forward * (-input_vec.y)).normalized()
@@ -597,6 +617,10 @@ func _physics_process(delta: float) -> void:
 		if _step_timer <= 0.0 and is_on_floor():
 			_step_timer = 0.36 if sprinting else (0.82 if is_sneaking else 0.56)
 			AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", -14.0 if sprinting else (-24.0 if is_sneaking else -18.0), 0.14)
+			if not is_sneaking and _wood_creak_cooldown <= 0.0 and _is_standing_on_wood_surface():
+				if randf() < (0.28 if sprinting else 0.18):
+					_wood_creak_cooldown = 2.4
+					AudioManager.play_sfx("res://assets/audio/sfx/amb_old_wood_creak.ogg", -25.5 if not sprinting else -22.0, 0.10)
 			if sprinting:
 				GameManager.emit_noise(global_position, 28.0, "sprint")
 			elif not is_sneaking:
@@ -624,7 +648,8 @@ func _physics_process(delta: float) -> void:
 
 	var target_cam_h: float = SNEAK_CAMERA_HEIGHT if is_sneaking else CAMERA_HEIGHT
 	_current_cam_height = lerpf(_current_cam_height, target_cam_h, minf(1.0, delta * 9.5))
-	var fatigue_mult: float = 1.45 if GameManager.stamina < 30.0 else 1.0
+	var is_fatigued: bool = (GameManager.stamina < 30.0) or (GameManager.hunger < 15.0)
+	var fatigue_mult: float = 1.45 if is_fatigued else 1.0
 	var move_bob_amp: float = ((0.024 if sprinting else (0.009 if is_sneaking else 0.016)) if GameManager.flashlight_on else (0.068 if sprinting else (0.018 if is_sneaking else 0.036))) * fatigue_mult
 	var bob_y: float = sin(_bob_time) * move_bob_amp if is_moving else sin(_idle_time * (2.9 if GameManager.stamina < 30.0 else 1.8)) * (0.015 if GameManager.stamina < 30.0 else 0.008)
 	var shake_x: float = 0.0
@@ -856,3 +881,20 @@ func _update_interact_target() -> void:
 	if best != _current_target:
 		_current_target = best
 		target_changed.emit(_current_target)
+
+func _trigger_haptic(duration_ms: int) -> void:
+	if duration_ms <= 0 or GameManager.camera_shake_scale <= 0.05:
+		return
+	if OS.has_feature("mobile") or OS.has_feature("android"):
+		Input.vibrate_handheld(duration_ms)
+
+
+func _is_standing_on_wood_surface() -> bool:
+	var col: KinematicCollision3D = get_last_slide_collision()
+	if col == null:
+		return false
+	var obj: Object = col.get_collider()
+	if obj == null or not (obj is Node):
+		return false
+	var nm: String = (obj as Node).name.to_lower()
+	return nm.contains("wood") or nm.contains("floor") or nm.contains("porch") or nm.contains("bridge") or nm.contains("plank") or nm.contains("house") or nm.contains("pos") or nm.contains("station") or nm.contains("office") or nm.contains("stair") or nm.contains("deck")
