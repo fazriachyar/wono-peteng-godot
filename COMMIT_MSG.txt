@@ -1,1 +1,1 @@
-[PATCH_ONLY] v1.2.19: Fix nama enum Ch1SubZone.POS_SEKTOR_IV di main_controller.gd
+[APK_REQUIRED] v1.2.23: Update ikon APK Wono Peteng (hutan jati tropis berkabut, mata merah & senter jatuh)
