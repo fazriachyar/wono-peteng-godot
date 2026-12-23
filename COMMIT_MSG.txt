@@ -1,1 +1,1 @@
-[PATCH_ONLY] v1.2.10: Hilangkan bar stamina kiri atas dan pindahkan indikator kelelahan ke dalam tombol Lari bergaya GTA SA Android
+[PATCH_ONLY] v1.2.11: Ganti bar lapar menjadi ikon piring-garpu bertanda minus bertingkat bergaya The Sims

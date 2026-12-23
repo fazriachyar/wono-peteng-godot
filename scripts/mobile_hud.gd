@@ -119,6 +119,13 @@ var _phone_panel: Control
 var _hp_bar: ProgressBar
 var _stamina_bar: ProgressBar
 var _hunger_bar: ProgressBar
+var _hunger_alert_box: PanelContainer = null
+var _hunger_alert_icon: TextureRect = null
+var _hunger_minus_badge: Label = null
+var _hunger_alert_style: StyleBoxFlat = null
+var _hunger_last_tier: int = -1
+var _hunger_alert_timer: float = 0.0
+var _hunger_blink_time: float = 0.0
 var _vignette_rect: ColorRect = null
 var _vignette_mat: ShaderMaterial = null
 var _vignette_pulse: float = 0.0
@@ -426,11 +433,40 @@ func _process(delta: float) -> void:
 		_notif_timer -= delta
 		if _notif_timer <= 0.0:
 			_notif_panel.visible = false
-	if _hunger_bar != null and _hunger_bar.get_parent() is Control:
-		var h_row: Control = _hunger_bar.get_parent() as Control
-		var want_hunger_vis: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1)
-		if h_row.visible != want_hunger_vis:
-			h_row.visible = want_hunger_vis
+	# Indikator lapar ringkas (ikon piring-garpu + tanda minus) bergaya The Sims
+	if _hunger_alert_box != null:
+		if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_1:
+			_hunger_alert_box.visible = false
+			_hunger_last_tier = -1
+			_hunger_alert_timer = 0.0
+		else:
+			var h_val: float = GameManager.hunger
+			var h_tier: int = 0 if h_val >= 65.0 else (1 if h_val >= 35.0 else (2 if h_val >= 15.0 else 3))
+			if h_tier != _hunger_last_tier:
+				_hunger_last_tier = h_tier
+				var h_col: Color = Color(0.32, 0.88, 0.50) if h_tier == 0 else (Color(0.98, 0.84, 0.24) if h_tier == 1 else (Color(0.98, 0.52, 0.16) if h_tier == 2 else Color(0.96, 0.24, 0.22)))
+				if _hunger_alert_icon != null:
+					_hunger_alert_icon.modulate = h_col
+				if _hunger_minus_badge != null:
+					_hunger_minus_badge.visible = (h_tier >= 1)
+					_hunger_minus_badge.add_theme_color_override("font_color", h_col)
+				if _hunger_alert_style != null:
+					_hunger_alert_style.border_color = Color(h_col.r, h_col.g, h_col.b, 0.82)
+				_hunger_blink_time = 0.0
+				if h_tier == 0:
+					_hunger_alert_timer = 3.5
+				elif h_tier == 1:
+					_hunger_alert_timer = 3.8
+			if h_tier <= 1 and _hunger_alert_timer > 0.0:
+				_hunger_alert_timer = maxf(0.0, _hunger_alert_timer - delta)
+			var show_h_alert: bool = (h_tier >= 2) or (_hunger_alert_timer > 0.0)
+			if _hunger_alert_box.visible != show_h_alert:
+				_hunger_alert_box.visible = show_h_alert
+			if show_h_alert:
+				_hunger_blink_time += delta
+				var blink_spd: float = 12.0 if h_tier == 3 else 4.8
+				var blink_min: float = 0.22 if h_tier == 3 else 0.42
+				_hunger_alert_box.modulate.a = blink_min + (1.0 - blink_min) * (0.5 + 0.5 * sin(_hunger_blink_time * blink_spd))
 	# Diegetic HUD: auto-fade stat panel & hotbar, hide Quest/Map pills (akses lewat HP), & blinking ikon HP saat notifikasi
 	var diegetic_on: bool = GameManager.diegetic_hud_enabled
 	if _quest_btn != null and _quest_btn.visible == diegetic_on:
@@ -442,7 +478,7 @@ func _process(delta: float) -> void:
 	if _hud_hotbar_wake_timer > 0.0:
 		_hud_hotbar_wake_timer = maxf(0.0, _hud_hotbar_wake_timer - delta)
 	if _stats_panel != null:
-		var stat_critical: bool = (GameManager.health < 45.0) or (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.hunger < 30.0)
+		var stat_critical: bool = (GameManager.health < 45.0)
 		var stats_target_a: float = 1.0 if ((not diegetic_on) or stat_critical or _hud_stats_wake_timer > 0.0) else 0.18
 		if absf(_stats_panel.modulate.a - stats_target_a) > 0.004:
 			_stats_panel.modulate.a = lerpf(_stats_panel.modulate.a, stats_target_a, minf(1.0, delta * 4.5))
@@ -790,19 +826,17 @@ func _on_hud_horror_pulse(intensity: float) -> void:
 
 
 func _on_stats_changed(hp: float, stam: float, hung: float, _batt: float) -> void:
-	if absf(hp - _last_stat_hp) >= 1.5 or absf(hung - _last_stat_hung) >= 2.5:
+	if absf(hp - _last_stat_hp) >= 1.5:
 		_hud_stats_wake_timer = 3.5
 		_last_stat_hp = hp
-		_last_stat_hung = hung
 	_last_stat_stam = stam
+	_last_stat_hung = hung
 	if _hp_bar != null:
 		_hp_bar.value = hp
 	if _stamina_bar != null:
 		_stamina_bar.value = stam
 	if _hunger_bar != null:
 		_hunger_bar.value = hung
-	if _hunger_bar != null and _hunger_bar.get_parent() is Control:
-		(_hunger_bar.get_parent() as Control).visible = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1)
 
 
 func _format_hud_clock_header() -> String:
@@ -1503,7 +1537,51 @@ func _build_gameplay_hud() -> void:
 	stats_margin.add_child(stats_vb)
 	_hp_bar = _add_stat_bar(stats_vb, "res://assets/textures/ui/hud_heart.png", Color(0.85, 0.28, 0.28))
 	_stamina_bar = null
-	_hunger_bar = _add_stat_bar(stats_vb, "res://assets/textures/ui/hud_hunger.png", Color(0.84, 0.58, 0.28))
+	_hunger_bar = null
+
+	# Ikon lapar ringkas (piring & garpu + tanda minus warna sesuai kondisi, bergaya The Sims)
+	_hunger_alert_box = PanelContainer.new()
+	_hunger_alert_box.name = "HungerAlertIcon"
+	_hunger_alert_box.position = Vector2(180, 14)
+	_hunger_alert_box.custom_minimum_size = Vector2(36, 36)
+	_hunger_alert_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hunger_alert_box.visible = false
+	_hunger_alert_style = _make_box_style(Color(0.03, 0.035, 0.048, 0.68), Color(0.32, 0.88, 0.50, 0.82), 18, 2)
+	_hunger_alert_style.content_margin_left = 0
+	_hunger_alert_style.content_margin_right = 0
+	_hunger_alert_style.content_margin_top = 0
+	_hunger_alert_style.content_margin_bottom = 0
+	_hunger_alert_box.add_theme_stylebox_override("panel", _hunger_alert_style)
+	_gameplay_hud.add_child(_hunger_alert_box)
+
+	var h_holder: Control = Control.new()
+	h_holder.custom_minimum_size = Vector2(36, 36)
+	h_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hunger_alert_box.add_child(h_holder)
+
+	_hunger_alert_icon = TextureRect.new()
+	_hunger_alert_icon.position = Vector2(7, 7)
+	_hunger_alert_icon.size = Vector2(22, 22)
+	_hunger_alert_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_hunger_alert_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_hunger_alert_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if ResourceLoader.exists("res://assets/textures/ui/hud_hunger.png"):
+		_hunger_alert_icon.texture = ResourceLoader.load("res://assets/textures/ui/hud_hunger.png") as Texture2D
+	_hunger_alert_icon.modulate = Color(0.32, 0.88, 0.50)
+	h_holder.add_child(_hunger_alert_icon)
+
+	_hunger_minus_badge = Label.new()
+	_hunger_minus_badge.text = "-"
+	_hunger_minus_badge.position = Vector2(22, -4)
+	_hunger_minus_badge.size = Vector2(16, 20)
+	_hunger_minus_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hunger_minus_badge.add_theme_font_size_override("font_size", 20)
+	_hunger_minus_badge.add_theme_color_override("font_color", Color(0.98, 0.84, 0.24))
+	_hunger_minus_badge.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.03, 0.95))
+	_hunger_minus_badge.add_theme_constant_override("outline_size", 4)
+	_hunger_minus_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hunger_minus_badge.visible = false
+	h_holder.add_child(_hunger_minus_badge)
 
 	# True radial soft deep vignette (shader CanvasItem ringan di GLES3 Android — membulat lembut & dalam, bebas sudut kotak)
 	_vignette_rect = ColorRect.new()
