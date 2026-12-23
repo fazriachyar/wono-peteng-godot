@@ -1,1 +1,1 @@
-[PATCH_ONLY] v1.2.26: Dampak lapar kritis (<15%), derit lantai kayu responsif, dan getaran haptic Android halus
+[PATCH_ONLY] v1.2.27: Rombak jumpscare jadi natural (lunge 2.65m->0.84m, strobo senter redup, recoil kamera, smash-cut blackout & soft scare)

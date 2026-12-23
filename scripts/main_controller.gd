@@ -97,6 +97,10 @@ var _night_stalker_anim: AnimationPlayer = null
 var _night_stalker_light: OmniLight3D = null
 var _jumpscare_lock_timer: float = 0.0
 var _jumpscare_anim_toggle: bool = false
+var _jumpscare_elapsed: float = 0.0
+var _jumpscare_total: float = 0.92
+var _jumpscare_side: float = 1.0
+var _jumpscare_blackout_done: bool = false
 var _player_default_fov: float = 72.0
 var _night_grass_timer: float = 0.0
 var _night_grass_jumpscare_timer: float = 0.0
@@ -3195,10 +3199,14 @@ func _finish_story_cutscene() -> void:
 			AudioManager.play_sfx("res://assets/audio/sfx/ghost_knock_door.ogg" if finished_id == "sleep_to_day2" else "res://assets/audio/sfx/amb_indoor_silence.ogg", -7.0, 0.03)
 
 
-func _start_monster_jumpscare(duration: float = 1.15, lock_duration: float = 0.60) -> void:
+func _start_monster_jumpscare(duration: float = 0.92, lock_duration: float = 0.72) -> void:
 	if _night_grass_jumpscare_timer <= 0.0 and player != null and player.camera != null:
 		_player_default_fov = player.camera.fov
-	_night_grass_jumpscare_timer = duration
+	_jumpscare_total = clampf(duration, 0.85, 1.10)
+	_jumpscare_elapsed = 0.0
+	_jumpscare_side = -1.0 if randf() < 0.5 else 1.0
+	_jumpscare_blackout_done = false
+	_night_grass_jumpscare_timer = _jumpscare_total
 	_jumpscare_lock_timer = maxf(_jumpscare_lock_timer, lock_duration)
 	if player != null:
 		player.input_locked = true
@@ -3210,13 +3218,39 @@ func _start_monster_jumpscare(duration: float = 1.15, lock_duration: float = 0.6
 	if _night_stalker_anim != null and is_instance_valid(_night_stalker_anim):
 		WorldBuilder.play_npc_animation(_night_stalker_anim, anim_pick)
 		_night_stalker_anim.seek(0.0, true)
-		_night_stalker_anim.speed_scale = 1.35
+		_night_stalker_anim.speed_scale = 1.45
+	if _night_stalker_light != null and is_instance_valid(_night_stalker_light):
+		_night_stalker_light.light_color = Color(0.76, 0.84, 0.96)
 	_position_jumpscare_stalker(0.016)
 
 
 func _position_jumpscare_stalker(delta: float) -> void:
 	if _night_stalker == null or not is_instance_valid(_night_stalker) or player == null or player.camera == null:
 		return
+	_jumpscare_elapsed += delta
+	var t: float = _jumpscare_elapsed
+	var blackout_start: float = _jumpscare_total * 0.66
+	var recover_start: float = _jumpscare_total * 0.84
+
+	# Fase 3 & 4: Smash-cut blackout singkat (0.16 dtk) lalu fade-in pemulihan tanpa monster hilang mendadak di depan mata
+	if t >= blackout_start:
+		if not _jumpscare_blackout_done:
+			_jumpscare_blackout_done = true
+			_night_stalker.visible = false
+			if _night_stalker_light != null and is_instance_valid(_night_stalker_light):
+				_night_stalker_light.visible = false
+			AudioManager.play_sfx("res://assets/audio/sfx/sfx_heavy_breathing.ogg", -13.5, 0.05)
+		if mobile_hud != null and mobile_hud.has_method("set_cutscene_fade"):
+			if t < recover_start:
+				mobile_hud.set_cutscene_fade(1.0)
+			else:
+				var rec_u: float = clampf((t - recover_start) / maxf(0.05, _jumpscare_total - recover_start), 0.0, 1.0)
+				mobile_hud.set_cutscene_fade(1.0 - rec_u)
+		player.camera.fov = lerpf(player.camera.fov, _player_default_fov, clampf(delta * 12.0, 0.0, 1.0))
+		if player.head != null:
+			player.head.rotation.z = lerpf(player.head.rotation.z, 0.0, clampf(delta * 12.0, 0.0, 1.0))
+		return
+
 	var cam_pos: Vector3 = player.camera.global_position
 	var cam_fwd: Vector3 = -player.camera.global_transform.basis.z
 	cam_fwd.y = 0.0
@@ -3228,35 +3262,63 @@ func _position_jumpscare_stalker(delta: float) -> void:
 	if cam_right.length_squared() < 0.001:
 		cam_right = Vector3(1.0, 0.0, 0.0)
 	cam_right = cam_right.normalized()
-	var jitter: Vector3 = cam_right * (sin(_menu_time * 62.0) * 0.055) + Vector3(0.0, cos(_menu_time * 54.0) * 0.04, 0.0)
-	var m_pos: Vector3 = cam_pos + cam_fwd * 1.15 + jitter
-	m_pos.y = cam_pos.y - 1.62
+
+	# Fase 1: Terjangan cepat (lunge) dari tepi gelap 2.65m ke 0.84m dalam 0.18 detik (tanpa getar sinus mekanis)
+	var lunge_u: float = clampf(t / 0.18, 0.0, 1.0)
+	var lunge_ease: float = 1.0 - pow(1.0 - lunge_u, 3.0)
+	var creep: float = clampf((t - 0.18) * 0.18, 0.0, 0.09)
+	var dist: float = lerpf(2.65, 0.84, lunge_ease) - creep
+	var side_off: float = lerpf(0.38 * _jumpscare_side, 0.0, lunge_ease)
+	var micro_tremor: Vector3 = cam_right * randf_range(-0.014, 0.014) + Vector3(0.0, randf_range(-0.010, 0.010), 0.0)
+
+	var m_pos: Vector3 = cam_pos + cam_fwd * dist + cam_right * side_off + micro_tremor
+	m_pos.y = cam_pos.y - lerpf(1.74, 1.60, lunge_ease)
 	var to_cam: Vector3 = cam_pos - m_pos
 	_night_stalker.global_position = m_pos
 	_night_stalker.rotation = Vector3(0.0, atan2(to_cam.x, to_cam.z), 0.0)
 	_night_stalker.visible = true
+
+	# Fase 2: Pencahayaan strobo senter konslet (2 kilat singkat redup, sisanya siluet remang)
 	if _night_stalker_light != null and is_instance_valid(_night_stalker_light):
 		_night_stalker_light.visible = true
-		_night_stalker_light.light_energy = 2.6 + sin(_menu_time * 38.0) * 0.5
-	player.camera.fov = lerpf(player.camera.fov, 58.0, clampf(delta * 14.0, 0.0, 1.0))
+		var strobe_e: float = 0.20
+		if t >= 0.05 and t <= 0.13:
+			strobe_e = 1.25
+		elif t >= 0.25 and t <= 0.35:
+			strobe_e = 1.55
+		elif t >= 0.44 and t <= 0.49:
+			strobe_e = 0.85
+		_night_stalker_light.light_energy = strobe_e
+
+	# Recoil kamera: sentakan FOV & roll miring organik saat terhempas
+	player.camera.fov = lerpf(player.camera.fov, 55.5, clampf(delta * 18.0, 0.0, 1.0))
+	if player.head != null:
+		var target_roll: float = deg_to_rad(8.5 * _jumpscare_side) * (1.0 - clampf((t - 0.14) * 1.4, 0.0, 0.55))
+		player.head.rotation.z = lerpf(player.head.rotation.z, target_roll, clampf(delta * 20.0, 0.0, 1.0))
 
 
 func _stop_monster_jumpscare() -> void:
 	_night_grass_jumpscare_timer = 0.0
+	_jumpscare_elapsed = 0.0
+	_jumpscare_blackout_done = false
 	if _night_stalker != null and is_instance_valid(_night_stalker):
 		_night_stalker.visible = false
 	if _night_stalker_light != null and is_instance_valid(_night_stalker_light):
 		_night_stalker_light.visible = false
+	if mobile_hud != null and mobile_hud.has_method("set_cutscene_fade") and not _intro_active and not _story_cs_active:
+		mobile_hud.set_cutscene_fade(0.0)
 	if _jumpscare_lock_timer > 0.0:
 		_jumpscare_lock_timer = 0.0
 		if player != null and not _intro_active and not _story_cs_active and (_ch4_chase == null or not _ch4_chase.active):
 			player.input_locked = false
 	if player != null and player.camera != null:
 		player.camera.fov = _player_default_fov
+	if player != null and player.head != null:
+		player.head.rotation.z = 0.0
 
 
 func _trigger_instant_jumpscare(damage: float, reason: String) -> void:
-	_start_monster_jumpscare(1.15, 0.60)
+	_start_monster_jumpscare(0.92, 0.72)
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2:
 		AudioManager.play_sfx("res://assets/audio/sfx/jumpscare_guardian_ch2.ogg", -1.5, 0.03)
 		AudioManager.play_sfx("res://assets/audio/sfx/ch7_boss_roar.ogg", -2.5, 0.04)
@@ -3442,6 +3504,9 @@ func _update_night_grass_jumpscare(delta: float) -> void:
 	if _night_grass_timer >= 1.1 and not _night_grass_warned:
 		_night_grass_warned = true
 		AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -6.0, 0.08)
+		AudioManager.play_sfx("res://assets/audio/sfx/ghost_footstep_rush.ogg", -13.0, 0.10)
+		GameManager.horror_tension = maxf(GameManager.horror_tension, 0.62)
+		GameManager.horror_pulse.emit(0.32)
 		GameManager.push_notification(
 			"Rerumputan Malam Berbahaya!",
 			"Sudah lewat jam 20:00! Segera kembali ke jalan setapak sebelum sosok gelap menerkammu!",
