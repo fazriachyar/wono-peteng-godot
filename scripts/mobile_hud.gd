@@ -433,40 +433,35 @@ func _process(delta: float) -> void:
 		_notif_timer -= delta
 		if _notif_timer <= 0.0:
 			_notif_panel.visible = false
-	# Indikator lapar ringkas (ikon piring-garpu + tanda minus) bergaya The Sims
+	# Indikator lapar ringkas (ikon piring-garpu + tanda minus) bergaya The Sims, aktif di seluruh bab
 	if _hunger_alert_box != null:
-		if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_1:
-			_hunger_alert_box.visible = false
-			_hunger_last_tier = -1
-			_hunger_alert_timer = 0.0
-		else:
-			var h_val: float = GameManager.hunger
-			var h_tier: int = 0 if h_val >= 65.0 else (1 if h_val >= 35.0 else (2 if h_val >= 15.0 else 3))
-			if h_tier != _hunger_last_tier:
-				_hunger_last_tier = h_tier
-				var h_col: Color = Color(0.32, 0.88, 0.50) if h_tier == 0 else (Color(0.98, 0.84, 0.24) if h_tier == 1 else (Color(0.98, 0.52, 0.16) if h_tier == 2 else Color(0.96, 0.24, 0.22)))
-				if _hunger_alert_icon != null:
-					_hunger_alert_icon.modulate = h_col
-				if _hunger_minus_badge != null:
-					_hunger_minus_badge.visible = (h_tier >= 1)
-					_hunger_minus_badge.add_theme_color_override("font_color", h_col)
-				if _hunger_alert_style != null:
-					_hunger_alert_style.border_color = Color(h_col.r, h_col.g, h_col.b, 0.82)
-				_hunger_blink_time = 0.0
-				if h_tier == 0:
-					_hunger_alert_timer = 3.5
-				elif h_tier == 1:
-					_hunger_alert_timer = 3.8
-			if h_tier <= 1 and _hunger_alert_timer > 0.0:
-				_hunger_alert_timer = maxf(0.0, _hunger_alert_timer - delta)
-			var show_h_alert: bool = (h_tier >= 2) or (_hunger_alert_timer > 0.0)
-			if _hunger_alert_box.visible != show_h_alert:
-				_hunger_alert_box.visible = show_h_alert
-			if show_h_alert:
-				_hunger_blink_time += delta
-				var blink_spd: float = 12.0 if h_tier == 3 else 4.8
-				var blink_min: float = 0.22 if h_tier == 3 else 0.42
-				_hunger_alert_box.modulate.a = blink_min + (1.0 - blink_min) * (0.5 + 0.5 * sin(_hunger_blink_time * blink_spd))
+		var h_val: float = GameManager.hunger
+		var h_tier: int = 0 if h_val >= 65.0 else (1 if h_val >= 35.0 else (2 if h_val >= 15.0 else 3))
+		if h_tier != _hunger_last_tier:
+			_hunger_last_tier = h_tier
+			var h_col: Color = Color(0.32, 0.88, 0.50) if h_tier == 0 else (Color(0.98, 0.84, 0.24) if h_tier == 1 else (Color(0.98, 0.52, 0.16) if h_tier == 2 else Color(0.96, 0.24, 0.22)))
+			if _hunger_alert_icon != null:
+				_hunger_alert_icon.modulate = h_col
+			if _hunger_minus_badge != null:
+				_hunger_minus_badge.visible = (h_tier >= 1)
+				_hunger_minus_badge.add_theme_color_override("font_color", h_col)
+			if _hunger_alert_style != null:
+				_hunger_alert_style.border_color = Color(h_col.r, h_col.g, h_col.b, 0.82)
+			_hunger_blink_time = 0.0
+			if h_tier == 0:
+				_hunger_alert_timer = 3.5
+			elif h_tier == 1:
+				_hunger_alert_timer = 3.8
+		if h_tier <= 1 and _hunger_alert_timer > 0.0:
+			_hunger_alert_timer = maxf(0.0, _hunger_alert_timer - delta)
+		var show_h_alert: bool = (h_tier >= 2) or (_hunger_alert_timer > 0.0)
+		if _hunger_alert_box.visible != show_h_alert:
+			_hunger_alert_box.visible = show_h_alert
+		if show_h_alert:
+			_hunger_blink_time += delta
+			var blink_spd: float = 12.0 if h_tier == 3 else 4.8
+			var blink_min: float = 0.22 if h_tier == 3 else 0.42
+			_hunger_alert_box.modulate.a = blink_min + (1.0 - blink_min) * (0.5 + 0.5 * sin(_hunger_blink_time * blink_spd))
 	# Diegetic HUD: auto-fade stat panel & hotbar, hide Quest/Map pills (akses lewat HP), & blinking ikon HP saat notifikasi
 	var diegetic_on: bool = GameManager.diegetic_hud_enabled
 	if _quest_btn != null and _quest_btn.visible == diegetic_on:

@@ -1,1 +1,1 @@
-[PATCH_ONLY] v1.2.12: Fix parse error pada set_virtual_sprint dan is_stamina_exhausted di player_controller.gd
+[PATCH_ONLY] v1.2.13: Aktifkan sistem lapar dan ikon peringatan piring-garpu di seluruh bab (Bab 1-7)

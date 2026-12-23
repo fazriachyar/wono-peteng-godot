@@ -173,13 +173,10 @@ func _process(delta: float) -> void:
 			hour_of_day -= 24.0
 
 	var drain_mult: float = get_difficulty_drain_multiplier()
-	# Lapar hanya aktif saat tugas jaga Pos Sektor IV (Chapter 1); Ch 2-7 fokus penuh ke horor
-	if current_chapter == ChapterId.CHAPTER_1:
-		hunger = maxf(0.0, hunger - delta * 0.20 * drain_mult)
-		if hunger <= 0.5:
-			health = maxf(1.0, health - delta * 0.75 * drain_mult)
-	else:
-		hunger = 100.0
+	# Sistem lapar aktif di seluruh bab (Bab 1-7) untuk menjaga ketegangan survival horror
+	hunger = maxf(0.0, hunger - delta * 0.20 * drain_mult)
+	if hunger <= 0.5:
+		health = maxf(1.0, health - delta * 0.75 * drain_mult)
 
 	# Baterai senter berkurang pelan; regen pasif di luar Ch 1 diperlambat agar mematikan senter jadi keputusan taktis
 	if flashlight_on:
