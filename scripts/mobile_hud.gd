@@ -324,6 +324,7 @@ func _ready() -> void:
 	GameManager.stats_changed.connect(_on_stats_changed)
 	GameManager.horror_pulse.connect(_on_hud_horror_pulse)
 	GameManager.time_changed.connect(_on_time_changed)
+	GameManager.ch1_sub_zone_changed.connect(_on_ch1_sub_zone_changed)
 	GameManager.notification_pushed.connect(_on_notification)
 	_logbook_reader = LogbookReader.new()
 	_logbook_reader.name = "LogbookReaderOverlay"
@@ -951,6 +952,12 @@ func _format_hud_objective(raw_text: String) -> String:
 	if s.begins_with(tag):
 		s = s.substr(tag.length()).strip_edges()
 	return s
+
+
+func _on_ch1_sub_zone_changed(_new_zone: GameManager.Ch1SubZone) -> void:
+	if _clock_label != null:
+		_clock_label.text = _format_hud_clock_header()
+	_refresh_quest_ui()
 
 
 func _on_time_changed(_day: int, _hour: float) -> void:

@@ -523,6 +523,10 @@ func get_chapter_title() -> String:
 		GameManager.ChapterId.CHAPTER_1:
 			if GameManager.ch2_returned_to_post:
 				return "Menuju Dukuh Sela — Pos Sektor IV"
+			if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA:
+				return "Hari %d — Desa Kalirejo" % GameManager.current_day
+			if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS:
+				return "Hari %d — Kantor Dinas Kehutanan" % GameManager.current_day
 			return "Hari %d — Pos Sektor IV" % GameManager.current_day
 		_:
 			return "Hutan Larangan — %s" % GameManager.get_forest_zone_name()

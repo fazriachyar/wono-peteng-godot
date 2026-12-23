@@ -187,7 +187,7 @@ func _spawn_ch1_nature_pbr_assets() -> void:
 	var items: Array[Array] = [
 		["Ch1NatBoulderA1", "res://assets/models/nature/nat_mossy_boulder_a.glb", -11.5, -14.0, 1.15, 0.42, 0.06],
 		["Ch1NatBoulderB1", "res://assets/models/nature/nat_mossy_boulder_b.glb", 10.2, -22.5, 1.05, -1.10, 0.05],
-		["Ch1NatFallenLog1", "res://assets/models/nature/nat_rotting_fallen_log.glb", -10.8, -32.0, 1.05, 0.65, 0.04],
+		["Ch1NatFallenLog1", "res://assets/models/nature/nat_rotting_fallen_log.glb", -10.8, -32.0, 1.05, 0.65, 0.10],
 		["Ch1NatStump1", "res://assets/models/nature/nat_buttress_stump.glb", 11.4, -38.5, 1.10, 1.85, 0.05],
 		["Ch1NatBoulderA2", "res://assets/models/nature/nat_mossy_boulder_a.glb", -9.6, 26.0, 0.95, 2.20, 0.06],
 		["Ch1NatBoulderB2", "res://assets/models/nature/nat_mossy_boulder_b.glb", 12.2, 18.5, 1.10, -0.55, 0.05],

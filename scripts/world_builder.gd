@@ -1041,8 +1041,13 @@ static func _build_forbidden_gate(
 		diag_a.rotation_degrees.z = 16.0
 		var diag_b: MeshInstance3D = _spawn_box(parent, "GateCrossDiagB", center + Vector3(0.0, 1.48, -0.02), Vector3(5.85, 0.20, 0.14), crossbar_mat, false)
 		diag_b.rotation_degrees.z = -16.0
-		# Gembok & plat besi di persilangan tengah palang
-		_spawn_box(parent, "GatePadlockPlate", center + Vector3(0.0, 1.48, 0.14), Vector3(0.32, 0.36, 0.12), iron_mat, false)
+		# Gembok & plat besi berkarat realistis di persilangan tengah palang (tidak berupa kubus hitam besar)
+		var padlock_rust_mat: StandardMaterial3D = StandardMaterial3D.new()
+		padlock_rust_mat.albedo_color = Color(0.34, 0.28, 0.24)
+		padlock_rust_mat.roughness = 0.68
+		padlock_rust_mat.metallic = 0.48
+		_spawn_box(parent, "GatePadlockPlate", center + Vector3(0.0, 1.48, 0.095), Vector3(0.16, 0.20, 0.035), padlock_rust_mat, false)
+		_spawn_box(parent, "GatePadlockBody", center + Vector3(0.0, 1.43, 0.135), Vector3(0.10, 0.12, 0.05), padlock_rust_mat, false)
 
 
 static func _build_asphalt_highway(parent: Node3D) -> void:
@@ -1095,19 +1100,23 @@ static func _build_asphalt_highway_at(parent: Node3D, road_z: float, road_half_w
 	stripe_mat.albedo_color = Color(0.84, 0.82, 0.72)
 	stripe_mat.roughness = 0.85
 	var dash_range: int = int(road_half_l / 6.0)
-	var dash_count: int = dash_range * 2 + 1
+	var dash_xs: Array[float] = []
+	for sx_idx: int in range(-dash_range, dash_range + 1):
+		var sx_cand: float = float(sx_idx) * 6.0
+		# Lewati marka putus-putus di area zebra cross Desa Kalirejo (x = -4.5..4.5) agar tidak bertumpuk
+		if name_prefix == "HqMain" and absf(sx_cand) < 4.5:
+			continue
+		dash_xs.append(sx_cand)
 	var dash_mm: MultiMesh = MultiMesh.new()
 	dash_mm.transform_format = MultiMesh.TRANSFORM_3D
 	var dash_mesh: BoxMesh = BoxMesh.new()
 	dash_mesh.size = Vector3(2.8, 0.025, 0.22)
 	dash_mm.mesh = dash_mesh
-	dash_mm.instance_count = dash_count
-	var d_i: int = 0
-	for sx_idx: int in range(-dash_range, dash_range + 1):
-		var sx: float = float(sx_idx) * 6.0
+	dash_mm.instance_count = dash_xs.size()
+	for d_i: int in range(dash_xs.size()):
+		var sx: float = dash_xs[d_i]
 		var sy: float = maxf(TerrainBuilder.height_at(sx, road_z - road_half_w, false), TerrainBuilder.height_at(sx, road_z + road_half_w, false)) + 0.08
 		dash_mm.set_instance_transform(d_i, Transform3D(Basis.IDENTITY, Vector3(sx, sy, road_z)))
-		d_i += 1
 	var dash_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	dash_mmi.name = "%sRoadDashesMMI" % name_prefix
 	dash_mmi.multimesh = dash_mm
@@ -3094,8 +3103,14 @@ static func _spawn_fallen_chop_log(
 	obj.one_shot = true
 	obj.disappear_on_use = true
 	obj.interact_radius = 4.2
-	obj.position = pos + Vector3(0.0, 0.28, 0.0)
-	obj.rotation_degrees = Vector3(0.0, rot_y_deg, 0.0)
+	var yaw_rad: float = deg_to_rad(rot_y_deg)
+	var axis_x: float = cos(yaw_rad)
+	var axis_z: float = -sin(yaw_rad)
+	var h_a: float = TerrainBuilder.height_at(pos.x - axis_x * 1.35, pos.z - axis_z * 1.35, false)
+	var h_b: float = TerrainBuilder.height_at(pos.x + axis_x * 1.35, pos.z + axis_z * 1.35, false)
+	var slope_y: float = minf(pos.y, (h_a + h_b) * 0.5) + 0.16
+	obj.position = Vector3(pos.x, slope_y, pos.z)
+	obj.rotation = Vector3(0.0, yaw_rad, atan2(h_b - h_a, 2.7))
 
 	var trunk: MeshInstance3D = MeshInstance3D.new()
 	trunk.name = "LogTrunk"
@@ -4275,16 +4290,16 @@ static func _build_bus_stop_shelter(parent: Node3D) -> void:
 		q_mi.rotation_degrees.y = 180.0 if side_idx == 0 else 0.0
 		q_mi.material_override = sign_mat
 		shelter.add_child(q_mi)
-	# Tiang rambu bis kecil di samping kanan halte
-	_spawn_box(shelter, "BusPole", Vector3(2.75, 1.45, -0.75), Vector3(0.09, 2.9, 0.09), metal_mat, true)
-	_spawn_box(shelter, "PoleSignFrame", Vector3(2.75, 2.68, -0.75), Vector3(1.16, 0.68, 0.06), metal_mat, false)
+	# Tiang rambu bis kecil digeser bersih ke kanan atap halte & berhenti tepat di bawah bingkai rambu
+	_spawn_box(shelter, "BusPole", Vector3(3.35, 1.18, -0.75), Vector3(0.09, 2.36, 0.09), metal_mat, true)
+	_spawn_box(shelter, "PoleSignFrame", Vector3(3.35, 2.68, -0.75), Vector3(1.16, 0.68, 0.06), metal_mat, false)
 	for p_side: int in range(2):
 		var pq_mi: MeshInstance3D = MeshInstance3D.new()
 		pq_mi.name = "PoleSignFront_%d" % p_side
 		var pqm: QuadMesh = QuadMesh.new()
 		pqm.size = Vector2(1.08, 0.60)
 		pq_mi.mesh = pqm
-		pq_mi.position = Vector3(2.75, 2.68, -0.79 if p_side == 0 else -0.71)
+		pq_mi.position = Vector3(3.35, 2.68, -0.79 if p_side == 0 else -0.71)
 		pq_mi.rotation_degrees.y = 180.0 if p_side == 0 else 0.0
 		pq_mi.material_override = sign_mat
 		shelter.add_child(pq_mi)
@@ -4536,8 +4551,8 @@ static func _build_ch1_narrative_detailing(
 	day7_gate.visible = (GameManager.current_day >= 7)
 	parent.add_child(day7_gate)
 	for ci: int in range(3):
-		var sc_m: MeshInstance3D = _spawn_box(day7_gate, "GateClawMark_%d" % ci, Vector3(-0.35 + float(ci) * 0.22, gate_y + 1.88, -77.72), Vector3(0.06, 0.85, 0.03), claw_mat, false)
-		sc_m.rotation_degrees.z = -18.0
+		var sc_m: MeshInstance3D = _spawn_box(day7_gate, "GateClawMark_%d" % ci, Vector3(-0.28 + float(ci) * 0.13, gate_y + 1.92, -77.752), Vector3(0.022, 0.21, 0.012), claw_mat, false)
+		sc_m.rotation_degrees.z = -22.0
 	_try_spawn_glb(day7_gate, "res://assets/models/props_ch1/ch1_rusty_chain_padlock.glb", Vector3(0.05, gate_y, -77.30), Vector3(1.25, 1.25, 1.25), 0.22)
 
 	# Distance culling & shadow hygiene untuk seluruh detail Bab 1 (hemat GLES3 mobile)

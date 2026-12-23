@@ -293,6 +293,8 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 		_last_presented_chapter = int(chapter)
 	_cleanup_intro_cutscene()
 	_finish_story_cutscene()
+	if player != null and player.has_method("clear_interact_target"):
+		player.clear_interact_target()
 	for child: Node in world_root.get_children():
 		world_root.remove_child(child)
 		child.queue_free()

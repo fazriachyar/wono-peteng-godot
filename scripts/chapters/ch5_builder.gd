@@ -127,7 +127,10 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 	# Lantai keramik tua + atap beton/seng + ramp masuk selatan & utara agar mulus tanpa nyangkut
 	ChapterHelpers.spawn_box(bldg, "MainFloor", Vector3(0.0, 0.16, 0.0), Vector3(24.4, 0.32, 24.4), tile_floor_mat, true)
 	ChapterHelpers.spawn_box(bldg, "MainRoof", Vector3(0.0, 3.82, 0.0), Vector3(25.8, 0.22, 25.8), metal_mat, true)
-	WorldBuilder._spawn_walkable_ramp(bldg, "SouthEntranceRamp", Vector3(0.0, -0.04, 14.2), Vector3(0.0, 0.33, 12.1), 3.4)
+	# Teras & anak tangga beton depan Pintu Utama Kantor Dinas agar tanah tidak tembus antara MainFloor & HqWalkwayNorth
+	ChapterHelpers.spawn_box(bldg, "SouthEntrancePorch", Vector3(0.0, 0.14, 13.2), Vector3(5.8, 0.28, 2.2), conc_mat, true)
+	ChapterHelpers.spawn_box(bldg, "SouthEntranceStep", Vector3(0.0, 0.08, 14.45), Vector3(5.8, 0.16, 0.9), conc_mat, true)
+	WorldBuilder._spawn_walkable_ramp(bldg, "SouthEntranceRamp", Vector3(0.0, -0.04, 14.8), Vector3(0.0, 0.33, 12.1), 3.6)
 	WorldBuilder._spawn_walkable_ramp(bldg, "NorthExitRamp", Vector3(0.0, -0.04, -14.2), Vector3(0.0, 0.33, -12.1), 3.4)
 
 	var h_wall: float = 3.42
@@ -220,7 +223,7 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 	# A. Lobi & Meja Piket (Blender ch5_reception_desk.glb + kursi + papan peta)
 	ChapterHelpers.spawn_glb(bldg, "LobbyDutyDeskModel", "res://assets/models/ch5/ch5_reception_desk.glb", Vector3(-1.55, 0.32, 8.6), Vector3.ZERO, Vector3.ONE, furn_overrides)
 	WorldBuilder._spawn_invisible_collider(bldg, "LobbyDutyDeskCol", Vector3(-1.55, 0.72, 8.6), Vector3(1.85, 0.85, 0.85))
-	ChapterHelpers.spawn_glb(bldg, "LobbyChairModel", "res://assets/models/ch5/ch5_office_chair.glb", Vector3(-1.55, 0.32, 7.75), Vector3.ZERO, Vector3.ONE, furn_overrides)
+	ChapterHelpers.spawn_glb(bldg, "LobbyChairModel", "res://assets/models/ch5/ch5_office_chair.glb", Vector3(-2.35, 0.32, 7.65), Vector3(0.0, 25.0, 0.0), Vector3.ONE, furn_overrides)
 	ChapterHelpers.spawn_glb(bldg, "LobbyMapBoard", "res://assets/models/ch5/ch5_wall_board.glb", Vector3(2.82, 2.05, 8.8), Vector3(0.0, -90.0, 0.0), Vector3.ONE, furn_overrides)
 	if not is_ch1_day_mode:
 		ChapterHelpers.spawn_interactable(
@@ -243,10 +246,10 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 	ChapterHelpers.spawn_glb(bldg, "RadioMapBoard", "res://assets/models/ch5/ch5_wall_board.glb", Vector3(-7.4, 2.05, 0.18), Vector3.ZERO, Vector3.ONE, furn_overrides)
 	var ch1_sub_npcs: Dictionary = {}
 	if is_ch1_day_mode:
-		var hendra_day_pos: Vector3 = Vector3(-0.6, fy, 7.2)
+		var hendra_day_pos: Vector3 = Vector3(1.45, fy, 7.2)
 		var hendra_d: Dictionary = WorldBuilder._spawn_animated_npc(
 			hq_root, "NPC_PakHendra_Office", "res://assets/models/npcs/npc_pak_hendra.glb",
-			hendra_day_pos, 0.0, "idle",
+			hendra_day_pos, -25.0, "idle",
 			"Bicara dengan Pak Hendra (Kantor Dinas)", "day5_talk_hendra_office", 1.0, "hendra_office"
 		)
 		var show_h_off: bool = not QuestManager.ch1_day5_office_visited
@@ -495,16 +498,21 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 	ch5_warung.rotation_degrees.y = 180.0
 	hq_root.add_child(ch5_warung)
 	ChapterHelpers.spawn_box(ch5_warung, "Floor", Vector3(0.0, 0.12, 0.2), Vector3(11.6, 0.24, 7.6), conc_mat, true)
-	ChapterHelpers.spawn_box(ch5_warung, "BackWall", Vector3(0.0, 1.85, -3.25), Vector3(11.0, 3.35, 0.22), ch5_wall_w, true)
-	ChapterHelpers.spawn_box(ch5_warung, "LeftWall", Vector3(-5.4, 1.85, 0.0), Vector3(0.22, 3.35, 6.6), ch5_wall_w, true)
-	ChapterHelpers.spawn_box(ch5_warung, "RightWall", Vector3(5.4, 1.85, 0.0), Vector3(0.22, 3.35, 6.6), ch5_wall_w, true)
+	ChapterHelpers.spawn_box(ch5_warung, "BackWall", Vector3(0.0, 2.24, -3.25), Vector3(11.0, 4.08, 0.22), ch5_wall_w, true)
+	ChapterHelpers.spawn_box(ch5_warung, "LeftWall", Vector3(-5.4, 1.71, 0.0), Vector3(0.22, 3.02, 6.6), ch5_wall_w, true)
+	ChapterHelpers.spawn_box(ch5_warung, "RightWall", Vector3(5.4, 1.71, 0.0), Vector3(0.22, 3.02, 6.6), ch5_wall_w, true)
+	var lw_slope: MeshInstance3D = ChapterHelpers.spawn_box(ch5_warung, "LeftWallSlope", Vector3(-5.4, 3.22, 0.0), Vector3(0.22, 0.96, 6.6), ch5_wall_w, false)
+	lw_slope.rotation_degrees.x = 9.0
+	var rw_slope: MeshInstance3D = ChapterHelpers.spawn_box(ch5_warung, "RightWallSlope", Vector3(5.4, 3.22, 0.0), Vector3(0.22, 0.96, 6.6), ch5_wall_w, false)
+	rw_slope.rotation_degrees.x = 9.0
 	var cw_roof: MeshInstance3D = ChapterHelpers.spawn_box(ch5_warung, "Roof", Vector3(0.0, 3.72, 0.5), Vector3(12.8, 0.22, 9.2), ch5_roof_w, false)
 	cw_roof.rotation_degrees.x = 9.0
 	WorldBuilder._spawn_box(ch5_warung, "FasciaFront", Vector3(0.0, 3.04, 4.95), Vector3(12.6, 0.24, 0.12), dark_wood_mat, false)
 	for tx: float in [-5.1, -1.7, 1.7, 5.1]:
 		WorldBuilder._spawn_box(ch5_warung, "Pillar_%.1f" % tx, Vector3(tx, 1.62, 3.9), Vector3(0.18, 3.05, 0.18), dark_wood_mat, true)
-	WorldBuilder._spawn_box(ch5_warung, "BannerFrame", Vector3(0.0, 3.22, 4.02), Vector3(8.5, 1.52, 0.08), dark_wood_mat, false)
-	WorldBuilder._spawn_textured_quad(ch5_warung, "BannerFront", Vector3(0.0, 3.22, 4.08), Vector2(8.3, 1.42), 0.0, ch5_banner_w)
+	# Spanduk warung dipasang rapi di atas lisplang depan (bebas tembus atap & tiang)
+	WorldBuilder._spawn_box(ch5_warung, "BannerFrame", Vector3(0.0, 3.68, 5.05), Vector3(7.6, 1.24, 0.08), dark_wood_mat, false)
+	WorldBuilder._spawn_textured_quad(ch5_warung, "BannerFront", Vector3(0.0, 3.68, 5.10), Vector2(7.4, 1.16), 0.0, ch5_banner_w)
 	WorldBuilder._spawn_box(ch5_warung, "ShelfBack", Vector3(0.0, 1.98, -2.85), Vector3(7.6, 2.55, 0.42), dark_wood_mat, false)
 	WorldBuilder._spawn_textured_quad(ch5_warung, "ShelfDisplay", Vector3(0.0, 1.98, -2.62), Vector2(7.35, 2.40), 0.0, shelves_mat)
 	ChapterHelpers.spawn_box(ch5_warung, "Counter", Vector3(0.0, 0.62, -0.7), Vector3(7.6, 1.0, 0.95), wood_mat, true)
@@ -584,7 +592,7 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 		if GameManager.current_day >= 5:
 			var dimas_d: Dictionary = ChapterHelpers.spawn_npc(
 				bldg, "NPC_MbakNita_Resepsionis", "res://assets/models/npcs/npc_resepsionis.glb",
-				Vector3(0.0, 0.32, 7.6), 0.0, "Idle",
+				Vector3(-1.55, 0.32, 7.78), 0.0, "Idle",
 				"Bicara dengan Mbak Nita (Resepsionis Dinas)", "npc_talk_dimas", 1.0, ""
 			)
 			ChapterHelpers.configure_dynamic_npc(dimas_d, PackedStringArray(["Idle_TalkingPhone", "Idle", "Interact", "Yes"]), "Idle_Talking")
@@ -967,18 +975,28 @@ static func _build_kalirejo_hq_detailing(
 	# Plang Penunjuk Arah Desa & Hutan Larangan di sisi selatan jalan (x = 7.6, z = 28.2)
 	var sy_dir: float = TerrainBuilder.height_at(7.6, 28.2, false)
 	ChapterHelpers.spawn_box(det, "DirSignPost", Vector3(7.6, sy_dir + 1.35, 28.2), Vector3(0.12, 2.7, 0.12), dark_wood_mat, true)
-	ChapterHelpers.spawn_box(det, "DirSignBoardTop", Vector3(7.15, sy_dir + 2.32, 28.2), Vector3(1.55, 0.34, 0.06), dark_trim_mat, false)
-	ChapterHelpers.spawn_box(det, "DirSignBoardBot", Vector3(8.05, sy_dir + 1.88, 28.2), Vector3(1.55, 0.34, 0.06), dark_trim_mat, false)
+	ChapterHelpers.spawn_box(det, "DirSignBoardTop", Vector3(7.6, sy_dir + 2.32, 28.10), Vector3(2.15, 0.34, 0.06), dark_trim_mat, false)
+	ChapterHelpers.spawn_box(det, "DirSignBoardBot", Vector3(7.6, sy_dir + 1.88, 28.10), Vector3(1.90, 0.34, 0.06), dark_trim_mat, false)
 	var dir_lbl: Label3D = Label3D.new()
 	dir_lbl.name = "DirSignText"
 	dir_lbl.text = "< POS SEKTOR IV  |  KALIREJO >"
-	dir_lbl.font_size = 20
-	dir_lbl.pixel_size = 0.0042
+	dir_lbl.font_size = 18
+	dir_lbl.pixel_size = 0.0040
 	dir_lbl.modulate = Color(0.94, 0.96, 0.98)
 	dir_lbl.outline_size = 6
-	dir_lbl.position = Vector3(7.6, sy_dir + 2.32, 28.14)
+	dir_lbl.position = Vector3(7.6, sy_dir + 2.32, 28.06)
 	dir_lbl.rotation_degrees.y = 180.0
 	det.add_child(dir_lbl)
+	var dir_lbl_bot: Label3D = Label3D.new()
+	dir_lbl_bot.name = "DirSignTextBot"
+	dir_lbl_bot.text = "KANTOR DINAS KEHUTANAN ^"
+	dir_lbl_bot.font_size = 16
+	dir_lbl_bot.pixel_size = 0.0038
+	dir_lbl_bot.modulate = Color(0.92, 0.90, 0.80)
+	dir_lbl_bot.outline_size = 5
+	dir_lbl_bot.position = Vector3(7.6, sy_dir + 1.88, 28.06)
+	dir_lbl_bot.rotation_degrees.y = 180.0
+	det.add_child(dir_lbl_bot)
 
 	# --- F. DESA KALIREJO (Pos Kamling / Gardu Ronda, Detail Warung, & Halaman Rumah Warga) ---
 	# Pos Kamling / Gardu Ronda di sisi timur seberang halte (x = 11.2, z = 31.8)

@@ -865,7 +865,15 @@ func _has_line_of_sight(item: Interactable) -> bool:
 	return true
 
 
+func clear_interact_target() -> void:
+	_current_target = null
+	target_changed.emit(null)
+
+
 func _update_interact_target() -> void:
+	if _current_target != null and not is_instance_valid(_current_target):
+		_current_target = null
+		target_changed.emit(null)
 	var best: Interactable = null
 	interact_ray.force_raycast_update()
 	if interact_ray.is_colliding():
