@@ -70,9 +70,10 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 		"res://assets/textures/mossy_bark.png",
 		Color(0.68, 0.70, 0.64), 0.94, 0.0, Vector3(2.0, 2.0, 1.0), true
 	)
-	var dark_trim_mat: StandardMaterial3D = StandardMaterial3D.new()
-	dark_trim_mat.albedo_color = Color(0.18, 0.21, 0.19)
-	dark_trim_mat.roughness = 0.78
+	var dark_trim_mat: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/pbr_props/prop_rusted_iron.png",
+		Color(0.45, 0.48, 0.46), 0.78, 0.35, Vector3(1.6, 1.6, 1.6), true
+	)
 	var glass_mat: StandardMaterial3D = StandardMaterial3D.new()
 	glass_mat.albedo_color = Color(0.70, 0.84, 0.88, 0.26)
 	glass_mat.roughness = 0.08
@@ -80,16 +81,18 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glass_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	glass_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
-	var paper_mat: StandardMaterial3D = StandardMaterial3D.new()
-	paper_mat.albedo_color = Color(0.88, 0.84, 0.72)
-	paper_mat.roughness = 0.90
-	var key_mat: StandardMaterial3D = StandardMaterial3D.new()
-	key_mat.albedo_color = Color(0.95, 0.78, 0.26)
-	key_mat.metallic = 0.75
-	key_mat.roughness = 0.28
-	var doc_mat: StandardMaterial3D = StandardMaterial3D.new()
-	doc_mat.albedo_color = Color(0.86, 0.78, 0.60)
-	doc_mat.roughness = 0.90
+	var paper_mat: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/pbr_props/prop_aged_paper_enamel.png",
+		Color(0.92, 0.88, 0.78), 0.88, 0.0, Vector3(2.0, 2.0, 2.0), true
+	)
+	var key_mat: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/pbr_props/prop_aged_bronze_brass.png",
+		Color(0.98, 0.86, 0.52), 0.36, 0.72, Vector3(2.0, 2.0, 2.0), true
+	)
+	var doc_mat: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/pbr_props/prop_aged_paper_enamel.png",
+		Color(0.90, 0.82, 0.66), 0.88, 0.0, Vector3(2.0, 2.0, 2.0), true
+	)
 	var supply_batt_mat: StandardMaterial3D = StandardMaterial3D.new()
 	supply_batt_mat.albedo_color = Color(0.22, 0.52, 0.78)
 	supply_batt_mat.roughness = 0.45

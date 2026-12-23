@@ -361,6 +361,7 @@ static func spawn_glb(
 									break
 			for ch: Node in cur.get_children():
 				stack.append(ch)
+	WorldBuilder._apply_pbr_detail_to_glb(root_n)
 	return root_n
 
 

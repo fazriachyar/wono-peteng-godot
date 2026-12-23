@@ -2683,6 +2683,96 @@ static func _spawn_pendant_lamp(
 	return light
 
 
+static var _pbr_prop_tex_cache: Dictionary = {}
+static var _pbr_prop_mat_cache: Dictionary = {}
+
+
+static func _get_pbr_prop_tex(base_name: String, is_normal: bool = false) -> Texture2D:
+	var key: String = base_name + ("_normal" if is_normal else "")
+	if _pbr_prop_tex_cache.has(key):
+		return _pbr_prop_tex_cache[key] as Texture2D
+	var path: String = "res://assets/textures/pbr_props/%s.png" % key
+	var tex: Texture2D = null
+	if ResourceLoader.exists(path):
+		tex = ResourceLoader.load(path) as Texture2D
+	_pbr_prop_tex_cache[key] = tex
+	return tex
+
+
+static func _classify_pbr_prop_material(mat_name: String) -> Dictionary:
+	var n: String = mat_name.to_lower()
+	if n.contains("stone") or n.contains("andesite") or n.contains("candi") or n.contains("guardian") or n.contains("umpak") or n.contains("plinth") or n.contains("shrine") or n.contains("well") and not n.contains("iron") and not n.contains("rope"):
+		return {"tex": "prop_mossy_andesite", "uv": Vector3(1.4, 1.4, 1.4), "norm": 0.85, "lift": 0.55, "rough_min": 0.84, "metal_min": 0.0}
+	if n.contains("bronze") or n.contains("brass") or n.contains("gong") or n.contains("gold") or n.contains("gild") or n.contains("cauldron") and not n.contains("ember"):
+		return {"tex": "prop_aged_bronze_brass", "uv": Vector3(1.8, 1.8, 1.8), "norm": 0.78, "lift": 0.52, "rough_min": 0.36, "metal_min": 0.52}
+	if n.contains("iron") or n.contains("steel") or n.contains("rust") or n.contains("chrome") or n.contains("drum") or n.contains("shovel") or n.contains("vise") or n.contains("signal") or n.contains("buffer") or n.contains("metal") or n.contains("bakelite") or n.contains("rubber") or n.contains("tire") or n.contains("wheel") or n.contains("onthel") or n.contains("spear"):
+		return {"tex": "prop_rusted_iron", "uv": Vector3(1.8, 1.8, 1.8), "norm": 0.82, "lift": 0.50, "rough_min": 0.48, "metal_min": 0.42}
+	if n.contains("leather") or n.contains("canvas") or n.contains("hide") or n.contains("saddle") or n.contains("burlap") or n.contains("rope") or n.contains("cord") or n.contains("twine") or n.contains("rattan") or n.contains("cane") or n.contains("pack"):
+		return {"tex": "prop_worn_leather_canvas", "uv": Vector3(2.2, 2.2, 2.2), "norm": 0.75, "lift": 0.42, "rough_min": 0.84, "metal_min": 0.0}
+	if n.contains("cloth") or n.contains("banner") or n.contains("mori") or n.contains("talisman") or n.contains("poleng") or n.contains("janur") or n.contains("tie") or n.contains("tape") or n.contains("petal"):
+		return {"tex": "prop_ritual_cloth", "uv": Vector3(2.4, 2.4, 2.4), "norm": 0.65, "lift": 0.16, "rough_min": 0.88, "metal_min": 0.0}
+	if n.contains("bark") or n.contains("char") or n.contains("clay") or n.contains("terracotta") or n.contains("ash") or n.contains("soil") or n.contains("mud") or n.contains("coal") or n.contains("canopy") or n.contains("leaf") or n.contains("root") or n.contains("moss") or n.contains("blood") or n.contains("incense"):
+		return {"tex": "prop_charred_terracotta_bark", "uv": Vector3(1.8, 1.8, 1.8), "norm": 0.85, "lift": 0.48, "rough_min": 0.90, "metal_min": 0.0}
+	if n.contains("wood") or n.contains("teak") or n.contains("bamboo") or n.contains("plank") or n.contains("crate") or n.contains("boat") or n.contains("timber") or n.contains("bedug") or n.contains("gayor") or n.contains("bench") or n.contains("desk") or n.contains("handle") or n.contains("peg") or n.contains("pole") or n.contains("cart") or n.contains("bucket") or n.contains("oar") or n.contains("batten") or n.contains("tripod"):
+		return {"tex": "prop_weathered_teak", "uv": Vector3(1.6, 1.6, 1.6), "norm": 0.78, "lift": 0.54, "rough_min": 0.82, "metal_min": 0.0}
+	return {"tex": "prop_aged_paper_enamel", "uv": Vector3(2.0, 2.0, 2.0), "norm": 0.48, "lift": 0.18, "rough_min": 0.70, "metal_min": 0.0}
+
+
+static func _apply_pbr_detail_to_glb(root: Node) -> void:
+	if root == null:
+		return
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		for ch: Node in cur.get_children():
+			stack.append(ch)
+		if not (cur is MeshInstance3D):
+			continue
+		var mi: MeshInstance3D = cur as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var surf_cnt: int = mi.mesh.get_surface_count()
+		for s_idx: int in range(surf_cnt):
+			var orig_mat: Material = mi.get_active_material(s_idx)
+			if not (orig_mat is BaseMaterial3D):
+				continue
+			var bm: BaseMaterial3D = orig_mat as BaseMaterial3D
+			if bm.albedo_texture != null:
+				continue
+			if bm.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+				continue
+			if bm.emission_enabled and bm.emission_energy_multiplier > 0.75:
+				continue
+			var mat_name: String = bm.resource_name if not bm.resource_name.is_empty() else mi.name
+			var spec: Dictionary = _classify_pbr_prop_material(mat_name)
+			var tex_key: String = str(spec["tex"])
+			var alb_tex: Texture2D = _get_pbr_prop_tex(tex_key, false)
+			if alb_tex == null:
+				continue
+			var cache_key: String = "%s|%s|%s" % [tex_key, bm.albedo_color.to_html(false), str(snappedf(bm.metallic, 0.1))]
+			var upgraded: StandardMaterial3D = _pbr_prop_mat_cache.get(cache_key, null) as StandardMaterial3D
+			if upgraded == null:
+				upgraded = StandardMaterial3D.new()
+				upgraded.albedo_texture = alb_tex
+				upgraded.albedo_color = bm.albedo_color.lerp(Color.WHITE, float(spec["lift"]))
+				upgraded.roughness = maxf(bm.roughness, float(spec["rough_min"]))
+				upgraded.metallic = maxf(bm.metallic, float(spec["metal_min"]))
+				upgraded.uv1_triplanar = true
+				upgraded.uv1_world_triplanar = false
+				upgraded.uv1_scale = spec["uv"] as Vector3
+				var norm_tex: Texture2D = _get_pbr_prop_tex(tex_key, true)
+				if norm_tex != null:
+					upgraded.normal_enabled = true
+					upgraded.normal_texture = norm_tex
+					upgraded.normal_scale = float(spec["norm"])
+				if bm.emission_enabled:
+					upgraded.emission_enabled = true
+					upgraded.emission = bm.emission
+					upgraded.emission_energy_multiplier = bm.emission_energy_multiplier
+				_pbr_prop_mat_cache[cache_key] = upgraded
+			mi.set_surface_override_material(s_idx, upgraded)
+
+
 static func _try_spawn_glb(parent: Node3D, path: String, pos: Vector3, scale_vec: Vector3, yaw_rad: float) -> bool:
 	if path.is_empty() or not ResourceLoader.exists(path):
 		return false
@@ -2694,6 +2784,7 @@ static func _try_spawn_glb(parent: Node3D, path: String, pos: Vector3, scale_vec
 			n3d.position = pos
 			n3d.scale = scale_vec
 			n3d.rotation.y = yaw_rad
+			_apply_pbr_detail_to_glb(n3d)
 			parent.add_child(n3d)
 			return true
 		inst.queue_free()

@@ -1,1 +1,1 @@
-v1.2.1 (code 188 / v184): Story & Puzzle Overhaul Ch3-Ch7, 24 Bima TTS voicelines, 5 prop textures & PatchLoader BASE_VERSION_CODE auto-sync fix [APK_REQUIRED]
+v1.2.1 (code 188 / v184): Story & Puzzle Overhaul Ch3-Ch7, 24 Bima TTS voicelines, 5 prop textures, 16 Gemini PBR albedo+normal textures for all 46 GLB props & PatchLoader auto-sync fix [APK_REQUIRED]
