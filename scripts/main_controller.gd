@@ -4437,6 +4437,13 @@ func _update_rain_weather(delta: float, rain_intensity: float) -> void:
 			if _lightning_timer <= 0.0:
 				_lightning_timer = randf_range(8.5, 17.5)
 				_lightning_flash = 1.0
+				var th_path: String = "res://assets/audio/sfx/sfx_thunder_close.ogg" if randf() < 0.5 else "res://assets/audio/sfx/sfx_thunder_rumble.ogg"
+				AudioManager.play_sfx(th_path, -7.0 if indoors else -4.5, 0.08)
+		if _lightning_flash > 0.01:
+			_lightning_flash = maxf(0.0, _lightning_flash - delta * 4.5)
+			if sun_light != null and is_instance_valid(sun_light):
+				sun_light.light_energy += _lightning_flash * 1.45
+				sun_light.light_color = sun_light.light_color.lerp(Color(0.82, 0.90, 1.0), _lightning_flash * 0.7)
 	var in_menu_p: bool = (GameManager.state == GameManager.GameState.MAIN_MENU) and not (_benchmark_runner != null and _benchmark_runner.active)
 	var morning_after_rain: bool = (not in_menu_p and GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and (GameManager.current_day == 5 or GameManager.current_day == 6) and GameManager.hour_of_day < 11.5)
 	if should_rain:
@@ -4534,13 +4541,6 @@ func _spawn_road_puddles(chapter: GameManager.ChapterId, is_ch2: bool) -> void:
 	_road_puddles_mm.visibility_range_end = 44.0
 	_road_puddles_mm.visible = (not GameManager.gfx_low_fx) and (_post_rain_wetness > 0.015)
 	world_root.add_child(_road_puddles_mm)
-				var th_path: String = "res://assets/audio/sfx/sfx_thunder_close.ogg" if randf() < 0.5 else "res://assets/audio/sfx/sfx_thunder_rumble.ogg"
-				AudioManager.play_sfx(th_path, -7.0 if indoors else -4.5, 0.08)
-		if _lightning_flash > 0.01:
-			_lightning_flash = maxf(0.0, _lightning_flash - delta * 4.5)
-			if sun_light != null and is_instance_valid(sun_light):
-				sun_light.light_energy += _lightning_flash * 1.45
-				sun_light.light_color = sun_light.light_color.lerp(Color(0.82, 0.90, 1.0), _lightning_flash * 0.7)
 
 
 func _spawn_story_bima(pos: Vector3, rot_y: float, anim_name: String) -> void:

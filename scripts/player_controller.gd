@@ -19,6 +19,7 @@ const SNEAK_CAMERA_HEIGHT: float = 1.08
 @onready var interact_ray: RayCast3D = $Head/Camera3D/InteractRay
 
 var character_model: Node3D = null
+var _character_root: Node3D = null
 var equipment_rig: EquipmentRig = null
 var _flashlight_fill: OmniLight3D = null
 var _flashlight_spill: SpotLight3D = null
@@ -52,6 +53,10 @@ var _fl_lag_pitch: float = 0.0
 var _last_fl_dim_mult: float = -1.0
 var _last_fl_warm_t: float = -1.0
 var _last_fl_base_energy: float = -1.0
+var _fl_flicker_timer: float = 0.0
+var _fl_flicker_cd: float = 1.2
+var _fl_flicker_dip: float = 1.0
+var _fl_horror_tint: float = 0.0
 var _los_query: PhysicsRayQueryParameters3D = null
 var _los_exclude: Array[RID] = []
 
@@ -65,7 +70,7 @@ func _ready() -> void:
 	floor_snap_length = 0.25
 	safe_margin = 0.02
 	_base_fov = camera.fov
-	camera.near = 0.12
+	camera.near = 0.045
 	var is_mob_cam_r: bool = OS.has_feature("android") or OS.has_feature("mobile")
 	camera.far = 62.0 if GameManager.gfx_low_fx else (96.0 if GameManager.quality_low else (112.0 if is_mob_cam_r else 150.0))
 	# Kecualikan Visual Layer 3 (mesh kepala & wajah standing_man) agar kamera FPS tidak terhalang,
@@ -128,6 +133,7 @@ func _ready() -> void:
 	_hand_soft_light.light_cull_mask = 2
 	camera.add_child(_hand_soft_light)
 
+	_character_root = get_node_or_null("CharacterRoot") as Node3D
 	character_model = get_node_or_null("CharacterRoot/CharacterModel") as Node3D
 	equipment_rig = get_node_or_null("EquipmentRig") as EquipmentRig
 	if equipment_rig == null:
@@ -650,25 +656,49 @@ func _physics_process(delta: float) -> void:
 		equipment_rig.request_right_equip(EquipmentRig.RightEquip.NONE)
 		equipment_changed.emit()
 
+	if _character_root != null:
+		# Geser tubuh Bima sedikit ke belakang saat berlari/menunduk agar torso tidak terpotong near-plane kamera
+		var look_down_t: float = clampf((-_pitch - 0.30) / 0.95, 0.0, 1.0)
+		var target_body_z: float = 0.08 + (0.14 if sprinting else 0.0) + look_down_t * 0.11
+		_character_root.position.z = lerpf(_character_root.position.z, target_body_z, 1.0 - exp(-12.0 * delta))
 	if equipment_rig != null:
 		equipment_rig.update_animation(delta, is_moving, sprinting, _pitch, bob_y, is_sneaking, not is_on_floor())
 
-	# Flashlight sync & low-battery flicker (hanya sinkronisasi ulang saat status senter berubah)
+	# Flashlight sync & burst flicker (baterai lemah <20% + interferensi entitas horor mendekat)
 	if _last_flashlight_on != GameManager.flashlight_on:
 		_apply_flashlight_state()
 	_low_batt_click_cd = maxf(0.0, _low_batt_click_cd - delta)
 	if GameManager.flashlight_on and not _prewarming:
 		var base_energy: float = 12.2 if GameManager.gfx_low_fx else 11.5
 		var batt: float = GameManager.flashlight_battery
-		var flickered: bool = false
-		if batt < 25.0:
-			var flicker_prob: float = lerpf(0.18, 0.05, clampf(batt / 25.0, 0.0, 1.0))
-			flickered = randf() < flicker_prob
-			if flickered and _low_batt_click_cd <= 0.0:
-				_low_batt_click_cd = randf_range(3.2, 5.5)
-				AudioManager.play_sfx("res://assets/audio/sfx/flashlight_click.ogg", -15.0, 0.16)
-		var dim_mult: float = 0.22 if flickered else (0.82 if batt < 15.0 else 1.0)
-		var warm_t: float = clampf((20.0 - batt) / 20.0, 0.0, 1.0)
+		var tension: float = clampf(GameManager.horror_tension, 0.0, 1.0)
+		var low_batt_sev: float = clampf((20.0 - batt) / 20.0, 0.0, 1.0)
+		var horror_sev: float = clampf((tension - 0.36) / 0.54, 0.0, 1.0)
+		var combined_sev: float = maxf(low_batt_sev, horror_sev)
+		if _fl_flicker_timer > 0.0:
+			_fl_flicker_timer = maxf(0.0, _fl_flicker_timer - delta)
+			if _fl_flicker_timer <= 0.0:
+				_fl_flicker_dip = 1.0
+				_fl_horror_tint = 0.0
+		elif combined_sev > 0.04:
+			_fl_flicker_cd -= delta
+			if _fl_flicker_cd <= 0.0:
+				_fl_flicker_timer = randf_range(0.065, 0.165)
+				_fl_flicker_dip = randf_range(0.14, 0.44) if horror_sev >= low_batt_sev else randf_range(0.20, 0.52)
+				_fl_horror_tint = horror_sev * 0.45
+				var min_gap: float = lerpf(2.8, 0.32, combined_sev)
+				var max_gap: float = lerpf(5.4, 1.15, combined_sev)
+				_fl_flicker_cd = randf_range(min_gap, max_gap)
+				if _low_batt_click_cd <= 0.0:
+					_low_batt_click_cd = randf_range(2.8, 5.2)
+					AudioManager.play_sfx("res://assets/audio/sfx/flashlight_click.ogg", -16.0, 0.14)
+		else:
+			_fl_flicker_dip = 1.0
+			_fl_horror_tint = 0.0
+			_fl_flicker_cd = minf(_fl_flicker_cd, 0.9)
+		var steady_dim: float = lerpf(1.0, 0.78, low_batt_sev)
+		var dim_mult: float = steady_dim * _fl_flicker_dip
+		var warm_t: float = low_batt_sev
 		if absf(dim_mult - _last_fl_dim_mult) > 0.005 or absf(base_energy - _last_fl_base_energy) > 0.01:
 			_last_fl_dim_mult = dim_mult
 			_last_fl_base_energy = base_energy
@@ -678,9 +708,11 @@ func _physics_process(delta: float) -> void:
 					_flashlight_spill.light_energy = 2.20 * dim_mult
 				if _flashlight_fill != null and _flashlight_fill.visible:
 					_flashlight_fill.light_energy = 0.45 * dim_mult
-		if absf(warm_t - _last_fl_warm_t) > 0.01:
-			_last_fl_warm_t = warm_t
-			flashlight.light_color = Color(1.0, 0.97, 0.92).lerp(Color(1.0, 0.80, 0.54), warm_t)
+		var tint_key: float = warm_t - _fl_horror_tint
+		if absf(tint_key - _last_fl_warm_t) > 0.01:
+			_last_fl_warm_t = tint_key
+			var base_col: Color = Color(1.0, 0.97, 0.92).lerp(Color(1.0, 0.80, 0.54), warm_t)
+			flashlight.light_color = base_col.lerp(Color(0.84, 0.93, 1.0), _fl_horror_tint)
 
 	_interact_check_accum += delta
 	if _interact_check_accum >= 0.08:
@@ -695,20 +727,28 @@ func _process(delta: float) -> void:
 
 
 func _update_flashlight_transform(delta: float) -> void:
-	var cam_fwd: Vector3 = -camera.global_transform.basis.z
+	var cam_basis: Basis = camera.global_transform.basis
+	var cam_fwd: Vector3 = -cam_basis.z
+	var cam_right: Vector3 = cam_basis.x
+	var cam_up: Vector3 = cam_basis.y
 	var steady_eye_y: float = global_position.y + CAMERA_HEIGHT
 	var aim_origin: Vector3 = Vector3(camera.global_position.x, lerpf(steady_eye_y, camera.global_position.y, 0.25), camera.global_position.z)
-	var aim_point: Vector3 = aim_origin + cam_fwd * 18.0
+	# Ayunan halus (inertia) + napas mikro agar sorot senter terasa digenggam tangan, tidak kaku menempel di kamera
+	var breath_x: float = sin(_idle_time * 1.45) * 0.14
+	var breath_y: float = cos(_idle_time * 2.15) * 0.10
+	var lag_offset: Vector3 = cam_right * (-_fl_lag_yaw * 10.5 + breath_x) + cam_up * (_fl_lag_pitch * 9.0 + breath_y)
+	var aim_point: Vector3 = aim_origin + cam_fwd * 18.0 + lag_offset
 	var target_pos: Vector3 = aim_origin
 	if not _phone_open and equipment_rig != null and equipment_rig.has_flashlight_muzzle():
 		var muzzle_pos: Vector3 = equipment_rig.get_flashlight_muzzle_global_position()
 		if muzzle_pos.distance_squared_to(camera.global_position) < 2.5:
 			target_pos = Vector3(muzzle_pos.x, lerpf(steady_eye_y - 0.16, muzzle_pos.y, 0.25), muzzle_pos.z) + cam_fwd * 0.04
-	var lerp_w: float = minf(1.0, delta * 20.0)
-	flashlight.global_position = flashlight.global_position.lerp(target_pos, lerp_w)
+	var pos_w: float = 1.0 - exp(-18.0 * delta)
+	var rot_w: float = 1.0 - exp(-9.2 * delta)
+	flashlight.global_position = flashlight.global_position.lerp(target_pos, pos_w)
 	var target_basis: Basis = Transform3D(Basis.IDENTITY, flashlight.global_position).looking_at(aim_point, Vector3.UP).basis
 	flashlight.global_transform = Transform3D(
-		flashlight.global_transform.basis.orthonormalized().slerp(target_basis, lerp_w),
+		flashlight.global_transform.basis.orthonormalized().slerp(target_basis, rot_w),
 		flashlight.global_position
 	)
 
@@ -736,6 +776,7 @@ func _apply_polhut_uniform() -> void:
 						if mname.contains("outfit"):
 							var dup: BaseMaterial3D = mat.duplicate() as BaseMaterial3D
 							dup.albedo_texture = outfit_tex
+							dup.cull_mode = BaseMaterial3D.CULL_DISABLED
 							mi.set_surface_override_material(s_i, dup)
 		for child: Node in cur.get_children():
 			stack.append(child)
