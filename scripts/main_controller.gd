@@ -1584,7 +1584,7 @@ func _update_atmosphere(_delta: float) -> void:
 		_last_night_render_opt = want_night_opt
 		var is_high_opt: bool = GameManager.gfx_shadows_enabled and not GameManager.gfx_low_fx and not GameManager.quality_low
 		if is_high_opt and _is_mobile_platform:
-			sun_light.directional_shadow_max_distance = 32.0 if want_night_opt == 1 else 52.0
+			sun_light.directional_shadow_max_distance = 30.0 if want_night_opt == 1 else 44.0
 		var cs_on: bool = (want_night_opt == 0) and not GameManager.gfx_low_fx
 		if world_root != null:
 			var t_mi_opt: MeshInstance3D = world_root.get_node_or_null("TerrainMesh") as MeshInstance3D
@@ -4041,36 +4041,38 @@ func _apply_graphics_settings() -> void:
 	_last_night_render_opt = -1
 	var is_mob_os: bool = OS.has_feature("android") or OS.has_feature("mobile")
 	var is_high_gfx: bool = GameManager.gfx_shadows_enabled and not GameManager.gfx_low_fx and not GameManager.quality_low
-	var dir_shadow_res: int = 2048 if is_high_gfx else 1024
+	var use_smooth_shadow: bool = GameManager.gfx_shadows_enabled and not GameManager.gfx_low_fx
+	# Manfaatkan headroom GPU dari render 720p/640p untuk bayangan 2048px + PCF soft + 2-split blend agar tidak patah-patah
+	var dir_shadow_res: int = 2048 if use_smooth_shadow else 1024
 	RenderingServer.directional_shadow_atlas_set_size(dir_shadow_res, true)
-	if not GameManager.gfx_shadows_enabled or GameManager.gfx_low_fx:
+	if not use_smooth_shadow:
 		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW)
 		RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW)
 	elif is_high_gfx:
-		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
-		RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
+		RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
 	else:
-		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
 		RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW)
 	var vp_gfx: Viewport = get_viewport()
 	if vp_gfx != null:
-		vp_gfx.positional_shadow_atlas_size = 1024 if is_high_gfx else (512 if GameManager.gfx_shadows_enabled else 256)
+		vp_gfx.positional_shadow_atlas_size = 1024 if use_smooth_shadow else 256
 	if world_env != null and world_env.environment != null:
 		world_env.environment.glow_enabled = not GameManager.gfx_low_fx
 	if _post_fx_layer != null and is_instance_valid(_post_fx_layer):
 		_post_fx_layer.visible = not GameManager.gfx_low_fx
 		if _post_fx_mat != null:
-			_post_fx_mat.set_shader_parameter("sharpen_strength", 0.36 if is_high_gfx else 0.22)
+			_post_fx_mat.set_shader_parameter("sharpen_strength", 0.24 if is_high_gfx else 0.14)
 	if sun_light != null and is_instance_valid(sun_light):
 		sun_light.shadow_enabled = GameManager.gfx_shadows_enabled
-		sun_light.shadow_bias = 0.032 if is_high_gfx else 0.036
-		sun_light.shadow_normal_bias = 1.55 if is_high_gfx else 1.65
-		sun_light.shadow_blur = 1.45 if is_high_gfx else 1.30
-		sun_light.directional_shadow_fade_start = 0.82
-		sun_light.directional_shadow_split_1 = 0.24
-		sun_light.directional_shadow_blend_splits = is_high_gfx
-		sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if is_high_gfx else DirectionalLight3D.SHADOW_ORTHOGONAL
-		sun_light.directional_shadow_max_distance = 30.0 if GameManager.gfx_low_fx else (36.0 if GameManager.quality_low else (52.0 if is_mob_os else 68.0))
+		sun_light.shadow_bias = 0.024 if is_high_gfx else 0.028
+		sun_light.shadow_normal_bias = 1.25 if is_high_gfx else 1.40
+		sun_light.shadow_blur = 2.20 if is_high_gfx else 1.85
+		sun_light.directional_shadow_fade_start = 0.80
+		sun_light.directional_shadow_split_1 = 0.20
+		sun_light.directional_shadow_blend_splits = use_smooth_shadow
+		sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if use_smooth_shadow else DirectionalLight3D.SHADOW_ORTHOGONAL
+		sun_light.directional_shadow_max_distance = 28.0 if GameManager.gfx_low_fx else (34.0 if GameManager.quality_low else (44.0 if is_mob_os else 64.0))
 	if player != null and is_instance_valid(player):
 		if player.flashlight != null:
 			var is_mob_fl: bool = OS.has_feature("android") or OS.has_feature("mobile")

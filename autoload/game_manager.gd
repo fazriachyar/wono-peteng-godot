@@ -976,14 +976,14 @@ func apply_graphics_preset(preset_id: String, emit_and_save: bool = true) -> voi
 	match preset_id:
 		"hemat":
 			gfx_max_fps = 30
-			gfx_render_scale = 0.50
+			gfx_render_scale = _get_capped_render_scale(540.0, 0.50, 0.45, 0.65) if is_mob else 0.50
 			gfx_shadows_enabled = false
 			gfx_grass_distance = 9.0
 			gfx_low_fx = true
 			quality_low = true
 		"seimbang":
 			gfx_max_fps = 45
-			gfx_render_scale = 0.75
+			gfx_render_scale = _get_capped_render_scale(640.0, 0.65, 0.50, 0.75) if is_mob else 0.75
 			gfx_shadows_enabled = true
 			gfx_grass_distance = 13.0
 			gfx_low_fx = false
@@ -1001,24 +1001,28 @@ func apply_graphics_preset(preset_id: String, emit_and_save: bool = true) -> voi
 		graphics_settings_changed.emit()
 
 
-func _get_high_render_scale() -> float:
+func _get_capped_render_scale(target_short_side: float, fallback_scale: float, min_s: float, max_s: float) -> float:
 	if not (OS.has_feature("android") or OS.has_feature("mobile")):
-		return 1.00
+		return fallback_scale
 	var win_sz: Vector2i = DisplayServer.window_get_size()
 	var short_side: float = float(mini(win_sz.x, win_sz.y))
-	if short_side > 1080.0:
-		# Cap resolusi render 3D ke 1080p pada layar HiDPI/1.5K/WQHD (mis. 2800x1260 -> 0.86x = 2408x1084) agar GPU lebih adem
-		return snappedf(clampf(1080.0 / short_side, 0.55, 1.00), 0.01)
-	return 1.00
+	if short_side > 320.0:
+		return snappedf(clampf(target_short_side / short_side, min_s, max_s), 0.01)
+	return fallback_scale
+
+
+func _get_high_render_scale() -> float:
+	# Cap resolusi render 3D preset Tinggi ke 720p di Android (standar game AAA mobile, UI tetap tajam native via canvas_items)
+	return _get_capped_render_scale(720.0, 0.70, 0.52, 0.85)
 
 
 func apply_runtime_graphics() -> void:
 	Engine.max_fps = clampi(gfx_max_fps, 24, 120)
 	var vp: Viewport = get_viewport()
 	if vp != null:
-		vp.scaling_3d_scale = clampf(gfx_render_scale, 0.50, 1.00)
-		var is_high: bool = (not gfx_low_fx and not quality_low)
-		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if is_high else Viewport.SCREEN_SPACE_AA_DISABLED
+		vp.scaling_3d_scale = clampf(gfx_render_scale, 0.45, 1.00)
+		# Aktifkan FXAA pada preset Seimbang dan Tinggi agar 640p/720p dan tepi bayangan tetap halus tanpa gerigi
+		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if not gfx_low_fx else Viewport.SCREEN_SPACE_AA_DISABLED
 
 
 func save_graphics_settings() -> void:
@@ -1081,14 +1085,21 @@ func load_graphics_settings() -> void:
 	var d: Dictionary = parsed
 	gfx_preset = str(d.get("gfx_preset", "hemat"))
 	gfx_max_fps = clampi(int(d.get("gfx_max_fps", 30)), 24, 120)
-	gfx_render_scale = clampf(float(d.get("gfx_render_scale", 0.50)), 0.50, 1.00)
-	if gfx_preset == "hemat" and gfx_render_scale > 0.52:
-		gfx_render_scale = 0.50
+	var is_mob_load: bool = OS.has_feature("android") or OS.has_feature("mobile")
+	gfx_render_scale = clampf(float(d.get("gfx_render_scale", 0.50)), 0.45, 1.00)
+	if gfx_preset == "hemat":
+		var cap_low: float = _get_capped_render_scale(540.0, 0.50, 0.45, 0.65) if is_mob_load else 0.50
+		if gfx_render_scale > cap_low + 0.01:
+			gfx_render_scale = cap_low
+	elif gfx_preset == "seimbang" and is_mob_load:
+		var cap_mid: float = _get_capped_render_scale(640.0, 0.65, 0.50, 0.75)
+		if gfx_render_scale > cap_mid + 0.01:
+			gfx_render_scale = cap_mid
 	gfx_shadows_enabled = bool(d.get("gfx_shadows_enabled", false))
 	gfx_grass_distance = clampf(float(d.get("gfx_grass_distance", 9.0)), 8.0, 22.0)
 	if gfx_preset == "tinggi":
 		var target_high_scale: float = _get_high_render_scale()
-		if OS.has_feature("android") or OS.has_feature("mobile"):
+		if is_mob_load:
 			if gfx_render_scale > target_high_scale + 0.01:
 				gfx_render_scale = target_high_scale
 		else:
