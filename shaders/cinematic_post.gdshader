@@ -79,7 +79,7 @@ void fragment() {
 		grade_tint = mix(grade_tint, hi_tint, smoothstep(0.50, 0.92, lum));
 		vec3 graded = col * grade_tint;
 		vec3 s_curve = graded * graded * (3.0 - 2.0 * graded);
-		graded = mix(graded, s_curve, 0.26);
+		graded = mix(graded, s_curve, 0.10);
 		float g_lum = dot(graded, vec3(0.2126, 0.7152, 0.0722));
 		graded = mix(vec3(g_lum), graded, 0.88);
 		col = mix(col, graded, day_grade_mix);

@@ -4211,9 +4211,10 @@ static func _build_ch1_narrative_detailing(
 	_spawn_box(det, "BackClothPostR", Vector3(-2.2, cl_y + 1.05, -6.8), Vector3(0.10, 2.1, 0.10), aged_wood_mat, true)
 	_spawn_box(det, "BackClothWire", Vector3(-3.5, cl_y + 1.98, -6.8), Vector3(2.6, 0.025, 0.025), iron_mat, false)
 	_spawn_box(det, "BackClothTowel", Vector3(-3.7, cl_y + 1.66, -6.8), Vector3(0.55, 0.62, 0.04), paper_mat, false)
-	# Pot tanaman tua di sudut kanan teras depan
-	_spawn_box(det, "PorchCornerPot", Vector3(3.65, fy + 0.24, 4.95), Vector3(0.56, 0.48, 0.56), concrete_mat, true)
-	_spawn_box(det, "PorchCornerPlant", Vector3(3.65, fy + 0.68, 4.95), Vector3(0.48, 0.46, 0.48), leaf_mat, false)
+	# Peti kayu perkakas patroli Polhut di sudut kanan teras depan (menggantikan pot tanaman flat)
+	if not _try_spawn_glb(det, "res://assets/models/props_ch2/ch2_wooden_tool_crate.glb", Vector3(3.62, fy, 4.88), Vector3(0.95, 0.95, 0.95), -0.22):
+		_spawn_box(det, "PorchToolCrateFallback", Vector3(3.62, fy + 0.28, 4.88), Vector3(0.76, 0.56, 0.52), aged_wood_mat, true)
+	_spawn_invisible_collider(det, "PorchToolCrateCol", Vector3(3.62, fy + 0.30, 4.88), Vector3(0.84, 0.60, 0.58))
 
 	# --- 3. PENOMORAN PATOK BATAS & PITA PENANDA JALUR PATROLI (MultiMesh 2 draw call) ---
 	for p_i: int in range(patok_coords.size()):

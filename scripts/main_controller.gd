@@ -1378,21 +1378,21 @@ func _update_atmosphere(_delta: float) -> void:
 	sun_light.light_color = active_light_col
 	sun_light.light_energy = (0.08 if in_cave else (lerpf(0.28, 1.38, day_factor) * (0.55 if (not in_menu and is_ch2) else 1.0)))
 
-	var day_amb: Color = Color(0.26, 0.33, 0.40)
-	var sunset_amb: Color = Color(0.38, 0.28, 0.26)
+	var day_amb: Color = Color(0.46, 0.54, 0.62)
+	var sunset_amb: Color = Color(0.48, 0.37, 0.33)
 	var night_amb: Color = Color(0.14, 0.19, 0.28)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR if (in_cave or use_simple_bg) else Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_sky_contribution = 0.0 if (in_cave or use_simple_bg) else lerpf(0.25, 0.78, day_factor)
+	env.ambient_light_sky_contribution = 0.0 if (in_cave or use_simple_bg) else lerpf(0.25, 0.62, day_factor)
 	env.ambient_light_color = Color(0.08, 0.09, 0.10) if in_cave else night_amb.lerp(day_amb, day_factor).lerp(sunset_amb, sunset_factor * 0.65)
-	env.ambient_light_energy = 0.24 if in_cave else lerpf(0.28, 0.27, day_factor)
+	env.ambient_light_energy = 0.24 if in_cave else lerpf(0.28, 0.68, day_factor)
 	env.fog_sun_scatter = 0.0 if in_cave else lerpf(0.04, 0.14, day_factor)
 	env.fog_aerial_perspective = 0.0 if in_cave else lerpf(0.0, 0.28, day_factor)
-	env.adjustment_contrast = lerpf(1.04, 1.15, day_factor)
-	env.adjustment_saturation = lerpf(0.96, 0.84, day_factor)
-	env.adjustment_brightness = lerpf(1.0, 0.95, day_factor)
+	env.adjustment_contrast = lerpf(1.04, 1.06, day_factor)
+	env.adjustment_saturation = lerpf(0.96, 0.88, day_factor)
+	env.adjustment_brightness = lerpf(1.0, 1.02, day_factor)
 	if _post_fx_mat != null:
 		_post_fx_mat.set_shader_parameter("day_grade_mix", 0.0 if in_cave else day_factor * 0.92)
-		_post_fx_mat.set_shader_parameter("vignette_strength", lerpf(0.18, 0.32, day_factor))
+		_post_fx_mat.set_shader_parameter("vignette_strength", lerpf(0.18, 0.20, day_factor))
 		var low_hp_stress: float = clampf((35.0 - GameManager.health) / 35.0, 0.0, 1.0) * 0.72
 		var stress_fx: float = 0.0 if (in_menu or bench_active) else clampf(maxf(GameManager.horror_tension, low_hp_stress), 0.0, 1.0)
 		_post_fx_mat.set_shader_parameter("tension_amount", stress_fx)
