@@ -1,1 +1,1 @@
-v1.0.2 (code 175 / v171): fix opening cutscene subtitles and pacing to match actual voice_bima_intro.ogg (4.04s) & voice_bima_intro_2.ogg (3.71s) audio [PATCH_ONLY]
+v1.0.3 (code 176 / v172): sync Ch1 Day 1 & Day 2 cutscene subtitles and timings with actual recorded voice audio [PATCH_ONLY]

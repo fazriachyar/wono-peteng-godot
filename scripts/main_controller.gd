@@ -1661,7 +1661,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 				h_node_w.global_position = _hendra_walk_start
 				h_node_w.rotation.y = deg_to_rad(-14.0)
 			WorldBuilder.play_npc_animation(h_anim_w, "talking")
-			subtitle = "Pak Hendra: \"Selamat datang di Pos Sektor IV, Bima. Tugasmu jelas: jaga pos, cek buku log, nyalakan genset sebelum malam, patroli patok batas, dan lapor rutin lewat HT.\""
+			subtitle = "Pak Hendra: \"Selamat datang di Pos Sektor Empat, Bima. Setelah ini bereskan barangmu di kamar, pelajari buku log di ruang arsip, dan pastikan halaman pos rapi sebelum sore. Jangan lupa nyalakan genset sebelum gelap serta lapor rutin lewat HT setiap malam.\""
 		"wait_time_transition":
 			_story_cs_duration = 5.4
 			_wait_start_hour = GameManager.hour_of_day
@@ -1678,7 +1678,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_cam_end = Vector3(-2.6, fy + 2.4, 8.2)
 			_story_cs_look_start = Vector3(0.0, fy + 1.9, 1.0)
 			_story_cs_look_end = Vector3(0.0, fy + 2.1, 0.5)
-			subtitle = "HARI 1 — POS PENGAWASAN SEKTOR IV.\nSuasana pos terasa sepi dan dingin. Pak Darma pergi tanpa serah terima..."
+			subtitle = "HARI 1 - POS PENGAWASAN SEKTOR IV.\nBima: \"Oh, itu Pos Sektor Empat! Kayaknya Pak Hendra udah nunggu di depan.\""
 		"day1_unpack":
 			_sync_ch1_day_props()
 			_story_cs_duration = 6.2
@@ -1686,7 +1686,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_cam_end = Vector3(2.65, fy + 1.32, 0.45)
 			_story_cs_look_start = Vector3(2.35, fy + 0.42, -0.95)
 			_story_cs_look_end = Vector3(2.35, fy + 0.35, -0.95)
-			subtitle = "Bima menaruh ransel dinas di kamar tidur Pos Sektor IV.\nSenter, kapak, dan peta siap — saatnya memeriksa Buku Log Pak Darma di ruang arsip."
+			subtitle = "Bima: \"Oke, ransel udah rapi. Coba cek HP dulu deh, siapa tahu ada pesan masuk atau catatan tugas.\""
 		"day1_clear_logs":
 			_story_cs_duration = 7.5
 			var b_pos_c: Vector3 = Vector3(p_pos.x, TerrainBuilder.height_at(p_pos.x, p_pos.z, false), p_pos.z)
@@ -1695,14 +1695,14 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_cam_end = b_pos_c + Vector3(0.0, 1.85, 0.0) - fwd * 3.0 - side * 1.5
 			_story_cs_look_start = b_pos_c + Vector3(0.0, 1.15, 0.0)
 			_story_cs_look_end = b_pos_c + Vector3(0.0, 1.25, 0.0)
-			subtitle = "Bima mengayunkan kapaknya menebang kayu terakhir...\nBima: \"Halaman pos akhirnya bersih dari kelima batang kayu tumbang! Waktunya seduh kopi hangat di dapur.\""
+			subtitle = "Bima: \"Hah, lumayan juga tenaganya. Bikin kopi dulu deh di dapur, biar segeran dikit.\""
 		"day1_coffee":
 			_story_cs_duration = 6.2
 			_story_cs_cam_start = Vector3(-1.35, fy + 1.58, -3.25)
 			_story_cs_cam_end = Vector3(-2.15, fy + 1.32, -3.65)
 			_story_cs_look_start = Vector3(-2.55, fy + 1.06, -4.56)
 			_story_cs_look_end = Vector3(-2.55, fy + 1.08, -4.56)
-			subtitle = "Uap kopi panas mengepul di dapur pos. Stamina Bima pulih.\nTugas siang selesai — beristirahatlah menunggu di kursi teras atau meja pos hingga petang (18:15)."
+			subtitle = "Bima: \"Ah, mantap! Lumayan bikin melek. Tugas yang udah kelar... duduk santai bentar deh sambil nunggu sore.\""
 		"day1_lock_door":
 			_story_cs_duration = 6.0
 			_set_main_door_locked_closed()
@@ -1710,14 +1710,14 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_cam_end = Vector3(-0.75, fy + 1.42, 3.15)
 			_story_cs_look_start = Vector3(0.0, fy + 1.15, 4.35)
 			_story_cs_look_end = Vector3(0.0, fy + 1.18, 4.35)
-			subtitle = "Grendel pintu depan terkunci rapat.\nBerjaga di meja pos atau kursi teras hingga malam (20:30) sebelum melapor lewat Radio HT."
+			subtitle = "Bima: \"Oke, pintu udah terkunci rapat. Tinggal nunggu jam laporan malam entar lagi.\""
 		"day2_door_open":
 			_story_cs_duration = 24.0
 			_story_cs_cam_start = Vector3(0.95, fy + 0.92, 3.10)
 			_story_cs_cam_end = Vector3(-0.85, fy + 1.55, 5.50)
 			_story_cs_look_start = Vector3(0.0, fy + 0.22, 4.95)
 			_story_cs_look_end = Vector3(0.0, fy + 1.55, 14.5)
-			subtitle = "Bima: \"Lho?! Ini pintunya kok kebuka?! Padahal semalam jelas-jelas udah kukunci rapat! Duh, tanganku sampai dingin gini. Aku butuh bikin kopi hangat dulu biar agak tenang, habis itu baru cek patok batas.\""
+			subtitle = "Bima: \"Lho? Ini pintunya kok kebuka? Padahal semalam jelas-jelas udah kukunci rapat. Halo? Ada orang di dalam? Nggak ada siapa-siapa. Tapi ini bekas lumpur sepatu siapa? Aduh, tanganku sampai dingin gini. Aku butuh bikin kopi hangat dulu biar agak tenang, habis itu baru cek patok batas.\""
 		"day2_antenna":
 			_story_cs_duration = 8.5
 			var ant_y: float = TerrainBuilder.height_at(4.85, 2.2, false)
@@ -1776,7 +1776,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_cam_end = Vector3(-2.75, fy + 1.28, 2.55)
 			_story_cs_look_start = Vector3(-3.05, fy + 0.90, 3.05)
 			_story_cs_look_end = Vector3(-3.05, fy + 0.88, 3.05)
-			subtitle = "Bima membalik halaman Buku Log Pak Darma...\nTiga halaman terakhir sobek paksa! Sebelum gelap, bersihkan 5 kayu tumbang di sekitar halaman pos dengan Kapak."
+			subtitle = "Bima: \"Lho, tiga halaman terakhirnya kok disobek ya? Aneh banget. Ya udah deh, kayaknya yang harus kulakukan duluan itu bersihin area sekitar laman pos dulu.\""
 		"start_genset":
 			_story_cs_duration = 6.2
 			var gy: float = TerrainBuilder.height_at(0.0, -7.8, false)
@@ -1784,7 +1784,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_cam_end = Vector3(-2.4, gy + 2.5, -10.8)
 			_story_cs_look_start = Vector3(0.0, gy + 0.85, -7.8)
 			_story_cs_look_end = Vector3(0.0, fy + 2.2, -2.5)
-			subtitle = "Genset menderu hidup! Lampu-lampu Pos Sektor IV kembali menyala.\nHari mulai gelap — segera kunci pintu depan pos!"
+			subtitle = "Bima: \"Sip, nyala juga gensetnya. Hah, udah mulai gelap. Kunci pintu depan dulu deh.\""
 		"day1_radio":
 			_story_cs_duration = 23.0
 			_story_cs_cam_start = Vector3(-0.15, fy + 1.55, 1.85)
@@ -2374,18 +2374,13 @@ func _update_story_cutscene(delta: float) -> void:
 		if _story_cs_beat == 0:
 			menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, ease_t)
 			menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, ease_t), Vector3.UP)
-			if _story_cs_time >= 10.5 and not _story_cs_voice_played:
-				_story_cs_voice_played = true
-				WorldBuilder.play_npc_animation(h_anim_u, "talking")
-				if mobile_hud.has_method("set_cutscene_subtitle"):
-					mobile_hud.call("set_cutscene_subtitle", "Pak Hendra: \"Ingat satu hal — kalau kabut gelap sudah turun, jangan pernah melangkah keluar dari jalur setapak.\"")
-			if _story_cs_time >= 21.2 and (not AudioManager.is_voice_playing() or _story_cs_time >= 23.0):
+			if _story_cs_time >= 19.6 and (not AudioManager.is_voice_playing() or _story_cs_time >= 21.5):
 				_story_cs_beat = 1
 				_hendra_phase_time = 0.0
 				WorldBuilder.play_npc_animation(h_anim_u, "talking")
 				AudioManager.play_voice("res://assets/audio/voices/voice_hendra_ask_understand.ogg", -1.5)
 				if mobile_hud.has_method("set_cutscene_subtitle"):
-					mobile_hud.call("set_cutscene_subtitle", "Pak Hendra: \"Gimana, Bima? Kamu paham tidak dengan semua tugasmu di pos ini?\"")
+					mobile_hud.call("set_cutscene_subtitle", "Pak Hendra: \"Sudah jelas semua tugasnya, Bima? Ada yang perlu saya ulang?\"")
 				if mobile_hud.has_method("show_cutscene_choices"):
 					mobile_hud.call("show_cutscene_choices", "Pak Hendra: \"Kamu paham tidak?\"", [
 						{"id": "not_understood", "label": "Belum paham, Pak (Tolong jelaskan ulang)"},
@@ -2404,27 +2399,13 @@ func _update_story_cutscene(delta: float) -> void:
 			var b2_cam_pos: Vector3 = _story_cs_cam_end.lerp(Vector3(0.45, _hendra_walk_start.y + 1.58, 10.45), clampf(_hendra_phase_time / 20.0, 0.0, 1.0))
 			menu_camera.global_position = b2_cam_pos
 			menu_camera.look_at(_hendra_walk_start + Vector3(0.0, 1.48, 0.0), Vector3.UP)
-			var walk_trigger_t: float = 30.8 if _hendra_choice_branch == "not_understood" else 16.8
-			if _hendra_choice_branch == "not_understood":
-				if _hendra_phase_time >= 10.5 and _hendra_sub_stage < 1:
-					_hendra_sub_stage = 1
-					if mobile_hud.has_method("set_cutscene_subtitle"):
-						mobile_hud.call("set_cutscene_subtitle", "Pak Hendra: \"Setelah itu, masuk ke ruang arsip dan baca Buku Log petugas sebelumnya, Pak Darma. Kalau masih bingung, semua catatan tugas ada di buku arsip itu.\"")
-				elif _hendra_phase_time >= 21.5 and _hendra_sub_stage < 2:
-					_hendra_sub_stage = 2
-					if mobile_hud.has_method("set_cutscene_subtitle"):
-						mobile_hud.call("set_cutscene_subtitle", "Pak Hendra: \"Lalu bersihkan kayu tumbang di halaman, nyalakan genset sebelum gelap, kunci pintu depan, dan lapor lewat Radio HT malam nanti.\"")
-			else:
-				if _hendra_phase_time >= 9.2 and _hendra_sub_stage < 1:
-					_hendra_sub_stage = 1
-					if mobile_hud.has_method("set_cutscene_subtitle"):
-						mobile_hud.call("set_cutscene_subtitle", "Pak Hendra: \"Setelah menaruh barang di kamar, langsung baca buku log di ruang arsip pos dan catatan petugas sebelumnya supaya kamu tahu kondisi Sektor IV.\"")
-			if _hendra_phase_time >= walk_trigger_t or (not AudioManager.is_voice_playing() and _hendra_phase_time >= 6.0):
+			var walk_trigger_t: float = 12.6 if _hendra_choice_branch == "not_understood" else 10.6
+			if _hendra_phase_time >= walk_trigger_t or (not AudioManager.is_voice_playing() and _hendra_phase_time >= 4.0):
 				_story_cs_beat = 3
 				_hendra_phase_time = 0.0
 				WorldBuilder.play_npc_animation(h_anim_u, "walking")
 				if mobile_hud.has_method("set_cutscene_subtitle"):
-					mobile_hud.call("set_cutscene_subtitle", "Pak Hendra: \"Ya sudah, saya izin pamit kembali ke jalan raya dulu. Jaga diri baik-baik di pos ya, Bima.\"")
+					mobile_hud.call("set_cutscene_subtitle", "Pak Hendra berjalan kembali meninggalkan Pos Sektor IV...")
 			return
 		elif _story_cs_beat == 3:
 			_hendra_phase_time += delta
@@ -2724,7 +2705,7 @@ func _update_story_cutscene(delta: float) -> void:
 						AudioManager.play_sfx("res://assets/audio/sfx/ghost_knock_door.ogg", -8.0, 0.04)
 						AudioManager.play_voice("res://assets/audio/voices/voice_ch1_sleep_day2.ogg", -1.5)
 						if mobile_hud.has_method("set_cutscene_subtitle"):
-							mobile_hud.call("set_cutscene_subtitle", "HARI 2 — 07:30 WIB (Embun Pagi Pekat). Bima: \"Hhh... dingin sekali pagi ini. Kenapa angin masuk sampai ke kamar? Aku harus periksa pintu depan pos sekarang.\"")
+							mobile_hud.call("set_cutscene_subtitle", "HARI 2 - 07:30 WIB. Bima: \"Kok pagi ini dingin banget ya? Anginnya masuk dari mana ya? Coba cek keluar kamar deh.\"")
 					"sleep_to_day3":
 						AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day3_looting_intro.ogg", -1.5)
 						if mobile_hud.has_method("set_cutscene_subtitle"):
@@ -2983,11 +2964,11 @@ func _on_cutscene_choice_selected(choice_id: String) -> void:
 	if choice_id == "not_understood":
 		AudioManager.play_voice("res://assets/audio/voices/voice_hendra_reexplain.ogg", -1.5)
 		if mobile_hud.has_method("set_cutscene_subtitle"):
-			mobile_hud.call("set_cutscene_subtitle", "Pak Hendra: \"Baik, saya jelaskan ulang pelan-pelan ya. Pertama, masuk ke kamar tidur di sebelah kanan dan taruh dulu tas ranselmu di sana.\"")
+			mobile_hud.call("set_cutscene_subtitle", "Pak Hendra: \"Baik, saya ringkas. Taruh barang di kamar, cek buku log, bersihkan halaman, nyalakan genset menjelang gelap, lalu lapor lewat HT jam setengah sembilan malam.\"")
 	else:
 		AudioManager.play_voice("res://assets/audio/voices/voice_hendra_understood.ogg", -1.5)
 		if mobile_hud.has_method("set_cutscene_subtitle"):
-			mobile_hud.call("set_cutscene_subtitle", "Pak Hendra: \"Bagus kalau kamu sudah paham, Bima. Tetap ingat ya: pertama, letakkan dulu barang dan tasmu di kamar tidur pos.\"")
+			mobile_hud.call("set_cutscene_subtitle", "Pak Hendra: \"Bagus. Satu pesan penting: kalau kabut malam sudah turun, jangan pernah keluar dari jalur setapak. Saya kembali ke kantor dulu.\"")
 
 
 func _finish_story_cutscene() -> void:
