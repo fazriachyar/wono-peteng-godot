@@ -785,11 +785,17 @@ func _update_interact_target() -> void:
 				continue
 			var dist: float = sqrt(dist_sq)
 			var dot: float = cam_fwd.dot(to_item / maxf(dist, 0.0001))
-			if dot < 0.45 and dist > 1.65:
+			# Papan informasi di dinding tidak boleh mencuri tombol interaksi saat pemain menghadap pintu
+			if item.action_id == "inspect_notice_board":
+				if dot < 0.84 or dist > 1.75:
+					continue
+			elif dot < 0.45 and dist > 1.65:
 				continue
 			if not _has_line_of_sight(item):
 				continue
 			var score: float = dist - dot * 1.2
+			if item is DoorInteractable and dot >= 0.65:
+				score -= 0.35
 			if score < best_score:
 				best_score = score
 				best = item

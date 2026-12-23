@@ -8,7 +8,7 @@ extends RefCounted
 #   2) Tengah (  0, -8): Sumur Darah Kering (ch6_patok_2)
 #   3) Timur  ( 42, 10): Batu Altar Timur   (ch6_patok_3)
 # - Gerbang Utara Pendopo Inti: (0, -64) (ch6_exit_pendopo — terbuka setelah 3/3 patok selesai)
-# - Maks 4 OmniLight3D lokal (3 obor petilasan + 1 cahaya gerbang utara) + MultiMesh akar/batu rawa
+# - Maks 4 OmniLight3D lokal (3 obor petilasan + 1 cahaya gerbang utara) + MultiMesh akar/batu/ilalang rawa
 
 const PATOK_POSITIONS: Array[Vector2] = [
 	Vector2(-42.0, 10.0),
@@ -21,6 +21,46 @@ const PATOK_NAMES: Array[String] = [
 	"Petilasan Tengah — Sumur Darah Kering",
 	"Petilasan Timur — Batu Altar Timur",
 ]
+
+
+static func _spawn_static_box_collider(parent: Node3D, node_name: String, pos: Vector3, size: Vector3) -> void:
+	var body: StaticBody3D = StaticBody3D.new()
+	body.name = node_name
+	body.position = pos
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var cs: CollisionShape3D = CollisionShape3D.new()
+	var shape: BoxShape3D = BoxShape3D.new()
+	shape.size = size
+	cs.shape = shape
+	body.add_child(cs)
+	parent.add_child(body)
+
+
+static func _spawn_textured_board(
+	parent: Node3D,
+	node_name: String,
+	tex_path: String,
+	pos: Vector3,
+	size: Vector2,
+	yaw_rad: float
+) -> void:
+	var tex: Texture2D = ChapterHelpers.load_tex_fallback(tex_path, "")
+	if tex == null:
+		return
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.name = node_name
+	mi.position = pos
+	mi.rotation.y = yaw_rad
+	var qm: QuadMesh = QuadMesh.new()
+	qm.size = size
+	mi.mesh = qm
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_texture = tex
+	mat.roughness = 0.86
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = mat
+	parent.add_child(mi)
 
 
 static func build(world_root: Node3D) -> void:
@@ -78,17 +118,73 @@ static func build(world_root: Node3D) -> void:
 	swamp_water.material_override = water_mat
 	root6.add_child(swamp_water)
 
-	# 2. Gerbang Masuk Selatan (0, 58)
+	# 2. Gerbang Masuk Selatan (0, 58) + Papan Peringatan Regu Polhut 1996
 	var south_y: float = TerrainBuilder.height_at(0.0, 58.0, false)
-	ChapterHelpers.spawn_box(root6, "Ch6SouthGatePostL", Vector3(-3.2, south_y + 1.9, 59.0), Vector3(0.55, 3.8, 0.55), wood_mat, true)
-	ChapterHelpers.spawn_box(root6, "Ch6SouthGatePostR", Vector3(3.2, south_y + 1.9, 59.0), Vector3(0.55, 3.8, 0.55), wood_mat, true)
-	ChapterHelpers.spawn_box(root6, "Ch6SouthGateBeam", Vector3(0.0, south_y + 3.65, 59.0), Vector3(7.4, 0.45, 0.65), wood_mat, true)
+	var south_gate: Node3D = Node3D.new()
+	south_gate.name = "Ch6SouthGate"
+	south_gate.position = Vector3(0.0, south_y, 59.0)
+	root6.add_child(south_gate)
+
+	ChapterHelpers.spawn_box(south_gate, "Ch6SouthGateBaseL", Vector3(-3.2, 0.22, 0.0), Vector3(0.95, 0.44, 0.95), stone_mat, true)
+	ChapterHelpers.spawn_box(south_gate, "Ch6SouthGateBaseR", Vector3(3.2, 0.22, 0.0), Vector3(0.95, 0.44, 0.95), stone_mat, true)
+	ChapterHelpers.spawn_box(south_gate, "Ch6SouthGatePostL", Vector3(-3.2, 1.9, 0.0), Vector3(0.55, 3.8, 0.55), wood_mat, true)
+	ChapterHelpers.spawn_box(south_gate, "Ch6SouthGatePostR", Vector3(3.2, 1.9, 0.0), Vector3(0.55, 3.8, 0.55), wood_mat, true)
+	ChapterHelpers.spawn_box(south_gate, "Ch6SouthGateBeam", Vector3(0.0, 3.65, 0.0), Vector3(7.4, 0.45, 0.65), wood_mat, true)
+	# Papan peringatan 1996 menghadap utara (ke arah rawa) dan selatan (ke arah pemain)
+	ChapterHelpers.spawn_box(south_gate, "SouthSignBacking", Vector3(2.35, 1.88, -0.45), Vector3(1.88, 1.42, 0.08), wood_mat, false)
+	_spawn_textured_board(
+		south_gate, "SouthSwampWarningFront",
+		"res://assets/textures/ch6_swamp_warning_sign.png",
+		Vector3(2.35, 1.88, -0.50), Vector2(1.80, 1.35), PI
+	)
+	_spawn_textured_board(
+		south_gate, "SouthSwampWarningBack",
+		"res://assets/textures/ch6_swamp_warning_sign.png",
+		Vector3(2.35, 1.88, -0.40), Vector2(1.80, 1.35), 0.0
+	)
+	WorldBuilder._try_spawn_glb(south_gate, "res://assets/models/props_ch2/ch2b_hanging_storm_lantern.glb", Vector3(0.0, 2.82, -0.25), Vector3(1.05, 1.05, 1.05), 0.0)
+	WorldBuilder._try_spawn_glb(south_gate, "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", Vector3(-3.2, 2.35, -0.32), Vector3(1.1, 1.1, 1.1), PI)
+	WorldBuilder._try_spawn_glb(south_gate, "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", Vector3(3.2, 2.35, -0.32), Vector3(1.1, 1.1, 1.1), PI)
+	WorldBuilder._try_spawn_glb(south_gate, "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(-4.2, 0.0, -1.6), Vector3(1.0, 1.0, 1.0), 0.4)
+	WorldBuilder._try_spawn_glb(south_gate, "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(4.2, 0.0, -1.6), Vector3(1.0, 1.0, 1.0), -0.5)
+	WorldBuilder._try_spawn_glb(south_gate, "res://assets/models/props_ch2/ch2_darma_broken_lantern.glb", Vector3(-2.15, 0.02, -1.1), Vector3(1.1, 1.1, 1.1), 0.75)
 
 	# 3. Jembatan papan kayu rawa menghubungkan Spawn -> Tengah, Barat, Timur, dan Utara
 	_build_boardwalk(root6, Vector2(0.0, 54.0), Vector2(0.0, -2.0), wood_mat)
 	_build_boardwalk(root6, Vector2(0.0, 24.0), Vector2(-36.0, 12.0), wood_mat)
 	_build_boardwalk(root6, Vector2(0.0, 24.0), Vector2(36.0, 12.0), wood_mat)
 	_build_boardwalk(root6, Vector2(0.0, -14.0), Vector2(0.0, -58.0), wood_mat)
+
+	# 3B. Jejak Regu Polhut 1996 & Obor Penunjuk Arah Persimpangan Boardwalk (0 extra OmniLight3D)
+	var swamp_props: Node3D = Node3D.new()
+	swamp_props.name = "Ch6SwampStoryProps"
+	root6.add_child(swamp_props)
+
+	# Persimpangan utama boardwalk (0, 24): obor penanda + tripod survei Polhut 1996 terbengkalai
+	for jpt: Vector3 in [
+		Vector3(-2.35, 0.0, 22.6),
+		Vector3(2.35, 0.0, 22.6),
+		Vector3(-2.35, 0.0, -30.0),
+		Vector3(2.35, 0.0, -30.0),
+		Vector3(-2.35, 0.0, -48.0),
+		Vector3(2.35, 0.0, -48.0),
+	]:
+		var jy: float = maxf(TerrainBuilder.height_at(jpt.x, jpt.z, false), -0.26)
+		WorldBuilder._try_spawn_glb(
+			swamp_props, "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb",
+			Vector3(jpt.x, jy, jpt.z), Vector3(0.98, 0.98, 0.98), jpt.x * 0.4 + jpt.z * 0.1
+		)
+
+	var junc_w_y: float = maxf(TerrainBuilder.height_at(-3.1, 25.4, false), -0.24)
+	WorldBuilder._try_spawn_glb(swamp_props, "res://assets/models/props_ch6/ch6_polhut_survey_wreck.glb", Vector3(-3.1, junc_w_y, 25.4), Vector3(1.05, 1.05, 1.05), 0.65)
+	WorldBuilder._try_spawn_glb(swamp_props, "res://assets/models/props_ch2/ch2_polhut_field_pack.glb", Vector3(-1.95, junc_w_y + 0.04, 26.2), Vector3(1.08, 1.08, 1.08), -0.8)
+
+	# Lokasi penampakan Regu Polhut 1996 (11.5, 18.0): perahu kayu tua karam + bekas survei + lentera pecah
+	var boat_y: float = TerrainBuilder.height_at(13.8, 16.4, false)
+	WorldBuilder._try_spawn_glb(swamp_props, "res://assets/models/props_ch2/ch2_old_wooden_boat.glb", Vector3(13.8, maxf(boat_y - 0.14, -0.34), 16.4), Vector3(1.08, 1.08, 1.08), -0.55)
+	var ph_wreck_y: float = maxf(TerrainBuilder.height_at(9.6, 19.2, false), -0.26)
+	WorldBuilder._try_spawn_glb(swamp_props, "res://assets/models/props_ch6/ch6_polhut_survey_wreck.glb", Vector3(9.6, ph_wreck_y, 19.2), Vector3(1.02, 1.02, 1.02), -1.2)
+	WorldBuilder._try_spawn_glb(swamp_props, "res://assets/models/props_ch2/ch2_darma_broken_lantern.glb", Vector3(10.6, ph_wreck_y + 0.02, 17.6), Vector3(1.12, 1.12, 1.12), 1.4)
 
 	# 4. Bangun 3 Petilasan Kuno
 	var patok_pillars: Array = []
@@ -107,30 +203,51 @@ static func build(world_root: Node3D) -> void:
 		ChapterHelpers.spawn_box(p_root, "StonePad", Vector3(0.0, 0.14, 0.0), Vector3(9.5, 0.28, 9.5), stone_mat, true)
 		ChapterHelpers.spawn_box(p_root, "MudBorder", Vector3(0.0, 0.04, 0.0), Vector3(11.2, 0.08, 11.2), mud_mat, false)
 
-		# Landmark unik per petilasan
+		# Landmark unik per petilasan (model GLB pahatan + collider bersih)
 		if i == 0:
 			# Pohon Beringin Tua
-			ChapterHelpers.spawn_box(p_root, "BanyanTrunk", Vector3(-2.8, 3.2, -2.6), Vector3(2.2, 6.4, 2.2), bark_mat, true)
-			ChapterHelpers.spawn_box(p_root, "BanyanRoot1", Vector3(-1.4, 0.7, -1.6), Vector3(1.6, 1.4, 0.7), bark_mat, true)
-			ChapterHelpers.spawn_box(p_root, "BanyanCanopy", Vector3(-2.6, 6.6, -2.4), Vector3(6.8, 2.0, 6.8), bark_mat, false)
+			WorldBuilder._try_spawn_glb(
+				p_root, "res://assets/models/props_ch6/ch6_sacred_banyan_tree.glb",
+				Vector3(-2.7, 0.24, -2.5), Vector3(1.08, 1.08, 1.08), 0.45
+			)
+			_spawn_static_box_collider(p_root, "BanyanTrunkCol", Vector3(-2.7, 2.2, -2.5), Vector3(1.9, 4.2, 1.9))
+			WorldBuilder._try_spawn_glb(p_root, "res://assets/models/props_ch1/ch1_ritual_offering.glb", Vector3(-1.25, 0.28, -1.35), Vector3(1.15, 1.15, 1.15), 0.35)
+			WorldBuilder._try_spawn_glb(p_root, "res://assets/models/props_ch1/ch1_twig_totem.glb", Vector3(-3.8, 0.28, 2.8), Vector3(1.15, 1.15, 1.15), 0.9)
+			WorldBuilder._try_spawn_glb(p_root, "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(3.6, 0.28, 3.4), Vector3(1.0, 1.0, 1.0), -0.5)
 		elif i == 1:
 			# Sumur Darah Kering
-			ChapterHelpers.spawn_box(p_root, "WellWallN", Vector3(0.0, 0.65, -2.9), Vector3(2.4, 1.1, 0.35), stone_mat, true)
-			ChapterHelpers.spawn_box(p_root, "WellWallS", Vector3(0.0, 0.65, -0.9), Vector3(2.4, 1.1, 0.35), stone_mat, true)
-			ChapterHelpers.spawn_box(p_root, "WellWallW", Vector3(-1.05, 0.65, -1.9), Vector3(0.35, 1.1, 2.0), stone_mat, true)
-			ChapterHelpers.spawn_box(p_root, "WellWallE", Vector3(1.05, 0.65, -1.9), Vector3(0.35, 1.1, 2.0), stone_mat, true)
+			WorldBuilder._try_spawn_glb(
+				p_root, "res://assets/models/props_ch6/ch6_ancient_blood_well.glb",
+				Vector3(0.0, 0.26, -2.25), Vector3(1.05, 1.05, 1.05), 0.0
+			)
+			_spawn_static_box_collider(p_root, "BloodWellCol", Vector3(0.0, 0.85, -2.25), Vector3(2.35, 1.2, 2.35))
+			WorldBuilder._try_spawn_glb(p_root, "res://assets/models/props_ch1/ch1_ritual_offering.glb", Vector3(1.55, 0.28, -1.65), Vector3(1.12, 1.12, 1.12), -0.6)
+			WorldBuilder._try_spawn_glb(p_root, "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", Vector3(-1.55, 0.28, -2.1), Vector3(1.1, 1.1, 1.1), 0.4)
+			WorldBuilder._try_spawn_glb(p_root, "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(-3.6, 0.28, 3.2), Vector3(1.0, 1.0, 1.0), 0.3)
+			WorldBuilder._try_spawn_glb(p_root, "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(3.6, 0.28, 3.2), Vector3(1.0, 1.0, 1.0), -0.3)
 		else:
 			# Batu Altar Timur
-			ChapterHelpers.spawn_box(p_root, "AltarSlab", Vector3(2.6, 0.75, -2.4), Vector3(3.2, 1.2, 2.2), stone_mat, true)
-			ChapterHelpers.spawn_box(p_root, "AltarBackStone", Vector3(2.8, 2.1, -3.5), Vector3(2.6, 3.6, 0.65), stone_mat, true)
+			WorldBuilder._try_spawn_glb(
+				p_root, "res://assets/models/props_ch6/ch6_east_stone_altar.glb",
+				Vector3(2.35, 0.26, -2.35), Vector3(1.05, 1.05, 1.05), -0.38
+			)
+			_spawn_static_box_collider(p_root, "EastAltarCol", Vector3(2.35, 0.95, -2.35), Vector3(3.1, 1.4, 2.2))
+			WorldBuilder._try_spawn_glb(p_root, "res://assets/models/props_ch1/ch1_ritual_offering.glb", Vector3(0.55, 0.28, -1.35), Vector3(1.15, 1.15, 1.15), 0.7)
+			WorldBuilder._try_spawn_glb(p_root, "res://assets/models/props_ch1/ch1_twig_totem.glb", Vector3(-3.5, 0.28, -3.1), Vector3(1.15, 1.15, 1.15), -0.8)
+			WorldBuilder._try_spawn_glb(p_root, "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(-3.6, 0.28, 3.4), Vector3(1.0, 1.0, 1.0), 0.6)
 
 		# Monolit Patok Paku Bumi (diubah rotasi/posisinya oleh _sync_ch6_props saat dipatahkan)
-		ChapterHelpers.spawn_box(p_root, "PatokPedestal", Vector3(0.0, 0.50, 0.0), Vector3(1.35, 0.75, 1.35), stone_mat, true)
+		ChapterHelpers.spawn_box(p_root, "PatokPedestalBase", Vector3(0.0, 0.36, 0.0), Vector3(1.55, 0.28, 1.55), stone_mat, true)
+		ChapterHelpers.spawn_box(p_root, "PatokPedestal", Vector3(0.0, 0.64, 0.0), Vector3(1.22, 0.48, 1.22), stone_mat, true)
 		var pillar_holder: Node3D = Node3D.new()
 		pillar_holder.name = "PatokPillarHolder"
 		pillar_holder.position = Vector3(0.0, 0.88, 0.0)
 		p_root.add_child(pillar_holder)
-		ChapterHelpers.spawn_box(pillar_holder, "PatokShaft", Vector3(0.0, 1.15, 0.0), Vector3(0.48, 2.30, 0.48), wood_mat, true)
+		WorldBuilder._try_spawn_glb(
+			pillar_holder, "res://assets/models/props_ch6/ch6_paku_bumi_stake.glb",
+			Vector3.ZERO, Vector3(1.02, 1.02, 1.02), float(i) * 0.8
+		)
+		_spawn_static_box_collider(pillar_holder, "PatokShaftCol", Vector3(0.0, 1.15, 0.0), Vector3(0.50, 2.30, 0.50))
 		patok_pillars.append(pillar_holder)
 
 		# Obor / lentera penanda petilasan agar terlihat menembus kabut
@@ -163,21 +280,41 @@ static func build(world_root: Node3D) -> void:
 			Vector3(0.0, 1.35, 0.0), Vector3(2.4, 2.8, 2.4)
 		)
 
-	# 5. Gerbang Utara Menuju Pendopo Inti (0, -64)
+	# 5. Gerbang Utara Menuju Pendopo Inti (0, -64) + Relief Segel Kala & Arca Dwarapala
 	var north_y: float = TerrainBuilder.height_at(0.0, -64.0, false)
 	var gate_root: Node3D = Node3D.new()
 	gate_root.name = "Ch6NorthPendopoGate"
 	gate_root.position = Vector3(0.0, north_y, -64.0)
 	root6.add_child(gate_root)
 
-	ChapterHelpers.spawn_box(gate_root, "NorthGatePad", Vector3(0.0, 0.14, 0.0), Vector3(11.0, 0.28, 8.0), stone_mat, true)
+	ChapterHelpers.spawn_box(gate_root, "NorthGatePad", Vector3(0.0, 0.14, 0.0), Vector3(12.4, 0.28, 9.0), stone_mat, true)
 	ChapterHelpers.spawn_box(gate_root, "NorthGatePostL", Vector3(-3.6, 2.5, 0.0), Vector3(0.85, 5.0, 0.85), stone_mat, true)
 	ChapterHelpers.spawn_box(gate_root, "NorthGatePostR", Vector3(3.6, 2.5, 0.0), Vector3(0.85, 5.0, 0.85), stone_mat, true)
 	ChapterHelpers.spawn_box(gate_root, "NorthGateBeam", Vector3(0.0, 4.85, 0.0), Vector3(8.6, 0.70, 1.05), stone_mat, true)
+	ChapterHelpers.spawn_box(gate_root, "NorthGateCrown", Vector3(0.0, 5.45, 0.0), Vector3(5.8, 0.55, 0.90), stone_mat, false)
 
-	var gate_seal: MeshInstance3D = ChapterHelpers.spawn_box(
-		gate_root, "NorthGateSealBarrier", Vector3(0.0, 2.25, 0.0), Vector3(6.4, 4.2, 0.35), wood_mat, true
+	var seal_mat: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/ch6_pendopo_seal_relief.png",
+		"res://assets/textures/forbidden_gate_wood.png",
+		Color(0.82, 0.78, 0.74), 0.78, 0.05, Vector3.ONE, false,
+		"res://assets/textures/mossy_boulder_normal.png",
+		"res://assets/textures/mossy_boulder_normal.png"
 	)
+	var gate_seal: MeshInstance3D = ChapterHelpers.spawn_box(
+		gate_root, "NorthGateSealBarrier", Vector3(0.0, 2.25, 0.0), Vector3(6.4, 4.2, 0.35), seal_mat, true
+	)
+	# Jimat penolak bala yang ikut menghilang saat segel NorthGateSealBarrier terbuka
+	WorldBuilder._try_spawn_glb(gate_seal, "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", Vector3(-2.35, 0.75, 0.24), Vector3(1.25, 1.25, 1.25), 0.0)
+	WorldBuilder._try_spawn_glb(gate_seal, "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", Vector3(2.35, 0.75, 0.24), Vector3(1.25, 1.25, 1.25), 0.0)
+
+	# Sepasang arca Dwarapala batu penjaga gerbang Pendopo Inti (menghadap ke selatan ke arah pemain)
+	WorldBuilder._try_spawn_glb(gate_root, "res://assets/models/props_ch6/ch6_candi_gate_guardian.glb", Vector3(-5.1, 0.26, 1.65), Vector3(1.08, 1.08, 1.08), PI + 0.18)
+	_spawn_static_box_collider(gate_root, "NorthGuardianColL", Vector3(-5.1, 1.4, 1.65), Vector3(1.4, 2.6, 1.4))
+	WorldBuilder._try_spawn_glb(gate_root, "res://assets/models/props_ch6/ch6_candi_gate_guardian.glb", Vector3(5.1, 0.26, 1.65), Vector3(1.08, 1.08, 1.08), PI - 0.18)
+	_spawn_static_box_collider(gate_root, "NorthGuardianColR", Vector3(5.1, 1.4, 1.65), Vector3(1.4, 2.6, 1.4))
+	WorldBuilder._try_spawn_glb(gate_root, "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(-4.2, 0.28, 3.6), Vector3(1.05, 1.05, 1.05), 0.3)
+	WorldBuilder._try_spawn_glb(gate_root, "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(4.2, 0.28, 3.6), Vector3(1.05, 1.05, 1.05), -0.3)
+
 	var gate_light: OmniLight3D = ChapterHelpers.spawn_local_light(
 		gate_root, "NorthGateLight", Vector3(0.0, 4.1, 1.2),
 		Color(0.92, 0.24, 0.18), 0.75, 18.0
@@ -189,7 +326,7 @@ static func build(world_root: Node3D) -> void:
 		Vector3(0.0, 1.8, 1.4), Vector3(4.6, 3.2, 2.4)
 	)
 
-	# 6. Dekorasi MultiMesh akar & batu rawa (1 draw call masing-masing — hemat Android GLES3)
+	# 6. Dekorasi MultiMesh akar, batu, & ilalang rawa (1 draw call masing-masing — hemat Android GLES3)
 	_build_swamp_multimesh(root6, bark_mat, stone_mat)
 
 	# 7. Entitas Pak Darma yang dirasuki kabut (Ch6DarmaStalker)
@@ -209,13 +346,15 @@ static func build(world_root: Node3D) -> void:
 		13.0
 	)
 
-	# Optimasi DC & shadow hygiene untuk boardwalk, petilasan, dan gerbang Rawa Paku Bumi (air rawa tetap utuh)
+	# Optimasi DC & shadow hygiene untuk boardwalk, petilasan, prop cerita, dan gerbang Rawa Paku Bumi
 	for ch6_n: Node in root6.get_children():
 		var c6_nm: String = String(ch6_n.name)
 		if c6_nm.begins_with("Boardwalk_"):
 			ChapterHelpers.apply_prop_cull(ch6_n, 58.0, 1.25, 36.0)
 		elif c6_nm.begins_with("Ch6Petilasan_"):
 			ChapterHelpers.apply_prop_cull(ch6_n, 64.0, 1.20, 36.0)
+	ChapterHelpers.apply_prop_cull(south_gate, 64.0, 1.25, 36.0)
+	ChapterHelpers.apply_prop_cull(swamp_props, 62.0, 1.20, 34.0)
 	ChapterHelpers.apply_prop_cull(gate_root, 68.0, 1.25, 38.0)
 
 	world_root.set_meta("ch6_refs", {
@@ -268,61 +407,128 @@ static func _build_boardwalk(parent: Node3D, p_from: Vector2, p_to: Vector2, mat
 			ChapterHelpers.spawn_box(holder, "StiltL", Vector3(-1.12, -0.42, 0.0), Vector3(0.18, 0.96, 0.18), mat, false)
 			ChapterHelpers.spawn_box(holder, "StiltR", Vector3(1.12, -0.42, 0.0), Vector3(0.18, 0.96, 0.18), mat, false)
 
+
 static func _build_swamp_multimesh(parent: Node3D, bark_mat: StandardMaterial3D, stone_mat: StandardMaterial3D) -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 6061966
 
+	# 1. Tunggul / akar mati meruncing organik (tapered CylinderMesh)
 	var root_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	root_mmi.name = "Ch6SwampRootsMM"
 	var root_mm: MultiMesh = MultiMesh.new()
 	root_mm.transform_format = MultiMesh.TRANSFORM_3D
-	var root_box: BoxMesh = BoxMesh.new()
-	root_box.size = Vector3(0.45, 2.2, 0.45)
-	root_box.material = bark_mat
-	root_mm.mesh = root_box
-	root_mm.instance_count = 64
+	var root_cyl: CylinderMesh = CylinderMesh.new()
+	root_cyl.top_radius = 0.08
+	root_cyl.bottom_radius = 0.28
+	root_cyl.height = 2.4
+	root_cyl.radial_segments = 6
+	root_cyl.rings = 1
+	root_cyl.material = bark_mat
+	root_mm.mesh = root_cyl
+	root_mm.instance_count = 72
 	var placed: int = 0
-	for _attempt: int in range(200):
-		if placed >= 64:
+	for _attempt: int in range(240):
+		if placed >= 72:
 			break
 		var rx: float = rng.randf_range(-72.0, 72.0)
 		var rz: float = rng.randf_range(-62.0, 56.0)
 		if _near_ch6_landmark(rx, rz, 10.5):
 			continue
 		var ry: float = TerrainBuilder.height_at(rx, rz, false)
-		var b: Basis = Basis.from_euler(Vector3(rng.randf_range(-0.35, 0.35), rng.randf_range(0.0, TAU), rng.randf_range(-0.35, 0.35)))
-		b = b.scaled(Vector3(rng.randf_range(0.8, 1.8), rng.randf_range(0.7, 1.6), rng.randf_range(0.8, 1.8)))
-		root_mm.set_instance_transform(placed, Transform3D(b, Vector3(rx, ry + 0.65, rz)))
+		var b: Basis = Basis.from_euler(Vector3(rng.randf_range(-0.38, 0.38), rng.randf_range(0.0, TAU), rng.randf_range(-0.38, 0.38)))
+		b = b.scaled(Vector3(rng.randf_range(0.85, 1.75), rng.randf_range(0.75, 1.65), rng.randf_range(0.85, 1.75)))
+		root_mm.set_instance_transform(placed, Transform3D(b, Vector3(rx, ry + 0.62, rz)))
 		placed += 1
 	root_mm.visible_instance_count = placed
 	root_mmi.multimesh = root_mm
+	root_mmi.visibility_range_end = 74.0
 	parent.add_child(root_mmi)
 
+	# 2. Bongkahan batu rawa berlumut organik (low-poly SphereMesh)
 	var stone_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	stone_mmi.name = "Ch6SwampStonesMM"
 	var stone_mm: MultiMesh = MultiMesh.new()
 	stone_mm.transform_format = MultiMesh.TRANSFORM_3D
-	var stone_box: BoxMesh = BoxMesh.new()
-	stone_box.size = Vector3(1.2, 0.85, 1.1)
-	stone_box.material = stone_mat
-	stone_mm.mesh = stone_box
-	stone_mm.instance_count = 48
+	var stone_sph: SphereMesh = SphereMesh.new()
+	stone_sph.radius = 0.72
+	stone_sph.height = 1.05
+	stone_sph.radial_segments = 7
+	stone_sph.rings = 4
+	stone_sph.material = stone_mat
+	stone_mm.mesh = stone_sph
+	stone_mm.instance_count = 54
 	var s_placed: int = 0
-	for _attempt2: int in range(180):
-		if s_placed >= 48:
+	for _attempt2: int in range(200):
+		if s_placed >= 54:
 			break
 		var sx: float = rng.randf_range(-74.0, 74.0)
 		var sz: float = rng.randf_range(-64.0, 58.0)
 		if _near_ch6_landmark(sx, sz, 9.5):
 			continue
 		var sy: float = TerrainBuilder.height_at(sx, sz, false)
-		var sb: Basis = Basis.from_euler(Vector3(0.0, rng.randf_range(0.0, TAU), 0.0))
-		sb = sb.scaled(Vector3(rng.randf_range(0.7, 1.7), rng.randf_range(0.6, 1.5), rng.randf_range(0.7, 1.7)))
-		stone_mm.set_instance_transform(s_placed, Transform3D(sb, Vector3(sx, sy + 0.28, sz)))
+		var sb: Basis = Basis.from_euler(Vector3(rng.randf_range(-0.15, 0.15), rng.randf_range(0.0, TAU), rng.randf_range(-0.15, 0.15)))
+		sb = sb.scaled(Vector3(rng.randf_range(0.8, 1.75), rng.randf_range(0.55, 1.25), rng.randf_range(0.8, 1.75)))
+		stone_mm.set_instance_transform(s_placed, Transform3D(sb, Vector3(sx, sy + 0.18, sz)))
 		s_placed += 1
 	stone_mm.visible_instance_count = s_placed
 	stone_mmi.multimesh = stone_mm
+	stone_mmi.visibility_range_end = 74.0
 	parent.add_child(stone_mmi)
+
+	# 3. Ilalang / alang-alang rawa (1 draw call alpha-scissor MultiMesh)
+	var reed_st: SurfaceTool = SurfaceTool.new()
+	reed_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for a_deg: float in [0.0, 60.0, 120.0]:
+		var rb: Basis = Basis(Vector3.UP, deg_to_rad(a_deg))
+		var p0: Vector3 = rb * Vector3(-0.55, 0.0, 0.0)
+		var p1: Vector3 = rb * Vector3(0.55, 0.0, 0.0)
+		var p2: Vector3 = rb * Vector3(0.45, 1.38, 0.08)
+		var p3: Vector3 = rb * Vector3(-0.45, 1.38, -0.08)
+		reed_st.set_uv(Vector2(0, 1)); reed_st.add_vertex(p0)
+		reed_st.set_uv(Vector2(1, 1)); reed_st.add_vertex(p1)
+		reed_st.set_uv(Vector2(1, 0)); reed_st.add_vertex(p2)
+		reed_st.set_uv(Vector2(0, 1)); reed_st.add_vertex(p0)
+		reed_st.set_uv(Vector2(1, 0)); reed_st.add_vertex(p2)
+		reed_st.set_uv(Vector2(0, 0)); reed_st.add_vertex(p3)
+	reed_st.generate_normals()
+	var reed_mesh: ArrayMesh = reed_st.commit()
+
+	var reed_mat: StandardMaterial3D = StandardMaterial3D.new()
+	reed_mat.albedo_color = Color(0.20, 0.25, 0.16)
+	reed_mat.roughness = 0.94
+	reed_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var leaf_tex: Texture2D = ChapterHelpers.load_tex_fallback("res://assets/textures/jungle_leaf_alpha.png", "")
+	if leaf_tex != null:
+		reed_mat.albedo_texture = leaf_tex
+		reed_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		reed_mat.alpha_scissor_threshold = 0.35
+
+	var reed_xforms: Array[Transform3D] = []
+	for _attempt3: int in range(900):
+		if reed_xforms.size() >= 220:
+			break
+		var gx: float = rng.randf_range(-68.0, 68.0)
+		var gz: float = rng.randf_range(-60.0, 56.0)
+		if _near_ch6_landmark(gx, gz, 6.2):
+			continue
+		var gy: float = maxf(TerrainBuilder.height_at(gx, gz, false), -0.34)
+		var sc: float = rng.randf_range(0.75, 1.45)
+		var gb: Basis = Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(sc, sc * rng.randf_range(0.85, 1.3), sc))
+		reed_xforms.append(Transform3D(gb, Vector3(gx, gy - 0.04, gz)))
+
+	var reed_mm: MultiMesh = MultiMesh.new()
+	reed_mm.transform_format = MultiMesh.TRANSFORM_3D
+	reed_mm.mesh = reed_mesh
+	reed_mm.instance_count = reed_xforms.size()
+	for ri: int in range(reed_xforms.size()):
+		reed_mm.set_instance_transform(ri, reed_xforms[ri])
+	var reed_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	reed_mmi.name = "Ch6SwampReedsMM"
+	reed_mmi.multimesh = reed_mm
+	reed_mmi.material_override = reed_mat
+	reed_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	reed_mmi.visibility_range_end = 64.0
+	parent.add_child(reed_mmi)
 
 
 static func _near_ch6_landmark(x: float, z: float, min_dist: float) -> bool:

@@ -5,8 +5,48 @@ extends RefCounted
 # - Pusat: Pendopo Segel Inti yang dililit Pohon Beringin Raksasa & Altar Segel
 # - 3 Lentera Penanda Arah (ch7_lantern_1..3) + 1 cahaya inti altar (= 4 OmniLight3D total)
 # - NPC sekutu dinamis berdasarkan flag Ch 3-5 + Pak Darma terikat di dekat altar
-# - MultiMesh lingkar akar/batu luar untuk performa GLES3 Android
+# - MultiMesh lingkar akar/batu/pakis luar untuk performa GLES3 Android
 # - Boss Ch7EntityBoss ("Wujud Asli Penunggu Wono Peteng")
+
+
+static func _spawn_static_box_collider(parent: Node3D, node_name: String, pos: Vector3, size: Vector3) -> void:
+	var body: StaticBody3D = StaticBody3D.new()
+	body.name = node_name
+	body.position = pos
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var cs: CollisionShape3D = CollisionShape3D.new()
+	var shape: BoxShape3D = BoxShape3D.new()
+	shape.size = size
+	cs.shape = shape
+	body.add_child(cs)
+	parent.add_child(body)
+
+
+static func _spawn_textured_panel(
+	parent: Node3D,
+	node_name: String,
+	tex_path: String,
+	pos: Vector3,
+	size: Vector2,
+	rot_deg: Vector3
+) -> void:
+	var tex: Texture2D = ChapterHelpers.load_tex_fallback(tex_path, "")
+	if tex == null:
+		return
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.name = node_name
+	mi.position = pos
+	mi.rotation_degrees = rot_deg
+	var qm: QuadMesh = QuadMesh.new()
+	qm.size = size
+	mi.mesh = qm
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_texture = tex
+	mat.roughness = 0.84
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = mat
+	parent.add_child(mi)
 
 
 static func _spawn_ramp(parent: Node3D, node_name: String, from_pos: Vector3, to_pos: Vector3, width: float, mat: Material) -> void:
@@ -68,7 +108,7 @@ static func _spawn_solid_root(parent: Node3D, node_name: String, from_pos: Vecto
 	mi.add_child(body)
 
 
-static func _build_outer_ring_multimesh(hub: Node3D, banyan_mat: Material, stone_mat: Material) -> void:
+static func _build_outer_ring_multimesh(hub: Node3D, banyan_mat: Material, stone_mat: Material, base_y: float) -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 701966
 
@@ -90,7 +130,7 @@ static func _build_outer_ring_multimesh(hub: Node3D, banyan_mat: Material, stone
 		# Sisakan celah masuk di gerbang selatan (x ~ 0, z > 30)
 		if absf(wx) < 6.0 and wz > 28.0:
 			wx += 8.5 if wx >= 0.0 else -8.5
-		var wy: float = TerrainBuilder.height_at(wx, wz, false)
+		var wy: float = TerrainBuilder.height_at(wx, wz, false) - base_y
 		var lean_x: float = rng.randf_range(-0.18, 0.18)
 		var lean_z: float = rng.randf_range(-0.18, 0.18)
 		var s_h: float = rng.randf_range(0.8, 1.65)
@@ -106,9 +146,12 @@ static func _build_outer_ring_multimesh(hub: Node3D, banyan_mat: Material, stone
 	root_mmi.visibility_range_end_margin = 6.0
 	hub.add_child(root_mmi)
 
-	# 28 batu berlumut luar
-	var rock_mesh: BoxMesh = BoxMesh.new()
-	rock_mesh.size = Vector3(2.4, 1.5, 2.0)
+	# 28 bongkahan batu berlumut luar (SphereMesh organik)
+	var rock_mesh: SphereMesh = SphereMesh.new()
+	rock_mesh.radius = 1.35
+	rock_mesh.height = 1.75
+	rock_mesh.radial_segments = 7
+	rock_mesh.rings = 4
 	var rock_mm: MultiMesh = MultiMesh.new()
 	rock_mm.transform_format = MultiMesh.TRANSFORM_3D
 	rock_mm.mesh = rock_mesh
@@ -120,10 +163,10 @@ static func _build_outer_ring_multimesh(hub: Node3D, banyan_mat: Material, stone
 		var rz: float = sin(ang2) * rad2
 		if absf(rx) < 5.5 and rz > 26.0:
 			rx += 7.5 if rx >= 0.0 else -7.5
-		var ry: float = TerrainBuilder.height_at(rx, rz, false)
-		var rs: Vector3 = Vector3(rng.randf_range(0.75, 1.55), rng.randf_range(0.65, 1.6), rng.randf_range(0.75, 1.45))
-		var rb: Basis = Basis.from_euler(Vector3(rng.randf_range(-0.12, 0.12), rng.randf_range(0.0, TAU), rng.randf_range(-0.12, 0.12))).scaled(rs)
-		rock_mm.set_instance_transform(j, Transform3D(rb, Vector3(rx, ry + 0.35 * rs.y, rz)))
+		var ry: float = TerrainBuilder.height_at(rx, rz, false) - base_y
+		var rs: Vector3 = Vector3(rng.randf_range(0.75, 1.55), rng.randf_range(0.60, 1.35), rng.randf_range(0.75, 1.45))
+		var rb: Basis = Basis.from_euler(Vector3(rng.randf_range(-0.15, 0.15), rng.randf_range(0.0, TAU), rng.randf_range(-0.15, 0.15))).scaled(rs)
+		rock_mm.set_instance_transform(j, Transform3D(rb, Vector3(rx, ry + 0.25 * rs.y, rz)))
 	var rock_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	rock_mmi.name = "Ch7OuterStonesMM"
 	rock_mmi.multimesh = rock_mm
@@ -132,6 +175,65 @@ static func _build_outer_ring_multimesh(hub: Node3D, banyan_mat: Material, stone
 	rock_mmi.visibility_range_end = 70.0
 	rock_mmi.visibility_range_end_margin = 6.0
 	hub.add_child(rock_mmi)
+
+	# 180 rumpun pakis / semak gelap melingkari pinggiran kaldera (1 draw call alpha-scissor)
+	var fern_st: SurfaceTool = SurfaceTool.new()
+	fern_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for a_deg: float in [0.0, 60.0, 120.0]:
+		var fb: Basis = Basis(Vector3.UP, deg_to_rad(a_deg))
+		var p0: Vector3 = fb * Vector3(-0.62, 0.0, 0.0)
+		var p1: Vector3 = fb * Vector3(0.62, 0.0, 0.0)
+		var p2: Vector3 = fb * Vector3(0.50, 1.25, 0.08)
+		var p3: Vector3 = fb * Vector3(-0.50, 1.25, -0.08)
+		fern_st.set_uv(Vector2(0, 1)); fern_st.add_vertex(p0)
+		fern_st.set_uv(Vector2(1, 1)); fern_st.add_vertex(p1)
+		fern_st.set_uv(Vector2(1, 0)); fern_st.add_vertex(p2)
+		fern_st.set_uv(Vector2(0, 1)); fern_st.add_vertex(p0)
+		fern_st.set_uv(Vector2(1, 0)); fern_st.add_vertex(p2)
+		fern_st.set_uv(Vector2(0, 0)); fern_st.add_vertex(p3)
+	fern_st.generate_normals()
+	var fern_mesh: ArrayMesh = fern_st.commit()
+
+	var fern_mat: StandardMaterial3D = StandardMaterial3D.new()
+	fern_mat.albedo_color = Color(0.16, 0.22, 0.14)
+	fern_mat.roughness = 0.92
+	fern_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var leaf_tex: Texture2D = ChapterHelpers.load_tex_fallback("res://assets/textures/jungle_leaf_alpha.png", "")
+	if leaf_tex != null:
+		fern_mat.albedo_texture = leaf_tex
+		fern_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		fern_mat.alpha_scissor_threshold = 0.35
+
+	var fern_xforms: Array[Transform3D] = []
+	for _k: int in range(600):
+		if fern_xforms.size() >= 180:
+			break
+		var ang3: float = rng.randf_range(0.0, TAU)
+		var rad3: float = rng.randf_range(15.5, 41.0)
+		var fx: float = cos(ang3) * rad3
+		var fz: float = sin(ang3) * rad3
+		if absf(fx) < 5.0 and fz > 8.0:
+			continue
+		if Vector2(fx, fz).distance_to(Vector2(-22.0, 13.0)) < 4.5 or Vector2(fx, fz).distance_to(Vector2(22.0, 13.0)) < 4.5 or Vector2(fx, fz).distance_to(Vector2(0.0, -25.0)) < 4.5:
+			continue
+		var fy: float = TerrainBuilder.height_at(fx, fz, false) - base_y
+		var sc: float = rng.randf_range(0.75, 1.45)
+		var gb: Basis = Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(sc, sc * rng.randf_range(0.8, 1.25), sc))
+		fern_xforms.append(Transform3D(gb, Vector3(fx, fy - 0.04, fz)))
+
+	var fern_mm: MultiMesh = MultiMesh.new()
+	fern_mm.transform_format = MultiMesh.TRANSFORM_3D
+	fern_mm.mesh = fern_mesh
+	fern_mm.instance_count = fern_xforms.size()
+	for fi: int in range(fern_xforms.size()):
+		fern_mm.set_instance_transform(fi, fern_xforms[fi])
+	var fern_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	fern_mmi.name = "Ch7CalderaFernsMM"
+	fern_mmi.multimesh = fern_mm
+	fern_mmi.material_override = fern_mat
+	fern_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fern_mmi.visibility_range_end = 64.0
+	hub.add_child(fern_mmi)
 
 
 static func build(world_root: Node3D) -> void:
@@ -162,13 +264,6 @@ static func build(world_root: Node3D) -> void:
 		"res://assets/textures/mossy_boulder_normal.png",
 		"res://assets/textures/mossy_boulder_normal.png"
 	)
-	var wood_mat: StandardMaterial3D = ChapterHelpers.make_material(
-		"res://assets/textures/village_wood_aged.png",
-		"res://assets/textures/village_wood_aged.png",
-		Color(0.38, 0.32, 0.26), 0.82, 0.0, Vector3(2.0, 2.0, 1.0), true,
-		"res://assets/textures/forbidden_gate_wood_normal.png",
-		"res://assets/textures/forbidden_gate_wood_normal.png"
-	)
 	var roof_mat: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/house_roof_tile.png",
 		"res://assets/textures/house_roof_tile.png",
@@ -191,8 +286,14 @@ static func build(world_root: Node3D) -> void:
 	rune_mat.emission_energy_multiplier = 1.35
 	rune_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 
-	# === 1. PENDOPO SEGEL INTI (16x16 m) + 8 PILAR SOLID (Stealth Cover!) ===
+	# === 1. PENDOPO SEGEL INTI (16x16 m) + 8 PILAR SOKO GURU UKIR (Stealth Cover!) ===
 	ChapterHelpers.spawn_box(hub, "PendopoFloor", Vector3(0.0, 0.18, 0.0), Vector3(16.0, 0.36, 16.0), cliff_mat, true)
+	# Inlay mandala batu Jawa di pusat lantai Pendopo
+	_spawn_textured_panel(
+		hub, "PendopoFloorMandala",
+		"res://assets/textures/ch7_sanctum_floor_mandala.png",
+		Vector3(0.0, 0.372, 0.0), Vector2(11.8, 11.8), Vector3(-90.0, 0.0, 0.0)
+	)
 	_spawn_ramp(hub, "PendopoRampS", Vector3(0.0, -0.04, 10.1), Vector3(0.0, 0.34, 7.9), 4.2, stone_mat)
 	# Sisi utara tertutup batang beringin; ramp barat/timur digeser ke z=+4 agar tidak tertabrak akar banir
 	_spawn_ramp(hub, "PendopoRampW", Vector3(-10.1, -0.04, 4.0), Vector3(-7.9, 0.34, 4.0), 3.6, stone_mat)
@@ -205,13 +306,63 @@ static func build(world_root: Node3D) -> void:
 	]
 	for pi: int in range(pillar_coords.size()):
 		var pc: Vector2 = pillar_coords[pi]
-		ChapterHelpers.spawn_box(hub, "PendopoPillarBase_%d" % pi, Vector3(pc.x, 0.56, pc.y), Vector3(1.02, 0.42, 1.02), stone_mat, false)
-		ChapterHelpers.spawn_box(hub, "PendopoPillar_%d" % pi, Vector3(pc.x, 2.76, pc.y), Vector3(0.72, 4.8, 0.72), wood_mat, true)
+		WorldBuilder._try_spawn_glb(
+			hub, "res://assets/models/props_ch7/ch7_joglo_carved_pillar.glb",
+			Vector3(pc.x, 0.36, pc.y), Vector3.ONE, float(pi) * (PI * 0.5)
+		)
+		_spawn_static_box_collider(hub, "PendopoPillarCol_%d" % pi, Vector3(pc.x, 2.76, pc.y), Vector3(0.72, 4.8, 0.72))
 
-	# Balok & atap joglo bertingkat (tanpa collision)
+	# Balok & atap joglo bertingkat (tanpa collision) + Relief Kala Makara di fasad selatan
 	ChapterHelpers.spawn_box(hub, "PendopoRoofLower", Vector3(0.0, 5.45, 0.0), Vector3(18.2, 0.55, 18.2), roof_mat, false)
 	ChapterHelpers.spawn_box(hub, "PendopoRoofMid", Vector3(0.0, 6.45, 0.0), Vector3(12.6, 1.35, 12.6), roof_mat, false)
 	ChapterHelpers.spawn_box(hub, "PendopoRoofCrown", Vector3(0.0, 7.65, 0.0), Vector3(6.4, 1.15, 6.4), roof_mat, false)
+	_spawn_textured_panel(
+		hub, "PendopoKalaFriezeS",
+		"res://assets/textures/ch7_kala_lintel_relief.png",
+		Vector3(0.0, 4.88, 9.14), Vector2(7.6, 1.25), Vector3.ZERO
+	)
+
+	# === 1B. DETAILING INTERIOR PENDOPO & PANJI RITUAL ===
+	var sanctum_props: Node3D = Node3D.new()
+	sanctum_props.name = "Ch7SanctumProps"
+	hub.add_child(sanctum_props)
+
+	# Gong Ageng pusaka di sayap barat laut pendopo
+	WorldBuilder._try_spawn_glb(sanctum_props, "res://assets/models/props_ch7/ch7_ritual_gong_stand.glb", Vector3(-4.6, 0.36, -4.35), Vector3(1.05, 1.05, 1.05), 0.55)
+	_spawn_static_box_collider(sanctum_props, "RitualGongCol", Vector3(-4.6, 1.45, -4.35), Vector3(2.2, 2.2, 0.85))
+	# Kuali pedupaan kemenyan raksasa mengapit Altar Segel & tangga selatan (0 extra OmniLight3D)
+	WorldBuilder._try_spawn_glb(sanctum_props, "res://assets/models/props_ch7/ch7_ancient_incense_cauldron.glb", Vector3(-3.55, 0.36, -1.55), Vector3(1.05, 1.05, 1.05), 0.4)
+	WorldBuilder._try_spawn_glb(sanctum_props, "res://assets/models/props_ch7/ch7_ancient_incense_cauldron.glb", Vector3(3.55, 0.36, -1.55), Vector3(1.05, 1.05, 1.05), -0.4)
+	WorldBuilder._try_spawn_glb(sanctum_props, "res://assets/models/props_ch7/ch7_ancient_incense_cauldron.glb", Vector3(-3.1, 0.36, 7.15), Vector3(0.95, 0.95, 0.95), 0.2)
+	WorldBuilder._try_spawn_glb(sanctum_props, "res://assets/models/props_ch7/ch7_ancient_incense_cauldron.glb", Vector3(3.1, 0.36, 7.15), Vector3(0.95, 0.95, 0.95), -0.2)
+	# Sesajen di depan altar & perlengkapan Pak Darma yang terjatuh di dekat ikatannya
+	WorldBuilder._try_spawn_glb(sanctum_props, "res://assets/models/props_ch1/ch1_ritual_offering.glb", Vector3(0.0, 0.36, -0.28), Vector3(1.2, 1.2, 1.2), 0.0)
+	WorldBuilder._try_spawn_glb(sanctum_props, "res://assets/models/props_ch2/ch2_darma_broken_lantern.glb", Vector3(3.35, 0.36, -3.10), Vector3(1.12, 1.12, 1.12), 0.85)
+	WorldBuilder._try_spawn_glb(sanctum_props, "res://assets/models/props_ch2/ch2_polhut_field_pack.glb", Vector3(1.55, 0.36, -3.55), Vector3(1.08, 1.08, 1.08), -0.65)
+	# Umbul-umbul ritual mengapit tangga masuk Pendopo
+	for bpt: Array in [
+		[Vector2(-2.9, 10.6), 0.0],
+		[Vector2(2.9, 10.6), PI],
+		[Vector2(-10.5, 6.2), PI * 0.5],
+		[Vector2(10.5, 6.2), -PI * 0.5],
+	]:
+		var bp: Vector2 = bpt[0] as Vector2
+		var by: float = TerrainBuilder.height_at(bp.x, bp.y, false) - base_y
+		WorldBuilder._try_spawn_glb(sanctum_props, "res://assets/models/props_ch7/ch7_ceremonial_banner_pole.glb", Vector3(bp.x, by, bp.y), Vector3(1.0, 1.0, 1.0), float(bpt[1]))
+
+	# 4 Reruntuhan dinding candi kuno di lingkar arena kaldera (siluet horor & orientasi ruang)
+	for ruin_spec: Array in [
+		[Vector2(-17.5, 19.5), 0.65],
+		[Vector2(18.0, 18.5), -0.70],
+		[Vector2(-21.0, -11.5), 2.15],
+		[Vector2(21.0, -11.5), -2.15],
+	]:
+		var rp: Vector2 = ruin_spec[0] as Vector2
+		var ry: float = TerrainBuilder.height_at(rp.x, rp.y, false) - base_y
+		WorldBuilder._try_spawn_glb(sanctum_props, "res://assets/models/props_ch7/ch7_broken_candi_ruin.glb", Vector3(rp.x, ry, rp.y), Vector3(1.12, 1.12, 1.12), float(ruin_spec[1]))
+		_spawn_static_box_collider(sanctum_props, "CandiRuinCol_%d_%d" % [int(rp.x), int(rp.y)], Vector3(rp.x, ry + 1.35, rp.y), Vector3(3.1, 2.7, 1.6))
+
+	ChapterHelpers.apply_prop_cull(sanctum_props, 68.0, 1.15, 38.0)
 
 	# === 2. POHON BERINGIN RAKSASA MELILIT PENDOPO ===
 	var banyan_root: Node3D = Node3D.new()
@@ -278,7 +429,12 @@ static func build(world_root: Node3D) -> void:
 	ChapterHelpers.apply_prop_cull(banyan_root, 72.0, 0.85, 42.0)
 
 	# === 3. ALTAR SEGEL INTI & RUNE ===
-	ChapterHelpers.spawn_box(hub, "AltarBase", Vector3(0.0, 0.91, -1.8), Vector3(2.4, 1.1, 1.8), stone_mat, true)
+	WorldBuilder._try_spawn_glb(
+		hub, "res://assets/models/props_ch7/ch7_core_seal_altar.glb",
+		Vector3(0.0, 0.36, -1.8), Vector3.ONE, 0.0
+	)
+	_spawn_static_box_collider(hub, "AltarBaseCol", Vector3(0.0, 0.92, -1.8), Vector3(2.5, 1.14, 1.9))
+
 	var rune_mi: MeshInstance3D = MeshInstance3D.new()
 	rune_mi.name = "AltarSealRune"
 	var qm: QuadMesh = QuadMesh.new()
@@ -323,8 +479,12 @@ static func build(world_root: Node3D) -> void:
 		l_root.position = Vector3(lc.x, ly, lc.y)
 		hub.add_child(l_root)
 
-		ChapterHelpers.spawn_box(l_root, "Pedestal", Vector3(0.0, 0.72, 0.0), Vector3(0.92, 1.44, 0.92), stone_mat, true)
-		ChapterHelpers.spawn_box(l_root, "Cap", Vector3(0.0, 1.98, 0.0), Vector3(1.18, 0.18, 1.18), cliff_mat, false)
+		WorldBuilder._try_spawn_glb(
+			l_root, "res://assets/models/props_ch7/ch7_lantern_shrine_pillar.glb",
+			Vector3.ZERO, Vector3.ONE, float(li) * 0.7
+		)
+		_spawn_static_box_collider(l_root, "LanternShrineCol", Vector3(0.0, 0.92, 0.0), Vector3(0.98, 1.85, 0.98))
+		WorldBuilder._try_spawn_glb(l_root, "res://assets/models/props_ch1/ch1_ritual_offering.glb", Vector3(0.0, 0.02, 0.85), Vector3(1.05, 1.05, 1.05), float(li))
 
 		var l_mat: StandardMaterial3D = StandardMaterial3D.new()
 		l_mat.albedo_color = Color(0.55, 0.28, 0.14)
@@ -333,8 +493,8 @@ static func build(world_root: Node3D) -> void:
 		l_mat.emission_energy_multiplier = 0.8
 		var orb: MeshInstance3D = MeshInstance3D.new()
 		var sp: SphereMesh = SphereMesh.new()
-		sp.radius = 0.26
-		sp.height = 0.52
+		sp.radius = 0.24
+		sp.height = 0.48
 		orb.mesh = sp
 		orb.position = Vector3(0.0, 1.66, 0.0)
 		orb.material_override = l_mat
@@ -354,11 +514,25 @@ static func build(world_root: Node3D) -> void:
 		lantern_interacts.append(l_int)
 		ChapterHelpers.apply_prop_cull(l_root, 62.0, 0.85, 40.0)
 
-	# === 5. GERBANG MASUK SELATAN ===
+	# === 5. GERBANG MASUK SELATAN + RELIEF KALA MAKARA & ARCA DWARAPALA ===
 	var gy_s: float = TerrainBuilder.height_at(0.0, 39.0, false) - base_y
-	ChapterHelpers.spawn_box(hub, "SouthGatePillarL", Vector3(-3.2, gy_s + 2.5, 39.0), Vector3(1.0, 5.0, 1.0), cliff_mat, true)
-	ChapterHelpers.spawn_box(hub, "SouthGatePillarR", Vector3(3.2, gy_s + 2.5, 39.0), Vector3(1.0, 5.0, 1.0), cliff_mat, true)
-	ChapterHelpers.spawn_box(hub, "SouthGateLintel", Vector3(0.0, gy_s + 4.9, 39.0), Vector3(8.0, 0.9, 1.1), cliff_mat, false)
+	var s_gate: Node3D = Node3D.new()
+	s_gate.name = "Ch7SouthSanctumGate"
+	s_gate.position = Vector3(0.0, gy_s, 39.0)
+	hub.add_child(s_gate)
+
+	ChapterHelpers.spawn_box(s_gate, "SouthGatePillarL", Vector3(-3.2, 2.5, 0.0), Vector3(1.0, 5.0, 1.0), cliff_mat, true)
+	ChapterHelpers.spawn_box(s_gate, "SouthGatePillarR", Vector3(3.2, 2.5, 0.0), Vector3(1.0, 5.0, 1.0), cliff_mat, true)
+	ChapterHelpers.spawn_box(s_gate, "SouthGateLintel", Vector3(0.0, 4.9, 0.0), Vector3(8.0, 1.25, 1.1), cliff_mat, false)
+	_spawn_textured_panel(s_gate, "SouthGateKalaFront", "res://assets/textures/ch7_kala_lintel_relief.png", Vector3(0.0, 4.9, 0.58), Vector2(7.6, 1.25), Vector3.ZERO)
+	_spawn_textured_panel(s_gate, "SouthGateKalaBack", "res://assets/textures/ch7_kala_lintel_relief.png", Vector3(0.0, 4.9, -0.58), Vector2(7.6, 1.25), Vector3(0.0, 180.0, 0.0))
+	WorldBuilder._try_spawn_glb(s_gate, "res://assets/models/props_ch6/ch6_candi_gate_guardian.glb", Vector3(-4.95, 0.0, 1.2), Vector3(1.1, 1.1, 1.1), 0.22)
+	WorldBuilder._try_spawn_glb(s_gate, "res://assets/models/props_ch6/ch6_candi_gate_guardian.glb", Vector3(4.95, 0.0, 1.2), Vector3(1.1, 1.1, 1.1), -0.22)
+	WorldBuilder._try_spawn_glb(s_gate, "res://assets/models/props_ch7/ch7_ceremonial_banner_pole.glb", Vector3(-4.4, 0.0, -1.8), Vector3(1.05, 1.05, 1.05), 0.0)
+	WorldBuilder._try_spawn_glb(s_gate, "res://assets/models/props_ch7/ch7_ceremonial_banner_pole.glb", Vector3(4.4, 0.0, -1.8), Vector3(1.05, 1.05, 1.05), PI)
+	WorldBuilder._try_spawn_glb(s_gate, "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(-3.8, 0.0, 2.2), Vector3(1.05, 1.05, 1.05), 0.4)
+	WorldBuilder._try_spawn_glb(s_gate, "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(3.8, 0.0, 2.2), Vector3(1.05, 1.05, 1.05), -0.4)
+	ChapterHelpers.apply_prop_cull(s_gate, 68.0, 1.2, 38.0)
 
 	# === 6. NPC SEKUTU DINAMIS + PAK DARMA TERIKAT ===
 	var npcs: Dictionary = {}
@@ -432,8 +606,8 @@ static func build(world_root: Node3D) -> void:
 			tendril.material_override = banyan_mat
 			d_node.add_child(tendril)
 
-	# === 7. MULTIMESH AKAR & BATU LINGKAR LUAR ===
-	_build_outer_ring_multimesh(hub, banyan_mat, stone_mat)
+	# === 7. MULTIMESH AKAR, BATU & PAKIS LINGKAR LUAR ===
+	_build_outer_ring_multimesh(hub, banyan_mat, stone_mat, base_y)
 
 	# === 8. BOSS: WUJUD ASLI PENUNGGU WONO PETENG ===
 	var boss: Ch7EntityBoss = Ch7EntityBoss.new()

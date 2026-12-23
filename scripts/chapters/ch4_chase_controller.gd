@@ -931,7 +931,59 @@ func _build_winding_forest_map() -> void:
 	ChapterHelpers.spawn_box(end_holder, "DepotHideWall", Vector3(-6.2, 2.4, -2.0), Vector3(4.5, 4.8, 12.0), wall_mat, false)
 	ChapterHelpers.spawn_box(end_holder, "DepotRoofTrim", Vector3(-6.2, 4.95, -2.0), Vector3(5.2, 0.35, 12.8), bark_mat, false)
 	ChapterHelpers.spawn_box(end_holder, "StationFenceRight", Vector3(5.6, 1.1, -1.0), Vector3(0.35, 2.2, 11.0), bark_mat, false)
-	ChapterHelpers.spawn_box(end_holder, "HideoutCoverCrate", Vector3(-3.3, 0.75, 1.5), Vector3(1.5, 1.5, 2.2), bark_mat, false)
+	if not WorldBuilder._try_spawn_glb(end_holder, "res://assets/models/props_ch2/ch2_wooden_tool_crate.glb", Vector3(-3.3, 0.0, 1.5), Vector3(1.45, 1.45, 1.45), 0.22):
+		ChapterHelpers.spawn_box(end_holder, "HideoutCoverCrate", Vector3(-3.3, 0.75, 1.5), Vector3(1.5, 1.5, 2.2), bark_mat, false)
+	WorldBuilder._try_spawn_glb(end_holder, "res://assets/models/props_ch4/ch4_oil_drum_cluster.glb", Vector3(-3.2, 0.0, -0.6), Vector3(1.10, 1.10, 1.10), 0.65)
+	WorldBuilder._try_spawn_glb(end_holder, "res://assets/models/props_ch4/ch4_railway_signal_post.glb", Vector3(4.5, 0.0, 2.2), Vector3(1.05, 1.05, 1.05), -0.35)
+	WorldBuilder._try_spawn_glb(end_holder, "res://assets/models/props_ch2/ch2b_hanging_storm_lantern.glb", Vector3(-3.6, 3.82, 2.5), Vector3(1.30, 1.30, 1.30), 0.0)
+	if ResourceLoader.exists("res://assets/textures/ch4_station_sign.png"):
+		var cs_mat: StandardMaterial3D = StandardMaterial3D.new()
+		cs_mat.albedo_texture = ResourceLoader.load("res://assets/textures/ch4_station_sign.png") as Texture2D
+		cs_mat.roughness = 0.84
+		WorldBuilder._spawn_textured_quad(end_holder, "ChaseDepotSignFace", Vector3(-3.92, 3.55, -1.5), Vector2(4.2, 1.05), 90.0, cs_mat)
+
+	# 4. Detailing Koridor Pelarian (tiang telegraf rel 1966 via MultiMesh + penanda suasana di tepi jalur)
+	var pole_xforms: Array[Transform3D] = []
+	var ps: float = 8.0
+	while ps <= 430.0:
+		var side_p: float = -1.0 if (int(ps / 22.0) % 2 == 0) else 1.0
+		var pp: Vector3 = _track_to_world(ps, side_p * 5.05, 0.0)
+		var pyaw: float = _track_yaw_light(ps)
+		pole_xforms.append(Transform3D(Basis(Vector3.UP, pyaw), pp + Vector3(0.0, 2.1, 0.0)))
+		ps += 24.0
+	var pole_cyl: CylinderMesh = CylinderMesh.new()
+	pole_cyl.top_radius = 0.075
+	pole_cyl.bottom_radius = 0.115
+	pole_cyl.height = 4.2
+	pole_cyl.radial_segments = 6
+	var pole_mm: MultiMesh = MultiMesh.new()
+	pole_mm.transform_format = MultiMesh.TRANSFORM_3D
+	pole_mm.mesh = pole_cyl
+	pole_mm.instance_count = pole_xforms.size()
+	for pi: int in range(pole_xforms.size()):
+		pole_mm.set_instance_transform(pi, pole_xforms[pi])
+	var pole_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	pole_mmi.name = "ChaseTelegraphPolesMM"
+	pole_mmi.multimesh = pole_mm
+	pole_mmi.material_override = bark_mat
+	pole_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_chase_root.add_child(pole_mmi)
+
+	# Prop naratif bergantian di bahu koridor pelarian (transisi Dukuh Sela -> Rel Loko 1966)
+	var prop_s_list: Array[float] = [34.0, 86.0, 140.0, 196.0, 254.0, 312.0, 368.0, 412.0]
+	for idx_p: int in range(prop_s_list.size()):
+		var sp_val: float = prop_s_list[idx_p]
+		var s_side: float = -1.0 if (idx_p % 2 == 0) else 1.0
+		var wp: Vector3 = _track_to_world(sp_val, s_side * 4.55, 0.0)
+		var wyaw: float = _track_yaw_light(sp_val) + s_side * 0.45
+		if idx_p < 2:
+			WorldBuilder._try_spawn_glb(_chase_root, "res://assets/models/props_ch1/ch1_twig_totem.glb", wp, Vector3(1.25, 1.25, 1.25), wyaw)
+		elif idx_p < 4:
+			WorldBuilder._try_spawn_glb(_chase_root, "res://assets/models/props_ch2/ch2_cave_stone_shrine.glb", wp, Vector3(1.12, 1.12, 1.12), wyaw)
+		elif idx_p < 6:
+			WorldBuilder._try_spawn_glb(_chase_root, "res://assets/models/props_ch2/ch2_wooden_tool_crate.glb", wp, Vector3(1.08, 1.08, 1.08), wyaw)
+		else:
+			WorldBuilder._try_spawn_glb(_chase_root, "res://assets/models/props_ch4/ch4_oil_drum_cluster.glb", wp, Vector3(1.08, 1.08, 1.08), wyaw)
 
 	var station_lamp: OmniLight3D = OmniLight3D.new()
 	station_lamp.name = "ChaseStationBeaconLight"

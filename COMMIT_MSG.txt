@@ -1,1 +1,1 @@
-v1.1.4 (code 185 / v181): Chapter 1 Pos Sektor IV narrative world detailing (Pak Darma 1996 desk/boots/calendar, progressive Day 3-7 horror props synced in _sync_ch1_day_props, numbered PTK-01..03 markers, MultiMesh patrol ribbons, yard props) [PATCH_ONLY]
+v1.2.0 (code 187 / v183): World Detailing Mega-Update across Ch1, Ch2/2B, Ch3, Ch4, Ch6, Ch7 - 46 custom sculpted Blender GLB props, 11 custom weathered textures, redesigned Pos Sektor IV 1996 notice board & door interaction priority fix [APK_REQUIRED]

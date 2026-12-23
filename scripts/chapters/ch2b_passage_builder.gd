@@ -296,14 +296,11 @@ static func _build_old_shelter(parent: Node3D, pos: Vector3, wood_mat: Material,
 	lbl.modulate = Color(0.95, 0.90, 0.78)
 	lbl.position = Vector3(-2.1, 1.85, 1.46)
 	grp.add_child(lbl)
-	var wick: MeshInstance3D = MeshInstance3D.new()
-	var sm: SphereMesh = SphereMesh.new()
-	sm.radius = 0.07
-	sm.height = 0.14
-	wick.mesh = sm
-	wick.position = Vector3(1.2, 1.95, 1.0)
-	wick.material_override = glow_mat
-	grp.add_child(wick)
+	# Lentera badai besi & jejak istirahat Pak Darma di gubuk patroli tua (Blender GLB)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch2/ch2b_hanging_storm_lantern.glb", Vector3(1.2, 1.88, 1.0), Vector3(1.15, 1.15, 1.15), 0.0)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch2/ch2_polhut_field_pack.glb", Vector3(-0.72, 0.54, -0.62), Vector3(1.10, 1.10, 1.10), 0.35)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch1/ch1_darma_coffee_mug.glb", Vector3(0.62, 0.54, -0.58), Vector3(1.18, 1.18, 1.18), -0.4)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch2/ch2_darma_broken_lantern.glb", Vector3(0.45, 0.02, 0.55), Vector3(1.20, 1.20, 1.20), 1.15)
 	ChapterHelpers.apply_prop_cull(grp, 64.0, 0.85, 38.0)
 
 
@@ -375,14 +372,15 @@ static func _build_trail_cairn_post(parent: Node3D, pos: Vector3, rock_mat: Mate
 	parent.add_child(grp)
 	_add_box(grp, "CairnBase", Vector3(0.0, 0.22, 0.0), Vector3(0.75, 0.45, 0.75), rock_mat, false)
 	_add_box(grp, "Post", Vector3(0.0, 0.95, 0.0), Vector3(0.14, 1.65, 0.14), wood_mat, true)
-	var bulb: MeshInstance3D = MeshInstance3D.new()
-	var sm: SphereMesh = SphereMesh.new()
-	sm.radius = 0.08
-	sm.height = 0.16
-	bulb.mesh = sm
-	bulb.position = Vector3(0.0, 1.82, 0.0)
-	bulb.material_override = glow_mat
-	grp.add_child(bulb)
+	if not WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch2/ch2b_hanging_storm_lantern.glb", Vector3(0.0, 1.76, 0.0), Vector3(1.05, 1.05, 1.05), 0.0):
+		var bulb: MeshInstance3D = MeshInstance3D.new()
+		var sm: SphereMesh = SphereMesh.new()
+		sm.radius = 0.08
+		sm.height = 0.16
+		bulb.mesh = sm
+		bulb.position = Vector3(0.0, 1.82, 0.0)
+		bulb.material_override = glow_mat
+		grp.add_child(bulb)
 	ChapterHelpers.apply_prop_cull(grp, 54.0, 0.85, 36.0)
 
 
@@ -409,15 +407,31 @@ static func _build_chasm_warning_sign(parent: Node3D, pos: Vector3, wood_mat: Ma
 	grp.position = pos
 	grp.rotation_degrees.y = 14.0
 	parent.add_child(grp)
-	_add_box(grp, "Post", Vector3(0.0, 1.05, 0.0), Vector3(0.14, 2.2, 0.14), wood_mat, true)
-	_add_box(grp, "Board", Vector3(0.0, 1.82, 0.0), Vector3(1.75, 0.68, 0.08), wood_mat, false)
-	var lbl: Label3D = Label3D.new()
-	lbl.text = "AWAS JURANG KABUT!\nJEMBATAN GANTUNG TUA\nSEBERANGI PELAN-PELAN"
-	lbl.font_size = 22
-	lbl.pixel_size = 0.0046
-	lbl.modulate = Color(0.98, 0.84, 0.56)
-	lbl.position = Vector3(0.0, 1.82, 0.06)
-	grp.add_child(lbl)
+	# Dua tiang penyangga kayu tua + papan bertekstur cat lusuh kustom
+	_add_box(grp, "PostL", Vector3(-0.68, 1.05, 0.0), Vector3(0.13, 2.2, 0.13), wood_mat, true)
+	_add_box(grp, "PostR", Vector3(0.68, 1.05, 0.0), Vector3(0.13, 2.2, 0.13), wood_mat, true)
+	_add_box(grp, "BoardBacking", Vector3(0.0, 1.82, 0.0), Vector3(1.88, 0.96, 0.09), wood_mat, false)
+	if ResourceLoader.exists("res://assets/textures/ch2b_chasm_warning_sign.png"):
+		var sign_mat: StandardMaterial3D = StandardMaterial3D.new()
+		sign_mat.albedo_texture = ResourceLoader.load("res://assets/textures/ch2b_chasm_warning_sign.png") as Texture2D
+		sign_mat.roughness = 0.88
+		var qm: QuadMesh = QuadMesh.new()
+		qm.size = Vector2(1.80, 0.90)
+		var q_mi: MeshInstance3D = MeshInstance3D.new()
+		q_mi.name = "WarningSignFace"
+		q_mi.mesh = qm
+		q_mi.position = Vector3(0.0, 1.82, 0.052)
+		q_mi.material_override = sign_mat
+		grp.add_child(q_mi)
+	else:
+		var lbl: Label3D = Label3D.new()
+		lbl.text = "AWAS JURANG KABUT!\nJEMBATAN GANTUNG TUA\nSEBERANGI PELAN-PELAN"
+		lbl.font_size = 22
+		lbl.pixel_size = 0.0046
+		lbl.modulate = Color(0.98, 0.84, 0.56)
+		lbl.position = Vector3(0.0, 1.82, 0.06)
+		grp.add_child(lbl)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch1/ch1_twig_totem.glb", Vector3(-1.25, 0.0, 0.35), Vector3(1.15, 1.15, 1.15), 0.4)
 	ChapterHelpers.apply_prop_cull(grp, 52.0, 0.85, 34.0)
 
 
@@ -489,6 +503,11 @@ static func _build_dukuh_sela_gapura(parent: Node3D, pos: Vector3, rock_mat: Mat
 	gate_cs.shape = gate_box
 	enter_node.add_child(gate_cs)
 	grp.add_child(enter_node)
+	# Pengapit keramat & sesajen di kaki Gapura Dukuh Sela (Blender GLB)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch2/ch2_cave_stone_shrine.glb", Vector3(-4.1, 0.0, 1.25), Vector3(1.10, 1.10, 1.10), 0.32)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch2/ch2_cave_stone_shrine.glb", Vector3(4.1, 0.0, 1.25), Vector3(1.10, 1.10, 1.10), -0.32)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch1/ch1_ritual_offering.glb", Vector3(-2.6, 0.02, 1.35), Vector3(1.30, 1.30, 1.30), 0.25)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch1/ch1_ritual_offering.glb", Vector3(2.6, 0.02, 1.35), Vector3(1.30, 1.30, 1.30), -0.35)
 	ChapterHelpers.apply_prop_cull(grp, 78.0, 0.85, 44.0)
 
 

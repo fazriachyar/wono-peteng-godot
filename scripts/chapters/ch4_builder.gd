@@ -104,7 +104,14 @@ static func build(world_root: Node3D) -> void:
 	station.add_child(gate_s)
 	ChapterHelpers.spawn_box(gate_s, "PostL", Vector3(-3.2, 2.2, 0.0), Vector3(0.48, 4.4, 0.48), bark_mat, true)
 	ChapterHelpers.spawn_box(gate_s, "PostR", Vector3(3.2, 2.2, 0.0), Vector3(0.48, 4.4, 0.48), bark_mat, true)
-	ChapterHelpers.spawn_box(gate_s, "Header", Vector3(0.0, 4.2, 0.0), Vector3(7.4, 0.46, 0.46), rusty_rail_mat, false)
+	ChapterHelpers.spawn_box(gate_s, "Header", Vector3(0.0, 4.2, 0.0), Vector3(7.4, 0.92, 0.46), rusty_rail_mat, false)
+	if ResourceLoader.exists("res://assets/textures/ch4_station_sign.png"):
+		var st_sign_mat: StandardMaterial3D = StandardMaterial3D.new()
+		st_sign_mat.albedo_texture = ResourceLoader.load("res://assets/textures/ch4_station_sign.png") as Texture2D
+		st_sign_mat.roughness = 0.84
+		WorldBuilder._spawn_textured_quad(gate_s, "SouthStationSignFace", Vector3(0.0, 4.2, 0.25), Vector2(4.4, 1.10), 0.0, st_sign_mat)
+		WorldBuilder._spawn_textured_quad(gate_s, "SouthStationSignBack", Vector3(0.0, 4.2, -0.25), Vector2(4.4, 1.10), 180.0, st_sign_mat)
+	WorldBuilder._try_spawn_glb(gate_s, "res://assets/models/props_ch4/ch4_railway_signal_post.glb", Vector3(4.65, 0.0, -1.2), Vector3(1.05, 1.05, 1.05), 0.0)
 
 	# === 3. MOBIL DINAS PAK HENDRA TERPEROSOK (Blender ch4_sunken_jeep.glb!) + OmniLight3D #1 ===
 	var car_y: float = TerrainBuilder.height_at(-16.5, 36.0, false)
@@ -116,6 +123,8 @@ static func build(world_root: Node3D) -> void:
 	ChapterHelpers.spawn_glb(car, "SunkenJeepMesh", "res://assets/models/ch4/ch4_sunken_jeep.glb", Vector3.ZERO, Vector3.ZERO, Vector3.ONE, ch4_overrides)
 	WorldBuilder._spawn_invisible_collider(car, "SunkenJeepCol", Vector3(0.0, 0.95, 0.0), Vector3(2.15, 1.85, 4.55))
 	ChapterHelpers.spawn_local_light(car, "CarHazardLight", Vector3(0.85, 1.05, 2.65), Color(1.0, 0.56, 0.18), 1.45, 14.0)
+	WorldBuilder._try_spawn_glb(car, "res://assets/models/props_ch4/ch4_hendra_briefcase_radio.glb", Vector3(1.62, 0.02, 0.35), Vector3(1.15, 1.15, 1.15), 0.45)
+	WorldBuilder._try_spawn_glb(car, "res://assets/models/props_ch2/ch2_darma_broken_lantern.glb", Vector3(1.85, 0.02, -0.95), Vector3(1.15, 1.15, 1.15), -0.80)
 	ChapterHelpers.spawn_interactable(
 		car, "Ch4CarArchiveObj", "Periksa Peta 3 Patok & Kaset Rekaman 1996", "ch4_car_archive",
 		Vector3(1.35, 0.95, 0.0), Vector3(1.15, 1.25, 1.35), null, true, false
@@ -163,6 +172,24 @@ static func build(world_root: Node3D) -> void:
 		depot, "Ch4DepotSideDoor", "Pintu Samping Depo",
 		Vector3(-0.72, 0.32, 7.9), 1.44, 2.55, 0.0, -92.0, door_mat, bark_mat
 	)
+	# Detail Bengkel & Industri 1966 di dalam Depo Loko Tua (Blender GLB + papan jadwal kapur)
+	WorldBuilder._try_spawn_glb(depot, "res://assets/models/props_ch4/ch4_depot_workbench.glb", Vector3(4.95, 0.32, -4.3), Vector3(1.05, 1.05, 1.05), -PI * 0.5)
+	WorldBuilder._spawn_invisible_collider(depot, "DepotBenchCol", Vector3(4.95, 0.82, -4.3), Vector3(0.86, 1.0, 1.92))
+	WorldBuilder._try_spawn_glb(depot, "res://assets/models/props_ch4/ch4_coal_bunker_shovel.glb", Vector3(3.85, 0.32, 4.85), Vector3(1.08, 1.08, 1.08), -0.35)
+	WorldBuilder._spawn_invisible_collider(depot, "DepotCoalCol", Vector3(3.85, 0.72, 4.85), Vector3(1.52, 0.85, 1.12))
+	WorldBuilder._try_spawn_glb(depot, "res://assets/models/props_ch4/ch4_oil_drum_cluster.glb", Vector3(-4.15, 0.32, 5.45), Vector3(1.05, 1.05, 1.05), 0.85)
+	WorldBuilder._try_spawn_glb(depot, "res://assets/models/props_ch2/ch2_wooden_tool_crate.glb", Vector3(-4.35, 0.32, -5.85), Vector3(1.05, 1.05, 1.05), 0.15)
+	WorldBuilder._try_spawn_glb(depot, "res://assets/models/props_ch2/ch2b_hanging_storm_lantern.glb", Vector3(1.5, 3.32, 1.0), Vector3(1.22, 1.22, 1.22), 0.0)
+	if ResourceLoader.exists("res://assets/textures/ch4_depot_schedule_board.png"):
+		var sched_mat: StandardMaterial3D = StandardMaterial3D.new()
+		sched_mat.albedo_texture = ResourceLoader.load("res://assets/textures/ch4_depot_schedule_board.png") as Texture2D
+		sched_mat.roughness = 0.88
+		WorldBuilder._spawn_textured_quad(depot, "DepotScheduleBoard", Vector3(2.85, 2.25, -7.70), Vector2(1.65, 1.24), 0.0, sched_mat)
+	if ResourceLoader.exists("res://assets/textures/ch4_station_sign.png"):
+		var dep_sign_mat: StandardMaterial3D = StandardMaterial3D.new()
+		dep_sign_mat.albedo_texture = ResourceLoader.load("res://assets/textures/ch4_station_sign.png") as Texture2D
+		dep_sign_mat.roughness = 0.84
+		WorldBuilder._spawn_textured_quad(depot, "DepotEastSign", Vector3(6.08, 3.68, 0.0), Vector2(3.6, 0.90), 90.0, dep_sign_mat)
 	# OmniLight3D #2: lampu gantung redup di dalam depo
 	ChapterHelpers.spawn_local_light(depot, "DepotLamp", Vector3(1.5, 3.6, 1.0), Color(1.0, 0.72, 0.36), 1.65, 18.0)
 
@@ -181,6 +208,13 @@ static func build(world_root: Node3D) -> void:
 	ChapterHelpers.spawn_box(shelter, "ShelterPostN", Vector3(1.10, 1.12, -2.05), Vector3(0.18, 2.24, 0.18), bark_mat, true)
 	var shelter_roof: MeshInstance3D = ChapterHelpers.spawn_box(shelter, "ShelterRoof", Vector3(0.15, 2.24, 0.0), Vector3(2.75, 0.14, 4.85), metal_rust_mat, false)
 	shelter_roof.rotation_degrees.z = -8.0
+	WorldBuilder._try_spawn_glb(shelter, "res://assets/models/props_ch3/ch3_bamboo_bale_table.glb", Vector3(-0.15, 0.0, -1.25), Vector3(0.92, 0.92, 0.92), 0.12)
+	WorldBuilder._try_spawn_glb(shelter, "res://assets/models/props_ch2/ch2_polhut_field_pack.glb", Vector3(-0.35, 0.02, 1.45), Vector3(1.10, 1.10, 1.10), 0.75)
+	# Penahan ujung rel (buffer stop) di kedua ujung jalur gerbong timur
+	var bs_n_y: float = TerrainBuilder.height_at(20.0, -23.0, false)
+	WorldBuilder._try_spawn_glb(station, "res://assets/models/props_ch4/ch4_rail_buffer_stop.glb", Vector3(20.0, bs_n_y + 0.10, -23.0), Vector3.ONE, 0.0)
+	var bs_s_y: float = TerrainBuilder.height_at(20.0, 16.2, false)
+	WorldBuilder._try_spawn_glb(station, "res://assets/models/props_ch4/ch4_rail_buffer_stop.glb", Vector3(20.0, bs_s_y + 0.10, 16.2), Vector3.ONE, PI)
 
 	var sari_pos: Vector3 = Vector3(-15.0, TerrainBuilder.height_at(-15.0, 1.4, false), 1.4)
 	var sari_info: Dictionary = ChapterHelpers.spawn_npc(
@@ -242,6 +276,16 @@ static func build(world_root: Node3D) -> void:
 		sig_box, "Ch4SignalBoxDoor", "Pintu Pos Jaga Rel",
 		Vector3(2.25, 0.32, 0.65), 1.30, 2.15, PI * 0.5, 92.0, door_mat, bark_mat
 	)
+	# Meja telegraf & telepon engkol 1966 + papan jadwal kapur + lentera gantung di Pos Jaga Rel
+	WorldBuilder._try_spawn_glb(sig_box, "res://assets/models/props_ch4/ch4_signal_desk_telegraph.glb", Vector3(-1.38, 0.32, 0.45), Vector3(1.02, 1.02, 1.02), PI * 0.5)
+	WorldBuilder._spawn_invisible_collider(sig_box, "SignalDeskCol", Vector3(-1.38, 0.72, 0.45), Vector3(0.68, 0.80, 1.32))
+	WorldBuilder._try_spawn_glb(sig_box, "res://assets/models/props_ch2/ch2b_hanging_storm_lantern.glb", Vector3(1.2, 2.34, 0.0), Vector3(1.12, 1.12, 1.12), 0.0)
+	WorldBuilder._try_spawn_glb(sig_box, "res://assets/models/props_ch4/ch4_railway_signal_post.glb", Vector3(5.6, 0.0, 1.8), Vector3(1.05, 1.05, 1.05), 0.0)
+	if ResourceLoader.exists("res://assets/textures/ch4_depot_schedule_board.png"):
+		var sb_sched_mat: StandardMaterial3D = StandardMaterial3D.new()
+		sb_sched_mat.albedo_texture = ResourceLoader.load("res://assets/textures/ch4_depot_schedule_board.png") as Texture2D
+		sb_sched_mat.roughness = 0.88
+		WorldBuilder._spawn_textured_quad(sig_box, "SBScheduleBoard", Vector3(-0.75, 1.92, -2.01), Vector2(1.36, 1.02), 0.0, sb_sched_mat)
 	# OmniLight3D #3: lampu sinyal hijau-amber redup di pos jaga
 	ChapterHelpers.spawn_local_light(sig_box, "SignalBoxLamp", Vector3(1.2, 2.6, 0.0), Color(0.68, 0.92, 0.58), 1.35, 14.0)
 
@@ -326,6 +370,10 @@ static func build(world_root: Node3D) -> void:
 	gate_blocker.add_child(gbs)
 	t_gate.add_child(gate_blocker)
 
+	WorldBuilder._try_spawn_glb(tunnel, "res://assets/models/props_ch4/ch4_oil_drum_cluster.glb", Vector3(-5.5, 0.0, 2.4), Vector3(1.08, 1.08, 1.08), 0.45)
+	WorldBuilder._try_spawn_glb(tunnel, "res://assets/models/props_ch4/ch4_coal_bunker_shovel.glb", Vector3(5.6, 0.0, 2.2), Vector3(1.05, 1.05, 1.05), -0.55)
+	WorldBuilder._try_spawn_glb(t_gate, "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", Vector3(-1.1, 2.35, 0.14), Vector3(1.18, 1.18, 1.18), 0.0)
+	WorldBuilder._try_spawn_glb(t_gate, "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", Vector3(1.1, 2.35, 0.14), Vector3(1.18, 1.18, 1.18), 0.0)
 	# OmniLight3D #4: cahaya samar di dalam mulut terowongan (TOTAL tepat 4 lampu!)
 	ChapterHelpers.spawn_local_light(tunnel, "TunnelMouthLight", Vector3(0.0, 3.2, -4.5), Color(0.45, 0.68, 0.72), 1.55, 16.0)
 
@@ -382,6 +430,10 @@ static func _build_rusty_carriage(
 		car, door_name, door_label,
 		Vector3(-1.92, 0.52, -0.72), 1.44, 2.15, PI * 0.5, -95.0, door_mat, bark_mat
 	)
+	# Muatan interior gerbong kayu (Blender GLB) agar tidak kosong melompong saat dibuka
+	WorldBuilder._try_spawn_glb(car, "res://assets/models/props_ch2/ch2_wooden_tool_crate.glb", Vector3(0.75, 0.52, -2.65), Vector3(1.05, 1.05, 1.05), 0.22)
+	WorldBuilder._try_spawn_glb(car, "res://assets/models/props_ch4/ch4_oil_drum_cluster.glb", Vector3(0.65, 0.52, 2.45), Vector3(0.95, 0.95, 0.95), -0.65)
+	WorldBuilder._try_spawn_glb(car, "res://assets/models/props_ch2/ch2_darma_broken_lantern.glb", Vector3(-0.35, 0.54, 1.85), Vector3(1.15, 1.15, 1.15), 0.85)
 	return car
 
 
