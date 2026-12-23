@@ -1,6 +1,7 @@
-perf(forest,ch3): fix mobile canopy shadow leak in populate_forest & trim Ch3 overdraw (v1.2.5)
+perf(mobile,ch3): cut triplanar prop fragment taps, fix door culling & Ch3 lantern range (v1.2.6)
 
-- Fix ForestSpawner.populate_forest() missing `and not is_mob_os` on cast_canopy_shadows (matching apply_graphics_settings)
-- Reduce Ch3TallWeedsMM alpha-scissor overdraw (2-plane cross-card, 160 instances, 34m cull)
-- Tighten DukuhSelaPanicProps (30m) and Ch3 house outer culling (46m, shadow OFF on WallFrontTop/WallBack)
-- Bump version to 1.2.5 (versionCode 192) [PATCH_ONLY]
+- Skip triplanar normal map on small GLB props on mobile GLES3 (halves triplanar texture fetches 6->3 per pixel while preserving full 512px triplanar albedo + roughness/metallic)
+- Fix VillageHouseDoor_Frame name match in _build_abandoned_village_house() so all 10 Ch3 hinged doors cull cleanly at 36m with shadow OFF
+- Tighten Ch3 lantern mobile cull to 26m (well beyond 15-16m omni_range) so GarduLantern and BalaiLantern never overlap
+- Widen Ch3 dirt road grass exclusion slightly (1.85m -> 2.45m) to trim near-camera grass overdraw
+- Bump version to 1.2.6 (versionCode 193) [PATCH_ONLY]

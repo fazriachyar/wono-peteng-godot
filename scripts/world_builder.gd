@@ -2760,11 +2760,13 @@ static func _apply_pbr_detail_to_glb(root: Node) -> void:
 				upgraded.uv1_triplanar = true
 				upgraded.uv1_world_triplanar = false
 				upgraded.uv1_scale = spec["uv"] as Vector3
-				var norm_tex: Texture2D = _get_pbr_prop_tex(tex_key, true)
-				if norm_tex != null:
-					upgraded.normal_enabled = true
-					upgraded.normal_texture = norm_tex
-					upgraded.normal_scale = float(spec["norm"])
+				var is_mob_pbr: bool = OS.has_feature("android") or OS.has_feature("mobile")
+				if not is_mob_pbr:
+					var norm_tex: Texture2D = _get_pbr_prop_tex(tex_key, true)
+					if norm_tex != null:
+						upgraded.normal_enabled = true
+						upgraded.normal_texture = norm_tex
+						upgraded.normal_scale = float(spec["norm"])
 				if bm.emission_enabled:
 					upgraded.emission_enabled = true
 					upgraded.emission = bm.emission
@@ -3428,8 +3430,8 @@ static func _build_abandoned_village_house(
 		if ch_node == interior_root or ch_node == talisman_root:
 			continue
 		if not (ch_node is MeshInstance3D):
-			if ch_node.name == "VillageHouseDoor":
-				_apply_ch3_cull(ch_node, 44.0, true)
+			if ch_node.name.begins_with("VillageHouseDoor"):
+				_apply_ch3_cull(ch_node, 36.0, true)
 			continue
 		var mi: MeshInstance3D = ch_node as MeshInstance3D
 		var nm: String = mi.name

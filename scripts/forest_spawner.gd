@@ -636,7 +636,7 @@ func _is_excluded_for_grass(x: float, z: float, is_ch2: bool) -> bool:
 				return true
 			return false
 		if TerrainBuilder.is_ch3_village:
-			if TerrainBuilder.ch3_road_dist(x, z) < 1.85:
+			if TerrainBuilder.ch3_road_dist(x, z) < 2.45:
 				return true
 			var g_pads: Array[Vector3] = [
 				Vector3(-2.0, 4.0, 6.2), Vector3(-46.0, -12.0, 4.8), Vector3(48.0, -22.0, 4.8),

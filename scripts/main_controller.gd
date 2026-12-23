@@ -1498,7 +1498,7 @@ func _update_atmosphere(_delta: float) -> void:
 		env.fog_density = 0.024 + GameManager.horror_tension * 0.008 + near_seal * 0.010 + sin(_menu_time * 0.32) * 0.0008
 		env.fog_sky_affect = 0.26
 		var p_pos_ch3: Vector3 = player.global_position if (player != null and is_instance_valid(player)) else Vector3.ZERO
-		var ch3_l_max_sq: float = 1156.0 if _is_mobile_platform else 999999.0
+		var ch3_l_max_sq: float = 676.0 if _is_mobile_platform else 999999.0
 		for li: int in range(_ch3_lanterns.size()):
 			var vl: OmniLight3D = _ch3_lanterns[li]
 			if is_instance_valid(vl):
