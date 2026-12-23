@@ -14,9 +14,77 @@ static var _wetness_needs_resync: bool = true
 static var _macro_var_tex: Texture2D = null
 
 
+static var _water_zones: Array[Dictionary] = []
+
+
+static func register_water_zone(center: Vector3, size_xz: Vector2, shader_mat: ShaderMaterial = null) -> void:
+	_water_zones.append({
+		"center": center,
+		"half_x": size_xz.x * 0.5,
+		"half_z": size_xz.y * 0.5,
+		"mat": weakref(shader_mat) if shader_mat != null else null,
+	})
+
+
+static func get_water_depth_at(world_pos: Vector3) -> float:
+	var best_depth: float = 0.0
+	for z: Dictionary in _water_zones:
+		var c: Vector3 = z["center"] as Vector3
+		if absf(world_pos.x - c.x) <= float(z["half_x"]) and absf(world_pos.z - c.z) <= float(z["half_z"]):
+			var depth: float = c.y - world_pos.y
+			if depth > best_depth:
+				best_depth = depth
+	return best_depth
+
+
+static func update_player_water_ripple(pos: Vector3, ripple_age: float, ripple_strength: float) -> void:
+	if _water_zones.is_empty():
+		return
+	for z: Dictionary in _water_zones:
+		var wr: WeakRef = z["mat"] as WeakRef
+		if wr == null:
+			continue
+		var sm: ShaderMaterial = wr.get_ref() as ShaderMaterial
+		if sm != null:
+			sm.set_shader_parameter("player_pos", pos)
+			sm.set_shader_parameter("ripple_age", ripple_age)
+			sm.set_shader_parameter("ripple_strength", ripple_strength)
+
+
+static func make_swamp_water_material(tint: Color, uv_scale: float, normal_depth: float, flow_speed: float = 0.018) -> Material:
+	if not GameManager.gfx_low_fx and ResourceLoader.exists("res://shaders/swamp_water.gdshader"):
+		var sh: Shader = ResourceLoader.load("res://shaders/swamp_water.gdshader") as Shader
+		if sh != null:
+			var sm: ShaderMaterial = ShaderMaterial.new()
+			sm.shader = sh
+			sm.set_shader_parameter("water_tint", tint)
+			sm.set_shader_parameter("uv_scale", uv_scale)
+			sm.set_shader_parameter("normal_depth", normal_depth)
+			sm.set_shader_parameter("flow_speed", flow_speed)
+			if ResourceLoader.exists("res://assets/textures/swamp_water.png"):
+				sm.set_shader_parameter("albedo_tex", ResourceLoader.load("res://assets/textures/swamp_water.png"))
+			if ResourceLoader.exists("res://assets/textures/swamp_water_normal.png"):
+				sm.set_shader_parameter("normal_tex", ResourceLoader.load("res://assets/textures/swamp_water_normal.png"))
+			return sm
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = tint
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.roughness = 0.16
+	mat.metallic = 0.14
+	mat.uv1_scale = Vector3(uv_scale, uv_scale, 1.0)
+	if ResourceLoader.exists("res://assets/textures/swamp_water.png"):
+		mat.albedo_texture = ResourceLoader.load("res://assets/textures/swamp_water.png") as Texture2D
+	if ResourceLoader.exists("res://assets/textures/swamp_water_normal.png"):
+		mat.normal_enabled = true
+		mat.normal_scale = normal_depth
+		mat.normal_texture = ResourceLoader.load("res://assets/textures/swamp_water_normal.png") as Texture2D
+	return mat
+
+
 static func reset_wetness_registry() -> void:
 	_wettable_mats.clear()
 	_terrain_shader_mats.clear()
+	_water_zones.clear()
 	_wetness_needs_resync = true
 
 
@@ -1367,18 +1435,7 @@ static func _build_rawa_kabut_props(parent: Node3D, wood_mat: Material, bark_mat
 	swamp_root.name = "RawaLembahKabut"
 	parent.add_child(swamp_root)
 
-	var water_mat: StandardMaterial3D = StandardMaterial3D.new()
-	water_mat.albedo_color = Color(0.54, 0.66, 0.58, 0.90)
-	water_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	water_mat.roughness = 0.16
-	water_mat.metallic = 0.12
-	water_mat.uv1_scale = Vector3(26.0, 26.0, 1.0)
-	if ResourceLoader.exists("res://assets/textures/swamp_water.png"):
-		water_mat.albedo_texture = ResourceLoader.load("res://assets/textures/swamp_water.png") as Texture2D
-	if ResourceLoader.exists("res://assets/textures/swamp_water_normal.png"):
-		water_mat.normal_enabled = true
-		water_mat.normal_scale = 0.65
-		water_mat.normal_texture = ResourceLoader.load("res://assets/textures/swamp_water_normal.png") as Texture2D
+	var water_mat: Material = make_swamp_water_material(Color(0.50, 0.62, 0.54, 0.88), 26.0, 0.58, 0.016)
 
 	# Permukaan air rawa luas di lembah cekungan (z = -56..64)
 	var water_mi: MeshInstance3D = MeshInstance3D.new()
@@ -1387,6 +1444,7 @@ static func _build_rawa_kabut_props(parent: Node3D, wood_mat: Material, bark_mat
 	water_pm.size = Vector2(94.0, 122.0)
 	water_mi.mesh = water_pm
 	water_mi.position = Vector3(0.0, -0.34, 4.0)
+	register_water_zone(water_mi.position, water_pm.size, water_mat as ShaderMaterial)
 	water_mi.material_override = water_mat
 	water_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	swamp_root.add_child(water_mi)

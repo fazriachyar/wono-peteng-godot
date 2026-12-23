@@ -36,6 +36,9 @@ var _virtual_sprint: bool = false
 var _stamina_exhausted: bool = false
 var _hunger_breath_timer: float = 4.0
 var _wood_creak_cooldown: float = 0.0
+var _water_ripple_pos: Vector3 = Vector3(0.0, -100.0, 0.0)
+var _water_ripple_age: float = 10.0
+var _water_ripple_strength: float = 0.0
 var _indoor_check_timer: float = 0.0
 var _is_indoors: bool = false
 var is_sneaking: bool = false
@@ -601,6 +604,11 @@ func _physics_process(delta: float) -> void:
 	var speed: float = SPRINT_SPEED if sprinting else (SNEAK_SPEED if is_sneaking else WALK_SPEED)
 	if sprinting and GameManager.hunger < 15.0:
 		speed *= 0.90
+	var water_depth: float = WorldBuilder.get_water_depth_at(global_position)
+	var in_water: bool = (water_depth > 0.03)
+	if in_water:
+		var wade_t: float = clampf(water_depth / 0.55, 0.0, 1.0)
+		speed *= lerpf(0.88, 0.62, wade_t)
 	if _wood_creak_cooldown > 0.0:
 		_wood_creak_cooldown = maxf(0.0, _wood_creak_cooldown - delta)
 	_update_indoor_acoustic(delta)
@@ -617,14 +625,21 @@ func _physics_process(delta: float) -> void:
 
 	var is_moving: bool = move_dir.length_squared() > 0.001
 	if is_moving:
-		var accel_t: float = 1.0 - exp(-14.5 * delta)
+		var accel_rate: float = 8.5 if in_water else 14.5
+		var accel_t: float = 1.0 - exp(-accel_rate * delta)
 		velocity.x = lerpf(velocity.x, move_dir.x * speed, accel_t)
 		velocity.z = lerpf(velocity.z, move_dir.z * speed, accel_t)
-		_bob_time += delta * (11.5 if sprinting else (4.6 if is_sneaking else 7.4))
+		_bob_time += delta * ((11.5 if sprinting else (4.6 if is_sneaking else 7.4)) * (0.78 if in_water else 1.0))
 		_step_timer -= delta
 		if _step_timer <= 0.0 and is_on_floor():
-			_step_timer = 0.36 if sprinting else (0.82 if is_sneaking else 0.56)
-			AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", -14.0 if sprinting else (-24.0 if is_sneaking else -18.0), 0.14)
+			var base_step_cd: float = 0.36 if sprinting else (0.82 if is_sneaking else 0.56)
+			_step_timer = base_step_cd * (1.28 if in_water else 1.0)
+			var step_vol: float = -14.0 if sprinting else (-24.0 if is_sneaking else -18.0)
+			AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", step_vol + (-2.5 if in_water else 0.0), 0.16 if in_water else 0.14)
+			if in_water:
+				_water_ripple_pos = Vector3(global_position.x, global_position.y + water_depth, global_position.z)
+				_water_ripple_age = 0.0
+				_water_ripple_strength = 0.95 if sprinting else (0.45 if is_sneaking else 0.72)
 			if not is_sneaking and _wood_creak_cooldown <= 0.0 and _is_standing_on_wood_surface():
 				if randf() < (0.28 if sprinting else 0.18):
 					_wood_creak_cooldown = 2.4
@@ -636,6 +651,12 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, speed * 9.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, speed * 9.0 * delta)
+
+	if _water_ripple_strength > 0.01:
+		_water_ripple_age += delta
+		if _water_ripple_age > 2.4:
+			_water_ripple_strength = 0.0
+		WorldBuilder.update_player_water_ripple(_water_ripple_pos, _water_ripple_age, _water_ripple_strength)
 
 	var pre_pos: Vector3 = global_position
 	var pre_vel: Vector3 = velocity

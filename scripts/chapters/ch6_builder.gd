@@ -104,17 +104,8 @@ static func build(world_root: Node3D) -> void:
 	water_mesh.size = Vector2(165.0, 155.0)
 	swamp_water.mesh = water_mesh
 	swamp_water.position = Vector3(0.0, -0.32, 0.0)
-	var water_mat: StandardMaterial3D = StandardMaterial3D.new()
-	water_mat.albedo_color = Color(0.035, 0.048, 0.045, 0.86)
-	water_mat.roughness = 0.14
-	water_mat.metallic = 0.22
-	water_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	water_mat.uv1_scale = Vector3(18.0, 18.0, 1.0)
-	var water_nrm: Texture2D = ChapterHelpers.load_tex_fallback("res://assets/textures/forest_ground_normal.png")
-	if water_nrm != null:
-		water_mat.normal_enabled = true
-		water_mat.normal_texture = water_nrm
-		water_mat.normal_scale = 0.18
+	var water_mat: Material = WorldBuilder.make_swamp_water_material(Color(0.28, 0.34, 0.32, 0.86), 22.0, 0.46, 0.015)
+	WorldBuilder.register_water_zone(swamp_water.position, water_mesh.size, water_mat as ShaderMaterial)
 	swamp_water.material_override = water_mat
 	root6.add_child(swamp_water)
 

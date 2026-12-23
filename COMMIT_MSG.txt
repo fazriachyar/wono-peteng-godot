@@ -1,1 +1,1 @@
-v1.2.40: Paket aset alam Blender PBR (batu andesit berlumut, batang tumbang lapuk, tunggul akar banir) dengan tekstur PBR Gemini Image [APK_REQUIRED]
+v1.2.41: Tambah lightweight water physics (drag kedalaman & shader riak langkah pemain) di rawa Bab 2 & Bab 6 [PATCH_ONLY]
