@@ -1,5 +1,4 @@
-v1.2.35 (versionCode 222) [PATCH_ONLY]: Drastically reduce & weather red patrol ribbons for natural forest realism
+v1.2.36 (versionCode 223) [PATCH_ONLY]: Remove all primitive meshes & fantasy particles from WorldDetailProps for pure grounded PBR realism
 
-- Removed duplicate patrol stakes from Bab 1 in scripts/world/world_detail_props.gd and reduced Bab 2 (18 -> 3) and Bab 6 (12 -> 2) to sparse deep-forest markers.
-- Reduced Bab 1 built-in patrol stakes in scripts/world_builder.gd from 5 to 2 far-apart markers.
-- Shrunk ribbon dimensions and toned down color to faded dark crimson so they look like old weathered cloth rather than bright scout flags.
+- Removed fireflies/embers (SphereMesh emissive), stepping stones (SphereMesh), straight twigs (CylinderMesh), basalt shards (PrismMesh), scattered BoxMesh debris, and extra red patrol ribbons from scripts/world/world_detail_props.gd.
+- Kept only grounded Blender PBR GLB narrative vignettes (Bab 1-3) and subtle alpha-cutout fallen leaf clusters (jungle_leaf_alpha.png).
