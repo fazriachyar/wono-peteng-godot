@@ -1,1 +1,1 @@
-v1.1.2 (code 183 / v179): Touch HUD Customizer (scale, opacity, left-handed mode), native Bluetooth Gamepad support with auto-hide touch HUD, and monochrome autosave indicator [PATCH_ONLY]
+v1.1.3 (code 184 / v180): fix all 7 flipped office chairs in Kantor Dinas + full Kalirejo & HQ exterior/interior environmental detailing (guard post, 11m radio tower, genset shed, east carport, seized timber stack, power poles & streetlamps, Pos Kamling, village yard props, north fence rails) [PATCH_ONLY]

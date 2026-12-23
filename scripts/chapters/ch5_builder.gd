@@ -213,7 +213,7 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 	# A. Lobi & Meja Piket (Blender ch5_reception_desk.glb + kursi + papan peta)
 	ChapterHelpers.spawn_glb(bldg, "LobbyDutyDeskModel", "res://assets/models/ch5/ch5_reception_desk.glb", Vector3(-1.55, 0.32, 8.6), Vector3.ZERO, Vector3.ONE, furn_overrides)
 	WorldBuilder._spawn_invisible_collider(bldg, "LobbyDutyDeskCol", Vector3(-1.55, 0.72, 8.6), Vector3(1.85, 0.85, 0.85))
-	ChapterHelpers.spawn_glb(bldg, "LobbyChairModel", "res://assets/models/ch5/ch5_office_chair.glb", Vector3(-1.55, 0.32, 7.75), Vector3(0.0, 180.0, 0.0), Vector3.ONE, furn_overrides)
+	ChapterHelpers.spawn_glb(bldg, "LobbyChairModel", "res://assets/models/ch5/ch5_office_chair.glb", Vector3(-1.55, 0.32, 7.75), Vector3.ZERO, Vector3.ONE, furn_overrides)
 	ChapterHelpers.spawn_glb(bldg, "LobbyMapBoard", "res://assets/models/ch5/ch5_wall_board.glb", Vector3(2.82, 2.05, 8.8), Vector3(0.0, -90.0, 0.0), Vector3.ONE, furn_overrides)
 
 	# B. Ruang Radio Pusat (Pak Hendra bersembunyi! Blender console & telecom rack)
@@ -255,8 +255,8 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 	WorldBuilder._spawn_invisible_collider(bldg, "MeetingTableCol", Vector3(7.6, 0.72, 5.4), Vector3(4.6, 0.78, 1.8))
 	ChapterHelpers.spawn_glb(bldg, "MeetingBoard", "res://assets/models/ch5/ch5_wall_board.glb", Vector3(7.6, 2.05, 0.18), Vector3.ZERO, Vector3.ONE, furn_overrides)
 	for ci: int in range(3):
-		ChapterHelpers.spawn_glb(bldg, "MeetChairN_%d" % ci, "res://assets/models/ch5/ch5_office_chair.glb", Vector3(6.0 + float(ci) * 1.6, 0.32, 3.8), Vector3(0.0, 180.0, 0.0), Vector3.ONE, furn_overrides)
-		ChapterHelpers.spawn_glb(bldg, "MeetChairS_%d" % ci, "res://assets/models/ch5/ch5_office_chair.glb", Vector3(6.0 + float(ci) * 1.6, 0.32, 7.0), Vector3.ZERO, Vector3.ONE, furn_overrides)
+		ChapterHelpers.spawn_glb(bldg, "MeetChairN_%d" % ci, "res://assets/models/ch5/ch5_office_chair.glb", Vector3(6.0 + float(ci) * 1.6, 0.32, 3.8), Vector3.ZERO, Vector3.ONE, furn_overrides)
+		ChapterHelpers.spawn_glb(bldg, "MeetChairS_%d" % ci, "res://assets/models/ch5/ch5_office_chair.glb", Vector3(6.0 + float(ci) * 1.6, 0.32, 7.0), Vector3(0.0, 180.0, 0.0), Vector3.ONE, furn_overrides)
 	if not is_ch1_day_mode:
 		ChapterHelpers.spawn_interactable(
 			bldg, "Ch5ArchiveKeyObj", "Ambil Kunci Ruang Arsip", "ch5_archive_key",
@@ -559,6 +559,14 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 			if inter_agus != null:
 				inter_agus.one_shot = false
 
+	# === 7. DETAILING KANTOR DINAS & DESA KALIREJO (Sayap Barat/Timur, Jalan Raya, Pos Kamling, Interior, & MultiMesh) ===
+	var detail_root: Node3D = _build_kalirejo_hq_detailing(
+		hq_root, bldg, base_y, lot_y, is_ch1_day_mode,
+		furn_overrides, conc_mat, wood_mat, dark_wood_mat, metal_mat, dark_trim_mat,
+		office_wall_mat, ch5_wall_w, ch5_roof_w, bark_mat, glass_mat, paper_mat
+	)
+	_apply_hq_cull(detail_root, 72.0, 1.25, 38.0)
+
 	# Optimasi DC & shadow hygiene untuk kompleks Kalirejo / Kantor Dinas / Pos Induk (nol ubah visual)
 	_apply_hq_cull(bldg, 82.0, 1.35, 38.0)
 	_apply_hq_cull(ch5_warung, 58.0, 1.25, 34.0)
@@ -644,3 +652,305 @@ static func _spawn_wall_with_window_openings(
 		var tail_mid: float = (cursor + span_end) * 0.5
 		var pos_t: Vector3 = Vector3(fixed_coord, full_cy, tail_mid) if along_z else Vector3(tail_mid, full_cy, fixed_coord)
 		ChapterHelpers.spawn_wall(parent, "%s_End" % prefix, pos_t, tail_len, wall_h, thickness, rot_deg, mat, true)
+
+
+static func _build_kalirejo_hq_detailing(
+	hq_root: Node3D,
+	bldg: Node3D,
+	base_y: float,
+	lot_y: float,
+	is_ch1_day_mode: bool,
+	furn_overrides: Dictionary,
+	conc_mat: StandardMaterial3D,
+	wood_mat: StandardMaterial3D,
+	dark_wood_mat: StandardMaterial3D,
+	metal_mat: StandardMaterial3D,
+	dark_trim_mat: StandardMaterial3D,
+	office_wall_mat: StandardMaterial3D,
+	house_wall_mat: StandardMaterial3D,
+	clay_roof_mat: StandardMaterial3D,
+	bark_mat: StandardMaterial3D,
+	glass_mat: StandardMaterial3D,
+	paper_mat: StandardMaterial3D
+) -> Node3D:
+	var det: Node3D = Node3D.new()
+	det.name = "KalirejoDetailRoot"
+	hq_root.add_child(det)
+
+	var foliage_mat: StandardMaterial3D = StandardMaterial3D.new()
+	foliage_mat.albedo_color = Color(0.16, 0.28, 0.14) if is_ch1_day_mode else Color(0.10, 0.17, 0.10)
+	foliage_mat.roughness = 0.90
+	var lamp_glow_mat: StandardMaterial3D = StandardMaterial3D.new()
+	lamp_glow_mat.albedo_color = Color(0.96, 0.94, 0.84)
+	lamp_glow_mat.emission_enabled = true
+	lamp_glow_mat.emission = Color(1.0, 0.92, 0.72)
+	lamp_glow_mat.emission_energy_multiplier = 0.65 if is_ch1_day_mode else 2.2
+	var beacon_red_mat: StandardMaterial3D = StandardMaterial3D.new()
+	beacon_red_mat.albedo_color = Color(0.85, 0.16, 0.14)
+	beacon_red_mat.emission_enabled = true
+	beacon_red_mat.emission = Color(0.95, 0.18, 0.14)
+	beacon_red_mat.emission_energy_multiplier = 0.8 if is_ch1_day_mode else 2.6
+	var crate_mat: StandardMaterial3D = StandardMaterial3D.new()
+	crate_mat.albedo_color = Color(0.56, 0.44, 0.30)
+	crate_mat.roughness = 0.88
+	var wire_mat: StandardMaterial3D = StandardMaterial3D.new()
+	wire_mat.albedo_color = Color(0.10, 0.11, 0.12)
+	wire_mat.roughness = 0.75
+
+	# --- A. INTERIOR KANTOR DINAS (Kursi tambahan hadap meja, kursi tunggu lobi, HT, kardus arsip) ---
+	# Kursi tunggu pengunjung di sisi timur Lobi (menghadap barat ke tengah lobi)
+	ChapterHelpers.spawn_glb(bldg, "LobbyWaitChair_0", "res://assets/models/ch5/ch5_office_chair.glb", Vector3(2.15, 0.32, 6.2), Vector3(0.0, -90.0, 0.0), Vector3.ONE, furn_overrides)
+	ChapterHelpers.spawn_glb(bldg, "LobbyWaitChair_1", "res://assets/models/ch5/ch5_office_chair.glb", Vector3(2.15, 0.32, 7.25), Vector3(0.0, -90.0, 0.0), Vector3.ONE, furn_overrides)
+	ChapterHelpers.spawn_box(bldg, "LobbySideTable", Vector3(2.20, 0.60, 10.2), Vector3(0.75, 0.56, 0.75), wood_mat, true)
+	ChapterHelpers.spawn_box(bldg, "LobbyPaperStack", Vector3(2.18, 0.92, 10.2), Vector3(0.32, 0.08, 0.24), paper_mat, false)
+	WorldBuilder._try_spawn_glb(bldg, "res://assets/models/radio_ht.glb", Vector3(-1.05, 1.15, 8.55), Vector3(0.85, 0.85, 0.85), 0.4)
+	# Kursi operator Ruang Radio (menghadap barat ke konsol radio) & kursi Ruang Arsip (menghadap selatan ke meja)
+	ChapterHelpers.spawn_glb(bldg, "RadioOpChair", "res://assets/models/ch5/ch5_office_chair.glb", Vector3(-8.95, 0.32, 6.2), Vector3(0.0, -90.0, 0.0), Vector3.ONE, furn_overrides)
+	ChapterHelpers.spawn_glb(bldg, "ArchiveDeskChair", "res://assets/models/ch5/ch5_office_chair.glb", Vector3(-8.2, 0.32, -7.45), Vector3.ZERO, Vector3.ONE, furn_overrides)
+	# Tumpukan kardus & peti kayu di Gudang Peralatan + sudut koridor
+	ChapterHelpers.spawn_box(bldg, "StorageCrateA", Vector3(6.2, 0.68, -9.8), Vector3(0.92, 0.72, 0.82), crate_mat, true)
+	ChapterHelpers.spawn_box(bldg, "StorageCrateB", Vector3(7.35, 0.58, -9.85), Vector3(0.78, 0.52, 0.74), crate_mat, true)
+	ChapterHelpers.spawn_box(bldg, "StorageCrateC", Vector3(6.35, 1.24, -9.75), Vector3(0.60, 0.40, 0.56), paper_mat, false)
+	ChapterHelpers.spawn_box(bldg, "CorrArchiveBox", Vector3(-2.25, 0.58, 1.8), Vector3(0.62, 0.52, 0.56), crate_mat, true)
+
+	# --- B. HALAMAN DEPAN & PAGAR KELILING KANTOR DINAS (z = 12..20) ---
+	# Pagar tembok rendah + pilar sudut + rel besi atas (bukaan gerbang utama x = -3.8..+3.8)
+	ChapterHelpers.spawn_box(det, "OfficeFrontWallW", Vector3(-15.9, base_y + 0.58, 20.0), Vector3(24.2, 1.16, 0.28), conc_mat, true)
+	ChapterHelpers.spawn_box(det, "OfficeFrontRailW", Vector3(-15.9, base_y + 1.32, 20.0), Vector3(24.2, 0.08, 0.08), dark_trim_mat, false)
+	ChapterHelpers.spawn_box(det, "OfficeFrontWallE", Vector3(15.9, base_y + 0.58, 20.0), Vector3(24.2, 1.16, 0.28), conc_mat, true)
+	ChapterHelpers.spawn_box(det, "OfficeFrontRailE", Vector3(15.9, base_y + 1.32, 20.0), Vector3(24.2, 0.08, 0.08), dark_trim_mat, false)
+	for gpx: float in [-28.0, -16.0, -3.8, 3.8, 16.0, 28.0]:
+		var is_gate_p: bool = absf(gpx) < 4.5
+		var ph: float = 1.85 if is_gate_p else 1.48
+		ChapterHelpers.spawn_box(det, "FrontPillar_%d" % int(gpx), Vector3(gpx, base_y + ph * 0.5, 20.0), Vector3(0.46, ph, 0.46), conc_mat, true)
+		ChapterHelpers.spawn_box(det, "FrontPillarCap_%d" % int(gpx), Vector3(gpx, base_y + ph + 0.06, 20.0), Vector3(0.56, 0.12, 0.56), dark_trim_mat, false)
+	# Paving halaman apel sekitar tiang bendera + pot tanaman & bangku tunggu teras kantor
+	ChapterHelpers.spawn_box(det, "FlagPlazaPad", Vector3(-6.4, base_y + 0.04, 17.2), Vector3(4.6, 0.08, 4.2), conc_mat, true)
+	ChapterHelpers.spawn_glb(bldg, "ExteriorNoticeBoard", "res://assets/models/ch5/ch5_wall_board.glb", Vector3(2.45, 1.92, 12.16), Vector3.ZERO, Vector3(0.75, 0.75, 0.75), furn_overrides)
+	for side_s: float in [-1.0, 1.0]:
+		var bx: float = side_s * 5.8
+		ChapterHelpers.spawn_box(det, "PorchBenchSeat_%d" % int(side_s), Vector3(bx, base_y + 0.50, 13.05), Vector3(2.2, 0.10, 0.52), wood_mat, true)
+		ChapterHelpers.spawn_box(det, "PorchBenchLegA_%d" % int(side_s), Vector3(bx - 0.85, base_y + 0.25, 13.05), Vector3(0.14, 0.50, 0.46), dark_trim_mat, false)
+		ChapterHelpers.spawn_box(det, "PorchBenchLegB_%d" % int(side_s), Vector3(bx + 0.85, base_y + 0.25, 13.05), Vector3(0.14, 0.50, 0.46), dark_trim_mat, false)
+		var px: float = side_s * 3.55
+		ChapterHelpers.spawn_box(det, "TerracePlanter_%d" % int(side_s), Vector3(px, base_y + 0.34, 14.5), Vector3(1.15, 0.68, 1.15), conc_mat, true)
+		ChapterHelpers.spawn_box(det, "TerraceBush_%d" % int(side_s), Vector3(px, base_y + 0.92, 14.5), Vector3(0.95, 0.68, 0.95), foliage_mat, false)
+
+	# --- C. SAYAP BARAT KANTOR (Pos Jaga Satpam, Menara Antena Radio 11m, & Rumah Genset) ---
+	# 1) Pos Jaga Satpam di dekat gerbang barat (x = -16.8, z = 16.0)
+	var gy: float = TerrainBuilder.height_at(-16.8, 16.0, false)
+	var guard_post: Node3D = Node3D.new()
+	guard_post.name = "OfficeGuardPost"
+	guard_post.position = Vector3(-16.8, gy, 16.0)
+	det.add_child(guard_post)
+	ChapterHelpers.spawn_box(guard_post, "Floor", Vector3(0.0, 0.14, 0.0), Vector3(3.4, 0.28, 3.2), conc_mat, true)
+	ChapterHelpers.spawn_box(guard_post, "BackWall", Vector3(0.0, 1.48, -1.48), Vector3(3.2, 2.50, 0.20), office_wall_mat, true)
+	ChapterHelpers.spawn_box(guard_post, "LeftWall", Vector3(-1.50, 1.48, 0.0), Vector3(0.20, 2.50, 2.96), office_wall_mat, true)
+	ChapterHelpers.spawn_box(guard_post, "RightWallLow", Vector3(1.50, 0.78, 0.0), Vector3(0.20, 1.12, 2.96), office_wall_mat, true)
+	ChapterHelpers.spawn_box(guard_post, "FrontWallLow", Vector3(0.0, 0.78, 1.48), Vector3(3.2, 1.12, 0.20), office_wall_mat, true)
+	ChapterHelpers.spawn_box(guard_post, "FrontGlass", Vector3(0.0, 1.85, 1.48), Vector3(2.8, 1.02, 0.05), glass_mat, false)
+	ChapterHelpers.spawn_box(guard_post, "Desk", Vector3(0.0, 0.98, 1.02), Vector3(2.6, 0.08, 0.56), wood_mat, true)
+	ChapterHelpers.spawn_glb(guard_post, "GuardChair", "res://assets/models/ch5/ch5_office_chair.glb", Vector3(0.0, 0.28, 0.15), Vector3.ZERO, Vector3.ONE, furn_overrides)
+	var gp_roof: MeshInstance3D = ChapterHelpers.spawn_box(guard_post, "Roof", Vector3(0.0, 2.86, 0.08), Vector3(4.1, 0.20, 3.9), clay_roof_mat, false)
+	gp_roof.rotation_degrees.x = 6.0
+	for gcx: float in [-1.52, 1.52]:
+		ChapterHelpers.spawn_box(guard_post, "CornerPost_%d" % int(gcx * 10), Vector3(gcx, 1.50, 1.48), Vector3(0.16, 2.55, 0.16), dark_trim_mat, true)
+
+	# 2) Menara Antena Radio Pemancar (11m) di sisi barat Ruang Radio (x = -16.5, z = 5.5)
+	var ty: float = TerrainBuilder.height_at(-16.5, 5.5, false)
+	var tower: Node3D = Node3D.new()
+	tower.name = "OfficeRadioTower"
+	tower.position = Vector3(-16.5, ty, 5.5)
+	det.add_child(tower)
+	ChapterHelpers.spawn_box(tower, "TowerBase", Vector3(0.0, 0.22, 0.0), Vector3(2.4, 0.44, 2.4), conc_mat, true)
+	for lx: float in [-0.75, 0.75]:
+		for lz: float in [-0.75, 0.75]:
+			ChapterHelpers.spawn_box(tower, "Leg_%d_%d" % [int(lx * 10), int(lz * 10)], Vector3(lx, 5.6, lz), Vector3(0.11, 10.6, 0.11), metal_mat, true)
+	for ring_y: float in [2.2, 4.4, 6.6, 8.8, 10.6]:
+		ChapterHelpers.spawn_box(tower, "BraceN_%d" % int(ring_y), Vector3(0.0, ring_y, -0.75), Vector3(1.56, 0.08, 0.08), dark_trim_mat, false)
+		ChapterHelpers.spawn_box(tower, "BraceS_%d" % int(ring_y), Vector3(0.0, ring_y, 0.75), Vector3(1.56, 0.08, 0.08), dark_trim_mat, false)
+		ChapterHelpers.spawn_box(tower, "BraceW_%d" % int(ring_y), Vector3(-0.75, ring_y, 0.0), Vector3(0.08, 0.08, 1.56), dark_trim_mat, false)
+		ChapterHelpers.spawn_box(tower, "BraceE_%d" % int(ring_y), Vector3(0.75, ring_y, 0.0), Vector3(0.08, 0.08, 1.56), dark_trim_mat, false)
+	ChapterHelpers.spawn_box(tower, "AntennaMast", Vector3(0.0, 12.1, 0.0), Vector3(0.07, 3.0, 0.07), metal_mat, false)
+	ChapterHelpers.spawn_box(tower, "AntennaDishBar", Vector3(0.0, 11.4, 0.0), Vector3(2.4, 0.06, 0.06), metal_mat, false)
+	ChapterHelpers.spawn_box(tower, "TowerBeacon", Vector3(0.0, 13.65, 0.0), Vector3(0.22, 0.22, 0.22), beacon_red_mat, false)
+
+	# 3) Rumah Genset & Gudang Logistik Terbuka di barat laut kantor (x = -19.5, z = -4.5)
+	var gen_y: float = TerrainBuilder.height_at(-19.5, -4.5, false)
+	var gen_shed: Node3D = Node3D.new()
+	gen_shed.name = "OfficeGeneratorShed"
+	gen_shed.position = Vector3(-19.5, gen_y, -4.5)
+	det.add_child(gen_shed)
+	ChapterHelpers.spawn_box(gen_shed, "Pad", Vector3(0.0, 0.12, 0.0), Vector3(5.6, 0.24, 4.4), conc_mat, true)
+	var gs_roof: MeshInstance3D = ChapterHelpers.spawn_box(gen_shed, "Roof", Vector3(0.0, 2.75, 0.0), Vector3(6.2, 0.16, 5.0), metal_mat, false)
+	gs_roof.rotation_degrees.z = -7.0
+	for gx_p: float in [-2.55, 2.55]:
+		for gz_p: float in [-1.95, 1.95]:
+			ChapterHelpers.spawn_box(gen_shed, "Post_%d_%d" % [int(gx_p * 10), int(gz_p * 10)], Vector3(gx_p, 1.42, gz_p), Vector3(0.14, 2.65, 0.14), dark_trim_mat, true)
+	WorldBuilder._try_spawn_glb(gen_shed, "res://assets/models/genset.glb", Vector3(-0.85, 0.24, 0.0), Vector3(1.15, 1.15, 1.15), PI * 0.5)
+	WorldBuilder._spawn_invisible_collider(gen_shed, "GensetCol", Vector3(-0.85, 0.85, 0.0), Vector3(1.6, 1.2, 1.2))
+	WorldBuilder._try_spawn_glb(gen_shed, "res://assets/models/fuel_jerrycan.glb", Vector3(1.25, 0.24, 0.85), Vector3(1.1, 1.1, 1.1), 0.35)
+	WorldBuilder._try_spawn_glb(gen_shed, "res://assets/models/fuel_jerrycan.glb", Vector3(1.75, 0.24, 0.55), Vector3(1.1, 1.1, 1.1), -0.5)
+	ChapterHelpers.spawn_box(gen_shed, "SupplyCrate1", Vector3(1.45, 0.60, -1.05), Vector3(1.1, 0.72, 0.9), crate_mat, true)
+	ChapterHelpers.spawn_box(gen_shed, "SupplyCrate2", Vector3(1.40, 1.24, -1.02), Vector3(0.75, 0.56, 0.72), crate_mat, false)
+
+	# --- D. SAYAP TIMUR KANTOR (Carport Mobil Dinas, Tumpukan Kayu Sitaan, & Taman Timur) ---
+	# 1) Carport / Kanopi Parkir Staf (x = 18.8, z = 8.5) + 1 mobil dinas Perhutani
+	var cp_y: float = TerrainBuilder.height_at(18.8, 8.5, false)
+	var carport: Node3D = Node3D.new()
+	carport.name = "OfficeEastCarport"
+	carport.position = Vector3(18.8, cp_y, 8.5)
+	det.add_child(carport)
+	ChapterHelpers.spawn_box(carport, "Pad", Vector3(0.0, 0.08, 0.0), Vector3(6.6, 0.16, 7.6), conc_mat, true)
+	var cp_roof: MeshInstance3D = ChapterHelpers.spawn_box(carport, "Roof", Vector3(0.0, 3.05, 0.0), Vector3(7.2, 0.16, 8.2), metal_mat, false)
+	cp_roof.rotation_degrees.z = 5.0
+	for cpx: float in [-3.1, 3.1]:
+		for cpz: float in [-3.5, 3.5]:
+			ChapterHelpers.spawn_box(carport, "Post_%d_%d" % [int(cpx * 10), int(cpz * 10)], Vector3(cpx, 1.56, cpz), Vector3(0.16, 2.95, 0.16), dark_trim_mat, true)
+	ChapterHelpers.spawn_glb(carport, "EastServiceCar", "res://assets/models/ch5/ch5_service_car.glb", Vector3(0.0, 0.16, 0.2), Vector3.ZERO, Vector3.ONE, furn_overrides)
+	WorldBuilder._spawn_invisible_collider(carport, "EastServiceCarCol", Vector3(0.0, 1.05, 0.2), Vector3(2.15, 1.9, 4.5))
+	ChapterHelpers.spawn_box(carport, "WheelStop", Vector3(0.0, 0.24, -2.55), Vector3(2.2, 0.18, 0.24), dark_trim_mat, false)
+
+	# 2) Tumpukan Kayu Sitaan Polhut (x = 19.2, z = -3.8) dengan MultiMesh batang kayu (1 draw call!)
+	var log_y: float = TerrainBuilder.height_at(19.2, -3.8, false)
+	var log_mesh: CylinderMesh = CylinderMesh.new()
+	log_mesh.top_radius = 0.24
+	log_mesh.bottom_radius = 0.26
+	log_mesh.height = 4.6
+	log_mesh.radial_segments = 8
+	var log_xforms: Array[Transform3D] = []
+	var log_basis: Basis = Basis(Vector3.FORWARD, PI * 0.5)
+	for row_i: int in range(3):
+		var count_r: int = 5 - row_i
+		for col_i: int in range(count_r):
+			var lz_off: float = (float(col_i) - float(count_r - 1) * 0.5) * 0.54
+			var ly_off: float = 0.26 + float(row_i) * 0.44
+			log_xforms.append(Transform3D(log_basis, Vector3(19.2, log_y + ly_off, -3.8 + lz_off)))
+	var log_mm: MultiMesh = MultiMesh.new()
+	log_mm.transform_format = MultiMesh.TRANSFORM_3D
+	log_mm.mesh = log_mesh
+	log_mm.instance_count = log_xforms.size()
+	for li: int in range(log_xforms.size()):
+		log_mm.set_instance_transform(li, log_xforms[li])
+	var log_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	log_mmi.name = "SeizedTimberStackMM"
+	log_mmi.multimesh = log_mm
+	log_mmi.material_override = bark_mat
+	det.add_child(log_mmi)
+	WorldBuilder._spawn_invisible_collider(det, "SeizedTimberCol", Vector3(19.2, log_y + 0.75, -3.8), Vector3(4.8, 1.5, 2.8))
+	for sx_p: float in [17.4, 21.0]:
+		for sz_p: float in [-5.35, -2.25]:
+			ChapterHelpers.spawn_box(det, "TimberStake_%d_%d" % [int(sx_p), int(sz_p)], Vector3(sx_p, log_y + 0.75, sz_p), Vector3(0.12, 1.5, 0.12), dark_wood_mat, false)
+
+	# 3) Taman Timur & Bangku Istirahat (x = 14.5, z = 16.8)
+	ChapterHelpers.spawn_box(det, "EastGardenPlanter", Vector3(14.5, base_y + 0.30, 16.8), Vector3(3.6, 0.60, 1.6), conc_mat, true)
+	ChapterHelpers.spawn_box(det, "EastGardenBushL", Vector3(13.4, base_y + 0.86, 16.8), Vector3(1.1, 0.65, 1.1), foliage_mat, false)
+	ChapterHelpers.spawn_box(det, "EastGardenBushR", Vector3(15.6, base_y + 0.82, 16.8), Vector3(1.0, 0.58, 1.0), foliage_mat, false)
+	ChapterHelpers.spawn_box(det, "EastParkBench", Vector3(10.8, base_y + 0.48, 17.6), Vector3(2.2, 0.10, 0.54), wood_mat, true)
+	ChapterHelpers.spawn_box(det, "EastParkBenchBack", Vector3(10.8, base_y + 0.82, 17.36), Vector3(2.2, 0.42, 0.08), wood_mat, false)
+
+	# --- E. KORIDOR JALAN RAYA (Tiang Listrik, Lampu Jalan, Kabel Gantung, & Plang Arah) ---
+	var pole_xs: Array[float] = [-42.0, -26.0, -10.0, 10.0, 26.0, 42.0]
+	for p_idx: int in range(pole_xs.size()):
+		var px_r: float = pole_xs[p_idx]
+		var z_side: float = 20.6 if (p_idx % 2 == 0) else 27.4
+		var py_r: float = TerrainBuilder.height_at(px_r, z_side, false)
+		ChapterHelpers.spawn_box(det, "RoadPole_%d" % p_idx, Vector3(px_r, py_r + 3.4, z_side), Vector3(0.20, 6.8, 0.20), dark_wood_mat, true)
+		ChapterHelpers.spawn_box(det, "RoadPoleCross_%d" % p_idx, Vector3(px_r, py_r + 6.45, z_side), Vector3(0.10, 0.10, 1.35), dark_trim_mat, false)
+		var arm_dir: float = 1.0 if z_side < 24.0 else -1.0
+		ChapterHelpers.spawn_box(det, "RoadLampArm_%d" % p_idx, Vector3(px_r, py_r + 5.85, z_side + arm_dir * 0.72), Vector3(0.08, 0.08, 1.45), metal_mat, false)
+		ChapterHelpers.spawn_box(det, "RoadLampHead_%d" % p_idx, Vector3(px_r, py_r + 5.74, z_side + arm_dir * 1.35), Vector3(0.32, 0.14, 0.44), lamp_glow_mat, false)
+		if p_idx < pole_xs.size() - 1:
+			var nx_r: float = pole_xs[p_idx + 1]
+			var nz_side: float = 20.6 if ((p_idx + 1) % 2 == 0) else 27.4
+			var p_start: Vector3 = Vector3(px_r, py_r + 6.45, z_side)
+			var p_end: Vector3 = Vector3(nx_r, TerrainBuilder.height_at(nx_r, nz_side, false) + 6.45, nz_side)
+			var wire_mid: Vector3 = (p_start + p_end) * 0.5
+			var wire_len: float = p_start.distance_to(p_end)
+			var wire_mi: MeshInstance3D = ChapterHelpers.spawn_box(det, "PowerWire_%d" % p_idx, wire_mid, Vector3(0.035, 0.035, wire_len), wire_mat, false)
+			if wire_len > 0.05:
+				wire_mi.basis = Basis.looking_at((p_end - p_start) / wire_len, Vector3.UP)
+	# Plang Penunjuk Arah Desa & Hutan Larangan di sisi selatan jalan (x = 7.6, z = 28.2)
+	var sy_dir: float = TerrainBuilder.height_at(7.6, 28.2, false)
+	ChapterHelpers.spawn_box(det, "DirSignPost", Vector3(7.6, sy_dir + 1.35, 28.2), Vector3(0.12, 2.7, 0.12), dark_wood_mat, true)
+	ChapterHelpers.spawn_box(det, "DirSignBoardTop", Vector3(7.15, sy_dir + 2.32, 28.2), Vector3(1.55, 0.34, 0.06), dark_trim_mat, false)
+	ChapterHelpers.spawn_box(det, "DirSignBoardBot", Vector3(8.05, sy_dir + 1.88, 28.2), Vector3(1.55, 0.34, 0.06), dark_trim_mat, false)
+	var dir_lbl: Label3D = Label3D.new()
+	dir_lbl.name = "DirSignText"
+	dir_lbl.text = "< POS SEKTOR IV  |  KALIREJO >"
+	dir_lbl.font_size = 20
+	dir_lbl.pixel_size = 0.0042
+	dir_lbl.modulate = Color(0.94, 0.96, 0.98)
+	dir_lbl.outline_size = 6
+	dir_lbl.position = Vector3(7.6, sy_dir + 2.32, 28.14)
+	dir_lbl.rotation_degrees.y = 180.0
+	det.add_child(dir_lbl)
+
+	# --- F. DESA KALIREJO (Pos Kamling / Gardu Ronda, Detail Warung, & Halaman Rumah Warga) ---
+	# Pos Kamling / Gardu Ronda di sisi timur seberang halte (x = 11.2, z = 31.8)
+	var ky: float = TerrainBuilder.height_at(11.2, 31.8, false)
+	var kamling: Node3D = Node3D.new()
+	kamling.name = "KalirejoPosKamling"
+	kamling.position = Vector3(11.2, ky, 31.8)
+	det.add_child(kamling)
+	ChapterHelpers.spawn_box(kamling, "Deck", Vector3(0.0, 0.42, 0.0), Vector3(3.4, 0.24, 3.0), wood_mat, true)
+	ChapterHelpers.spawn_box(kamling, "BasePlinth", Vector3(0.0, 0.16, 0.0), Vector3(3.2, 0.32, 2.8), conc_mat, true)
+	ChapterHelpers.spawn_box(kamling, "BackRail", Vector3(0.0, 0.98, 1.38), Vector3(3.2, 0.14, 0.10), dark_wood_mat, false)
+	ChapterHelpers.spawn_box(kamling, "SideRailL", Vector3(-1.58, 0.98, 0.0), Vector3(0.10, 0.14, 2.8), dark_wood_mat, false)
+	ChapterHelpers.spawn_box(kamling, "SideRailR", Vector3(1.58, 0.98, 0.0), Vector3(0.10, 0.14, 2.8), dark_wood_mat, false)
+	for kx_p: float in [-1.52, 1.52]:
+		for kz_p: float in [-1.32, 1.32]:
+			ChapterHelpers.spawn_box(kamling, "Post_%d_%d" % [int(kx_p * 10), int(kz_p * 10)], Vector3(kx_p, 1.55, kz_p), Vector3(0.16, 2.55, 0.16), dark_wood_mat, true)
+	var kr_f: MeshInstance3D = ChapterHelpers.spawn_box(kamling, "RoofFront", Vector3(0.0, 3.05, -0.82), Vector3(4.1, 0.18, 2.15), clay_roof_mat, false)
+	kr_f.rotation_degrees.x = -20.0
+	var kr_b: MeshInstance3D = ChapterHelpers.spawn_box(kamling, "RoofBack", Vector3(0.0, 3.05, 0.82), Vector3(4.1, 0.18, 2.15), clay_roof_mat, false)
+	kr_b.rotation_degrees.x = 20.0
+	ChapterHelpers.spawn_box(kamling, "Kentongan", Vector3(-1.35, 1.88, -1.25), Vector3(0.16, 0.62, 0.16), bark_mat, false)
+
+	# Detail samping Warung Kalirejo (peti minuman, tong sampah drum, & bangku tambahan)
+	var w_side_y: float = TerrainBuilder.height_at(6.8, 38.6, false)
+	ChapterHelpers.spawn_box(det, "WarungDrumTrash", Vector3(6.8, w_side_y + 0.44, 38.6), Vector3(0.58, 0.88, 0.58), metal_mat, true)
+	ChapterHelpers.spawn_box(det, "WarungCrateStack", Vector3(-6.8, TerrainBuilder.height_at(-6.8, 39.2, false) + 0.36, 39.2), Vector3(0.95, 0.72, 0.75), crate_mat, true)
+	ChapterHelpers.spawn_box(det, "WarungPlanter", Vector3(-6.8, TerrainBuilder.height_at(-6.8, 37.6, false) + 0.30, 37.6), Vector3(0.9, 0.60, 0.9), conc_mat, true)
+	ChapterHelpers.spawn_box(det, "WarungBush", Vector3(-6.8, TerrainBuilder.height_at(-6.8, 37.6, false) + 0.82, 37.6), Vector3(0.8, 0.58, 0.8), foliage_mat, false)
+
+	# Detail halaman 4 rumah warga (pot tanaman, tumpukan kayu bakar, & tiang jemuran antar rumah)
+	for hx_d: float in [-33.0, -18.5, 18.5, 33.0]:
+		var hy_d: float = TerrainBuilder.height_at(hx_d, 35.8, false)
+		ChapterHelpers.spawn_box(det, "HousePlanter_%d" % int(hx_d), Vector3(hx_d - 3.6, hy_d + 0.28, 35.8), Vector3(0.85, 0.56, 0.85), conc_mat, true)
+		ChapterHelpers.spawn_box(det, "HouseBush_%d" % int(hx_d), Vector3(hx_d - 3.6, hy_d + 0.76, 35.8), Vector3(0.75, 0.55, 0.75), foliage_mat, false)
+		ChapterHelpers.spawn_box(det, "HouseFirewood_%d" % int(hx_d), Vector3(hx_d + 4.1, hy_d + 0.32, 36.4), Vector3(1.15, 0.64, 0.65), bark_mat, true)
+	for gap_x: float in [-25.8, 25.8]:
+		var g_y: float = TerrainBuilder.height_at(gap_x, 38.2, false)
+		ChapterHelpers.spawn_box(det, "ClothesPostL_%d" % int(gap_x), Vector3(gap_x - 1.6, g_y + 1.1, 38.2), Vector3(0.10, 2.2, 0.10), dark_wood_mat, true)
+		ChapterHelpers.spawn_box(det, "ClothesPostR_%d" % int(gap_x), Vector3(gap_x + 1.6, g_y + 1.1, 38.2), Vector3(0.10, 2.2, 0.10), dark_wood_mat, true)
+		ChapterHelpers.spawn_box(det, "ClothesLine_%d" % int(gap_x), Vector3(gap_x, g_y + 2.05, 38.2), Vector3(3.2, 0.03, 0.03), wire_mat, false)
+
+	# --- G. PALANG HORIZONTAL PAGAR PARKIR UTARA (MultiMesh 1 draw call!) ---
+	var rail_mesh: BoxMesh = BoxMesh.new()
+	rail_mesh.size = Vector3(4.0, 0.12, 0.10)
+	var rail_xforms: Array[Transform3D] = []
+	var rot_z_basis: Basis = Basis(Vector3.UP, PI * 0.5)
+	for rfz: int in range(-44, -12, 4):
+		for ry_off: float in [0.65, 1.45]:
+			rail_xforms.append(Transform3D(rot_z_basis, Vector3(-22.5, lot_y + ry_off, float(rfz))))
+			rail_xforms.append(Transform3D(rot_z_basis, Vector3(22.5, lot_y + ry_off, float(rfz))))
+	for rfx: int in range(-20, 21, 4):
+		if absf(float(rfx)) < 5.5:
+			continue
+		for ry_off2: float in [0.65, 1.45]:
+			rail_xforms.append(Transform3D(Basis.IDENTITY, Vector3(float(rfx), lot_y + ry_off2, -46.0)))
+	var rail_mm: MultiMesh = MultiMesh.new()
+	rail_mm.transform_format = MultiMesh.TRANSFORM_3D
+	rail_mm.mesh = rail_mesh
+	rail_mm.instance_count = rail_xforms.size()
+	for ri: int in range(rail_xforms.size()):
+		rail_mm.set_instance_transform(ri, rail_xforms[ri])
+	var rail_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	rail_mmi.name = "Ch5ParkingFenceRailsMM"
+	rail_mmi.multimesh = rail_mm
+	rail_mmi.material_override = dark_wood_mat
+	rail_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	det.add_child(rail_mmi)
+
+	return det
