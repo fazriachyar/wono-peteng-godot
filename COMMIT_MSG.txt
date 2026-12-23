@@ -1,7 +1,5 @@
-v1.2.32 (versionCode 219) [APK_REQUIRED]: Fix FaNa boot splash logo scale, universal touch-scroll, Continue Back button, phone badges & stuck phone hand
+v1.2.33 (versionCode 220) [PATCH_ONLY]: Modular World Detailing (WorldDetailProps) across Bab 1-7
 
-- Scaled down FaNa Interactive logo in assets/textures/ui/fana_boot_splash.png from 680px to 420x226 centered on 1280x720 pure black so it matches the clean, balanced studio splash proportion.
-- Added universal finger-drag + inertial momentum touch-scroll handler in scripts/mobile_hud.gd for all ScrollContainers (including Options Graphics/Audio) while preserving horizontal HSlider control.
-- Raised Main Menu submenu stack (anchor_bottom 0.992 -> 0.945) & Save Slot card (0.94 -> 0.895) and enlarged the Continue/Save Slot 'Kembali' buttons.
-- Wrapped phone app GridContainer in a MarginContainer (margin_top=10, margin_right=8) with increased v_separation so top-row notification badges are never clipped.
-- Added _force_close_phone() and _process self-healing sync guard (+ PlayerController.is_phone_open()) so closing the phone via Achievements, Logbook, or Keypad never leaves the player hand stuck holding the phone.
+- Added feature-modular scripts/world/world_detail_props.gd (class_name WorldDetailProps) hooked into WorldBuilder.build_chapter() before _optimize_world_meshes().
+- Added MultiMeshInstance3D micro-detailing (1-2 draw calls each, zero shadow overhead, distance culled): mossy trail stepping stones, Javanese bamboo patrol stakes with red warning ribbons, dry teak leaf-litter patches, industrial station/office floor debris (Bab 4-5), ritual basalt shards (Bab 7), and dynamic glowing forest fireflies / ritual embers.
+- Added chapter-specific GLB environmental storytelling vignettes (field packs, ritual offerings, twig totems, broken lanterns, tool crates) along Bab 1, Bab 2, and Bab 3 sightlines.

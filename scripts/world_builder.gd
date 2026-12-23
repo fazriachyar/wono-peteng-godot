@@ -33,6 +33,7 @@ static func build_chapter(chapter: GameManager.ChapterId, parent: Node3D) -> Dic
 			Ch7Builder.build(parent)
 		_:
 			res = build_chapter_1(parent)
+	WorldDetailProps.populate_chapter(chapter, parent)
 	_optimize_world_meshes(parent, chapter)
 	return res
 
