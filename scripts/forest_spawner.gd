@@ -21,6 +21,7 @@ var _fallen_log_mesh: ArrayMesh
 var _dyn_grass_mmi: MultiMeshInstance3D = null
 var _dyn_grass_mm: MultiMesh = null
 var _dyn_grass_last_center: Vector2 = Vector2(99999.0, 99999.0)
+var _last_shader_focus_pos: Vector3 = Vector3(99999.0, 99999.0, 99999.0)
 var _dyn_grass_radius: float = 25.0
 var _dyn_grass_cell: float = 1.05
 var _grass_work_buf: PackedFloat32Array = PackedFloat32Array()
@@ -425,9 +426,15 @@ func _tree_shade_factor(wx: float, wz: float) -> float:
 	return clampf(1.0 - sqrt(min_d2) / 3.4, 0.0, 1.0)
 
 
+func _ready() -> void:
+	set_process(false)
+
+
 func _process(_delta: float) -> void:
 	if _grass_job_active:
 		_step_grass_job(8)
+	else:
+		set_process(false)
 
 
 func _start_grass_job(cur_xz: Vector2, immediate: bool) -> void:
@@ -452,11 +459,14 @@ func _start_grass_job(cur_xz: Vector2, immediate: bool) -> void:
 
 	if immediate:
 		_step_grass_job(9999)
+	else:
+		set_process(true)
 
 
 func _step_grass_job(max_rows: int) -> void:
 	if not _grass_job_active or _dyn_grass_mm == null:
 		_grass_job_active = false
+		set_process(false)
 		return
 
 	var cell: float = _grass_job_cell
@@ -535,25 +545,29 @@ func _step_grass_job(max_rows: int) -> void:
 		_dyn_grass_mm.buffer = _grass_work_buf
 		_dyn_grass_mm.visible_instance_count = count
 		_grass_job_active = false
+		set_process(false)
 
 
 func update_player_focus(focus_world_pos: Vector3) -> void:
-	if _grass_mat != null:
-		_grass_mat.set_shader_parameter("player_pos", focus_world_pos)
-	if _fern_mat != null:
-		_fern_mat.set_shader_parameter("player_pos", focus_world_pos)
+	if focus_world_pos.distance_squared_to(_last_shader_focus_pos) >= 0.0025:
+		_last_shader_focus_pos = focus_world_pos
+		if _grass_mat != null:
+			_grass_mat.set_shader_parameter("player_pos", focus_world_pos)
+		if _fern_mat != null:
+			_fern_mat.set_shader_parameter("player_pos", focus_world_pos)
 	if _dyn_grass_mm == null:
 		return
 
 	var cur_xz: Vector2 = Vector2(focus_world_pos.x, focus_world_pos.z)
-	var dist: float = cur_xz.distance_to(_dyn_grass_last_center)
-	if dist > 16.0:
+	var dist_sq: float = cur_xz.distance_squared_to(_dyn_grass_last_center)
+	if dist_sq > 256.0:
 		# Lompatan besar (awal map / teleport / warmup benchmark): isi penuh langsung 1x
 		_start_grass_job(cur_xz, true)
 		return
 	if _grass_job_active:
 		return
-	if dist < (3.2 if GameManager.gfx_low_fx else 2.6):
+	var step_thresh: float = 3.2 if GameManager.gfx_low_fx else 2.6
+	if dist_sq < step_thresh * step_thresh:
 		return
 	_start_grass_job(cur_xz, false)
 

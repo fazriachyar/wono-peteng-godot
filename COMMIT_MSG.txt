@@ -1,1 +1,1 @@
-v1.0.6 (code 179 / v175): idle _process sleep on GpsMapCanvas, monochrome sweep on remaining amber UI elements, and squared-distance patrol lookup in Ch7EntityBoss [PATCH_ONLY]
+v1.0.7 (code 180 / v176): idle _process sleep & dirty-checked grass/fern shader uniforms in ForestSpawner, plus atomic settings.json write & corruption fallback in GameManager [PATCH_ONLY]

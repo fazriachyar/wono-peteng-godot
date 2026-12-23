@@ -933,9 +933,20 @@ func save_graphics_settings() -> void:
 		"haptic_enabled": haptic_enabled,
 		"camera_shake_scale": camera_shake_scale,
 	}
+	var json_str: String = JSON.stringify(payload, "\t")
+	var tmp_path: String = SETTINGS_PATH + ".tmp"
+	var tmp_file: FileAccess = FileAccess.open(tmp_path, FileAccess.WRITE)
+	if tmp_file != null:
+		tmp_file.store_string(json_str)
+		tmp_file.flush()
+		tmp_file.close()
+		var abs_tmp: String = ProjectSettings.globalize_path(tmp_path)
+		var abs_dst: String = ProjectSettings.globalize_path(SETTINGS_PATH)
+		if DirAccess.rename_absolute(abs_tmp, abs_dst) == OK:
+			return
 	var file: FileAccess = FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
 	if file != null:
-		file.store_string(JSON.stringify(payload, "\t"))
+		file.store_string(json_str)
 		file.close()
 
 
@@ -953,6 +964,10 @@ func load_graphics_settings() -> void:
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	file.close()
 	if not (parsed is Dictionary):
+		if OS.has_feature("android") or OS.has_feature("mobile"):
+			apply_graphics_preset("hemat", false)
+		else:
+			apply_graphics_preset("tinggi", false)
 		return
 	var d: Dictionary = parsed
 	gfx_preset = str(d.get("gfx_preset", "hemat"))
