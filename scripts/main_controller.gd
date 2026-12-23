@@ -4062,7 +4062,7 @@ func _apply_graphics_settings() -> void:
 	if _post_fx_layer != null and is_instance_valid(_post_fx_layer):
 		_post_fx_layer.visible = not GameManager.gfx_low_fx
 		if _post_fx_mat != null:
-			_post_fx_mat.set_shader_parameter("sharpen_strength", 0.24 if is_high_gfx else 0.14)
+			_post_fx_mat.set_shader_parameter("sharpen_strength", 0.55 if is_high_gfx else 0.35)
 	if sun_light != null and is_instance_valid(sun_light):
 		sun_light.shadow_enabled = GameManager.gfx_shadows_enabled
 		sun_light.shadow_bias = 0.024 if is_high_gfx else 0.028

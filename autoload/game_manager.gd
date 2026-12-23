@@ -1021,8 +1021,9 @@ func apply_runtime_graphics() -> void:
 	var vp: Viewport = get_viewport()
 	if vp != null:
 		vp.scaling_3d_scale = clampf(gfx_render_scale, 0.45, 1.00)
-		# Aktifkan FXAA pada preset Seimbang dan Tinggi agar 640p/720p dan tepi bayangan tetap halus tanpa gerigi
-		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if not gfx_low_fx else Viewport.SCREEN_SPACE_AA_DISABLED
+		# Di gl_compatibility (GLES3), anti-aliasing & CAS ditangani langsung oleh cinematic_post.gdshader agar tanpa warning
+		if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if not gfx_low_fx else Viewport.SCREEN_SPACE_AA_DISABLED
 
 
 func save_graphics_settings() -> void:

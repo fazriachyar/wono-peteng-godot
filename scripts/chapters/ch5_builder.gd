@@ -71,8 +71,9 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 		Color(0.68, 0.70, 0.64), 0.94, 0.0, Vector3(2.0, 2.0, 1.0), true
 	)
 	var dark_trim_mat: StandardMaterial3D = ChapterHelpers.make_material(
-		"res://assets/textures/pbr_props/prop_rusted_iron.png",
-		Color(0.45, 0.48, 0.46), 0.78, 0.35, Vector3(1.6, 1.6, 1.6), true
+		"res://assets/textures/pbr_props/prop_rusted_iron.png", "",
+		Color(0.45, 0.48, 0.46), 0.78, 0.35, Vector3(1.6, 1.6, 1.6), true,
+		"res://assets/textures/pbr_props/prop_rusted_iron_normal.png"
 	)
 	var glass_mat: StandardMaterial3D = StandardMaterial3D.new()
 	glass_mat.albedo_color = Color(0.70, 0.84, 0.88, 0.26)
@@ -82,16 +83,19 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 	glass_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	glass_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
 	var paper_mat: StandardMaterial3D = ChapterHelpers.make_material(
-		"res://assets/textures/pbr_props/prop_aged_paper_enamel.png",
-		Color(0.92, 0.88, 0.78), 0.88, 0.0, Vector3(2.0, 2.0, 2.0), true
+		"res://assets/textures/pbr_props/prop_aged_paper_enamel.png", "",
+		Color(0.92, 0.88, 0.78), 0.88, 0.0, Vector3(2.0, 2.0, 2.0), true,
+		"res://assets/textures/pbr_props/prop_aged_paper_enamel_normal.png"
 	)
 	var key_mat: StandardMaterial3D = ChapterHelpers.make_material(
-		"res://assets/textures/pbr_props/prop_aged_bronze_brass.png",
-		Color(0.98, 0.86, 0.52), 0.36, 0.72, Vector3(2.0, 2.0, 2.0), true
+		"res://assets/textures/pbr_props/prop_aged_bronze_brass.png", "",
+		Color(0.98, 0.86, 0.52), 0.36, 0.72, Vector3(2.0, 2.0, 2.0), true,
+		"res://assets/textures/pbr_props/prop_aged_bronze_brass_normal.png"
 	)
 	var doc_mat: StandardMaterial3D = ChapterHelpers.make_material(
-		"res://assets/textures/pbr_props/prop_aged_paper_enamel.png",
-		Color(0.90, 0.82, 0.66), 0.88, 0.0, Vector3(2.0, 2.0, 2.0), true
+		"res://assets/textures/pbr_props/prop_aged_paper_enamel.png", "",
+		Color(0.90, 0.82, 0.66), 0.88, 0.0, Vector3(2.0, 2.0, 2.0), true,
+		"res://assets/textures/pbr_props/prop_aged_paper_enamel_normal.png"
 	)
 	var supply_batt_mat: StandardMaterial3D = StandardMaterial3D.new()
 	supply_batt_mat.albedo_color = Color(0.22, 0.52, 0.78)

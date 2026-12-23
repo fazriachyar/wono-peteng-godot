@@ -1,1 +1,1 @@
-v1.2.2 (code 189 / v185): Mobile 720p/640p/540p 3D render cap, FXAA on High & Balanced, and smooth 2048px PCF anti-jagged shadows [PATCH_ONLY]
+v1.2.2 (code 189 / v186): Fix ch5_builder make_material compile error, GLES3 FXAA-lite + AMD CAS upscaling shader, 720p/640p/540p mobile cap & smooth 2048px shadows [APK_REQUIRED]
