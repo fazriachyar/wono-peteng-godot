@@ -1,1 +1,1 @@
-v1.0.4 (code 177 / v173): sync all remaining voice subtitles and cutscene timings across Ch1 Day 2-7, Ch2-Ch7, Radio HT, Ch4 chase intro, and village/office NPCs [PATCH_ONLY]
+v1.0.5 (code 178 / v174): pause-aware voice & bio-audio sync, monochrome cutscene subtitle fade-in & stale clear, and dirty-checked HUD _process [PATCH_ONLY]

@@ -200,6 +200,12 @@ func _process(delta: float) -> void:
 		needs_mix_update = true
 
 	var is_paused: bool = GameManager.state == GameManager.GameState.PAUSED
+	if _voice_player != null and _voice_player.stream_paused != is_paused:
+		_voice_player.stream_paused = is_paused
+	if _heartbeat_player != null and _heartbeat_player.stream_paused != is_paused:
+		_heartbeat_player.stream_paused = is_paused
+	if _breathing_player != null and _breathing_player.stream_paused != is_paused:
+		_breathing_player.stream_paused = is_paused
 	var target_pause_duck: float = -3.0 if is_paused else 0.0
 	if absf(_pause_duck_db - target_pause_duck) > 0.04:
 		var p_speed: float = 10.0 if is_paused else 6.5
@@ -377,6 +383,7 @@ func play_voice(path: String, volume_db: float = -1.5, fallback_path: String = "
 		(stream as AudioStreamOggVorbis).loop = false
 	_voice_player.stop()
 	_voice_base_db = volume_db
+	_voice_player.stream_paused = false
 	_voice_player.stream = stream
 	_voice_player.volume_db = _voice_base_db + _vol_offset_db(GameManager.audio_voice_vol)
 	_voice_player.play()
@@ -402,6 +409,7 @@ func _play_next_queued_voice() -> void:
 		if stream is AudioStreamOggVorbis:
 			(stream as AudioStreamOggVorbis).loop = false
 		_voice_base_db = _voice_queue_vol_db
+		_voice_player.stream_paused = false
 		_voice_player.stream = stream
 		_voice_player.volume_db = _voice_base_db + _vol_offset_db(GameManager.audio_voice_vol)
 		_voice_player.play()
@@ -438,7 +446,9 @@ func play_voice_random_no_repeat(category: String, paths: Array, volume_db: floa
 
 func stop_voice() -> void:
 	_voice_queue.clear()
-	_voice_player.stop()
+	if _voice_player != null:
+		_voice_player.stream_paused = false
+		_voice_player.stop()
 
 
 func _pick_varied_pitch(key: String, jitter: float) -> float:

@@ -16,6 +16,7 @@ var _cutscene_active: bool = false
 var _cutscene_overlay: Control = null
 var _cutscene_skip_btn: Button = null
 var _cutscene_sub_label: Label = null
+var _cutscene_sub_tween: Tween = null
 var _cutscene_chat_panel: PanelContainer = null
 var _cutscene_chat_sender: Label = null
 var _cutscene_chat_vbox: VBoxContainer = null
@@ -121,6 +122,14 @@ var _vignette_rect: ColorRect = null
 var _vignette_mat: ShaderMaterial = null
 var _vignette_pulse: float = 0.0
 var _vignette_accum: float = 0.0
+var _phone_idle_style: StyleBoxFlat = null
+var _phone_blink_style: StyleBoxFlat = null
+var _phone_was_blinking: int = -1
+var _hotbar_fl_on_style: StyleBoxFlat = null
+var _hotbar_fl_off_style: StyleBoxFlat = null
+var _hud_last_flashlight_on: int = -1
+var _sprint_styles: Array[StyleBoxFlat] = []
+var _hud_last_sprint_state: int = -1
 var _stats_panel: PanelContainer = null
 var _top_center_hud: VBoxContainer = null
 var _top_right_hud: VBoxContainer = null
@@ -392,28 +401,42 @@ func _process(delta: float) -> void:
 		_notif_timer -= delta
 		if _notif_timer <= 0.0:
 			_notif_panel.visible = false
-	# Dynamic Minimal HUD: redam bar stamina saat penuh, munculkan penuh saat terpakai
+	# Dynamic Minimal HUD: redam bar stamina saat penuh, munculkan penuh saat terpakai (dirty-checked)
 	if _stamina_bar != null and _stamina_bar.get_parent() is Control:
 		var st_row: Control = _stamina_bar.get_parent() as Control
 		var st_target_a: float = 0.28 if GameManager.stamina >= 97.5 else 1.0
-		st_row.modulate.a = lerpf(st_row.modulate.a, st_target_a, minf(1.0, delta * 5.0))
+		if absf(st_row.modulate.a - st_target_a) > 0.004:
+			st_row.modulate.a = lerpf(st_row.modulate.a, st_target_a, minf(1.0, delta * 5.0))
+		elif st_row.modulate.a != st_target_a:
+			st_row.modulate.a = st_target_a
 	if _hunger_bar != null and _hunger_bar.get_parent() is Control:
-		(_hunger_bar.get_parent() as Control).visible = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1)
+		var h_row: Control = _hunger_bar.get_parent() as Control
+		var want_hunger_vis: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1)
+		if h_row.visible != want_hunger_vis:
+			h_row.visible = want_hunger_vis
 	# Diegetic HUD: auto-fade stat panel & hotbar, hide Quest/Map pills (akses lewat HP), & blinking ikon HP saat notifikasi
 	var diegetic_on: bool = GameManager.diegetic_hud_enabled
-	if _quest_btn != null:
+	if _quest_btn != null and _quest_btn.visible == diegetic_on:
 		_quest_btn.visible = not diegetic_on
-	if _map_btn != null:
+	if _map_btn != null and _map_btn.visible == diegetic_on:
 		_map_btn.visible = not diegetic_on
-	_hud_stats_wake_timer = maxf(0.0, _hud_stats_wake_timer - delta)
-	_hud_hotbar_wake_timer = maxf(0.0, _hud_hotbar_wake_timer - delta)
+	if _hud_stats_wake_timer > 0.0:
+		_hud_stats_wake_timer = maxf(0.0, _hud_stats_wake_timer - delta)
+	if _hud_hotbar_wake_timer > 0.0:
+		_hud_hotbar_wake_timer = maxf(0.0, _hud_hotbar_wake_timer - delta)
 	if _stats_panel != null:
 		var stat_critical: bool = (GameManager.health < 45.0) or (GameManager.stamina < 35.0) or (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.hunger < 30.0)
 		var stats_target_a: float = 1.0 if ((not diegetic_on) or stat_critical or _hud_stats_wake_timer > 0.0) else 0.18
-		_stats_panel.modulate.a = lerpf(_stats_panel.modulate.a, stats_target_a, minf(1.0, delta * 4.5))
+		if absf(_stats_panel.modulate.a - stats_target_a) > 0.004:
+			_stats_panel.modulate.a = lerpf(_stats_panel.modulate.a, stats_target_a, minf(1.0, delta * 4.5))
+		elif _stats_panel.modulate.a != stats_target_a:
+			_stats_panel.modulate.a = stats_target_a
 	if _hotbar_panel != null:
 		var hotbar_target_a: float = 1.0 if ((not diegetic_on) or _hud_hotbar_wake_timer > 0.0) else 0.28
-		_hotbar_panel.modulate.a = lerpf(_hotbar_panel.modulate.a, hotbar_target_a, minf(1.0, delta * 4.5))
+		if absf(_hotbar_panel.modulate.a - hotbar_target_a) > 0.004:
+			_hotbar_panel.modulate.a = lerpf(_hotbar_panel.modulate.a, hotbar_target_a, minf(1.0, delta * 4.5))
+		elif _hotbar_panel.modulate.a != hotbar_target_a:
+			_hotbar_panel.modulate.a = hotbar_target_a
 	var phone_tut_active: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.current_day == 1 and QuestManager.ch1_day1_unpacked and not QuestManager.ch1_phone_tutorial_done)
 	var should_blink_phone: bool = (_phone_unread_alert or _has_unread_intro_chat or phone_tut_active) and (_phone_panel == null or not _phone_panel.visible) and GameManager.state == GameManager.GameState.PLAYING and not _cutscene_active
 	if _phone_btn != null:
@@ -421,16 +444,27 @@ func _process(delta: float) -> void:
 			var pulse_p: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.011)
 			var border_p: Color = Color(0.92, 0.95, 1.0, 0.78).lerp(Color(1.0, 1.0, 1.0, 0.98), pulse_p)
 			var bg_p: Color = Color(0.14, 0.16, 0.20, 0.52 + 0.24 * pulse_p)
-			_phone_btn.add_theme_stylebox_override("normal", _make_glow_circle_style(bg_p, border_p, Color(1.0, 1.0, 1.0, 0.26 + 0.24 * pulse_p), 28, 2, 12))
+			if _phone_blink_style == null:
+				_phone_blink_style = _make_glow_circle_style(bg_p, border_p, Color(1.0, 1.0, 1.0, 0.26 + 0.24 * pulse_p), 28, 2, 12)
+			else:
+				_phone_blink_style.bg_color = bg_p
+				_phone_blink_style.border_color = border_p
+				_phone_blink_style.shadow_color = Color(1.0, 1.0, 1.0, 0.26 + 0.24 * pulse_p)
+			if _phone_was_blinking != 1:
+				_phone_btn.add_theme_stylebox_override("normal", _phone_blink_style)
+				_phone_was_blinking = 1
 			_phone_btn.modulate = Color(1.0, 1.0, 1.0, 0.92 + 0.08 * pulse_p)
 			if _phone_notif_dot != null:
 				_phone_notif_dot.visible = true
 				_phone_notif_dot.modulate.a = 0.45 + 0.55 * pulse_p
-		else:
-			_phone_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.04, 0.045, 0.06, 0.56), Color(1.0, 1.0, 1.0, 0.28), 28, 1))
+		elif _phone_was_blinking != 0:
+			if _phone_idle_style == null:
+				_phone_idle_style = _make_box_style(Color(0.04, 0.045, 0.06, 0.56), Color(1.0, 1.0, 1.0, 0.28), 28, 1)
+			_phone_btn.add_theme_stylebox_override("normal", _phone_idle_style)
 			_phone_btn.modulate = Color.WHITE
 			if _phone_notif_dot != null:
 				_phone_notif_dot.visible = false
+			_phone_was_blinking = 0
 	# Update radial soft deep vignette (throttled 20Hz + auto-hide saat tenang di mode Hemat untuk hemat fill-rate Mali-G57)
 	_vignette_pulse = maxf(0.0, _vignette_pulse - delta * 1.35)
 	_vignette_accum += delta
@@ -472,35 +506,43 @@ func _process(delta: float) -> void:
 			_qte_feedback_lbl.visible = false
 	if GameManager.state == GameManager.GameState.PLAYING:
 		if _hotbar_badges.size() > 0:
-			_hotbar_badges[0].text = "ON" if GameManager.flashlight_on else "OFF"
-			_hotbar_badges[0].add_theme_color_override("font_color", Color(0.98, 0.99, 1.0) if GameManager.flashlight_on else Color(0.72, 0.76, 0.80))
-			if _hotbar_slot_btns.size() > 0:
-				var s0_border: Color = Color(1.0, 1.0, 1.0, 0.82) if GameManager.flashlight_on else Color(1.0, 1.0, 1.0, 0.20)
-				_hotbar_slot_btns[0].add_theme_stylebox_override("normal", _make_box_style(Color(0.11, 0.13, 0.15, 0.82), s0_border, 8, 2 if GameManager.flashlight_on else 1))
+			var fl_state: int = 1 if GameManager.flashlight_on else 0
+			if fl_state != _hud_last_flashlight_on:
+				_hud_last_flashlight_on = fl_state
+				_hotbar_badges[0].text = "ON" if GameManager.flashlight_on else "OFF"
+				_hotbar_badges[0].add_theme_color_override("font_color", Color(0.98, 0.99, 1.0) if GameManager.flashlight_on else Color(0.72, 0.76, 0.80))
+				if _hotbar_slot_btns.size() > 0:
+					if _hotbar_fl_on_style == null:
+						_hotbar_fl_on_style = _make_box_style(Color(0.11, 0.13, 0.15, 0.82), Color(1.0, 1.0, 1.0, 0.82), 8, 2)
+						_hotbar_fl_off_style = _make_box_style(Color(0.11, 0.13, 0.15, 0.82), Color(1.0, 1.0, 1.0, 0.20), 8, 1)
+					_hotbar_slot_btns[0].add_theme_stylebox_override("normal", _hotbar_fl_on_style if GameManager.flashlight_on else _hotbar_fl_off_style)
 		if _center_interact_wrap != null and _center_interact_wrap.visible and _center_interact_btn != null:
 			_interact_pulse_time += delta * 3.2
 			var pulse: float = 0.94 + 0.06 * sin(_interact_pulse_time)
 			_center_interact_btn.modulate = Color(1.0, 1.0, 1.0, pulse)
 		if _sprint_touch_btn != null and _player != null:
 			var moving_now: bool = _player.is_moving_input()
-			if moving_now:
-				if _sprint_touch_icon != null and _sprint_icon_tex != null:
-					_sprint_touch_icon.texture = _sprint_icon_tex
-				if _sprint_touch_label != null:
-					_sprint_touch_label.text = "LARI"
-				if _sprint_btn_holding:
-					_sprint_touch_btn.add_theme_stylebox_override("normal", _make_glow_circle_style(Color(0.20, 0.36, 0.28, 0.78), Color(0.72, 0.98, 0.80, 0.95), Color(0.45, 0.90, 0.65, 0.45), 58, 2, 12))
+			var sp_state: int = (3 if _sprint_btn_holding else 2) if moving_now else (1 if _player.is_sneaking else 0)
+			if sp_state != _hud_last_sprint_state:
+				_hud_last_sprint_state = sp_state
+				if _sprint_styles.is_empty():
+					_sprint_styles = [
+						_make_box_style(Color(0.04, 0.045, 0.06, 0.52), Color(1.0, 1.0, 1.0, 0.26), 58, 1),
+						_make_glow_circle_style(Color(0.14, 0.30, 0.42, 0.82), Color(0.55, 0.86, 1.0, 0.96), Color(0.35, 0.75, 0.98, 0.48), 58, 2, 12),
+						_make_box_style(Color(0.04, 0.045, 0.06, 0.52), Color(1.0, 1.0, 1.0, 0.30), 58, 1),
+						_make_glow_circle_style(Color(0.20, 0.36, 0.28, 0.78), Color(0.72, 0.98, 0.80, 0.95), Color(0.45, 0.90, 0.65, 0.45), 58, 2, 12),
+					]
+				if moving_now:
+					if _sprint_touch_icon != null and _sprint_icon_tex != null:
+						_sprint_touch_icon.texture = _sprint_icon_tex
+					if _sprint_touch_label != null:
+						_sprint_touch_label.text = "LARI"
 				else:
-					_sprint_touch_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.04, 0.045, 0.06, 0.52), Color(1.0, 1.0, 1.0, 0.30), 58, 1))
-			else:
-				if _sprint_touch_icon != null and _sneak_icon_tex != null:
-					_sprint_touch_icon.texture = _sneak_icon_tex
-				if _sprint_touch_label != null:
-					_sprint_touch_label.text = "SNEAK ON" if _player.is_sneaking else "SNEAK"
-				if _player.is_sneaking:
-					_sprint_touch_btn.add_theme_stylebox_override("normal", _make_glow_circle_style(Color(0.14, 0.30, 0.42, 0.82), Color(0.55, 0.86, 1.0, 0.96), Color(0.35, 0.75, 0.98, 0.48), 58, 2, 12))
-				else:
-					_sprint_touch_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.04, 0.045, 0.06, 0.52), Color(1.0, 1.0, 1.0, 0.26), 58, 1))
+					if _sprint_touch_icon != null and _sneak_icon_tex != null:
+						_sprint_touch_icon.texture = _sneak_icon_tex
+					if _sprint_touch_label != null:
+						_sprint_touch_label.text = "SNEAK ON" if _player.is_sneaking else "SNEAK"
+				_sprint_touch_btn.add_theme_stylebox_override("normal", _sprint_styles[sp_state])
 
 
 func _is_point_on_hud_button(pos: Vector2) -> bool:
@@ -3680,7 +3722,7 @@ func _build_cutscene_overlay() -> void:
 	_cutscene_sub_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_cutscene_sub_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_cutscene_sub_label.add_theme_font_size_override("font_size", 20)
-	_cutscene_sub_label.add_theme_color_override("font_color", Color(0.98, 0.95, 0.86))
+	_cutscene_sub_label.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99))
 	_cutscene_sub_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
 	_cutscene_sub_label.add_theme_constant_override("outline_size", 4)
 	_cutscene_sub_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -3772,8 +3814,11 @@ func set_cutscene_active(active: bool, subtitle_text: String = "", allow_skip: b
 		_cutscene_overlay.visible = active
 	if _cutscene_skip_btn != null:
 		_cutscene_skip_btn.visible = active and allow_skip
-	if not subtitle_text.is_empty() and _cutscene_sub_label != null:
-		_cutscene_sub_label.text = subtitle_text
+	if active:
+		if not subtitle_text.is_empty():
+			set_cutscene_subtitle(subtitle_text)
+	else:
+		set_cutscene_subtitle("")
 	if not active:
 		set_runner_controls_visible(false)
 		if _cutscene_chat_panel != null:
@@ -4262,8 +4307,19 @@ func _on_achievement_unlocked(ach_data: Dictionary) -> void:
 
 
 func set_cutscene_subtitle(text: String) -> void:
-	if _cutscene_sub_label != null:
-		_cutscene_sub_label.text = text
+	if _cutscene_sub_label == null:
+		return
+	if _cutscene_sub_label.text == text:
+		return
+	_cutscene_sub_label.text = text
+	if _cutscene_sub_tween != null and _cutscene_sub_tween.is_valid():
+		_cutscene_sub_tween.kill()
+	if text.is_empty():
+		_cutscene_sub_label.modulate.a = 0.0
+		return
+	_cutscene_sub_label.modulate.a = 0.0
+	_cutscene_sub_tween = create_tween()
+	_cutscene_sub_tween.tween_property(_cutscene_sub_label, "modulate:a", 1.0, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
 func show_cutscene_chat(sender: String, messages: Array) -> void:
