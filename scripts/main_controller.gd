@@ -23,6 +23,9 @@ var _rain_particles: GPUParticles3D = null
 var _rain_mat: ShaderMaterial = null
 var _gles3_prewarmed: bool = false
 var _rain_active: bool = false
+var _road_puddles_mm: MultiMeshInstance3D = null
+var _road_puddle_mat: ShaderMaterial = null
+var _post_rain_wetness: float = 0.0
 var _lightning_timer: float = 9.0
 var _lightning_flash: float = 0.0
 var _menu_diorama: Dictionary = {}
@@ -359,6 +362,7 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	var built: Dictionary = WorldBuilder.build_chapter(chapter, world_root)
 	if forest_spawner != null and forest_spawner.has_method("populate_forest"):
 		forest_spawner.populate_forest(is_ch2)
+	_spawn_road_puddles(chapter, is_ch2)
 	_day2_mud_group = built.get("day2_mud_group", null) as Node3D
 	_day2_plog_group = built.get("day2_plog_group", null) as Node3D
 	_ch1_extra_log_group = built.get("ch1_extra_log_group", null) as Node3D
@@ -4433,6 +4437,103 @@ func _update_rain_weather(delta: float, rain_intensity: float) -> void:
 			if _lightning_timer <= 0.0:
 				_lightning_timer = randf_range(8.5, 17.5)
 				_lightning_flash = 1.0
+	var in_menu_p: bool = (GameManager.state == GameManager.GameState.MAIN_MENU) and not (_benchmark_runner != null and _benchmark_runner.active)
+	var morning_after_rain: bool = (not in_menu_p and GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and (GameManager.current_day == 5 or GameManager.current_day == 6) and GameManager.hour_of_day < 11.5)
+	if should_rain:
+		_post_rain_wetness = minf(1.0, _post_rain_wetness + delta * (0.35 if in_menu_p else 0.10))
+	elif morning_after_rain:
+		_post_rain_wetness = maxf(_post_rain_wetness, 0.82)
+	else:
+		_post_rain_wetness = maxf(0.0, _post_rain_wetness - delta * 0.0085)
+	if _road_puddles_mm != null and is_instance_valid(_road_puddles_mm) and _road_puddle_mat != null:
+		var show_puddles: bool = (not GameManager.gfx_low_fx) and (_post_rain_wetness > 0.015)
+		if _road_puddles_mm.visible != show_puddles:
+			_road_puddles_mm.visible = show_puddles
+		if show_puddles:
+			var df_p: float = clampf(1.0 - GameManager.get_night_factor(), 0.0, 1.0)
+			var sky_r: Color = Color(0.16, 0.22, 0.34).lerp(Color(0.56, 0.68, 0.80), df_p)
+			var flash_p: float = maxf(_lightning_flash, _menu_lightning_flash if in_menu_p else 0.0)
+			_road_puddle_mat.set_shader_parameter("wetness", _post_rain_wetness)
+			_road_puddle_mat.set_shader_parameter("rain_strength", rain_intensity if should_rain else 0.0)
+			_road_puddle_mat.set_shader_parameter("sky_reflect_color", sky_r)
+			_road_puddle_mat.set_shader_parameter("lightning_boost", flash_p)
+
+
+func _spawn_road_puddles(chapter: GameManager.ChapterId, is_ch2: bool) -> void:
+	_road_puddles_mm = null
+	if not ResourceLoader.exists("res://shaders/rain_puddle.gdshader"):
+		return
+	var spots: Array[Array] = []
+	var is_kalirejo: bool = (chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_4) or chapter == GameManager.ChapterId.CHAPTER_5
+	if is_kalirejo:
+		spots = [
+			[Vector2(-16.0, 23.6), Vector2(3.8, 2.3), 0.2],
+			[Vector2(-6.5, 24.4), Vector2(4.2, 2.5), -0.3],
+			[Vector2(3.2, 23.5), Vector2(3.6, 2.2), 0.4],
+			[Vector2(14.5, 24.8), Vector2(4.0, 2.4), -0.2],
+			[Vector2(-2.0, 15.8), Vector2(3.2, 2.1), 0.5],
+			[Vector2(4.8, 17.5), Vector2(2.8, 1.9), -0.4],
+			[Vector2(-11.0, 32.5), Vector2(3.4, 2.2), 0.15],
+			[Vector2(8.5, 32.8), Vector2(3.1, 2.0), -0.35],
+		]
+	elif chapter == GameManager.ChapterId.CHAPTER_1:
+		spots = [
+			[Vector2(-1.8, 11.2), Vector2(3.1, 2.0), 0.25],
+			[Vector2(2.4, 15.6), Vector2(3.5, 2.2), -0.35],
+			[Vector2(-0.8, 22.4), Vector2(3.2, 2.1), 0.18],
+			[Vector2(1.5, 31.0), Vector2(3.6, 2.3), -0.22],
+			[Vector2(-2.2, 41.5), Vector2(3.4, 2.0), 0.4],
+			[Vector2(-7.8, 51.8), Vector2(4.2, 2.4), 0.1],
+			[Vector2(0.8, 52.4), Vector2(4.6, 2.6), -0.15],
+			[Vector2(8.5, 51.6), Vector2(3.9, 2.2), 0.3],
+			[Vector2(-0.6, -15.5), Vector2(2.8, 1.9), 0.5],
+			[Vector2(1.2, -32.0), Vector2(3.2, 2.0), -0.4],
+			[Vector2(-1.4, -52.5), Vector2(3.0, 2.1), 0.2],
+		]
+	elif is_ch2:
+		for pz: float in [-58.0, -40.0, -24.0, -8.0, 8.0, 24.0, 42.0, 58.0]:
+			var px: float = TerrainBuilder.ch2_trail_x(pz) + (0.6 if int(absf(pz)) % 16 == 0 else -0.5)
+			spots.append([Vector2(px, pz), Vector2(2.8, 2.0), pz * 0.13])
+	elif chapter == GameManager.ChapterId.CHAPTER_3:
+		for pz: float in [-52.0, -36.0, -18.0, -2.0, 14.0, 30.0, 46.0]:
+			spots.append([Vector2(1.2 if int(absf(pz)) % 12 == 0 else -1.1, pz), Vector2(3.4, 2.2), pz * 0.11])
+	else:
+		return
+	if spots.is_empty():
+		return
+	if _road_puddle_mat == null:
+		_road_puddle_mat = ShaderMaterial.new()
+		_road_puddle_mat.shader = ResourceLoader.load("res://shaders/rain_puddle.gdshader") as Shader
+	var plane: PlaneMesh = PlaneMesh.new()
+	plane.size = Vector2(1.0, 1.0)
+	plane.subdivide_width = 1
+	plane.subdivide_depth = 1
+	var mm: MultiMesh = MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = plane
+	mm.instance_count = spots.size()
+	for i: int in range(spots.size()):
+		var sp: Array = spots[i] as Array
+		var pt: Vector2 = sp[0] as Vector2
+		var sz: Vector2 = sp[1] as Vector2
+		var yaw: float = float(sp[2])
+		var hy: float = TerrainBuilder.height_at(pt.x, pt.y, is_ch2)
+		var hx: float = TerrainBuilder.height_at(pt.x + 0.6, pt.y, is_ch2) - TerrainBuilder.height_at(pt.x - 0.6, pt.y, is_ch2)
+		var hz: float = TerrainBuilder.height_at(pt.x, pt.y + 0.6, is_ch2) - TerrainBuilder.height_at(pt.x, pt.y - 0.6, is_ch2)
+		var up_n: Vector3 = Vector3(-hx, 1.2, -hz).normalized()
+		var fwd: Vector3 = Vector3(sin(yaw), 0.0, cos(yaw))
+		var right: Vector3 = up_n.cross(fwd).normalized()
+		fwd = right.cross(up_n).normalized()
+		var b: Basis = Basis(right * sz.x, up_n, fwd * sz.y)
+		mm.set_instance_transform(i, Transform3D(b, Vector3(pt.x, hy + 0.045, pt.y)))
+	_road_puddles_mm = MultiMeshInstance3D.new()
+	_road_puddles_mm.name = "RoadPuddlesMM"
+	_road_puddles_mm.multimesh = mm
+	_road_puddles_mm.material_override = _road_puddle_mat
+	_road_puddles_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_road_puddles_mm.visibility_range_end = 44.0
+	_road_puddles_mm.visible = (not GameManager.gfx_low_fx) and (_post_rain_wetness > 0.015)
+	world_root.add_child(_road_puddles_mm)
 				var th_path: String = "res://assets/audio/sfx/sfx_thunder_close.ogg" if randf() < 0.5 else "res://assets/audio/sfx/sfx_thunder_rumble.ogg"
 				AudioManager.play_sfx(th_path, -7.0 if indoors else -4.5, 0.08)
 		if _lightning_flash > 0.01:
