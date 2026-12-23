@@ -1640,7 +1640,7 @@ func _build_gameplay_hud() -> void:
 	# Ikon lapar ringkas (piring & garpu + tanda minus warna sesuai kondisi, bergaya The Sims)
 	_hunger_alert_box = PanelContainer.new()
 	_hunger_alert_box.name = "HungerAlertIcon"
-	_hunger_alert_box.position = Vector2(180, 14)
+	_hunger_alert_box.position = Vector2(16, 54)
 	_hunger_alert_box.custom_minimum_size = Vector2(36, 36)
 	_hunger_alert_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hunger_alert_box.visible = false
