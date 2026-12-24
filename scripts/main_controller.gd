@@ -3961,12 +3961,60 @@ func _on_ch7_handgun_fired(origin: Vector3, direction: Vector3) -> void:
 					best_kind = "stalker"
 					best_stalker = d
 	if best_kind == "boss" and is_instance_valid(boss7):
+		_spawn_bullet_impact_vfx(boss7.global_position + Vector3(0.0, 1.45, 0.0))
 		boss7.receive_gunshot_hit(origin)
 	elif best_kind == "stalker" and not best_stalker.is_empty():
+		var sn_hit: Node3D = best_stalker.get("node", null) as Node3D
+		if sn_hit != null and is_instance_valid(sn_hit):
+			_spawn_bullet_impact_vfx(sn_hit.global_position + Vector3(0.0, 1.25, 0.0))
 		AudioManager.play_sfx("res://assets/audio/sfx/sfx_axe_boss_impact.ogg", -1.0, 0.06)
 		GameManager.trigger_haptic(85, 0.9)
 		_defeat_ch7_stalker(best_stalker)
 		GameManager.push_notification("Penunggu Bayangan Tumbang!", "Satu tembakan langsung melumpuhkan bayangan penjaga Altar!", 3.2)
+
+
+func _spawn_bullet_impact_vfx(hit_pos: Vector3) -> void:
+	if world_root == null or not is_instance_valid(world_root):
+		return
+	var fx_root: Node3D = Node3D.new()
+	fx_root.name = "BulletImpactVfx"
+	fx_root.position = hit_pos
+	world_root.add_child(fx_root)
+
+	# Kilatan dampak singkat tanpa bayangan (mobile-friendly)
+	var flash: OmniLight3D = OmniLight3D.new()
+	flash.light_color = Color(1.0, 0.72, 0.34)
+	flash.light_energy = 3.8
+	flash.omni_range = 4.5
+	flash.shadow_enabled = false
+	fx_root.add_child(flash)
+
+	# Percikan & kepulan kabut ringan
+	var sparks: CPUParticles3D = CPUParticles3D.new()
+	sparks.one_shot = true
+	sparks.explosiveness = 0.95
+	sparks.amount = 14
+	sparks.lifetime = 0.34
+	sparks.spread = 58.0
+	sparks.initial_velocity_min = 2.2
+	sparks.initial_velocity_max = 5.4
+	sparks.gravity = Vector3(0.0, -7.5, 0.0)
+	var smesh: BoxMesh = BoxMesh.new()
+	smesh.size = Vector3(0.04, 0.04, 0.04)
+	var smat: StandardMaterial3D = StandardMaterial3D.new()
+	smat.albedo_color = Color(1.0, 0.78, 0.38)
+	smat.emission_enabled = true
+	smat.emission = Color(1.0, 0.62, 0.22)
+	smat.emission_energy_multiplier = 2.4
+	smesh.material = smat
+	sparks.mesh = smesh
+	fx_root.add_child(sparks)
+	sparks.emitting = true
+
+	var tw: Tween = fx_root.create_tween()
+	tw.tween_property(flash, "light_energy", 0.0, 0.14)
+	tw.tween_interval(0.32)
+	tw.tween_callback(fx_root.queue_free)
 
 
 func _on_ch7_stalker_attacked(stalker_index: int) -> void:

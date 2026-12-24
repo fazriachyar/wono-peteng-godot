@@ -1,1 +1,1 @@
-[APK_REQUIRED] v1.2.60 (v244): Overhaul Ekonomi & UI Clean Warung Pak Slamet (7 ikon baru, 4 upgrade, 3 Titipan Warga), Senjata Rahasia Bab 7 Pistol Dinas Polhut 1996 (HK USP 9mm + 3 SFX), dan Debug GOD Mode (New Game & Bab 7)
+[APK_REQUIRED] v1.2.61 (v245): Fix 5 parse error CI Godot 4.8 (quest_manager, ch5_builder, world_builder, ch7_builder, mobile_hud) + Poles rasa tembak Pistol Bab 7 (crosshair dinamis, efek percikan peluru 3D, peringatan peluru menipis)

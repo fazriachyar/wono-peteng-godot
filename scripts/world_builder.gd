@@ -1191,24 +1191,15 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 		_build_jurang_akar_props(parent)
 		if not QuestManager.ch2_armory_key_found:
 			var key_z: float = 64.0
-			var key_x: float = path_center_x(key_z) - 4.2
-			var key_y: float = TerrainBuilder.height_at(key_x, key_z, false)
-			var key_box: MeshInstance3D = MeshInstance3D.new()
-			key_box.name = "Ch2ArmoryKeyBoxMesh"
-			var kbm: BoxMesh = BoxMesh.new()
-			kbm.size = Vector3(0.32, 0.14, 0.22)
-			key_box.mesh = kbm
+			var key_x: float = TerrainBuilder.ch2_trail_x(key_z) - 4.2
+			var key_y: float = TerrainBuilder.height_at(key_x, key_z, true)
 			var kbmat: StandardMaterial3D = StandardMaterial3D.new()
 			kbmat.albedo_color = Color(0.24, 0.22, 0.20)
 			kbmat.metallic = 0.72
 			kbmat.roughness = 0.68
-			key_box.material_override = kbmat
-			key_box.position = Vector3(key_x, key_y + 0.08, key_z)
-			key_box.rotation_degrees = Vector3(0.0, 26.0, 0.0)
-			parent.add_child(key_box)
-			ChapterHelpers.add_interact_box(
+			ChapterHelpers.spawn_interactable(
 				parent, "Ch2ArmoryKeyObj", "Ambil Kunci Lemari Senjata Regu 1996", "ch2_armory_key",
-				Vector3(key_x, key_y + 0.22, key_z), Vector3(0.65, 0.55, 0.65), "pickup", true, 2.6
+				Vector3(key_x, key_y + 0.12, key_z), Vector3(0.36, 0.18, 0.26), kbmat, true, true
 			)
 		# Petunjuk Bioma Jurang Akar: Lencana & Catatan Peringatan Pak Darma di pangkal akar raksasa
 		if not QuestManager.ch2_clue_jurang:

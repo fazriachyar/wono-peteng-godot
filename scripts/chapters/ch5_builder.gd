@@ -316,25 +316,17 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 	else:
 		ChapterHelpers.spawn_interactable(
 			bldg, "Ch5Archive1966Obj", "Buka Brankas Berkas Perjanjian 1966", "ch5_archive_1966",
-			Vector3(-8.2, 1.24, -6.5)
+			Vector3(-8.2, 1.24, -6.5), Vector3(0.58, 0.18, 0.42), doc_mat, true, false
+		)
 		if not QuestManager.ch5_handgun_found:
-			var locker_mesh: MeshInstance3D = MeshInstance3D.new()
-			locker_mesh.name = "Ch5ArmoryLockerMesh"
-			var lm: BoxMesh = BoxMesh.new()
-			lm.size = Vector3(0.55, 1.55, 0.44)
-			locker_mesh.mesh = lm
 			var lmat: StandardMaterial3D = StandardMaterial3D.new()
 			lmat.albedo_color = Color(0.18, 0.21, 0.22)
 			lmat.metallic = 0.65
 			lmat.roughness = 0.58
-			locker_mesh.material_override = lmat
-			locker_mesh.position = Vector3(-10.45, 0.78, -8.15)
-			bldg.add_child(locker_mesh)
-			ChapterHelpers.add_interact_box(
+			ChapterHelpers.spawn_interactable(
 				bldg, "Ch5ArmoryLockerObj", "Buka Lemari Senjata Besi Regu 1996", "ch5_armory_locker",
-				Vector3(-10.15, 0.95, -8.15), Vector3(0.85, 1.45, 0.85), "inspect", false, 2.5
-			), Vector3(0.58, 0.18, 0.42), doc_mat, true, false
-		)
+				Vector3(-10.35, 0.88, -8.15), Vector3(0.56, 1.55, 0.46), lmat, false, false
+			)
 		ChapterHelpers.spawn_interactable(
 			bldg, "Ch5DarmaPhotoNoteObj", "Periksa Balik Foto Regu Polhut 1996", "ch5_note_darma_photo",
 			Vector3(-7.6, 1.95, -0.36), Vector3(0.85, 0.72, 0.35), null, true, false

@@ -2008,13 +2008,9 @@ func is_action_available(action_id: String) -> bool:
 				return GameManager.ch5_archive_1966_found and not ch5_pendopo_key_received
 			"ch5_breaker_switch":
 				return ch5_blackout_active and not ch5_breaker_restored
-			"ch2_armory_key":
-			return is_armory_secret_unlocked() and not ch2_armory_key_found
-		"ch5_armory_locker":
-			return GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5 and not ch5_handgun_found
-		"ch7_pickup_handgun_ammo":
-			return GameManager.current_chapter == GameManager.ChapterId.CHAPTER_7 and ch5_handgun_found and not ch7_handgun_ammo_found
-		"ch5_pickup_battery":
+			"ch5_armory_locker":
+				return not ch5_handgun_found
+			"ch5_pickup_battery":
 				return not ch5_battery_taken
 			"ch5_pickup_medkit":
 				return not ch5_medkit_taken
@@ -2024,6 +2020,8 @@ func is_action_available(action_id: String) -> bool:
 				return false
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_7:
 		match action_id:
+			"ch7_pickup_handgun_ammo":
+				return ch5_handgun_found and not ch7_handgun_ammo_found
 			"ch7_lantern_1":
 				return not ch7_lanterns_lit[0]
 			"ch7_lantern_2":
@@ -2127,6 +2125,8 @@ func is_action_available(action_id: String) -> bool:
 		match action_id:
 			"ch2_clue_pembalak":
 				return not ch2_clue_pembalak
+			"ch2_armory_key":
+				return is_armory_secret_unlocked() and not ch2_armory_key_found
 			"ch2_clue_jurang":
 				return not ch2_clue_jurang
 			"ch2_clue_rawa":

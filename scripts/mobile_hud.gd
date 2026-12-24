@@ -90,6 +90,10 @@ var _warung_active_tab: String = "buy"
 var _ch7_handgun_box: HBoxContainer = null
 var _ch7_handgun_toggle_btn: Button = null
 var _ch7_handgun_fire_btn: Button = null
+var _ch7_crosshair_root: Control = null
+var _ch7_crosshair_ticks: Array[ColorRect] = []
+var _ch7_crosshair_dot: ColorRect = null
+var _ch7_crosshair_spread: float = 0.0
 var _fana_logo_tap_count: int = 0
 var _fana_logo_last_tap_ms: int = 0
 var _save_slot_title_lbl: Label = null
@@ -355,6 +359,7 @@ func _ready() -> void:
 	QuestManager.keypad_puzzle_requested.connect(_open_keypad_puzzle)
 	QuestManager.warung_shop_requested.connect(_open_warung_shop)
 	QuestManager.inventory_updated.connect(_refresh_ch7_handgun_hud)
+	QuestManager.handgun_fired.connect(_on_handgun_fired_hud)
 	QuestManager.quest_updated.connect(_refresh_ch7_handgun_hud)
 	PatchLoader.status_changed.connect(_on_patch_status_changed)
 	PatchLoader.update_check_finished.connect(_on_patch_check_finished)
@@ -7529,8 +7534,8 @@ func _build_ch7_handgun_hud() -> void:
 	_ch7_handgun_toggle_btn.add_theme_stylebox_override("normal", _make_warung_box(Color(0.08, 0.10, 0.14, 0.88), Color(0.88, 0.72, 0.36, 0.72), 10, 1, 10, 6))
 	_ch7_handgun_toggle_btn.add_theme_stylebox_override("pressed", _make_warung_box(Color(0.22, 0.18, 0.08, 0.94), Color(0.96, 0.80, 0.44, 0.90), 10, 1, 10, 6))
 	_ch7_handgun_toggle_btn.pressed.connect(func() -> void:
-		if _player_ref != null and _player_ref.has_method("toggle_handgun"):
-			_player_ref.call("toggle_handgun")
+		if _player != null and _player.has_method("toggle_handgun"):
+			_player.call("toggle_handgun")
 			_refresh_ch7_handgun_hud()
 	)
 	_ch7_handgun_box.add_child(_ch7_handgun_toggle_btn)
@@ -7545,11 +7550,57 @@ func _build_ch7_handgun_hud() -> void:
 	_ch7_handgun_fire_btn.add_theme_stylebox_override("normal", _make_warung_box(Color(0.62, 0.14, 0.14, 0.92), Color(0.98, 0.46, 0.38, 0.88), 10, 1, 12, 6))
 	_ch7_handgun_fire_btn.add_theme_stylebox_override("pressed", _make_warung_box(Color(0.82, 0.22, 0.18, 0.96), Color(1.0, 0.62, 0.50, 0.95), 10, 1, 12, 6))
 	_ch7_handgun_fire_btn.pressed.connect(func() -> void:
-		if _player_ref != null and _player_ref.has_method("fire_handgun"):
-			_player_ref.call("fire_handgun")
+		if _player != null and _player.has_method("fire_handgun"):
+			_player.call("fire_handgun")
 			_refresh_ch7_handgun_hud()
 	)
 	_ch7_handgun_box.add_child(_ch7_handgun_fire_btn)
+
+	# Dynamic tactical crosshair (muncul hanya saat Pistol HK USP dipegang)
+	_ch7_crosshair_root = Control.new()
+	_ch7_crosshair_root.name = "Ch7HandgunCrosshair"
+	_ch7_crosshair_root.visible = false
+	_ch7_crosshair_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ch7_crosshair_root.set_anchors_preset(Control.PRESET_CENTER)
+	add_child(_ch7_crosshair_root)
+
+	_ch7_crosshair_dot = ColorRect.new()
+	_ch7_crosshair_dot.color = Color(0.98, 0.94, 0.84, 0.92)
+	_ch7_crosshair_dot.size = Vector2(3, 3)
+	_ch7_crosshair_dot.position = Vector2(-1.5, -1.5)
+	_ch7_crosshair_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ch7_crosshair_root.add_child(_ch7_crosshair_dot)
+
+	_ch7_crosshair_ticks.clear()
+	for ti: int in range(4):
+		var tick: ColorRect = ColorRect.new()
+		tick.color = Color(0.96, 0.92, 0.82, 0.80)
+		tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if ti < 2:
+			tick.size = Vector2(2, 8)
+		else:
+			tick.size = Vector2(8, 2)
+		_ch7_crosshair_root.add_child(tick)
+		_ch7_crosshair_ticks.append(tick)
+	_update_ch7_crosshair_layout(0.0)
+
+
+func _update_ch7_crosshair_layout(spread_px: float) -> void:
+	if _ch7_crosshair_ticks.size() < 4:
+		return
+	var gap: float = 6.0 + spread_px
+	_ch7_crosshair_ticks[0].position = Vector2(-1.0, -(gap + 8.0))
+	_ch7_crosshair_ticks[1].position = Vector2(-1.0, gap)
+	_ch7_crosshair_ticks[2].position = Vector2(-(gap + 8.0), -1.0)
+	_ch7_crosshair_ticks[3].position = Vector2(gap, -1.0)
+
+
+func _on_handgun_fired_hud(_origin: Vector3, _direction: Vector3) -> void:
+	_ch7_crosshair_spread = 14.0
+	_update_ch7_crosshair_layout(_ch7_crosshair_spread)
+	var tw: Tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_method(_update_ch7_crosshair_layout, 14.0, 0.0, 0.28)
+	_refresh_ch7_handgun_hud()
 
 
 func _refresh_ch7_handgun_hud() -> void:
@@ -7559,12 +7610,30 @@ func _refresh_ch7_handgun_hud() -> void:
 	_ch7_handgun_box.visible = usable
 	if not usable:
 		return
-	var eq: bool = _player_ref != null and _player_ref.has_method("is_handgun_equipped") and bool(_player_ref.call("is_handgun_equipped"))
+	var eq: bool = _player != null and _player.has_method("is_handgun_equipped") and bool(_player.call("is_handgun_equipped"))
 	if _ch7_handgun_toggle_btn != null:
 		var ammo_lbl: String = "%d" % QuestManager.handgun_ammo if GameManager.god_mode_enabled else "%d/5" % QuestManager.handgun_ammo
 		_ch7_handgun_toggle_btn.text = ("Simpan (%s)" if eq else "Pistol (%s)") % ammo_lbl
 	if _ch7_handgun_fire_btn != null:
 		_ch7_handgun_fire_btn.visible = eq
+		_ch7_handgun_fire_btn.disabled = (QuestManager.handgun_ammo <= 0)
+	var low_ammo: bool = (not GameManager.god_mode_enabled) and QuestManager.handgun_ammo <= 1
+	if _ch7_handgun_toggle_btn != null:
+		if QuestManager.handgun_ammo <= 0:
+			_ch7_handgun_toggle_btn.text = "Kosong (0/5)"
+			_ch7_handgun_toggle_btn.add_theme_color_override("font_color", Color(0.72, 0.56, 0.56))
+		elif low_ammo:
+			_ch7_handgun_toggle_btn.text = ("Simpan (1/5!)" if eq else "Pistol (1/5!)")
+			_ch7_handgun_toggle_btn.add_theme_color_override("font_color", Color(1.0, 0.62, 0.42))
+		else:
+			_ch7_handgun_toggle_btn.add_theme_color_override("font_color", Color(0.96, 0.94, 0.88))
+	if _ch7_crosshair_root != null:
+		_ch7_crosshair_root.visible = usable and eq
+		var c_col: Color = Color(1.0, 0.48, 0.36, 0.92) if low_ammo else Color(0.98, 0.94, 0.84, 0.90)
+		if _ch7_crosshair_dot != null:
+			_ch7_crosshair_dot.color = c_col
+		for tk: ColorRect in _ch7_crosshair_ticks:
+			tk.color = Color(c_col.r, c_col.g, c_col.b, 0.78)
 
 
 func _pulse_warung_saldo(positive: bool) -> void:

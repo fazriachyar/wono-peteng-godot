@@ -589,23 +589,15 @@ static func build(world_root: Node3D) -> void:
 	WorldBuilder._try_spawn_glb(s_gate, "res://assets/models/props_ch7/ch7_ceremonial_banner_pole.glb", Vector3(4.4, 0.0, -1.8), Vector3(1.05, 1.05, 1.05), PI)
 	if QuestManager.ch5_handgun_found and not QuestManager.ch7_handgun_ammo_found:
 		var ammo_pos: Vector3 = Vector3(-3.8, TerrainBuilder.height_at(-3.8, 16.5, false) - base_y + 0.16, 16.5)
-		var ammo_mesh: MeshInstance3D = MeshInstance3D.new()
-		ammo_mesh.name = "Ch7HandgunAmmoMesh"
-		var am_box: BoxMesh = BoxMesh.new()
-		am_box.size = Vector3(0.28, 0.14, 0.22)
-		ammo_mesh.mesh = am_box
 		var am_mat: StandardMaterial3D = StandardMaterial3D.new()
 		am_mat.albedo_color = Color(0.22, 0.26, 0.19)
 		am_mat.roughness = 0.72
 		am_mat.emission_enabled = true
 		am_mat.emission = Color(0.42, 0.30, 0.12)
 		am_mat.emission_energy_multiplier = 0.45
-		ammo_mesh.material_override = am_mat
-		ammo_mesh.position = ammo_pos
-		hub.add_child(ammo_mesh)
-		ChapterHelpers.add_interact_box(
+		ChapterHelpers.spawn_interactable(
 			hub, "Ch7HandgunAmmoObj", "Ambil Magasin 9mm Pak Darma (5 Peluru)", "ch7_pickup_handgun_ammo",
-			ammo_pos + Vector3(0.0, 0.18, 0.0), Vector3(0.75, 0.65, 0.75), "pickup", true, 3.0
+			ammo_pos, Vector3(0.32, 0.18, 0.26), am_mat, true, true
 		)
 	WorldBuilder._try_spawn_glb(s_gate, "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(-3.8, 0.0, 2.2), Vector3(1.05, 1.05, 1.05), 0.4)
 	WorldBuilder._try_spawn_glb(s_gate, "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(3.8, 0.0, 2.2), Vector3(1.05, 1.05, 1.05), -0.4)
