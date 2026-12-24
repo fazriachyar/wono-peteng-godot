@@ -1,1 +1,1 @@
-v1.2.97 (v281): Optimize Pos Sektor IV light overlap, stop GLES3 OmniLight visible-toggle stalls in Ch1/Ch3, throttle rain ambient calls & rain_wetness updates (zero visual quality loss)
+v1.2.98 (v282): Fix GDScript parse error (else before elif in _update_rain_weather) + v281 indoor/rain/Ch3 performance optimizations

@@ -5315,12 +5315,12 @@ func _update_rain_weather(delta: float, rain_intensity: float) -> void:
 	if should_rain != _rain_active:
 		_rain_active = should_rain
 		_rain_particles.emitting = should_rain
+		if not should_rain:
+			_last_rain_amb_db = -999.0
 		if should_rain:
 			var init_rain_db: float = lerpf(-23.0, -10.5, rain_intensity)
 			_last_rain_amb_db = init_rain_db
 			AudioManager.play_ambient("res://assets/audio/sfx/amb_night_rain.ogg", init_rain_db)
-		else:
-			_last_rain_amb_db = -999.0
 		elif GameManager.state == GameManager.GameState.PLAYING:
 			if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1:
 				var is_n: bool = GameManager.get_night_factor() >= 0.55
