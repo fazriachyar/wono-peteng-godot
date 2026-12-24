@@ -13,77 +13,77 @@ const ITEM_CATALOG: Dictionary = {
 		"name": "Buah Berry Hutan",
 		"type": "Konsumsi",
 		"icon": "res://assets/textures/items/item_berry.png",
-		"effect": "+18 Lapar  |  +8 Stamina",
+		"effect": "Mengganjal lapar ringan & menyegarkan",
 		"desc": "Buah liar segar dari pinggir hutan Sektor IV. Cukup mengganjal perut saat patroli.",
 	},
 	"mushroom": {
 		"name": "Jamur Liar",
 		"type": "Konsumsi",
 		"icon": "res://assets/textures/items/item_mushroom.png",
-		"effect": "+16 Lapar  |  +6 HP",
+		"effect": "Mengganjal lapar & meredakan luka ringan",
 		"desc": "Jamur hutan aman konsumsi yang tumbuh di tanah lembap sekitar pohon besar.",
 	},
 	"herb": {
 		"name": "Daun Herbal Hutan",
 		"type": "Obat Alami",
 		"icon": "res://assets/textures/items/item_herb.png",
-		"effect": "+24 HP  |  +10 Stamina",
+		"effect": "Meredakan luka gores & kelelahan",
 		"desc": "Daun obat tradisional Jawa untuk meredakan luka gores dan kelelahan.",
 	},
 	"honey": {
 		"name": "Sarang Madu Liar",
 		"type": "Konsumsi",
 		"icon": "res://assets/textures/items/item_honey.png",
-		"effect": "+28 Lapar  |  +30 Stamina  |  +12 HP",
+		"effect": "Mengembalikan tenaga & mengganjal lapar",
 		"desc": "Madu hutan murni berenergi tinggi, sangat berguna saat berlari di malam hari.",
 	},
 	"bamboo_water": {
 		"name": "Air Bambu",
 		"type": "Minuman",
 		"icon": "res://assets/textures/items/item_bamboo_water.png",
-		"effect": "+36 Stamina  |  +10 Lapar",
+		"effect": "Menyegarkan napas & meredakan dahaga",
 		"desc": "Air embun bersih yang ditampung dalam ruas bambu hutan.",
 	},
 	"resin": {
 		"name": "Getah Pinus (Resin)",
 		"type": "Daya Senter",
 		"icon": "res://assets/textures/items/item_resin.png",
-		"effect": "+45% Baterai Senter",
+		"effect": "Mengisi daya darurat senter",
 		"desc": "Resin pinus pekat untuk memulihkan daya darurat baterai senter dinas.",
 	},
 	"kopi_tubruk": {
 		"name": "Kopi Tubruk Sachet",
 		"type": "Minuman Warung",
 		"icon": "res://assets/textures/items/item_kopi_tubruk.png",
-		"effect": "+40 Stamina  |  -22% Panik",
+		"effect": "Menyegarkan tenaga & menenangkan pikiran",
 		"desc": "Kopi hitam pekat dari Warung Pak Slamet. Menjaga fokus dan meredakan rasa panik di malam hari.",
 	},
 	"jamu_tolak": {
 		"name": "Jamu Racikan Bu Ratna",
 		"type": "Obat Tradisional",
 		"icon": "res://assets/textures/items/item_jamu_tolak.png",
-		"effect": "+38 HP  |  +28 Stamina  |  -18% Panik",
+		"effect": "Memulihkan luka, tenaga & meredakan panik",
 		"desc": "Ramuan empon-empon hangat racikan Bu Ratna. Lebih ampuh dari daun herbal mentah.",
 	},
 	"battery_alkaline": {
 		"name": "Baterai Alkaline AA",
 		"type": "Daya Senter",
 		"icon": "res://assets/textures/items/item_battery_alkaline.png",
-		"effect": "+65% Baterai Senter",
+		"effect": "Mengisi ulang daya senter",
 		"desc": "Sepasang baterai AA cadangan dari warung desa. Simpan untuk ekspedisi hutan gelap.",
 	},
 	"p3k_warung": {
 		"name": "Kotak P3K Lapangan",
 		"type": "Medis",
 		"icon": "res://assets/textures/items/item_medkit.png",
-		"effect": "+70 HP  |  +15 Stamina",
+		"effect": "Perawatan darurat untuk luka berat",
 		"desc": "Perban steril, antiseptik, dan salep luka untuk pemulihan darurat.",
 	},
 	"ransum_kaleng": {
 		"name": "Ransum Kaleng Dinas",
 		"type": "Konsumsi",
 		"icon": "res://assets/textures/items/item_ration.png",
-		"effect": "+55 Lapar  |  +20 Stamina",
+		"effect": "Mengenyangkan & memulihkan tenaga",
 		"desc": "Makanan kaleng padat kalori untuk patroli panjang di luar pos.",
 	},
 }
@@ -351,7 +351,7 @@ func _rebuild_equipment_list() -> void:
 		var golok_on: bool = _player_ref != null and _player_ref.has_method("is_golok_equipped") and bool(_player_ref.call("is_golok_equipped"))
 		_add_item_card(
 			"Golok Pembalak",
-			"Status: %s | Tebasan cepat jarak dekat" % ("DIPEGANG" if golok_on else "DI RANSEL"),
+			"Status: %s | Golok tajam peninggalan pembalak liar" % ("DIPEGANG" if golok_on else "DI RANSEL"),
 			"res://assets/textures/items/item_golok.png",
 			"Simpan" if golok_on else "Pegang",
 			func() -> void:
@@ -365,7 +365,7 @@ func _rebuild_equipment_list() -> void:
 		var kayu_on: bool = _player_ref != null and _player_ref.has_method("is_kayu_sakti_equipped") and bool(_player_ref.call("is_kayu_sakti_equipped"))
 		_add_item_card(
 			"Kayu Sakti",
-			"Status: %s | Regen HP lambat, gerak melambat, damage sangat kecil" % ("DIPEGANG" if kayu_on else "DI RANSEL"),
+			"Status: %s | Ranting tua hangat yang terasa berat di langkah" % ("DIPEGANG" if kayu_on else "DI RANSEL"),
 			"res://assets/textures/items/item_kayu_sakti.png",
 			"Simpan" if kayu_on else "Pegang",
 			func() -> void:
@@ -379,7 +379,7 @@ func _rebuild_equipment_list() -> void:
 		var belati_on: bool = _player_ref != null and _player_ref.has_method("is_belati_karat_equipped") and bool(_player_ref.call("is_belati_karat_equipped"))
 		_add_item_card(
 			"Belati Karat Rawa",
-			"Status: %s | Damage sedang + racun tinggi musuh, meracuni pemegang" % ("DIPEGANG" if belati_on else "DI RANSEL"),
+			"Status: %s | Belati tua berkarat amis yang terasa perih di kulit" % ("DIPEGANG" if belati_on else "DI RANSEL"),
 			"res://assets/textures/items/item_belati_karat.png",
 			"Simpan" if belati_on else "Pegang",
 			func() -> void:

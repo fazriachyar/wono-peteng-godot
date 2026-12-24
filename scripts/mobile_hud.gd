@@ -3082,7 +3082,7 @@ func _build_phone_equipment_grid() -> void:
 			"name": "Golok Pembalak",
 			"icon": "res://assets/textures/items/item_golok.png",
 			"badge": "AKTIF" if golok_on else "SIAP",
-			"effect": "Tebasan cepat & lincah untuk pertahanan jarak dekat",
+			"effect": "Golok tajam peninggalan pembalak liar. Ringan diayunkan.",
 			"btn": "Simpan" if golok_on else "Pegang",
 			"active": golok_on,
 		})
@@ -3095,7 +3095,7 @@ func _build_phone_equipment_grid() -> void:
 			"name": "Kayu Sakti",
 			"icon": "res://assets/textures/items/item_kayu_sakti.png",
 			"badge": "AKTIF" if kayu_on else "SIAP",
-			"effect": "Regenerasi HP lambat saat dipegang | Gerak lebih lambat | Damage sangat kecil",
+			"effect": "Ranting tua dari Jurang Akar. Terasa hangat di genggaman, namun berat dibawa melangkah.",
 			"btn": "Simpan" if kayu_on else "Pegang",
 			"active": kayu_on,
 		})
@@ -3107,8 +3107,8 @@ func _build_phone_equipment_grid() -> void:
 			"cat": "tools",
 			"name": "Belati Karat Rawa",
 			"icon": "res://assets/textures/items/item_belati_karat.png",
-			"badge": "RACUN" if belati_on else "SIAP",
-			"effect": "Damage sedang + racun tinggi ke musuh | Meracuni HP sendiri saat dipegang",
+			"badge": "AKTIF" if belati_on else "SIAP",
+			"effect": "Belati tua dari dasar Rawa Kabut. Karatnya berbau amis dan terasa perih di kulit.",
 			"btn": "Simpan" if belati_on else "Pegang",
 			"active": belati_on,
 		})
@@ -3128,17 +3128,17 @@ func _build_phone_equipment_grid() -> void:
 		})
 	# 2) Item Konsumsi (Consumables)
 	var cons_meta: Dictionary = {
-		"berry": {"name": "Buah Berry Hutan", "icon": "res://assets/textures/items/item_berry.png", "effect": "+18 Lapar | +8 Stamina"},
-		"mushroom": {"name": "Jamur Liar", "icon": "res://assets/textures/items/item_mushroom.png", "effect": "+16 Lapar | +6 HP"},
-		"herb": {"name": "Daun Herbal", "icon": "res://assets/textures/items/item_herb.png", "effect": "+24 HP | +10 Stamina"},
-		"honey": {"name": "Sarang Madu Liar", "icon": "res://assets/textures/items/item_honey.png", "effect": "+28 Lapar | +30 Stamina | +12 HP"},
-		"bamboo_water": {"name": "Air Bambu", "icon": "res://assets/textures/items/item_bamboo_water.png", "effect": "+36 Stamina | +10 Lapar"},
-		"resin": {"name": "Getah Pinus (Resin)", "icon": "res://assets/textures/items/item_resin.png", "effect": "+45% Baterai Senter"},
-		"kopi_tubruk": {"name": "Kopi Tubruk Sachet", "icon": "res://assets/textures/items/item_kopi_tubruk.png", "effect": "+40 Stamina | -22% Panik"},
-		"jamu_tolak": {"name": "Jamu Racikan Bu Ratna", "icon": "res://assets/textures/items/item_jamu_tolak.png", "effect": "+38 HP | +28 Stamina | -18% Panik"},
-		"battery_alkaline": {"name": "Baterai Alkaline AA", "icon": "res://assets/textures/items/item_battery_alkaline.png", "effect": "+65% Baterai Senter"},
-		"p3k_warung": {"name": "Kotak P3K Lapangan", "icon": "res://assets/textures/items/item_medkit.png", "effect": "+70 HP | +15 Stamina"},
-		"ransum_kaleng": {"name": "Ransum Kaleng Dinas", "icon": "res://assets/textures/items/item_ration.png", "effect": "+55 Lapar | +20 Stamina"},
+		"berry": {"name": "Buah Berry Hutan", "icon": "res://assets/textures/items/item_berry.png", "effect": "Mengganjal lapar ringan & menyegarkan"},
+		"mushroom": {"name": "Jamur Liar", "icon": "res://assets/textures/items/item_mushroom.png", "effect": "Mengganjal lapar & meredakan luka ringan"},
+		"herb": {"name": "Daun Herbal", "icon": "res://assets/textures/items/item_herb.png", "effect": "Meredakan luka gores & kelelahan"},
+		"honey": {"name": "Sarang Madu Liar", "icon": "res://assets/textures/items/item_honey.png", "effect": "Mengembalikan tenaga & mengganjal lapar"},
+		"bamboo_water": {"name": "Air Bambu", "icon": "res://assets/textures/items/item_bamboo_water.png", "effect": "Menyegarkan napas & meredakan dahaga"},
+		"resin": {"name": "Getah Pinus (Resin)", "icon": "res://assets/textures/items/item_resin.png", "effect": "Mengisi daya darurat senter"},
+		"kopi_tubruk": {"name": "Kopi Tubruk Sachet", "icon": "res://assets/textures/items/item_kopi_tubruk.png", "effect": "Menyegarkan tenaga & menenangkan pikiran"},
+		"jamu_tolak": {"name": "Jamu Racikan Bu Ratna", "icon": "res://assets/textures/items/item_jamu_tolak.png", "effect": "Memulihkan luka, tenaga & meredakan panik"},
+		"battery_alkaline": {"name": "Baterai Alkaline AA", "icon": "res://assets/textures/items/item_battery_alkaline.png", "effect": "Mengisi ulang daya senter"},
+		"p3k_warung": {"name": "Kotak P3K Lapangan", "icon": "res://assets/textures/items/item_medkit.png", "effect": "Perawatan darurat untuk luka berat"},
+		"ransum_kaleng": {"name": "Ransum Kaleng Dinas", "icon": "res://assets/textures/items/item_ration.png", "effect": "Mengenyangkan & memulihkan tenaga"},
 	}
 	for cid: String in cons_meta.keys():
 		var qty: int = int(QuestManager.consumables.get(cid, 0))
@@ -7570,7 +7570,7 @@ func _build_difficulty_panel() -> void:
 		{
 			"diff": int(GameManager.Difficulty.STORY),
 			"title": "CERITA  (Mudah)",
-			"desc": "Fokus menikmati kisah horor. Damage musuh -35%, kecepatan musuh -14%, baterai & lapar lebih awet, jendela QTE lebih lega.",
+			"desc": "Fokus menikmati kisah horor. Ancaman musuh lebih ringan, pergerakan musuh lebih lambat, daya senter & tenaga lebih awet.",
 			"accent": Color(0.46, 0.82, 0.58),
 		},
 		{
@@ -7582,7 +7582,7 @@ func _build_difficulty_panel() -> void:
 		{
 			"diff": int(GameManager.Difficulty.NIGHTMARE),
 			"title": "MIMPI BURUK  (Sulit)",
-			"desc": "Untuk pemain veteran. Damage +35%, musuh lebih agresif & cepat, baterai serta lapar cepat terkuras, tanpa bantuan adaptif.",
+			"desc": "Untuk pemain veteran. Musuh jauh lebih agresif dan mematikan, daya senter serta tenaga cepat terkuras, tanpa bantuan adaptif.",
 			"accent": Color(0.96, 0.42, 0.36),
 		},
 	]

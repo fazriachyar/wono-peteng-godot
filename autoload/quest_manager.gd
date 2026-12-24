@@ -864,7 +864,7 @@ func get_active_objective_data() -> Dictionary:
 						l_idx7 = i7
 						break
 				var boss_hint_short: String = "Arena aman! Nyalakan 3 Lentera (%d/3)." % get_ch7_lantern_count() if ch7_boss_defeated else "Nyalakan 3 Lentera (%d/3). Sorot senter/tebas Penunggu!" % get_ch7_lantern_count()
-				var boss_hint_detail: String = "Penunggu Wono Peteng telah tumbang! Nyalakan sisa Lentera Penanda Arah (Barat Daya, Tenggara, Utara) untuk membuka Altar Segel." if ch7_boss_defeated else "Wujud Asli Penunggu Wono Peteng berpatroli di sekitar pendopo. Nyalakan ketiga Lentera Penanda Arah (Barat Daya, Tenggara, Utara). Arahkan senter <12m untuk stun 4 detik, lalu dekati & tebas dengan Kapak (waspadai regenerasi HP bila tidak diserang!)."
+				var boss_hint_detail: String = "Penunggu Wono Peteng telah tumbang! Nyalakan sisa Lentera Penanda Arah (Barat Daya, Tenggara, Utara) untuk membuka Altar Segel." if ch7_boss_defeated else "Wujud Asli Penunggu Wono Peteng berpatroli di sekitar pendopo. Nyalakan ketiga Lentera Penanda Arah (Barat Daya, Tenggara, Utara). Sorot dengan senter dari jarak dekat untuk menghentikannya sesaat, lalu serang sebelum ia sempat pulih kembali."
 				return _make_obj(
 					"ch7_lanterns",
 					l_names7[l_idx7],
@@ -1987,40 +1987,40 @@ func use_selected_consumable() -> bool:
 	match selected_consumable:
 		"berry":
 			GameManager.heal_and_feed(5.0, 22.0, 15.0)
-			GameManager.push_notification("Makan Berry Hutan", "Lapar +22%, Stamina +15%.", 2.5)
+			GameManager.push_notification("Makan Berry Hutan", "Rasa manisnya cukup mengganjal perut dan menyegarkan napas.", 2.5)
 		"herb":
 			GameManager.heal_and_feed(28.0, 8.0, 20.0)
-			GameManager.push_notification("Kunyah Herbal Hutan", "Nyawa +28, Stamina +20%.", 2.5)
+			GameManager.push_notification("Kunyah Herbal Hutan", "Daun herbal pahit mulai meredakan perih luka dan letih.", 2.5)
 		"honey":
 			GameManager.heal_and_feed(15.0, 35.0, 35.0)
-			GameManager.push_notification("Minum Madu Liar", "Lapar +35%, Stamina +35%, Nyawa +15.", 2.5)
+			GameManager.push_notification("Minum Madu Liar", "Madu hutan hangat mengembalikan tenaga dan meredakan lapar.", 2.5)
 		"bamboo_water":
 			GameManager.heal_and_feed(10.0, 18.0, 45.0)
-			GameManager.push_notification("Minum Air Bambu", "Stamina +45%, Lapar +18%.", 2.5)
+			GameManager.push_notification("Minum Air Bambu", "Air embun dingin menyegarkan tenggorokan dan memulihkan napas.", 2.5)
 		"mushroom":
 			GameManager.heal_and_feed(8.0, 26.0, 10.0)
-			GameManager.push_notification("Makan Jamur Liar", "Lapar +26%, Nyawa +8.", 2.5)
+			GameManager.push_notification("Makan Jamur Liar", "Jamur liar cukup mengganjal perut yang kosong.", 2.5)
 		"resin":
 			var resin_batt: float = 56.0 if has_upgrade("upg_powerbank") else 45.0
 			GameManager.heal_and_feed(0.0, 0.0, 10.0, resin_batt)
-			GameManager.push_notification("Olah Getah Pinus", "Energi cadangan senter +%d%%." % int(resin_batt), 2.5)
+			GameManager.push_notification("Olah Getah Pinus", "Getah pinus membantu memulihkan daya darurat senter.", 2.5)
 		"kopi_tubruk":
 			GameManager.heal_and_feed(4.0, 8.0, 40.0, 0.0, 0.22)
-			GameManager.push_notification("Minum Kopi Tubruk", "Stamina +40%, pikiran jauh lebih tenang (-22% Panik).", 2.8)
+			GameManager.push_notification("Minum Kopi Tubruk", "Kopi hitam pekat mengembalikan fokus dan menenangkan detak jantung.", 2.8)
 		"jamu_tolak":
 			GameManager.heal_and_feed(38.0, 10.0, 28.0, 0.0, 0.18)
-			GameManager.push_notification("Minum Jamu Bu Ratna", "Nyawa +38, Stamina +28%, Panik -18%.", 2.8)
+			GameManager.push_notification("Minum Jamu Bu Ratna", "Hangatnya ramuan Bu Ratna meredakan luka, letih, dan rasa gemetar.", 2.8)
 		"battery_alkaline":
 			var alk_batt: float = 82.0 if has_upgrade("upg_powerbank") else 65.0
 			GameManager.heal_and_feed(0.0, 0.0, 5.0, alk_batt)
 			AudioManager.play_sfx("res://assets/audio/sfx/flashlight_click.ogg", -6.0, 0.06)
-			GameManager.push_notification("Ganti Baterai Alkaline", "Daya senter terisi +%d%%." % int(alk_batt), 2.8)
+			GameManager.push_notification("Ganti Baterai Alkaline", "Baterai baru terpasang, cahaya senter kembali terang.", 2.8)
 		"p3k_warung":
 			GameManager.heal_and_feed(70.0, 0.0, 15.0, 0.0, 0.08)
-			GameManager.push_notification("Pakai Kotak P3K", "Luka dibalut rapi. Nyawa +70, Stamina +15%.", 2.8)
+			GameManager.push_notification("Pakai Kotak P3K", "Luka dibalut perban steril, rasa nyeri jauh berkurang.", 2.8)
 		"ransum_kaleng":
 			GameManager.heal_and_feed(12.0, 55.0, 20.0)
-			GameManager.push_notification("Makan Ransum Kaleng", "Lapar +55%, Stamina +20%, Nyawa +12.", 2.8)
+			GameManager.push_notification("Makan Ransum Kaleng", "Perut kembali terisi penuh dan tenaga berangsur pulih.", 2.8)
 
 	if int(consumables[selected_consumable]) <= 0:
 		cycle_consumable()
@@ -2547,7 +2547,7 @@ func handle_story_action(action_id: String) -> bool:
 			auto_assign_quick_slot("golok")
 			AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -4.0, 0.14)
 			_add_log("Kamp Pembalak", "Menemukan Golok Pembalak yang tergeletak di tanah dekat tenda pembalak liar.")
-			GameManager.push_notification("Golok Pembalak Diambil", "Golok tebas cepat dari kamp pembalak kini tersedia di Equipment & slot cepat.", 4.5)
+			GameManager.push_notification("Golok Pembalak Diambil", "Golok peninggalan pembalak liar kini tersimpan di ransel.", 4.5)
 			inventory_updated.emit()
 			quest_updated.emit()
 			return true
@@ -2558,8 +2558,8 @@ func handle_story_action(action_id: String) -> bool:
 			ch2_kayu_sakti_collected = true
 			auto_assign_quick_slot("kayu_sakti")
 			AudioManager.play_sfx("res://assets/audio/sfx/seal_ritual_drone.ogg", -8.0, 0.06)
-			_add_log("Temuan Langka - Jurang Akar", "Menemukan Kayu Sakti di ujung terpencil Jurang Akar. Hawa hangatnya memulihkan luka perlahan saat dipegang, meski langkah terasa lebih berat.")
-			GameManager.push_notification("Kayu Sakti Ditemukan!", "Memulihkan HP perlahan saat dipegang, namun memperlambat gerak & damage paling kecil.", 5.5)
+			_add_log("Temuan Langka - Jurang Akar", "Menemukan sebatang kayu tua di ujung terpencil Jurang Akar. Permukaannya terasa hangat aneh saat digenggam, namun bobotnya seperti memberatkan langkah.")
+			GameManager.push_notification("Kayu Sakti Ditemukan", "Sebatang kayu tua dari ujung Jurang Akar. Terasa hangat di tangan, namun langkah terasa lebih berat.", 5.0)
 			inventory_updated.emit()
 			quest_updated.emit()
 			return true
@@ -2570,8 +2570,8 @@ func handle_story_action(action_id: String) -> bool:
 			ch2_belati_karat_collected = true
 			auto_assign_quick_slot("belati_karat")
 			AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -5.0, 0.22)
-			_add_log("Temuan Langka - Rawa Kabut", "Menemukan Belati Karat yang tenggelam di ujung danau Rawa Kabut. Bilah berkaratnya beracun keras bagi musuh, namun ikut meracuni pemegangnya.")
-			GameManager.push_notification("Belati Karat Ditemukan!", "Memberi racun tinggi ke musuh & damage sedang, tapi perlahan meracuni HP saat dipegang.", 5.5)
+			_add_log("Temuan Langka - Rawa Kabut", "Menemukan belati tua yang lama tenggelam di dasar Rawa Kabut. Karat kehijauannya berbau amis dan terasa perih di kulit.")
+			GameManager.push_notification("Belati Karat Ditemukan", "Belati tua dari dasar Rawa Kabut. Bilahnya berkarat pekat dan terasa perih bila terlalu lama digenggam.", 5.0)
 			inventory_updated.emit()
 			quest_updated.emit()
 			return true
@@ -4713,7 +4713,7 @@ func get_warung_buy_catalog() -> Array[Dictionary]:
 		{
 			"id": "kopi_tubruk",
 			"name": "Kopi Tubruk Sachet",
-			"effect": "+40 Stamina | -22% Panik",
+			"effect": "Menyegarkan tenaga & menenangkan pikiran",
 			"desc": "Kopi hitam pekat khas warung desa untuk menjaga fokus saat malam.",
 			"price": 18000,
 			"stock": 4,
@@ -4722,7 +4722,7 @@ func get_warung_buy_catalog() -> Array[Dictionary]:
 		{
 			"id": "battery_alkaline",
 			"name": "Baterai Alkaline AA",
-			"effect": "+65% Baterai Senter",
+			"effect": "Mengisi ulang daya senter",
 			"desc": "Masuk ke tas sebagai cadangan daya saat ekspedisi hutan gelap.",
 			"price": 32000,
 			"stock": 3,
@@ -4731,7 +4731,7 @@ func get_warung_buy_catalog() -> Array[Dictionary]:
 		{
 			"id": "jamu_tolak",
 			"name": "Jamu Racikan Bu Ratna",
-			"effect": "+38 HP | +28 Stamina | -18% Panik",
+			"effect": "Memulihkan luka, tenaga & meredakan panik",
 			"desc": "Ramuan empon-empon hangat untuk memulihkan luka dan meredakan gemetar.",
 			"price": 28000,
 			"stock": 3,
@@ -4740,7 +4740,7 @@ func get_warung_buy_catalog() -> Array[Dictionary]:
 		{
 			"id": "ransum_kaleng",
 			"name": "Ransum Kaleng Dinas",
-			"effect": "+55 Lapar | +20 Stamina",
+			"effect": "Mengenyangkan & memulihkan tenaga",
 			"desc": "Makanan kaleng padat kalori, tahan lama untuk patroli panjang.",
 			"price": 26000,
 			"stock": 3,
@@ -4749,7 +4749,7 @@ func get_warung_buy_catalog() -> Array[Dictionary]:
 		{
 			"id": "p3k_warung",
 			"name": "Kotak P3K Lapangan",
-			"effect": "+70 HP | +15 Stamina",
+			"effect": "Perawatan darurat untuk luka berat",
 			"desc": "Perban steril dan antiseptik lengkap untuk cedera berat.",
 			"price": 48000,
 			"stock": 2,
@@ -4758,7 +4758,7 @@ func get_warung_buy_catalog() -> Array[Dictionary]:
 		{
 			"id": "bamboo_water",
 			"name": "Air Mineral / Bambu",
-			"effect": "+45 Stamina | +18 Lapar",
+			"effect": "Menyegarkan napas & meredakan dahaga",
 			"desc": "Bekal minum bersih untuk mencegah kelelahan saat berlari.",
 			"price": 14000,
 			"stock": 4,
@@ -4772,7 +4772,7 @@ func get_warung_upgrade_catalog() -> Array[Dictionary]:
 		{
 			"id": "upg_led_module",
 			"name": "Modul LED Hemat Daya",
-			"effect": "Baterai senter 35% lebih irit",
+			"effect": "Daya senter jauh lebih hemat",
 			"desc": "Reflektor LED efisien yang langsung menggantikan bohlam standar senter dinas.",
 			"price": 85000,
 			"icon": "res://assets/textures/items/item_upg_led.png",
@@ -4780,7 +4780,7 @@ func get_warung_upgrade_catalog() -> Array[Dictionary]:
 		{
 			"id": "upg_jungle_boots",
 			"name": "Sepatu Boot Hutan Polhut",
-			"effect": "Stamina lari 30% lebih irit | Regen +20%",
+			"effect": "Langkah lari lebih ringan & napas cepat pulih",
 			"desc": "Sol karet tebal anti-selip. Sangat membantu saat menghindar di jalur berlumpur.",
 			"price": 95000,
 			"icon": "res://assets/textures/items/item_upg_boots.png",
@@ -4788,7 +4788,7 @@ func get_warung_upgrade_catalog() -> Array[Dictionary]:
 		{
 			"id": "upg_powerbank",
 			"name": "Powerbank Lapangan",
-			"effect": "Isi ulang pasif 2x cepat | +25% efek baterai/resin",
+			"effect": "Daya senter cepat pulih & baterai lebih awet",
 			"desc": "Cadangan daya kedap air untuk menjaga senter dan HP tetap hidup di hutan.",
 			"price": 110000,
 			"icon": "res://assets/textures/items/item_upg_powerbank.png",

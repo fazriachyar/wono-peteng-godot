@@ -408,7 +408,7 @@ func receive_axe_hit(attacker_pos: Vector3, weapon_id: String = "axe") -> bool:
 	elif was_recovering:
 		GameManager.push_notification(
 			"Regenerasi Digagalkan!",
-			"Tebasan kapak menghentikan pemulihan Penunggu! (-%.0f HP)" % dmg,
+			"Seranganmu memutus pemulihan Penunggu!",
 			2.6
 		)
 	_update_healthbar_3d()
@@ -469,13 +469,13 @@ func receive_gunshot_hit(from_pos: Vector3) -> bool:
 		_play_roar_3d(0.0)
 		GameManager.push_notification(
 			"FASE 2: AMARAH PENUNGGU!",
-			"Tembakan melukai keras Penunggu! Terhenti 4.5 detik, bersiaplah karena gerakannya makin liar!",
+			"Tembakan melukai keras Penunggu! Gerakannya terhenti sesaat, bersiaplah karena ia makin liar!",
 			4.2
 		)
 	elif was_recovering:
-		GameManager.push_notification("Regenerasi Digagalkan!", "Tembakan telak memutus pemulihan Penunggu! (-34 HP)", 3.2)
+		GameManager.push_notification("Pemulihan Digagalkan!", "Tembakan telak memutus pemulihan Penunggu!", 3.2)
 	else:
-		GameManager.push_notification("Tembakan Telak!", "Penunggu terpental dan terhenti 4.5 detik! (-34 HP)", 3.2)
+		GameManager.push_notification("Tembakan Telak!", "Penunggu terpental dan terhenti sesaat!", 3.2)
 	_update_healthbar_3d()
 	return true
 
@@ -605,7 +605,7 @@ func _trigger_stun() -> void:
 	GameManager.horror_pulse.emit(0.45)
 	GameManager.push_notification(
 		"Entitas Tersilaukan!",
-		"Penunggu Wono Peteng terhenti 4 detik! Manfaatkan untuk menyalakan lentera atau sembunyi.",
+		"Penunggu Wono Peteng terhenti sesaat! Manfaatkan untuk menyalakan lentera atau sembunyi.",
 		4.0
 	)
 
