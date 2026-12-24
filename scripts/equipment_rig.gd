@@ -60,9 +60,9 @@ const HANDGUN_PATH: String = "res://assets/models/equipment/handgun_usp.glb"
 @export var axe_model_offset: Vector3 = Vector3(-0.055, -0.015, 0.035)
 
 @export_group("Handgun Grip Offset")
-@export var handgun_offset_pos: Vector3 = Vector3(0.030, 0.086, 0.048)
-@export var handgun_offset_rot_deg: Vector3 = Vector3(-56.0, 84.0, 0.0)
-@export var handgun_offset_scale: Vector3 = Vector3(0.00125, 0.00125, 0.00125)
+@export var handgun_offset_pos: Vector3 = Vector3(0.028, 0.084, 0.046)
+@export var handgun_offset_rot_deg: Vector3 = Vector3(-54.0, 76.0, 165.0)
+@export var handgun_offset_scale: Vector3 = Vector3(0.00108, 0.00108, 0.00108)
 
 @export_group("Handphone Grip Offset")
 @export var phone_offset_pos: Vector3 = Vector3(0.014, 0.126, 0.035)
@@ -1122,7 +1122,7 @@ func _build_hand_attachments() -> void:
 		hg_pivot,
 		HANDGUN_PATH,
 		"HandgunModel",
-		Vector3(185.0, -14.0, 0.0),
+		Vector3(180.0, 8.0, 0.0),
 		false
 	)
 	_handgun_muzzle_light = OmniLight3D.new()

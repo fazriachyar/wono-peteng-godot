@@ -1,1 +1,1 @@
-fix(handgun,hud): fix 3D HK USP scale/offset, main menu crosshair bug, and unify circular shoot/weapon HUD [PATCH_ONLY]
+fix(handgun): flip HK USP upright in Bima right hand and align barrel to crosshair [PATCH_ONLY]
