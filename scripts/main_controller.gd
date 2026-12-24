@@ -1473,9 +1473,9 @@ func _update_atmosphere(_delta: float) -> void:
 	if is_ch2 and not in_menu:
 		match GameManager.ch2_zone:
 			GameManager.ForestZone.JURANG_AKAR:
-				night_fog_col = Color(0.055, 0.06, 0.095)
+				night_fog_col = Color(0.055, 0.062, 0.064)
 			GameManager.ForestZone.RAWA_KABUT:
-				night_fog_col = Color(0.065, 0.105, 0.10)
+				night_fog_col = Color(0.062, 0.074, 0.068)
 			GameManager.ForestZone.RIMBA_PEMBALAK:
 				night_fog_col = Color(0.075, 0.07, 0.065)
 	env.fog_light_color = Color(0.03, 0.035, 0.04) if in_cave else night_fog_col.lerp(day_fog_col, day_factor).lerp(sunset_fog_col, sunset_factor * 0.75)
@@ -1632,7 +1632,7 @@ func _update_atmosphere(_delta: float) -> void:
 				env.fog_sky_affect = 0.24
 			else:
 				# Klimaks: kabut pekat kelabu-merah tua redup
-				sun_light.light_color = Color(0.40, 0.30, 0.36)
+				sun_light.light_color = Color(0.36, 0.32, 0.30)
 				sun_light.light_energy = 0.14
 				env.ambient_light_color = Color(0.07, 0.05, 0.06)
 				env.ambient_light_energy = 0.15
@@ -3395,7 +3395,7 @@ func _start_monster_jumpscare(duration: float = 0.92, lock_duration: float = 0.7
 		_night_stalker_anim.seek(0.0, true)
 		_night_stalker_anim.speed_scale = 1.45
 	if _night_stalker_light != null and is_instance_valid(_night_stalker_light):
-		_night_stalker_light.light_color = Color(0.76, 0.84, 0.96)
+		_night_stalker_light.light_color = Color(0.86, 0.85, 0.82)
 	_position_jumpscare_stalker(0.016)
 
 
@@ -4034,7 +4034,7 @@ func _sync_ch6_props() -> void:
 				ol6.light_color = Color(1.0, 0.56, 0.24)
 				ol6.light_energy = 1.65
 			else:
-				ol6.light_color = Color(0.46, 0.54, 0.62)
+				ol6.light_color = Color(0.36, 0.34, 0.32)
 				ol6.light_energy = 0.40
 		if i < mats6.size() and mats6[i] is StandardMaterial3D:
 			var fm6: StandardMaterial3D = mats6[i] as StandardMaterial3D
@@ -4048,7 +4048,7 @@ func _sync_ch6_props() -> void:
 				fm6.emission = Color(1.0, 0.52, 0.18)
 				fm6.emission_energy_multiplier = 3.0
 			else:
-				fm6.emission = Color(0.32, 0.40, 0.48)
+				fm6.emission = Color(0.30, 0.28, 0.26)
 				fm6.emission_energy_multiplier = 0.6
 	var g_nodes6: Array = _ch6_refs.get("guardian_nodes", []) as Array
 	if g_nodes6.size() >= 2:

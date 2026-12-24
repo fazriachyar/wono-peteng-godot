@@ -402,8 +402,6 @@ static func build(world_root: Node3D) -> void:
 	WorldBuilder._try_spawn_glb(tunnel, "res://assets/models/props_ch4/ch4_coal_bunker_shovel.glb", Vector3(5.6, 0.0, 2.2), Vector3(1.05, 1.05, 1.05), -0.55)
 	WorldBuilder._try_spawn_glb(t_gate, "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", Vector3(-1.1, 2.35, 0.14), Vector3(1.18, 1.18, 1.18), 0.0)
 	WorldBuilder._try_spawn_glb(t_gate, "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", Vector3(1.1, 2.35, 0.14), Vector3(1.18, 1.18, 1.18), 0.0)
-	# OmniLight3D #4: cahaya samar di dalam mulut terowongan (TOTAL tepat 4 lampu!)
-	ChapterHelpers.spawn_local_light(tunnel, "TunnelMouthLight", Vector3(0.0, 3.2, -4.5), Color(0.45, 0.68, 0.72), 1.55, 16.0)
 
 	ChapterHelpers.spawn_interactable(
 		tunnel, "Ch4ExitTunnelObj", "Masuki Terowongan ke Pos Induk Kehutanan (Chapter 5)", "ch4_exit_tunnel",

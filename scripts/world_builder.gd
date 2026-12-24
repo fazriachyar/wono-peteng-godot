@@ -1196,7 +1196,6 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 			parent, "ExitGate", exit_label, "ch2_exit_gate",
 			Vector3(0.0, exit_y + 1.3, -113.4), Vector3(4.4, 2.6, 1.2), false, false
 		)
-		_spawn_local_light(parent, "ExitLantern", Vector3(0.0, exit_y + 3.6, -113.4), Color(0.95, 0.68, 0.28), 1.9, 13.0)
 	else:
 		for bi: int in range(5):
 			var bx: float = -4.8 + float(bi) * 2.4
@@ -1259,7 +1258,6 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 				Vector3(badge_x, badge_y + 0.35, 18.0), Vector3(0.55, 0.30, 0.55),
 				Color(0.94, 0.78, 0.22), "res://assets/models/darma_logbook.glb", true, true
 			)
-			_spawn_local_light(parent, "BadgeGlow", Vector3(badge_x, badge_y + 1.1, 18.0), Color(1.0, 0.82, 0.30), 1.35, 9.0)
 	elif zone == GameManager.ForestZone.RAWA_KABUT:
 		_build_rawa_kabut_props(parent, gate_wood_mat, bark_mat)
 		# Petunjuk Bioma Rawa Kabut: Tas Lapangan & Repeater HT Pak Darma
@@ -1293,7 +1291,6 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 				Vector3(rep_x, rep_y + 0.65, 24.0), Vector3(0.75, 1.1, 0.65),
 				Color(0.28, 0.34, 0.30), "res://assets/models/radio_ht.glb", true, false
 			)
-			_spawn_local_light(parent, "RepeaterLight", Vector3(rep_x, rep_y + 1.7, 24.0), Color(0.22, 0.85, 0.42), 1.45, 10.0)
 	elif zone == GameManager.ForestZone.RIMBA_PEMBALAK:
 		_build_rimba_pembalak_props(parent, bark_mat, gate_wood_mat)
 		# Petunjuk Bioma Rimba Pembalak (Hutan Gundul): Catatan & Rekaman Kamp Pembalak
@@ -1317,7 +1314,6 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 				Vector3(note_x, note_y + 0.92, note_z), Vector3(0.55, 0.22, 0.45),
 				Color(0.86, 0.80, 0.64), "res://assets/models/darma_logbook.glb", true, false
 			)
-			_spawn_local_light(parent, "NoteFaintGlow", Vector3(note_x, note_y + 1.6, note_z), Color(0.95, 0.62, 0.25), 1.25, 8.5)
 		# Senjata Looting Kamp Pembalak: Golok tergeletak di tanah dekat tenda & tunggul catatan
 		if not QuestManager.ch2_golok_collected:
 			var gx: float = TerrainBuilder.ch2_trail_x(-6.0) + 8.3
@@ -1351,14 +1347,6 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 									q_nodes.append(ch_n)
 						g_wrap.add_child(g_n3)
 						golok_int.add_child(g_wrap)
-			var g_glint: OmniLight3D = OmniLight3D.new()
-			g_glint.name = "PembalakGolokGlint"
-			g_glint.position = Vector3(0.0, 0.42, 0.0)
-			g_glint.light_color = Color(0.95, 0.84, 0.62)
-			g_glint.light_energy = 0.55
-			g_glint.omni_range = 3.4
-			g_glint.shadow_enabled = false
-			golok_int.add_child(g_glint)
 
 	# 2b. Suplai darurat kontekstual per bioma Bab 2 (baterai, getah pinus, bekal, obat) + pity-spawn jika kritis
 	_spawn_ch2_biome_supplies(parent, zone)
@@ -1432,8 +1420,6 @@ static func _spawn_ch2_biome_supplies(parent: Node3D, zone: GameManager.ForestZo
 			parent, "Ch2Supply_%s" % sp_key, str(sp["prompt"]), act_id,
 			pos, sp["size"] as Vector3, sp["col"] as Color, str(sp["model"]), true, true
 		)
-		if bool(sp.get("glow", false)):
-			_spawn_local_light(parent, "Ch2SupplyGlow_%s" % sp_key, pos + Vector3(0.0, 0.55, 0.0), Color(0.95, 0.78, 0.36), 0.55, 4.2)
 
 
 static func _build_pt_loop_forest_props(parent: Node3D, loop_idx: int, rock_mat: Material, bark_mat: Material) -> void:
@@ -1459,9 +1445,6 @@ static func _build_pt_loop_forest_props(parent: Node3D, loop_idx: int, rock_mat:
 			rock_mat, true
 		)
 
-	# Cahaya kabut amat redup di tengah persimpangan agar 3 jalur tanah tetap terbaca saat malam tanpa papan petunjuk
-	var center_y: float = TerrainBuilder.height_at(0.0, 60.0, true)
-	_spawn_local_light(fork_root, "ForkMoonMist", Vector3(0.0, center_y + 2.6, 60.0), Color(0.55, 0.68, 0.82), 0.72, 16.0)
 
 	# Anomali psikologis ala P.T. yang berubah setiap loop (tumpukan batu keramat, lentera mati/merah, batang tumbang di tepi)
 	if loop_idx >= 1:
@@ -1481,8 +1464,6 @@ static func _build_pt_loop_forest_props(parent: Node3D, loop_idx: int, rock_mat:
 			)
 		_try_spawn_glb(fork_root, "res://assets/models/props_ch1/ch1_twig_totem.glb", Vector3(ax + side * 0.85, ay, anom_z - 0.5), Vector3(1.15, 1.15, 1.15), float(loop_idx) * 1.3)
 		_try_spawn_glb(fork_root, "res://assets/models/props_ch1/ch1_ritual_offering.glb", Vector3(ax - side * 0.72, ay + 0.02, anom_z + 0.35), Vector3(1.25, 1.25, 1.25), 0.5)
-		var glow_col: Color = Color(0.95, 0.22, 0.14) if loop_idx >= 2 else Color(0.95, 0.64, 0.24)
-		_spawn_local_light(fork_root, "PTAnomalyGlow", Vector3(ax, ay + 1.1, anom_z), glow_col, 1.05, 9.5)
 
 	if loop_idx >= 2:
 		# Tunggul tua dengan tanda cakaran di dekat persimpangan
@@ -1595,9 +1576,6 @@ static func _build_jurang_akar_props(parent: Node3D) -> void:
 			var mid_p: Vector3 = (sh_p + Vector3(foot_x, foot_y, foot_z)) * 0.5 + Vector3(side_s * 0.6, 0.7, 0.4)
 			_spawn_connected_root_tube(root_node, "RootButtress_%d_%s" % [a_idx, "R" if side_s > 0.0 else "L"], [sh_p, mid_p, Vector3(foot_x, foot_y, foot_z)], 0.54, 0.36, sacred_root_mat)
 
-		if a_idx % 2 == 0:
-			var ty: float = TerrainBuilder.height_at(tx, az, true)
-			_spawn_local_light(root_node, "RootMistGlow_%d" % a_idx, Vector3(tx, ty + 2.8, az), Color(0.55, 0.82, 0.62), 0.75, 13.0)
 
 	# 3) Jaringan akar raksasa MENJALAR DI PERMUKAAN TANAH menyambung sepanjang pinggir jurang kiri & kanan
 	for side_g: float in [-1.0, 1.0]:
@@ -1699,7 +1677,6 @@ static func _build_rawa_kabut_props(parent: Node3D, wood_mat: Material, bark_mat
 				_spawn_box(plank_holder, "Post_%s" % ("L" if sx < 0.0 else "R"), Vector3(sx, 0.05, 0.0), Vector3(0.15, 1.65, 0.15), bark_mat, false)
 		if idx > 0 and idx < bridge_pts.size() - 2 and idx % 6 == 2:
 			_try_spawn_glb(plank_holder, "res://assets/models/props_ch2/ch2b_hanging_storm_lantern.glb", Vector3(1.25, 0.88, 0.0), Vector3(1.05, 1.05, 1.05), 0.0)
-			_spawn_local_light(plank_holder, "SwampLantern", Vector3(1.25, 1.10, 0.0), Color(0.45, 0.86, 0.68), 0.95, 11.5)
 
 	# Pohon-pohon mati (snag) mencuat dari air rawa di kiri & kanan jembatan
 	for s_i: int in range(18):
@@ -1865,10 +1842,9 @@ static func _build_rimba_pembalak_props(parent: Node3D, bark_mat: Material, wood
 		fire_pit.material_override = ash_mat
 		camp.add_child(fire_pit)
 
-	# Tiang kayu + lentera badai besi gantung (Blender) yang masih menyala redup
+	# Tiang kayu + lentera badai besi gantung yang sudah padam lama di kamp terbengkalai
 	_spawn_box(camp, "CampLanternPost", Vector3(-0.6, 1.35, -1.6), Vector3(0.14, 2.7, 0.14), wood_mat, true)
 	_try_spawn_glb(camp, "res://assets/models/props_ch2/ch2b_hanging_storm_lantern.glb", Vector3(-0.6, 2.42, -1.42), Vector3(1.15, 1.15, 1.15), 0.0)
-	_spawn_local_light(camp, "CampAbandonLight", Vector3(-0.6, 2.55, -1.42), Color(0.95, 0.62, 0.24), 1.65, 16.0)
 
 
 static func _build_cave_labyrinth(parent: Node3D, cave_y: float, cave_mat: Material) -> void:
@@ -1972,7 +1948,6 @@ static func _build_cave_labyrinth(parent: Node3D, cave_y: float, cave_mat: Mater
 		Vector3(0.0, cave_y + 1.32, 117.5), Vector3(0.65, 0.25, 0.5),
 		Color(0.84, 0.66, 0.34), "res://assets/models/darma_logbook.glb", true, true
 	)
-	_spawn_local_light(cave_root, "AltarGlow", Vector3(0.0, cave_y + 2.4, 117.0), Color(0.92, 0.26, 0.14), 2.8, 15.0)
 	# Detail Petilasan Gua Labirin (Blender GLB): lingga batu berkain mori di kedua buntu & pengapit altar + remah jejak Pak Darma
 	_try_spawn_glb(cave_root, "res://assets/models/props_ch2/ch2_cave_stone_shrine.glb", Vector3(-2.35, cave_y, 117.8), Vector3(1.12, 1.12, 1.12), 0.35)
 	_try_spawn_glb(cave_root, "res://assets/models/props_ch2/ch2_cave_stone_shrine.glb", Vector3(2.35, cave_y, 117.8), Vector3(1.12, 1.12, 1.12), -0.35)
@@ -1983,12 +1958,6 @@ static func _build_cave_labyrinth(parent: Node3D, cave_y: float, cave_mat: Mater
 	# Remah jejak Pak Darma di tikungan labirin gua (lentera jatuh & tas lapangan)
 	_try_spawn_glb(cave_root, "res://assets/models/props_ch2/ch2_darma_broken_lantern.glb", Vector3(-10.2, cave_y + 0.02, 86.4), Vector3(1.25, 1.25, 1.25), 0.7)
 	_try_spawn_glb(cave_root, "res://assets/models/props_ch2/ch2_polhut_field_pack.glb", Vector3(11.6, cave_y + 0.02, 105.6), Vector3(1.20, 1.20, 1.20), -0.8)
-	# Cahaya merah samar di kedua ujung buntu sebagai pengecoh atmosferik
-	_spawn_local_light(cave_root, "DeadEndGlow1", Vector3(-11.5, cave_y + 1.9, 99.0), Color(0.80, 0.18, 0.12), 1.4, 10.0)
-	_spawn_local_light(cave_root, "DeadEndGlow2", Vector3(-10.5, cave_y + 1.9, 117.0), Color(0.76, 0.20, 0.14), 1.3, 9.5)
-	# Cahaya remang di simpang utama agar relief dinding batu gua terbaca
-	_spawn_local_light(cave_root, "JunctionGlow1", Vector3(-10.5, cave_y + 2.8, 91.5), Color(0.32, 0.42, 0.48), 0.9, 11.0)
-	_spawn_local_light(cave_root, "JunctionGlow2", Vector3(10.5, cave_y + 2.8, 106.5), Color(0.32, 0.42, 0.48), 0.9, 11.0)
 
 
 static func _spawn_cave_wall(

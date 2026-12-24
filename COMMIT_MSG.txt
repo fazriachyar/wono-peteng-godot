@@ -1,1 +1,1 @@
-[APK_REQUIRED] v1.2.94 (v278): Restore latest full-quality Fana Interactive boot splash (v216), app icon (v208), torn note (v242), and Bima backpack (v258)
+v1.2.95 (v279): Remove unrealistic biome/cave lights & blue/purple light tints (full reliance on Bima flashlight + natural moonlight) + balanced fog
