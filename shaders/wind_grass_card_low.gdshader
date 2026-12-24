@@ -3,11 +3,12 @@ render_mode cull_disabled, diffuse_lambert, specular_disabled;
 
 // Ultra-light alpha-tested foliage card shader for mode HEMAT (Mali-G57 / low-end Android).
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap, repeat_disable;
-uniform vec4 tint_color : source_color = vec4(0.92, 0.96, 0.86, 1.0);
-uniform vec4 dry_tint_color : source_color = vec4(1.04, 0.96, 0.78, 1.0);
+uniform vec4 tint_color : source_color = vec4(0.46, 0.50, 0.39, 1.0);
+uniform vec4 dry_tint_color : source_color = vec4(0.56, 0.52, 0.36, 1.0);
 uniform float alpha_scissor_threshold : hint_range(0.1, 0.9) = 0.48;
+uniform float mip_bias : hint_range(0.0, 2.5) = 1.25;
 uniform float wind_strength : hint_range(0.0, 0.5) = 0.10;
-uniform float wind_speed : hint_range(0.1, 4.0) = 1.9;
+uniform float wind_speed : hint_range(0.1, 4.0) = 1.85;
 
 uniform vec3 player_pos = vec3(0.0, 0.0, 0.0);
 uniform float fade_start : hint_range(4.0, 60.0) = 8.0;
@@ -27,12 +28,14 @@ void vertex() {
 	VERTEX.x += sin(phase) * wind_strength * 0.65 * (h * h);
 
 	float dry_mix = 0.5 + 0.5 * sin(world_origin.x * 0.15 + world_origin.z * 0.12);
-	v_tint = mix(tint_color.rgb, dry_tint_color.rgb, dry_mix * 0.35) * COLOR.rgb * mix(0.70, 1.0, h);
+	v_tint = mix(tint_color.rgb, dry_tint_color.rgb, dry_mix * 0.38) * COLOR.rgb * mix(0.52, 1.0, h);
 }
 
 void fragment() {
-	vec4 tex = texture(albedo_texture, UV);
+	vec4 tex = texture(albedo_texture, UV, mip_bias);
 	ALPHA = tex.a;
 	ALPHA_SCISSOR_THRESHOLD = alpha_scissor_threshold;
-	ALBEDO = tex.rgb * v_tint;
+	vec3 raw_col = tex.rgb * v_tint;
+	float lum = dot(raw_col, vec3(0.2126, 0.7152, 0.0722));
+	ALBEDO = mix(vec3(lum), raw_col, 0.68);
 }

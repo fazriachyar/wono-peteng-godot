@@ -1,1 +1,1 @@
-v287 (v1.3.3) [APK_REQUIRED]: Vegetasi alpha-card fotorealistis (tekstur rumput halus, semak perdu daun lebar, bunga liar hutan + shader wind_grass_card)
+v288 (v1.3.4): Kalibrasi malam gelap realistis & anti-pasir mip_bias pada vegetasi alpha-card (soft olive forest)
