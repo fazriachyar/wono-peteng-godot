@@ -51,8 +51,6 @@ var _menu_fade_curtain: ColorRect = null
 var _menu_transition_busy: bool = false
 var _tab_ach_btn: Button = null
 var _tab_credits_btn: Button = null
-var _tab_debug_btn: Button = null
-var _debug_tab_box: VBoxContainer = null
 var _opt_touch_toggle_btn: Button = null
 var _gameplay_hud: Control
 var _touch_layer: Control
@@ -902,6 +900,7 @@ func _reset_joystick() -> void:
 
 
 func _on_state_changed(new_state: GameManager.GameState) -> void:
+	_refresh_ch7_handgun_hud()
 	_main_menu_panel.visible = (new_state == GameManager.GameState.MAIN_MENU)
 	if _credits_panel != null and new_state != GameManager.GameState.MAIN_MENU:
 		_credits_panel.visible = false
@@ -1497,6 +1496,7 @@ func _refresh_phone_messages() -> void:
 		_phone_messages_vbox.add_child(bubble)
 
 func _refresh_inventory_ui() -> void:
+	_refresh_ch7_handgun_hud()
 	if _hotbar_icons.size() < 5:
 		return
 
@@ -2765,6 +2765,20 @@ func _build_phone_equipment_grid() -> void:
 			"btn": "Simpan" if axe_on else "Pegang",
 			"active": axe_on,
 		})
+	# 2b) Pistol Dinas Polhut 1996 (HK USP) - Khusus Bab 7 / GOD Mode
+	if QuestManager.ch5_handgun_found:
+		var hg_usable: bool = QuestManager.is_handgun_usable_now()
+		var hg_on: bool = (_player != null and _player.has_method("is_handgun_equipped") and bool(_player.call("is_handgun_equipped")))
+		var ammo_str: String = "%d" % QuestManager.handgun_ammo if GameManager.god_mode_enabled else "%d/5" % QuestManager.handgun_ammo
+		slot_entries.append({
+			"id": "handgun",
+			"name": "Pistol Dinas Polhut 1996 (HK USP)",
+			"icon": "res://assets/textures/items/item_handgun_1996.png",
+			"badge": ("AKTIF" if hg_on else ("%s PLR" % ammo_str)) if hg_usable else "KOSONG",
+			"effect": ("Siap (%s Peluru) | Tekan TEMBAK / klik kiri" % ammo_str) if hg_usable else "Magasin 9mm kosong. Cari magasin Pak Darma di Gerbang Bab 7.",
+			"btn": ("Simpan" if hg_on else "Pegang") if hg_usable else "Info",
+			"active": hg_on,
+		})
 	# 3) Buku Log Pak Darma (jika sudah pernah dibaca)
 	if QuestManager.ch1_logbook_read:
 		slot_entries.append({
@@ -2794,7 +2808,12 @@ func _build_phone_equipment_grid() -> void:
 		"herb": {"name": "Daun Herbal", "icon": "res://assets/textures/items/item_herb.png", "effect": "+24 HP | +10 Stamina"},
 		"honey": {"name": "Sarang Madu Liar", "icon": "res://assets/textures/items/item_honey.png", "effect": "+28 Lapar | +30 Stamina | +12 HP"},
 		"bamboo_water": {"name": "Air Bambu", "icon": "res://assets/textures/items/item_bamboo_water.png", "effect": "+36 Stamina | +10 Lapar"},
-		"resin": {"name": "Getah Pinus (Resin)", "icon": "res://assets/textures/items/item_resin.png", "effect": "+38% Baterai Senter"},
+		"resin": {"name": "Getah Pinus (Resin)", "icon": "res://assets/textures/items/item_resin.png", "effect": "+45% Baterai Senter"},
+		"kopi_tubruk": {"name": "Kopi Tubruk Sachet", "icon": "res://assets/textures/items/item_kopi_tubruk.png", "effect": "+40 Stamina | -22% Panik"},
+		"jamu_tolak": {"name": "Jamu Racikan Bu Ratna", "icon": "res://assets/textures/items/item_jamu_tolak.png", "effect": "+38 HP | +28 Stamina | -18% Panik"},
+		"battery_alkaline": {"name": "Baterai Alkaline AA", "icon": "res://assets/textures/items/item_battery_alkaline.png", "effect": "+65% Baterai Senter"},
+		"p3k_warung": {"name": "Kotak P3K Lapangan", "icon": "res://assets/textures/items/item_medkit.png", "effect": "+70 HP | +15 Stamina"},
+		"ransum_kaleng": {"name": "Ransum Kaleng Dinas", "icon": "res://assets/textures/items/item_ration.png", "effect": "+55 Lapar | +20 Stamina"},
 	}
 	for cid: String in cons_meta.keys():
 		var qty: int = int(QuestManager.consumables.get(cid, 0))
@@ -2808,6 +2827,20 @@ func _build_phone_equipment_grid() -> void:
 				"effect": str(m["effect"]),
 				"btn": "Pakai",
 				"active": false,
+			})
+
+	# 5) Upgrade Perlengkapan Lapangan aktif
+	for upg: Dictionary in QuestManager.get_warung_upgrade_catalog():
+		var uid: String = str(upg["id"])
+		if QuestManager.has_upgrade(uid):
+			slot_entries.append({
+				"id": uid,
+				"name": str(upg["name"]),
+				"icon": str(upg["icon"]),
+				"badge": "AKTIF",
+				"effect": str(upg["effect"]),
+				"btn": "Info",
+				"active": true,
 			})
 
 	if _phone_equip_selected_id.is_empty() and not slot_entries.is_empty():
@@ -2908,6 +2941,13 @@ func _build_phone_equipment_grid() -> void:
 			elif sel_id == "axe":
 				if _player != null:
 					_player.toggle_axe()
+			elif sel_id == "handgun":
+				if _player != null and _player.has_method("toggle_handgun"):
+					_player.call("toggle_handgun")
+					_refresh_ch7_handgun_hud()
+			elif sel_id.begins_with("upg_"):
+				GameManager.push_notification(str(selected_entry["name"]), str(selected_entry["effect"]), 3.0)
+				return
 			elif sel_id == "logbook":
 				_open_logbook_reader(false)
 				return
@@ -5052,13 +5092,10 @@ func _refresh_settings_ui() -> void:
 		_aud_voice_lbl.text = "%d%%" % int(round(GameManager.audio_voice_vol * 100.0))
 	var is_gfx_tab: bool = (_settings_tab_active == "grafis")
 	var is_aud_tab: bool = (_settings_tab_active == "audio")
-	var is_dbg_tab: bool = (_settings_tab_active == "debug")
 	if _gfx_tab_box != null:
 		_gfx_tab_box.visible = is_gfx_tab
 	if _audio_tab_box != null:
 		_audio_tab_box.visible = is_aud_tab
-	if _debug_tab_box != null:
-		_debug_tab_box.visible = is_dbg_tab
 	if _opt_touch_toggle_btn != null:
 		_opt_touch_toggle_btn.text = "Mode Kontrol: %s" % ("Sentuh Android" if GameManager.is_touch_mode() else "Keyboard & Mouse")
 	for pair: Array in [
@@ -5066,7 +5103,6 @@ func _refresh_settings_ui() -> void:
 		[_tab_audio_btn, is_aud_tab],
 		[_tab_ach_btn, false],
 		[_tab_credits_btn, false],
-		[_tab_debug_btn, is_dbg_tab],
 	]:
 		var tb: Button = pair[0] as Button
 		var on_t: bool = bool(pair[1])
@@ -5177,17 +5213,6 @@ func _build_settings_panel() -> void:
 			_credits_panel.move_to_front()
 	)
 	tab_hb.add_child(_tab_credits_btn)
-
-	_tab_debug_btn = Button.new()
-	_tab_debug_btn.text = "Debug"
-	_tab_debug_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_tab_debug_btn.custom_minimum_size = Vector2(0, 38)
-	_tab_debug_btn.add_theme_font_size_override("font_size", 13)
-	_tab_debug_btn.pressed.connect(func() -> void:
-		_settings_tab_active = "debug"
-		_refresh_settings_ui()
-	)
-	tab_hb.add_child(_tab_debug_btn)
 
 	# ScrollContainer aman untuk layar HP kecil
 	var scroll: ScrollContainer = ScrollContainer.new()
@@ -5650,62 +5675,6 @@ func _build_settings_panel() -> void:
 	)
 	_audio_tab_box.add_child(reset_aud_btn)
 
-	# Sub-Menu 3: Debug Menu (selalu tampil di Options untuk tahap development)
-	_debug_tab_box = VBoxContainer.new()
-	_debug_tab_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_debug_tab_box.add_theme_constant_override("separation", 10)
-	_debug_tab_box.visible = false
-	scroll_wrap.add_child(_debug_tab_box)
-
-	var dbg_note: Label = Label.new()
-	dbg_note.text = "Lompat langsung ke chapter atau sub-zona tertentu untuk pengujian cepat."
-	dbg_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	dbg_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dbg_note.add_theme_font_size_override("font_size", 12)
-	dbg_note.add_theme_color_override("font_color", Color(0.76, 0.80, 0.85))
-	_debug_tab_box.add_child(dbg_note)
-
-	var dbg_rows: Array[Array] = [
-		[["Bab 1 (Pos)", GameManager.ChapterId.CHAPTER_1], ["Bab 2 (Hutan)", GameManager.ChapterId.CHAPTER_2], ["Bab 2B (Jurang)", GameManager.ChapterId.CHAPTER_2B], ["Bab 3 (Desa)", GameManager.ChapterId.CHAPTER_3]],
-		[["Bab 4 (Depo)", GameManager.ChapterId.CHAPTER_4], ["Bab 5 (Pos Induk)", GameManager.ChapterId.CHAPTER_5], ["Bab 6 (Rawa)", GameManager.ChapterId.CHAPTER_6], ["Bab 7 (Inti)", GameManager.ChapterId.CHAPTER_7]],
-	]
-	for row_items: Array in dbg_rows:
-		var r_hb: HBoxContainer = HBoxContainer.new()
-		r_hb.add_theme_constant_override("separation", 8)
-		_debug_tab_box.add_child(r_hb)
-		for entry_d: Array in row_items:
-			var lbl_d: String = str(entry_d[0])
-			var ch_d: GameManager.ChapterId = entry_d[1] as GameManager.ChapterId
-			var b_d: Button = _make_debug_chapter_button(lbl_d)
-			b_d.custom_minimum_size = Vector2(0, 44)
-			b_d.pressed.connect(func() -> void:
-				_settings_panel.visible = false
-				_trigger_menu_game_launch(func() -> void:
-					GameManager.start_new_game(ch_d == GameManager.ChapterId.CHAPTER_1, ch_d)
-				)
-			)
-			r_hb.add_child(b_d)
-
-	var sub_hb: HBoxContainer = HBoxContainer.new()
-	sub_hb.add_theme_constant_override("separation", 8)
-	_debug_tab_box.add_child(sub_hb)
-	for sub_d: Array in [
-		["Bab 1 H4 (Desa Kalirejo)", GameManager.Ch1SubZone.DESA_PENYANGGA],
-		["Bab 1 H5 (Kantor Dinas)", GameManager.Ch1SubZone.KANTOR_DINAS],
-	]:
-		var s_lbl: String = str(sub_d[0])
-		var s_enum: GameManager.Ch1SubZone = sub_d[1] as GameManager.Ch1SubZone
-		var sb_btn: Button = _make_debug_chapter_button(s_lbl)
-		sb_btn.custom_minimum_size = Vector2(0, 44)
-		sb_btn.pressed.connect(func() -> void:
-			_settings_panel.visible = false
-			_trigger_menu_game_launch(func() -> void:
-				GameManager.start_debug_ch1_sub_zone(s_enum)
-			)
-		)
-		sub_hb.add_child(sb_btn)
-
-	# Footer terpasang rapi di bawah (tidak pernah tertutup scroll)
 	var close_btn: Button = _make_menu_button("Simpan & Tutup", true)
 	close_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	close_btn.pressed.connect(func() -> void:
@@ -7606,7 +7575,7 @@ func _on_handgun_fired_hud(_origin: Vector3, _direction: Vector3) -> void:
 func _refresh_ch7_handgun_hud() -> void:
 	if _ch7_handgun_box == null:
 		return
-	var usable: bool = QuestManager.is_handgun_usable_now() and GameManager.game_started and not GameManager.is_paused
+	var usable: bool = QuestManager.is_handgun_usable_now() and GameManager.state == GameManager.GameState.PLAYING
 	_ch7_handgun_box.visible = usable
 	if not usable:
 		return
