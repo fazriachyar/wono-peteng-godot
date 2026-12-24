@@ -13,6 +13,7 @@ const TREE_VISIBILITY_DIST: float = 128.0
 const ARCHETYPE_COUNT: int = 6
 
 var _grass_mesh: ArrayMesh
+var _grass_far_mesh: ArrayMesh
 var _fern_mesh: ArrayMesh
 var _rock_mesh: ArrayMesh
 var _fallen_log_mesh: ArrayMesh
@@ -36,6 +37,28 @@ var _grass_job_gz: int = 0
 var _grass_job_max_gz: int = 0
 var _grass_job_cap: int = 0
 var _grass_job_count: int = 0
+
+# Dual-Ring Far LOD Grass Carpet (1 extra Draw Call, 4 tris/clump, forward-biased up to ~37m)
+var _dyn_grass_far_mmi: MultiMeshInstance3D = null
+var _dyn_grass_far_mm: MultiMesh = null
+var _dyn_grass_far_last_center: Vector2 = Vector2(99999.0, 99999.0)
+var _dyn_grass_far_radius: float = 30.0
+var _dyn_grass_far_inner: float = 14.0
+var _dyn_grass_far_cell: float = 1.05
+var _grass_far_work_buf: PackedFloat32Array = PackedFloat32Array()
+var _grass_far_job_active: bool = false
+var _grass_far_job_center: Vector2 = Vector2.ZERO
+var _grass_far_job_inner_center: Vector2 = Vector2.ZERO
+var _grass_far_job_cell: float = 1.05
+var _grass_far_job_r2: float = 900.0
+var _grass_far_job_inner_r2: float = 196.0
+var _grass_far_job_half_extent: float = 104.0
+var _grass_far_job_min_gx: int = 0
+var _grass_far_job_max_gx: int = 0
+var _grass_far_job_gz: int = 0
+var _grass_far_job_max_gz: int = 0
+var _grass_far_job_cap: int = 0
+var _grass_far_job_count: int = 0
 var _current_is_ch2: bool = false
 var _cloud_shadows_active: bool = true
 var _tree_cells: Dictionary = {}
@@ -55,6 +78,7 @@ var _canopy_meshes: Array = []
 var _canopy_mats: Array = []
 
 var _grass_mat: ShaderMaterial
+var _grass_far_mat: ShaderMaterial
 var _fern_mat: ShaderMaterial
 var _trunk_mat: StandardMaterial3D
 var _pine_canopy_mat: ShaderMaterial
@@ -68,6 +92,7 @@ func _ensure_resources() -> void:
 		return
 
 	_grass_mesh = _build_grass_clump_mesh()
+	_grass_far_mesh = _build_grass_far_lod_mesh()
 	_fern_mesh = _build_fern_cluster_mesh()
 	_rock_mesh = _build_mossy_rock_mesh()
 	_fallen_log_mesh = _build_fallen_log_mesh()
@@ -79,24 +104,42 @@ func _ensure_resources() -> void:
 	var is_low: bool = GameManager.gfx_low_fx
 	var is_mobile: bool = GameManager.quality_low
 	var is_mob_os_res: bool = OS.has_feature("android") or OS.has_feature("mobile")
-	_dyn_grass_radius = clampf(GameManager.gfx_grass_distance, 8.0, 22.0)
-	_dyn_grass_cell = 0.78 if is_low else (0.58 if is_mobile else (0.56 if is_mob_os_res else 0.48))
+	var req_dist: float = clampf(GameManager.gfx_grass_distance, 8.0, 22.0)
+	_dyn_grass_radius = minf(req_dist, 16.0) if not is_low else req_dist
+	_dyn_grass_cell = 0.78 if is_low else (0.52 if is_mobile else (0.46 if is_mob_os_res else 0.42))
+	_dyn_grass_far_inner = maxf(_dyn_grass_radius - 2.2, 6.0)
+	_dyn_grass_far_radius = _dyn_grass_radius + (12.0 if is_mobile else 14.0)
+	_dyn_grass_far_cell = 1.15 if is_mobile else 1.05
 
 	var grass_shader_path: String = "res://shaders/wind_grass_opaque_low.gdshader" if is_low else "res://shaders/wind_grass_opaque.gdshader"
 	var grass_shader: Shader = ResourceLoader.load(grass_shader_path) as Shader
 	_grass_mat = ShaderMaterial.new()
 	_grass_mat.shader = grass_shader
 	_grass_mat.set_shader_parameter("low_quality", is_low)
-	_grass_mat.set_shader_parameter("root_color", Color(0.06, 0.11, 0.05, 1.0))
+	_grass_mat.set_shader_parameter("root_color", Color(0.055, 0.095, 0.045, 1.0))
 	_grass_mat.set_shader_parameter("tip_color", Color(0.27, 0.42, 0.18, 1.0))
 	_grass_mat.set_shader_parameter("dry_tip_color", Color(0.41, 0.43, 0.21, 1.0))
 	_grass_mat.set_shader_parameter("wind_strength", 0.14)
 	_grass_mat.set_shader_parameter("wind_speed", 2.15)
-	_grass_mat.set_shader_parameter("fade_start", maxf(6.5, _dyn_grass_radius - 2.2))
+	_grass_mat.set_shader_parameter("fade_start", maxf(6.5, _dyn_grass_radius - 2.4))
 	_grass_mat.set_shader_parameter("fade_end", _dyn_grass_radius - 0.2)
 	_grass_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.42)
 	if cloud_tex != null:
 		_grass_mat.set_shader_parameter("cloud_shadow_tex", cloud_tex)
+
+	_grass_far_mat = ShaderMaterial.new()
+	_grass_far_mat.shader = grass_shader
+	_grass_far_mat.set_shader_parameter("low_quality", is_low)
+	_grass_far_mat.set_shader_parameter("root_color", Color(0.055, 0.095, 0.045, 1.0))
+	_grass_far_mat.set_shader_parameter("tip_color", Color(0.26, 0.40, 0.17, 1.0))
+	_grass_far_mat.set_shader_parameter("dry_tip_color", Color(0.39, 0.41, 0.20, 1.0))
+	_grass_far_mat.set_shader_parameter("wind_strength", 0.12)
+	_grass_far_mat.set_shader_parameter("wind_speed", 2.0)
+	_grass_far_mat.set_shader_parameter("fade_start", maxf(10.0, _dyn_grass_far_radius - 3.8))
+	_grass_far_mat.set_shader_parameter("fade_end", _dyn_grass_far_radius - 0.3)
+	_grass_far_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.42)
+	if cloud_tex != null:
+		_grass_far_mat.set_shader_parameter("cloud_shadow_tex", cloud_tex)
 
 	_fern_mat = ShaderMaterial.new()
 	_fern_mat.shader = grass_shader
@@ -221,6 +264,10 @@ func populate_forest(is_ch2: bool) -> void:
 	_dyn_grass_mmi = null
 	_dyn_grass_mm = null
 	_dyn_grass_last_center = Vector2(99999.0, 99999.0)
+	_dyn_grass_far_mmi = null
+	_dyn_grass_far_mm = null
+	_dyn_grass_far_last_center = Vector2(99999.0, 99999.0)
+	_grass_far_job_active = false
 	_grass_job_active = false
 	_current_is_ch2 = is_ch2
 	_tree_cells.clear()
@@ -422,6 +469,27 @@ func _setup_dynamic_grass_ring() -> void:
 	_dyn_grass_mmi.extra_cull_margin = 220.0
 	add_child(_dyn_grass_mmi)
 
+	# Far LOD Ring (4 tris/clump, 1.42x wider carpet) untuk jangkauan ~30-37m tanpa korbankan FPS
+	var far_cells_side: int = int(ceilf((_dyn_grass_far_radius * 2.0) / _dyn_grass_far_cell)) + 2
+	var far_cap: int = far_cells_side * far_cells_side
+	_dyn_grass_far_mm = MultiMesh.new()
+	_dyn_grass_far_mm.transform_format = MultiMesh.TRANSFORM_3D
+	_dyn_grass_far_mm.use_colors = true
+	_dyn_grass_far_mm.mesh = _grass_far_mesh
+	_dyn_grass_far_mm.instance_count = far_cap
+	_dyn_grass_far_mm.visible_instance_count = 0
+	_grass_far_work_buf.resize(far_cap * 16)
+	_grass_far_job_active = false
+
+	_dyn_grass_far_mmi = MultiMeshInstance3D.new()
+	_dyn_grass_far_mmi.name = "DynamicPlayerGrassFarRing"
+	_dyn_grass_far_mmi.multimesh = _dyn_grass_far_mm
+	_dyn_grass_far_mmi.material_override = _grass_far_mat
+	_dyn_grass_far_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_dyn_grass_far_mmi.extra_cull_margin = 240.0
+	_dyn_grass_far_mmi.visible = not GameManager.gfx_low_fx
+	add_child(_dyn_grass_far_mmi)
+
 
 func _hash2(gx: int, gz: int, salt: int) -> float:
 	var n: int = (gx * 374761393 + gz * 668265263 + salt * 1442695041) & 0x7FFFFFFF
@@ -467,7 +535,9 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if _grass_job_active:
 		_step_grass_job(4 if _is_mobile_os_cached else 8)
-	else:
+	if _grass_far_job_active:
+		_step_grass_far_job(3 if _is_mobile_os_cached else 6)
+	if not _grass_job_active and not _grass_far_job_active:
 		set_process(false)
 
 
@@ -579,31 +649,168 @@ func _step_grass_job(max_rows: int) -> void:
 		_dyn_grass_mm.buffer = _grass_work_buf
 		_dyn_grass_mm.visible_instance_count = count
 		_grass_job_active = false
-		set_process(false)
+		if not _grass_far_job_active:
+			set_process(false)
+
+
+func _start_grass_far_job(far_xz: Vector2, near_xz: Vector2, immediate: bool) -> void:
+	if _dyn_grass_far_mm == null or GameManager.gfx_low_fx:
+		if _dyn_grass_far_mm != null:
+			_dyn_grass_far_mm.visible_instance_count = 0
+		_grass_far_job_active = false
+		return
+	_dyn_grass_far_last_center = far_xz
+	var cell: float = _dyn_grass_far_cell
+	var r: float = _dyn_grass_far_radius
+	var cap: int = _dyn_grass_far_mm.instance_count
+	if _grass_far_work_buf.size() != cap * 16:
+		_grass_far_work_buf.resize(cap * 16)
+
+	_grass_far_job_center = far_xz
+	_grass_far_job_inner_center = near_xz
+	_grass_far_job_cell = cell
+	_grass_far_job_r2 = r * r
+	_grass_far_job_inner_r2 = _dyn_grass_far_inner * _dyn_grass_far_inner
+	_grass_far_job_half_extent = 128.0 if (not _current_is_ch2 and TerrainBuilder.active_chapter == 4) else (122.0 if (_current_is_ch2 or TerrainBuilder.active_chapter == 8) else 104.0)
+	_grass_far_job_min_gx = int(floorf((far_xz.x - r) / cell))
+	_grass_far_job_max_gx = int(ceilf((far_xz.x + r) / cell))
+	_grass_far_job_gz = int(floorf((far_xz.y - r) / cell))
+	_grass_far_job_max_gz = int(ceilf((far_xz.y + r) / cell))
+	_grass_far_job_cap = cap
+	_grass_far_job_count = 0
+	_grass_far_job_active = true
+
+	if immediate:
+		_step_grass_far_job(9999)
+	else:
+		set_process(true)
+
+
+func _step_grass_far_job(max_rows: int) -> void:
+	if not _grass_far_job_active or _dyn_grass_far_mm == null:
+		_grass_far_job_active = false
+		if not _grass_job_active:
+			set_process(false)
+		return
+
+	var cell: float = _grass_far_job_cell
+	var r2: float = _grass_far_job_r2
+	var inner_r2: float = _grass_far_job_inner_r2
+	var half_extent: float = _grass_far_job_half_extent
+	var cx_center: float = _grass_far_job_center.x
+	var cz_center: float = _grass_far_job_center.y
+	var ix_center: float = _grass_far_job_inner_center.x
+	var iz_center: float = _grass_far_job_inner_center.y
+	var min_gx: int = _grass_far_job_min_gx
+	var max_gx: int = _grass_far_job_max_gx
+	var max_gz: int = _grass_far_job_max_gz
+	var cap: int = _grass_far_job_cap
+	var count: int = _grass_far_job_count
+	var is_ch2: bool = _current_is_ch2
+	var rows_done: int = 0
+
+	while _grass_far_job_gz <= max_gz and rows_done < max_rows and count < cap:
+		var gz: int = _grass_far_job_gz
+		for gx: int in range(min_gx, max_gx + 1):
+			if count >= cap:
+				break
+			var jx: float = _hash2(gx, gz, 17)
+			var jz: float = _hash2(gx, gz, 37)
+			var wx: float = (float(gx) + jx * 0.90) * cell
+			var wz: float = (float(gz) + jz * 0.90) * cell
+
+			if absf(wx) > half_extent or absf(wz) > half_extent:
+				continue
+			var dx: float = wx - cx_center
+			var dz: float = wz - cz_center
+			if dx * dx + dz * dz > r2:
+				continue
+			var idx_near: float = wx - ix_center
+			var idz_near: float = wz - iz_center
+			if idx_near * idx_near + idz_near * idz_near < inner_r2:
+				continue
+			if _is_excluded_for_grass(wx, wz, is_ch2):
+				continue
+
+			var wy: float = TerrainBuilder.height_at(wx, wz, is_ch2)
+			var h_scale: float = 0.88 + _hash2(gx, gz, 71) * 0.44
+			var w_scale: float = 1.28 + _hash2(gx, gz, 89) * 0.36
+			var yaw: float = _hash2(gx, gz, 107) * TAU
+			var c_w: float = cos(yaw) * w_scale
+			var s_w: float = sin(yaw) * w_scale
+			var tone: float = 0.72 + _hash2(gx, gz, 137) * 0.32
+
+			var idx: int = count * 16
+			_grass_far_work_buf[idx] = c_w
+			_grass_far_work_buf[idx + 1] = 0.0
+			_grass_far_work_buf[idx + 2] = s_w
+			_grass_far_work_buf[idx + 3] = wx
+			_grass_far_work_buf[idx + 4] = 0.0
+			_grass_far_work_buf[idx + 5] = h_scale
+			_grass_far_work_buf[idx + 6] = 0.0
+			_grass_far_work_buf[idx + 7] = wy + 0.015
+			_grass_far_work_buf[idx + 8] = -s_w
+			_grass_far_work_buf[idx + 9] = 0.0
+			_grass_far_work_buf[idx + 10] = c_w
+			_grass_far_work_buf[idx + 11] = wz
+			_grass_far_work_buf[idx + 12] = tone * 0.92
+			_grass_far_work_buf[idx + 13] = tone
+			_grass_far_work_buf[idx + 14] = tone * 0.86
+			_grass_far_work_buf[idx + 15] = 1.0
+			count += 1
+		_grass_far_job_gz += 1
+		rows_done += 1
+
+	_grass_far_job_count = count
+	if _grass_far_job_gz > max_gz or count >= cap:
+		_dyn_grass_far_mm.buffer = _grass_far_work_buf
+		_dyn_grass_far_mm.visible_instance_count = count
+		_grass_far_job_active = false
+		if not _grass_job_active:
+			set_process(false)
 
 
 func update_player_focus(focus_world_pos: Vector3) -> void:
-	if focus_world_pos.distance_squared_to(_last_shader_focus_pos) >= 0.0025:
+	# Forward-Biased Ring: geser pusat cincin ke arah pandang kamera agar jangkauan depan +40% lebih jauh
+	var fwd_xz: Vector2 = Vector2.ZERO
+	var vp: Viewport = get_viewport()
+	if vp != null:
+		var cam: Camera3D = vp.get_camera_3d()
+		if cam != null and is_instance_valid(cam):
+			var f3: Vector3 = -cam.global_transform.basis.z
+			var f2: Vector2 = Vector2(f3.x, f3.z)
+			if f2.length_squared() > 0.001:
+				fwd_xz = f2.normalized()
+
+	var cur_xz: Vector2 = Vector2(focus_world_pos.x, focus_world_pos.z)
+	var is_low: bool = GameManager.gfx_low_fx
+	var near_xz: Vector2 = cur_xz + fwd_xz * (2.0 if is_low else 3.6)
+	var far_xz: Vector2 = cur_xz + fwd_xz * 7.5
+
+	if focus_world_pos.distance_squared_to(_last_shader_focus_pos) >= 0.0025 or near_xz.distance_squared_to(_dyn_grass_last_center) >= 0.25:
 		_last_shader_focus_pos = focus_world_pos
 		if _grass_mat != null:
-			_grass_mat.set_shader_parameter("player_pos", focus_world_pos)
+			_grass_mat.set_shader_parameter("player_pos", Vector3(near_xz.x, focus_world_pos.y, near_xz.y))
+		if _grass_far_mat != null:
+			_grass_far_mat.set_shader_parameter("player_pos", Vector3(far_xz.x, focus_world_pos.y, far_xz.y))
 		if _fern_mat != null:
 			_fern_mat.set_shader_parameter("player_pos", focus_world_pos)
 	if _dyn_grass_mm == null:
 		return
 
-	var cur_xz: Vector2 = Vector2(focus_world_pos.x, focus_world_pos.z)
-	var dist_sq: float = cur_xz.distance_squared_to(_dyn_grass_last_center)
+	var dist_sq: float = near_xz.distance_squared_to(_dyn_grass_last_center)
 	if dist_sq > 256.0:
 		# Lompatan besar (awal map / teleport / warmup benchmark): isi penuh langsung 1x
-		_start_grass_job(cur_xz, true)
+		_start_grass_job(near_xz, true)
+		_start_grass_far_job(far_xz, near_xz, true)
 		return
-	if _grass_job_active:
-		return
-	var step_thresh: float = 3.2 if GameManager.gfx_low_fx else 2.6
-	if dist_sq < step_thresh * step_thresh:
-		return
-	_start_grass_job(cur_xz, false)
+	var step_thresh: float = 3.2 if is_low else 2.6
+	if not _grass_job_active and dist_sq >= step_thresh * step_thresh:
+		_start_grass_job(near_xz, false)
+	if not is_low and not _grass_far_job_active:
+		var far_dist_sq: float = far_xz.distance_squared_to(_dyn_grass_far_last_center)
+		if far_dist_sq >= 20.25:
+			_start_grass_far_job(far_xz, near_xz, false)
 
 
 func _spawn_chunk_multimesh(
@@ -1009,9 +1216,9 @@ func _build_grass_clump_mesh() -> ArrayMesh:
 		var ang: float = float(ring_i) * (TAU / ring_count) + (0.38 if is_outer else 0.0) + float(idx % 3) * 0.16
 		var dir: Vector3 = Vector3(cos(ang), 0.0, sin(ang))
 		var perp: Vector3 = Vector3(-dir.z, 0.0, dir.x)
-		var ring_r: float = (0.13 + float(idx % 3) * 0.06) if is_outer else (0.025 + float(idx % 3) * 0.035)
+		var ring_r: float = (0.155 + float(idx % 3) * 0.065) if is_outer else (0.032 + float(idx % 3) * 0.04)
 		var offset: Vector3 = dir * ring_r
-		var half_w: float = 0.022 + float(idx % 3) * 0.0032
+		var half_w: float = 0.0265 + float(idx % 3) * 0.0038
 		var height: float = (0.28 + float(idx % 4) * 0.055) if is_outer else (0.34 + float(idx % 4) * 0.055)
 		var bend: Vector3 = dir * ((0.11 + float(idx % 3) * 0.04) if is_outer else (0.04 + float(idx % 2) * 0.03))
 
@@ -1025,6 +1232,26 @@ func _build_grass_clump_mesh() -> ArrayMesh:
 		_add_tri(st, b0, b1, m1, Vector2(0, 0), Vector2(1, 0), Vector2(1, 0.56), n)
 		_add_tri(st, b0, m1, m0, Vector2(0, 0), Vector2(1, 0.56), Vector2(0, 0.56), n)
 		_add_tri(st, m0, m1, tip, Vector2(0, 0.56), Vector2(1, 0.56), Vector2(0.5, 1.0), n)
+	return st.commit()
+
+
+func _build_grass_far_lod_mesh() -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Far LOD super ringan: 4 helai lebar menyilang x 1 segitiga = hanya 4 tris/rumpun!
+	for idx: int in range(4):
+		var ang: float = float(idx) * (PI * 0.5) + 0.35 + float(idx % 2) * 0.18
+		var dir: Vector3 = Vector3(cos(ang), 0.0, sin(ang))
+		var perp: Vector3 = Vector3(-dir.z, 0.0, dir.x)
+		var offset: Vector3 = dir * 0.14
+		var half_w: float = 0.115
+		var height: float = 0.34 + float(idx % 2) * 0.08
+		var bend: Vector3 = dir * 0.12
+		var b0: Vector3 = offset - perp * half_w
+		var b1: Vector3 = offset + perp * half_w
+		var tip: Vector3 = offset + Vector3(0.0, height, 0.0) + bend
+		var n: Vector3 = Vector3(dir.x * 0.18, 0.98, dir.z * 0.18).normalized()
+		_add_tri(st, b0, b1, tip, Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(0.5, 1.0), n)
 	return st.commit()
 
 
@@ -1118,8 +1345,9 @@ func apply_graphics_settings() -> void:
 	var is_low: bool = GameManager.gfx_low_fx
 	var is_mobile: bool = GameManager.quality_low
 	var is_mob_os: bool = OS.has_feature("android") or OS.has_feature("mobile")
-	var new_radius: float = clampf(GameManager.gfx_grass_distance, 8.0, 22.0)
-	var new_cell: float = 0.78 if is_low else (0.56 if is_mobile else 0.46)
+	var req_dist: float = clampf(GameManager.gfx_grass_distance, 8.0, 22.0)
+	var new_radius: float = minf(req_dist, 16.0) if not is_low else req_dist
+	var new_cell: float = 0.78 if is_low else (0.52 if is_mobile else (0.46 if is_mob_os else 0.42))
 	var need_grass_realloc: bool = (absf(new_radius - _dyn_grass_radius) > 0.1 or absf(new_cell - _dyn_grass_cell) > 0.01)
 	_dyn_grass_radius = new_radius
 	_dyn_grass_cell = new_cell
@@ -1132,14 +1360,39 @@ func apply_graphics_settings() -> void:
 			_grass_work_buf.resize(capacity * 16)
 			_grass_job_active = false
 
+	var new_far_inner: float = maxf(_dyn_grass_radius - 2.2, 6.0)
+	var new_far_radius: float = _dyn_grass_radius + (12.0 if is_mobile else 14.0)
+	var new_far_cell: float = 1.15 if is_mobile else 1.05
+	var need_far_realloc: bool = (absf(new_far_radius - _dyn_grass_far_radius) > 0.1 or absf(new_far_cell - _dyn_grass_far_cell) > 0.01)
+	_dyn_grass_far_inner = new_far_inner
+	_dyn_grass_far_radius = new_far_radius
+	_dyn_grass_far_cell = new_far_cell
+	if _dyn_grass_far_mmi != null and is_instance_valid(_dyn_grass_far_mmi):
+		_dyn_grass_far_mmi.visible = not is_low
+	if need_far_realloc and _dyn_grass_far_mm != null:
+		var far_cells_side: int = int(ceilf((_dyn_grass_far_radius * 2.0) / _dyn_grass_far_cell)) + 2
+		var far_cap: int = far_cells_side * far_cells_side
+		if _dyn_grass_far_mm.instance_count != far_cap:
+			_dyn_grass_far_mm.instance_count = far_cap
+			_dyn_grass_far_mm.visible_instance_count = 0
+			_grass_far_work_buf.resize(far_cap * 16)
+			_grass_far_job_active = false
+
 	var want_grass_shader: Shader = ResourceLoader.load("res://shaders/wind_grass_opaque_low.gdshader" if is_low else "res://shaders/wind_grass_opaque.gdshader") as Shader
 	if _grass_mat != null:
 		if want_grass_shader != null and _grass_mat.shader != want_grass_shader:
 			_grass_mat.shader = want_grass_shader
 		_grass_mat.set_shader_parameter("low_quality", is_low)
-		_grass_mat.set_shader_parameter("fade_start", maxf(6.5, _dyn_grass_radius - 2.2))
+		_grass_mat.set_shader_parameter("fade_start", maxf(6.5, _dyn_grass_radius - 2.4))
 		_grass_mat.set_shader_parameter("fade_end", _dyn_grass_radius - 0.2)
 		_grass_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if (is_low or not _cloud_shadows_active) else 0.42)
+	if _grass_far_mat != null:
+		if want_grass_shader != null and _grass_far_mat.shader != want_grass_shader:
+			_grass_far_mat.shader = want_grass_shader
+		_grass_far_mat.set_shader_parameter("low_quality", is_low)
+		_grass_far_mat.set_shader_parameter("fade_start", maxf(10.0, _dyn_grass_far_radius - 3.8))
+		_grass_far_mat.set_shader_parameter("fade_end", _dyn_grass_far_radius - 0.3)
+		_grass_far_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if (is_low or not _cloud_shadows_active) else 0.42)
 	if _fern_mat != null:
 		if want_grass_shader != null and _fern_mat.shader != want_grass_shader:
 			_fern_mat.shader = want_grass_shader
@@ -1178,7 +1431,11 @@ func apply_graphics_settings() -> void:
 		if is_instance_valid(mmi):
 			mmi.visibility_range_end = under_vis_dist
 	_grass_job_active = false
+	_grass_far_job_active = false
 	_dyn_grass_last_center = Vector2(99999.0, 99999.0)
+	_dyn_grass_far_last_center = Vector2(99999.0, 99999.0)
+
+
 func set_cloud_shadow_enabled(enabled: bool) -> void:
 	if _cloud_shadows_active == enabled:
 		return
@@ -1188,6 +1445,8 @@ func set_cloud_shadow_enabled(enabled: bool) -> void:
 	var canopy_cs: float = 0.0 if (is_low or not enabled) else 0.38
 	if _grass_mat != null:
 		_grass_mat.set_shader_parameter("cloud_shadow_strength", grass_cs)
+	if _grass_far_mat != null:
+		_grass_far_mat.set_shader_parameter("cloud_shadow_strength", grass_cs)
 	if _fern_mat != null:
 		_fern_mat.set_shader_parameter("cloud_shadow_strength", grass_cs)
 	for c_mat: ShaderMaterial in [_pine_canopy_mat, _tropical_canopy_mat, _olive_canopy_mat]:
