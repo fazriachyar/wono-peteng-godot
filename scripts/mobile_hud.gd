@@ -136,6 +136,14 @@ var _phone_panel: Control
 var _hp_bar: ProgressBar
 var _stamina_bar: ProgressBar
 var _hunger_bar: ProgressBar
+var _battery_bar: ProgressBar = null
+var _stats_extra_vb: VBoxContainer = null
+var _stats_expanded: bool = false
+var _stats_toggle_btn: Button = null
+var _stats_chevron_lbl: Label = null
+var _phone_clean_wallpaper_tex: Texture2D = null
+var _hud_battery_icon_tex: Texture2D = null
+var _archive_thumb_cache: Dictionary = {}
 var _hunger_alert_box: PanelContainer = null
 var _hunger_alert_icon: TextureRect = null
 var _hunger_minus_badge: Label = null
@@ -539,7 +547,7 @@ func _process(delta: float) -> void:
 		_hud_hotbar_wake_timer = maxf(0.0, _hud_hotbar_wake_timer - delta)
 	if _stats_panel != null:
 		var stat_critical: bool = (GameManager.health < 45.0)
-		var stats_target_a: float = 1.0 if ((not diegetic_on) or stat_critical or _hud_stats_wake_timer > 0.0) else 0.18
+		var stats_target_a: float = 1.0 if ((not diegetic_on) or stat_critical or _stats_expanded or _hud_stats_wake_timer > 0.0) else 0.18
 		if absf(_stats_panel.modulate.a - stats_target_a) > 0.004:
 			_stats_panel.modulate.a = lerpf(_stats_panel.modulate.a, stats_target_a, minf(1.0, delta * 4.5))
 		elif _stats_panel.modulate.a != stats_target_a:
@@ -953,7 +961,7 @@ func _on_hud_horror_pulse(intensity: float) -> void:
 	_vignette_pulse = maxf(_vignette_pulse, clampf(intensity, 0.0, 1.0))
 
 
-func _on_stats_changed(hp: float, stam: float, hung: float, _batt: float) -> void:
+func _on_stats_changed(hp: float, stam: float, hung: float, batt: float) -> void:
 	if absf(hp - _last_stat_hp) >= 1.5:
 		_hud_stats_wake_timer = 3.5
 		_last_stat_hp = hp
@@ -965,6 +973,8 @@ func _on_stats_changed(hp: float, stam: float, hung: float, _batt: float) -> voi
 		_stamina_bar.value = stam
 	if _hunger_bar != null:
 		_hunger_bar.value = hung
+	if _battery_bar != null:
+		_battery_bar.value = batt
 
 
 func _format_hud_clock_header() -> String:
@@ -1002,7 +1012,7 @@ func _on_time_changed(_day: int, _hour: float) -> void:
 		var h_val: int = int(floorf(GameManager.hour_of_day)) % 24
 		var m_val: int = int(floorf((GameManager.hour_of_day - floorf(GameManager.hour_of_day)) * 60.0)) % 60
 		var hm: String = "%02d:%02d" % [h_val, m_val]
-		_phone_clock_label.text = "%s   |   POLHUT-4G   |   BAT %d%%" % [hm, int(GameManager.flashlight_battery)]
+		_phone_clock_label.text = "%s   ·   POLHUT-4G" % hm
 		if _phone_home_clock != null:
 			_phone_home_clock.text = hm
 		if _phone_home_sub != null:
@@ -1338,7 +1348,17 @@ func _refresh_phone_messages() -> void:
 	# Tampilan 1: Daftar Kontak (seperti WhatsApp / SMS)
 	if _phone_active_contact_id.is_empty():
 		if _phone_app_title != null:
-			_phone_app_title.text = "PESAN — DAFTAR KONTAK"
+			_phone_app_title.text = "PESAN"
+		var emerg_btn: Button = Button.new()
+		emerg_btn.text = "Kontak Darurat (Panggil)"
+		emerg_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		emerg_btn.custom_minimum_size = Vector2(0, 36)
+		emerg_btn.add_theme_font_size_override("font_size", 12)
+		emerg_btn.add_theme_color_override("font_color", Color(0.84, 0.90, 0.94))
+		emerg_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.08, 0.11, 0.15, 0.86), Color(1.0, 1.0, 1.0, 0.14), 10, 1))
+		emerg_btn.add_theme_stylebox_override("hover", _make_box_style(Color(0.13, 0.17, 0.22, 0.94), Color(1.0, 1.0, 1.0, 0.34), 10, 1))
+		emerg_btn.pressed.connect(func() -> void: _show_phone_screen("contacts"))
+		_phone_messages_vbox.add_child(emerg_btn)
 		for th: Dictionary in threads:
 			var cid: String = str(th["id"])
 			var cname: String = str(th["name"])
@@ -1660,19 +1680,19 @@ func _build_gameplay_hud() -> void:
 	_gameplay_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_gameplay_hud)
 
-	# 1. Top-Left Stats Panel — ikon saja + bar tanpa teks (MOUSE_FILTER_IGNORE agar bebas drag)
+	# 1. Top-Left Stats Panel — tap bar HP untuk buka/tutup Stamina, Lapar & Baterai Senter
 	var stats_panel: PanelContainer = PanelContainer.new()
 	_stats_panel = stats_panel
 	stats_panel.position = Vector2(16, 16)
-	stats_panel.custom_minimum_size = Vector2(156, 0)
-	stats_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stats_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.03, 0.035, 0.048, 0.54), Color(1.0, 1.0, 1.0, 0.12), 8, 1))
+	stats_panel.custom_minimum_size = Vector2(164, 0)
+	stats_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	stats_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.03, 0.035, 0.048, 0.62), Color(1.0, 1.0, 1.0, 0.14), 9, 1))
 	_gameplay_hud.add_child(stats_panel)
 
 	var stats_margin: MarginContainer = MarginContainer.new()
 	stats_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stats_margin.add_theme_constant_override("margin_left", 9)
-	stats_margin.add_theme_constant_override("margin_right", 10)
+	stats_margin.add_theme_constant_override("margin_right", 9)
 	stats_margin.add_theme_constant_override("margin_top", 7)
 	stats_margin.add_theme_constant_override("margin_bottom", 7)
 	stats_panel.add_child(stats_margin)
@@ -1681,9 +1701,53 @@ func _build_gameplay_hud() -> void:
 	stats_vb.add_theme_constant_override("separation", 6)
 	stats_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stats_margin.add_child(stats_vb)
-	_hp_bar = _add_stat_bar(stats_vb, "res://assets/textures/ui/hud_heart.png", Color(0.85, 0.28, 0.28))
-	_stamina_bar = null
-	_hunger_bar = null
+
+	var hp_row_wrap: HBoxContainer = HBoxContainer.new()
+	hp_row_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hp_row_wrap.alignment = BoxContainer.ALIGNMENT_CENTER
+	hp_row_wrap.add_theme_constant_override("separation", 5)
+	stats_vb.add_child(hp_row_wrap)
+
+	var hp_bar_holder: VBoxContainer = VBoxContainer.new()
+	hp_bar_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hp_bar_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hp_row_wrap.add_child(hp_bar_holder)
+	_hp_bar = _add_stat_bar(hp_bar_holder, "res://assets/textures/ui/hud_heart.png", Color(0.85, 0.28, 0.28))
+
+	_stats_chevron_lbl = Label.new()
+	_stats_chevron_lbl.text = "v"
+	_stats_chevron_lbl.custom_minimum_size = Vector2(10, 14)
+	_stats_chevron_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_stats_chevron_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_stats_chevron_lbl.add_theme_font_size_override("font_size", 10)
+	_stats_chevron_lbl.add_theme_color_override("font_color", Color(0.76, 0.80, 0.86, 0.72))
+	_stats_chevron_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hp_row_wrap.add_child(_stats_chevron_lbl)
+
+	_stats_extra_vb = VBoxContainer.new()
+	_stats_extra_vb.add_theme_constant_override("separation", 6)
+	_stats_extra_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stats_extra_vb.visible = false
+	stats_vb.add_child(_stats_extra_vb)
+	_stamina_bar = _add_stat_bar(_stats_extra_vb, "res://assets/textures/ui/hud_stamina.png", Color(0.32, 0.76, 0.92))
+	_hunger_bar = _add_stat_bar(_stats_extra_vb, "res://assets/textures/ui/hud_hunger.png", Color(0.92, 0.66, 0.28))
+	_battery_bar = _add_stat_bar_tex(_stats_extra_vb, _get_hud_battery_icon_tex(), Color(0.88, 0.86, 0.36))
+	_stamina_bar.value = GameManager.stamina
+	_hunger_bar.value = GameManager.hunger
+	_battery_bar.value = GameManager.flashlight_battery
+
+	_stats_toggle_btn = Button.new()
+	_stats_toggle_btn.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_stats_toggle_btn.flat = true
+	_stats_toggle_btn.focus_mode = Control.FOCUS_NONE
+	_stats_toggle_btn.mouse_filter = Control.MOUSE_FILTER_STOP
+	var stats_empty_sb: StyleBoxEmpty = StyleBoxEmpty.new()
+	_stats_toggle_btn.add_theme_stylebox_override("normal", stats_empty_sb)
+	_stats_toggle_btn.add_theme_stylebox_override("hover", _make_box_style(Color(1.0, 1.0, 1.0, 0.05), Color(0, 0, 0, 0), 9, 0))
+	_stats_toggle_btn.add_theme_stylebox_override("pressed", _make_box_style(Color(1.0, 1.0, 1.0, 0.10), Color(0, 0, 0, 0), 9, 0))
+	_stats_toggle_btn.pressed.connect(_on_toggle_stats_drawer)
+	stats_panel.add_child(_stats_toggle_btn)
+	_hud_buttons.append(_stats_toggle_btn)
 
 	# Ikon lapar ringkas (piring & garpu + tanda minus warna sesuai kondisi, bergaya The Sims)
 	_hunger_alert_box = PanelContainer.new()
@@ -2221,6 +2285,84 @@ func _add_stat_bar(parent: VBoxContainer, icon_path: String, fill_color: Color) 
 	return pb
 
 
+func _add_stat_bar_tex(parent: VBoxContainer, icon_tex: Texture2D, fill_color: Color) -> ProgressBar:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 8)
+	parent.add_child(row)
+
+	var icon: TextureRect = TextureRect.new()
+	icon.custom_minimum_size = Vector2(16, 16)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.modulate = fill_color.lightened(0.12)
+	icon.texture = icon_tex
+	row.add_child(icon)
+
+	var pb: ProgressBar = ProgressBar.new()
+	pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pb.custom_minimum_size = Vector2(106, 7)
+	pb.value = 100.0
+	pb.show_percentage = false
+	pb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pb.add_theme_stylebox_override("background", _make_box_style(Color(0.06, 0.07, 0.09, 0.78), Color(1.0, 1.0, 1.0, 0.10), 4, 1))
+	pb.add_theme_stylebox_override("fill", _make_box_style(fill_color, Color(0, 0, 0, 0), 4, 0))
+	row.add_child(pb)
+	return pb
+
+
+func _get_hud_battery_icon_tex() -> Texture2D:
+	if _hud_battery_icon_tex != null:
+		return _hud_battery_icon_tex
+	var sz: int = 32
+	var img: Image = Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var fg: Color = Color(1.0, 1.0, 1.0, 0.96)
+	# Battery terminal top
+	for y: int in range(4, 7):
+		for x: int in range(12, 20):
+			img.set_pixel(x, y, fg)
+	# Battery body border
+	for y: int in range(7, 28):
+		for x: int in range(8, 24):
+			var border: bool = (y <= 8 or y >= 26 or x <= 9 or x >= 22)
+			if border:
+				img.set_pixel(x, y, fg)
+	# Inner 3 charge bars
+	for bar_y: int in [11, 16, 21]:
+		for y: int in range(bar_y, bar_y + 3):
+			for x: int in range(12, 20):
+				img.set_pixel(x, y, fg)
+	_hud_battery_icon_tex = ImageTexture.create_from_image(img)
+	return _hud_battery_icon_tex
+
+
+func _on_toggle_stats_drawer() -> void:
+	_stats_expanded = not _stats_expanded
+	if _stats_extra_vb != null:
+		_stats_extra_vb.visible = _stats_expanded
+	if _stats_chevron_lbl != null:
+		_stats_chevron_lbl.text = "^" if _stats_expanded else "v"
+	_hud_stats_wake_timer = 5.0
+	if _stamina_bar != null:
+		_stamina_bar.value = GameManager.stamina
+	if _hunger_bar != null:
+		_hunger_bar.value = GameManager.hunger
+	if _battery_bar != null:
+		_battery_bar.value = GameManager.flashlight_battery
+	_sync_hunger_alert_pos()
+
+
+func _sync_hunger_alert_pos() -> void:
+	if _hunger_alert_box == null or _stats_panel == null:
+		return
+	var offset_y: float = 104.0 if _stats_expanded else 38.0
+	_hunger_alert_box.position = Vector2(_stats_panel.position.x, _stats_panel.position.y + offset_y)
+
+
 func _apply_touch_scrollbar(scroll: ScrollContainer) -> void:
 	_register_touch_scroll(scroll)
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
@@ -2336,35 +2478,28 @@ func _build_phone_panel() -> void:
 	wp.set_anchors_preset(Control.PRESET_FULL_RECT)
 	wp.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	wp.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	if ResourceLoader.exists("res://assets/textures/ui/phone_wallpaper.png"):
-		wp.texture = ResourceLoader.load("res://assets/textures/ui/phone_wallpaper.png") as Texture2D
+	wp.texture = _get_clean_phone_wallpaper_tex()
 	screen_clip.add_child(wp)
-
-	var wp_tint: ColorRect = ColorRect.new()
-	wp_tint.set_anchors_preset(Control.PRESET_FULL_RECT)
-	wp_tint.color = Color(0.03, 0.05, 0.07, 0.28)
-	wp_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	screen_clip.add_child(wp_tint)
 
 	var root_vb: VBoxContainer = VBoxContainer.new()
 	root_vb.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root_vb.offset_left = 10
-	root_vb.offset_right = -10
-	root_vb.offset_top = 8
-	root_vb.offset_bottom = -8
-	root_vb.add_theme_constant_override("separation", 8)
+	root_vb.offset_left = 12
+	root_vb.offset_right = -12
+	root_vb.offset_top = 10
+	root_vb.offset_bottom = -10
+	root_vb.add_theme_constant_override("separation", 10)
 	screen_clip.add_child(root_vb)
 
-	# 1) Status Bar Android
+	# 1) Status Bar Android Minimalis
 	var status_bar: PanelContainer = PanelContainer.new()
-	status_bar.add_theme_stylebox_override("panel", _make_box_style(Color(0.04, 0.06, 0.08, 0.65), Color(1, 1, 1, 0.12), 10, 1))
+	status_bar.add_theme_stylebox_override("panel", _make_box_style(Color(0.04, 0.06, 0.09, 0.48), Color(1, 1, 1, 0.09), 10, 1))
 	root_vb.add_child(status_bar)
 
 	_phone_clock_label = Label.new()
-	_phone_clock_label.text = "13:00   |   POLHUT-4G   |   BAT 100%"
+	_phone_clock_label.text = "13:00   ·   POLHUT-4G"
 	_phone_clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_phone_clock_label.add_theme_font_size_override("font_size", 11)
-	_phone_clock_label.add_theme_color_override("font_color", Color(0.84, 0.90, 0.92))
+	_phone_clock_label.add_theme_color_override("font_color", Color(0.82, 0.88, 0.92, 0.92))
 	status_bar.add_child(_phone_clock_label)
 
 	# 2) Area Utama (Switch antara Home Screen & App Screen)
@@ -2373,38 +2508,37 @@ func _build_phone_panel() -> void:
 	body_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root_vb.add_child(body_holder)
 
-	# --- A. HOME SCREEN (Jam Besar + 6 App Icons di atas Wallpaper) ---
+	# --- A. HOME SCREEN CLEAN (Jam Minimalis + 5 App Inti) ---
 	_phone_home_view = VBoxContainer.new()
 	_phone_home_view.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_phone_home_view.add_theme_constant_override("separation", 12)
+	_phone_home_view.add_theme_constant_override("separation", 18)
 	body_holder.add_child(_phone_home_view)
 
+	var clock_spacer: Control = Control.new()
+	clock_spacer.custom_minimum_size = Vector2(0, 14)
+	_phone_home_view.add_child(clock_spacer)
+
 	var clock_widget: VBoxContainer = VBoxContainer.new()
-	clock_widget.add_theme_constant_override("separation", 2)
+	clock_widget.add_theme_constant_override("separation", 4)
 	_phone_home_view.add_child(clock_widget)
 
 	_phone_home_clock = Label.new()
 	_phone_home_clock.text = "13:00"
 	_phone_home_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_phone_home_clock.add_theme_font_size_override("font_size", 44)
+	_phone_home_clock.add_theme_font_size_override("font_size", 48)
 	_phone_home_clock.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
 	clock_widget.add_child(_phone_home_clock)
 
 	_phone_home_sub = Label.new()
-	_phone_home_sub.text = "Hari 1 · Chapter 1 - Pos Sektor IV"
+	_phone_home_sub.text = "Hari 1 · Pos Sektor IV"
 	_phone_home_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_phone_home_sub.add_theme_font_size_override("font_size", 12)
-	_phone_home_sub.add_theme_color_override("font_color", Color(0.76, 0.88, 0.84))
+	_phone_home_sub.add_theme_color_override("font_color", Color(0.74, 0.84, 0.86, 0.88))
 	clock_widget.add_child(_phone_home_sub)
 
-	_phone_torch_status = Label.new()
-	_phone_torch_status.text = "Senter: MATI · GPS Aktif"
-	_phone_torch_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_phone_torch_status.add_theme_font_size_override("font_size", 11)
-	_phone_torch_status.add_theme_color_override("font_color", Color(0.90, 0.93, 0.96))
-	clock_widget.add_child(_phone_torch_status)
+	_phone_torch_status = null
 
-	# Grid 4 kolom Aplikasi Android dalam ScrollContainer agar 10 ikon (termasuk Lencana) muat rapi tanpa overflow
+	# Grid 3 kolom bersih untuk 5 aplikasi inti Bima
 	var home_scroll: ScrollContainer = ScrollContainer.new()
 	home_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	home_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2414,17 +2548,17 @@ func _build_phone_panel() -> void:
 
 	var app_grid_margin: MarginContainer = MarginContainer.new()
 	app_grid_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	app_grid_margin.add_theme_constant_override("margin_top", 10)
-	app_grid_margin.add_theme_constant_override("margin_left", 4)
-	app_grid_margin.add_theme_constant_override("margin_right", 8)
-	app_grid_margin.add_theme_constant_override("margin_bottom", 8)
+	app_grid_margin.add_theme_constant_override("margin_top", 22)
+	app_grid_margin.add_theme_constant_override("margin_left", 14)
+	app_grid_margin.add_theme_constant_override("margin_right", 14)
+	app_grid_margin.add_theme_constant_override("margin_bottom", 12)
 	home_scroll.add_child(app_grid_margin)
 
 	var app_grid: GridContainer = GridContainer.new()
-	app_grid.columns = 4
+	app_grid.columns = 3
 	app_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	app_grid.add_theme_constant_override("h_separation", 6)
-	app_grid.add_theme_constant_override("v_separation", 10)
+	app_grid.add_theme_constant_override("h_separation", 14)
+	app_grid.add_theme_constant_override("v_separation", 20)
 	app_grid_margin.add_child(app_grid)
 
 	var apps: Array[Dictionary] = [
@@ -2432,27 +2566,21 @@ func _build_phone_panel() -> void:
 		{"id": "map", "label": "Peta GPS", "icon": "res://assets/textures/ui/app_map.png"},
 		{"id": "tasks", "label": "Tugas", "icon": "res://assets/textures/ui/app_tasks.png"},
 		{"id": "equipment", "label": "Equipment", "icon": "res://assets/textures/ui/app_equipment.png"},
-		{"id": "stats", "label": "Stat Bima", "icon": "res://assets/textures/ui/app_stats.png"},
-		{"id": "contacts", "label": "Kontak", "icon": "res://assets/textures/ui/app_contacts.png"},
-		{"id": "flashlight", "label": "Senter", "icon": "res://assets/textures/ui/app_flashlight.png"},
-		{"id": "notes", "label": "Catatan", "icon": "res://assets/textures/ui/app_notes.png"},
-		{"id": "case_board", "label": "Arsip Kasus", "icon": "__proc_case_board__"},
-		{"id": "archives", "label": "Galeri", "icon": "res://assets/textures/ui/app_gallery.png"},
-		{"id": "achievements", "label": "Lencana", "icon": "res://assets/textures/ui/achievement_crest.png"},
+		{"id": "archives", "label": "Arsip", "icon": "res://assets/textures/ui/app_gallery.png"},
 	]
 	for app_def: Dictionary in apps:
 		var tile: VBoxContainer = VBoxContainer.new()
 		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tile.alignment = BoxContainer.ALIGNMENT_CENTER
-		tile.add_theme_constant_override("separation", 3)
+		tile.add_theme_constant_override("separation", 6)
 		app_grid.add_child(tile)
 
 		var icon_btn: Button = Button.new()
-		icon_btn.custom_minimum_size = Vector2(50, 50)
+		icon_btn.custom_minimum_size = Vector2(58, 58)
 		icon_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		icon_btn.add_theme_stylebox_override("normal", _make_box_style(Color(1, 1, 1, 0.08), Color(1, 1, 1, 0.22), 18, 1))
-		icon_btn.add_theme_stylebox_override("hover", _make_box_style(Color(1, 1, 1, 0.18), Color(1, 1, 1, 0.45), 18, 1))
-		icon_btn.add_theme_stylebox_override("pressed", _make_box_style(Color(1, 1, 1, 0.28), Color(1.0, 1.0, 1.0, 0.75), 18, 1))
+		icon_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.08, 0.11, 0.15, 0.56), Color(1, 1, 1, 0.16), 18, 1))
+		icon_btn.add_theme_stylebox_override("hover", _make_box_style(Color(0.14, 0.18, 0.24, 0.72), Color(1, 1, 1, 0.38), 18, 1))
+		icon_btn.add_theme_stylebox_override("pressed", _make_box_style(Color(0.20, 0.26, 0.34, 0.85), Color(1.0, 1.0, 1.0, 0.68), 18, 1))
 		var app_id: String = str(app_def["id"])
 		icon_btn.pressed.connect(_on_phone_app_tapped.bind(app_id))
 		tile.add_child(icon_btn)
@@ -2608,7 +2736,7 @@ func _update_phone_home_badges() -> void:
 		if bp == null:
 			continue
 		var count_n: int = int(_phone_app_unread.get(aid, 0))
-		var show_tut: bool = phone_tut_on and (aid in ["map", "equipment", "stats"]) and not QuestManager.ch1_phone_tutorial_apps.has(aid)
+		var show_tut: bool = phone_tut_on and (aid in ["map", "equipment", "archives"]) and not QuestManager.ch1_phone_tutorial_apps.has(aid)
 		if aid == "messages":
 			count_n = maxi(count_n, total_msg_unread)
 		if count_n > 0:
@@ -2766,7 +2894,7 @@ func _populate_phone_app(app_id: String) -> void:
 			_phone_app_title.text = "ARSIP KASUS — MISTERI 1996"
 			_build_phone_case_board()
 		"archives":
-			_phone_app_title.text = "ARSIP FOTO & DOKUMEN"
+			_phone_app_title.text = "ARSIP"
 			_build_phone_archives_view()
 		"achievements":
 			_force_close_phone()
@@ -3950,6 +4078,11 @@ func _build_pause_panel() -> void:
 	save_slot_btn.pressed.connect(func() -> void: _open_save_slot_panel("save_game"))
 	center_wrap.add_child(save_slot_btn)
 
+	var ach_btn_pm: Button = _make_clean_text_menu_button("Lencana", 19, false)
+	ach_btn_pm.custom_minimum_size = Vector2(240, 31)
+	ach_btn_pm.pressed.connect(func() -> void: _open_achievements_panel())
+	center_wrap.add_child(ach_btn_pm)
+
 	var gfx_btn_pm: Button = _make_clean_text_menu_button("Options", 19, false)
 	gfx_btn_pm.custom_minimum_size = Vector2(240, 31)
 	gfx_btn_pm.pressed.connect(func() -> void: _open_settings_panel())
@@ -4782,121 +4915,279 @@ func _close_photo3d_inspector() -> void:
 		GameManager.push_notification("Bukti Ditemukan!", "Memo di balik foto 1996 mengarah ke nakas kamar Pos Sektor IV. Sempatkan titip pesan lewat Pak Slamet di Warung seberang, atau langsung naik bus pulang!", 6.2)
 
 
-func _build_phone_archives_view() -> void:
+func _get_clean_phone_wallpaper_tex() -> Texture2D:
+	if _phone_clean_wallpaper_tex != null:
+		return _phone_clean_wallpaper_tex
+	var w: int = 180
+	var h: int = 260
+	var img: Image = Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var top_c: Color = Color(0.043, 0.066, 0.094, 1.0)
+	var mid_c: Color = Color(0.068, 0.105, 0.128, 1.0)
+	var bot_c: Color = Color(0.028, 0.040, 0.056, 1.0)
+	var glow_cx: float = float(w) * 0.50
+	var glow_cy: float = float(h) * 0.24
+	for y: int in range(h):
+		var fy: float = float(y) / float(h - 1)
+		var base_c: Color = top_c.lerp(mid_c, clampf(fy * 1.9, 0.0, 1.0)) if fy < 0.52 else mid_c.lerp(bot_c, clampf((fy - 0.52) / 0.48, 0.0, 1.0))
+		for x: int in range(w):
+			var dx: float = (float(x) - glow_cx) / float(w)
+			var dy: float = (float(y) - glow_cy) / float(h)
+			var dist_g: float = sqrt(dx * dx * 1.4 + dy * dy * 1.6)
+			var halo: float = clampf(1.0 - dist_g * 2.1, 0.0, 1.0)
+			var c: Color = base_c.lerp(Color(0.11, 0.18, 0.22, 1.0), halo * halo * 0.36)
+			# Subtle dark vignette near frame edges
+			var ex: float = (float(x) / float(w - 1) - 0.5) * 2.0
+			var ey: float = (fy - 0.5) * 2.0
+			var vig: float = clampf(1.0 - (ex * ex * 0.22 + ey * ey * 0.28), 0.72, 1.0)
+			c = Color(c.r * vig, c.g * vig, c.b * vig, 1.0)
+			# Minimalist topographic contour lines (very faint)
+			var topo_v: float = sin(float(x) * 0.036 + float(y) * 0.022) + 0.55 * cos(float(x) * 0.018 - float(y) * 0.032)
+			if absf(topo_v - 0.75) < 0.022 or absf(topo_v + 0.65) < 0.020:
+				c = c.lerp(Color(0.58, 0.74, 0.78, 1.0), 0.07)
+			img.set_pixel(x, y, c)
+	_phone_clean_wallpaper_tex = ImageTexture.create_from_image(img)
+	return _phone_clean_wallpaper_tex
+
+
+func _get_archive_thumb_tex(kind: String) -> Texture2D:
+	if _archive_thumb_cache.has(kind):
+		return _archive_thumb_cache[kind] as Texture2D
+	var sz: int = 96
+	var img: Image = Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var bg_top: Color = Color(0.08, 0.11, 0.15, 1.0)
+	var bg_bot: Color = Color(0.05, 0.07, 0.10, 1.0)
+	var accent: Color = Color(0.76, 0.84, 0.90, 0.92)
+	match kind:
+		"logbook":
+			bg_top = Color(0.14, 0.11, 0.08, 1.0)
+			bg_bot = Color(0.08, 0.06, 0.05, 1.0)
+			accent = Color(0.88, 0.74, 0.44, 0.95)
+		"dossier":
+			bg_top = Color(0.16, 0.10, 0.09, 1.0)
+			bg_bot = Color(0.09, 0.05, 0.05, 1.0)
+			accent = Color(0.90, 0.48, 0.36, 0.95)
+		"cassette":
+			bg_top = Color(0.10, 0.12, 0.16, 1.0)
+			bg_bot = Color(0.05, 0.07, 0.10, 1.0)
+			accent = Color(0.52, 0.80, 0.92, 0.95)
+		"key":
+			bg_top = Color(0.14, 0.12, 0.07, 1.0)
+			bg_bot = Color(0.08, 0.07, 0.04, 1.0)
+			accent = Color(0.94, 0.80, 0.38, 0.96)
+		"weapon":
+			bg_top = Color(0.13, 0.13, 0.15, 1.0)
+			bg_bot = Color(0.06, 0.07, 0.08, 1.0)
+			accent = Color(0.88, 0.88, 0.92, 0.95)
+		"stone":
+			bg_top = Color(0.10, 0.13, 0.12, 1.0)
+			bg_bot = Color(0.05, 0.07, 0.07, 1.0)
+			accent = Color(0.64, 0.86, 0.74, 0.94)
+	for y: int in range(sz):
+		var c: Color = bg_top.lerp(bg_bot, float(y) / float(sz - 1))
+		for x: int in range(sz):
+			img.set_pixel(x, y, c)
+	var fill_rect := func(x0: int, y0: int, x1: int, y1: int, col: Color) -> void:
+		for yy: int in range(maxi(0, y0), mini(sz, y1)):
+			for xx: int in range(maxi(0, x0), mini(sz, x1)):
+				img.set_pixel(xx, yy, col)
+	var fill_ring := func(cx: int, cy: int, r_in: float, r_out: float, col: Color) -> void:
+		for yy: int in range(maxi(0, cy - int(r_out) - 1), mini(sz, cy + int(r_out) + 2)):
+			for xx: int in range(maxi(0, cx - int(r_out) - 1), mini(sz, cx + int(r_out) + 2)):
+				var d: float = Vector2(float(xx - cx), float(yy - cy)).length()
+				if d >= r_in and d <= r_out:
+					img.set_pixel(xx, yy, col)
+	match kind:
+		"logbook":
+			fill_rect.call(26, 20, 70, 76, Color(accent.r, accent.g, accent.b, 0.22))
+			fill_rect.call(26, 20, 33, 76, accent)
+			fill_rect.call(38, 32, 62, 35, accent)
+			fill_rect.call(38, 42, 58, 45, Color(accent.r, accent.g, accent.b, 0.72))
+			fill_rect.call(38, 52, 60, 55, Color(accent.r, accent.g, accent.b, 0.55))
+		"cassette":
+			fill_rect.call(18, 28, 78, 68, Color(accent.r, accent.g, accent.b, 0.20))
+			fill_rect.call(18, 28, 78, 31, accent)
+			fill_rect.call(18, 65, 78, 68, accent)
+			fill_rect.call(18, 28, 21, 68, accent)
+			fill_rect.call(75, 28, 78, 68, accent)
+			fill_ring.call(36, 48, 5.0, 9.0, accent)
+			fill_ring.call(60, 48, 5.0, 9.0, accent)
+			fill_rect.call(36, 56, 60, 59, Color(accent.r, accent.g, accent.b, 0.65))
+		"dossier":
+			fill_rect.call(20, 26, 44, 34, accent)
+			fill_rect.call(20, 32, 76, 72, Color(accent.r, accent.g, accent.b, 0.24))
+			fill_rect.call(20, 32, 76, 35, accent)
+			fill_rect.call(20, 69, 76, 72, accent)
+			fill_ring.call(58, 52, 0.0, 8.5, accent)
+		"key":
+			fill_ring.call(34, 48, 7.0, 12.0, accent)
+			fill_rect.call(45, 45, 74, 51, accent)
+			fill_rect.call(62, 51, 66, 60, accent)
+			fill_rect.call(70, 51, 74, 58, accent)
+		"weapon":
+			fill_rect.call(22, 34, 72, 46, accent)
+			fill_rect.call(26, 46, 38, 66, accent)
+			fill_rect.call(38, 46, 52, 50, Color(accent.r, accent.g, accent.b, 0.72))
+		"stone":
+			fill_rect.call(28, 20, 68, 76, Color(accent.r, accent.g, accent.b, 0.22))
+			fill_rect.call(28, 20, 68, 23, accent)
+			fill_rect.call(36, 34, 60, 37, accent)
+			fill_rect.call(40, 44, 56, 47, accent)
+			fill_rect.call(36, 54, 60, 57, accent)
+			fill_rect.call(45, 28, 51, 66, Color(accent.r, accent.g, accent.b, 0.45))
+		_:
+			fill_rect.call(26, 20, 70, 76, Color(accent.r, accent.g, accent.b, 0.20))
+			fill_rect.call(26, 20, 70, 23, accent)
+			fill_rect.call(34, 34, 62, 37, accent)
+			fill_rect.call(34, 44, 58, 47, Color(accent.r, accent.g, accent.b, 0.78))
+			fill_rect.call(34, 54, 62, 57, Color(accent.r, accent.g, accent.b, 0.62))
+			fill_rect.call(34, 64, 50, 67, Color(accent.r, accent.g, accent.b, 0.48))
+	var tex: Texture2D = ImageTexture.create_from_image(img)
+	_archive_thumb_cache[kind] = tex
+	return tex
+
+
+func _collect_unified_archive_items() -> Array[Dictionary]:
 	GameManager.sync_profile_evidence_from_run()
-	var ev_cnt: int = GameManager.get_profile_evidence_count()
-	_add_phone_info_card(
-		"KOLEKSI ARSIP & BUKTI 1966 (%d / 9)" % ev_cnt,
-		"Tersimpan permanen di profil lintas sesi permainan.",
-		Color(0.08, 0.09, 0.12, 0.92)
-	)
-	var has_any: bool = false
+	var items: Array[Dictionary] = []
 	if QuestManager.ch1_day5_darma_desk_checked or GameManager.has_profile_evidence("photo_1996"):
-		has_any = true
-		_add_archive_item_card(
-			"Foto Polhut 1996",
-			"Foto kenangan 14-08-1996: Pak Hendra, Pak Darma & 3 petugas Sektor IV di depan Pos Polisi Hutan.",
-			"res://assets/textures/photo_1996_polhut.png"
-		)
+		items.append({"title": "Foto Polhut 1996", "desc": "Foto kenangan 14-08-1996: Pak Hendra, Pak Darma & 3 petugas Sektor IV di depan Pos Polisi Hutan.", "photo": "res://assets/textures/photo_1996_polhut.png", "kind": "photo"})
 	if QuestManager.ch2_final_log_found or GameManager.has_profile_evidence("map_sela"):
-		has_any = true
-		_add_archive_item_card(
-			"Peta Jalur Rahasia Dukuh Sela",
-			"Peta lusuh dari balik Buku Log Terakhir Pak Darma: Gua Labirin -> Perbukitan Pinus -> Jembatan Jurang Kabut -> Dukuh Sela.",
-			"res://assets/textures/map_dukuh_sela.png"
-		)
+		items.append({"title": "Peta Jalur Rahasia Dukuh Sela", "desc": "Peta lusuh dari balik Buku Log Terakhir Pak Darma: Gua Labirin -> Perbukitan Pinus -> Jembatan Jurang Kabut -> Dukuh Sela.", "photo": "res://assets/textures/map_dukuh_sela.png", "kind": "photo"})
 	if QuestManager.ch1_notice_board_inspected or GameManager.has_profile_evidence("notice_board"):
-		has_any = true
-		_add_archive_item_card(
-			"Papan Info Pos Sektor IV",
-			"Peta Patroli Sektor IV, Jadwal Piket Polhut, dan Frekuensi Darurat Radio HT CH-04.",
-			"res://assets/textures/pos_sektor4_notice_board.png"
-		)
+		items.append({"title": "Papan Info Pos Sektor IV", "desc": "Peta Patroli Sektor IV, Jadwal Piket Polhut, Frekuensi Darurat Radio HT CH-04, serta catatan inventaris senjata dinas Polhut 1996.", "photo": "res://assets/textures/pos_sektor4_notice_board.png", "kind": "photo"})
 	if QuestManager.ch1_logbook_read or GameManager.has_profile_evidence("logbook"):
-		has_any = true
-		_add_archive_item_card(
-			"Buku Log Pak Darma",
-			"Panduan tugas Polhut & catatan lapangan Hari ke-14 dan Hari ke-17 sebelum 3 halaman terakhir sobek paksa.",
-			""
-		)
+		items.append({"title": "Buku Log Pak Darma", "desc": "Panduan tugas Polhut & catatan lapangan Hari ke-14 dan Hari ke-17 sebelum 3 halaman terakhir sobek paksa.", "photo": "", "kind": "logbook", "action": "logbook"})
 	if QuestManager.ch1_torn_pages_found or GameManager.has_profile_evidence("torn_pages"):
-		has_any = true
-		_add_archive_item_card(
-			"Sobekan Catatan Nakas",
-			"\"Aku tidak cuti! Jangan percaya laporan kantor. Segel Dukuh Sela melemah - jangan keluar jalur malam!\"",
-			""
-		)
+		items.append({"title": "Sobekan Catatan Nakas", "desc": "\"Aku tidak cuti! Jangan percaya laporan kantor. Segel Dukuh Sela melemah tepat di siklus 15 tahunan (2026) - jangan keluar jalur malam!\"", "photo": "", "kind": "note"})
 	if QuestManager.ch1_day6_halte_note_found or GameManager.has_profile_evidence("halte_note"):
-		has_any = true
-		_add_archive_item_card(
-			"Catatan Halte Jaka",
-			"\"Mas Bima, aku dan Mbak Sari nekat masuk lewat jalan setapak utara mencari jejak Pak Darma sebelum jalan tertutup total...\"",
-			""
-		)
+		items.append({"title": "Catatan Halte Jaka", "desc": "\"Mas Bima, aku dan Mbak Sari nekat masuk lewat jalan setapak utara mencari jejak Pak Darma sebelum jalan tertutup total...\"", "photo": "", "kind": "note"})
 	if QuestManager.ch2_final_log_found or GameManager.has_profile_evidence("ch2_final_log"):
-		has_any = true
-		_add_archive_item_card(
-			"Buku Log Terakhir (Gua Labirin)",
-			"Jejak akhir Pak Darma menuju Desa Kosong Dukuh Sela dan rahasia siklus penjaga 15 tahun.",
-			""
-		)
+		items.append({"title": "Buku Log Terakhir (Gua Labirin)", "desc": "Jejak akhir Pak Darma menuju Desa Kosong Dukuh Sela dan rahasia siklus penjaga 15 tahun.", "photo": "", "kind": "logbook"})
+	if QuestManager.ch2_armory_key_found:
+		items.append({"title": "Kunci Lemari Senjata 1996", "desc": "Kunci besi berlabel 'LM-96' ditemukan di jalur tersembunyi hutan untuk brankas Pos Induk.", "photo": "", "kind": "key"})
+	if QuestManager.ch3_clue_daftar or QuestManager.ch3_clue_sesajen:
+		items.append({"title": "Catatan & Sesajen Desa", "desc": "Warga lama menjaga pantangan batas hutan dan ritus penolak bala setiap pergantian siklus 15 tahun.", "photo": "", "kind": "note"})
 	if QuestManager.ch4_car_inspected or GameManager.has_profile_evidence("ch4_tape_1996"):
-		has_any = true
-		_add_archive_item_card(
-			"Kaset Rekaman Tim 1996",
-			"\"Catatan tim 96. Kalau lori didorong ke terowongan, jangan bunyikan apa-apa. Makhluk itu nggak lihat cahaya, dia ngejar suara.\"",
-			""
-		)
+		items.append({"title": "Kaset Rekaman Tim 1996", "desc": "\"Catatan tim 96. Kalau lori didorong ke terowongan, jangan bunyikan apa-apa. Makhluk itu nggak lihat cahaya, dia ngejar suara.\"", "photo": "", "kind": "cassette"})
+	if QuestManager.ch4_clue_depot_log or QuestManager.ch4_clue_carriage_note:
+		items.append({"title": "Log Stasiun Loko Tua", "desc": "Jalur rel kayu tua pernah dipakai mengevakuasi pekerja kehutanan saat insiden besar 1996.", "photo": "", "kind": "note"})
 	if GameManager.ch5_archive_1966_found or GameManager.has_profile_evidence("archive_1966"):
-		has_any = true
-		_add_archive_item_card(
-			"Berkas Asli Perjanjian 1966",
-			"Dokumen rahasia 3 Patok Paku Bumi, 18 nama warga Dukuh Sela yang dicoret, dan syarat memutus segel di Pendopo Inti.",
-			""
-		)
-	if not has_any:
-		_add_phone_info_card("Belum Ada Arsip", "Periksa Papan Info Pos, Buku Log, Foto 1996, dan dokumen di lapangan untuk menyimpannya di HP Bima.", Color(0.14, 0.15, 0.22, 0.94))
+		items.append({"title": "Berkas Asli Perjanjian 1966", "desc": "Dokumen rahasia 3 Patok Paku Bumi, 18 nama warga Dukuh Sela yang dicoret, dan siklus 1966 -> 1981 -> 1996 -> 2011 -> 2026.", "photo": "", "kind": "dossier"})
+	if QuestManager.ch5_handgun_found:
+		items.append({"title": "Pistol Dinas Polhut 1996", "desc": "HK USP 9mm dinas lama berhasil diamankan dari brankas gelap saat pemadaman listrik di Pos Induk.", "photo": "", "kind": "weapon"})
+	if QuestManager.ch7_handgun_ammo_found:
+		items.append({"title": "Magasin 9mm (5 Peluru)", "desc": "Magasin 9mm terisi penuh. Pistol Dinas siap digunakan menghadapi Penunggu di Bab 7.", "photo": "", "kind": "weapon"})
+	if QuestManager.ch7_clue_prasasti_1966 or QuestManager.ch7_clue_darma_diary:
+		items.append({"title": "Prasasti 1966 Jantung Hutan", "desc": "Ukiran di sekitar Pendopo menegaskan syarat pelemahan segel sebelum altar utama dapat diputus.", "photo": "", "kind": "stone"})
+	for j_idx: int in range(QuestManager.journal_entries.size()):
+		var entry: String = str(QuestManager.journal_entries[j_idx]).strip_edges()
+		if not entry.is_empty():
+			items.append({"title": "Catatan Lapangan #%d" % (j_idx + 1), "desc": entry, "photo": "", "kind": "note"})
+	return items
 
 
-func _add_archive_item_card(title_str: String, desc_str: String, photo_path: String) -> void:
-	var card: PanelContainer = PanelContainer.new()
-	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.05, 0.06, 0.08, 0.80), Color(1.0, 1.0, 1.0, 0.14), 8, 1))
-	_phone_app_content.add_child(card)
-	var m: MarginContainer = MarginContainer.new()
-	m.add_theme_constant_override("margin_left", 10)
-	m.add_theme_constant_override("margin_right", 10)
-	m.add_theme_constant_override("margin_top", 8)
-	m.add_theme_constant_override("margin_bottom", 8)
-	card.add_child(m)
-	var vb: VBoxContainer = VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 4)
-	m.add_child(vb)
-	var tl: Label = Label.new()
-	tl.text = title_str
-	tl.add_theme_font_size_override("font_size", 14)
-	tl.add_theme_color_override("font_color", Color(0.95, 0.97, 0.99))
-	vb.add_child(tl)
-	var dl: Label = Label.new()
-	dl.text = desc_str
-	dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dl.add_theme_font_size_override("font_size", 12)
-	dl.add_theme_color_override("font_color", Color(0.86, 0.88, 0.92))
-	vb.add_child(dl)
+func _build_phone_archives_view() -> void:
+	var items: Array[Dictionary] = _collect_unified_archive_items()
+	if items.is_empty():
+		var empty_lbl: Label = Label.new()
+		empty_lbl.text = "Belum ada arsip tersimpan."
+		empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		empty_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		empty_lbl.custom_minimum_size = Vector2(0, 120)
+		empty_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		empty_lbl.add_theme_font_size_override("font_size", 13)
+		empty_lbl.add_theme_color_override("font_color", Color(0.68, 0.74, 0.80, 0.86))
+		_phone_app_content.add_child(empty_lbl)
+		return
+
+	# Galeri Android murni: grid 3 kolom thumbnail saja tanpa tab dan tanpa teks penjelasan
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 3
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	_phone_app_content.add_child(grid)
+
+	for item: Dictionary in items:
+		var thumb_btn: Button = Button.new()
+		thumb_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		thumb_btn.custom_minimum_size = Vector2(94, 94)
+		thumb_btn.clip_contents = true
+		thumb_btn.focus_mode = Control.FOCUS_NONE
+		thumb_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.06, 0.08, 0.11, 0.92), Color(1.0, 1.0, 1.0, 0.12), 10, 1))
+		thumb_btn.add_theme_stylebox_override("hover", _make_box_style(Color(0.10, 0.14, 0.19, 0.98), Color(1.0, 1.0, 1.0, 0.42), 10, 1))
+		thumb_btn.add_theme_stylebox_override("pressed", _make_box_style(Color(0.14, 0.20, 0.26, 1.0), Color(1.0, 1.0, 1.0, 0.70), 10, 1))
+		var photo_path: String = str(item.get("photo", ""))
+		var tr: TextureRect = TextureRect.new()
+		tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+		tr.offset_left = 2
+		tr.offset_top = 2
+		tr.offset_right = -2
+		tr.offset_bottom = -2
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if not photo_path.is_empty() and ResourceLoader.exists(photo_path):
+			tr.texture = ResourceLoader.load(photo_path) as Texture2D
+		else:
+			tr.texture = _get_archive_thumb_tex(str(item.get("kind", "note")))
+		thumb_btn.add_child(tr)
+		thumb_btn.pressed.connect(_on_archive_thumb_tapped.bind(item))
+		grid.add_child(thumb_btn)
+
+
+func _on_archive_thumb_tapped(item: Dictionary) -> void:
+	var photo_path: String = str(item.get("photo", ""))
+	var title_str: String = str(item.get("title", "Arsip"))
+	var desc_str: String = str(item.get("desc", ""))
+	var action_id: String = str(item.get("action", ""))
 	if not photo_path.is_empty():
-		var btn: Button = _make_menu_button("Lihat Foto Penuh", true)
-		btn.custom_minimum_size = Vector2(0, 32)
-		btn.pressed.connect(func() -> void:
-			show_photo_evidence(photo_path, "%s — %s" % [title_str, desc_str], true)
-		)
-		vb.add_child(btn)
-	elif title_str == "Buku Log Pak Darma":
-		var btn_log: Button = _make_menu_button("Buka Buku Log", false)
-		btn_log.custom_minimum_size = Vector2(0, 32)
-		btn_log.pressed.connect(func() -> void:
-			_force_close_phone()
-			QuestManager.logbook_reader_requested.emit(false)
-		)
-		vb.add_child(btn_log)
+		show_photo_evidence(photo_path, "%s - %s" % [title_str, desc_str], true)
+		return
+	if action_id == "logbook":
+		_force_close_phone()
+		QuestManager.logbook_reader_requested.emit(false)
+		return
+	_show_archive_detail_in_phone(item)
+
+
+func _show_archive_detail_in_phone(item: Dictionary) -> void:
+	if _phone_app_content == null:
+		return
+	for child: Node in _phone_app_content.get_children():
+		child.queue_free()
+	if _phone_app_title != null:
+		_phone_app_title.text = "ARSIP"
+	var back_btn: Button = Button.new()
+	back_btn.text = "< Kembali ke Galeri"
+	back_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	back_btn.custom_minimum_size = Vector2(146, 32)
+	back_btn.add_theme_font_size_override("font_size", 12)
+	back_btn.add_theme_color_override("font_color", Color(0.86, 0.92, 0.96))
+	back_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.08, 0.11, 0.15, 0.90), Color(1.0, 1.0, 1.0, 0.16), 8, 1))
+	back_btn.add_theme_stylebox_override("hover", _make_box_style(Color(0.14, 0.18, 0.24, 0.96), Color(1.0, 1.0, 1.0, 0.36), 8, 1))
+	back_btn.pressed.connect(func() -> void: _populate_phone_app("archives"))
+	_phone_app_content.add_child(back_btn)
+
+	var preview_wrap: PanelContainer = PanelContainer.new()
+	preview_wrap.custom_minimum_size = Vector2(0, 130)
+	preview_wrap.add_theme_stylebox_override("panel", _make_box_style(Color(0.05, 0.07, 0.10, 0.94), Color(1.0, 1.0, 1.0, 0.12), 12, 1))
+	_phone_app_content.add_child(preview_wrap)
+
+	var prev_tr: TextureRect = TextureRect.new()
+	prev_tr.custom_minimum_size = Vector2(96, 96)
+	prev_tr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	prev_tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	prev_tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	prev_tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	prev_tr.texture = _get_archive_thumb_tex(str(item.get("kind", "note")))
+	preview_wrap.add_child(prev_tr)
+
+	_add_phone_info_card(
+		str(item.get("title", "Arsip")),
+		str(item.get("desc", "")),
+		Color(0.07, 0.09, 0.12, 0.94)
+	)
 
 
 func _open_achievements_panel() -> void:
@@ -8450,6 +8741,7 @@ func _apply_mobile_safe_area() -> void:
 
 	if _stats_panel != null and is_instance_valid(_stats_panel):
 		_stats_panel.position = Vector2(18.0 + pad_left, 18.0 + pad_top)
+		_sync_hunger_alert_pos()
 	if _top_center_hud != null and is_instance_valid(_top_center_hud):
 		_top_center_hud.offset_top = 16.0 + pad_top
 		_top_center_hud.offset_bottom = 98.0 + pad_top
