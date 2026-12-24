@@ -1,1 +1,1 @@
-v289 (v1.3.5): Optimasi termal anti-panas (~55% lebih rendah overdraw alpha-card, Far Ring opaque Early-Z + Near Ring 2-card lebar, termasuk kalibrasi malam & mip_bias v288)
+v290 (v1.3.6): Ganti pakis segitiga poligon ke alpha-card lembut + kemiringan & offset kartu rumput 33 derajat untuk hilangkan garis silang X dari atas

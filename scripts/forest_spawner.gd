@@ -163,13 +163,18 @@ func _ensure_resources() -> void:
 		_grass_far_mat.set_shader_parameter("cloud_shadow_tex", cloud_tex)
 
 	_fern_mat = ShaderMaterial.new()
-	_fern_mat.shader = grass_shader
+	_fern_mat.shader = card_shader
 	_fern_mat.set_shader_parameter("low_quality", is_low)
-	_fern_mat.set_shader_parameter("root_color", Color(0.065, 0.105, 0.05, 1.0))
-	_fern_mat.set_shader_parameter("tip_color", Color(0.18, 0.265, 0.11, 1.0))
-	_fern_mat.set_shader_parameter("dry_tip_color", Color(0.25, 0.285, 0.13, 1.0))
-	_fern_mat.set_shader_parameter("wind_strength", 0.065)
-	_fern_mat.set_shader_parameter("wind_speed", 1.30)
+	if shrub_card_tex != null:
+		_fern_mat.set_shader_parameter("albedo_texture", shrub_card_tex)
+	_fern_mat.set_shader_parameter("tint_color", Color(0.32, 0.40, 0.27, 1.0))
+	_fern_mat.set_shader_parameter("dry_tint_color", Color(0.40, 0.41, 0.26, 1.0))
+	_fern_mat.set_shader_parameter("alpha_scissor_threshold", 0.45)
+	_fern_mat.set_shader_parameter("mip_bias", 0.95)
+	_fern_mat.set_shader_parameter("saturation", 0.66)
+	_fern_mat.set_shader_parameter("wind_strength", 0.055)
+	_fern_mat.set_shader_parameter("wind_speed", 1.25)
+	_fern_mat.set_shader_parameter("backlight_strength", 0.06)
 	_fern_mat.set_shader_parameter("fade_start", 18.0 if is_low else (32.0 if is_mobile else 38.0))
 	_fern_mat.set_shader_parameter("fade_end", 22.5 if is_low else (37.0 if is_mobile else 43.0))
 	_fern_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.42)
@@ -1400,18 +1405,20 @@ func _build_cosmo_tree_archetypes() -> void:
 		_canopy_mats.append(canopy_mat_map[idx])
 
 
-func _build_crossed_card_mesh(quad_count: int, half_w: float, height: float, top_flare: float) -> ArrayMesh:
+func _build_crossed_card_mesh(quad_count: int, half_w: float, height: float, top_flare: float, base_offset: float = 0.0) -> ArrayMesh:
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for q: int in range(quad_count):
-		var ang: float = float(q) * (PI / float(quad_count)) + 0.25
+		var ang: float = float(q) * (PI / float(quad_count)) + 0.28 + float(q % 2) * 0.14
 		var right: Vector3 = Vector3(cos(ang), 0.0, sin(ang))
 		var fwd: Vector3 = Vector3(-right.z, 0.0, right.x)
-		var flare: Vector3 = fwd * (top_flare if (q % 2 == 0) else -top_flare)
-		var b0: Vector3 = -right * half_w + Vector3(0.0, -0.02, 0.0)
-		var b1: Vector3 = right * half_w + Vector3(0.0, -0.02, 0.0)
-		var t0: Vector3 = -right * half_w + Vector3(0.0, height, 0.0) + flare
-		var t1: Vector3 = right * half_w + Vector3(0.0, height, 0.0) + flare
+		var sign_f: float = 1.0 if (q % 2 == 0) else -1.0
+		var base_shift: Vector3 = fwd * (base_offset * sign_f)
+		var flare: Vector3 = fwd * (top_flare * sign_f)
+		var b0: Vector3 = base_shift - right * half_w + Vector3(0.0, -0.025, 0.0)
+		var b1: Vector3 = base_shift + right * half_w + Vector3(0.0, -0.025, 0.0)
+		var t0: Vector3 = base_shift - right * half_w + Vector3(0.0, height, 0.0) + flare
+		var t1: Vector3 = base_shift + right * half_w + Vector3(0.0, height, 0.0) + flare
 		var n: Vector3 = Vector3(0.0, 1.0, 0.0)
 		# UV.y = 1.0 di bawah (akar), 0.0 di atas (pucuk) sesuai orientasi PNG standar
 		_add_tri(st, b0, b1, t1, Vector2(0.0, 1.0), Vector2(1.0, 1.0), Vector2(1.0, 0.0), n)
@@ -1420,8 +1427,8 @@ func _build_crossed_card_mesh(quad_count: int, half_w: float, height: float, top
 
 
 func _build_grass_clump_mesh() -> ArrayMesh:
-	# 2 crossed alpha-cards lebih lebar & miring (4 tris/rumpun) -> potong overdraw 33% & samarkan bintang X
-	return _build_crossed_card_mesh(2, 0.56, 0.54, 0.18)
+	# 2 open-tilted offset alpha-cards (4 tris/rumpun): sudut ~33 derajat & pangkal digeser agar dari atas tampak penuh tanpa garis silang X!
+	return _build_crossed_card_mesh(2, 0.60, 0.54, 0.34, 0.10)
 
 
 func _build_grass_far_lod_mesh() -> ArrayMesh:
@@ -1445,37 +1452,8 @@ func _build_grass_far_lod_mesh() -> ArrayMesh:
 
 
 func _build_fern_cluster_mesh() -> ArrayMesh:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i: int in range(10):
-		var is_inner: bool = (i >= 6)
-		var count_ring: float = 4.0 if is_inner else 6.0
-		var ang: float = float(i) * (TAU / count_ring) + (0.48 if is_inner else 0.0)
-		var dir: Vector3 = Vector3(cos(ang), 0.0, sin(ang))
-		var perp: Vector3 = Vector3(-dir.z, 0.0, dir.x)
-		var len_f: float = (0.56 if is_inner else 0.90) + float(i % 2) * 0.14
-		var h1: float = 0.34 if is_inner else 0.28
-		var h2: float = 0.48 if is_inner else 0.38
-		var h_tip: float = 0.36 if is_inner else 0.14
-		var w0: float = 0.032
-		var w1: float = 0.082
-		var w2: float = 0.058
-
-		var b0: Vector3 = -perp * w0
-		var b1: Vector3 = perp * w0
-		var m0: Vector3 = dir * (len_f * 0.36) + Vector3(0.0, h1, 0.0) - perp * w1
-		var m1: Vector3 = dir * (len_f * 0.36) + Vector3(0.0, h1, 0.0) + perp * w1
-		var u0: Vector3 = dir * (len_f * 0.72) + Vector3(0.0, h2, 0.0) - perp * w2
-		var u1: Vector3 = dir * (len_f * 0.72) + Vector3(0.0, h2, 0.0) + perp * w2
-		var tip: Vector3 = dir * len_f + Vector3(0.0, h_tip, 0.0)
-		var n: Vector3 = Vector3(dir.x * 0.18, 0.98, dir.z * 0.18).normalized()
-
-		_add_tri(st, b0, b1, m1, Vector2(0, 0), Vector2(1, 0), Vector2(1, 0.36), n)
-		_add_tri(st, b0, m1, m0, Vector2(0, 0), Vector2(1, 0.36), Vector2(0, 0.36), n)
-		_add_tri(st, m0, m1, u1, Vector2(0, 0.36), Vector2(1, 0.36), Vector2(1, 0.72), n)
-		_add_tri(st, m0, u1, u0, Vector2(0, 0.36), Vector2(1, 0.72), Vector2(0, 0.72), n)
-		_add_tri(st, u0, u1, tip, Vector2(0, 0.72), Vector2(1, 0.72), Vector2(0.5, 1.0), n)
-	return st.commit()
+	# Understory rendah berdaun lembut (2 kartu miring terbuka = 4 tris, hilangkan bentuk segitiga poligon tajam!)
+	return _build_crossed_card_mesh(2, 0.58, 0.52, 0.32, 0.08)
 
 
 func _build_shrub_cluster_mesh() -> ArrayMesh:
@@ -1599,8 +1577,8 @@ func apply_graphics_settings() -> void:
 		_grass_far_mat.set_shader_parameter("fade_end", _dyn_grass_far_radius - 0.3)
 		_grass_far_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if (is_low or not _cloud_shadows_active) else 0.42)
 	if _fern_mat != null:
-		if want_grass_shader != null and _fern_mat.shader != want_grass_shader:
-			_fern_mat.shader = want_grass_shader
+		if want_card_shader != null and _fern_mat.shader != want_card_shader:
+			_fern_mat.shader = want_card_shader
 		_fern_mat.set_shader_parameter("low_quality", is_low)
 		_fern_mat.set_shader_parameter("fade_start", 18.0 if is_low else (32.0 if is_mobile else 38.0))
 		_fern_mat.set_shader_parameter("fade_end", 22.5 if is_low else (37.0 if is_mobile else 43.0))
