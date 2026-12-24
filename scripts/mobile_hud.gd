@@ -640,17 +640,18 @@ func _process(delta: float) -> void:
 			_qte_feedback_lbl.visible = false
 	if GameManager.state == GameManager.GameState.PLAYING:
 		if _hotbar_badges.size() > 0:
+			var fl_slot: int = _hotbar_item_ids.find("flashlight")
 			var phone_emg: bool = _player != null and _player.is_phone_emergency_light_on()
 			var fl_state: int = 2 if GameManager.flashlight_on else (1 if phone_emg else 0)
-			if fl_state != _hud_last_flashlight_on:
+			if fl_slot >= 0 and fl_slot < _hotbar_badges.size() and fl_state != _hud_last_flashlight_on:
 				_hud_last_flashlight_on = fl_state
-				_hotbar_badges[0].text = "ON" if fl_state == 2 else ("HP" if fl_state == 1 else "OFF")
-				_hotbar_badges[0].add_theme_color_override("font_color", Color(0.98, 0.99, 1.0) if fl_state == 2 else (Color(0.74, 0.88, 1.0) if fl_state == 1 else Color(0.72, 0.76, 0.80)))
-				if _hotbar_slot_btns.size() > 0:
+				_hotbar_badges[fl_slot].text = "ON" if fl_state == 2 else ("HP" if fl_state == 1 else "OFF")
+				_hotbar_badges[fl_slot].add_theme_color_override("font_color", Color(0.98, 0.99, 1.0) if fl_state == 2 else (Color(0.74, 0.88, 1.0) if fl_state == 1 else Color(0.72, 0.76, 0.80)))
+				if fl_slot < _hotbar_slot_btns.size():
 					if _hotbar_fl_on_style == null:
 						_hotbar_fl_on_style = _make_box_style(Color(0.11, 0.13, 0.15, 0.82), Color(1.0, 1.0, 1.0, 0.82), 8, 2)
 						_hotbar_fl_off_style = _make_box_style(Color(0.11, 0.13, 0.15, 0.82), Color(1.0, 1.0, 1.0, 0.20), 8, 1)
-					_hotbar_slot_btns[0].add_theme_stylebox_override("normal", _hotbar_fl_on_style if fl_state > 0 else _hotbar_fl_off_style)
+					_hotbar_slot_btns[fl_slot].add_theme_stylebox_override("normal", _hotbar_fl_on_style if fl_state > 0 else _hotbar_fl_off_style)
 		if _center_interact_wrap != null and _center_interact_wrap.visible and _center_interact_btn != null:
 			_interact_pulse_time += delta * 3.2
 			var pulse: float = 0.94 + 0.06 * sin(_interact_pulse_time)
@@ -1545,6 +1546,7 @@ func _refresh_inventory_ui() -> void:
 	var icon_map: Dictionary = {
 		"flashlight": "res://assets/textures/items/item_flashlight.png",
 		"axe": "res://assets/textures/items/item_axe.png",
+		"golok": "res://assets/textures/items/item_golok.png",
 		"handgun": "res://assets/textures/items/item_handgun_1996.png",
 		"kopi_tubruk": "res://assets/textures/items/item_kopi_tubruk.png",
 		"jamu_tolak": "res://assets/textures/items/item_jamu_tolak.png",
@@ -1560,45 +1562,46 @@ func _refresh_inventory_ui() -> void:
 		"fuel": "res://assets/textures/items/item_fuel.png",
 	}
 
-	_hotbar_item_ids[0] = "flashlight"
-	if ResourceLoader.exists(str(icon_map["flashlight"])):
-		_hotbar_icons[0].texture = ResourceLoader.load(str(icon_map["flashlight"])) as Texture2D
-	_hotbar_badges[0].text = "ON" if GameManager.flashlight_on else "OFF"
+	QuestManager.cleanup_quick_slots()
+	_hud_last_flashlight_on = -1
+	for slot: int in range(5):
+		var item_id: String = QuestManager.quick_slots[slot] if slot < QuestManager.quick_slots.size() else ""
+		_hotbar_item_ids[slot] = item_id
+		var is_active_item: bool = false
+		var badge_txt: String = ""
+		var badge_col: Color = Color(0.84, 0.87, 0.90)
+		if item_id == "flashlight":
+			var phone_emg_hb: bool = _player != null and _player.is_phone_emergency_light_on()
+			is_active_item = GameManager.flashlight_on or phone_emg_hb
+			badge_txt = "ON" if GameManager.flashlight_on else ("HP" if phone_emg_hb else "OFF")
+			badge_col = Color(0.98, 0.99, 1.0) if GameManager.flashlight_on else (Color(0.74, 0.88, 1.0) if phone_emg_hb else Color(0.72, 0.76, 0.80))
+		elif item_id == "axe":
+			is_active_item = (_player != null and _player.is_axe_equipped())
+			badge_txt = "AKTIF" if is_active_item else "KAPAK"
+			badge_col = Color(0.98, 0.99, 1.0) if is_active_item else Color(0.82, 0.84, 0.86)
+		elif item_id == "golok":
+			is_active_item = (_player != null and _player.is_golok_equipped())
+			badge_txt = "AKTIF" if is_active_item else "GOLOK"
+			badge_col = Color(0.98, 0.99, 1.0) if is_active_item else Color(0.82, 0.84, 0.86)
+		elif item_id == "handgun":
+			is_active_item = (_player != null and _player.is_handgun_equipped())
+			badge_txt = "AKTIF" if is_active_item else ("%d PLR" % QuestManager.handgun_ammo)
+			badge_col = Color(0.98, 0.99, 1.0) if is_active_item else Color(0.94, 0.82, 0.56)
+		elif not item_id.is_empty():
+			badge_txt = "x%d" % int(QuestManager.consumables.get(item_id, 0))
 
-	var axe_unlocked: bool = (_player != null and _player.has_axe()) or QuestManager.ch1_axe_collected or int(GameManager.current_chapter) >= 2
-	if axe_unlocked:
-		_hotbar_item_ids[1] = "axe"
-		if ResourceLoader.exists(str(icon_map["axe"])):
-			_hotbar_icons[1].texture = ResourceLoader.load(str(icon_map["axe"])) as Texture2D
-		var axe_on: bool = (_player != null and _player.is_axe_equipped())
-		_hotbar_badges[1].text = "AKTIF" if axe_on else "KAPAK"
-		_hotbar_badges[1].add_theme_color_override("font_color", Color(0.98, 0.99, 1.0) if axe_on else Color(0.82, 0.84, 0.86))
-		if _hotbar_slot_btns.size() > 1:
-			var s1_border: Color = Color(1.0, 1.0, 1.0, 0.82) if axe_on else Color(1.0, 1.0, 1.0, 0.20)
-			_hotbar_slot_btns[1].add_theme_stylebox_override("normal", _make_box_style(Color(0.11, 0.13, 0.15, 0.82), s1_border, 8, 2 if axe_on else 1))
-	else:
-		_hotbar_item_ids[1] = ""
-		_hotbar_icons[1].texture = null
-		_hotbar_badges[1].text = ""
-		if _hotbar_slot_btns.size() > 1:
-			_hotbar_slot_btns[1].add_theme_stylebox_override("normal", _make_box_style(Color(0.11, 0.13, 0.15, 0.72), Color(1.0, 1.0, 1.0, 0.24), 8, 1))
-
-	var owned: Array[String] = QuestManager.get_owned_consumable_list()
-	for slot: int in range(2, 5):
-		var owned_idx: int = slot - 2
-		if owned_idx < owned.size():
-			var item_id: String = owned[owned_idx]
-			_hotbar_item_ids[slot] = item_id
-			var tex_path: String = str(icon_map.get(item_id, ""))
-			if not tex_path.is_empty() and ResourceLoader.exists(tex_path):
-				_hotbar_icons[slot].texture = ResourceLoader.load(tex_path) as Texture2D
-			else:
-				_hotbar_icons[slot].texture = null
-			_hotbar_badges[slot].text = "x%d" % int(QuestManager.consumables.get(item_id, 0))
+		var tex_path: String = str(icon_map.get(item_id, ""))
+		if not item_id.is_empty() and not tex_path.is_empty() and ResourceLoader.exists(tex_path):
+			_hotbar_icons[slot].texture = ResourceLoader.load(tex_path) as Texture2D
 		else:
-			_hotbar_item_ids[slot] = ""
 			_hotbar_icons[slot].texture = null
-			_hotbar_badges[slot].text = ""
+		_hotbar_badges[slot].text = badge_txt
+		_hotbar_badges[slot].add_theme_color_override("font_color", badge_col)
+		if slot < _hotbar_slot_btns.size():
+			var bd_col: Color = Color(1.0, 1.0, 1.0, 0.82) if is_active_item else (Color(1.0, 1.0, 1.0, 0.22) if not item_id.is_empty() else Color(1.0, 1.0, 1.0, 0.12))
+			var bg_col: Color = Color(0.11, 0.13, 0.15, 0.84) if not item_id.is_empty() else Color(0.09, 0.11, 0.13, 0.64)
+			_hotbar_slot_btns[slot].add_theme_stylebox_override("normal", _make_box_style(bg_col, bd_col, 8, 2 if is_active_item else 1))
+
 	if _phone_panel != null and _phone_panel.visible and (_phone_active_app == "equipment" or _phone_active_app == "stats"):
 		_populate_phone_app(_phone_active_app)
 	_update_phone_home_badges()
@@ -1606,16 +1609,25 @@ func _refresh_inventory_ui() -> void:
 
 func _on_hotbar_slot_pressed(slot_idx: int) -> void:
 	_hud_hotbar_wake_timer = 4.0
-	if slot_idx == 0:
-		if _player != null:
-			_player.toggle_flashlight()
-		return
-	if slot_idx == 1:
-		if _player != null:
-			_player.toggle_axe()
+	if slot_idx < 0 or slot_idx >= _hotbar_item_ids.size():
 		return
 	var item_id: String = _hotbar_item_ids[slot_idx]
-	if not item_id.is_empty():
+	if item_id.is_empty():
+		return
+	if item_id == "flashlight":
+		if _player != null:
+			_player.toggle_flashlight()
+	elif item_id == "axe":
+		if _player != null:
+			_player.toggle_axe()
+	elif item_id == "golok":
+		if _player != null:
+			_player.toggle_golok()
+	elif item_id == "handgun":
+		if _player != null:
+			_player.toggle_handgun()
+			_refresh_ch7_handgun_hud()
+	else:
 		QuestManager.use_consumable_by_id(item_id)
 
 
@@ -2984,6 +2996,19 @@ func _build_phone_equipment_grid() -> void:
 			"btn": "Simpan" if axe_on else "Pegang",
 			"active": axe_on,
 		})
+	var golok_unlocked: bool = (_player != null and _player.has_golok()) or QuestManager.ch2_golok_collected or GameManager.god_mode_enabled
+	if golok_unlocked:
+		var golok_on: bool = (_player != null and _player.is_golok_equipped())
+		all_entries.append({
+			"id": "golok",
+			"cat": "tools",
+			"name": "Golok Pembalak",
+			"icon": "res://assets/textures/items/item_golok.png",
+			"badge": "AKTIF" if golok_on else "SIAP",
+			"effect": "Tebasan cepat & lincah untuk pertahanan jarak dekat",
+			"btn": "Simpan" if golok_on else "Pegang",
+			"active": golok_on,
+		})
 	if QuestManager.ch5_handgun_found:
 		var hg_usable: bool = QuestManager.is_handgun_usable_now()
 		var hg_on: bool = (_player != null and _player.has_method("is_handgun_equipped") and bool(_player.call("is_handgun_equipped")))
@@ -3158,6 +3183,20 @@ func _build_phone_equipment_grid() -> void:
 			blbl.add_theme_color_override("font_color", Color(0.98, 0.99, 1.0) if bool(entry["active"]) else Color(0.82, 0.86, 0.90))
 			blbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			btn.add_child(blbl)
+			var q_idx: int = QuestManager.get_quick_slot_index(eid)
+			if q_idx >= 0:
+				var qlbl: Label = Label.new()
+				qlbl.text = str(q_idx + 1)
+				qlbl.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+				qlbl.offset_left = -16
+				qlbl.offset_top = 2
+				qlbl.offset_right = -3
+				qlbl.offset_bottom = 15
+				qlbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+				qlbl.add_theme_font_size_override("font_size", 10)
+				qlbl.add_theme_color_override("font_color", Color(0.55, 0.94, 0.68))
+				qlbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				btn.add_child(qlbl)
 			btn.pressed.connect(func() -> void:
 				_phone_equip_selected_id = eid
 				_populate_phone_app("equipment")
@@ -3174,9 +3213,12 @@ func _build_phone_equipment_grid() -> void:
 		var det: PanelContainer = PanelContainer.new()
 		det.add_theme_stylebox_override("panel", _make_box_style(Color(0.08, 0.09, 0.12, 0.94), Color(1.0, 1.0, 1.0, 0.18), 8, 1))
 		_phone_app_content.add_child(det)
+		var det_vb: VBoxContainer = VBoxContainer.new()
+		det_vb.add_theme_constant_override("separation", 7)
+		det.add_child(det_vb)
 		var dhb: HBoxContainer = HBoxContainer.new()
 		dhb.add_theme_constant_override("separation", 8)
-		det.add_child(dhb)
+		det_vb.add_child(dhb)
 		var dvb: VBoxContainer = VBoxContainer.new()
 		dvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		dvb.add_theme_constant_override("separation", 2)
@@ -3206,6 +3248,9 @@ func _build_phone_equipment_grid() -> void:
 			elif sel_id == "axe":
 				if _player != null:
 					_player.toggle_axe()
+			elif sel_id == "golok":
+				if _player != null:
+					_player.toggle_golok()
 			elif sel_id == "handgun":
 				if _player != null and _player.has_method("toggle_handgun"):
 					_player.call("toggle_handgun")
@@ -3224,6 +3269,39 @@ func _build_phone_equipment_grid() -> void:
 			_populate_phone_app("equipment")
 		)
 		dhb.add_child(act_btn)
+		var sel_cat: String = str(selected_entry.get("cat", "other"))
+		if sel_cat == "tools" or sel_cat == "consumables":
+			var cur_q_slot: int = QuestManager.get_quick_slot_index(sel_id)
+			var qs_row: HBoxContainer = HBoxContainer.new()
+			qs_row.add_theme_constant_override("separation", 5)
+			det_vb.add_child(qs_row)
+			var qs_lbl: Label = Label.new()
+			qs_lbl.text = "Slot Cepat:"
+			qs_lbl.add_theme_font_size_override("font_size", 11)
+			qs_lbl.add_theme_color_override("font_color", Color(0.76, 0.80, 0.86))
+			qs_row.add_child(qs_lbl)
+			for si: int in range(5):
+				var s_btn: Button = Button.new()
+				s_btn.text = str(si + 1)
+				s_btn.custom_minimum_size = Vector2(28, 26)
+				s_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				s_btn.focus_mode = Control.FOCUS_NONE
+				s_btn.add_theme_font_size_override("font_size", 11)
+				var is_here: bool = (cur_q_slot == si)
+				s_btn.add_theme_color_override("font_color", Color(0.98, 1.0, 0.98) if is_here else Color(0.78, 0.82, 0.88))
+				var s_bg: Color = Color(0.20, 0.38, 0.24, 0.96) if is_here else Color(0.11, 0.13, 0.17, 0.90)
+				var s_bd: Color = Color(0.56, 0.92, 0.64, 0.88) if is_here else Color(1.0, 1.0, 1.0, 0.16)
+				s_btn.add_theme_stylebox_override("normal", _make_box_style(s_bg, s_bd, 7, 1))
+				s_btn.add_theme_stylebox_override("hover", _make_box_style(Color(0.24, 0.42, 0.28, 0.98), Color(0.75, 0.96, 0.80, 0.90), 7, 1))
+				var target_slot: int = si
+				s_btn.pressed.connect(func() -> void:
+					if QuestManager.get_quick_slot_index(sel_id) == target_slot:
+						QuestManager.clear_quick_slot(target_slot)
+					else:
+						QuestManager.set_quick_slot(target_slot, sel_id)
+					_populate_phone_app("equipment")
+				)
+				qs_row.add_child(s_btn)
 
 
 func _build_phone_bima_stats() -> void:
@@ -3756,6 +3834,7 @@ func _refresh_main_menu_labels() -> void:
 	if _menu_sub_load_slot_btn != null:
 		_menu_sub_load_slot_btn.visible = has_save
 	if _chapter_select_btn != null:
+		_chapter_select_btn.visible = AchievementManager.has_completed_any_ending()
 		_chapter_select_btn.text = "Pilih Bab (%d/%d)" % [AchievementManager.get_unlocked_chapters_count(), AchievementManager.get_total_chapters_count()]
 
 
@@ -3993,6 +4072,7 @@ func _build_main_menu() -> void:
 	_menu_play_sub_vbox.add_child(new_game_sub_btn)
 
 	_chapter_select_btn = _make_clean_text_menu_button("Pilih Bab (%d/%d)" % [AchievementManager.get_unlocked_chapters_count(), AchievementManager.get_total_chapters_count()], 17, false)
+	_chapter_select_btn.visible = AchievementManager.has_completed_any_ending()
 	_chapter_select_btn.pressed.connect(func() -> void:
 		if _menu_swipe_moved:
 			return
@@ -5443,6 +5523,7 @@ func _refresh_achievements_ui() -> void:
 			AchievementManager.get_total_endings_count(),
 		]
 	if _chapter_select_btn != null:
+		_chapter_select_btn.visible = AchievementManager.has_completed_any_ending()
 		_chapter_select_btn.text = "Pilih Chapter (%d/%d)" % [
 			AchievementManager.get_unlocked_chapters_count(),
 			AchievementManager.get_total_chapters_count(),

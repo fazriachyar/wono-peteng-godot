@@ -1274,6 +1274,47 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 				Color(0.86, 0.80, 0.64), "res://assets/models/darma_logbook.glb", true, false
 			)
 			_spawn_local_light(parent, "NoteFaintGlow", Vector3(note_x, note_y + 1.6, note_z), Color(0.95, 0.62, 0.25), 1.25, 8.5)
+		# Senjata Looting Kamp Pembalak: Golok tergeletak di tanah dekat tenda & tunggul catatan
+		if not QuestManager.ch2_golok_collected:
+			var gx: float = TerrainBuilder.ch2_trail_x(-6.0) + 8.3
+			var gz: float = -4.9
+			var gy: float = TerrainBuilder.height_at(gx, gz, true)
+			var golok_int: Interactable = _spawn_interactable(
+				parent, "PembalakGolokObj", "Ambil Golok Pembalak", "pickup_pembalak_golok",
+				Vector3(gx, gy + 0.14, gz), Vector3(0.68, 0.34, 0.56),
+				Color(0.55, 0.58, 0.62), "", false, true
+			)
+			if ResourceLoader.exists("res://assets/models/equipment/golok.glb"):
+				var g_ps: PackedScene = ResourceLoader.load("res://assets/models/equipment/golok.glb") as PackedScene
+				if g_ps != null:
+					var g_inst: Node = g_ps.instantiate()
+					if g_inst is Node3D:
+						var g_wrap: Node3D = Node3D.new()
+						g_wrap.name = "PembalakGolokVisual"
+						g_wrap.position = Vector3(0.0, -0.09, 0.0)
+						g_wrap.rotation_degrees = Vector3(0.0, 26.0, 0.0)
+						g_wrap.scale = Vector3(0.098, 0.098, 0.098)
+						var g_n3: Node3D = g_inst as Node3D
+						g_n3.position = Vector3(0.476, -0.14, 0.032)
+						# Bersihkan node Sun/Light3D bawaan dari GLB Sketchfab agar tidak merusak pencahayaan hutan
+						var q_nodes: Array[Node] = [g_n3]
+						while not q_nodes.is_empty():
+							var cur_n: Node = q_nodes.pop_back()
+							for ch_n: Node in cur_n.get_children():
+								if ch_n is Light3D or ch_n is Camera3D:
+									ch_n.queue_free()
+								else:
+									q_nodes.append(ch_n)
+						g_wrap.add_child(g_n3)
+						golok_int.add_child(g_wrap)
+			var g_glint: OmniLight3D = OmniLight3D.new()
+			g_glint.name = "PembalakGolokGlint"
+			g_glint.position = Vector3(0.0, 0.42, 0.0)
+			g_glint.light_color = Color(0.95, 0.84, 0.62)
+			g_glint.light_energy = 0.55
+			g_glint.omni_range = 3.4
+			g_glint.shadow_enabled = false
+			golok_int.add_child(g_glint)
 
 	# 2b. Suplai darurat kontekstual per bioma Bab 2 (baterai, getah pinus, bekal, obat) + pity-spawn jika kritis
 	_spawn_ch2_biome_supplies(parent, zone)

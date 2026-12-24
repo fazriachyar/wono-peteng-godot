@@ -278,6 +278,11 @@ func get_unlocked_endings_count() -> int:
 	return c
 
 
+func has_completed_any_ending() -> bool:
+	return unlocked_endings.size() > 0 or get_unlocked_endings_count() > 0
+
+
+
 func get_total_endings_count() -> int:
 	return ENDING_DEFINITIONS.size()
 

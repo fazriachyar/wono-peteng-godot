@@ -17,6 +17,8 @@ var ch1_arrived_post: bool = false
 var ch1_hendra_briefed: bool = false
 var ch1_day1_unpacked: bool = false
 var ch1_axe_collected: bool = false
+var ch2_golok_collected: bool = false
+var quick_slots: Array[String] = ["flashlight", "", "", "", ""]
 var ch1_phone_tutorial_done: bool = false
 var ch1_phone_tutorial_apps: Array[String] = []
 var ch1_logbook_read: bool = false
@@ -205,6 +207,8 @@ func reset_all() -> void:
 	ch1_hendra_briefed = false
 	ch1_day1_unpacked = false
 	ch1_axe_collected = false
+	ch2_golok_collected = false
+	quick_slots = ["flashlight", "", "", "", ""]
 	ch1_phone_tutorial_done = false
 	ch1_phone_tutorial_apps.clear()
 	ch1_logbook_read = false
@@ -1850,9 +1854,82 @@ func get_completed_ratio() -> String:
 	return "%d/%d" % [done_count, items.size()]
 
 
+func is_quick_item_owned(item_id: String) -> bool:
+	if item_id.is_empty():
+		return false
+	if item_id == "flashlight":
+		return true
+	if item_id == "axe":
+		return ch1_axe_collected or int(GameManager.current_chapter) >= 2 or GameManager.current_day >= 2 or GameManager.god_mode_enabled
+	if item_id == "golok":
+		return ch2_golok_collected or GameManager.god_mode_enabled
+	if item_id == "handgun":
+		return ch5_handgun_found
+	return int(consumables.get(item_id, 0)) > 0
+
+
+func _ensure_quick_slots_size() -> void:
+	while quick_slots.size() < 5:
+		quick_slots.append("")
+	if quick_slots.size() > 5:
+		quick_slots.resize(5)
+
+
+func cleanup_quick_slots() -> void:
+	_ensure_quick_slots_size()
+	for i: int in range(5):
+		var iid: String = quick_slots[i]
+		if not iid.is_empty() and not is_quick_item_owned(iid):
+			quick_slots[i] = ""
+
+
+func auto_assign_quick_slot(item_id: String) -> void:
+	if item_id.is_empty() or not is_quick_item_owned(item_id):
+		return
+	cleanup_quick_slots()
+	if quick_slots.has(item_id):
+		return
+	for i: int in range(5):
+		if quick_slots[i].is_empty():
+			quick_slots[i] = item_id
+			return
+
+
+func set_quick_slot(slot_idx: int, item_id: String) -> void:
+	_ensure_quick_slots_size()
+	if slot_idx < 0 or slot_idx >= 5:
+		return
+	if item_id.is_empty():
+		quick_slots[slot_idx] = ""
+		inventory_updated.emit()
+		return
+	var prev_idx: int = quick_slots.find(item_id)
+	if prev_idx == slot_idx:
+		return
+	if prev_idx >= 0:
+		var displaced: String = quick_slots[slot_idx]
+		quick_slots[prev_idx] = displaced
+	quick_slots[slot_idx] = item_id
+	inventory_updated.emit()
+
+
+func clear_quick_slot(slot_idx: int) -> void:
+	_ensure_quick_slots_size()
+	if slot_idx < 0 or slot_idx >= 5:
+		return
+	quick_slots[slot_idx] = ""
+	inventory_updated.emit()
+
+
+func get_quick_slot_index(item_id: String) -> int:
+	_ensure_quick_slots_size()
+	return quick_slots.find(item_id)
+
+
 func add_consumable(item_id: String, amount: int = 1) -> void:
 	consumables[item_id] = int(consumables.get(item_id, 0)) + amount
 	selected_consumable = item_id
+	auto_assign_quick_slot(item_id)
 	inventory_updated.emit()
 
 
@@ -1898,6 +1975,7 @@ func use_selected_consumable() -> bool:
 			return false
 
 	consumables[selected_consumable] = qty - 1
+	cleanup_quick_slots()
 	match selected_consumable:
 		"berry":
 			GameManager.heal_and_feed(5.0, 22.0, 15.0)
@@ -2152,6 +2230,8 @@ func is_action_available(action_id: String) -> bool:
 			return day == 1 and ch1_hendra_briefed and not ch1_day1_unpacked
 		"pickup_kitchen_axe":
 			return not ch1_axe_collected and day == 1
+		"pickup_pembalak_golok":
+			return not ch2_golok_collected
 		"read_logbook":
 			return ch1_day1_unpacked or day >= 2
 		"clear_yard_log_0", "clear_yard_log_1", "clear_yard_log_2", "clear_yard_log_3", "clear_yard_log_4", "clear_yard_log_5":
@@ -2440,9 +2520,22 @@ func handle_story_action(action_id: String) -> bool:
 			if ch1_axe_collected:
 				return false
 			ch1_axe_collected = true
+			auto_assign_quick_slot("axe")
 			AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -4.0, 0.05)
 			_add_log("Hari 1 - Dapur Pos", "Mengambil Kapak Dinas yang tergantung di dinding dapur Pos Sektor IV.")
-			GameManager.push_notification("Kapak Dinas Diambil", "Kapak Polhut dari dinding dapur kini tersedia di Equipment & hotbar bawah.", 4.5)
+			GameManager.push_notification("Kapak Dinas Diambil", "Kapak Polhut dari dinding dapur kini tersedia di Equipment & slot cepat.", 4.5)
+			inventory_updated.emit()
+			quest_updated.emit()
+			return true
+
+		"pickup_pembalak_golok":
+			if ch2_golok_collected:
+				return false
+			ch2_golok_collected = true
+			auto_assign_quick_slot("golok")
+			AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -4.0, 0.14)
+			_add_log("Kamp Pembalak", "Menemukan Golok Pembalak yang tergeletak di tanah dekat tenda pembalak liar.")
+			GameManager.push_notification("Golok Pembalak Diambil", "Golok tebas cepat dari kamp pembalak kini tersedia di Equipment & slot cepat.", 4.5)
 			inventory_updated.emit()
 			quest_updated.emit()
 			return true
@@ -4114,6 +4207,8 @@ func serialize() -> Dictionary:
 		"ch1_hendra_briefed": ch1_hendra_briefed,
 		"ch1_day1_unpacked": ch1_day1_unpacked,
 		"ch1_axe_collected": ch1_axe_collected,
+		"ch2_golok_collected": ch2_golok_collected,
+		"quick_slots": quick_slots.duplicate(),
 		"ch1_phone_tutorial_done": ch1_phone_tutorial_done,
 		"ch1_phone_tutorial_apps": ch1_phone_tutorial_apps.duplicate(),
 		"ch1_logbook_read": ch1_logbook_read,
@@ -4259,6 +4354,22 @@ func deserialize(data: Dictionary) -> void:
 	ch1_arrived_post = bool(data.get("ch1_arrived_post", false))
 	ch1_day1_unpacked = bool(data.get("ch1_day1_unpacked", false))
 	ch1_axe_collected = bool(data.get("ch1_axe_collected", (GameManager.current_day >= 2 or int(GameManager.current_chapter) >= 2)))
+	ch2_golok_collected = bool(data.get("ch2_golok_collected", false))
+	var saved_qs: Variant = data.get("quick_slots", null)
+	if saved_qs is Array and (saved_qs as Array).size() > 0:
+		quick_slots.clear()
+		for qv: Variant in (saved_qs as Array):
+			quick_slots.append(str(qv))
+		_ensure_quick_slots_size()
+		cleanup_quick_slots()
+	else:
+		quick_slots = ["flashlight", "", "", "", ""]
+		if ch1_axe_collected or GameManager.current_day >= 2 or int(GameManager.current_chapter) >= 2:
+			auto_assign_quick_slot("axe")
+		if ch2_golok_collected:
+			auto_assign_quick_slot("golok")
+		for cid_s: String in get_owned_consumable_list():
+			auto_assign_quick_slot(cid_s)
 	ch1_phone_tutorial_done = bool(data.get("ch1_phone_tutorial_done", bool(data.get("ch1_logbook_read", false))))
 	ch1_phone_tutorial_apps.clear()
 	var pt_raw: Variant = data.get("ch1_phone_tutorial_apps", [])
@@ -4819,6 +4930,8 @@ func apply_god_mode_unlocks() -> void:
 	}
 	ch1_supply_collected = true
 	ch1_axe_collected = true
+	ch2_golok_collected = true
+	quick_slots = ["flashlight", "axe", "golok", "kopi_tubruk", "p3k_warung"]
 	ch1_logbook_read = true
 	ch1_notice_board_inspected = true
 	ch1_busi_collected = true
@@ -4827,7 +4940,7 @@ func apply_god_mode_unlocks() -> void:
 	ch7_handgun_ammo_found = true
 	handgun_ammo = 99
 	_add_log("GOD MODE AKTIF", "New Game debug dengan semua item, Rp 999.000, 4 Upgrade Warung, dan Pistol Dinas Polhut 1996 (99 peluru) terbuka sejak awal.")
-	GameManager.push_notification("GOD MODE AKTIF", "Semua item, Rp 999.000, Upgrade, dan Pistol HK USP (99 peluru) langsung terbuka!", 5.0)
+	GameManager.push_notification("GOD MODE AKTIF", "Semua item, Kapak, Golok Pembalak, Rp 999.000, Upgrade, & Pistol HK USP (99 peluru) terbuka!", 5.0)
 	inventory_updated.emit()
 	quest_updated.emit()
 

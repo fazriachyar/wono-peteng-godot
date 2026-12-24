@@ -258,6 +258,14 @@ func is_axe_equipped() -> bool:
 	return equipment_rig != null and equipment_rig.get_target_right_equip() == EquipmentRig.RightEquip.AXE
 
 
+func has_golok() -> bool:
+	return QuestManager.ch2_golok_collected or GameManager.god_mode_enabled
+
+
+func is_golok_equipped() -> bool:
+	return equipment_rig != null and equipment_rig.get_target_right_equip() == EquipmentRig.RightEquip.GOLOK
+
+
 func has_handgun() -> bool:
 	return QuestManager.is_handgun_usable_now()
 
@@ -362,9 +370,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 			elif is_handgun_equipped():
 				fire_handgun()
-			elif is_axe_equipped() and equipment_rig != null:
+			elif (is_axe_equipped() or is_golok_equipped()) and equipment_rig != null:
 				equipment_rig.trigger_swing(true)
-				AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -8.0, 0.10)
+				AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -8.0, 0.16 if is_golok_equipped() else 0.10)
 				# Tebasan kapak langsung mengenai Boss Ch7 atau mengaktifkan Altar Segel bila sedang dibidik
 				if _current_target != null and is_instance_valid(_current_target) and (_current_target.action_id == "ch7_seal_altar" or _current_target.action_id == "ch7_attack_boss") and _current_target.can_interact():
 					_current_target.interact()
@@ -383,19 +391,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		if ek2.pressed and not ek2.echo:
 			if ek2.physical_keycode == KEY_C or ek2.physical_keycode == KEY_CTRL:
 				toggle_sneak()
-			elif ek2.physical_keycode == KEY_1:
-				toggle_flashlight()
-			elif ek2.physical_keycode == KEY_2 or ek2.physical_keycode == KEY_Q:
-				toggle_axe()
+			elif ek2.physical_keycode == KEY_Q:
+				if is_golok_equipped():
+					toggle_golok()
+				else:
+					toggle_axe()
 			elif ek2.physical_keycode == KEY_R:
 				if has_handgun():
 					toggle_handgun()
-			elif ek2.physical_keycode >= KEY_3 and ek2.physical_keycode <= KEY_5:
-				var slot_idx: int = ek2.physical_keycode - KEY_3
-				var owned: Array[String] = QuestManager.get_owned_consumable_list()
-				if slot_idx < owned.size():
-					QuestManager.use_consumable_by_id(owned[slot_idx])
-					play_body_action("Consume", 0.95)
+			elif ek2.physical_keycode >= KEY_1 and ek2.physical_keycode <= KEY_5:
+				var qs_idx: int = ek2.physical_keycode - KEY_1
+				activate_quick_slot(qs_idx)
 
 
 func set_virtual_move(vec: Vector2) -> void:
@@ -462,9 +468,44 @@ func toggle_flashlight() -> void:
 	equipment_changed.emit()
 
 
+func activate_quick_slot(slot_idx: int) -> void:
+	if slot_idx < 0 or slot_idx >= QuestManager.quick_slots.size():
+		return
+	var item_id: String = QuestManager.quick_slots[slot_idx]
+	if item_id.is_empty():
+		return
+	if item_id == "flashlight":
+		toggle_flashlight()
+	elif item_id == "axe":
+		toggle_axe()
+	elif item_id == "golok":
+		toggle_golok()
+	elif item_id == "handgun":
+		toggle_handgun()
+	else:
+		if QuestManager.use_consumable_by_id(item_id):
+			play_body_action("Consume", 0.95)
+
+
+func toggle_golok() -> void:
+	if not has_golok():
+		GameManager.push_notification("Belum Punya Golok", "Temukan Golok Pembalak di tanah sekitar Kamp Rimba Pembalak.", 3.5)
+		return
+	if is_golok_equipped():
+		if equipment_rig != null:
+			equipment_rig.request_right_equip(EquipmentRig.RightEquip.NONE)
+	else:
+		GameManager.flashlight_on = false
+		_apply_flashlight_state()
+		if equipment_rig != null:
+			equipment_rig.request_right_equip(EquipmentRig.RightEquip.GOLOK)
+	AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -8.0, 0.14)
+	equipment_changed.emit()
+
+
 func toggle_axe() -> void:
 	if not has_axe():
-		GameManager.push_notification("Belum Punya Kapak/Parang", "Ambil Kardus Paket Suplai di pinggir jalan aspal terlebih dahulu.", 3.5)
+		GameManager.push_notification("Belum Punya Kapak", "Ambil Kapak Dinas yang tergantung di dinding dapur Pos Sektor IV terlebih dahulu.", 3.5)
 		return
 	if is_axe_equipped():
 		if equipment_rig != null:
@@ -548,7 +589,8 @@ func trigger_interact() -> void:
 		if is_chop and equipment_rig != null:
 			GameManager.flashlight_on = false
 			_apply_flashlight_state()
-			equipment_rig.request_right_equip(EquipmentRig.RightEquip.AXE)
+			var melee_eq: EquipmentRig.RightEquip = EquipmentRig.RightEquip.GOLOK if is_golok_equipped() else EquipmentRig.RightEquip.AXE
+			equipment_rig.request_right_equip(melee_eq)
 			equipment_rig.trigger_swing(true)
 			equipment_changed.emit()
 		elif equipment_rig != null:
@@ -614,6 +656,9 @@ func apply_save_state(state_dict: Dictionary, min_floor_y: float = -9999.0) -> v
 		if right_eq_int == int(EquipmentRig.RightEquip.AXE):
 			GameManager.flashlight_on = false
 			equipment_rig.request_right_equip(EquipmentRig.RightEquip.AXE)
+		elif right_eq_int == int(EquipmentRig.RightEquip.GOLOK):
+			GameManager.flashlight_on = false
+			equipment_rig.request_right_equip(EquipmentRig.RightEquip.GOLOK)
 		elif GameManager.flashlight_on or right_eq_int == int(EquipmentRig.RightEquip.FLASHLIGHT):
 			if GameManager.flashlight_on:
 				equipment_rig.request_right_equip(EquipmentRig.RightEquip.FLASHLIGHT)

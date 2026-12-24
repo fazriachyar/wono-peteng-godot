@@ -13,6 +13,7 @@ enum RightEquip {
 	FLASHLIGHT,
 	AXE,
 	HANDGUN,
+	GOLOK,
 }
 
 enum SwapPhase {
@@ -33,6 +34,7 @@ const BIMA_SKIN_TINT: Color = Color(0.64, 0.49, 0.39, 1.0) # Warna kulit sawo ma
 const AXE_PATH: String = "res://assets/models/equipment/axe.glb"
 const PHONE_PATH: String = "res://assets/models/equipment/handphone.glb"
 const HANDGUN_PATH: String = "res://assets/models/equipment/handgun_usp.glb"
+const GOLOK_PATH: String = "res://assets/models/equipment/golok.glb"
 
 @export_group("Editor Preview (Tanpa Run Game)")
 @export var editor_preview_mode: EditorPreviewMode = EditorPreviewMode.OFF:
@@ -58,6 +60,13 @@ const HANDGUN_PATH: String = "res://assets/models/equipment/handgun_usp.glb"
 @export var axe_offset_rot_deg: Vector3 = Vector3(-90.0, 180.0, 0.0)
 @export var axe_offset_scale: Vector3 = Vector3(1.12, 1.12, 1.12)
 @export var axe_model_offset: Vector3 = Vector3(-0.055, -0.015, 0.035)
+
+@export_group("Golok Grip Offset")
+@export var golok_offset_pos: Vector3 = Vector3(0.015, 0.082, 0.036)
+@export var golok_offset_rot_deg: Vector3 = Vector3(-90.0, 180.0, 0.0)
+@export var golok_offset_scale: Vector3 = Vector3(0.098, 0.098, 0.098)
+@export var golok_pivot_rot_deg: Vector3 = Vector3(180.0, -148.35, 0.0)
+@export var golok_model_offset: Vector3 = Vector3(2.1292, -0.1436, -0.8275)
 
 @export_group("Handgun Grip Offset")
 @export var handgun_offset_pos: Vector3 = Vector3(0.015, 0.082, 0.036)
@@ -110,10 +119,13 @@ var _left_hand_anchor: Node3D = null
 
 var _flashlight_socket: Marker3D = null
 var _axe_socket: Marker3D = null
+var _golok_socket: Marker3D = null
+var _golok_pivot: Node3D = null
 var _handgun_socket: Marker3D = null
 var _phone_socket: Marker3D = null
 var _flashlight_model: Node3D = null
 var _axe_model: Node3D = null
+var _golok_model: Node3D = null
 var _handgun_model: Node3D = null
 var _handgun_muzzle_light: OmniLight3D = null
 var _handgun_recoil_t: float = 0.0
@@ -299,6 +311,9 @@ func begin_prewarm() -> void:
 	if _axe_socket != null:
 		_axe_socket.visible = true
 		_axe_socket.scale = Vector3(0.0005, 0.0005, 0.0005)
+	if _golok_socket != null:
+		_golok_socket.visible = true
+		_golok_socket.scale = Vector3(0.0005, 0.0005, 0.0005)
 	if _handgun_socket != null:
 		_handgun_socket.visible = true
 		_handgun_socket.scale = Vector3(0.0001, 0.0001, 0.0001)
@@ -329,6 +344,14 @@ func sync_item_offsets() -> void:
 		_axe_socket.scale = axe_offset_scale
 	if _axe_model != null:
 		_axe_model.position = axe_model_offset
+	if _golok_socket != null:
+		_golok_socket.position = golok_offset_pos
+		_golok_socket.rotation_degrees = golok_offset_rot_deg
+		_golok_socket.scale = golok_offset_scale
+	if _golok_pivot != null:
+		_golok_pivot.rotation_degrees = golok_pivot_rot_deg
+	if _golok_model != null:
+		_golok_model.position = golok_model_offset
 	if _handgun_socket != null:
 		_handgun_socket.position = handgun_offset_pos
 		_handgun_socket.rotation_degrees = handgun_offset_rot_deg
@@ -453,8 +476,9 @@ func set_phone_open(opened: bool) -> void:
 
 
 func trigger_swing(is_axe_chop: bool = false) -> void:
-	_swing_is_axe = is_axe_chop or (active_right_equip == RightEquip.AXE)
-	_swing_duration = 0.36 if _swing_is_axe else 0.24
+	var is_golok: bool = (active_right_equip == RightEquip.GOLOK)
+	_swing_is_axe = is_axe_chop or (active_right_equip == RightEquip.AXE) or is_golok
+	_swing_duration = 0.26 if is_golok else (0.36 if _swing_is_axe else 0.24)
 	_swing_timer = _swing_duration
 	if _swing_is_axe:
 		play_body_action("TreeChopping", 0.52)
@@ -1108,6 +1132,22 @@ func _build_hand_attachments() -> void:
 		false
 	)
 
+	# 4a. Socket & Model Golok Pembalak (rigging sejajar gagang & sisi tajam kapak)
+	_golok_socket = Marker3D.new()
+	_golok_socket.name = "GolokSocket"
+	_right_hand_anchor.add_child(_golok_socket)
+	_golok_pivot = Node3D.new()
+	_golok_pivot.name = "GolokPivot"
+	_golok_pivot.rotation_degrees = golok_pivot_rot_deg
+	_golok_socket.add_child(_golok_pivot)
+	_golok_model = _attach_equipment_glb(
+		_golok_pivot,
+		GOLOK_PATH,
+		"GolokModel",
+		golok_model_offset,
+		false
+	)
+
 	# 4b. Socket & Model Pistol Dinas Polhut 1996 (HK USP, khusus Bab 7)
 	# GLB HK USP punya Armature berskala ~85.5x dengan grip di (-185, 14, 0) & laras menghadap +X.
 	# HandgunPivot memutar -90 deg Y agar laras sejajar +Z (identik dengan senter) dan grip tepat di telapak tangan.
@@ -1212,6 +1252,8 @@ func _apply_right_socket_visibility(eq: RightEquip) -> void:
 		_flashlight_socket.visible = (eq == RightEquip.FLASHLIGHT)
 	if _axe_socket != null:
 		_axe_socket.visible = (eq == RightEquip.AXE)
+	if _golok_socket != null:
+		_golok_socket.visible = (eq == RightEquip.GOLOK)
 	if _handgun_socket != null:
 		_handgun_socket.visible = (eq == RightEquip.HANDGUN)
 
@@ -1318,7 +1360,7 @@ func _apply_procedural_skeleton_pose(delta: float) -> void:
 
 	if right_weight > 0.005:
 		_was_right_equipped = true
-		var is_axe: bool = (active_right_equip == RightEquip.AXE)
+		var is_axe: bool = (active_right_equip == RightEquip.AXE or active_right_equip == RightEquip.GOLOK)
 		var is_handgun: bool = (active_right_equip == RightEquip.HANDGUN)
 		var use_firm_grip: bool = is_axe or is_handgun
 		var sh_deg: Vector3 = Vector3(0.0, 0.0, 1.0) if use_firm_grip else Vector3.ZERO

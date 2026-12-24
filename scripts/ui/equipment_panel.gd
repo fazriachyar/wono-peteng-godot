@@ -346,6 +346,20 @@ func _rebuild_equipment_list() -> void:
 				refresh()
 		)
 
+	var golok_unlocked: bool = (_player_ref != null and _player_ref.has_method("has_golok") and bool(_player_ref.call("has_golok"))) or QuestManager.ch2_golok_collected or GameManager.god_mode_enabled
+	if golok_unlocked:
+		var golok_on: bool = _player_ref != null and _player_ref.has_method("is_golok_equipped") and bool(_player_ref.call("is_golok_equipped"))
+		_add_item_card(
+			"Golok Pembalak",
+			"Status: %s | Tebasan cepat jarak dekat" % ("DIPEGANG" if golok_on else "DI RANSEL"),
+			"res://assets/textures/items/item_golok.png",
+			"Simpan" if golok_on else "Pegang",
+			func() -> void:
+				if _player_ref != null and _player_ref.has_method("toggle_golok"):
+					_player_ref.call("toggle_golok")
+				refresh_all(),
+			golok_on
+		)
 	if QuestManager.ch5_handgun_found:
 		var hg_usable: bool = QuestManager.is_handgun_usable_now()
 		var hg_on: bool = _player_ref != null and _player_ref.has_method("is_handgun_equipped") and bool(_player_ref.call("is_handgun_equipped"))
