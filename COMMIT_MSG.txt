@@ -1,1 +1,1 @@
-[APK_REQUIRED] v1.2.92 (v276): Restore full original quality on 49 quantized/resized PNG textures (branchlet_01, forest_horizon, sky_clouds, UI screens, outfits, Kalirejo & chapter PBR textures)
+v1.2.93 (v277): Balanced atmospheric fog density (+45%) & sky blend across all chapters (zero FPS overhead)

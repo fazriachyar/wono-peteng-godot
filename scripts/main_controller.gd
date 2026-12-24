@@ -1480,7 +1480,7 @@ func _update_atmosphere(_delta: float) -> void:
 				night_fog_col = Color(0.075, 0.07, 0.065)
 	env.fog_light_color = Color(0.03, 0.035, 0.04) if in_cave else night_fog_col.lerp(day_fog_col, day_factor).lerp(sunset_fog_col, sunset_factor * 0.75)
 
-	var base_fog: float = lerpf(0.022, 0.0086, day_factor)
+	var base_fog: float = lerpf(0.034, 0.0155, day_factor)
 	var is_ch1_play: bool = (not in_menu and GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1)
 	var is_rainy_night: bool = is_ch1_play and (
 		(GameManager.current_day == 4 and active_hour >= 19.5)
@@ -1489,19 +1489,19 @@ func _update_atmosphere(_delta: float) -> void:
 		or (_story_cs_active and (_story_cs_id == "day4_rain_watch" or _story_cs_id == "day5_night_terror"))
 	)
 	if in_menu:
-		base_fog = 0.019
+		base_fog = 0.028
 	elif in_cave:
-		base_fog = 0.034 + GameManager.horror_tension * 0.010
+		base_fog = 0.048 + GameManager.horror_tension * 0.012
 	elif is_ch2:
-		base_fog = 0.026 + GameManager.horror_tension * 0.008
+		base_fog = 0.040 + GameManager.horror_tension * 0.010
 		if GameManager.ch2_zone == GameManager.ForestZone.RAWA_KABUT:
-			base_fog += 0.008
+			base_fog += 0.012
 	elif is_ch1_play:
 		# Embun pekat di pagi hari (Hari 2 - Hari 7, jam 06:00 - 10:30 WIB)
 		if GameManager.current_day >= 2 and active_hour >= 5.5 and active_hour < 10.5:
 			var morning_mist: float = clampf((10.5 - active_hour) / 3.0, 0.0, 1.0)
 			var day_mist_boost: float = 1.0 + clampf(float(GameManager.current_day - 2) * 0.12, 0.0, 0.45)
-			base_fog += morning_mist * 0.015 * day_mist_boost
+			base_fog += morning_mist * 0.022 * day_mist_boost
 			env.fog_light_color = env.fog_light_color.lerp(Color(0.46, 0.52, 0.56), morning_mist * 0.62)
 	var ch2_drizzle: float = 0.0
 	if is_ch2 and not in_menu and not in_cave and GameManager.ch2_zone == GameManager.ForestZone.LOOP_FOREST and GameManager.ch2_loop_count == 0:
@@ -1554,7 +1554,7 @@ func _update_atmosphere(_delta: float) -> void:
 		base_fog = lerpf(base_fog, 0.095, blk)
 	env.fog_density = base_fog + sin(_menu_time * 0.35) * 0.0006
 	# Jaga agar kabut malam tidak menghapus detail awan, bulan, dan bintang di langit (kecuali saat Kabut Gelap Total!)
-	env.fog_sky_affect = lerpf(0.24 if (in_cave or (is_ch2 and GameManager.ch2_zone == GameManager.ForestZone.RAWA_KABUT)) else 0.16, 1.0, blk)
+	env.fog_sky_affect = lerpf(0.48 if (in_cave or (is_ch2 and GameManager.ch2_zone == GameManager.ForestZone.RAWA_KABUT)) else 0.36, 1.0, blk)
 	if use_simple_bg:
 		env.background_color = env.fog_light_color
 
@@ -1566,8 +1566,8 @@ func _update_atmosphere(_delta: float) -> void:
 		env.ambient_light_color = Color(0.09, 0.115, 0.155)
 		env.ambient_light_energy = 0.23
 		env.fog_light_color = Color(0.055, 0.078, 0.108)
-		env.fog_density = 0.0115 + sin(_menu_time * 0.28) * 0.0005
-		env.fog_sky_affect = 0.20
+		env.fog_density = 0.0185 + sin(_menu_time * 0.28) * 0.0006
+		env.fog_sky_affect = 0.34
 	elif is_ch3 and not in_menu:
 		# Atmosfer Desa Kosong Dukuh Sela: gelap pekat, kabut lembap rendah, minim cahaya (andalkan senter Bima!)
 		sun_light.light_color = Color(0.38, 0.48, 0.68)
@@ -1576,8 +1576,8 @@ func _update_atmosphere(_delta: float) -> void:
 		env.ambient_light_energy = 0.15
 		env.fog_light_color = Color(0.04, 0.055, 0.07)
 		var near_seal: float = clampf((-player.global_position.z - 42.0) / 30.0, 0.0, 1.0)
-		env.fog_density = 0.024 + GameManager.horror_tension * 0.008 + near_seal * 0.010 + sin(_menu_time * 0.32) * 0.0008
-		env.fog_sky_affect = 0.26
+		env.fog_density = 0.036 + GameManager.horror_tension * 0.010 + near_seal * 0.012 + sin(_menu_time * 0.32) * 0.0008
+		env.fog_sky_affect = 0.42
 		var p_pos_ch3: Vector3 = player.global_position if (player != null and is_instance_valid(player)) else Vector3.ZERO
 		var ch3_l_max_sq: float = 676.0 if _is_mobile_platform else 999999.0
 		for li: int in range(_ch3_lanterns.size()):
@@ -1599,8 +1599,8 @@ func _update_atmosphere(_delta: float) -> void:
 			env.ambient_light_color = Color(0.10, 0.12, 0.16) if chasing_ch4 else Color(0.08, 0.10, 0.13)
 			env.ambient_light_energy = 0.28 if chasing_ch4 else 0.20
 			env.fog_light_color = Color(0.06, 0.08, 0.105)
-			env.fog_density = 0.017 if chasing_ch4 else (0.028 + GameManager.horror_tension * 0.008 + sin(_menu_time * 0.28) * 0.0009)
-			env.fog_sky_affect = 0.26 if chasing_ch4 else 0.34
+			env.fog_density = 0.024 if chasing_ch4 else (0.042 + GameManager.horror_tension * 0.010 + sin(_menu_time * 0.28) * 0.0009)
+			env.fog_sky_affect = 0.36 if chasing_ch4 else 0.48
 		elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5:
 			var bo: bool = QuestManager.ch5_blackout_active
 			sun_light.light_color = Color(0.28, 0.34, 0.46) if bo else Color(0.38, 0.46, 0.62)
@@ -1608,8 +1608,8 @@ func _update_atmosphere(_delta: float) -> void:
 			env.ambient_light_color = Color(0.03, 0.035, 0.05) if bo else Color(0.07, 0.09, 0.12)
 			env.ambient_light_energy = 0.07 if bo else 0.20
 			env.fog_light_color = Color(0.025, 0.03, 0.045) if bo else Color(0.045, 0.06, 0.08)
-			env.fog_density = 0.026 if bo else 0.020
-			env.fog_sky_affect = 0.30
+			env.fog_density = 0.038 if bo else 0.029
+			env.fog_sky_affect = 0.44
 		elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_6:
 			# Rawa Paku Bumi: kabut merah-kelabu pekat
 			sun_light.light_color = Color(0.46, 0.30, 0.32)
@@ -1617,8 +1617,8 @@ func _update_atmosphere(_delta: float) -> void:
 			env.ambient_light_color = Color(0.08, 0.055, 0.06)
 			env.ambient_light_energy = 0.16
 			env.fog_light_color = Color(0.085, 0.042, 0.042)
-			env.fog_density = 0.030 + GameManager.horror_tension * 0.008 + sin(_menu_time * 0.28) * 0.0008
-			env.fog_sky_affect = 0.35
+			env.fog_density = 0.044 + GameManager.horror_tension * 0.010 + sin(_menu_time * 0.28) * 0.0008
+			env.fog_sky_affect = 0.50
 		elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_7:
 			var dawn7: bool = (GameManager.state == GameManager.GameState.ENDING and GameManager.ending_type == "break_pact")
 			if dawn7:
@@ -1628,8 +1628,8 @@ func _update_atmosphere(_delta: float) -> void:
 				env.ambient_light_color = Color(0.48, 0.40, 0.34)
 				env.ambient_light_energy = 0.55
 				env.fog_light_color = Color(0.78, 0.56, 0.40)
-				env.fog_density = 0.008
-				env.fog_sky_affect = 0.18
+				env.fog_density = 0.011
+				env.fog_sky_affect = 0.24
 			else:
 				# Klimaks: kabut pekat kelabu-merah tua redup
 				sun_light.light_color = Color(0.40, 0.30, 0.36)
@@ -1637,16 +1637,16 @@ func _update_atmosphere(_delta: float) -> void:
 				env.ambient_light_color = Color(0.07, 0.05, 0.06)
 				env.ambient_light_energy = 0.15
 				env.fog_light_color = Color(0.07, 0.035, 0.035)
-				env.fog_density = 0.032 + GameManager.horror_tension * 0.008 + sin(_menu_time * 0.31) * 0.0009
-				env.fog_sky_affect = 0.36
+				env.fog_density = 0.046 + GameManager.horror_tension * 0.010 + sin(_menu_time * 0.31) * 0.0009
+				env.fog_sky_affect = 0.52
 		else:
 			sun_light.light_color = Color(0.36, 0.44, 0.64)
 			sun_light.light_energy = 0.18
 			env.ambient_light_color = Color(0.06, 0.08, 0.12)
 			env.ambient_light_energy = 0.16
 			env.fog_light_color = Color(0.035, 0.05, 0.075)
-			env.fog_density = 0.022 + GameManager.horror_tension * 0.008 + sin(_menu_time * 0.30) * 0.0008
-			env.fog_sky_affect = 0.28
+			env.fog_density = 0.032 + GameManager.horror_tension * 0.010 + sin(_menu_time * 0.30) * 0.0008
+			env.fog_sky_affect = 0.42
 	else:
 		var power_dead: bool = QuestManager.is_genset_sabotaged() or (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.current_day >= 6 and not QuestManager.ch1_genset_running)
 		var genset_mult: float = 0.0 if power_dead else (1.65 if QuestManager.ch1_genset_running else 0.55)
