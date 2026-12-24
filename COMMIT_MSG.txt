@@ -1,1 +1,1 @@
-v1.2.90 (v274): Android Performance Audit & Optimizations - monster scene/gore cache, zero-alloc impact FX, GLES3 impact shader prewarm, audio RAM eviction, idle skeleton stop, HUD 2D shadow redraw fix + cumulative v268-v273
+[APK_REQUIRED] v1.2.92 (v276): Restore full original quality on 49 quantized/resized PNG textures (branchlet_01, forest_horizon, sky_clouds, UI screens, outfits, Kalirejo & chapter PBR textures)
