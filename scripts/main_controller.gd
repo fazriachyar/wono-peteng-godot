@@ -3926,7 +3926,7 @@ func _on_ch7_boss_attacked() -> void:
 		return
 	var boss7: Ch7EntityBoss = _ch7_refs.get("boss", null) as Ch7EntityBoss
 	if is_instance_valid(boss7) and player != null:
-		var melee_id: String = "golok" if player.is_golok_equipped() else "axe"
+		var melee_id: String = player.get_active_melee_weapon()
 		boss7.receive_axe_hit(player.global_position, melee_id)
 
 
@@ -4092,12 +4092,16 @@ func _on_ch7_stalker_attacked(stalker_index: int) -> void:
 	var sn: Node3D = d.get("node", null) as Node3D
 	if sn == null or not is_instance_valid(sn):
 		return
-	var using_golok: bool = player.is_golok_equipped()
-	d["hit_cd"] = 0.32 if using_golok else 0.45
-	d["hit_react"] = 0.38 if using_golok else 0.48
-	var melee_dmg: float = 14.0 if using_golok else 24.0
+	var wid_s: String = player.get_active_melee_weapon()
+	d["hit_cd"] = 0.30 if wid_s == "belati_karat" else (0.32 if wid_s == "golok" else (0.50 if wid_s == "kayu_sakti" else 0.45))
+	d["hit_react"] = 0.36 if wid_s == "belati_karat" else (0.38 if wid_s == "golok" else (0.32 if wid_s == "kayu_sakti" else 0.48))
+	# Urutan damage dasar: Kapak (24) > Golok (14) > Belati Karat (10.5 + Racun Tinggi) > Kayu Sakti (6)
+	var melee_dmg: float = 6.0 if wid_s == "kayu_sakti" else (10.5 if wid_s == "belati_karat" else (14.0 if wid_s == "golok" else 24.0))
 	var new_hp: float = maxf(0.0, float(d.get("hp", 45.0)) - melee_dmg)
 	d["hp"] = new_hp
+	if wid_s == "belati_karat" and new_hp > 0.0:
+		d["poison_timer"] = 6.0
+		d["poison_dps"] = 4.5
 	var away: Vector3 = Vector3(sn.global_position.x - player.global_position.x, 0.0, sn.global_position.z - player.global_position.z)
 	if away.length_squared() < 0.001:
 		away = Vector3(0.0, 0.0, -1.0)
@@ -5456,9 +5460,18 @@ func _update_ch7_stalkers(delta: float) -> void:
 				fill_p.scale.x = maxf(0.001, clampf(float(d.get("hp", 45.0)) / maxf(1.0, float(d.get("max_hp", 45.0))), 0.0, 1.0))
 			var fill_m: StandardMaterial3D = d.get("hp_fill_mat", null) as StandardMaterial3D
 			if fill_m != null:
-				fill_m.albedo_color = Color(1.0, 0.95, 0.78) if float(d.get("hit_react", 0.0)) > 0.22 else Color(0.92, 0.34, 0.14)
+				fill_m.albedo_color = Color(1.0, 0.95, 0.78) if float(d.get("hit_react", 0.0)) > 0.22 else (Color(0.32, 0.94, 0.36) if float(d.get("poison_timer", 0.0)) > 0.0 else Color(0.92, 0.34, 0.14))
 		if player.input_locked:
 			continue
+		var p_tmr: float = float(d.get("poison_timer", 0.0))
+		if p_tmr > 0.0:
+			p_tmr = maxf(0.0, p_tmr - delta)
+			d["poison_timer"] = p_tmr
+			var p_hp: float = maxf(0.0, float(d.get("hp", 45.0)) - float(d.get("poison_dps", 4.5)) * delta)
+			d["hp"] = p_hp
+			if p_hp <= 0.0:
+				_defeat_ch7_stalker(d)
+				continue
 		var hit_cd: float = maxf(0.0, float(d.get("hit_cd", 0.0)) - delta)
 		d["hit_cd"] = hit_cd
 		var hit_react: float = maxf(0.0, float(d.get("hit_react", 0.0)) - delta)

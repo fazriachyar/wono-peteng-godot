@@ -18,6 +18,8 @@ var ch1_hendra_briefed: bool = false
 var ch1_day1_unpacked: bool = false
 var ch1_axe_collected: bool = false
 var ch2_golok_collected: bool = false
+var ch2_kayu_sakti_collected: bool = false
+var ch2_belati_karat_collected: bool = false
 var quick_slots: Array[String] = ["flashlight", "", "", "", ""]
 var ch1_phone_tutorial_done: bool = false
 var ch1_phone_tutorial_apps: Array[String] = []
@@ -208,6 +210,8 @@ func reset_all() -> void:
 	ch1_day1_unpacked = false
 	ch1_axe_collected = false
 	ch2_golok_collected = false
+	ch2_kayu_sakti_collected = false
+	ch2_belati_karat_collected = false
 	quick_slots = ["flashlight", "", "", "", ""]
 	ch1_phone_tutorial_done = false
 	ch1_phone_tutorial_apps.clear()
@@ -1863,6 +1867,10 @@ func is_quick_item_owned(item_id: String) -> bool:
 		return ch1_axe_collected or int(GameManager.current_chapter) >= 2 or GameManager.current_day >= 2 or GameManager.god_mode_enabled
 	if item_id == "golok":
 		return ch2_golok_collected or GameManager.god_mode_enabled
+	if item_id == "kayu_sakti":
+		return ch2_kayu_sakti_collected or GameManager.god_mode_enabled
+	if item_id == "belati_karat":
+		return ch2_belati_karat_collected or GameManager.god_mode_enabled
 	if item_id == "handgun":
 		return ch5_handgun_found
 	return int(consumables.get(item_id, 0)) > 0
@@ -2232,6 +2240,10 @@ func is_action_available(action_id: String) -> bool:
 			return not ch1_axe_collected and day == 1
 		"pickup_pembalak_golok":
 			return not ch2_golok_collected
+		"pickup_jurang_kayu_sakti":
+			return not ch2_kayu_sakti_collected
+		"pickup_rawa_belati_karat":
+			return not ch2_belati_karat_collected
 		"read_logbook":
 			return ch1_day1_unpacked or day >= 2
 		"clear_yard_log_0", "clear_yard_log_1", "clear_yard_log_2", "clear_yard_log_3", "clear_yard_log_4", "clear_yard_log_5":
@@ -2536,6 +2548,30 @@ func handle_story_action(action_id: String) -> bool:
 			AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -4.0, 0.14)
 			_add_log("Kamp Pembalak", "Menemukan Golok Pembalak yang tergeletak di tanah dekat tenda pembalak liar.")
 			GameManager.push_notification("Golok Pembalak Diambil", "Golok tebas cepat dari kamp pembalak kini tersedia di Equipment & slot cepat.", 4.5)
+			inventory_updated.emit()
+			quest_updated.emit()
+			return true
+
+		"pickup_jurang_kayu_sakti":
+			if ch2_kayu_sakti_collected:
+				return false
+			ch2_kayu_sakti_collected = true
+			auto_assign_quick_slot("kayu_sakti")
+			AudioManager.play_sfx("res://assets/audio/sfx/seal_ritual_drone.ogg", -8.0, 0.06)
+			_add_log("Temuan Langka - Jurang Akar", "Menemukan Kayu Sakti di ujung terpencil Jurang Akar. Hawa hangatnya memulihkan luka perlahan saat dipegang, meski langkah terasa lebih berat.")
+			GameManager.push_notification("Kayu Sakti Ditemukan!", "Memulihkan HP perlahan saat dipegang, namun memperlambat gerak & damage paling kecil.", 5.5)
+			inventory_updated.emit()
+			quest_updated.emit()
+			return true
+
+		"pickup_rawa_belati_karat":
+			if ch2_belati_karat_collected:
+				return false
+			ch2_belati_karat_collected = true
+			auto_assign_quick_slot("belati_karat")
+			AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -5.0, 0.22)
+			_add_log("Temuan Langka - Rawa Kabut", "Menemukan Belati Karat yang tenggelam di ujung danau Rawa Kabut. Bilah berkaratnya beracun keras bagi musuh, namun ikut meracuni pemegangnya.")
+			GameManager.push_notification("Belati Karat Ditemukan!", "Memberi racun tinggi ke musuh & damage sedang, tapi perlahan meracuni HP saat dipegang.", 5.5)
 			inventory_updated.emit()
 			quest_updated.emit()
 			return true
@@ -4208,6 +4244,8 @@ func serialize() -> Dictionary:
 		"ch1_day1_unpacked": ch1_day1_unpacked,
 		"ch1_axe_collected": ch1_axe_collected,
 		"ch2_golok_collected": ch2_golok_collected,
+		"ch2_kayu_sakti_collected": ch2_kayu_sakti_collected,
+		"ch2_belati_karat_collected": ch2_belati_karat_collected,
 		"quick_slots": quick_slots.duplicate(),
 		"ch1_phone_tutorial_done": ch1_phone_tutorial_done,
 		"ch1_phone_tutorial_apps": ch1_phone_tutorial_apps.duplicate(),
@@ -4355,6 +4393,8 @@ func deserialize(data: Dictionary) -> void:
 	ch1_day1_unpacked = bool(data.get("ch1_day1_unpacked", false))
 	ch1_axe_collected = bool(data.get("ch1_axe_collected", (GameManager.current_day >= 2 or int(GameManager.current_chapter) >= 2)))
 	ch2_golok_collected = bool(data.get("ch2_golok_collected", false))
+	ch2_kayu_sakti_collected = bool(data.get("ch2_kayu_sakti_collected", false))
+	ch2_belati_karat_collected = bool(data.get("ch2_belati_karat_collected", false))
 	var saved_qs: Variant = data.get("quick_slots", null)
 	if saved_qs is Array and (saved_qs as Array).size() > 0:
 		quick_slots.clear()
@@ -4368,6 +4408,10 @@ func deserialize(data: Dictionary) -> void:
 			auto_assign_quick_slot("axe")
 		if ch2_golok_collected:
 			auto_assign_quick_slot("golok")
+		if ch2_kayu_sakti_collected:
+			auto_assign_quick_slot("kayu_sakti")
+		if ch2_belati_karat_collected:
+			auto_assign_quick_slot("belati_karat")
 		for cid_s: String in get_owned_consumable_list():
 			auto_assign_quick_slot(cid_s)
 	ch1_phone_tutorial_done = bool(data.get("ch1_phone_tutorial_done", bool(data.get("ch1_logbook_read", false))))
@@ -4931,7 +4975,9 @@ func apply_god_mode_unlocks() -> void:
 	ch1_supply_collected = true
 	ch1_axe_collected = true
 	ch2_golok_collected = true
-	quick_slots = ["flashlight", "axe", "golok", "kopi_tubruk", "p3k_warung"]
+	ch2_kayu_sakti_collected = true
+	ch2_belati_karat_collected = true
+	quick_slots = ["flashlight", "axe", "golok", "belati_karat", "kayu_sakti"]
 	ch1_logbook_read = true
 	ch1_notice_board_inspected = true
 	ch1_busi_collected = true

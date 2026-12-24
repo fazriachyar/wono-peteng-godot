@@ -1574,6 +1574,8 @@ func _refresh_inventory_ui() -> void:
 		"flashlight": "res://assets/textures/items/item_flashlight.png",
 		"axe": "res://assets/textures/items/item_axe.png",
 		"golok": "res://assets/textures/items/item_golok.png",
+		"kayu_sakti": "res://assets/textures/items/item_kayu_sakti.png",
+		"belati_karat": "res://assets/textures/items/item_belati_karat.png",
 		"handgun": "res://assets/textures/items/item_handgun_1996.png",
 		"kopi_tubruk": "res://assets/textures/items/item_kopi_tubruk.png",
 		"jamu_tolak": "res://assets/textures/items/item_jamu_tolak.png",
@@ -1610,6 +1612,14 @@ func _refresh_inventory_ui() -> void:
 			is_active_item = (_player != null and _player.is_golok_equipped())
 			badge_txt = "AKTIF" if is_active_item else "GOLOK"
 			badge_col = Color(0.98, 0.99, 1.0) if is_active_item else Color(0.82, 0.84, 0.86)
+		elif item_id == "kayu_sakti":
+			is_active_item = (_player != null and _player.is_kayu_sakti_equipped())
+			badge_txt = "AKTIF" if is_active_item else "SAKTI"
+			badge_col = Color(0.76, 1.0, 0.78) if is_active_item else Color(0.82, 0.84, 0.86)
+		elif item_id == "belati_karat":
+			is_active_item = (_player != null and _player.is_belati_karat_equipped())
+			badge_txt = "RACUN" if is_active_item else "BELATI"
+			badge_col = Color(0.62, 0.98, 0.44) if is_active_item else Color(0.82, 0.84, 0.86)
 		elif item_id == "handgun":
 			is_active_item = (_player != null and _player.is_handgun_equipped())
 			badge_txt = "AKTIF" if is_active_item else ("%d PLR" % QuestManager.handgun_ammo)
@@ -1650,6 +1660,12 @@ func _on_hotbar_slot_pressed(slot_idx: int) -> void:
 	elif item_id == "golok":
 		if _player != null:
 			_player.toggle_golok()
+	elif item_id == "kayu_sakti":
+		if _player != null:
+			_player.toggle_kayu_sakti()
+	elif item_id == "belati_karat":
+		if _player != null:
+			_player.toggle_belati_karat()
 	elif item_id == "handgun":
 		if _player != null:
 			_player.toggle_handgun()
@@ -3070,6 +3086,32 @@ func _build_phone_equipment_grid() -> void:
 			"btn": "Simpan" if golok_on else "Pegang",
 			"active": golok_on,
 		})
+	var kayu_unlocked: bool = (_player != null and _player.has_kayu_sakti()) or QuestManager.ch2_kayu_sakti_collected or GameManager.god_mode_enabled
+	if kayu_unlocked:
+		var kayu_on: bool = (_player != null and _player.is_kayu_sakti_equipped())
+		all_entries.append({
+			"id": "kayu_sakti",
+			"cat": "tools",
+			"name": "Kayu Sakti",
+			"icon": "res://assets/textures/items/item_kayu_sakti.png",
+			"badge": "AKTIF" if kayu_on else "SIAP",
+			"effect": "Regenerasi HP lambat saat dipegang | Gerak lebih lambat | Damage sangat kecil",
+			"btn": "Simpan" if kayu_on else "Pegang",
+			"active": kayu_on,
+		})
+	var belati_unlocked: bool = (_player != null and _player.has_belati_karat()) or QuestManager.ch2_belati_karat_collected or GameManager.god_mode_enabled
+	if belati_unlocked:
+		var belati_on: bool = (_player != null and _player.is_belati_karat_equipped())
+		all_entries.append({
+			"id": "belati_karat",
+			"cat": "tools",
+			"name": "Belati Karat Rawa",
+			"icon": "res://assets/textures/items/item_belati_karat.png",
+			"badge": "RACUN" if belati_on else "SIAP",
+			"effect": "Damage sedang + racun tinggi ke musuh | Meracuni HP sendiri saat dipegang",
+			"btn": "Simpan" if belati_on else "Pegang",
+			"active": belati_on,
+		})
 	if QuestManager.ch5_handgun_found:
 		var hg_usable: bool = QuestManager.is_handgun_usable_now()
 		var hg_on: bool = (_player != null and _player.has_method("is_handgun_equipped") and bool(_player.call("is_handgun_equipped")))
@@ -3312,6 +3354,12 @@ func _build_phone_equipment_grid() -> void:
 			elif sel_id == "golok":
 				if _player != null:
 					_player.toggle_golok()
+			elif sel_id == "kayu_sakti":
+				if _player != null:
+					_player.toggle_kayu_sakti()
+			elif sel_id == "belati_karat":
+				if _player != null:
+					_player.toggle_belati_karat()
 			elif sel_id == "handgun":
 				if _player != null and _player.has_method("toggle_handgun"):
 					_player.call("toggle_handgun")

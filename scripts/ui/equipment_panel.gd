@@ -360,6 +360,34 @@ func _rebuild_equipment_list() -> void:
 				refresh_all(),
 			golok_on
 		)
+	var kayu_unlocked: bool = (_player_ref != null and _player_ref.has_method("has_kayu_sakti") and bool(_player_ref.call("has_kayu_sakti"))) or QuestManager.ch2_kayu_sakti_collected or GameManager.god_mode_enabled
+	if kayu_unlocked:
+		var kayu_on: bool = _player_ref != null and _player_ref.has_method("is_kayu_sakti_equipped") and bool(_player_ref.call("is_kayu_sakti_equipped"))
+		_add_item_card(
+			"Kayu Sakti",
+			"Status: %s | Regen HP lambat, gerak melambat, damage sangat kecil" % ("DIPEGANG" if kayu_on else "DI RANSEL"),
+			"res://assets/textures/items/item_kayu_sakti.png",
+			"Simpan" if kayu_on else "Pegang",
+			func() -> void:
+				if _player_ref != null and _player_ref.has_method("toggle_kayu_sakti"):
+					_player_ref.call("toggle_kayu_sakti")
+				refresh_all(),
+			kayu_on
+		)
+	var belati_unlocked: bool = (_player_ref != null and _player_ref.has_method("has_belati_karat") and bool(_player_ref.call("has_belati_karat"))) or QuestManager.ch2_belati_karat_collected or GameManager.god_mode_enabled
+	if belati_unlocked:
+		var belati_on: bool = _player_ref != null and _player_ref.has_method("is_belati_karat_equipped") and bool(_player_ref.call("is_belati_karat_equipped"))
+		_add_item_card(
+			"Belati Karat Rawa",
+			"Status: %s | Damage sedang + racun tinggi musuh, meracuni pemegang" % ("DIPEGANG" if belati_on else "DI RANSEL"),
+			"res://assets/textures/items/item_belati_karat.png",
+			"Simpan" if belati_on else "Pegang",
+			func() -> void:
+				if _player_ref != null and _player_ref.has_method("toggle_belati_karat"):
+					_player_ref.call("toggle_belati_karat")
+				refresh_all(),
+			belati_on
+		)
 	if QuestManager.ch5_handgun_found:
 		var hg_usable: bool = QuestManager.is_handgun_usable_now()
 		var hg_on: bool = _player_ref != null and _player_ref.has_method("is_handgun_equipped") and bool(_player_ref.call("is_handgun_equipped"))

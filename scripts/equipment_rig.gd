@@ -14,6 +14,8 @@ enum RightEquip {
 	AXE,
 	HANDGUN,
 	GOLOK,
+	KAYU_SAKTI,
+	BELATI_KARAT,
 }
 
 enum SwapPhase {
@@ -35,6 +37,8 @@ const AXE_PATH: String = "res://assets/models/equipment/axe.glb"
 const PHONE_PATH: String = "res://assets/models/equipment/handphone.glb"
 const HANDGUN_PATH: String = "res://assets/models/equipment/handgun_usp.glb"
 const GOLOK_PATH: String = "res://assets/models/equipment/golok.glb"
+const KAYU_SAKTI_PATH: String = "res://assets/models/equipment/wood_stick.glb"
+const BELATI_KARAT_PATH: String = "res://assets/models/equipment/rusty_knife.glb"
 
 @export_group("Editor Preview (Tanpa Run Game)")
 @export var editor_preview_mode: EditorPreviewMode = EditorPreviewMode.OFF:
@@ -67,6 +71,18 @@ const GOLOK_PATH: String = "res://assets/models/equipment/golok.glb"
 @export var golok_offset_scale: Vector3 = Vector3(0.086, 0.086, 0.086)
 @export var golok_pivot_rot_deg: Vector3 = Vector3(180.0, -148.35, 0.0)
 @export var golok_model_offset: Vector3 = Vector3(2.1292, -0.1436, -0.8275)
+
+@export_group("Kayu Sakti Grip Offset")
+@export var kayu_sakti_offset_pos: Vector3 = Vector3(0.015, 0.082, 0.036)
+@export var kayu_sakti_offset_rot_deg: Vector3 = Vector3(-90.0, 180.0, 0.0)
+@export var kayu_sakti_offset_scale: Vector3 = Vector3(0.105, 0.105, 0.105)
+@export var kayu_sakti_model_offset: Vector3 = Vector3(-1.3627, 0.0046, 0.0363)
+
+@export_group("Belati Karat Grip Offset")
+@export var belati_karat_offset_pos: Vector3 = Vector3(0.015, 0.082, 0.036)
+@export var belati_karat_offset_rot_deg: Vector3 = Vector3(-90.0, 180.0, 0.0)
+@export var belati_karat_offset_scale: Vector3 = Vector3(0.22, 0.22, 0.22)
+@export var belati_karat_model_offset: Vector3 = Vector3(-0.59, 0.0, 0.0)
 
 @export_group("Handgun Grip Offset")
 @export var handgun_offset_pos: Vector3 = Vector3(0.015, 0.082, 0.036)
@@ -121,11 +137,15 @@ var _flashlight_socket: Marker3D = null
 var _axe_socket: Marker3D = null
 var _golok_socket: Marker3D = null
 var _golok_pivot: Node3D = null
+var _kayu_sakti_socket: Marker3D = null
+var _belati_karat_socket: Marker3D = null
 var _handgun_socket: Marker3D = null
 var _phone_socket: Marker3D = null
 var _flashlight_model: Node3D = null
 var _axe_model: Node3D = null
 var _golok_model: Node3D = null
+var _kayu_sakti_model: Node3D = null
+var _belati_karat_model: Node3D = null
 var _handgun_model: Node3D = null
 var _handgun_muzzle_light: OmniLight3D = null
 var _handgun_recoil_t: float = 0.0
@@ -314,6 +334,12 @@ func begin_prewarm() -> void:
 	if _golok_socket != null:
 		_golok_socket.visible = true
 		_golok_socket.scale = Vector3(0.0005, 0.0005, 0.0005)
+	if _kayu_sakti_socket != null:
+		_kayu_sakti_socket.visible = true
+		_kayu_sakti_socket.scale = Vector3(0.0005, 0.0005, 0.0005)
+	if _belati_karat_socket != null:
+		_belati_karat_socket.visible = true
+		_belati_karat_socket.scale = Vector3(0.0005, 0.0005, 0.0005)
 	if _handgun_socket != null:
 		_handgun_socket.visible = true
 		_handgun_socket.scale = Vector3(0.0001, 0.0001, 0.0001)
@@ -352,6 +378,18 @@ func sync_item_offsets() -> void:
 		_golok_pivot.rotation_degrees = golok_pivot_rot_deg
 	if _golok_model != null:
 		_golok_model.position = golok_model_offset
+	if _kayu_sakti_socket != null:
+		_kayu_sakti_socket.position = kayu_sakti_offset_pos
+		_kayu_sakti_socket.rotation_degrees = kayu_sakti_offset_rot_deg
+		_kayu_sakti_socket.scale = kayu_sakti_offset_scale
+	if _kayu_sakti_model != null:
+		_kayu_sakti_model.position = kayu_sakti_model_offset
+	if _belati_karat_socket != null:
+		_belati_karat_socket.position = belati_karat_offset_pos
+		_belati_karat_socket.rotation_degrees = belati_karat_offset_rot_deg
+		_belati_karat_socket.scale = belati_karat_offset_scale
+	if _belati_karat_model != null:
+		_belati_karat_model.position = belati_karat_model_offset
 	if _handgun_socket != null:
 		_handgun_socket.position = handgun_offset_pos
 		_handgun_socket.rotation_degrees = handgun_offset_rot_deg
@@ -477,8 +515,10 @@ func set_phone_open(opened: bool) -> void:
 
 func trigger_swing(is_axe_chop: bool = false) -> void:
 	var is_golok: bool = (active_right_equip == RightEquip.GOLOK)
-	_swing_is_axe = is_axe_chop or (active_right_equip == RightEquip.AXE) or is_golok
-	_swing_duration = 0.26 if is_golok else (0.36 if _swing_is_axe else 0.24)
+	var is_kayu: bool = (active_right_equip == RightEquip.KAYU_SAKTI)
+	var is_belati: bool = (active_right_equip == RightEquip.BELATI_KARAT)
+	_swing_is_axe = is_axe_chop or (active_right_equip == RightEquip.AXE) or is_golok or is_kayu or is_belati
+	_swing_duration = 0.22 if is_belati else (0.26 if is_golok else (0.32 if is_kayu else (0.36 if _swing_is_axe else 0.24)))
 	_swing_timer = _swing_duration
 	if _swing_is_axe:
 		play_body_action("TreeChopping", 0.52)
@@ -1148,6 +1188,30 @@ func _build_hand_attachments() -> void:
 		false
 	)
 
+	# 4b. Socket & Model Kayu Sakti (rahasia ujung Jurang Akar)
+	_kayu_sakti_socket = Marker3D.new()
+	_kayu_sakti_socket.name = "KayuSaktiSocket"
+	_right_hand_anchor.add_child(_kayu_sakti_socket)
+	_kayu_sakti_model = _attach_equipment_glb(
+		_kayu_sakti_socket,
+		KAYU_SAKTI_PATH,
+		"KayuSaktiModel",
+		kayu_sakti_model_offset,
+		false
+	)
+
+	# 4c. Socket & Model Belati Karat (rahasia tenggelam di ujung danau Rawa Kabut)
+	_belati_karat_socket = Marker3D.new()
+	_belati_karat_socket.name = "BelatiKaratSocket"
+	_right_hand_anchor.add_child(_belati_karat_socket)
+	_belati_karat_model = _attach_equipment_glb(
+		_belati_karat_socket,
+		BELATI_KARAT_PATH,
+		"BelatiKaratModel",
+		belati_karat_model_offset,
+		false
+	)
+
 	# 4b. Socket & Model Pistol Dinas Polhut 1996 (HK USP, khusus Bab 7)
 	# GLB HK USP punya Armature berskala ~85.5x dengan grip di (-185, 14, 0) & laras menghadap +X.
 	# HandgunPivot memutar -90 deg Y agar laras sejajar +Z (identik dengan senter) dan grip tepat di telapak tangan.
@@ -1254,6 +1318,10 @@ func _apply_right_socket_visibility(eq: RightEquip) -> void:
 		_axe_socket.visible = (eq == RightEquip.AXE)
 	if _golok_socket != null:
 		_golok_socket.visible = (eq == RightEquip.GOLOK)
+	if _kayu_sakti_socket != null:
+		_kayu_sakti_socket.visible = (eq == RightEquip.KAYU_SAKTI)
+	if _belati_karat_socket != null:
+		_belati_karat_socket.visible = (eq == RightEquip.BELATI_KARAT)
 	if _handgun_socket != null:
 		_handgun_socket.visible = (eq == RightEquip.HANDGUN)
 
@@ -1360,7 +1428,7 @@ func _apply_procedural_skeleton_pose(delta: float) -> void:
 
 	if right_weight > 0.005:
 		_was_right_equipped = true
-		var is_axe: bool = (active_right_equip == RightEquip.AXE or active_right_equip == RightEquip.GOLOK)
+		var is_axe: bool = (active_right_equip == RightEquip.AXE or active_right_equip == RightEquip.GOLOK or active_right_equip == RightEquip.KAYU_SAKTI or active_right_equip == RightEquip.BELATI_KARAT)
 		var is_handgun: bool = (active_right_equip == RightEquip.HANDGUN)
 		var use_firm_grip: bool = is_axe or is_handgun
 		var sh_deg: Vector3 = Vector3(0.0, 0.0, 1.0) if use_firm_grip else Vector3.ZERO
@@ -1371,7 +1439,7 @@ func _apply_procedural_skeleton_pose(delta: float) -> void:
 		if is_axe:
 			arm_deg += Vector3(-pitch_follow_deg * 0.65 + bob_y - sway_pitch_deg * 0.6, sway_yaw_deg * 0.6, -pitch_follow_deg * 0.45 + bob_x)
 			forearm_deg += Vector3(-pitch_follow_deg * 0.25 + bob_y * 0.5, -sway_yaw_deg * 0.25, 0.0)
-			if active_right_equip == RightEquip.GOLOK:
+			if active_right_equip == RightEquip.GOLOK or active_right_equip == RightEquip.KAYU_SAKTI or active_right_equip == RightEquip.BELATI_KARAT:
 				# Miringkan golok sedikit ke kiri & merunduk agar ujung bilah aman di dalam layar saat berjalan
 				var walk_dip: float = 1.0 if _is_moving else 0.0
 				arm_deg += Vector3(6.5 + 3.5 * walk_dip, 4.5, 5.5 + 2.0 * walk_dip)

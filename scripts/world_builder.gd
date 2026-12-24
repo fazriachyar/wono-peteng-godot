@@ -1229,6 +1229,28 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 				Vector3(key_x, key_y + 0.12, key_z), Vector3(0.36, 0.18, 0.26), kbmat, true, true
 			)
 		# Petunjuk Bioma Jurang Akar: Lencana & Catatan Peringatan Pak Darma di pangkal akar raksasa
+		# Rahasia eksplorasi: Kayu Sakti di ujung terpencil Jurang Akar (tanpa petunjuk/lampu penanda)
+		if not QuestManager.ch2_kayu_sakti_collected:
+			var ks_z: float = 78.5
+			var ks_x: float = TerrainBuilder.ch2_trail_x(ks_z) + 10.6
+			var ks_y: float = TerrainBuilder.height_at(ks_x, ks_z, true)
+			var ks_int: Interactable = _spawn_interactable(
+				parent, "JurangKayuSaktiObj", "Ambil Kayu Sakti", "pickup_jurang_kayu_sakti",
+				Vector3(ks_x, ks_y + 0.14, ks_z), Vector3(0.75, 0.35, 0.75),
+				Color(0.45, 0.32, 0.20), "", true, true
+			)
+			if ResourceLoader.exists("res://assets/models/equipment/wood_stick.glb"):
+				var ks_ps: PackedScene = ResourceLoader.load("res://assets/models/equipment/wood_stick.glb") as PackedScene
+				if ks_ps != null:
+					var ks_m: Node3D = ks_ps.instantiate() as Node3D
+					if ks_m != null:
+						var ks_wrap: Node3D = Node3D.new()
+						ks_wrap.name = "KayuSaktiGroundModel"
+						ks_wrap.scale = Vector3(0.15, 0.15, 0.15)
+						ks_wrap.rotation_degrees = Vector3(12.0, 38.0, 8.0)
+						ks_wrap.position = Vector3(0.0, -0.04, 0.0)
+						ks_wrap.add_child(ks_m)
+						ks_int.add_child(ks_wrap)
 		if not QuestManager.ch2_clue_jurang:
 			var badge_x: float = TerrainBuilder.ch2_trail_x(18.0) - 2.3
 			var badge_y: float = TerrainBuilder.height_at(badge_x, 18.0, true)
@@ -1241,6 +1263,28 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 	elif zone == GameManager.ForestZone.RAWA_KABUT:
 		_build_rawa_kabut_props(parent, gate_wood_mat, bark_mat)
 		# Petunjuk Bioma Rawa Kabut: Tas Lapangan & Repeater HT Pak Darma
+		# Rahasia eksplorasi: Belati Karat tenggelam di ujung danau Rawa Kabut (tanpa clue/cahaya penanda)
+		if not QuestManager.ch2_belati_karat_collected:
+			var bk_z: float = 56.5
+			var bk_x: float = TerrainBuilder.ch2_trail_x(bk_z) - 11.5
+			var bk_y: float = minf(TerrainBuilder.height_at(bk_x, bk_z, true), -0.58)
+			var bk_int: Interactable = _spawn_interactable(
+				parent, "RawaBelatiKaratObj", "Ambil Belati Karat", "pickup_rawa_belati_karat",
+				Vector3(bk_x, bk_y + 0.14, bk_z), Vector3(0.85, 0.65, 0.85),
+				Color(0.32, 0.26, 0.20), "", true, true
+			)
+			if ResourceLoader.exists("res://assets/models/equipment/rusty_knife.glb"):
+				var bk_ps: PackedScene = ResourceLoader.load("res://assets/models/equipment/rusty_knife.glb") as PackedScene
+				if bk_ps != null:
+					var bk_m: Node3D = bk_ps.instantiate() as Node3D
+					if bk_m != null:
+						var bk_wrap: Node3D = Node3D.new()
+						bk_wrap.name = "BelatiKaratSubmergedModel"
+						bk_wrap.scale = Vector3(0.42, 0.42, 0.42)
+						bk_wrap.rotation_degrees = Vector3(8.0, 26.0, 82.0)
+						bk_wrap.position = Vector3(0.0, -0.06, 0.0)
+						bk_wrap.add_child(bk_m)
+						bk_int.add_child(bk_wrap)
 		if not QuestManager.ch2_clue_rawa:
 			var rep_x: float = TerrainBuilder.ch2_trail_x(24.0) + 2.6
 			var rep_y: float = TerrainBuilder.height_at(rep_x, 24.0, true)

@@ -37,6 +37,8 @@ var _virtual_move: Vector2 = Vector2.ZERO
 var _virtual_sprint: bool = false
 const AXE_ATTACK_COOLDOWN: float = 1.25
 const GOLOK_ATTACK_COOLDOWN: float = 0.52
+const KAYU_SAKTI_ATTACK_COOLDOWN: float = 0.85
+const BELATI_KARAT_ATTACK_COOLDOWN: float = 0.48
 
 var _stamina_exhausted: bool = false
 var _melee_cooldown_timer: float = 0.0
@@ -271,8 +273,34 @@ func is_golok_equipped() -> bool:
 	return equipment_rig != null and equipment_rig.get_target_right_equip() == EquipmentRig.RightEquip.GOLOK
 
 
+func has_kayu_sakti() -> bool:
+	return QuestManager.ch2_kayu_sakti_collected or GameManager.god_mode_enabled
+
+
+func is_kayu_sakti_equipped() -> bool:
+	return equipment_rig != null and equipment_rig.get_target_right_equip() == EquipmentRig.RightEquip.KAYU_SAKTI
+
+
+func has_belati_karat() -> bool:
+	return QuestManager.ch2_belati_karat_collected or GameManager.god_mode_enabled
+
+
+func is_belati_karat_equipped() -> bool:
+	return equipment_rig != null and equipment_rig.get_target_right_equip() == EquipmentRig.RightEquip.BELATI_KARAT
+
+
 func is_melee_equipped() -> bool:
-	return is_axe_equipped() or is_golok_equipped()
+	return is_axe_equipped() or is_golok_equipped() or is_kayu_sakti_equipped() or is_belati_karat_equipped()
+
+
+func get_active_melee_weapon() -> String:
+	if is_belati_karat_equipped():
+		return "belati_karat"
+	if is_kayu_sakti_equipped():
+		return "kayu_sakti"
+	if is_golok_equipped():
+		return "golok"
+	return "axe"
 
 
 func is_melee_on_cooldown() -> bool:
@@ -285,8 +313,15 @@ func get_melee_cooldown_ratio() -> float:
 	return clampf(_melee_cooldown_timer / maxf(0.01, _melee_cooldown_max), 0.0, 1.0)
 
 
-func start_melee_cooldown(using_golok: bool) -> void:
-	_melee_cooldown_max = GOLOK_ATTACK_COOLDOWN if using_golok else AXE_ATTACK_COOLDOWN
+func start_melee_cooldown(weapon_id: String) -> void:
+	if weapon_id == "belati_karat":
+		_melee_cooldown_max = BELATI_KARAT_ATTACK_COOLDOWN
+	elif weapon_id == "golok":
+		_melee_cooldown_max = GOLOK_ATTACK_COOLDOWN
+	elif weapon_id == "kayu_sakti":
+		_melee_cooldown_max = KAYU_SAKTI_ATTACK_COOLDOWN
+	else:
+		_melee_cooldown_max = AXE_ATTACK_COOLDOWN
 	_melee_cooldown_timer = _melee_cooldown_max
 
 
@@ -297,11 +332,12 @@ func try_melee_attack() -> bool:
 		return false
 	if is_melee_on_cooldown():
 		return false
-	var using_golok: bool = is_golok_equipped()
-	start_melee_cooldown(using_golok)
+	var wid: String = get_active_melee_weapon()
+	start_melee_cooldown(wid)
 	equipment_rig.trigger_swing(true)
-	AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -8.0, 0.16 if using_golok else 0.10)
-	_trigger_haptic(16 if using_golok else 24)
+	var pitch_var: float = 0.24 if wid == "belati_karat" else (0.16 if wid == "golok" else (-0.06 if wid == "kayu_sakti" else 0.10))
+	AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -8.0, pitch_var)
+	_trigger_haptic(14 if (wid == "kayu_sakti" or wid == "belati_karat") else (16 if wid == "golok" else 24))
 	if _current_target != null and is_instance_valid(_current_target) and _current_target.can_interact():
 		var aid: String = _current_target.action_id
 		if aid == "ch7_seal_altar" or aid == "ch7_attack_boss" or aid.begins_with("ch7_attack_stalker_") or aid.begins_with("clear_yard_log_") or aid.begins_with("clear_patrol_log_") or aid.begins_with("clear_extra_log_"):
@@ -431,7 +467,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			if ek2.physical_keycode == KEY_C or ek2.physical_keycode == KEY_CTRL:
 				toggle_sneak()
 			elif ek2.physical_keycode == KEY_Q:
-				if is_golok_equipped():
+				if is_belati_karat_equipped():
+					toggle_belati_karat()
+				elif is_kayu_sakti_equipped():
+					toggle_kayu_sakti()
+				elif is_golok_equipped():
 					toggle_golok()
 				else:
 					toggle_axe()
@@ -519,6 +559,10 @@ func activate_quick_slot(slot_idx: int) -> void:
 		toggle_axe()
 	elif item_id == "golok":
 		toggle_golok()
+	elif item_id == "kayu_sakti":
+		toggle_kayu_sakti()
+	elif item_id == "belati_karat":
+		toggle_belati_karat()
 	elif item_id == "handgun":
 		toggle_handgun()
 	else:
@@ -539,6 +583,36 @@ func toggle_golok() -> void:
 		if equipment_rig != null:
 			equipment_rig.request_right_equip(EquipmentRig.RightEquip.GOLOK)
 	AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -8.0, 0.14)
+	equipment_changed.emit()
+
+
+func toggle_kayu_sakti() -> void:
+	if not has_kayu_sakti():
+		return
+	if is_kayu_sakti_equipped():
+		if equipment_rig != null:
+			equipment_rig.request_right_equip(EquipmentRig.RightEquip.NONE)
+	else:
+		GameManager.flashlight_on = false
+		_apply_flashlight_state()
+		if equipment_rig != null:
+			equipment_rig.request_right_equip(EquipmentRig.RightEquip.KAYU_SAKTI)
+	AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -9.0, -0.08)
+	equipment_changed.emit()
+
+
+func toggle_belati_karat() -> void:
+	if not has_belati_karat():
+		return
+	if is_belati_karat_equipped():
+		if equipment_rig != null:
+			equipment_rig.request_right_equip(EquipmentRig.RightEquip.NONE)
+	else:
+		GameManager.flashlight_on = false
+		_apply_flashlight_state()
+		if equipment_rig != null:
+			equipment_rig.request_right_equip(EquipmentRig.RightEquip.BELATI_KARAT)
+	AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -7.0, 0.24)
 	equipment_changed.emit()
 
 
@@ -630,12 +704,12 @@ func trigger_interact() -> void:
 		if is_chop and equipment_rig != null:
 			GameManager.flashlight_on = false
 			_apply_flashlight_state()
-			var using_golok: bool = is_golok_equipped()
-			var melee_eq: EquipmentRig.RightEquip = EquipmentRig.RightEquip.GOLOK if using_golok else EquipmentRig.RightEquip.AXE
+			var wid_i: String = get_active_melee_weapon()
+			var melee_eq: EquipmentRig.RightEquip = EquipmentRig.RightEquip.BELATI_KARAT if wid_i == "belati_karat" else (EquipmentRig.RightEquip.KAYU_SAKTI if wid_i == "kayu_sakti" else (EquipmentRig.RightEquip.GOLOK if wid_i == "golok" else EquipmentRig.RightEquip.AXE))
 			equipment_rig.request_right_equip(melee_eq)
-			start_melee_cooldown(using_golok)
+			start_melee_cooldown(wid_i)
 			equipment_rig.trigger_swing(true)
-			AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -8.0, 0.16 if using_golok else 0.10)
+			AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -8.0, 0.24 if wid_i == "belati_karat" else (0.16 if wid_i == "golok" else (-0.06 if wid_i == "kayu_sakti" else 0.10)))
 			equipment_changed.emit()
 		elif equipment_rig != null:
 			equipment_rig.trigger_swing(false)
@@ -800,6 +874,14 @@ func _physics_process(delta: float) -> void:
 	var speed: float = SPRINT_SPEED if sprinting else (SNEAK_SPEED if is_sneaking else WALK_SPEED)
 	if sprinting and GameManager.hunger < 15.0:
 		speed *= 0.90
+	if is_kayu_sakti_equipped():
+		speed *= 0.78
+		if GameManager.health > 0.0 and GameManager.health < 100.0:
+			GameManager.health = minf(100.0, GameManager.health + delta * 1.8)
+	elif is_belati_karat_equipped():
+		# Efek racun karat perlahan menggerogoti HP pemain selama belati dipegang (sisakan 1 HP agar tidak instant-kill mendadak)
+		if not GameManager.god_mode_enabled and GameManager.health > 1.0:
+			GameManager.health = maxf(1.0, GameManager.health - delta * 1.35)
 	var water_depth: float = WorldBuilder.get_water_depth_at(global_position)
 	var in_water: bool = (water_depth > 0.03)
 	if in_water:

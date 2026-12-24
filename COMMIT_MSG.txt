@@ -1,1 +1,1 @@
-fix(rig): tilt Golok slightly left & forward when idle/walking so blade tip stays inside screen
+feat(weapons,ch2): add secret Kayu Sakti (Jurang Akar) & submerged Belati Karat (Rawa Kabut) with poison DoT & damage tiers [APK_REQUIRED]

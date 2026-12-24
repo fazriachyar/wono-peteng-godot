@@ -22,6 +22,8 @@ var current_state: BossState = BossState.PATROL
 var max_hp: float = 100.0
 var current_hp: float = 100.0
 var hit_cooldown: float = 0.0
+var poison_timer: float = 0.0
+var poison_dps: float = 0.0
 var flash_exposure: float = 0.0
 var stun_timer: float = 0.0
 var stun_cooldown: float = 0.0
@@ -320,7 +322,7 @@ func _update_healthbar_3d() -> void:
 		_hp_fill_pivot.scale.x = maxf(0.001, ratio)
 		_hp_fill_pivot.scale.y = (1.0 + sin(_anim_time * 9.0) * 0.20) if _is_recovering else 1.0
 	if _hp_fill_mat != null:
-		var bar_state: int = 4 if _hit_react_timer > 0.32 else (3 if current_state == BossState.STUNNED else (2 if _is_recovering else (1 if _phase2_triggered else 0)))
+		var bar_state: int = 4 if _hit_react_timer > 0.32 else (5 if poison_timer > 0.0 else (3 if current_state == BossState.STUNNED else (2 if _is_recovering else (1 if _phase2_triggered else 0))))
 		if bar_state == 2:
 			var pulse: float = 0.5 + 0.5 * sin(_anim_time * 9.0)
 			_hp_fill_mat.albedo_color = Color(0.95, 0.34, 0.12).lerp(Color(0.28, 0.96, 0.44), pulse)
@@ -329,6 +331,8 @@ func _update_healthbar_3d() -> void:
 			_last_hp_bar_state = bar_state
 			if bar_state == 4:
 				_hp_fill_mat.albedo_color = Color(1.0, 0.95, 0.78)
+			elif bar_state == 5:
+				_hp_fill_mat.albedo_color = Color(0.32, 0.94, 0.36)
 			elif bar_state == 3:
 				_hp_fill_mat.albedo_color = Color(1.0, 0.84, 0.28)
 			elif bar_state == 1:
@@ -341,10 +345,16 @@ func receive_axe_hit(attacker_pos: Vector3, weapon_id: String = "axe") -> bool:
 	if current_state == BossState.DEAD or hit_cooldown > 0.0:
 		return false
 	var is_golok: bool = (weapon_id == "golok")
-	hit_cooldown = 0.32 if is_golok else 0.45
+	var is_kayu: bool = (weapon_id == "kayu_sakti")
+	var is_belati: bool = (weapon_id == "belati_karat")
+	hit_cooldown = 0.30 if is_belati else (0.32 if is_golok else (0.50 if is_kayu else 0.45))
 	var was_stunned: bool = (current_state == BossState.STUNNED)
 	var was_recovering: bool = _is_recovering or (current_state == BossState.RECOVER)
-	var dmg: float = (11.5 if was_stunned else 8.5) if is_golok else (20.0 if was_stunned else 15.0)
+	# Urutan damage dasar: Kapak (15/20) > Golok (8.5/11.5) > Belati Karat (6.5/9.0 + Racun Tinggi) > Kayu Sakti (3.5/5.0)
+	var dmg: float = (5.0 if was_stunned else 3.5) if is_kayu else ((9.0 if was_stunned else 6.5) if is_belati else ((11.5 if was_stunned else 8.5) if is_golok else (20.0 if was_stunned else 15.0)))
+	if is_belati:
+		poison_timer = 6.0
+		poison_dps = 3.5
 	current_hp = maxf(0.0, current_hp - dmg)
 	_time_since_last_hit = 0.0
 	_is_recovering = false
@@ -671,6 +681,14 @@ func _process(delta: float) -> void:
 	_anim_time += delta
 	stun_cooldown = maxf(0.0, stun_cooldown - delta)
 	hit_cooldown = maxf(0.0, hit_cooldown - delta)
+	if poison_timer > 0.0 and current_state != BossState.DEAD:
+		poison_timer = maxf(0.0, poison_timer - delta)
+		_time_since_last_hit = 0.0
+		_is_recovering = false
+		current_hp = maxf(0.0, current_hp - poison_dps * delta)
+		if current_hp <= 0.0:
+			_die()
+			return
 	_hit_react_timer = maxf(0.0, _hit_react_timer - delta)
 	_roar_cooldown = maxf(0.0, _roar_cooldown - delta)
 	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
