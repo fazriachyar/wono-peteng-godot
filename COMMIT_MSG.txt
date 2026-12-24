@@ -1,1 +1,1 @@
-v288 (v1.3.4): Kalibrasi malam gelap realistis & anti-pasir mip_bias pada vegetasi alpha-card (soft olive forest)
+v289 (v1.3.5): Optimasi termal anti-panas (~55% lebih rendah overdraw alpha-card, Far Ring opaque Early-Z + Near Ring 2-card lebar, termasuk kalibrasi malam & mip_bias v288)

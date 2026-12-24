@@ -115,7 +115,7 @@ func _ensure_resources() -> void:
 	var is_mob_os_res: bool = OS.has_feature("android") or OS.has_feature("mobile")
 	var req_dist: float = clampf(GameManager.gfx_grass_distance, 8.0, 22.0)
 	_dyn_grass_radius = minf(req_dist, 16.0) if not is_low else req_dist
-	_dyn_grass_cell = 0.86 if is_low else (0.62 if is_mobile else (0.54 if is_mob_os_res else 0.48))
+	_dyn_grass_cell = 0.90 if is_low else (0.72 if is_mobile else (0.64 if is_mob_os_res else 0.56))
 	_dyn_grass_far_inner = maxf(_dyn_grass_radius - 2.2, 6.0)
 	_dyn_grass_far_radius = _dyn_grass_radius + (12.0 if is_mobile else 14.0)
 	_dyn_grass_far_cell = 1.15 if is_mobile else 1.05
@@ -147,19 +147,15 @@ func _ensure_resources() -> void:
 	if cloud_tex != null:
 		_grass_mat.set_shader_parameter("cloud_shadow_tex", cloud_tex)
 
+	# Far Ring pakai opaque zero-discard agar Early-Z Adreno aktif penuh di kejauhan (hemat panas GPU!)
 	_grass_far_mat = ShaderMaterial.new()
-	_grass_far_mat.shader = card_shader
+	_grass_far_mat.shader = grass_shader
 	_grass_far_mat.set_shader_parameter("low_quality", is_low)
-	if grass_card_tex != null:
-		_grass_far_mat.set_shader_parameter("albedo_texture", grass_card_tex)
-	_grass_far_mat.set_shader_parameter("tint_color", Color(0.43, 0.47, 0.34, 1.0))
-	_grass_far_mat.set_shader_parameter("dry_tint_color", Color(0.53, 0.48, 0.32, 1.0))
-	_grass_far_mat.set_shader_parameter("alpha_scissor_threshold", 0.42)
-	_grass_far_mat.set_shader_parameter("mip_bias", 1.45)
-	_grass_far_mat.set_shader_parameter("saturation", 0.66)
+	_grass_far_mat.set_shader_parameter("root_color", Color(0.052, 0.068, 0.036, 1.0))
+	_grass_far_mat.set_shader_parameter("tip_color", Color(0.135, 0.175, 0.082, 1.0))
+	_grass_far_mat.set_shader_parameter("dry_tip_color", Color(0.20, 0.19, 0.10, 1.0))
 	_grass_far_mat.set_shader_parameter("wind_strength", 0.08)
 	_grass_far_mat.set_shader_parameter("wind_speed", 1.75)
-	_grass_far_mat.set_shader_parameter("backlight_strength", 0.06)
 	_grass_far_mat.set_shader_parameter("fade_start", maxf(10.0, _dyn_grass_far_radius - 3.8))
 	_grass_far_mat.set_shader_parameter("fade_end", _dyn_grass_far_radius - 0.3)
 	_grass_far_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.42)
@@ -1424,13 +1420,28 @@ func _build_crossed_card_mesh(quad_count: int, half_w: float, height: float, top
 
 
 func _build_grass_clump_mesh() -> ArrayMesh:
-	# 3 crossed alpha-cards (6 tris/rumpun, 6x lebih hemat segitiga) dengan tekstur rumput foto halus
-	return _build_crossed_card_mesh(3, 0.50, 0.52, 0.16)
+	# 2 crossed alpha-cards lebih lebar & miring (4 tris/rumpun) -> potong overdraw 33% & samarkan bintang X
+	return _build_crossed_card_mesh(2, 0.56, 0.54, 0.18)
 
 
 func _build_grass_far_lod_mesh() -> ArrayMesh:
-	# 2 crossed alpha-cards (4 tris/rumpun) menyatu mulus dengan Near Ring
-	return _build_crossed_card_mesh(2, 0.62, 0.50, 0.10)
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Far LOD opaque zero-discard (4 tris/rumpun): pulihkan Early-Z Adreno agar HP tetap adem!
+	for idx: int in range(4):
+		var ang: float = float(idx) * (PI * 0.5) + 0.35 + float(idx % 2) * 0.22
+		var dir: Vector3 = Vector3(cos(ang), 0.0, sin(ang))
+		var perp: Vector3 = Vector3(-dir.z, 0.0, dir.x)
+		var offset: Vector3 = dir * 0.16
+		var half_w: float = 0.135
+		var height: float = 0.26 + float(idx % 2) * 0.07
+		var bend: Vector3 = dir * 0.22
+		var b0: Vector3 = offset - perp * half_w
+		var b1: Vector3 = offset + perp * half_w
+		var tip: Vector3 = offset + Vector3(0.0, height, 0.0) + bend
+		var n: Vector3 = Vector3(dir.x * 0.10, 0.995, dir.z * 0.10).normalized()
+		_add_tri(st, b0, b1, tip, Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(0.5, 1.0), n)
+	return st.commit()
 
 
 func _build_fern_cluster_mesh() -> ArrayMesh:
@@ -1474,12 +1485,12 @@ func _build_shrub_cluster_mesh() -> ArrayMesh:
 
 func _build_tall_reed_mesh() -> ArrayMesh:
 	# 3 crossed alpha-cards ilalang tinggi melengkung (6 tris/rumpun)
-	return _build_crossed_card_mesh(3, 0.46, 0.88, 0.10)
+	return _build_crossed_card_mesh(2, 0.52, 0.88, 0.14)
 
 
 func _build_wildflower_cluster_mesh() -> ArrayMesh:
 	# 3 crossed alpha-cards bunga liar hutan putih krem & ungu pucat (6 tris/rumpun)
-	return _build_crossed_card_mesh(3, 0.58, 0.64, 0.10)
+	return _build_crossed_card_mesh(2, 0.64, 0.64, 0.14)
 
 
 func _build_mossy_rock_mesh() -> ArrayMesh:
@@ -1540,7 +1551,7 @@ func apply_graphics_settings() -> void:
 	var is_mob_os: bool = OS.has_feature("android") or OS.has_feature("mobile")
 	var req_dist: float = clampf(GameManager.gfx_grass_distance, 8.0, 22.0)
 	var new_radius: float = minf(req_dist, 16.0) if not is_low else req_dist
-	var new_cell: float = 0.86 if is_low else (0.62 if is_mobile else (0.54 if is_mob_os else 0.48))
+	var new_cell: float = 0.90 if is_low else (0.72 if is_mobile else (0.64 if is_mob_os else 0.56))
 	var need_grass_realloc: bool = (absf(new_radius - _dyn_grass_radius) > 0.1 or absf(new_cell - _dyn_grass_cell) > 0.01)
 	_dyn_grass_radius = new_radius
 	_dyn_grass_cell = new_cell
@@ -1581,8 +1592,8 @@ func apply_graphics_settings() -> void:
 		_grass_mat.set_shader_parameter("fade_end", _dyn_grass_radius - 0.2)
 		_grass_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if (is_low or not _cloud_shadows_active) else 0.42)
 	if _grass_far_mat != null:
-		if want_card_shader != null and _grass_far_mat.shader != want_card_shader:
-			_grass_far_mat.shader = want_card_shader
+		if want_grass_shader != null and _grass_far_mat.shader != want_grass_shader:
+			_grass_far_mat.shader = want_grass_shader
 		_grass_far_mat.set_shader_parameter("low_quality", is_low)
 		_grass_far_mat.set_shader_parameter("fade_start", maxf(10.0, _dyn_grass_far_radius - 3.8))
 		_grass_far_mat.set_shader_parameter("fade_end", _dyn_grass_far_radius - 0.3)
