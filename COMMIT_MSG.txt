@@ -1,1 +1,1 @@
-v286 (v1.3.2): Soft meadow grass (helai rebah melengkung, palet olive lembut, feathered road edge, alas lumut terrain menyatu)
+v287 (v1.3.3) [APK_REQUIRED]: Vegetasi alpha-card fotorealistis (tekstur rumput halus, semak perdu daun lebar, bunga liar hutan + shader wind_grass_card)

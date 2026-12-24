@@ -115,21 +115,30 @@ func _ensure_resources() -> void:
 	var is_mob_os_res: bool = OS.has_feature("android") or OS.has_feature("mobile")
 	var req_dist: float = clampf(GameManager.gfx_grass_distance, 8.0, 22.0)
 	_dyn_grass_radius = minf(req_dist, 16.0) if not is_low else req_dist
-	_dyn_grass_cell = 0.78 if is_low else (0.50 if is_mobile else (0.43 if is_mob_os_res else 0.40))
+	_dyn_grass_cell = 0.86 if is_low else (0.62 if is_mobile else (0.54 if is_mob_os_res else 0.48))
 	_dyn_grass_far_inner = maxf(_dyn_grass_radius - 2.2, 6.0)
 	_dyn_grass_far_radius = _dyn_grass_radius + (12.0 if is_mobile else 14.0)
 	_dyn_grass_far_cell = 1.15 if is_mobile else 1.05
 
 	var grass_shader_path: String = "res://shaders/wind_grass_opaque_low.gdshader" if is_low else "res://shaders/wind_grass_opaque.gdshader"
 	var grass_shader: Shader = ResourceLoader.load(grass_shader_path) as Shader
+	var card_shader_path: String = "res://shaders/wind_grass_card_low.gdshader" if is_low else "res://shaders/wind_grass_card.gdshader"
+	var card_shader: Shader = ResourceLoader.load(card_shader_path) as Shader
+	var grass_card_tex: Texture2D = ResourceLoader.load("res://assets/textures/grass_tuft_alpha.png") as Texture2D if ResourceLoader.exists("res://assets/textures/grass_tuft_alpha.png") else null
+	var shrub_card_tex: Texture2D = ResourceLoader.load("res://assets/textures/shrub_broadleaf_alpha.png") as Texture2D if ResourceLoader.exists("res://assets/textures/shrub_broadleaf_alpha.png") else null
+	var flower_card_tex: Texture2D = ResourceLoader.load("res://assets/textures/wildflower_tuft_alpha.png") as Texture2D if ResourceLoader.exists("res://assets/textures/wildflower_tuft_alpha.png") else null
+
 	_grass_mat = ShaderMaterial.new()
-	_grass_mat.shader = grass_shader
+	_grass_mat.shader = card_shader
 	_grass_mat.set_shader_parameter("low_quality", is_low)
-	_grass_mat.set_shader_parameter("root_color", Color(0.085, 0.115, 0.056, 1.0))
-	_grass_mat.set_shader_parameter("tip_color", Color(0.215, 0.285, 0.12, 1.0))
-	_grass_mat.set_shader_parameter("dry_tip_color", Color(0.32, 0.305, 0.155, 1.0))
-	_grass_mat.set_shader_parameter("wind_strength", 0.12)
-	_grass_mat.set_shader_parameter("wind_speed", 1.95)
+	if grass_card_tex != null:
+		_grass_mat.set_shader_parameter("albedo_texture", grass_card_tex)
+	_grass_mat.set_shader_parameter("tint_color", Color(0.84, 0.90, 0.74, 1.0))
+	_grass_mat.set_shader_parameter("dry_tint_color", Color(0.96, 0.90, 0.68, 1.0))
+	_grass_mat.set_shader_parameter("alpha_scissor_threshold", 0.36)
+	_grass_mat.set_shader_parameter("wind_strength", 0.11)
+	_grass_mat.set_shader_parameter("wind_speed", 1.90)
+	_grass_mat.set_shader_parameter("backlight_strength", 0.22)
 	_grass_mat.set_shader_parameter("fade_start", maxf(6.5, _dyn_grass_radius - 2.4))
 	_grass_mat.set_shader_parameter("fade_end", _dyn_grass_radius - 0.2)
 	_grass_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.42)
@@ -137,13 +146,16 @@ func _ensure_resources() -> void:
 		_grass_mat.set_shader_parameter("cloud_shadow_tex", cloud_tex)
 
 	_grass_far_mat = ShaderMaterial.new()
-	_grass_far_mat.shader = grass_shader
+	_grass_far_mat.shader = card_shader
 	_grass_far_mat.set_shader_parameter("low_quality", is_low)
-	_grass_far_mat.set_shader_parameter("root_color", Color(0.085, 0.115, 0.056, 1.0))
-	_grass_far_mat.set_shader_parameter("tip_color", Color(0.205, 0.275, 0.115, 1.0))
-	_grass_far_mat.set_shader_parameter("dry_tip_color", Color(0.305, 0.295, 0.15, 1.0))
-	_grass_far_mat.set_shader_parameter("wind_strength", 0.10)
-	_grass_far_mat.set_shader_parameter("wind_speed", 1.85)
+	if grass_card_tex != null:
+		_grass_far_mat.set_shader_parameter("albedo_texture", grass_card_tex)
+	_grass_far_mat.set_shader_parameter("tint_color", Color(0.82, 0.88, 0.72, 1.0))
+	_grass_far_mat.set_shader_parameter("dry_tint_color", Color(0.94, 0.88, 0.66, 1.0))
+	_grass_far_mat.set_shader_parameter("alpha_scissor_threshold", 0.34)
+	_grass_far_mat.set_shader_parameter("wind_strength", 0.09)
+	_grass_far_mat.set_shader_parameter("wind_speed", 1.80)
+	_grass_far_mat.set_shader_parameter("backlight_strength", 0.18)
 	_grass_far_mat.set_shader_parameter("fade_start", maxf(10.0, _dyn_grass_far_radius - 3.8))
 	_grass_far_mat.set_shader_parameter("fade_end", _dyn_grass_far_radius - 0.3)
 	_grass_far_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.42)
@@ -165,13 +177,16 @@ func _ensure_resources() -> void:
 		_fern_mat.set_shader_parameter("cloud_shadow_tex", cloud_tex)
 
 	_shrub_mat = ShaderMaterial.new()
-	_shrub_mat.shader = grass_shader
+	_shrub_mat.shader = card_shader
 	_shrub_mat.set_shader_parameter("low_quality", is_low)
-	_shrub_mat.set_shader_parameter("root_color", Color(0.058, 0.092, 0.046, 1.0))
-	_shrub_mat.set_shader_parameter("tip_color", Color(0.165, 0.245, 0.102, 1.0))
-	_shrub_mat.set_shader_parameter("dry_tip_color", Color(0.255, 0.275, 0.128, 1.0))
+	if shrub_card_tex != null:
+		_shrub_mat.set_shader_parameter("albedo_texture", shrub_card_tex)
+	_shrub_mat.set_shader_parameter("tint_color", Color(0.80, 0.86, 0.72, 1.0))
+	_shrub_mat.set_shader_parameter("dry_tint_color", Color(0.88, 0.84, 0.66, 1.0))
+	_shrub_mat.set_shader_parameter("alpha_scissor_threshold", 0.42)
 	_shrub_mat.set_shader_parameter("wind_strength", 0.055)
-	_shrub_mat.set_shader_parameter("wind_speed", 1.20)
+	_shrub_mat.set_shader_parameter("wind_speed", 1.25)
+	_shrub_mat.set_shader_parameter("backlight_strength", 0.18)
 	_shrub_mat.set_shader_parameter("fade_start", 18.0 if is_low else (32.0 if is_mobile else 38.0))
 	_shrub_mat.set_shader_parameter("fade_end", 22.5 if is_low else (37.0 if is_mobile else 43.0))
 	_shrub_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.42)
@@ -179,13 +194,16 @@ func _ensure_resources() -> void:
 		_shrub_mat.set_shader_parameter("cloud_shadow_tex", cloud_tex)
 
 	_reed_mat = ShaderMaterial.new()
-	_reed_mat.shader = grass_shader
+	_reed_mat.shader = card_shader
 	_reed_mat.set_shader_parameter("low_quality", is_low)
-	_reed_mat.set_shader_parameter("root_color", Color(0.08, 0.105, 0.054, 1.0))
-	_reed_mat.set_shader_parameter("tip_color", Color(0.26, 0.305, 0.138, 1.0))
-	_reed_mat.set_shader_parameter("dry_tip_color", Color(0.38, 0.35, 0.19, 1.0))
-	_reed_mat.set_shader_parameter("wind_strength", 0.16)
+	if grass_card_tex != null:
+		_reed_mat.set_shader_parameter("albedo_texture", grass_card_tex)
+	_reed_mat.set_shader_parameter("tint_color", Color(0.90, 0.88, 0.66, 1.0))
+	_reed_mat.set_shader_parameter("dry_tint_color", Color(1.02, 0.90, 0.60, 1.0))
+	_reed_mat.set_shader_parameter("alpha_scissor_threshold", 0.36)
+	_reed_mat.set_shader_parameter("wind_strength", 0.15)
 	_reed_mat.set_shader_parameter("wind_speed", 1.85)
+	_reed_mat.set_shader_parameter("backlight_strength", 0.24)
 	_reed_mat.set_shader_parameter("fade_start", 17.0 if is_low else (30.0 if is_mobile else 36.0))
 	_reed_mat.set_shader_parameter("fade_end", 21.5 if is_low else (35.0 if is_mobile else 41.0))
 	_reed_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.42)
@@ -193,13 +211,16 @@ func _ensure_resources() -> void:
 		_reed_mat.set_shader_parameter("cloud_shadow_tex", cloud_tex)
 
 	_flower_mat = ShaderMaterial.new()
-	_flower_mat.shader = grass_shader
+	_flower_mat.shader = card_shader
 	_flower_mat.set_shader_parameter("low_quality", is_low)
-	_flower_mat.set_shader_parameter("root_color", Color(0.08, 0.115, 0.054, 1.0))
-	_flower_mat.set_shader_parameter("tip_color", Color(0.76, 0.74, 0.65, 1.0))
-	_flower_mat.set_shader_parameter("dry_tip_color", Color(0.64, 0.56, 0.54, 1.0))
-	_flower_mat.set_shader_parameter("wind_strength", 0.11)
-	_flower_mat.set_shader_parameter("wind_speed", 2.05)
+	if flower_card_tex != null:
+		_flower_mat.set_shader_parameter("albedo_texture", flower_card_tex)
+	_flower_mat.set_shader_parameter("tint_color", Color(0.86, 0.88, 0.80, 1.0))
+	_flower_mat.set_shader_parameter("dry_tint_color", Color(0.92, 0.88, 0.78, 1.0))
+	_flower_mat.set_shader_parameter("alpha_scissor_threshold", 0.40)
+	_flower_mat.set_shader_parameter("wind_strength", 0.10)
+	_flower_mat.set_shader_parameter("wind_speed", 1.95)
+	_flower_mat.set_shader_parameter("backlight_strength", 0.16)
 	_flower_mat.set_shader_parameter("fade_start", 15.0 if is_low else (26.0 if is_mobile else 32.0))
 	_flower_mat.set_shader_parameter("fade_end", 19.0 if is_low else (31.0 if is_mobile else 37.0))
 	_flower_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.42)
@@ -343,7 +364,7 @@ func populate_forest(is_ch2: bool) -> void:
 	var ferns_per_chunk: int = 92 if is_low else (210 if is_mobile else 280)
 	var shrubs_per_chunk: int = 36 if is_low else (90 if is_mobile else 125)
 	var reeds_per_chunk: int = 28 if is_low else (75 if is_mobile else 110)
-	var flowers_per_chunk: int = 14 if is_low else (45 if is_mobile else 68)
+	var flowers_per_chunk: int = 18 if is_low else (55 if is_mobile else 85)
 	var trees_per_chunk: int = (64 if is_low else (112 if is_mobile else 140)) if is_ch2 else (54 if is_low else (92 if is_mobile else 118))
 	var rocks_per_chunk: int = (24 if is_low else (34 if is_mobile else 44)) if is_ch2 else (18 if is_low else (24 if is_mobile else 32))
 	var logs_per_chunk: int = (12 if is_low else (16 if is_mobile else 22)) if is_ch2 else (8 if is_low else (12 if is_mobile else 16))
@@ -1015,7 +1036,7 @@ func _road_edge_height_factor(wx: float, wz: float, is_ch2: bool) -> float:
 			d_edge = absf(wx) - 1.85
 	if d_edge >= 2.1:
 		return 1.0
-	return lerpf(0.38, 1.0, smoothstep(0.0, 2.1, maxf(d_edge, 0.0)))
+	return lerpf(0.50, 1.0, smoothstep(0.0, 2.0, maxf(d_edge, 0.0)))
 
 
 func _is_excluded_for_grass(x: float, z: float, is_ch2: bool) -> bool:
@@ -1373,59 +1394,33 @@ func _build_cosmo_tree_archetypes() -> void:
 		_canopy_mats.append(canopy_mat_map[idx])
 
 
-func _build_grass_clump_mesh() -> ArrayMesh:
+func _build_crossed_card_mesh(quad_count: int, half_w: float, height: float, top_flare: float) -> ArrayMesh:
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# Soft Meadow Carpet: 12 helai ramping melengkung rebah ke segala arah (36 tris/rumpun)
-	# Ujung melengkung turun (droop) dan tersebar lebar sehingga terasa seperti karpet rumput lembut, bukan padi tegak!
-	for idx: int in range(12):
-		var is_outer: bool = (idx >= 5)
-		var ring_count: float = 7.0 if is_outer else 5.0
-		var ring_i: int = (idx - 5) if is_outer else idx
-		var ang: float = float(ring_i) * (TAU / ring_count) + (0.44 if is_outer else 0.12) + float(idx % 3) * 0.21
-		var lean_ang: float = ang + (0.32 if (idx % 2 == 0) else -0.28)
-		var dir: Vector3 = Vector3(cos(ang), 0.0, sin(ang))
-		var bend_dir: Vector3 = Vector3(cos(lean_ang), 0.0, sin(lean_ang))
-		var perp: Vector3 = Vector3(-bend_dir.z, 0.0, bend_dir.x)
-		var ring_r: float = (0.16 + float(idx % 3) * 0.085) if is_outer else (0.035 + float(idx % 3) * 0.048)
-		var offset: Vector3 = dir * ring_r
-		var half_w: float = 0.0185 + float(idx % 3) * 0.0032
-		var height: float = (0.17 + float(idx % 4) * 0.036) if is_outer else (0.22 + float(idx % 3) * 0.042)
-		var bend_amt: float = (0.21 + float(idx % 3) * 0.065) if is_outer else (0.12 + float(idx % 2) * 0.055)
-		var bend: Vector3 = bend_dir * bend_amt
-		var tip_drop: float = 0.78 if is_outer else 0.88
-
-		var b0: Vector3 = offset - perp * half_w
-		var b1: Vector3 = offset + perp * half_w
-		var m0: Vector3 = offset - perp * (half_w * 0.52) + Vector3(0.0, height * 0.68, 0.0) + bend * 0.44
-		var m1: Vector3 = offset + perp * (half_w * 0.52) + Vector3(0.0, height * 0.68, 0.0) + bend * 0.44
-		var tip: Vector3 = offset + Vector3(0.0, height * tip_drop, 0.0) + bend
-		var n: Vector3 = Vector3(bend_dir.x * 0.12, 0.99, bend_dir.z * 0.12).normalized()
-
-		_add_tri(st, b0, b1, m1, Vector2(0, 0), Vector2(1, 0), Vector2(1, 0.58), n)
-		_add_tri(st, b0, m1, m0, Vector2(0, 0), Vector2(1, 0.58), Vector2(0, 0.58), n)
-		_add_tri(st, m0, m1, tip, Vector2(0, 0.58), Vector2(1, 0.58), Vector2(0.5, 1.0), n)
+	for q: int in range(quad_count):
+		var ang: float = float(q) * (PI / float(quad_count)) + 0.25
+		var right: Vector3 = Vector3(cos(ang), 0.0, sin(ang))
+		var fwd: Vector3 = Vector3(-right.z, 0.0, right.x)
+		var flare: Vector3 = fwd * (top_flare if (q % 2 == 0) else -top_flare)
+		var b0: Vector3 = -right * half_w + Vector3(0.0, -0.02, 0.0)
+		var b1: Vector3 = right * half_w + Vector3(0.0, -0.02, 0.0)
+		var t0: Vector3 = -right * half_w + Vector3(0.0, height, 0.0) + flare
+		var t1: Vector3 = right * half_w + Vector3(0.0, height, 0.0) + flare
+		var n: Vector3 = Vector3(0.0, 1.0, 0.0)
+		# UV.y = 1.0 di bawah (akar), 0.0 di atas (pucuk) sesuai orientasi PNG standar
+		_add_tri(st, b0, b1, t1, Vector2(0.0, 1.0), Vector2(1.0, 1.0), Vector2(1.0, 0.0), n)
+		_add_tri(st, b0, t1, t0, Vector2(0.0, 1.0), Vector2(1.0, 0.0), Vector2(0.0, 0.0), n)
 	return st.commit()
+
+
+func _build_grass_clump_mesh() -> ArrayMesh:
+	# 3 crossed alpha-cards (6 tris/rumpun, 6x lebih hemat segitiga) dengan tekstur rumput foto halus
+	return _build_crossed_card_mesh(3, 0.48, 0.52, 0.08)
 
 
 func _build_grass_far_lod_mesh() -> ArrayMesh:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# Far LOD super ringan & rebah: 4 helai melengkung menyilang = hanya 4 tris/rumpun!
-	for idx: int in range(4):
-		var ang: float = float(idx) * (PI * 0.5) + 0.35 + float(idx % 2) * 0.22
-		var dir: Vector3 = Vector3(cos(ang), 0.0, sin(ang))
-		var perp: Vector3 = Vector3(-dir.z, 0.0, dir.x)
-		var offset: Vector3 = dir * 0.15
-		var half_w: float = 0.125
-		var height: float = 0.22 + float(idx % 2) * 0.06
-		var bend: Vector3 = dir * 0.24
-		var b0: Vector3 = offset - perp * half_w
-		var b1: Vector3 = offset + perp * half_w
-		var tip: Vector3 = offset + Vector3(0.0, height, 0.0) + bend
-		var n: Vector3 = Vector3(dir.x * 0.10, 0.995, dir.z * 0.10).normalized()
-		_add_tri(st, b0, b1, tip, Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(0.5, 1.0), n)
-	return st.commit()
+	# 2 crossed alpha-cards (4 tris/rumpun) menyatu mulus dengan Near Ring
+	return _build_crossed_card_mesh(2, 0.62, 0.50, 0.10)
 
 
 func _build_fern_cluster_mesh() -> ArrayMesh:
@@ -1463,91 +1458,18 @@ func _build_fern_cluster_mesh() -> ArrayMesh:
 
 
 func _build_shrub_cluster_mesh() -> ArrayMesh:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# 16 daun perdu lembut melengkung bertingkat (48 tris/semak, ujung merunduk alami)
-	for i: int in range(16):
-		var tier: int = 0 if i < 7 else (1 if i < 12 else 2)
-		var ring_count: float = 7.0 if tier == 0 else (5.0 if tier == 1 else 4.0)
-		var ring_i: int = i if tier == 0 else ((i - 7) if tier == 1 else (i - 12))
-		var ang: float = float(ring_i) * (TAU / ring_count) + float(tier) * 0.62 + float(i % 3) * 0.19
-		var dir: Vector3 = Vector3(cos(ang), 0.0, sin(ang))
-		var perp: Vector3 = Vector3(-dir.z, 0.0, dir.x)
-		var base_r: float = 0.06 if tier == 2 else (0.12 if tier == 1 else 0.18)
-		var base_y: float = 0.22 if tier == 2 else (0.13 if tier == 1 else 0.04)
-		var leaf_len: float = (0.36 if tier == 2 else (0.48 if tier == 1 else 0.56)) + float(i % 2) * 0.06
-		var leaf_h: float = (0.34 if tier == 2 else (0.28 if tier == 1 else 0.19)) + float(i % 3) * 0.03
-		var w_base: float = 0.022
-		var w_mid: float = 0.078 + float(i % 2) * 0.020
-		var origin: Vector3 = dir * base_r + Vector3(0.0, base_y, 0.0)
-
-		var b0: Vector3 = origin - perp * w_base
-		var b1: Vector3 = origin + perp * w_base
-		var m0: Vector3 = origin + dir * (leaf_len * 0.54) + Vector3(0.0, leaf_h * 0.85, 0.0) - perp * w_mid
-		var m1: Vector3 = origin + dir * (leaf_len * 0.54) + Vector3(0.0, leaf_h * 0.85, 0.0) + perp * w_mid
-		var tip: Vector3 = origin + dir * leaf_len + Vector3(0.0, leaf_h * (0.68 if tier == 2 else 0.36), 0.0)
-		var n: Vector3 = Vector3(dir.x * 0.14, 0.99, dir.z * 0.14).normalized()
-
-		_add_tri(st, b0, b1, m1, Vector2(0.0, 0.15), Vector2(1.0, 0.15), Vector2(1.0, 0.62), n)
-		_add_tri(st, b0, m1, m0, Vector2(0.0, 0.15), Vector2(1.0, 0.62), Vector2(0.0, 0.62), n)
-		_add_tri(st, m0, m1, tip, Vector2(0.0, 0.62), Vector2(1.0, 0.62), Vector2(0.5, 1.0), n)
-	return st.commit()
+	# 3 crossed alpha-cards semak perdu berdaun lebar (6 tris/semak)
+	return _build_crossed_card_mesh(3, 0.64, 1.05, 0.14)
 
 
 func _build_tall_reed_mesh() -> ArrayMesh:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# 12 helai ilalang / alang-alang tinggi melengkung (36 tris/rumpun, tinggi 0.78-1.15m)
-	for idx: int in range(12):
-		var is_outer: bool = (idx >= 5)
-		var ring_count: float = 7.0 if is_outer else 5.0
-		var ring_i: int = (idx - 5) if is_outer else idx
-		var ang: float = float(ring_i) * (TAU / ring_count) + (0.31 if is_outer else 0.0) + float(idx % 3) * 0.12
-		var dir: Vector3 = Vector3(cos(ang), 0.0, sin(ang))
-		var perp: Vector3 = Vector3(-dir.z, 0.0, dir.x)
-		var ring_r: float = (0.14 + float(idx % 3) * 0.055) if is_outer else (0.04 + float(idx % 2) * 0.035)
-		var offset: Vector3 = dir * ring_r
-		var half_w: float = 0.024 + float(idx % 3) * 0.004
-		var height: float = (0.78 + float(idx % 4) * 0.085) if is_outer else (0.90 + float(idx % 3) * 0.085)
-		var bend: Vector3 = dir * ((0.30 + float(idx % 3) * 0.08) if is_outer else (0.14 + float(idx % 2) * 0.06))
-
-		var b0: Vector3 = offset - perp * half_w
-		var b1: Vector3 = offset + perp * half_w
-		var m0: Vector3 = offset - perp * (half_w * 0.54) + Vector3(0.0, height * 0.58, 0.0) + bend * 0.34
-		var m1: Vector3 = offset + perp * (half_w * 0.54) + Vector3(0.0, height * 0.58, 0.0) + bend * 0.34
-		var tip: Vector3 = offset + Vector3(0.0, height * 0.92, 0.0) + bend
-		var n: Vector3 = Vector3(dir.x * 0.20, 0.98, dir.z * 0.20).normalized()
-
-		_add_tri(st, b0, b1, m1, Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 0.56), n)
-		_add_tri(st, b0, m1, m0, Vector2(0.0, 0.0), Vector2(1.0, 0.56), Vector2(0.0, 0.56), n)
-		_add_tri(st, m0, m1, tip, Vector2(0.0, 0.56), Vector2(1.0, 0.56), Vector2(0.5, 1.0), n)
-	return st.commit()
+	# 3 crossed alpha-cards ilalang tinggi melengkung (6 tris/rumpun)
+	return _build_crossed_card_mesh(3, 0.46, 0.88, 0.10)
 
 
 func _build_wildflower_cluster_mesh() -> ArrayMesh:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# 6 tangkai bunga liar pucat kecil (18 tris/rumpun: batang UV.y rendah hijau -> kelopak puncak UV.y 1.0 krem pucat)
-	for idx: int in range(6):
-		var ang: float = float(idx) * (TAU / 6.0) + float(idx % 2) * 0.28
-		var dir: Vector3 = Vector3(cos(ang), 0.0, sin(ang))
-		var perp: Vector3 = Vector3(-dir.z, 0.0, dir.x)
-		var offset: Vector3 = dir * (0.08 + float(idx % 3) * 0.075)
-		var height: float = 0.36 + float(idx % 3) * 0.095
-		var lean: Vector3 = dir * (0.06 + float(idx % 2) * 0.04)
-		var stem_w: float = 0.016
-		var head_pos: Vector3 = offset + Vector3(0.0, height, 0.0) + lean
-		var n: Vector3 = Vector3(0.0, 1.0, 0.0)
-
-		# Batang ramping (UV.y 0.0 -> 0.52 agar tetap hijau daun)
-		_add_tri(st, offset - perp * stem_w, offset + perp * stem_w, head_pos, Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(0.5, 0.52), n)
-
-		# Kelopak bunga kecil mekar silang (UV.y 0.94 -> 1.0 agar mengambil warna tip_color krem pucat)
-		var p_r: float = 0.052 + float(idx % 2) * 0.014
-		var p_h: float = 0.022
-		_add_tri(st, head_pos - perp * p_r, head_pos + perp * p_r, head_pos + dir * p_r + Vector3(0.0, p_h, 0.0), Vector2(0.0, 0.94), Vector2(1.0, 0.94), Vector2(0.5, 1.0), n)
-		_add_tri(st, head_pos - dir * p_r, head_pos + dir * p_r, head_pos - perp * p_r + Vector3(0.0, p_h, 0.0), Vector2(0.0, 0.94), Vector2(1.0, 0.94), Vector2(0.5, 1.0), n)
-	return st.commit()
+	# 3 crossed alpha-cards bunga liar hutan putih krem & ungu pucat (6 tris/rumpun)
+	return _build_crossed_card_mesh(3, 0.58, 0.64, 0.10)
 
 
 func _build_mossy_rock_mesh() -> ArrayMesh:
@@ -1608,7 +1530,7 @@ func apply_graphics_settings() -> void:
 	var is_mob_os: bool = OS.has_feature("android") or OS.has_feature("mobile")
 	var req_dist: float = clampf(GameManager.gfx_grass_distance, 8.0, 22.0)
 	var new_radius: float = minf(req_dist, 16.0) if not is_low else req_dist
-	var new_cell: float = 0.78 if is_low else (0.50 if is_mobile else (0.43 if is_mob_os else 0.40))
+	var new_cell: float = 0.86 if is_low else (0.62 if is_mobile else (0.54 if is_mob_os else 0.48))
 	var need_grass_realloc: bool = (absf(new_radius - _dyn_grass_radius) > 0.1 or absf(new_cell - _dyn_grass_cell) > 0.01)
 	_dyn_grass_radius = new_radius
 	_dyn_grass_cell = new_cell
@@ -1640,16 +1562,17 @@ func apply_graphics_settings() -> void:
 			_grass_far_job_active = false
 
 	var want_grass_shader: Shader = ResourceLoader.load("res://shaders/wind_grass_opaque_low.gdshader" if is_low else "res://shaders/wind_grass_opaque.gdshader") as Shader
+	var want_card_shader: Shader = ResourceLoader.load("res://shaders/wind_grass_card_low.gdshader" if is_low else "res://shaders/wind_grass_card.gdshader") as Shader
 	if _grass_mat != null:
-		if want_grass_shader != null and _grass_mat.shader != want_grass_shader:
-			_grass_mat.shader = want_grass_shader
+		if want_card_shader != null and _grass_mat.shader != want_card_shader:
+			_grass_mat.shader = want_card_shader
 		_grass_mat.set_shader_parameter("low_quality", is_low)
 		_grass_mat.set_shader_parameter("fade_start", maxf(6.5, _dyn_grass_radius - 2.4))
 		_grass_mat.set_shader_parameter("fade_end", _dyn_grass_radius - 0.2)
 		_grass_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if (is_low or not _cloud_shadows_active) else 0.42)
 	if _grass_far_mat != null:
-		if want_grass_shader != null and _grass_far_mat.shader != want_grass_shader:
-			_grass_far_mat.shader = want_grass_shader
+		if want_card_shader != null and _grass_far_mat.shader != want_card_shader:
+			_grass_far_mat.shader = want_card_shader
 		_grass_far_mat.set_shader_parameter("low_quality", is_low)
 		_grass_far_mat.set_shader_parameter("fade_start", maxf(10.0, _dyn_grass_far_radius - 3.8))
 		_grass_far_mat.set_shader_parameter("fade_end", _dyn_grass_far_radius - 0.3)
@@ -1662,22 +1585,22 @@ func apply_graphics_settings() -> void:
 		_fern_mat.set_shader_parameter("fade_end", 22.5 if is_low else (37.0 if is_mobile else 43.0))
 		_fern_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if (is_low or not _cloud_shadows_active) else 0.42)
 	if _shrub_mat != null:
-		if want_grass_shader != null and _shrub_mat.shader != want_grass_shader:
-			_shrub_mat.shader = want_grass_shader
+		if want_card_shader != null and _shrub_mat.shader != want_card_shader:
+			_shrub_mat.shader = want_card_shader
 		_shrub_mat.set_shader_parameter("low_quality", is_low)
 		_shrub_mat.set_shader_parameter("fade_start", 18.0 if is_low else (32.0 if is_mobile else 38.0))
 		_shrub_mat.set_shader_parameter("fade_end", 22.5 if is_low else (37.0 if is_mobile else 43.0))
 		_shrub_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if (is_low or not _cloud_shadows_active) else 0.42)
 	if _reed_mat != null:
-		if want_grass_shader != null and _reed_mat.shader != want_grass_shader:
-			_reed_mat.shader = want_grass_shader
+		if want_card_shader != null and _reed_mat.shader != want_card_shader:
+			_reed_mat.shader = want_card_shader
 		_reed_mat.set_shader_parameter("low_quality", is_low)
 		_reed_mat.set_shader_parameter("fade_start", 17.0 if is_low else (30.0 if is_mobile else 36.0))
 		_reed_mat.set_shader_parameter("fade_end", 21.5 if is_low else (35.0 if is_mobile else 41.0))
 		_reed_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if (is_low or not _cloud_shadows_active) else 0.42)
 	if _flower_mat != null:
-		if want_grass_shader != null and _flower_mat.shader != want_grass_shader:
-			_flower_mat.shader = want_grass_shader
+		if want_card_shader != null and _flower_mat.shader != want_card_shader:
+			_flower_mat.shader = want_card_shader
 		_flower_mat.set_shader_parameter("low_quality", is_low)
 		_flower_mat.set_shader_parameter("fade_start", 15.0 if is_low else (26.0 if is_mobile else 32.0))
 		_flower_mat.set_shader_parameter("fade_end", 19.0 if is_low else (31.0 if is_mobile else 37.0))
