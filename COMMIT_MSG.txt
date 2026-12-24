@@ -1,1 +1,1 @@
-fix(handgun): dedicated firm tactical arm/finger grip pose, zero clipping, dead-straight barrel alignment [PATCH_ONLY]
+fix(handgun): match firm axe fist/arm grip pose with exact quaternion-aligned HK USP socket [PATCH_ONLY]

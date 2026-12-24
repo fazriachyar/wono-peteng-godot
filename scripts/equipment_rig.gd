@@ -60,8 +60,8 @@ const HANDGUN_PATH: String = "res://assets/models/equipment/handgun_usp.glb"
 @export var axe_model_offset: Vector3 = Vector3(-0.055, -0.015, 0.035)
 
 @export_group("Handgun Grip Offset")
-@export var handgun_offset_pos: Vector3 = Vector3(0.036, 0.068, 0.032)
-@export var handgun_offset_rot_deg: Vector3 = Vector3(-70.9, 95.1, 176.3)
+@export var handgun_offset_pos: Vector3 = Vector3(0.015, 0.082, 0.036)
+@export var handgun_offset_rot_deg: Vector3 = Vector3(-84.8, -118.2, 35.0)
 @export var handgun_offset_scale: Vector3 = Vector3(0.00105, 0.00105, 0.00105)
 
 @export_group("Handphone Grip Offset")
@@ -1122,7 +1122,7 @@ func _build_hand_attachments() -> void:
 		hg_pivot,
 		HANDGUN_PATH,
 		"HandgunModel",
-		Vector3(172.0, -4.0, 0.0),
+		Vector3(178.0, 4.0, 0.0),
 		false
 	)
 	_handgun_muzzle_light = OmniLight3D.new()
@@ -1320,10 +1320,11 @@ func _apply_procedural_skeleton_pose(delta: float) -> void:
 		_was_right_equipped = true
 		var is_axe: bool = (active_right_equip == RightEquip.AXE)
 		var is_handgun: bool = (active_right_equip == RightEquip.HANDGUN)
-		var sh_deg: Vector3 = Vector3(0.0, 0.0, 1.0) if is_axe else Vector3.ZERO
-		var arm_deg: Vector3 = Vector3(43.0, 9.0, -44.0) if is_axe else (Vector3(46.0, 6.0, -52.0) if is_handgun else Vector3(42.0, 2.0, -58.0))
-		var forearm_deg: Vector3 = Vector3(28.0, 35.0, -29.0) if is_axe else (Vector3(18.0, 38.0, -18.0) if is_handgun else Vector3(14.0, 46.0, -24.0))
-		var hand_deg: Vector3 = Vector3(2.0, -1.0, 1.0) if is_axe else (Vector3(4.0, 2.0, 18.0) if is_handgun else Vector3(2.0, 4.0, 42.0))
+		var use_firm_grip: bool = is_axe or is_handgun
+		var sh_deg: Vector3 = Vector3(0.0, 0.0, 1.0) if use_firm_grip else Vector3.ZERO
+		var arm_deg: Vector3 = Vector3(43.0, 9.0, -44.0) if use_firm_grip else Vector3(42.0, 2.0, -58.0)
+		var forearm_deg: Vector3 = Vector3(28.0, 35.0, -29.0) if use_firm_grip else Vector3(14.0, 46.0, -24.0)
+		var hand_deg: Vector3 = Vector3(2.0, -1.0, 1.0) if use_firm_grip else Vector3(2.0, 4.0, 42.0)
 
 		if is_axe:
 			arm_deg += Vector3(-pitch_follow_deg * 0.65 + bob_y - sway_pitch_deg * 0.6, sway_yaw_deg * 0.6, -pitch_follow_deg * 0.45 + bob_x)
@@ -1351,11 +1352,9 @@ func _apply_procedural_skeleton_pose(delta: float) -> void:
 		_blend_bone_rest_euler(_right_forearm_idx, forearm_deg, w_r)
 		_blend_bone_rest_euler(_right_hand_idx, hand_deg, w_r)
 
-		# Kepalan jari kanan: kapak mengepal penuh, pistol pakai pose genggaman taktis bebas tembus, senter di celah ibu jari & telunjuk
-		if is_axe:
+		# Kepalan jari kanan: kapak & pistol sama-sama mengepal penuh rapat di gagang, senter di celah ibu jari & telunjuk
+		if use_firm_grip:
 			_apply_finger_curl(_right_finger_idxs, 58.0, w_r)
-		elif is_handgun:
-			_apply_right_handgun_finger_pose(w_r)
 		else:
 			_apply_right_flashlight_finger_pose(w_r)
 
