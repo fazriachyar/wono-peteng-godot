@@ -60,9 +60,9 @@ const HANDGUN_PATH: String = "res://assets/models/equipment/handgun_usp.glb"
 @export var axe_model_offset: Vector3 = Vector3(-0.055, -0.015, 0.035)
 
 @export_group("Handgun Grip Offset")
-@export var handgun_offset_pos: Vector3 = Vector3(0.028, 0.088, 0.048)
-@export var handgun_offset_rot_deg: Vector3 = Vector3(-84.0, 92.0, 4.0)
-@export var handgun_offset_scale: Vector3 = Vector3(0.092, 0.092, 0.092)
+@export var handgun_offset_pos: Vector3 = Vector3(0.030, 0.086, 0.048)
+@export var handgun_offset_rot_deg: Vector3 = Vector3(-56.0, 84.0, 0.0)
+@export var handgun_offset_scale: Vector3 = Vector3(0.00125, 0.00125, 0.00125)
 
 @export_group("Handphone Grip Offset")
 @export var phone_offset_pos: Vector3 = Vector3(0.014, 0.126, 0.035)
@@ -299,6 +299,9 @@ func begin_prewarm() -> void:
 	if _axe_socket != null:
 		_axe_socket.visible = true
 		_axe_socket.scale = Vector3(0.0005, 0.0005, 0.0005)
+	if _handgun_socket != null:
+		_handgun_socket.visible = true
+		_handgun_socket.scale = Vector3(0.0001, 0.0001, 0.0001)
 	if _phone_socket != null:
 		_phone_socket.visible = true
 		_phone_socket.scale = Vector3(0.0005, 0.0005, 0.0005)
@@ -1106,14 +1109,20 @@ func _build_hand_attachments() -> void:
 	)
 
 	# 4b. Socket & Model Pistol Dinas Polhut 1996 (HK USP, khusus Bab 7)
+	# GLB HK USP punya Armature berskala ~85.5x dengan grip di (-185, 14, 0) & laras menghadap +X.
+	# HandgunPivot memutar -90 deg Y agar laras sejajar +Z (identik dengan senter) dan grip tepat di telapak tangan.
 	_handgun_socket = Marker3D.new()
 	_handgun_socket.name = "HandgunSocket"
 	_right_hand_anchor.add_child(_handgun_socket)
+	var hg_pivot: Node3D = Node3D.new()
+	hg_pivot.name = "HandgunPivot"
+	hg_pivot.rotation_degrees = Vector3(0.0, -90.0, 0.0)
+	_handgun_socket.add_child(hg_pivot)
 	_handgun_model = _attach_equipment_glb(
-		_handgun_socket,
+		hg_pivot,
 		HANDGUN_PATH,
 		"HandgunModel",
-		Vector3.ZERO,
+		Vector3(185.0, -14.0, 0.0),
 		false
 	)
 	_handgun_muzzle_light = OmniLight3D.new()
@@ -1122,7 +1131,7 @@ func _build_hand_attachments() -> void:
 	_handgun_muzzle_light.light_energy = 0.0
 	_handgun_muzzle_light.omni_range = 7.5
 	_handgun_muzzle_light.shadow_enabled = false
-	_handgun_muzzle_light.position = Vector3(-1.8, 0.35, 0.0)
+	_handgun_muzzle_light.position = Vector3(0.0, 59.0, 145.0)
 	_handgun_socket.add_child(_handgun_muzzle_light)
 
 	# 5. Socket & Model HP
@@ -1341,9 +1350,11 @@ func _apply_procedural_skeleton_pose(delta: float) -> void:
 		_blend_bone_rest_euler(_right_forearm_idx, forearm_deg, w_r)
 		_blend_bone_rest_euler(_right_hand_idx, hand_deg, w_r)
 
-		# Kepalan jari kanan saat menggenggam kapak vs genggaman senter di celah ibu jari & telunjuk
+		# Kepalan jari kanan: kapak / pistol menggenggam rapat gagang, senter di celah ibu jari & telunjuk
 		if is_axe:
 			_apply_finger_curl(_right_finger_idxs, 58.0, w_r)
+		elif active_right_equip == RightEquip.HANDGUN:
+			_apply_finger_curl(_right_finger_idxs, 64.0, w_r)
 		else:
 			_apply_right_flashlight_finger_pose(w_r)
 

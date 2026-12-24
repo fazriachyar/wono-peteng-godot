@@ -85,9 +85,10 @@ var _warung_sub_label: Label = null
 var _warung_tab_buttons: Dictionary = {}
 var _warung_content_vb: VBoxContainer = null
 var _warung_active_tab: String = "buy"
-var _ch7_handgun_box: HBoxContainer = null
 var _ch7_handgun_toggle_btn: Button = null
-var _ch7_handgun_fire_btn: Button = null
+var _ch7_handgun_ammo_lbl: Label = null
+var _shoot_icon_tex: Texture2D = null
+var _handgun_icon_tex: Texture2D = null
 var _ch7_crosshair_root: Control = null
 var _ch7_crosshair_ticks: Array[ColorRect] = []
 var _ch7_crosshair_dot: ColorRect = null
@@ -1093,19 +1094,21 @@ func _on_target_changed(target: Interactable) -> void:
 		_center_interact_tween = create_tween()
 		_center_interact_tween.tween_property(_center_interact_wrap, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
-		# Sinkronkan tombol interaksi touch kanan-bawah dengan ikon kontekstual yang sama
-		if _interact_touch_icon != null:
-			_interact_touch_icon.texture = icon_tex
-		_interact_touch_btn.modulate = Color(1.0, 1.0, 1.0, 1.0)
-		_interact_touch_btn.add_theme_stylebox_override("normal", _make_glow_circle_style(Color(0.14, 0.12, 0.09, 0.58), accent, Color(accent.r, accent.g, accent.b, 0.42), 42, 2, 12))
+		# Sinkronkan tombol interaksi touch kanan-bawah (kecuali saat sedang memegang pistol -> tetap jadi tombol tembak)
+		if not _is_handgun_armed():
+			if _interact_touch_icon != null:
+				_interact_touch_icon.texture = icon_tex
+			_interact_touch_btn.modulate = Color(1.0, 1.0, 1.0, 1.0)
+			_interact_touch_btn.add_theme_stylebox_override("normal", _make_glow_circle_style(Color(0.14, 0.12, 0.09, 0.58), accent, Color(accent.r, accent.g, accent.b, 0.42), 54, 2, 12))
 	else:
 		_active_interact_ctx = "default"
-		_crosshair_dot.visible = true
+		_crosshair_dot.visible = not _is_handgun_armed()
 		_center_interact_wrap.visible = false
-		if _interact_touch_icon != null:
-			_interact_touch_icon.texture = _get_interact_icon("default")
-		_interact_touch_btn.modulate = Color(1.0, 1.0, 1.0, 0.58)
-		_interact_touch_btn.add_theme_stylebox_override("normal", _make_box_style(Color(1, 1, 1, 0.18), Color(1, 1, 1, 0.65), 42, 2))
+		if not _is_handgun_armed():
+			if _interact_touch_icon != null:
+				_interact_touch_icon.texture = _get_interact_icon("default")
+			_interact_touch_btn.modulate = Color(1.0, 1.0, 1.0, 0.58)
+			_interact_touch_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.04, 0.045, 0.06, 0.54), Color(1.0, 1.0, 1.0, 0.34), 54, 1))
 
 
 func _on_notification(title: String, body: String, duration: float) -> void:
@@ -2162,7 +2165,13 @@ void fragment() {
 		_interact_touch_icon.offset_right = -18
 		_interact_touch_icon.offset_bottom = -18
 	_interact_touch_btn.button_down.connect(func() -> void:
-		if _player != null:
+		if _player == null:
+			return
+		if _is_handgun_armed():
+			if _player.has_method("fire_handgun"):
+				_player.call("fire_handgun")
+				_refresh_ch7_handgun_hud()
+		else:
 			_player.trigger_interact()
 	)
 	_touch_layer.add_child(_interact_touch_btn)
@@ -7481,57 +7490,142 @@ func _close_warung_shop() -> void:
 		_warung_shop_panel.visible = false
 
 
-func _build_ch7_handgun_hud() -> void:
-	_ch7_handgun_box = HBoxContainer.new()
-	_ch7_handgun_box.name = "Ch7HandgunHudBox"
-	_ch7_handgun_box.visible = false
-	_ch7_handgun_box.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_ch7_handgun_box.offset_left = -335.0
-	_ch7_handgun_box.offset_right = -24.0
-	_ch7_handgun_box.offset_top = -286.0
-	_ch7_handgun_box.offset_bottom = -234.0
-	_ch7_handgun_box.add_theme_constant_override("separation", 10)
-	_ch7_handgun_box.alignment = BoxContainer.ALIGNMENT_END
-	add_child(_ch7_handgun_box)
+func _is_handgun_armed() -> bool:
+	if GameManager.state != GameManager.GameState.PLAYING:
+		return false
+	if not QuestManager.is_handgun_usable_now():
+		return false
+	return _player != null and _player.has_method("is_handgun_equipped") and bool(_player.call("is_handgun_equipped"))
 
+
+func _sdf_box(p: Vector2, c: Vector2, half_sz: Vector2, rad: float = 0.0) -> float:
+	var q: Vector2 = (p - c).abs() - (half_sz - Vector2(rad, rad))
+	return Vector2(maxf(q.x, 0.0), maxf(q.y, 0.0)).length() + minf(maxf(q.x, q.y), 0.0) - rad
+
+
+func _sdf_segment(p: Vector2, a: Vector2, b: Vector2, r: float) -> float:
+	var pa: Vector2 = p - a
+	var ba: Vector2 = b - a
+	var h: float = clampf(pa.dot(ba) / maxf(ba.dot(ba), 0.0001), 0.0, 1.0)
+	return (pa - ba * h).length() - r
+
+
+func _make_clean_shoot_icon_tex() -> ImageTexture:
+	# Ikon reticle bidik putih minimalis 128x128 anti-aliased selaras dengan btn_interact & btn_sneak
+	var sz: int = 128
+	var img: Image = Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var center: Vector2 = Vector2(64.0, 64.0)
+	for y: int in range(sz):
+		for x: int in range(sz):
+			var p: Vector2 = Vector2(float(x) + 0.5, float(y) + 0.5)
+			var r_dist: float = (p - center).length()
+			# Ring tipis (radius 30, tebal 5.2)
+			var d_ring: float = absf(r_dist - 30.0) - 2.6
+			# 4 garis crosshair luar-dalam yang tegas & bersih
+			var d_top: float = _sdf_segment(p, Vector2(64.0, 16.0), Vector2(64.0, 42.0), 2.7)
+			var d_bot: float = _sdf_segment(p, Vector2(64.0, 86.0), Vector2(64.0, 112.0), 2.7)
+			var d_lft: float = _sdf_segment(p, Vector2(16.0, 64.0), Vector2(42.0, 64.0), 2.7)
+			var d_rgt: float = _sdf_segment(p, Vector2(86.0, 64.0), Vector2(112.0, 64.0), 2.7)
+			# Titik tengah
+			var d_dot: float = r_dist - 5.2
+			var d: float = minf(d_ring, minf(d_dot, minf(minf(d_top, d_bot), minf(d_lft, d_rgt))))
+			var a: float = clampf(0.5 - d, 0.0, 1.0)
+			if a > 0.004:
+				img.set_pixel(x, y, Color(1.0, 1.0, 1.0, a))
+	return ImageTexture.create_from_image(img)
+
+
+func _make_clean_handgun_icon_tex() -> ImageTexture:
+	# Siluet pistol dinas HK USP putih minimalis 128x128 anti-aliased selaras dengan ikon HUD lingkaran
+	var sz: int = 128
+	var img: Image = Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	for y: int in range(sz):
+		for x: int in range(sz):
+			var p: Vector2 = Vector2(float(x) + 0.5, float(y) + 0.5)
+			# Slide atas & laras
+			var d_slide: float = _sdf_box(p, Vector2(66.0, 44.0), Vector2(40.0, 9.0), 2.2)
+			# Pisir depan & belakang
+			var d_fsight: float = _sdf_box(p, Vector2(101.0, 33.0), Vector2(3.0, 3.0), 0.8)
+			var d_rsight: float = _sdf_box(p, Vector2(31.0, 33.5), Vector2(4.0, 2.5), 0.8)
+			# Frame bawah & under-rail
+			var d_frame: float = _sdf_box(p, Vector2(66.0, 56.0), Vector2(36.0, 4.5), 1.5)
+			# Gagang miring ergonomis
+			var d_grip: float = _sdf_segment(p, Vector2(40.0, 58.0), Vector2(30.0, 94.0), 9.2)
+			# Pelat dasar magazin
+			var d_mag: float = _sdf_box(p, Vector2(31.0, 100.0), Vector2(10.5, 2.8), 1.2)
+			# Trigger guard (bingkai kotak berlubang) + pelatuk
+			var d_tg_out: float = _sdf_box(p, Vector2(62.0, 68.0), Vector2(13.0, 10.0), 3.0)
+			var d_tg_in: float = _sdf_box(p, Vector2(62.0, 67.5), Vector2(9.2, 6.4), 2.0)
+			var d_tg: float = maxf(d_tg_out, -d_tg_in)
+			var d_trig: float = _sdf_segment(p, Vector2(59.0, 61.0), Vector2(62.5, 70.5), 1.9)
+			var d: float = minf(minf(d_slide, minf(d_fsight, d_rsight)), minf(minf(d_frame, d_grip), minf(d_mag, minf(d_tg, d_trig))))
+			# Lubang kecil ejection port agar siluet tajam terbaca
+			var d_port: float = _sdf_box(p, Vector2(64.0, 41.0), Vector2(7.5, 2.2), 0.8)
+			d = maxf(d, -d_port)
+			var a: float = clampf(0.5 - d, 0.0, 1.0)
+			if a > 0.004:
+				img.set_pixel(x, y, Color(1.0, 1.0, 1.0, a))
+	return ImageTexture.create_from_image(img)
+
+
+func _build_ch7_handgun_hud() -> void:
+	_shoot_icon_tex = _make_clean_shoot_icon_tex()
+	_handgun_icon_tex = _make_clean_handgun_icon_tex()
+
+	# Tombol lingkaran bersih untuk cabut/simpan Pistol HK USP (di atas tombol Sneak/Sprint, di dalam _gameplay_hud)
 	_ch7_handgun_toggle_btn = Button.new()
-	_ch7_handgun_toggle_btn.text = "Pistol (5/5)"
-	_ch7_handgun_toggle_btn.custom_minimum_size = Vector2(126, 46)
+	_ch7_handgun_toggle_btn.name = "Ch7HandgunToggleBtn"
+	_ch7_handgun_toggle_btn.visible = false
+	_ch7_handgun_toggle_btn.custom_minimum_size = Vector2(76, 76)
 	_ch7_handgun_toggle_btn.focus_mode = Control.FOCUS_NONE
-	_ch7_handgun_toggle_btn.add_theme_font_size_override("font_size", 12)
-	_ch7_handgun_toggle_btn.add_theme_color_override("font_color", Color(0.96, 0.94, 0.88))
-	_ch7_handgun_toggle_btn.add_theme_stylebox_override("normal", _make_warung_box(Color(0.08, 0.10, 0.14, 0.88), Color(0.88, 0.72, 0.36, 0.72), 10, 1, 10, 6))
-	_ch7_handgun_toggle_btn.add_theme_stylebox_override("pressed", _make_warung_box(Color(0.22, 0.18, 0.08, 0.94), Color(0.96, 0.80, 0.44, 0.90), 10, 1, 10, 6))
+	_ch7_handgun_toggle_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_ch7_handgun_toggle_btn.offset_left = -118.0
+	_ch7_handgun_toggle_btn.offset_top = -232.0
+	_ch7_handgun_toggle_btn.offset_right = -42.0
+	_ch7_handgun_toggle_btn.offset_bottom = -156.0
+	_ch7_handgun_toggle_btn.pivot_offset = Vector2(76.0, 76.0)
+	_ch7_handgun_toggle_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.04, 0.045, 0.06, 0.56), Color(1.0, 1.0, 1.0, 0.36), 38, 1))
+	_ch7_handgun_toggle_btn.add_theme_stylebox_override("hover", _make_box_style(Color(1.0, 1.0, 1.0, 0.16), Color(1.0, 1.0, 1.0, 0.68), 38, 1))
+	_ch7_handgun_toggle_btn.add_theme_stylebox_override("pressed", _make_box_style(Color(1.0, 1.0, 1.0, 0.24), Color(1.0, 1.0, 1.0, 0.90), 38, 2))
 	_ch7_handgun_toggle_btn.pressed.connect(func() -> void:
 		if _player != null and _player.has_method("toggle_handgun"):
 			_player.call("toggle_handgun")
 			_refresh_ch7_handgun_hud()
 	)
-	_ch7_handgun_box.add_child(_ch7_handgun_toggle_btn)
+	_gameplay_hud.add_child(_ch7_handgun_toggle_btn)
+	_hud_buttons.append(_ch7_handgun_toggle_btn)
 
-	_ch7_handgun_fire_btn = Button.new()
-	_ch7_handgun_fire_btn.text = "TEMBAK"
-	_ch7_handgun_fire_btn.visible = false
-	_ch7_handgun_fire_btn.custom_minimum_size = Vector2(108, 46)
-	_ch7_handgun_fire_btn.focus_mode = Control.FOCUS_NONE
-	_ch7_handgun_fire_btn.add_theme_font_size_override("font_size", 13)
-	_ch7_handgun_fire_btn.add_theme_color_override("font_color", Color(1.0, 0.95, 0.92))
-	_ch7_handgun_fire_btn.add_theme_stylebox_override("normal", _make_warung_box(Color(0.62, 0.14, 0.14, 0.92), Color(0.98, 0.46, 0.38, 0.88), 10, 1, 12, 6))
-	_ch7_handgun_fire_btn.add_theme_stylebox_override("pressed", _make_warung_box(Color(0.82, 0.22, 0.18, 0.96), Color(1.0, 0.62, 0.50, 0.95), 10, 1, 12, 6))
-	_ch7_handgun_fire_btn.pressed.connect(func() -> void:
-		if _player != null and _player.has_method("fire_handgun"):
-			_player.call("fire_handgun")
-			_refresh_ch7_handgun_hud()
-	)
-	_ch7_handgun_box.add_child(_ch7_handgun_fire_btn)
+	var hg_icon: TextureRect = TextureRect.new()
+	hg_icon.name = "BtnIcon"
+	hg_icon.texture = _handgun_icon_tex
+	hg_icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hg_icon.offset_left = 12
+	hg_icon.offset_top = 8
+	hg_icon.offset_right = -12
+	hg_icon.offset_bottom = -20
+	hg_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	hg_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	hg_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ch7_handgun_toggle_btn.add_child(hg_icon)
 
-	# Dynamic tactical crosshair (muncul hanya saat Pistol HK USP dipegang)
+	_ch7_handgun_ammo_lbl = Label.new()
+	_ch7_handgun_ammo_lbl.text = "5/5"
+	_ch7_handgun_ammo_lbl.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_ch7_handgun_ammo_lbl.offset_top = -22
+	_ch7_handgun_ammo_lbl.offset_bottom = -5
+	_ch7_handgun_ammo_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_ch7_handgun_ammo_lbl.add_theme_font_size_override("font_size", 11)
+	_ch7_handgun_ammo_lbl.add_theme_color_override("font_color", Color(0.96, 0.96, 0.94))
+	_ch7_handgun_ammo_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ch7_handgun_toggle_btn.add_child(_ch7_handgun_ammo_lbl)
+
+	# Dynamic tactical crosshair (di dalam _gameplay_hud agar otomatis hilang saat Main Menu / Pause / Cutscene)
 	_ch7_crosshair_root = Control.new()
 	_ch7_crosshair_root.name = "Ch7HandgunCrosshair"
 	_ch7_crosshair_root.visible = false
 	_ch7_crosshair_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ch7_crosshair_root.set_anchors_preset(Control.PRESET_CENTER)
-	add_child(_ch7_crosshair_root)
+	_gameplay_hud.add_child(_ch7_crosshair_root)
 
 	_ch7_crosshair_dot = ColorRect.new()
 	_ch7_crosshair_dot.color = Color(0.98, 0.94, 0.84, 0.92)
@@ -7573,31 +7667,60 @@ func _on_handgun_fired_hud(_origin: Vector3, _direction: Vector3) -> void:
 
 
 func _refresh_ch7_handgun_hud() -> void:
-	if _ch7_handgun_box == null:
+	if _ch7_handgun_toggle_btn == null:
 		return
 	var usable: bool = QuestManager.is_handgun_usable_now() and GameManager.state == GameManager.GameState.PLAYING
-	_ch7_handgun_box.visible = usable
+	var eq: bool = usable and _player != null and _player.has_method("is_handgun_equipped") and bool(_player.call("is_handgun_equipped"))
+	_ch7_handgun_toggle_btn.visible = usable
+	if _ch7_crosshair_root != null:
+		_ch7_crosshair_root.visible = eq
+	if _crosshair_dot != null:
+		_crosshair_dot.visible = (not eq) and (_center_interact_wrap == null or not _center_interact_wrap.visible)
+
+	# Sinkronkan tombol Action/Interact (kiri Sneak/Sprint): ganti jadi tombol TEMBAK saat pegang senjata
+	if _interact_touch_btn != null and is_instance_valid(_interact_touch_btn):
+		if eq:
+			if _interact_touch_icon != null and _shoot_icon_tex != null:
+				_interact_touch_icon.texture = _shoot_icon_tex
+			if QuestManager.handgun_ammo > 0:
+				_interact_touch_btn.modulate = Color(1.0, 1.0, 1.0, 0.96)
+				_interact_touch_btn.add_theme_stylebox_override("normal", _make_glow_circle_style(Color(0.28, 0.07, 0.07, 0.64), Color(0.98, 0.46, 0.42, 0.88), Color(0.94, 0.26, 0.22, 0.34), 54, 2, 10))
+			else:
+				_interact_touch_btn.modulate = Color(0.75, 0.75, 0.78, 0.55)
+				_interact_touch_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.06, 0.06, 0.08, 0.52), Color(1.0, 1.0, 1.0, 0.28), 54, 1))
+		else:
+			if _interact_touch_icon != null:
+				_interact_touch_icon.texture = _get_interact_icon(_active_interact_ctx)
+			if _active_interact_ctx != "default":
+				var accent: Color = _get_context_accent(_active_interact_ctx)
+				_interact_touch_btn.modulate = Color(1.0, 1.0, 1.0, 1.0)
+				_interact_touch_btn.add_theme_stylebox_override("normal", _make_glow_circle_style(Color(0.14, 0.12, 0.09, 0.58), accent, Color(accent.r, accent.g, accent.b, 0.42), 54, 2, 12))
+			else:
+				_interact_touch_btn.modulate = Color(1.0, 1.0, 1.0, 0.58)
+				_interact_touch_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.04, 0.045, 0.06, 0.54), Color(1.0, 1.0, 1.0, 0.34), 54, 1))
+
 	if not usable:
 		return
-	var eq: bool = _player != null and _player.has_method("is_handgun_equipped") and bool(_player.call("is_handgun_equipped"))
-	if _ch7_handgun_toggle_btn != null:
-		var ammo_lbl: String = "%d" % QuestManager.handgun_ammo if GameManager.god_mode_enabled else "%d/5" % QuestManager.handgun_ammo
-		_ch7_handgun_toggle_btn.text = ("Simpan (%s)" if eq else "Pistol (%s)") % ammo_lbl
-	if _ch7_handgun_fire_btn != null:
-		_ch7_handgun_fire_btn.visible = eq
-		_ch7_handgun_fire_btn.disabled = (QuestManager.handgun_ammo <= 0)
+
 	var low_ammo: bool = (not GameManager.god_mode_enabled) and QuestManager.handgun_ammo <= 1
-	if _ch7_handgun_toggle_btn != null:
+	var ammo_lbl: String = "%d" % QuestManager.handgun_ammo if GameManager.god_mode_enabled else "%d/5" % QuestManager.handgun_ammo
+	if _ch7_handgun_ammo_lbl != null:
 		if QuestManager.handgun_ammo <= 0:
-			_ch7_handgun_toggle_btn.text = "Kosong (0/5)"
-			_ch7_handgun_toggle_btn.add_theme_color_override("font_color", Color(0.72, 0.56, 0.56))
+			_ch7_handgun_ammo_lbl.text = "0/5"
+			_ch7_handgun_ammo_lbl.add_theme_color_override("font_color", Color(0.76, 0.52, 0.52))
 		elif low_ammo:
-			_ch7_handgun_toggle_btn.text = ("Simpan (1/5!)" if eq else "Pistol (1/5!)")
-			_ch7_handgun_toggle_btn.add_theme_color_override("font_color", Color(1.0, 0.62, 0.42))
+			_ch7_handgun_ammo_lbl.text = "1/5!"
+			_ch7_handgun_ammo_lbl.add_theme_color_override("font_color", Color(1.0, 0.60, 0.40))
 		else:
-			_ch7_handgun_toggle_btn.add_theme_color_override("font_color", Color(0.96, 0.94, 0.88))
-	if _ch7_crosshair_root != null:
-		_ch7_crosshair_root.visible = usable and eq
+			_ch7_handgun_ammo_lbl.text = ammo_lbl
+			_ch7_handgun_ammo_lbl.add_theme_color_override("font_color", Color(0.96, 0.96, 0.94))
+
+	if eq:
+		_ch7_handgun_toggle_btn.add_theme_stylebox_override("normal", _make_glow_circle_style(Color(0.14, 0.12, 0.08, 0.72), Color(0.96, 0.84, 0.52, 0.92), Color(0.96, 0.80, 0.42, 0.32), 38, 2, 10))
+	else:
+		_ch7_handgun_toggle_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.04, 0.045, 0.06, 0.56), Color(1.0, 1.0, 1.0, 0.36), 38, 1))
+
+	if _ch7_crosshair_root != null and eq:
 		var c_col: Color = Color(1.0, 0.48, 0.36, 0.92) if low_ammo else Color(0.98, 0.94, 0.84, 0.90)
 		if _ch7_crosshair_dot != null:
 			_ch7_crosshair_dot.color = c_col
@@ -8391,6 +8514,23 @@ func _apply_touch_hud_customization() -> void:
 			_interact_touch_btn.offset_bottom = -30
 			_interact_touch_btn.pivot_offset = Vector2(108, 108)
 		_interact_touch_btn.scale = Vector2(s, s)
+	if _ch7_handgun_toggle_btn != null and is_instance_valid(_ch7_handgun_toggle_btn):
+		var top_y: float = 156.0 + (s - 1.0) * 120.0
+		if left_hand:
+			_ch7_handgun_toggle_btn.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+			_ch7_handgun_toggle_btn.offset_left = 42.0
+			_ch7_handgun_toggle_btn.offset_top = -(top_y + 76.0)
+			_ch7_handgun_toggle_btn.offset_right = 118.0
+			_ch7_handgun_toggle_btn.offset_bottom = -top_y
+			_ch7_handgun_toggle_btn.pivot_offset = Vector2(0.0, 76.0)
+		else:
+			_ch7_handgun_toggle_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+			_ch7_handgun_toggle_btn.offset_left = -118.0
+			_ch7_handgun_toggle_btn.offset_top = -(top_y + 76.0)
+			_ch7_handgun_toggle_btn.offset_right = -42.0
+			_ch7_handgun_toggle_btn.offset_bottom = -top_y
+			_ch7_handgun_toggle_btn.pivot_offset = Vector2(76.0, 76.0)
+		_ch7_handgun_toggle_btn.scale = Vector2(s, s)
 	_refresh_touch_scale_buttons()
 
 func _play_fana_intro_splash() -> void:

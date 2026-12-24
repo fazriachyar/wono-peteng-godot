@@ -1,1 +1,1 @@
-[PATCH_ONLY] v1.2.62 (v246): Hapus tab Debug di Options, tampilkan Pistol HK USP + item warung + upgrade di Equipment HP, dan perbaiki tombol HUD Pistol/TEMBAK di GOD Mode & Bab 7
+fix(handgun,hud): fix 3D HK USP scale/offset, main menu crosshair bug, and unify circular shoot/weapon HUD [PATCH_ONLY]
