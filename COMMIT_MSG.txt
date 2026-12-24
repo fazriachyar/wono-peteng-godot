@@ -1,1 +1,1 @@
-fix(handgun): flip HK USP upright in Bima right hand and align barrel to crosshair [PATCH_ONLY]
+fix(handgun): dedicated firm tactical arm/finger grip pose, zero clipping, dead-straight barrel alignment [PATCH_ONLY]
