@@ -185,6 +185,7 @@ func _ready() -> void:
 	GameManager.cutscene_requested.connect(_on_cutscene_requested)
 	QuestManager.quest_updated.connect(_sync_ch1_day_props)
 	QuestManager.ch7_boss_attacked.connect(_on_ch7_boss_attacked)
+	QuestManager.handgun_fired.connect(_on_ch7_handgun_fired)
 	QuestManager.ch7_stalker_attacked.connect(_on_ch7_stalker_attacked)
 	GameManager.graphics_settings_changed.connect(_apply_graphics_settings)
 	_apply_graphics_settings()
@@ -3921,6 +3922,51 @@ func _on_ch7_boss_attacked() -> void:
 	var boss7: Ch7EntityBoss = _ch7_refs.get("boss", null) as Ch7EntityBoss
 	if is_instance_valid(boss7) and player != null:
 		boss7.receive_axe_hit(player.global_position)
+
+
+func _on_ch7_handgun_fired(origin: Vector3, direction: Vector3) -> void:
+	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_7 or _ch7_refs.is_empty():
+		return
+	var dir: Vector3 = direction.normalized()
+	var best_kind: String = ""
+	var best_score: float = 0.92
+	var best_stalker: Dictionary = {}
+	var boss7: Ch7EntityBoss = _ch7_refs.get("boss", null) as Ch7EntityBoss
+	if is_instance_valid(boss7) and not QuestManager.ch7_boss_defeated:
+		var b_target: Vector3 = boss7.global_position + Vector3(0.0, 1.45, 0.0)
+		var to_b: Vector3 = b_target - origin
+		var dist_b: float = to_b.length()
+		if dist_b > 0.2 and dist_b <= 26.0:
+			var dot_b: float = dir.dot(to_b / dist_b)
+			if dot_b >= best_score:
+				best_score = dot_b
+				best_kind = "boss"
+	if _ch7_refs.has("stalkers") and _ch7_refs["stalkers"] is Array:
+		for entry_v: Variant in _ch7_refs["stalkers"]:
+			if not (entry_v is Dictionary):
+				continue
+			var d: Dictionary = entry_v as Dictionary
+			if bool(d.get("dead", false)):
+				continue
+			var sn: Node3D = d.get("node", null) as Node3D
+			if sn == null or not is_instance_valid(sn):
+				continue
+			var s_target: Vector3 = sn.global_position + Vector3(0.0, 1.25, 0.0)
+			var to_s: Vector3 = s_target - origin
+			var dist_s: float = to_s.length()
+			if dist_s > 0.2 and dist_s <= 26.0:
+				var dot_s: float = dir.dot(to_s / dist_s)
+				if dot_s >= best_score:
+					best_score = dot_s
+					best_kind = "stalker"
+					best_stalker = d
+	if best_kind == "boss" and is_instance_valid(boss7):
+		boss7.receive_gunshot_hit(origin)
+	elif best_kind == "stalker" and not best_stalker.is_empty():
+		AudioManager.play_sfx("res://assets/audio/sfx/sfx_axe_boss_impact.ogg", -1.0, 0.06)
+		GameManager.trigger_haptic(85, 0.9)
+		_defeat_ch7_stalker(best_stalker)
+		GameManager.push_notification("Penunggu Bayangan Tumbang!", "Satu tembakan langsung melumpuhkan bayangan penjaga Altar!", 3.2)
 
 
 func _on_ch7_stalker_attacked(stalker_index: int) -> void:

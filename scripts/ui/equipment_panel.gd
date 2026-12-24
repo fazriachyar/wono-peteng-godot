@@ -4,6 +4,7 @@ extends Control
 signal closed
 signal toggle_flashlight_requested
 signal toggle_axe_requested
+signal toggle_handgun_requested
 signal open_logbook_requested
 signal use_item_requested(item_id: String)
 
@@ -343,6 +344,25 @@ func _rebuild_equipment_list() -> void:
 			func() -> void:
 				toggle_axe_requested.emit()
 				refresh()
+		)
+
+	if QuestManager.ch5_handgun_found:
+		var hg_usable: bool = QuestManager.is_handgun_usable_now()
+		var hg_on: bool = _player_ref != null and _player_ref.has_method("is_handgun_equipped") and bool(_player_ref.call("is_handgun_equipped"))
+		var hg_status: String = "Siap (%d/5 Peluru) • Khusus Bab 7" % QuestManager.handgun_ammo if hg_usable else "Kosong • Cari Magasin 9mm Pak Darma di Bab 7"
+		_add_equip_row(
+			"Pistol Dinas Polhut 1996 (HK USP)",
+			hg_status,
+			"res://assets/textures/items/item_handgun_1996.png",
+			("Simpan" if hg_on else "Pegang") if hg_usable else "Terkunci",
+			func() -> void:
+				if hg_usable:
+					if _player_ref != null and _player_ref.has_method("toggle_handgun"):
+						_player_ref.call("toggle_handgun")
+					toggle_handgun_requested.emit()
+					refresh()
+				else:
+					GameManager.push_notification("Pistol Belum Berpeluru", "Magasin 9mm milik Pak Darma hanya bisa ditemukan di Gerbang Bab 7.", 3.6)
 		)
 
 	if QuestManager.ch1_logbook_read:

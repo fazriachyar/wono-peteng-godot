@@ -310,13 +310,30 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 		folder_mat.roughness = 0.72
 		WorldBuilder._spawn_box(bldg, "DarmaFolder1996", Vector3(-8.2, 1.18, -6.5), Vector3(0.42, 0.05, 0.32), folder_mat, false)
 		WorldBuilder._spawn_invisible_interactable(
-			bldg, "DarmaDeskInspectObj", "Periksa Meja Kerja Lama Pak Darma", "day5_check_darma_desk",
+			bldg, "DarmaDeskInspectObj", "Periksa Figura Foto 1996 di Meja Pak Darma", "day5_check_darma_desk",
 			Vector3(-8.2, 1.25, -6.5), Vector3(2.6, 2.0, 2.0), false, false
 		)
 	else:
 		ChapterHelpers.spawn_interactable(
 			bldg, "Ch5Archive1966Obj", "Buka Brankas Berkas Perjanjian 1966", "ch5_archive_1966",
-			Vector3(-8.2, 1.24, -6.5), Vector3(0.58, 0.18, 0.42), doc_mat, true, false
+			Vector3(-8.2, 1.24, -6.5)
+		if not QuestManager.ch5_handgun_found:
+			var locker_mesh: MeshInstance3D = MeshInstance3D.new()
+			locker_mesh.name = "Ch5ArmoryLockerMesh"
+			var lm: BoxMesh = BoxMesh.new()
+			lm.size = Vector3(0.55, 1.55, 0.44)
+			locker_mesh.mesh = lm
+			var lmat: StandardMaterial3D = StandardMaterial3D.new()
+			lmat.albedo_color = Color(0.18, 0.21, 0.22)
+			lmat.metallic = 0.65
+			lmat.roughness = 0.58
+			locker_mesh.material_override = lmat
+			locker_mesh.position = Vector3(-10.45, 0.78, -8.15)
+			bldg.add_child(locker_mesh)
+			ChapterHelpers.add_interact_box(
+				bldg, "Ch5ArmoryLockerObj", "Buka Lemari Senjata Besi Regu 1996", "ch5_armory_locker",
+				Vector3(-10.15, 0.95, -8.15), Vector3(0.85, 1.45, 0.85), "inspect", false, 2.5
+			), Vector3(0.58, 0.18, 0.42), doc_mat, true, false
 		)
 		ChapterHelpers.spawn_interactable(
 			bldg, "Ch5DarmaPhotoNoteObj", "Periksa Balik Foto Regu Polhut 1996", "ch5_note_darma_photo",

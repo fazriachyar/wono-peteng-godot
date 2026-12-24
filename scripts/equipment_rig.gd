@@ -12,6 +12,7 @@ enum RightEquip {
 	NONE,
 	FLASHLIGHT,
 	AXE,
+	HANDGUN,
 }
 
 enum SwapPhase {
@@ -31,6 +32,7 @@ const FLASHLIGHT_PATH: String = "res://assets/models/equipment/flashlight.glb"
 const BIMA_SKIN_TINT: Color = Color(0.64, 0.49, 0.39, 1.0) # Warna kulit sawo matang khas Indonesia
 const AXE_PATH: String = "res://assets/models/equipment/axe.glb"
 const PHONE_PATH: String = "res://assets/models/equipment/handphone.glb"
+const HANDGUN_PATH: String = "res://assets/models/equipment/handgun_usp.glb"
 
 @export_group("Editor Preview (Tanpa Run Game)")
 @export var editor_preview_mode: EditorPreviewMode = EditorPreviewMode.OFF:
@@ -56,6 +58,11 @@ const PHONE_PATH: String = "res://assets/models/equipment/handphone.glb"
 @export var axe_offset_rot_deg: Vector3 = Vector3(-90.0, 180.0, 0.0)
 @export var axe_offset_scale: Vector3 = Vector3(1.12, 1.12, 1.12)
 @export var axe_model_offset: Vector3 = Vector3(-0.055, -0.015, 0.035)
+
+@export_group("Handgun Grip Offset")
+@export var handgun_offset_pos: Vector3 = Vector3(0.028, 0.088, 0.048)
+@export var handgun_offset_rot_deg: Vector3 = Vector3(-84.0, 92.0, 4.0)
+@export var handgun_offset_scale: Vector3 = Vector3(0.092, 0.092, 0.092)
 
 @export_group("Handphone Grip Offset")
 @export var phone_offset_pos: Vector3 = Vector3(0.014, 0.126, 0.035)
@@ -103,9 +110,13 @@ var _left_hand_anchor: Node3D = null
 
 var _flashlight_socket: Marker3D = null
 var _axe_socket: Marker3D = null
+var _handgun_socket: Marker3D = null
 var _phone_socket: Marker3D = null
 var _flashlight_model: Node3D = null
 var _axe_model: Node3D = null
+var _handgun_model: Node3D = null
+var _handgun_muzzle_light: OmniLight3D = null
+var _handgun_recoil_t: float = 0.0
 var _phone_model: Node3D = null
 var _flashlight_muzzle: Marker3D = null
 var _flashlight_led_mesh: MeshInstance3D = null
@@ -315,6 +326,10 @@ func sync_item_offsets() -> void:
 		_axe_socket.scale = axe_offset_scale
 	if _axe_model != null:
 		_axe_model.position = axe_model_offset
+	if _handgun_socket != null:
+		_handgun_socket.position = handgun_offset_pos
+		_handgun_socket.rotation_degrees = handgun_offset_rot_deg
+		_handgun_socket.scale = handgun_offset_scale
 	if _phone_socket != null:
 		_phone_socket.position = phone_offset_pos
 		_phone_socket.rotation_degrees = phone_offset_rot_deg
@@ -1090,6 +1105,26 @@ func _build_hand_attachments() -> void:
 		false
 	)
 
+	# 4b. Socket & Model Pistol Dinas Polhut 1996 (HK USP, khusus Bab 7)
+	_handgun_socket = Marker3D.new()
+	_handgun_socket.name = "HandgunSocket"
+	_right_hand_anchor.add_child(_handgun_socket)
+	_handgun_model = _attach_equipment_glb(
+		_handgun_socket,
+		HANDGUN_PATH,
+		"HandgunModel",
+		Vector3.ZERO,
+		false
+	)
+	_handgun_muzzle_light = OmniLight3D.new()
+	_handgun_muzzle_light.name = "HandgunMuzzleLight"
+	_handgun_muzzle_light.light_color = Color(1.0, 0.78, 0.38)
+	_handgun_muzzle_light.light_energy = 0.0
+	_handgun_muzzle_light.omni_range = 7.5
+	_handgun_muzzle_light.shadow_enabled = false
+	_handgun_muzzle_light.position = Vector3(-1.8, 0.35, 0.0)
+	_handgun_socket.add_child(_handgun_muzzle_light)
+
 	# 5. Socket & Model HP
 	_phone_socket = Marker3D.new()
 	_phone_socket.name = "PhoneSocket"
@@ -1140,6 +1175,9 @@ func _attach_equipment_glb(
 
 
 func _configure_equipment_meshes(node: Node, is_phone: bool) -> void:
+	if node is Light3D or node is Camera3D:
+		node.queue_free()
+		return
 	if node is MeshInstance3D:
 		var mi: MeshInstance3D = node as MeshInstance3D
 		# Visual Layer 2: bebas overexposure sorot senter & tidak menghalangi cahaya SpotLight3D
@@ -1165,11 +1203,21 @@ func _apply_right_socket_visibility(eq: RightEquip) -> void:
 		_flashlight_socket.visible = (eq == RightEquip.FLASHLIGHT)
 	if _axe_socket != null:
 		_axe_socket.visible = (eq == RightEquip.AXE)
+	if _handgun_socket != null:
+		_handgun_socket.visible = (eq == RightEquip.HANDGUN)
 
 
 func _apply_left_socket_visibility(visible_flag: bool) -> void:
 	if _phone_socket != null:
 		_phone_socket.visible = visible_flag
+
+
+func trigger_handgun_recoil() -> void:
+	_handgun_recoil_t = 1.0
+	if _handgun_muzzle_light != null and is_instance_valid(_handgun_muzzle_light):
+		_handgun_muzzle_light.light_energy = 4.6
+		var tw: Tween = create_tween()
+		tw.tween_property(_handgun_muzzle_light, "light_energy", 0.0, 0.085)
 
 
 func _ease_out_back(t: float) -> float:
@@ -1277,6 +1325,12 @@ func _apply_procedural_skeleton_pose(delta: float) -> void:
 			var bob_comp_deg: float = clampf(-_head_bob_y * 420.0 * flashlight_steady_compensation, -14.0, 14.0)
 			arm_deg += Vector3(-pitch_follow_deg * 0.65 + breath_x - sway_pitch_deg * 0.35 + bob_comp_deg, sway_yaw_deg * 0.35, -pitch_follow_deg * 0.45 + breath_z)
 			forearm_deg += Vector3(-pitch_follow_deg * 0.25 + breath_x * 0.4, -sway_yaw_deg * 0.2, 0.0)
+		if _handgun_recoil_t > 0.001:
+			_handgun_recoil_t = maxf(0.0, _handgun_recoil_t - get_process_delta_time() * 4.8)
+			var rk: float = sin(_handgun_recoil_t * PI * 0.5)
+			arm_deg += Vector3(14.0 * rk, 0.0, 6.0 * rk)
+			forearm_deg += Vector3(16.0 * rk, 0.0, 4.0 * rk)
+			hand_deg += Vector3(18.0 * rk, 0.0, 0.0)
 		arm_deg += swing_arm_deg
 		forearm_deg += swing_forearm_deg
 		hand_deg += swing_hand_deg

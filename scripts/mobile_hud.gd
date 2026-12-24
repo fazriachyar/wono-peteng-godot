@@ -87,6 +87,9 @@ var _warung_sub_label: Label = null
 var _warung_tab_buttons: Dictionary = {}
 var _warung_content_vb: VBoxContainer = null
 var _warung_active_tab: String = "buy"
+var _ch7_handgun_box: HBoxContainer = null
+var _ch7_handgun_toggle_btn: Button = null
+var _ch7_handgun_fire_btn: Button = null
 var _fana_logo_tap_count: int = 0
 var _fana_logo_last_tap_ms: int = 0
 var _save_slot_title_lbl: Label = null
@@ -314,6 +317,7 @@ func _ready() -> void:
 	_build_save_slot_panel()
 	_build_debug_popup_panel()
 	_build_warung_shop_panel()
+	_build_ch7_handgun_hud()
 	_build_perf_overlay()
 	_build_ending_panel()
 	_build_decision_panel()
@@ -350,6 +354,8 @@ func _ready() -> void:
 	QuestManager.logbook_reader_requested.connect(_open_logbook_reader)
 	QuestManager.keypad_puzzle_requested.connect(_open_keypad_puzzle)
 	QuestManager.warung_shop_requested.connect(_open_warung_shop)
+	QuestManager.inventory_updated.connect(_refresh_ch7_handgun_hud)
+	QuestManager.quest_updated.connect(_refresh_ch7_handgun_hud)
 	PatchLoader.status_changed.connect(_on_patch_status_changed)
 	PatchLoader.update_check_finished.connect(_on_patch_check_finished)
 	PatchLoader.download_progress.connect(_on_patch_download_progress)
@@ -7281,6 +7287,40 @@ func _build_debug_popup_panel() -> void:
 		)
 		row_3.add_child(dbg_btn_3)
 
+	var row_god: HBoxContainer = HBoxContainer.new()
+	row_god.add_theme_constant_override("separation", 8)
+	vb.add_child(row_god)
+
+	var god_ng_btn: Button = _make_debug_chapter_button("GOD MODE (New Game + Semua Item)")
+	god_ng_btn.custom_minimum_size = Vector2(0, 46)
+	god_ng_btn.add_theme_stylebox_override("normal", _make_warung_box(Color(0.28, 0.20, 0.05, 0.94), Color(0.95, 0.78, 0.32, 0.88), 8, 1, 10, 6))
+	god_ng_btn.add_theme_stylebox_override("hover", _make_warung_box(Color(0.38, 0.28, 0.08, 0.98), Color(1.0, 0.86, 0.44, 0.95), 8, 1, 10, 6))
+	god_ng_btn.add_theme_color_override("font_color", Color(1.0, 0.94, 0.74))
+	god_ng_btn.pressed.connect(func() -> void:
+		_close_debug_popup_panel()
+		_trigger_menu_game_launch(func() -> void:
+			GameManager.start_new_game(true, GameManager.ChapterId.CHAPTER_1)
+			GameManager.enable_god_mode()
+			QuestManager.apply_god_mode_unlocks()
+		)
+	)
+	row_god.add_child(god_ng_btn)
+
+	var god_ch7_btn: Button = _make_debug_chapter_button("GOD MODE: Bab 7 (Test Pistol)")
+	god_ch7_btn.custom_minimum_size = Vector2(0, 46)
+	god_ch7_btn.add_theme_stylebox_override("normal", _make_warung_box(Color(0.36, 0.12, 0.12, 0.94), Color(0.96, 0.44, 0.36, 0.88), 8, 1, 10, 6))
+	god_ch7_btn.add_theme_stylebox_override("hover", _make_warung_box(Color(0.46, 0.16, 0.16, 0.98), Color(1.0, 0.56, 0.46, 0.95), 8, 1, 10, 6))
+	god_ch7_btn.add_theme_color_override("font_color", Color(1.0, 0.90, 0.86))
+	god_ch7_btn.pressed.connect(func() -> void:
+		_close_debug_popup_panel()
+		_trigger_menu_game_launch(func() -> void:
+			GameManager.start_new_game(false, GameManager.ChapterId.CHAPTER_7)
+			GameManager.enable_god_mode()
+			QuestManager.apply_god_mode_unlocks()
+		)
+	)
+	row_god.add_child(god_ch7_btn)
+
 	var close_btn: Button = _make_menu_button("Tutup", false)
 	close_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	close_btn.custom_minimum_size = Vector2(0, 44)
@@ -7465,6 +7505,66 @@ func _open_warung_shop() -> void:
 func _close_warung_shop() -> void:
 	if _warung_shop_panel != null:
 		_warung_shop_panel.visible = false
+
+
+func _build_ch7_handgun_hud() -> void:
+	_ch7_handgun_box = HBoxContainer.new()
+	_ch7_handgun_box.name = "Ch7HandgunHudBox"
+	_ch7_handgun_box.visible = false
+	_ch7_handgun_box.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_ch7_handgun_box.offset_left = -335.0
+	_ch7_handgun_box.offset_right = -24.0
+	_ch7_handgun_box.offset_top = -286.0
+	_ch7_handgun_box.offset_bottom = -234.0
+	_ch7_handgun_box.add_theme_constant_override("separation", 10)
+	_ch7_handgun_box.alignment = BoxContainer.ALIGNMENT_END
+	add_child(_ch7_handgun_box)
+
+	_ch7_handgun_toggle_btn = Button.new()
+	_ch7_handgun_toggle_btn.text = "Pistol (5/5)"
+	_ch7_handgun_toggle_btn.custom_minimum_size = Vector2(126, 46)
+	_ch7_handgun_toggle_btn.focus_mode = Control.FOCUS_NONE
+	_ch7_handgun_toggle_btn.add_theme_font_size_override("font_size", 12)
+	_ch7_handgun_toggle_btn.add_theme_color_override("font_color", Color(0.96, 0.94, 0.88))
+	_ch7_handgun_toggle_btn.add_theme_stylebox_override("normal", _make_warung_box(Color(0.08, 0.10, 0.14, 0.88), Color(0.88, 0.72, 0.36, 0.72), 10, 1, 10, 6))
+	_ch7_handgun_toggle_btn.add_theme_stylebox_override("pressed", _make_warung_box(Color(0.22, 0.18, 0.08, 0.94), Color(0.96, 0.80, 0.44, 0.90), 10, 1, 10, 6))
+	_ch7_handgun_toggle_btn.pressed.connect(func() -> void:
+		if _player_ref != null and _player_ref.has_method("toggle_handgun"):
+			_player_ref.call("toggle_handgun")
+			_refresh_ch7_handgun_hud()
+	)
+	_ch7_handgun_box.add_child(_ch7_handgun_toggle_btn)
+
+	_ch7_handgun_fire_btn = Button.new()
+	_ch7_handgun_fire_btn.text = "TEMBAK"
+	_ch7_handgun_fire_btn.visible = false
+	_ch7_handgun_fire_btn.custom_minimum_size = Vector2(108, 46)
+	_ch7_handgun_fire_btn.focus_mode = Control.FOCUS_NONE
+	_ch7_handgun_fire_btn.add_theme_font_size_override("font_size", 13)
+	_ch7_handgun_fire_btn.add_theme_color_override("font_color", Color(1.0, 0.95, 0.92))
+	_ch7_handgun_fire_btn.add_theme_stylebox_override("normal", _make_warung_box(Color(0.62, 0.14, 0.14, 0.92), Color(0.98, 0.46, 0.38, 0.88), 10, 1, 12, 6))
+	_ch7_handgun_fire_btn.add_theme_stylebox_override("pressed", _make_warung_box(Color(0.82, 0.22, 0.18, 0.96), Color(1.0, 0.62, 0.50, 0.95), 10, 1, 12, 6))
+	_ch7_handgun_fire_btn.pressed.connect(func() -> void:
+		if _player_ref != null and _player_ref.has_method("fire_handgun"):
+			_player_ref.call("fire_handgun")
+			_refresh_ch7_handgun_hud()
+	)
+	_ch7_handgun_box.add_child(_ch7_handgun_fire_btn)
+
+
+func _refresh_ch7_handgun_hud() -> void:
+	if _ch7_handgun_box == null:
+		return
+	var usable: bool = QuestManager.is_handgun_usable_now() and GameManager.game_started and not GameManager.is_paused
+	_ch7_handgun_box.visible = usable
+	if not usable:
+		return
+	var eq: bool = _player_ref != null and _player_ref.has_method("is_handgun_equipped") and bool(_player_ref.call("is_handgun_equipped"))
+	if _ch7_handgun_toggle_btn != null:
+		var ammo_lbl: String = "%d" % QuestManager.handgun_ammo if GameManager.god_mode_enabled else "%d/5" % QuestManager.handgun_ammo
+		_ch7_handgun_toggle_btn.text = ("Simpan (%s)" if eq else "Pistol (%s)") % ammo_lbl
+	if _ch7_handgun_fire_btn != null:
+		_ch7_handgun_fire_btn.visible = eq
 
 
 func _pulse_warung_saldo(positive: bool) -> void:

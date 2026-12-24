@@ -65,6 +65,13 @@ const DEFINITIONS: Array[Dictionary] = [
 		"col": 0, "row": 2,
 	},
 	{
+		"id": "warisan_1996",
+		"title": "Warisan Regu 1996",
+		"desc": "Buka rantai rahasia Pistol Dinas Polhut 1996 dan tumbangkan Penunggu di Bab 7.",
+		"icon": "res://assets/textures/items/item_handgun_1996.png",
+		"secret": true,
+	},
+	{
 		"id": "mechanic",
 		"name": "Mechanic",
 		"desc": "Pasang Busi Genset Cadangan dari Jaka di malam hujan Hari 4.",

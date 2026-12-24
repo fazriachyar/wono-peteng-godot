@@ -36,6 +36,7 @@ var _step_timer: float = 0.0
 var _virtual_move: Vector2 = Vector2.ZERO
 var _virtual_sprint: bool = false
 var _stamina_exhausted: bool = false
+var _handgun_fire_cd: float = 0.0
 var _hunger_breath_timer: float = 4.0
 var _wood_creak_cooldown: float = 0.0
 var _water_ripple_pos: Vector3 = Vector3(0.0, -100.0, 0.0)
@@ -257,6 +258,14 @@ func is_axe_equipped() -> bool:
 	return equipment_rig != null and equipment_rig.get_target_right_equip() == EquipmentRig.RightEquip.AXE
 
 
+func has_handgun() -> bool:
+	return QuestManager.is_handgun_usable_now()
+
+
+func is_handgun_equipped() -> bool:
+	return equipment_rig != null and equipment_rig.get_target_right_equip() == EquipmentRig.RightEquip.HANDGUN
+
+
 func play_body_action(clip_name: String, duration: float = 0.85) -> void:
 	if equipment_rig != null:
 		equipment_rig.play_body_action(clip_name, duration)
@@ -344,6 +353,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 			if Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED:
 				Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+			elif is_handgun_equipped():
+				fire_handgun()
 			elif is_axe_equipped() and equipment_rig != null:
 				equipment_rig.trigger_swing(true)
 				AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -8.0, 0.10)
@@ -369,6 +380,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				toggle_flashlight()
 			elif ek2.physical_keycode == KEY_2 or ek2.physical_keycode == KEY_Q:
 				toggle_axe()
+			elif ek2.physical_keycode == KEY_R:
+				if has_handgun():
+					toggle_handgun()
 			elif ek2.physical_keycode >= KEY_3 and ek2.physical_keycode <= KEY_5:
 				var slot_idx: int = ek2.physical_keycode - KEY_3
 				var owned: Array[String] = QuestManager.get_owned_consumable_list()
@@ -454,6 +468,46 @@ func toggle_axe() -> void:
 		if equipment_rig != null:
 			equipment_rig.request_right_equip(EquipmentRig.RightEquip.AXE)
 	AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -9.0, 0.06)
+	equipment_changed.emit()
+
+
+func toggle_handgun() -> void:
+	if not has_handgun():
+		if QuestManager.ch5_handgun_found and GameManager.current_chapter != GameManager.ChapterId.CHAPTER_7:
+			GameManager.push_notification("Pistol Kosong", "Magasin 9mm belum ditemukan. Pistol Dinas hanya bisa dipakai di Bab 7.", 3.6)
+		return
+	if is_handgun_equipped():
+		if equipment_rig != null:
+			equipment_rig.request_right_equip(EquipmentRig.RightEquip.NONE)
+	else:
+		GameManager.flashlight_on = false
+		_apply_flashlight_state()
+		if equipment_rig != null:
+			equipment_rig.request_right_equip(EquipmentRig.RightEquip.HANDGUN)
+	AudioManager.play_sfx("res://assets/audio/sfx/sfx_handgun_rack.ogg", -6.0, 0.04)
+	equipment_changed.emit()
+
+
+func fire_handgun() -> void:
+	if not has_handgun() or not is_handgun_equipped() or _handgun_fire_cd > 0.0:
+		return
+	if QuestManager.handgun_ammo <= 0:
+		_handgun_fire_cd = 0.35
+		AudioManager.play_sfx("res://assets/audio/sfx/sfx_handgun_dryfire.ogg", -5.0, 0.05)
+		GameManager.push_notification("Magasin Kosong", "Seluruh 5 peluru 9mm telah habis terpakai.", 2.6)
+		return
+	_handgun_fire_cd = 0.58
+	QuestManager.handgun_ammo -= 1
+	AudioManager.play_sfx("res://assets/audio/sfx/sfx_handgun_shot.ogg", -1.5, 0.04)
+	GameManager.trigger_haptic(95, 0.95)
+	if equipment_rig != null:
+		equipment_rig.trigger_handgun_recoil()
+	rotate_look(0.0, deg_to_rad(2.8))
+	if camera != null:
+		var origin: Vector3 = camera.global_position
+		var forward: Vector3 = -camera.global_transform.basis.z
+		QuestManager.handgun_fired.emit(origin, forward)
+	QuestManager.inventory_updated.emit()
 	equipment_changed.emit()
 
 
@@ -566,6 +620,8 @@ func apply_save_state(state_dict: Dictionary, min_floor_y: float = -9999.0) -> v
 
 
 func _physics_process(delta: float) -> void:
+	if _handgun_fire_cd > 0.0:
+		_handgun_fire_cd = maxf(0.0, _handgun_fire_cd - delta)
 	if GameManager.state != GameManager.GameState.PLAYING:
 		return
 

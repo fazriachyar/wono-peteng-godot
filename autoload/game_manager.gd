@@ -98,6 +98,7 @@ var flashlight_on: bool = false
 var current_day: int = 1
 var hour_of_day: float = 13.00 # Mulai siang hari jam 13:00 (1 siang)
 var horror_tension: float = 0.25
+var god_mode_enabled: bool = false
 
 var force_touch_controls: bool = false
 var look_sensitivity: float = 0.0032
@@ -178,6 +179,11 @@ func _process(delta: float) -> void:
 			next_h = 3.75
 		hour_of_day = next_h
 
+	if god_mode_enabled:
+		health = 100.0
+		stamina = 100.0
+		hunger = 100.0
+		flashlight_battery = 100.0
 	var drain_mult: float = get_difficulty_drain_multiplier()
 	# Sistem lapar aktif di seluruh bab (Bab 1-7) untuk menjaga ketegangan survival horror
 	hunger = maxf(0.0, hunger - delta * 0.20 * drain_mult)
@@ -428,6 +434,7 @@ func start_new_game(play_intro: bool = true, initial_chapter: ChapterId = Chapte
 	current_day = 1
 	hour_of_day = 13.00
 	horror_tension = 0.25
+	god_mode_enabled = false
 	current_chapter = initial_chapter
 	ch1_sub_zone = Ch1SubZone.POS_SEKTOR_IV
 	ch2_returned_to_post = false
@@ -815,7 +822,7 @@ func trigger_haptic(duration_ms: int, amplitude: float = -1.0) -> void:
 
 
 func apply_damage(amount: float, reason: String) -> void:
-	if state != GameState.PLAYING:
+	if state != GameState.PLAYING or god_mode_enabled:
 		return
 	var scaled_amount: float = maxf(1.0, amount * get_difficulty_damage_multiplier())
 	health = maxf(0.0, health - scaled_amount)
@@ -838,6 +845,16 @@ func apply_damage(amount: float, reason: String) -> void:
 		stats_changed.emit(health, stamina, hunger, flashlight_battery)
 		push_notification("Pingsan di Hutan", "%s - Kamu tersadar kembali di titik aman." % reason, 5.0)
 		chapter_changed.emit(current_chapter)
+
+
+func enable_god_mode() -> void:
+	god_mode_enabled = true
+	health = 100.0
+	stamina = 100.0
+	hunger = 100.0
+	flashlight_battery = 100.0
+	horror_tension = 0.15
+	stats_changed.emit(health, stamina, hunger, flashlight_battery)
 
 
 func heal_and_feed(hp_add: float, hunger_add: float, stamina_add: float, battery_add: float = 0.0, tension_reduce: float = 0.0) -> void:

@@ -404,6 +404,38 @@ func receive_axe_hit(attacker_pos: Vector3) -> bool:
 	return true
 
 
+func receive_gunshot_hit(from_pos: Vector3) -> bool:
+	if current_state == BossState.DEAD:
+		return false
+	var dmg: float = 34.0
+	current_hp = maxf(0.0, current_hp - dmg)
+	_time_since_last_hit = 0.0
+	_is_recovering = false
+	_hit_react_timer = 0.55
+	# Knockback mundur + stun panjang 4.5 detik
+	var away: Vector3 = Vector3(global_position.x - from_pos.x, 0.0, global_position.z - from_pos.z)
+	if away.length_squared() < 0.001:
+		away = Vector3(0.0, 0.0, -1.0)
+	away = away.normalized()
+	var nx: float = global_position.x + away.x * 1.45
+	var nz: float = global_position.z + away.z * 1.45
+	global_position = Vector3(nx, TerrainBuilder.height_at(nx, nz, false), nz)
+	AudioManager.play_sfx("res://assets/audio/sfx/sfx_axe_boss_impact.ogg", -0.5, 0.06)
+	_play_roar_3d(-1.0)
+	GameManager.trigger_haptic(120, 0.95)
+	GameManager.horror_pulse.emit(0.55)
+	if current_hp <= 0.0:
+		_die()
+		return true
+	current_state = BossState.STUNNED
+	stun_timer = 4.5
+	stun_cooldown = 2.0
+	_set_boss_anim("reaction_hit", 0.9)
+	_update_healthbar_3d()
+	GameManager.push_notification("Tembakan Telak!", "Penunggu terpental dan terhenti 4.5 detik! (-34 HP)", 3.2)
+	return true
+
+
 func _play_death_once() -> void:
 	if _monster_anim == null or not is_instance_valid(_monster_anim):
 		return
@@ -441,6 +473,8 @@ func _die() -> void:
 		_hit_interact.visible = false
 		_hit_interact.collision_layer = 0
 	QuestManager.ch7_boss_defeated = true
+	if QuestManager.ch5_handgun_found and QuestManager.ch7_handgun_ammo_found:
+		AchievementManager.unlock("warisan_1996")
 	boss_defeated.emit()
 	QuestManager.quest_updated.emit()
 	GameManager.horror_pulse.emit(0.75)

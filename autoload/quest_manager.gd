@@ -8,6 +8,7 @@ signal ch7_stalker_attacked(stalker_index: int)
 signal logbook_reader_requested(first_time: bool)
 signal keypad_puzzle_requested(puzzle_id: String, title: String, clue_text: String, expected_code: String)
 signal warung_shop_requested()
+signal handgun_fired(origin: Vector3, direction: Vector3)
 signal notice_board_opened()
 signal darma_photo_inspect_requested()
 
@@ -80,6 +81,11 @@ var warung_upgrades: Dictionary = {}
 var warung_stock_bought: Dictionary = {}
 var titipan_warga: Dictionary = {}
 var patrol_stipend_claimed: Dictionary = {}
+var ch2_armory_key_found: bool = false
+var ch5_handgun_found: bool = false
+var ch7_handgun_ammo_found: bool = false
+var handgun_ammo: int = 0
+var armory_secret_hint_logged: bool = false
 var ch1_day4_returned_post: bool = false
 var ch1_day5_office_visited: bool = false
 var ch1_day5_darma_desk_checked: bool = false
@@ -257,6 +263,11 @@ func reset_all() -> void:
 	warung_stock_bought.clear()
 	titipan_warga.clear()
 	patrol_stipend_claimed.clear()
+	ch2_armory_key_found = false
+	ch5_handgun_found = false
+	ch7_handgun_ammo_found = false
+	handgun_ammo = 0
+	armory_secret_hint_logged = false
 	ch1_day4_returned_post = false
 	ch1_day5_office_visited = false
 	ch1_day5_darma_desk_checked = false
@@ -1997,7 +2008,13 @@ func is_action_available(action_id: String) -> bool:
 				return GameManager.ch5_archive_1966_found and not ch5_pendopo_key_received
 			"ch5_breaker_switch":
 				return ch5_blackout_active and not ch5_breaker_restored
-			"ch5_pickup_battery":
+			"ch2_armory_key":
+			return is_armory_secret_unlocked() and not ch2_armory_key_found
+		"ch5_armory_locker":
+			return GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5 and not ch5_handgun_found
+		"ch7_pickup_handgun_ammo":
+			return GameManager.current_chapter == GameManager.ChapterId.CHAPTER_7 and ch5_handgun_found and not ch7_handgun_ammo_found
+		"ch5_pickup_battery":
 				return not ch5_battery_taken
 			"ch5_pickup_medkit":
 				return not ch5_medkit_taken
@@ -2255,6 +2272,48 @@ func is_action_available(action_id: String) -> bool:
 		"inspect_notice_board":
 			return GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV
 		"harvest_mushroom", "forage_mushroom":
+			return true
+		"ch2_armory_key":
+			if ch2_armory_key_found:
+				return false
+			if not is_armory_secret_unlocked():
+				GameManager.push_notification("Kotak Besi Berkarat", "Terkunci rapat oleh segel dinas lama.", 3.0)
+				return false
+			ch2_armory_key_found = true
+			AudioManager.play_sfx("res://assets/audio/sfx/ch4_lever_clank.ogg", -6.0, 0.05)
+			_add_log("Rahasia Regu 1996 - Kunci Lemari Senjata", "Menemukan Kunci Gembok Lemari Senjata Pos Induk di ceruk tersembunyi Jurang Akar. Hanya bisa dibuka saat darurat di Ruang Arsip Pos Induk (Bab 5).")
+			GameManager.push_notification("Item Rahasia Didapat!", "Kunci Lemari Senjata Regu 1996 disimpan ke tas.", 4.6)
+			inventory_updated.emit()
+			quest_updated.emit()
+			return true
+		"ch5_armory_locker":
+			if ch5_handgun_found:
+				return false
+			if not ch2_armory_key_found:
+				AudioManager.play_sfx("res://assets/audio/sfx/door_locked.ogg", -6.0, 0.05)
+				GameManager.push_notification("Lemari Senjata Terkunci", "Gembok baja Regu 1996. Butuh kunci khusus yang hilang di Jurang Akar.", 4.0)
+				return false
+			if not GameManager.ch5_archive_1966_found:
+				AudioManager.play_sfx("res://assets/audio/sfx/door_locked.ogg", -6.0, 0.05)
+				GameManager.push_notification("Kunci Elektronik Aktif", "Kunci darurat lemari hanya terlepas otomatis bila listrik Pos Induk padam!", 4.2)
+				return false
+			ch5_handgun_found = true
+			AudioManager.play_sfx("res://assets/audio/sfx/sfx_handgun_rack.ogg", -4.0, 0.04)
+			_add_log("Rahasia Regu 1996 - Pistol Dinas (Kosong)", "Mengambil Pistol Dinas Polhut 1996 (HK USP 9mm) dari lemari besi saat listrik padam. Magasinnya kosong; cari amunisi sisa milik Pak Darma di dekat Pendopo Petilasan.")
+			GameManager.push_notification("Pistol Dinas Polhut 1996 (Kosong)", "Masuk ke Equipment! Cari magasin 9mm Pak Darma di gerbang Bab 7 untuk menggunakannya.", 5.2)
+			inventory_updated.emit()
+			quest_updated.emit()
+			return true
+		"ch7_pickup_handgun_ammo":
+			if ch7_handgun_ammo_found or not ch5_handgun_found:
+				return false
+			ch7_handgun_ammo_found = true
+			handgun_ammo = 5
+			AudioManager.play_sfx("res://assets/audio/sfx/sfx_handgun_rack.ogg", -3.0, 0.03)
+			_add_log("Warisan Regu 1996 - Pistol Siap Pakai", "Menemukan magasin 9mm berisi 5 peluru di tas lapangan Pak Darma. Pistol Dinas Polhut 1996 kini siap digunakan di Pendopo Petilasan!")
+			GameManager.push_notification("Pistol Dinas Siap! (5 Peluru)", "Gunakan tombol Pistol di HUD (atau tombol 3) untuk menembak Penunggu & Boss!", 5.5)
+			inventory_updated.emit()
+			quest_updated.emit()
 			return true
 		"day4_shop_warung":
 			return (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV) or GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5
@@ -4020,6 +4079,7 @@ func complete_day5_darma_photo_inspection() -> void:
 	GameManager.horror_tension = minf(1.0, GameManager.horror_tension + 0.14)
 	_add_log("Hari 5 - Meja Pak Darma", "Di balik figura foto Regu Polhut 1996 di meja kerja lama Pak Darma tertempel memo tulisan tangan: 'Hendra berbohong, aku tidak cuti. Kalau terjadi apa-apa, periksa sobekan catatanku di atas nakas kamar tidur Pos Sektor IV!'")
 	GameManager.sync_profile_evidence_from_run()
+	_check_armory_secret_hint()
 	quest_updated.emit()
 
 
@@ -4087,6 +4147,11 @@ func serialize() -> Dictionary:
 		"warung_stock_bought": warung_stock_bought,
 		"titipan_warga": titipan_warga,
 		"patrol_stipend_claimed": patrol_stipend_claimed,
+		"ch2_armory_key_found": ch2_armory_key_found,
+		"ch5_handgun_found": ch5_handgun_found,
+		"ch7_handgun_ammo_found": ch7_handgun_ammo_found,
+		"handgun_ammo": handgun_ammo,
+		"armory_secret_hint_logged": armory_secret_hint_logged,
 		"ch1_day4_returned_post": ch1_day4_returned_post,
 		"ch1_day5_office_visited": ch1_day5_office_visited,
 		"ch1_day5_darma_desk_checked": ch1_day5_darma_desk_checked,
@@ -4259,6 +4324,11 @@ func deserialize(data: Dictionary) -> void:
 	warung_stock_bought = data.get("warung_stock_bought", {}).duplicate() if data.get("warung_stock_bought") is Dictionary else {}
 	titipan_warga = data.get("titipan_warga", {}).duplicate() if data.get("titipan_warga") is Dictionary else {}
 	patrol_stipend_claimed = data.get("patrol_stipend_claimed", {}).duplicate() if data.get("patrol_stipend_claimed") is Dictionary else {}
+	ch2_armory_key_found = bool(data.get("ch2_armory_key_found", false))
+	ch5_handgun_found = bool(data.get("ch5_handgun_found", false))
+	ch7_handgun_ammo_found = bool(data.get("ch7_handgun_ammo_found", false))
+	handgun_ammo = int(data.get("handgun_ammo", 0))
+	armory_secret_hint_logged = bool(data.get("armory_secret_hint_logged", false))
 	ch1_day4_returned_post = bool(data.get("ch1_day4_returned_post", false))
 	ch1_day5_office_visited = bool(data.get("ch1_day5_office_visited", false))
 	ch1_day5_darma_desk_checked = bool(data.get("ch1_day5_darma_desk_checked", false))
@@ -4699,9 +4769,54 @@ func claim_titipan_warga(titipan_id: String) -> bool:
 			GameManager.push_notification("Titipan Mbah Wiro Selesai!", "Minyak Rempah Mbah Wiro aktif permanen (meredam panik).", 4.5)
 		_:
 			return false
+	_check_armory_secret_hint()
 	inventory_updated.emit()
 	quest_updated.emit()
 	return true
+
+
+func is_armory_secret_unlocked() -> bool:
+	var all_titipan: bool = int(titipan_warga.get("ratna_herbal", 0)) >= 2 and int(titipan_warga.get("slamet_resin", 0)) >= 2 and int(titipan_warga.get("wiro_patok", 0)) >= 2
+	return all_titipan and ch1_day5_darma_desk_checked
+
+
+func is_handgun_usable_now() -> bool:
+	if GameManager.god_mode_enabled and ch5_handgun_found and ch7_handgun_ammo_found:
+		return true
+	return GameManager.current_chapter == GameManager.ChapterId.CHAPTER_7 and ch5_handgun_found and ch7_handgun_ammo_found
+
+
+func apply_god_mode_unlocks() -> void:
+	rupiah = 999000
+	for k: String in ALL_CONSUMABLE_KEYS:
+		consumables[k] = 5
+	selected_consumable = "kopi_tubruk"
+	warung_upgrades = {
+		"upg_led_module": true,
+		"upg_jungle_boots": true,
+		"upg_powerbank": true,
+		"upg_amulet_oil": true,
+	}
+	ch1_supply_collected = true
+	ch1_logbook_read = true
+	ch1_notice_board_inspected = true
+	ch1_busi_collected = true
+	ch2_armory_key_found = true
+	ch5_handgun_found = true
+	ch7_handgun_ammo_found = true
+	handgun_ammo = 99
+	_add_log("GOD MODE AKTIF", "New Game debug dengan semua item, Rp 999.000, 4 Upgrade Warung, dan Pistol Dinas Polhut 1996 (99 peluru) terbuka sejak awal.")
+	GameManager.push_notification("GOD MODE AKTIF", "Semua item, Rp 999.000, Upgrade, dan Pistol HK USP (99 peluru) langsung terbuka!", 5.0)
+	inventory_updated.emit()
+	quest_updated.emit()
+
+
+func _check_armory_secret_hint() -> void:
+	if armory_secret_hint_logged or not is_armory_secret_unlocked():
+		return
+	armory_secret_hint_logged = true
+	_add_log("Petunjuk Rahasia Regu 1996", "Dari keterangan warga Kalirejo & memo Pak Darma: kunci lemari senjata besi Pos Induk terjatuh di ceruk akar tersembunyi di sisi kiri Jurang Akar (Bab 2).")
+	GameManager.push_notification("Petunjuk Rahasia Terbuka", "Cek catatan Log HP mengenai Kunci Lemari Senjata Regu 1996!", 5.0)
 
 
 # Alias terbaca untuk flag legacy Hari 6/7 (key JSON tetap sama agar save lama 100% aman)
