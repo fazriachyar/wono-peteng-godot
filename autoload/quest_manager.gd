@@ -1042,8 +1042,8 @@ func get_active_objective_data() -> Dictionary:
 			return _make_obj(
 				"ch1_phone_tutorial",
 				"HP Bima (Pojok Kanan Atas)",
-				"[Hari 1] Buka HP Bima (ikon berkedip) - cek Peta GPS, Equipment & Arsip (%d/2)." % mini(ch1_phone_tutorial_apps.size(), 2),
-				"Sebelum mulai bertugas di hutan, ketuk ikon HP yang berkedip di pojok kanan atas untuk mengenal Peta GPS, Equipment perlengkapan, dan Arsip investigasi Bima.",
+				"[Hari 1] Buka HP Bima (ikon berkedip) - cek Peta GPS, Equipment & Galeri (%d/2)." % mini(ch1_phone_tutorial_apps.size(), 2),
+				"Sebelum mulai bertugas di hutan, ketuk ikon HP yang berkedip di pojok kanan atas untuk mengenal Peta GPS, Equipment perlengkapan, dan Galeri investigasi Bima.",
 				"Ikon HP berkedip di pojok kanan atas layar",
 				"",
 				Vector2(-3.05, 3.05)
@@ -1796,7 +1796,7 @@ func get_quest_checklist() -> Array[Dictionary]:
 		return [
 			{"text": "[H1] Temui Pak Hendra di depan Pos (Briefing Tugas)", "done": ch1_hendra_briefed},
 			{"text": "[H1] Taruh Ransel di Kamar Tidur", "done": ch1_day1_unpacked},
-			{"text": "[H1] Kenali HP Bima (Peta GPS, Equipment & Arsip)", "done": ch1_phone_tutorial_done},
+			{"text": "[H1] Kenali HP Bima (Peta GPS, Equipment & Galeri)", "done": ch1_phone_tutorial_done},
 			{"text": "[H1] Periksa Buku Log Pak Darma di Ruang Arsip", "done": ch1_logbook_read},
 			{"text": "[H1] Bersihkan Kayu Tumbang Sekitar Pos (%d/5)" % mini(get_yard_log_count(), 5), "done": get_yard_log_count() >= 5 or ch1_day1_slept},
 			{"text": "[H1] Seduh Kopi Hangat di Kompor Dapur", "done": ch1_day1_coffee_done or ch1_day1_slept},
@@ -2418,8 +2418,8 @@ func handle_story_action(action_id: String) -> bool:
 			ch1_arrived_post = true
 			ch1_day1_unpacked = true
 			AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -9.0)
-			_add_log("Hari 1 - Kamar Pos", "Ransel diletakkan di kamar tidur. Cek pesan & fitur HP Bima (Peta GPS, Equipment, Arsip) sebelum membaca Buku Log.")
-			GameManager.push_notification("Pesan Pak Hendra (HP)", "Buka ikon HP berkedip di pojok kanan atas untuk mengenal Peta GPS, Equipment & Arsip.", 5.5)
+			_add_log("Hari 1 - Kamar Pos", "Ransel diletakkan di kamar tidur. Cek pesan & fitur HP Bima (Peta GPS, Equipment, Galeri) sebelum membaca Buku Log.")
+			GameManager.push_notification("Pesan Pak Hendra (HP)", "Buka ikon HP berkedip di pojok kanan atas untuk mengenal Peta GPS, Equipment & Galeri.", 5.5)
 			GameManager.cutscene_requested.emit("day1_unpack")
 
 		"read_logbook":
@@ -4443,7 +4443,7 @@ func mark_phone_tutorial_app(app_id: String) -> void:
 		ch1_phone_tutorial_apps.append(app_id)
 		if ch1_phone_tutorial_apps.size() >= 2:
 			ch1_phone_tutorial_done = true
-			_add_log("Hari 1 - Orientasi HP", "HP Bima siap dipakai untuk memantau Peta GPS, Equipment survival, Arsip, dan Pesan.")
+			_add_log("Hari 1 - Orientasi HP", "HP Bima siap dipakai untuk memantau Peta GPS, Equipment survival, Galeri, dan Pesan.")
 			GameManager.push_notification(
 				"HP Bima Siap Dipakai!",
 				"Kamu sudah mengenal fitur HP tugas. Sekarang periksa Buku Log Pak Darma di Ruang Arsip.",

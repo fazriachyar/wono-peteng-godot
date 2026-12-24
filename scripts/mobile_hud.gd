@@ -992,6 +992,20 @@ func _format_hud_clock_header() -> String:
 	return "%s  ·  %s" % [clock_str, ch_title]
 
 
+func _format_phone_home_subtitle() -> String:
+	var ch_title: String = QuestManager.get_chapter_title()
+	var day_prefix: String = "Hari %d" % GameManager.current_day
+	if ch_title.begins_with(day_prefix):
+		var rest: String = ch_title.substr(day_prefix.length()).strip_edges()
+		for sep: String in ["—", "-", "·", "|", ":"]:
+			if rest.begins_with(sep):
+				rest = rest.substr(sep.length()).strip_edges()
+				break
+		if not rest.is_empty():
+			ch_title = rest
+	return "Hari %d · %s" % [GameManager.current_day, ch_title]
+
+
 func _format_hud_objective(raw_text: String) -> String:
 	var s: String = raw_text.strip_edges()
 	var tag: String = "(Hari %d)" % GameManager.current_day
@@ -1016,7 +1030,7 @@ func _on_time_changed(_day: int, _hour: float) -> void:
 		if _phone_home_clock != null:
 			_phone_home_clock.text = hm
 		if _phone_home_sub != null:
-			_phone_home_sub.text = "Hari %d · %s" % [GameManager.current_day, QuestManager.get_chapter_title()]
+			_phone_home_sub.text = _format_phone_home_subtitle()
 		if _phone_panel.visible and _phone_active_app == "map":
 			_populate_phone_app("map")
 
@@ -2365,28 +2379,11 @@ func _sync_hunger_alert_pos() -> void:
 
 func _apply_touch_scrollbar(scroll: ScrollContainer) -> void:
 	_register_touch_scroll(scroll)
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	var vbar: VScrollBar = scroll.get_v_scroll_bar()
-	if vbar == null:
-		return
-	vbar.custom_minimum_size = Vector2(22, 0)
-	var track: StyleBoxFlat = _make_box_style(Color(0.08, 0.09, 0.11, 0.58), Color(1, 1, 1, 0.10), 10, 1)
-	track.content_margin_left = 10
-	track.content_margin_right = 10
-	var grab: StyleBoxFlat = _make_box_style(Color(0.80, 0.84, 0.88, 0.52), Color(1.0, 1.0, 1.0, 0.32), 10, 1)
-	grab.content_margin_left = 10
-	grab.content_margin_right = 10
-	var grab_hi: StyleBoxFlat = _make_box_style(Color(0.90, 0.93, 0.96, 0.72), Color(1.0, 1.0, 1.0, 0.55), 10, 1)
-	grab_hi.content_margin_left = 10
-	grab_hi.content_margin_right = 10
-	var grab_pr: StyleBoxFlat = _make_box_style(Color(1.0, 1.0, 1.0, 0.88), Color(1.0, 1.0, 1.0, 0.85), 10, 1)
-	grab_pr.content_margin_left = 10
-	grab_pr.content_margin_right = 10
-	vbar.add_theme_stylebox_override("scroll", track)
-	vbar.add_theme_stylebox_override("scroll_focus", track)
-	vbar.add_theme_stylebox_override("grabber", grab)
-	vbar.add_theme_stylebox_override("grabber_highlight", grab_hi)
-	vbar.add_theme_stylebox_override("grabber_pressed", grab_pr)
+	if vbar != null:
+		vbar.custom_minimum_size = Vector2.ZERO
+		vbar.visible = false
 
 
 func _make_translucent_btn(icon_path: String, text_val: String, min_size: Vector2) -> Button:
@@ -2566,7 +2563,7 @@ func _build_phone_panel() -> void:
 		{"id": "map", "label": "Peta GPS", "icon": "res://assets/textures/ui/app_map.png"},
 		{"id": "tasks", "label": "Tugas", "icon": "res://assets/textures/ui/app_tasks.png"},
 		{"id": "equipment", "label": "Equipment", "icon": "res://assets/textures/ui/app_equipment.png"},
-		{"id": "archives", "label": "Arsip", "icon": "res://assets/textures/ui/app_gallery.png"},
+		{"id": "archives", "label": "Galeri", "icon": "res://assets/textures/ui/app_gallery.png"},
 	]
 	for app_def: Dictionary in apps:
 		var tile: VBoxContainer = VBoxContainer.new()
@@ -2725,7 +2722,7 @@ func _update_phone_home_badges() -> void:
 		var m_val: int = int(floorf((GameManager.hour_of_day - floorf(GameManager.hour_of_day)) * 60.0)) % 60
 		_phone_home_clock.text = "%02d:%02d" % [h_val, m_val]
 	if _phone_home_sub != null:
-		_phone_home_sub.text = "Hari %d · %s" % [GameManager.current_day, QuestManager.get_chapter_title()]
+		_phone_home_sub.text = _format_phone_home_subtitle()
 
 	var phone_tut_on: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.current_day == 1 and QuestManager.ch1_day1_unpacked and not QuestManager.ch1_phone_tutorial_done)
 	var total_msg_unread: int = _get_total_unread_messages()
@@ -2815,29 +2812,88 @@ func _populate_phone_app(app_id: String) -> void:
 					dir_str = "Di Dekatmu"
 				_add_phone_info_card(str(lm["name"]), "Jarak: %.0f m  (%s)" % [dist, dir_str], Color(0.11, 0.15, 0.19, 0.92))
 		"tasks":
-			_phone_app_title.text = "DAFTAR TUGAS POLHUT"
+			_phone_app_title.text = "TUGAS"
 			var active_obj: Dictionary = QuestManager.get_active_objective_data()
-			var active_short: String = str(active_obj.get("short_hud_text", ""))
-			var active_body: String = "%s\nLokasi: %s" % [str(active_obj.get("phone_detail", "")), str(active_obj.get("location_hint", "-"))]
-			_add_phone_info_card(
-				"◆ TUGAS AKTIF: " + active_short,
-				active_body,
-				Color(0.32, 0.24, 0.08, 0.96)
-			)
-			var active_marked: bool = false
+			var active_short: String = str(active_obj.get("short_hud_text", "")).strip_edges()
+			var day_br: String = "[Hari %d]" % GameManager.current_day
+			if active_short.begins_with(day_br):
+				active_short = active_short.substr(day_br.length()).strip_edges()
+			var active_detail: String = str(active_obj.get("phone_detail", "")).strip_edges()
+			var active_loc: String = str(active_obj.get("location_hint", "-")).strip_edges()
+
+			var main_card: PanelContainer = PanelContainer.new()
+			main_card.add_theme_stylebox_override("panel", _make_box_style(Color(0.11, 0.14, 0.18, 0.94), Color(0.88, 0.72, 0.34, 0.48), 12, 1))
+			var m_pad: MarginContainer = MarginContainer.new()
+			m_pad.add_theme_constant_override("margin_left", 12)
+			m_pad.add_theme_constant_override("margin_right", 12)
+			m_pad.add_theme_constant_override("margin_top", 10)
+			m_pad.add_theme_constant_override("margin_bottom", 10)
+			main_card.add_child(m_pad)
+			var m_vb: VBoxContainer = VBoxContainer.new()
+			m_vb.add_theme_constant_override("separation", 6)
+			m_pad.add_child(m_vb)
+
+			var tag_lbl: Label = Label.new()
+			tag_lbl.text = "TUGAS SAAT INI"
+			tag_lbl.add_theme_font_size_override("font_size", 10)
+			tag_lbl.add_theme_color_override("font_color", Color(0.92, 0.78, 0.42))
+			m_vb.add_child(tag_lbl)
+
+			var title_lbl: Label = Label.new()
+			title_lbl.text = active_short
+			title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			title_lbl.add_theme_font_size_override("font_size", 14)
+			title_lbl.add_theme_color_override("font_color", Color(0.97, 0.98, 1.0))
+			m_vb.add_child(title_lbl)
+
+			if not active_detail.is_empty():
+				var desc_lbl: Label = Label.new()
+				desc_lbl.text = active_detail
+				desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				desc_lbl.add_theme_font_size_override("font_size", 12)
+				desc_lbl.add_theme_color_override("font_color", Color(0.80, 0.85, 0.90))
+				m_vb.add_child(desc_lbl)
+
+			if not active_loc.is_empty() and active_loc != "-":
+				var loc_lbl: Label = Label.new()
+				loc_lbl.text = "Lokasi: " + active_loc
+				loc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				loc_lbl.add_theme_font_size_override("font_size", 11)
+				loc_lbl.add_theme_color_override("font_color", Color(0.62, 0.82, 0.76))
+				m_vb.add_child(loc_lbl)
+			_phone_app_content.add_child(main_card)
+
+			# Hanya tampilkan tugas yang sudah selesai secara ringkas (tanpa daftar berikutnya)
+			var done_items: Array[String] = []
 			for item: Dictionary in QuestManager.get_quest_checklist():
-				var done: bool = bool(item["done"])
-				var badge: String = "[SELESAI]"
-				var col: Color = Color(0.13, 0.26, 0.18, 0.92)
-				if not done:
-					if not active_marked:
-						active_marked = true
-						badge = "[AKTIF]"
-						col = Color(0.28, 0.20, 0.09, 0.94)
-					else:
-						badge = "[BERIKUTNYA]"
-						col = Color(0.13, 0.14, 0.18, 0.88)
-				_add_phone_info_card(badge, str(item["text"]), col)
+				if bool(item["done"]):
+					var txt: String = str(item["text"]).strip_edges()
+					var h_pref: String = "[H%d]" % GameManager.current_day
+					if txt.begins_with(h_pref):
+						txt = txt.substr(h_pref.length()).strip_edges()
+					done_items.append(txt)
+			if not done_items.is_empty():
+				var done_hdr: Label = Label.new()
+				done_hdr.text = "SELESAI (%d)" % done_items.size()
+				done_hdr.add_theme_font_size_override("font_size", 10)
+				done_hdr.add_theme_color_override("font_color", Color(0.56, 0.78, 0.64))
+				_phone_app_content.add_child(done_hdr)
+				for d_txt: String in done_items:
+					var d_card: PanelContainer = PanelContainer.new()
+					d_card.add_theme_stylebox_override("panel", _make_box_style(Color(0.08, 0.14, 0.11, 0.78), Color(0.45, 0.76, 0.56, 0.22), 10, 1))
+					var d_pad: MarginContainer = MarginContainer.new()
+					d_pad.add_theme_constant_override("margin_left", 10)
+					d_pad.add_theme_constant_override("margin_right", 10)
+					d_pad.add_theme_constant_override("margin_top", 7)
+					d_pad.add_theme_constant_override("margin_bottom", 7)
+					d_card.add_child(d_pad)
+					var d_lbl: Label = Label.new()
+					d_lbl.text = "✓  " + d_txt
+					d_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+					d_lbl.add_theme_font_size_override("font_size", 12)
+					d_lbl.add_theme_color_override("font_color", Color(0.74, 0.88, 0.78))
+					d_pad.add_child(d_lbl)
+					_phone_app_content.add_child(d_card)
 		"contacts":
 			_phone_app_title.text = "KONTAK DARURAT"
 			_phone_call_status = Label.new()
@@ -2894,7 +2950,7 @@ func _populate_phone_app(app_id: String) -> void:
 			_phone_app_title.text = "ARSIP KASUS — MISTERI 1996"
 			_build_phone_case_board()
 		"archives":
-			_phone_app_title.text = "ARSIP"
+			_phone_app_title.text = "GALERI"
 			_build_phone_archives_view()
 		"achievements":
 			_force_close_phone()
@@ -3203,11 +3259,18 @@ func _build_phone_bima_stats() -> void:
 func _add_phone_info_card(title_txt: String, body_txt: String, bg_col: Color) -> void:
 	var card: PanelContainer = PanelContainer.new()
 	card.add_theme_stylebox_override("panel", _make_box_style(bg_col, Color(1, 1, 1, 0.12), 12, 1))
+	var pad: MarginContainer = MarginContainer.new()
+	pad.add_theme_constant_override("margin_left", 10)
+	pad.add_theme_constant_override("margin_right", 10)
+	pad.add_theme_constant_override("margin_top", 8)
+	pad.add_theme_constant_override("margin_bottom", 8)
+	card.add_child(pad)
 	var vb: VBoxContainer = VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 2)
-	card.add_child(vb)
+	vb.add_theme_constant_override("separation", 3)
+	pad.add_child(vb)
 	var t_lbl: Label = Label.new()
 	t_lbl.text = title_txt
+	t_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t_lbl.add_theme_font_size_override("font_size", 12)
 	t_lbl.add_theme_color_override("font_color", Color(0.94, 0.96, 0.98))
 	vb.add_child(t_lbl)
@@ -4952,6 +5015,23 @@ func _get_clean_phone_wallpaper_tex() -> Texture2D:
 func _get_archive_thumb_tex(kind: String) -> Texture2D:
 	if _archive_thumb_cache.has(kind):
 		return _archive_thumb_cache[kind] as Texture2D
+	var asset_map: Dictionary = {
+		"logbook": "res://assets/textures/ui/gallery_logbook.png",
+		"note": "res://assets/textures/ui/gallery_note.png",
+		"key": "res://assets/textures/ui/gallery_key.png",
+		"handgun": "res://assets/textures/ui/gallery_handgun.png",
+		"ammo": "res://assets/textures/ui/gallery_ammo.png",
+		"weapon": "res://assets/textures/ui/gallery_handgun.png",
+		"cassette": "res://assets/textures/ui/gallery_cassette.png",
+		"dossier": "res://assets/textures/ui/gallery_dossier.png",
+		"stone": "res://assets/textures/ui/gallery_stone.png",
+	}
+	var res_path: String = str(asset_map.get(kind, "res://assets/textures/ui/gallery_note.png"))
+	if ResourceLoader.exists(res_path):
+		var loaded_tex: Texture2D = ResourceLoader.load(res_path) as Texture2D
+		if loaded_tex != null:
+			_archive_thumb_cache[kind] = loaded_tex
+			return loaded_tex
 	var sz: int = 96
 	var img: Image = Image.create(sz, sz, false, Image.FORMAT_RGBA8)
 	var bg_top: Color = Color(0.08, 0.11, 0.15, 1.0)
@@ -5074,9 +5154,9 @@ func _collect_unified_archive_items() -> Array[Dictionary]:
 	if GameManager.ch5_archive_1966_found or GameManager.has_profile_evidence("archive_1966"):
 		items.append({"title": "Berkas Asli Perjanjian 1966", "desc": "Dokumen rahasia 3 Patok Paku Bumi, 18 nama warga Dukuh Sela yang dicoret, dan siklus 1966 -> 1981 -> 1996 -> 2011 -> 2026.", "photo": "", "kind": "dossier"})
 	if QuestManager.ch5_handgun_found:
-		items.append({"title": "Pistol Dinas Polhut 1996", "desc": "HK USP 9mm dinas lama berhasil diamankan dari brankas gelap saat pemadaman listrik di Pos Induk.", "photo": "", "kind": "weapon"})
+		items.append({"title": "Pistol Dinas Polhut 1996", "desc": "HK USP 9mm dinas lama berhasil diamankan dari brankas gelap saat pemadaman listrik di Pos Induk.", "photo": "", "kind": "handgun"})
 	if QuestManager.ch7_handgun_ammo_found:
-		items.append({"title": "Magasin 9mm (5 Peluru)", "desc": "Magasin 9mm terisi penuh. Pistol Dinas siap digunakan menghadapi Penunggu di Bab 7.", "photo": "", "kind": "weapon"})
+		items.append({"title": "Magasin 9mm (5 Peluru)", "desc": "Magasin 9mm terisi penuh. Pistol Dinas siap digunakan menghadapi Penunggu di Bab 7.", "photo": "", "kind": "ammo"})
 	if QuestManager.ch7_clue_prasasti_1966 or QuestManager.ch7_clue_darma_diary:
 		items.append({"title": "Prasasti 1966 Jantung Hutan", "desc": "Ukiran di sekitar Pendopo menegaskan syarat pelemahan segel sebelum altar utama dapat diputus.", "photo": "", "kind": "stone"})
 	for j_idx: int in range(QuestManager.journal_entries.size()):
@@ -5157,7 +5237,7 @@ func _show_archive_detail_in_phone(item: Dictionary) -> void:
 	for child: Node in _phone_app_content.get_children():
 		child.queue_free()
 	if _phone_app_title != null:
-		_phone_app_title.text = "ARSIP"
+		_phone_app_title.text = "GALERI"
 	var back_btn: Button = Button.new()
 	back_btn.text = "< Kembali ke Galeri"
 	back_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -5170,16 +5250,17 @@ func _show_archive_detail_in_phone(item: Dictionary) -> void:
 	_phone_app_content.add_child(back_btn)
 
 	var preview_wrap: PanelContainer = PanelContainer.new()
-	preview_wrap.custom_minimum_size = Vector2(0, 130)
-	preview_wrap.add_theme_stylebox_override("panel", _make_box_style(Color(0.05, 0.07, 0.10, 0.94), Color(1.0, 1.0, 1.0, 0.12), 12, 1))
+	preview_wrap.custom_minimum_size = Vector2(0, 196)
+	preview_wrap.clip_contents = true
+	preview_wrap.add_theme_stylebox_override("panel", _make_box_style(Color(0.05, 0.07, 0.10, 0.94), Color(1.0, 1.0, 1.0, 0.14), 12, 1))
 	_phone_app_content.add_child(preview_wrap)
 
 	var prev_tr: TextureRect = TextureRect.new()
-	prev_tr.custom_minimum_size = Vector2(96, 96)
+	prev_tr.custom_minimum_size = Vector2(180, 180)
 	prev_tr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	prev_tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	prev_tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	prev_tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	prev_tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	prev_tr.texture = _get_archive_thumb_tex(str(item.get("kind", "note")))
 	preview_wrap.add_child(prev_tr)
 

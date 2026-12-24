@@ -1,1 +1,1 @@
-fix(hud): add missing Warung/quest consumable icons to bottom quick hotbar [PATCH_ONLY]
+feat(ui): polish HP Bima, Tugas simpel, hilangkan scrollbar kanan & thumbnail Galeri realistis [APK_REQUIRED]
