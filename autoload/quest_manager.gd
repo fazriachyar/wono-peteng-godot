@@ -2809,24 +2809,49 @@ func handle_story_action(action_id: String) -> bool:
 				return false
 			GameManager.cutscene_requested.emit("ch1_bus_to_desa")
 		"npc_talk_slamet":
-			AudioManager.play_voice("res://assets/audio/voices/voice_npc_warung_slamet.ogg", -1.0)
-			GameManager.push_notification("Pak Slamet - Penjaga Warung", "\"Wis dua mingguan ini orang Dukuh Sela nggak ada yang turun belanja ke warung, Mas. Tumben banget lho.\"", 6.8)
+			if GameManager.current_day >= 5:
+				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warung_slamet_d5.ogg", -1.0)
+				GameManager.push_notification("Pak Slamet - Penjaga Warung", "\"Eh, Mas Bima balik lagi. Dua anak muda yang kemarin ngobrol sama Mas di sini, pagi-pagi buta tadi sudah jalan ke arah hutan lho. Katanya mau nyari kenalan di utara.\"", 11.6)
+				if ch1_day5_darma_desk_checked and not ch1_day5_warned_sari_jaka:
+					ch1_day5_warned_sari_jaka = true
+					AchievementManager.unlock("good_neighbor")
+					_add_log("Hari 5 - Titip Pesan untuk Jaka & Sari", "Bima menitip pesan peringatan lewat Pak Slamet di warung agar Jaka dan Sari segera kembali jika turun dari arah hutan.")
+					quest_updated.emit()
+			else:
+				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warung_slamet.ogg", -1.0)
+				GameManager.push_notification("Pak Slamet - Penjaga Warung", "\"Wis dua mingguan ini orang Dukuh Sela nggak ada yang turun belanja ke warung, Mas. Tumben banget lho.\"", 6.8)
 			return true
 		"npc_talk_karno":
-			AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_karno.ogg", -1.0)
-			GameManager.push_notification("Bu Ratna - Warga Kalirejo", "\"Sejak truk-truk kayu liar sering lewat ke utara, kabut dari hutan kok jadi sering banget turun sampai jalan aspal ya, Mas.\"", 8.2)
+			if GameManager.current_day >= 5:
+				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_karno_d5.ogg", -1.0)
+				GameManager.push_notification("Bu Ratna - Warga Kalirejo", "\"Semalam hujannya deras banget ya, Mas, tapi anehnya suara dari arah hutan malah kedengaran sampai sini. Pagi ini desa jadi kerasa lebih sepi.\"", 10.8)
+			else:
+				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_karno.ogg", -1.0)
+				GameManager.push_notification("Bu Ratna - Warga Kalirejo", "\"Sejak truk-truk kayu liar sering lewat ke utara, kabut dari hutan kok jadi sering banget turun sampai jalan aspal ya, Mas.\"", 8.2)
 			return true
 		"npc_talk_teguh":
-			AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_teguh.ogg", -1.0)
-			GameManager.push_notification("Mbak Rini - Warga Kalirejo", "\"Kata sopir bus sih, tiap sore dekat tikungan hutan selalu ada orang berdiri diam aja di pinggir jalan, Mas.\"", 9.4)
+			if GameManager.current_day >= 5:
+				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_teguh_d5.ogg", -1.0)
+				GameManager.push_notification("Mbak Rini - Warga Kalirejo", "\"Lho, Mas Bima mau ke Kantor Dinas ya? Tadi pagi saya lihat Pak Hendra sudah masuk duluan, mukanya kelihatan buru-buru banget.\"", 7.5)
+			else:
+				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_teguh.ogg", -1.0)
+				GameManager.push_notification("Mbak Rini - Warga Kalirejo", "\"Kata sopir bus sih, tiap sore dekat tikungan hutan selalu ada orang berdiri diam aja di pinggir jalan, Mas.\"", 9.4)
 			return true
 		"npc_talk_wiro":
-			AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_wiro.ogg", -1.0)
-			GameManager.push_notification("Mbah Wiro - Sesepuh Kalirejo", "\"Dari tahun 66, patok Wono Peteng itu nggak boleh digeser, Le. Kalau dilanggar, kabutnya pasti nagih.\"", 14.8)
+			if GameManager.current_day >= 5:
+				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_wiro_d5.ogg", -1.0)
+				GameManager.push_notification("Mbah Wiro - Sesepuh Kalirejo", "\"Anginnya hari ini beda, Le. Orang luar yang masuk ke utara biasanya cuma lewat sebentar... kalau terlalu lama di dalam, jalan pulangnya suka muter sendiri.\"", 18.8)
+			else:
+				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_wiro.ogg", -1.0)
+				GameManager.push_notification("Mbah Wiro - Sesepuh Kalirejo", "\"Dari tahun 66, patok Wono Peteng itu nggak boleh digeser, Le. Kalau dilanggar, kabutnya pasti nagih.\"", 14.8)
 			return true
 		"npc_talk_udin":
-			AudioManager.play_voice("res://assets/audio/voices/voice_npc_sopir_udin.ogg", -1.0)
-			GameManager.push_notification("Mbak Tari - Penumpang Bus Desa", "\"Bus terakhir lewat sebelum maghrib, Mas. Katanya dulu mesin bus pernah mati mendadak pas lewat depan hutan.\"", 7.6)
+			if GameManager.current_day >= 5:
+				AudioManager.play_voice("res://assets/audio/voices/voice_npc_sopir_udin_d5.ogg", -1.0)
+				GameManager.push_notification("Mbak Tari - Penumpang Bus Desa", "\"Saya baru turun dari bus pagi tadi, Mas. Di jalan dekat pos sektor kabutnya masih tebal, sopirnya sampai pelan banget bawanya.\"", 9.2)
+			else:
+				AudioManager.play_voice("res://assets/audio/voices/voice_npc_sopir_udin.ogg", -1.0)
+				GameManager.push_notification("Mbak Tari - Penumpang Bus Desa", "\"Bus terakhir lewat sebelum maghrib, Mas. Katanya dulu mesin bus pernah mati mendadak pas lewat depan hutan.\"", 7.6)
 			return true
 		"npc_talk_dimas":
 			AudioManager.play_voice("res://assets/audio/voices/voice_npc_resepsionis_dimas.ogg", -1.0)

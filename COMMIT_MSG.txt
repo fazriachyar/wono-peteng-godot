@@ -1,1 +1,1 @@
-v1.2.56 (v240): Hilangkan Jaka & Sari di Desa Kalirejo Hari 5 + pindah posisi 5 warga Kalirejo [PATCH_ONLY]
+v1.2.57 (v241): Dialog & voiceline khusus Hari 5 untuk 5 warga Desa Kalirejo + jalur achievement good_neighbor via Pak Slamet [PATCH_ONLY]
