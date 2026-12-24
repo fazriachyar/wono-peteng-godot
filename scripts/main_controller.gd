@@ -3377,22 +3377,28 @@ func _update_cave_stealth(delta: float) -> void:
 
 	if not _cave_entered_notified:
 		_cave_entered_notified = true
-		AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -6.0, 0.04)
+		AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -4.0, 0.04)
 		GameManager.push_notification(
 			"Gua Labirin Petilasan",
-			"Udara dingin dan lembap menyelimuti gua. Telusuri lorong dengan tenang untuk mencari jejak Pak Darma.",
-			5.0
+			"WAJIB SNEAK (mengendap-endap)! Berjalan biasa atau berlari di dalam gua akan langsung memicu jumpscare!",
+			6.5
 		)
-	# Jumpscare di 3 biome Hutan Larangan dinonaktifkan agar pemain fokus eksplorasi & looting
-	_cave_noise_meter = 0.0
+
+	# Hantu patroli DIHAPUS - jumpscare murni dipicu bila player berjalan/berlari TANPA Sneak di dalam gua!
+	var horiz_speed: float = Vector2(player.velocity.x, player.velocity.z).length()
+	if horiz_speed > 0.45 and not player.is_sneaking:
+		var rate: float = 3.2 if horiz_speed > 5.0 else 1.65
+		_cave_noise_meter += delta * rate
+	else:
+		_cave_noise_meter = maxf(0.0, _cave_noise_meter - delta * 1.4)
+
+	if _cave_noise_meter >= 1.0 and _cave_hit_cooldown <= 0.0:
+		_cave_noise_meter = 0.0
+		_cave_hit_cooldown = 5.5
+		_trigger_instant_jumpscare(28.0, "Langkahmu terdengar di Gua Labirin! Aktifkan SNEAK saat bergerak di dalam gua!")
 
 
 func _update_blackout_fog_event(delta: float) -> void:
-	# Fokus eksplorasi di 3 biome Hutan Larangan: tanpa blackout jumpscare mendadak
-	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2 and int(GameManager.ch2_zone) != 0:
-		_blackout_state = 0
-		_blackout_factor = maxf(0.0, _blackout_factor - delta * 1.5)
-		return
 	var has_cave_here: bool = (GameManager.ch2_cave_biome == int(GameManager.ch2_zone) and GameManager.ch2_cave_biome != 0)
 	var in_cave: bool = has_cave_here and player.global_position.z >= 81.5 and absf(player.global_position.x) < 17.5
 	if in_cave:

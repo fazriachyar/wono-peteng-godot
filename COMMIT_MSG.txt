@@ -1,1 +1,1 @@
-feat(gameplay,art): kapak gantung dapur, Equipment 3 kategori, hapus jumpscare 3 biome Hutan Larangan, & redesign tekstur tas Bima/Jaka [APK_REQUIRED]
+fix(ch2): restore cave stealth & blackout fog jumpscares, keep only night-grass disabled in 3 biomes + v256 updates [APK_REQUIRED]
