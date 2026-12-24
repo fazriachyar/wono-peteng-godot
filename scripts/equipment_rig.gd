@@ -1337,11 +1337,16 @@ func _apply_procedural_skeleton_pose(delta: float) -> void:
 			arm_deg += Vector3(-pitch_follow_deg * 0.65 + breath_x - sway_pitch_deg * 0.35 + bob_comp_deg, sway_yaw_deg * 0.35, -pitch_follow_deg * 0.45 + breath_z)
 			forearm_deg += Vector3(-pitch_follow_deg * 0.25 + breath_x * 0.4, -sway_yaw_deg * 0.2, 0.0)
 		if _handgun_recoil_t > 0.001:
-			_handgun_recoil_t = maxf(0.0, _handgun_recoil_t - get_process_delta_time() * 4.8)
+			_handgun_recoil_t = maxf(0.0, _handgun_recoil_t - get_process_delta_time() * 5.2)
 			var rk: float = sin(_handgun_recoil_t * PI * 0.5)
-			arm_deg += Vector3(14.0 * rk, 0.0, 6.0 * rk)
-			forearm_deg += Vector3(16.0 * rk, 0.0, 4.0 * rk)
-			hand_deg += Vector3(18.0 * rk, 0.0, 0.0)
+			# Hentakan recoil vertikal ke atas (muzzle climb murni +Y, bukan belok kiri) + kick mundur ke telapak
+			arm_deg += Vector3(-9.0 * rk, 0.0, -6.0 * rk)
+			forearm_deg += Vector3(-6.0 * rk, 0.0, 0.0)
+			hand_deg += Vector3(0.0, 0.0, -14.0 * rk)
+			if _handgun_socket != null:
+				_handgun_socket.position = handgun_offset_pos + Vector3(0.0, -0.022 * rk, 0.0)
+		elif _handgun_socket != null and _handgun_socket.position != handgun_offset_pos:
+			_handgun_socket.position = handgun_offset_pos
 		arm_deg += swing_arm_deg
 		forearm_deg += swing_forearm_deg
 		hand_deg += swing_hand_deg
