@@ -176,7 +176,7 @@ static func get_chapter_landmarks() -> Array[Dictionary]:
 			{"name": "Gerbang Hutan Larangan", "pos": Vector2(0.0, -78.0)},
 		]
 	return [
-		{"name": "Gerbang Keluar", "pos": Vector2(0.0, -114.0)},
+		{"name": "Gerbang Selatan (Jalan Keluar)", "pos": Vector2(0.0, -114.0)},
 		{"name": "Catatan Pembalak", "pos": Vector2(TerrainBuilder.ch2_trail_x(-52.0) + 2.1, -52.0)},
 		{"name": "Pohon Tumbang", "pos": Vector2(TerrainBuilder.ch2_trail_x(-10.0), -10.0)},
 		{"name": "Lencana Pak Darma", "pos": Vector2(TerrainBuilder.ch2_trail_x(28.0) - 2.3, 28.0)},
@@ -238,18 +238,19 @@ func _draw() -> void:
 	var pad: float = 10.0
 	var map_rect: Rect2 = Rect2(pad, pad, maxf(10.0, size.x - pad * 2.0), maxf(10.0, size.y - 34.0))
 	var is_ch2: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2)
+	var ch2_map_blocked: bool = is_ch2 and not QuestManager.ch2_final_log_found
 	var font: Font = ThemeDB.fallback_font
 
 	# 1. Background peta taktis gelap monokrom + border tipis bersih
 	draw_rect(rect, Color(0.04, 0.045, 0.055, 0.96), true)
 	draw_rect(map_rect, Color(0.055, 0.062, 0.074, 1.0), true)
-	draw_rect(map_rect, Color(0.82, 0.28, 0.24, 0.85) if is_ch2 else Color(1.0, 1.0, 1.0, 0.20), false, 1.2)
+	draw_rect(map_rect, Color(0.82, 0.28, 0.24, 0.85) if ch2_map_blocked else Color(1.0, 1.0, 1.0, 0.20), false, 1.2)
 
 	if _crt_overlay != null:
-		_crt_overlay.visible = is_ch2
+		_crt_overlay.visible = ch2_map_blocked
 
-	# Khusus di Hutan Larangan (Chapter 2): GPS error total — visual TV CRT kresek-kresek kehilangan sinyal!
-	if is_ch2:
+	# Khusus di Hutan Larangan (Chapter 2): GPS error total hingga Peta & Buku Log Terakhir ditemukan!
+	if ch2_map_blocked:
 		var blink: bool = fmod(_pulse_time, 1.1) < 0.72
 		if font != null:
 			var legend_y: float = size.y - 8.0

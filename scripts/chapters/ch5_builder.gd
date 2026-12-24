@@ -173,14 +173,18 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 		main_entrance_door.required_unlock_action = "ch1_day5_office"
 		north_exit_door.required_unlock_action = "ch1_day5_office"
 		if GameManager.current_day < 5:
+			var paper_mat: StandardMaterial3D = StandardMaterial3D.new()
+			paper_mat.albedo_color = Color(0.86, 0.82, 0.72)
+			paper_mat.roughness = 0.92
+			ChapterHelpers.spawn_box(bldg, "Day4ClosedPaper", Vector3(0.0, 1.72, 12.11), Vector3(0.58, 0.34, 0.015), paper_mat, false)
 			var closed_lbl: Label3D = Label3D.new()
 			closed_lbl.name = "Day4ClosedNotice"
 			closed_lbl.text = "KANTOR DINAS TUTUP\nJADWAL KUNJUNGAN: HARI 5"
-			closed_lbl.font_size = 24
-			closed_lbl.pixel_size = 0.0048
-			closed_lbl.modulate = Color(1.0, 0.84, 0.45)
-			closed_lbl.outline_size = 8
-			closed_lbl.position = Vector3(0.0, 2.02, 12.22)
+			closed_lbl.font_size = 18
+			closed_lbl.pixel_size = 0.0020
+			closed_lbl.modulate = Color(0.14, 0.11, 0.08)
+			closed_lbl.outline_size = 0
+			closed_lbl.position = Vector3(0.0, 1.72, 12.125)
 			bldg.add_child(closed_lbl)
 	ChapterHelpers.spawn_hinged_door(
 		bldg, "Ch5RadioRoomDoor", "Pintu Ruang Radio Pusat",
@@ -484,12 +488,13 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 	# Halte Bus Desa Kalirejo di tepi selatan jalan raya (z = 29.8, menghadap utara ke Kantor Dinas)
 	var ch5_hy: float = TerrainBuilder.height_at(-4.2, 29.8, false)
 	ChapterHelpers.spawn_box(hq_root, "HqHaltePad", Vector3(-4.2, ch5_hy + 0.08, 29.8), Vector3(5.2, 0.16, 2.6), conc_mat, true)
-	ChapterHelpers.spawn_box(hq_root, "HqHalteBack", Vector3(-4.2, ch5_hy + 1.32, 30.95), Vector3(4.6, 2.32, 0.12), metal_mat, true)
+	ChapterHelpers.spawn_box(hq_root, "HqHalteBack", Vector3(-4.2, ch5_hy + 1.50, 30.95), Vector3(4.6, 2.72, 0.12), metal_mat, true)
 	ChapterHelpers.spawn_box(hq_root, "HqHalteBench", Vector3(-4.2, ch5_hy + 0.55, 30.4), Vector3(3.6, 0.10, 0.54), wood_mat, true)
 	var h_roof: MeshInstance3D = ChapterHelpers.spawn_box(hq_root, "HqHalteRoof", Vector3(-4.2, ch5_hy + 2.70, 29.8), Vector3(5.4, 0.14, 3.0), metal_mat, false)
 	h_roof.rotation_degrees.x = -5.5
 	for px: float in [-6.3, -2.1]:
-		ChapterHelpers.spawn_box(hq_root, "HqHaltePost_%d" % int(px * 10), Vector3(px, ch5_hy + 1.36, 28.75), Vector3(0.12, 2.58, 0.12), dark_trim_mat, true)
+		ChapterHelpers.spawn_box(hq_root, "HqHaltePost_%d" % int(px * 10), Vector3(px, ch5_hy + 1.38, 28.75), Vector3(0.12, 2.66, 0.12), dark_trim_mat, true)
+		ChapterHelpers.spawn_box(hq_root, "HqHalteRearPost_%d" % int(px * 10), Vector3(px, ch5_hy + 1.48, 30.90), Vector3(0.12, 2.84, 0.12), dark_trim_mat, true)
 	WorldBuilder._spawn_box(hq_root, "HqHalteSignFrame", Vector3(-4.2, ch5_hy + 3.22, 28.72), Vector3(2.55, 1.38, 0.09), dark_trim_mat, false)
 	WorldBuilder._spawn_textured_quad(hq_root, "HqHalteSignNorth", Vector3(-4.2, ch5_hy + 3.22, 28.66), Vector2(2.42, 1.28), 180.0, desa_sign_mat)
 	WorldBuilder._spawn_textured_quad(hq_root, "HqHalteSignSouth", Vector3(-4.2, ch5_hy + 3.22, 28.78), Vector2(2.42, 1.28), 0.0, desa_sign_mat)
@@ -558,6 +563,8 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 			WorldBuilder._spawn_box(h_node, "PorchPost_%.1f" % p_off, Vector3(p_off, 1.85, 5.0), Vector3(0.16, 3.3, 0.16), dark_wood_mat, true)
 		WorldBuilder._spawn_box(h_node, "FenceRail", Vector3(0.0, 0.72, 7.3), Vector3(9.2, 0.10, 0.10), wood_mat, true)
 		WorldBuilder._spawn_box(h_node, "FenceLow", Vector3(0.0, 0.36, 7.3), Vector3(9.2, 0.10, 0.10), wood_mat, false)
+		for fp_x: float in [-4.55, -2.25, 0.0, 2.25, 4.55]:
+			WorldBuilder._spawn_box(h_node, "FencePost_%.0f" % (fp_x * 10.0), Vector3(fp_x, 0.44, 7.3), Vector3(0.14, 0.96, 0.14), dark_wood_mat, true)
 
 	if is_ch1_day_mode:
 		var warung_floor_y: float = ch5_wy + 0.24

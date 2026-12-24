@@ -71,6 +71,7 @@ var _update_action_mode: String = "check"
 var _difficulty_panel: Control = null
 var _difficulty_card_btns: Array[Button] = []
 var _difficulty_title_lbls: Array[Label] = []
+var _difficulty_badge_lbls: Array[Label] = []
 var _pending_new_game_difficulty: int = GameManager.Difficulty.NORMAL
 var _save_slot_panel: Control = null
 var _save_slot_close_btn: Button = null
@@ -467,7 +468,7 @@ func open_phone_to_app(app_id: String) -> void:
 	_look_touch_index = -1
 	_phone_panel.visible = true
 	_show_phone_screen(app_id)
-	if app_id == "map" and GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2:
+	if app_id == "map" and GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2 and not QuestManager.ch2_final_log_found:
 		AudioManager.play_sfx("res://assets/audio/sfx/crt_static.ogg", -9.0, 0.03)
 	else:
 		AudioManager.play_sfx("res://assets/audio/sfx/sms_ringtone.ogg", -15.0, 0.02)
@@ -1194,7 +1195,7 @@ func _refresh_quest_ui() -> void:
 	_objective_label.text = _format_hud_objective(short_text)
 	_quest_btn_label.text = "Quest (%s)" % QuestManager.get_completed_ratio()
 	if _map_btn_label != null:
-		var ch2_err: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2)
+		var ch2_err: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2) and not QuestManager.ch2_final_log_found
 		_map_btn_label.text = Loc.t("hud.map_no_signal") if ch2_err else Loc.t("hud.map_gps_on")
 		_map_btn_label.add_theme_color_override("font_color", Color(1.0, 0.56, 0.48) if ch2_err else Color(0.98, 0.98, 0.98))
 
@@ -4874,6 +4875,7 @@ func _build_cutscene_overlay() -> void:
 	_cutscene_sub_bg.offset_top = -98
 	_cutscene_sub_bg.offset_bottom = -12
 	_cutscene_sub_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cutscene_sub_bg.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	_cutscene_sub_bg.visible = false
 	_cutscene_overlay.add_child(_cutscene_sub_bg)
 
@@ -4922,35 +4924,59 @@ func _build_cutscene_overlay() -> void:
 	_cutscene_chat_vbox.add_theme_constant_override("separation", 8)
 	cvb.add_child(_cutscene_chat_vbox)
 
+	_load_menu_fonts()
 	var skip_btn: Button = Button.new()
 	_cutscene_skip_btn = skip_btn
-	skip_btn.text = "Lewati Cutscene >>"
+	skip_btn.text = "Lewati Cutscene"
+	skip_btn.flat = true
+	skip_btn.focus_mode = Control.FOCUS_NONE
+	skip_btn.alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	skip_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	skip_btn.offset_left = -196
-	skip_btn.offset_right = -20
+	skip_btn.offset_left = -210
+	skip_btn.offset_right = -24
 	skip_btn.offset_top = 12
-	skip_btn.offset_bottom = 50
-	skip_btn.add_theme_font_size_override("font_size", 14)
-	skip_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.05, 0.06, 0.08, 0.78), Color(1.0, 1.0, 1.0, 0.24), 6, 1))
+	skip_btn.offset_bottom = 52
+	if _menu_font_body != null:
+		skip_btn.add_theme_font_override("font", _menu_font_body)
+	skip_btn.add_theme_font_size_override("font_size", 15)
+	skip_btn.add_theme_color_override("font_color", Color(0.84, 0.86, 0.90, 0.78))
+	skip_btn.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0, 1.0))
+	skip_btn.add_theme_color_override("font_pressed_color", Color(0.92, 0.94, 0.98, 1.0))
+	var skip_empty: StyleBoxEmpty = StyleBoxEmpty.new()
+	var skip_hover: StyleBoxFlat = StyleBoxFlat.new()
+	skip_hover.bg_color = Color(1.0, 1.0, 1.0, 0.06)
+	skip_hover.border_width_bottom = 1
+	skip_hover.border_color = Color(1.0, 1.0, 1.0, 0.50)
+	skip_hover.content_margin_left = 12
+	skip_hover.content_margin_right = 12
+	skip_btn.add_theme_stylebox_override("normal", skip_empty)
+	skip_btn.add_theme_stylebox_override("hover", skip_hover)
+	skip_btn.add_theme_stylebox_override("pressed", skip_hover)
+	skip_btn.add_theme_stylebox_override("focus", skip_empty)
 	skip_btn.pressed.connect(func() -> void: cutscene_skip_requested.emit())
 	_cutscene_overlay.add_child(skip_btn)
 
-	# Panel Pilihan Dialog Cutscene (responsif di atas subtitle)
+	# Panel Pilihan Dialog Cutscene (estetika sinematik minimalis selaras Main Menu & Pause Menu)
 	_cutscene_choice_panel = PanelContainer.new()
 	_cutscene_choice_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_cutscene_choice_panel.offset_left = -250
-	_cutscene_choice_panel.offset_right = 250
-	_cutscene_choice_panel.offset_top = -275
-	_cutscene_choice_panel.offset_bottom = -112
+	_cutscene_choice_panel.offset_left = -260
+	_cutscene_choice_panel.offset_right = 260
+	_cutscene_choice_panel.offset_top = -278
+	_cutscene_choice_panel.offset_bottom = -118
 	_cutscene_choice_panel.visible = false
-	_cutscene_choice_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.04, 0.045, 0.06, 0.90), Color(1.0, 1.0, 1.0, 0.24), 8, 1))
+	var ch_panel_sb: StyleBoxFlat = StyleBoxFlat.new()
+	ch_panel_sb.bg_color = Color(0.014, 0.018, 0.024, 0.78)
+	ch_panel_sb.border_width_top = 1
+	ch_panel_sb.border_width_bottom = 1
+	ch_panel_sb.border_color = Color(1.0, 1.0, 1.0, 0.16)
+	_cutscene_choice_panel.add_theme_stylebox_override("panel", ch_panel_sb)
 	_cutscene_overlay.add_child(_cutscene_choice_panel)
 
 	var ch_m: MarginContainer = MarginContainer.new()
-	ch_m.add_theme_constant_override("margin_left", 16)
-	ch_m.add_theme_constant_override("margin_right", 16)
-	ch_m.add_theme_constant_override("margin_top", 12)
-	ch_m.add_theme_constant_override("margin_bottom", 12)
+	ch_m.add_theme_constant_override("margin_left", 22)
+	ch_m.add_theme_constant_override("margin_right", 22)
+	ch_m.add_theme_constant_override("margin_top", 14)
+	ch_m.add_theme_constant_override("margin_bottom", 14)
 	_cutscene_choice_panel.add_child(ch_m)
 
 	var ch_vb: VBoxContainer = VBoxContainer.new()
@@ -4958,14 +4984,25 @@ func _build_cutscene_overlay() -> void:
 	ch_m.add_child(ch_vb)
 
 	_cutscene_choice_title = Label.new()
-	_cutscene_choice_title.text = "Pilih Jawaban:"
+	_cutscene_choice_title.text = "Pilih Jawaban"
 	_cutscene_choice_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if _menu_font_body != null:
+		_cutscene_choice_title.add_theme_font_override("font", _menu_font_body)
 	_cutscene_choice_title.add_theme_font_size_override("font_size", 15)
-	_cutscene_choice_title.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99))
+	_cutscene_choice_title.add_theme_color_override("font_color", Color(0.84, 0.87, 0.91, 0.90))
 	ch_vb.add_child(_cutscene_choice_title)
 
+	var ch_rule_wrap: CenterContainer = CenterContainer.new()
+	ch_rule_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ch_vb.add_child(ch_rule_wrap)
+	var ch_rule: ColorRect = ColorRect.new()
+	ch_rule.custom_minimum_size = Vector2(110, 1)
+	ch_rule.color = Color(1.0, 1.0, 1.0, 0.18)
+	ch_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ch_rule_wrap.add_child(ch_rule)
+
 	_cutscene_choice_vbox = VBoxContainer.new()
-	_cutscene_choice_vbox.add_theme_constant_override("separation", 8)
+	_cutscene_choice_vbox.add_theme_constant_override("separation", 6)
 	ch_vb.add_child(_cutscene_choice_vbox)
 
 
@@ -5008,8 +5045,13 @@ var _photo3d_dragging: bool = false
 var _photo3d_back_discovered: bool = false
 var _photo3d_sub_timer: float = 0.0
 var _photo_evidence_tex: TextureRect = null
+var _photo_evidence_scroll: ScrollContainer = null
 var _photo_evidence_cap: Label = null
 var _photo_evidence_close_btn: Button = null
+var _photo_evidence_zoom_bar: HBoxContainer = null
+var _photo_evidence_zoom_lbl: Label = null
+var _photo_evidence_zoom: float = 1.0
+var _photo_evidence_base_size: Vector2 = Vector2(680.0, 420.0)
 var _ach_panel: Control = null
 var _ach_grid: GridContainer = null
 var _ach_stats_lbl: Label = null
@@ -5022,48 +5064,130 @@ var _ach_toast_timer: float = 0.0
 var _ach_toast_batch_count: int = 0
 
 
+func _apply_photo_evidence_zoom(new_zoom: float) -> void:
+	_photo_evidence_zoom = clampf(new_zoom, 1.0, 3.0)
+	if _photo_evidence_tex != null:
+		_photo_evidence_tex.custom_minimum_size = _photo_evidence_base_size * _photo_evidence_zoom
+	if _photo_evidence_zoom_lbl != null:
+		_photo_evidence_zoom_lbl.text = "%d%%" % int(round(_photo_evidence_zoom * 100.0))
+
+
+func _style_photo_popup_btn(btn: Button, primary: bool) -> void:
+	var bg_n: Color = Color(0.24, 0.17, 0.11, 1.0) if primary else Color(0.32, 0.25, 0.18, 1.0)
+	var bg_h: Color = Color(0.32, 0.23, 0.15, 1.0) if primary else Color(0.42, 0.33, 0.24, 1.0)
+	var bg_p: Color = Color(0.18, 0.12, 0.08, 1.0)
+	var bd: Color = Color(0.14, 0.09, 0.05, 1.0)
+	btn.add_theme_stylebox_override("normal", _make_box_style(bg_n, bd, 6, 1))
+	btn.add_theme_stylebox_override("hover", _make_box_style(bg_h, bd, 6, 1))
+	btn.add_theme_stylebox_override("pressed", _make_box_style(bg_p, bd, 6, 1))
+	btn.add_theme_color_override("font_color", Color(0.98, 0.96, 0.90))
+	btn.add_theme_color_override("font_hover_color", Color(1.0, 0.99, 0.95))
+	btn.add_theme_color_override("font_pressed_color", Color(0.92, 0.88, 0.78))
+	btn.add_theme_font_size_override("font_size", 13)
+	btn.focus_mode = Control.FOCUS_NONE
+
+
 func show_photo_evidence(tex_path: String, caption: String, closable: bool = false) -> void:
 	if _photo_evidence_overlay == null:
 		_photo_evidence_overlay = PanelContainer.new()
-		_photo_evidence_overlay.set_anchors_preset(Control.PRESET_CENTER)
-		_photo_evidence_overlay.offset_left = -255.0
-		_photo_evidence_overlay.offset_right = 255.0
-		_photo_evidence_overlay.offset_top = -225.0
-		_photo_evidence_overlay.offset_bottom = 175.0
+		_photo_evidence_overlay.anchor_left = 0.06
+		_photo_evidence_overlay.anchor_right = 0.94
+		_photo_evidence_overlay.anchor_top = 0.05
+		_photo_evidence_overlay.anchor_bottom = 0.95
+		_photo_evidence_overlay.offset_left = 0.0
+		_photo_evidence_overlay.offset_right = 0.0
+		_photo_evidence_overlay.offset_top = 0.0
+		_photo_evidence_overlay.offset_bottom = 0.0
 		var sb: StyleBoxFlat = StyleBoxFlat.new()
 		sb.bg_color = Color(0.92, 0.88, 0.78, 0.98)
 		sb.border_color = Color(0.28, 0.20, 0.12, 1.0)
 		sb.set_border_width_all(4)
-		sb.set_corner_radius_all(8)
-		sb.shadow_color = Color(0.0, 0.0, 0.0, 0.72)
-		sb.shadow_size = 18
+		sb.set_corner_radius_all(10)
+		sb.shadow_color = Color(0.0, 0.0, 0.0, 0.76)
+		sb.shadow_size = 20
 		sb.content_margin_left = 12
 		sb.content_margin_right = 12
-		sb.content_margin_top = 12
-		sb.content_margin_bottom = 12
+		sb.content_margin_top = 10
+		sb.content_margin_bottom = 10
 		_photo_evidence_overlay.add_theme_stylebox_override("panel", sb)
 		var vb: VBoxContainer = VBoxContainer.new()
+		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		vb.add_theme_constant_override("separation", 8)
 		_photo_evidence_overlay.add_child(vb)
+
+		_photo_evidence_scroll = ScrollContainer.new()
+		_photo_evidence_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_photo_evidence_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_photo_evidence_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		_photo_evidence_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		vb.add_child(_photo_evidence_scroll)
+
+		var center_wrap: CenterContainer = CenterContainer.new()
+		center_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		center_wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_photo_evidence_scroll.add_child(center_wrap)
+
 		_photo_evidence_tex = TextureRect.new()
 		_photo_evidence_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		_photo_evidence_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		_photo_evidence_tex.custom_minimum_size = Vector2(470, 310)
-		vb.add_child(_photo_evidence_tex)
+		_photo_evidence_tex.custom_minimum_size = _photo_evidence_base_size
+		center_wrap.add_child(_photo_evidence_tex)
+
 		_photo_evidence_cap = Label.new()
 		_photo_evidence_cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_photo_evidence_cap.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_photo_evidence_cap.add_theme_font_size_override("font_size", 12)
-		_photo_evidence_cap.add_theme_color_override("font_color", Color(0.18, 0.13, 0.08))
+		_photo_evidence_cap.add_theme_color_override("font_color", Color(0.16, 0.11, 0.06))
 		vb.add_child(_photo_evidence_cap)
-		_photo_evidence_close_btn = _make_menu_button("Tutup", true)
-		_photo_evidence_close_btn.custom_minimum_size = Vector2(140, 36)
+
+		_photo_evidence_zoom_bar = HBoxContainer.new()
+		_photo_evidence_zoom_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+		_photo_evidence_zoom_bar.add_theme_constant_override("separation", 8)
+		vb.add_child(_photo_evidence_zoom_bar)
+
+		var zoom_out_btn: Button = Button.new()
+		zoom_out_btn.text = "Zoom -"
+		zoom_out_btn.custom_minimum_size = Vector2(88, 38)
+		_style_photo_popup_btn(zoom_out_btn, false)
+		zoom_out_btn.pressed.connect(func() -> void: _apply_photo_evidence_zoom(_photo_evidence_zoom - 0.5))
+		_photo_evidence_zoom_bar.add_child(zoom_out_btn)
+
+		_photo_evidence_zoom_lbl = Label.new()
+		_photo_evidence_zoom_lbl.text = "100%"
+		_photo_evidence_zoom_lbl.custom_minimum_size = Vector2(54, 38)
+		_photo_evidence_zoom_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_photo_evidence_zoom_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_photo_evidence_zoom_lbl.add_theme_font_size_override("font_size", 13)
+		_photo_evidence_zoom_lbl.add_theme_color_override("font_color", Color(0.16, 0.11, 0.06))
+		_photo_evidence_zoom_bar.add_child(_photo_evidence_zoom_lbl)
+
+		var zoom_in_btn: Button = Button.new()
+		zoom_in_btn.text = "Zoom +"
+		zoom_in_btn.custom_minimum_size = Vector2(88, 38)
+		_style_photo_popup_btn(zoom_in_btn, false)
+		zoom_in_btn.pressed.connect(func() -> void: _apply_photo_evidence_zoom(_photo_evidence_zoom + 0.5))
+		_photo_evidence_zoom_bar.add_child(zoom_in_btn)
+
+		_photo_evidence_close_btn = Button.new()
+		_photo_evidence_close_btn.text = "Tutup"
+		_photo_evidence_close_btn.custom_minimum_size = Vector2(130, 38)
+		_style_photo_popup_btn(_photo_evidence_close_btn, true)
 		_photo_evidence_close_btn.pressed.connect(hide_photo_evidence)
-		vb.add_child(_photo_evidence_close_btn)
+		_photo_evidence_zoom_bar.add_child(_photo_evidence_close_btn)
+
 		add_child(_photo_evidence_overlay)
 	_photo_evidence_overlay.mouse_filter = Control.MOUSE_FILTER_STOP if closable else Control.MOUSE_FILTER_IGNORE
+	if _photo_evidence_zoom_bar != null:
+		_photo_evidence_zoom_bar.visible = closable
 	if _photo_evidence_close_btn != null:
 		_photo_evidence_close_btn.visible = closable
+	var vp_sz: Vector2 = get_viewport().get_visible_rect().size
+	_photo_evidence_base_size = Vector2(maxf(460.0, vp_sz.x * 0.80), maxf(280.0, vp_sz.y * 0.66))
+	_apply_photo_evidence_zoom(1.0)
+	if _photo_evidence_scroll != null:
+		_photo_evidence_scroll.scroll_horizontal = 0
+		_photo_evidence_scroll.scroll_vertical = 0
 	if ResourceLoader.exists(tex_path):
 		_photo_evidence_tex.texture = ResourceLoader.load(tex_path) as Texture2D
 	_photo_evidence_cap.text = caption
@@ -5950,30 +6074,62 @@ func show_cutscene_chat(sender: String, messages: Array) -> void:
 func show_cutscene_choices(prompt_title: String, choices: Array) -> void:
 	if _cutscene_choice_panel == null or _cutscene_choice_vbox == null:
 		return
+	_load_menu_fonts()
 	_cutscene_choice_title.text = Loc.tr_story(prompt_title)
 	for ch: Node in _cutscene_choice_vbox.get_children():
 		ch.queue_free()
+	var first_btn: Button = null
 	for idx: int in range(choices.size()):
 		var item: Dictionary = choices[idx] as Dictionary
 		var c_id: String = str(item.get("id", ""))
 		var c_label: String = Loc.tr_story(str(item.get("label", "")))
 		var btn: Button = Button.new()
 		btn.text = c_label
-		btn.custom_minimum_size = Vector2(0, 46)
-		btn.focus_mode = Control.FOCUS_NONE
-		btn.add_theme_font_size_override("font_size", 15)
-		var is_first: bool = (idx == 0)
-		var bg_c: Color = Color(0.18, 0.24, 0.30, 0.94) if is_first else Color(0.16, 0.34, 0.22, 0.94)
-		var bd_c: Color = Color(1.0, 1.0, 1.0, 0.55) if is_first else Color(1.0, 1.0, 1.0, 0.24)
-		btn.add_theme_stylebox_override("normal", _make_box_style(bg_c, bd_c, 10, 1))
-		btn.add_theme_stylebox_override("hover", _make_box_style(bg_c.lightened(0.14), bd_c.lightened(0.15), 10, 2))
-		btn.add_theme_stylebox_override("pressed", _make_box_style(bg_c.lightened(0.24), Color(1, 1, 1, 0.95), 10, 2))
+		btn.custom_minimum_size = Vector2(0, 48)
+		btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		btn.focus_mode = Control.FOCUS_ALL
+		if _menu_font_body != null:
+			btn.add_theme_font_override("font", _menu_font_body)
+		btn.add_theme_font_size_override("font_size", 16)
+		btn.add_theme_color_override("font_color", Color(0.90, 0.92, 0.95, 0.92))
+		btn.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0, 1.0))
+		btn.add_theme_color_override("font_focus_color", Color(1.0, 1.0, 1.0, 1.0))
+		btn.add_theme_color_override("font_pressed_color", Color(0.96, 0.97, 0.99, 1.0))
+		var norm_sb: StyleBoxFlat = StyleBoxFlat.new()
+		norm_sb.bg_color = Color(0.03, 0.038, 0.05, 0.62)
+		norm_sb.border_width_left = 2
+		norm_sb.border_width_bottom = 1
+		norm_sb.border_color = Color(1.0, 1.0, 1.0, 0.22)
+		norm_sb.content_margin_left = 18
+		norm_sb.content_margin_right = 18
+		var hov_sb: StyleBoxFlat = StyleBoxFlat.new()
+		hov_sb.bg_color = Color(1.0, 1.0, 1.0, 0.10)
+		hov_sb.border_width_left = 3
+		hov_sb.border_width_bottom = 1
+		hov_sb.border_color = Color(0.96, 0.97, 0.99, 0.88)
+		hov_sb.content_margin_left = 18
+		hov_sb.content_margin_right = 18
+		var prs_sb: StyleBoxFlat = StyleBoxFlat.new()
+		prs_sb.bg_color = Color(1.0, 1.0, 1.0, 0.18)
+		prs_sb.border_width_left = 3
+		prs_sb.border_width_bottom = 1
+		prs_sb.border_color = Color(1.0, 1.0, 1.0, 0.98)
+		prs_sb.content_margin_left = 18
+		prs_sb.content_margin_right = 18
+		btn.add_theme_stylebox_override("normal", norm_sb)
+		btn.add_theme_stylebox_override("hover", hov_sb)
+		btn.add_theme_stylebox_override("focus", hov_sb)
+		btn.add_theme_stylebox_override("pressed", prs_sb)
 		btn.pressed.connect(func() -> void:
 			hide_cutscene_choices()
 			cutscene_choice_selected.emit(c_id)
 		)
 		_cutscene_choice_vbox.add_child(btn)
+		if first_btn == null:
+			first_btn = btn
 	_cutscene_choice_panel.visible = true
+	if first_btn != null:
+		first_btn.grab_focus()
 
 
 func hide_cutscene_choices() -> void:
@@ -7738,50 +7894,55 @@ func _on_patch_ready(new_version: String) -> void:
 
 
 func _build_difficulty_panel() -> void:
+	_load_menu_fonts()
 	_difficulty_panel = Control.new()
 	_difficulty_panel.name = "DifficultySelectPanel"
 	_difficulty_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_difficulty_panel.visible = false
 	add_child(_difficulty_panel)
 
-	_difficulty_panel.add_child(_make_frosted_backdrop(Color(0.014, 0.018, 0.026, 0.64), 6.2))
+	_difficulty_panel.add_child(_make_frosted_backdrop(Color(0.012, 0.016, 0.022, 0.72), 6.5))
 
-	var card: PanelContainer = PanelContainer.new()
-	card.anchor_left = 0.12
-	card.anchor_right = 0.88
-	card.anchor_top = 0.06
-	card.anchor_bottom = 0.94
-	card.offset_left = 0
-	card.offset_right = 0
-	card.offset_top = 0
-	card.offset_bottom = 0
-	card.add_theme_stylebox_override("panel", _make_pc_glass_panel())
-	_difficulty_panel.add_child(card)
-
-	var margin: MarginContainer = MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 18)
-	margin.add_theme_constant_override("margin_right", 18)
-	margin.add_theme_constant_override("margin_top", 16)
-	margin.add_theme_constant_override("margin_bottom", 16)
-	card.add_child(margin)
-
+	# Tata letak bersih selaras Main Menu & Pause Menu (tanpa kotak kartu besar)
 	var vb: VBoxContainer = VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 10)
-	margin.add_child(vb)
+	vb.anchor_left = 0.20
+	vb.anchor_right = 0.80
+	vb.anchor_top = 0.09
+	vb.anchor_bottom = 0.91
+	vb.offset_left = 0
+	vb.offset_right = 0
+	vb.offset_top = 0
+	vb.offset_bottom = 0
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 12)
+	_difficulty_panel.add_child(vb)
 
 	var title_lbl: Label = Label.new()
 	_bind_loc(title_lbl, "diff_title")
 	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_lbl.add_theme_font_size_override("font_size", 20)
-	title_lbl.add_theme_color_override("font_color", Color(0.96, 0.82, 0.52))
+	if _menu_font_title != null:
+		title_lbl.add_theme_font_override("font", _menu_font_title)
+	title_lbl.add_theme_font_size_override("font_size", 24)
+	title_lbl.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99, 0.96))
+	title_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.03, 0.90))
+	title_lbl.add_theme_constant_override("outline_size", 5)
 	vb.add_child(title_lbl)
+
+	var rule_wrap: CenterContainer = CenterContainer.new()
+	rule_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(rule_wrap)
+	var rule_line: ColorRect = ColorRect.new()
+	rule_line.custom_minimum_size = Vector2(180, 1)
+	rule_line.color = Color(1.0, 1.0, 1.0, 0.22)
+	rule_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rule_wrap.add_child(rule_line)
 
 	var sub_lbl: Label = Label.new()
 	_bind_loc(sub_lbl, "diff_subtitle")
 	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sub_lbl.add_theme_font_size_override("font_size", 13)
-	sub_lbl.add_theme_color_override("font_color", Color(0.76, 0.80, 0.84))
+	sub_lbl.add_theme_color_override("font_color", Color(0.72, 0.76, 0.82, 0.88))
 	vb.add_child(sub_lbl)
 
 	var scroll: ScrollContainer = ScrollContainer.new()
@@ -7791,40 +7952,37 @@ func _build_difficulty_panel() -> void:
 
 	var list_vb: VBoxContainer = VBoxContainer.new()
 	list_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list_vb.add_theme_constant_override("separation", 10)
+	list_vb.add_theme_constant_override("separation", 8)
 	scroll.add_child(list_vb)
 
 	_difficulty_card_btns.clear()
 	_difficulty_title_lbls.clear()
+	_difficulty_badge_lbls.clear()
 
 	var options: Array[Dictionary] = [
 		{
 			"diff": int(GameManager.Difficulty.STORY),
 			"title_key": "diff_story_title",
 			"desc_key": "diff_story_desc",
-			"accent": Color(0.46, 0.82, 0.58),
 		},
 		{
 			"diff": int(GameManager.Difficulty.NORMAL),
 			"title_key": "diff_normal_title",
 			"desc_key": "diff_normal_desc",
-			"accent": Color(0.94, 0.96, 0.99),
 		},
 		{
 			"diff": int(GameManager.Difficulty.NIGHTMARE),
 			"title_key": "diff_nightmare_title",
 			"desc_key": "diff_nightmare_desc",
-			"accent": Color(0.96, 0.42, 0.36),
 		},
 	]
 
 	for opt: Dictionary in options:
 		var diff_id: int = int(opt["diff"])
-		var accent: Color = opt["accent"] as Color
 
 		var opt_btn: Button = Button.new()
 		opt_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		opt_btn.custom_minimum_size = Vector2(0, 88)
+		opt_btn.custom_minimum_size = Vector2(0, 82)
 		opt_btn.focus_mode = Control.FOCUS_ALL
 		opt_btn.pressed.connect(_select_difficulty_option.bind(diff_id))
 		list_vb.add_child(opt_btn)
@@ -7833,51 +7991,66 @@ func _build_difficulty_panel() -> void:
 		var cm: MarginContainer = MarginContainer.new()
 		cm.set_anchors_preset(Control.PRESET_FULL_RECT)
 		cm.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cm.add_theme_constant_override("margin_left", 14)
-		cm.add_theme_constant_override("margin_right", 14)
-		cm.add_theme_constant_override("margin_top", 10)
-		cm.add_theme_constant_override("margin_bottom", 10)
+		cm.add_theme_constant_override("margin_left", 18)
+		cm.add_theme_constant_override("margin_right", 18)
+		cm.add_theme_constant_override("margin_top", 12)
+		cm.add_theme_constant_override("margin_bottom", 12)
 		opt_btn.add_child(cm)
 
 		var cvb: VBoxContainer = VBoxContainer.new()
 		cvb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cvb.add_theme_constant_override("separation", 4)
+		cvb.add_theme_constant_override("separation", 5)
 		cm.add_child(cvb)
+
+		var head_row: HBoxContainer = HBoxContainer.new()
+		head_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		head_row.add_theme_constant_override("separation", 8)
+		cvb.add_child(head_row)
 
 		var ot_lbl: Label = Label.new()
 		_bind_loc(ot_lbl, str(opt["title_key"]))
+		ot_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ot_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if _menu_font_title != null:
+			ot_lbl.add_theme_font_override("font", _menu_font_title)
 		ot_lbl.add_theme_font_size_override("font_size", 15)
-		ot_lbl.add_theme_color_override("font_color", accent)
-		cvb.add_child(ot_lbl)
+		head_row.add_child(ot_lbl)
 		_difficulty_title_lbls.append(ot_lbl)
+
+		var badge_lbl: Label = Label.new()
+		badge_lbl.text = ""
+		badge_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		badge_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if _menu_font_body != null:
+			badge_lbl.add_theme_font_override("font", _menu_font_body)
+		badge_lbl.add_theme_font_size_override("font_size", 13)
+		badge_lbl.add_theme_color_override("font_color", Color(0.86, 0.83, 0.74, 0.90))
+		head_row.add_child(badge_lbl)
+		_difficulty_badge_lbls.append(badge_lbl)
 
 		var od_lbl: Label = Label.new()
 		_bind_loc(od_lbl, str(opt["desc_key"]))
 		od_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		od_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		od_lbl.add_theme_font_size_override("font_size", 12)
-		od_lbl.add_theme_color_override("font_color", Color(0.84, 0.87, 0.90))
+		od_lbl.add_theme_color_override("font_color", Color(0.74, 0.78, 0.82, 0.86))
 		cvb.add_child(od_lbl)
 
 	var action_row: HBoxContainer = HBoxContainer.new()
-	action_row.add_theme_constant_override("separation", 10)
+	action_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	action_row.add_theme_constant_override("separation", 44)
 	vb.add_child(action_row)
 
-	var back_btn: Button = _make_menu_button(Loc.t("common_back"), false)
+	var back_btn: Button = _make_clean_text_menu_button(Loc.t("common_back"), 18, false)
 	_bind_loc(back_btn, "common_back")
-	back_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	back_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	back_btn.custom_minimum_size = Vector2(0, 48)
+	back_btn.custom_minimum_size = Vector2(180, 48)
 	back_btn.focus_mode = Control.FOCUS_ALL
 	back_btn.pressed.connect(func() -> void: _close_difficulty_panel())
 	action_row.add_child(back_btn)
 
-	var next_btn: Button = _make_menu_button(Loc.t("diff_next_slot"), true)
+	var next_btn: Button = _make_clean_text_menu_button(Loc.t("diff_next_slot"), 19, true)
 	_bind_loc(next_btn, "diff_next_slot")
-	next_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	next_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	next_btn.custom_minimum_size = Vector2(0, 48)
+	next_btn.custom_minimum_size = Vector2(210, 48)
 	next_btn.focus_mode = Control.FOCUS_ALL
 	next_btn.pressed.connect(func() -> void:
 		_close_difficulty_panel()
@@ -7909,77 +8082,102 @@ func _select_difficulty_option(diff_id: int) -> void:
 	_refresh_difficulty_cards()
 
 
+func _make_minimal_row_style(bg: Color, left_accent: Color, left_w: int, bottom_col: Color) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_width_left = left_w
+	sb.border_width_bottom = 1
+	sb.border_color = left_accent if left_w > 0 else bottom_col
+	sb.corner_radius_top_left = 0
+	sb.corner_radius_top_right = 0
+	sb.corner_radius_bottom_left = 0
+	sb.corner_radius_bottom_right = 0
+	return sb
+
+
 func _refresh_difficulty_cards() -> void:
-	var base_titles: Array[String] = [
-		"CERITA  (Mudah)",
-		"BERTAHAN  (Normal · Disarankan)",
-		"MIMPI BURUK  (Sulit)",
+	var title_keys: Array[String] = [
+		"diff_story_title",
+		"diff_normal_title",
+		"diff_nightmare_title",
 	]
-	var accents: Array[Color] = [
-		Color(0.46, 0.82, 0.58),
-		Color(0.94, 0.96, 0.99),
-		Color(0.96, 0.42, 0.36),
+	var sel_accents: Array[Color] = [
+		Color(0.84, 0.87, 0.90, 0.90),
+		Color(0.96, 0.97, 0.99, 0.96),
+		Color(0.76, 0.26, 0.24, 0.96),
 	]
+	var active_tag: String = "Selected" if Loc.get_active_language() == "en" else "Dipilih"
 	for i: int in range(_difficulty_card_btns.size()):
 		var selected: bool = (i == _pending_new_game_difficulty)
 		var btn: Button = _difficulty_card_btns[i]
-		var ac: Color = accents[i]
-		var bg: Color = Color(1.0, 1.0, 1.0, 0.09) if selected else Color(0.05, 0.06, 0.08, 0.78)
-		var border: Color = ac if selected else Color(0.36, 0.40, 0.46, 0.55)
-		var bw: int = 2 if selected else 1
-		btn.add_theme_stylebox_override("normal", _make_box_style(bg, border, 10, bw))
-		btn.add_theme_stylebox_override("hover", _make_box_style(bg.lightened(0.08), ac, 10, 2))
-		btn.add_theme_stylebox_override("pressed", _make_box_style(bg.lightened(0.12), ac, 10, 2))
-		btn.add_theme_stylebox_override("focus", _make_box_style(bg.lightened(0.06), ac, 10, 2))
+		var ac: Color = sel_accents[i]
+		var bg_norm: Color = Color(1.0, 1.0, 1.0, 0.08) if selected else Color(0.02, 0.025, 0.035, 0.36)
+		var bd_norm: Color = ac if selected else Color(1.0, 1.0, 1.0, 0.14)
+		var lw: int = 3 if selected else 2
+		btn.add_theme_stylebox_override("normal", _make_minimal_row_style(bg_norm, bd_norm, lw, Color(1.0, 1.0, 1.0, 0.10)))
+		btn.add_theme_stylebox_override("hover", _make_minimal_row_style(Color(1.0, 1.0, 1.0, 0.11), ac, 3, Color(1.0, 1.0, 1.0, 0.18)))
+		btn.add_theme_stylebox_override("pressed", _make_minimal_row_style(Color(1.0, 1.0, 1.0, 0.15), ac, 3, Color(1.0, 1.0, 1.0, 0.24)))
+		btn.add_theme_stylebox_override("focus", _make_minimal_row_style(Color(1.0, 1.0, 1.0, 0.10), ac, 3, Color(1.0, 1.0, 1.0, 0.18)))
 		if i < _difficulty_title_lbls.size():
-			_difficulty_title_lbls[i].text = base_titles[i] + ("  [DIPILIH]" if selected else "")
+			_difficulty_title_lbls[i].text = Loc.t(title_keys[i])
+			var t_col: Color = Color(0.98, 0.99, 1.0) if selected else Color(0.78, 0.81, 0.86, 0.88)
+			if selected and i == 2:
+				t_col = Color(0.94, 0.72, 0.70)
+			_difficulty_title_lbls[i].add_theme_color_override("font_color", t_col)
+		if i < _difficulty_badge_lbls.size():
+			_difficulty_badge_lbls[i].text = active_tag if selected else ""
 
 
 func _build_save_slot_panel() -> void:
+	_load_menu_fonts()
 	_save_slot_panel = Control.new()
 	_save_slot_panel.name = "SaveSlotPanel"
 	_save_slot_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_save_slot_panel.visible = false
 	add_child(_save_slot_panel)
 
-	_save_slot_panel.add_child(_make_frosted_backdrop(Color(0.014, 0.018, 0.026, 0.64), 6.2))
+	_save_slot_panel.add_child(_make_frosted_backdrop(Color(0.012, 0.016, 0.022, 0.72), 6.5))
 
-	var card: PanelContainer = PanelContainer.new()
-	card.anchor_left = 0.12
-	card.anchor_right = 0.88
-	card.anchor_top = 0.06
-	card.anchor_bottom = 0.94
-	card.offset_left = 0
-	card.offset_right = 0
-	card.offset_top = 0
-	card.offset_bottom = 0
-	card.add_theme_stylebox_override("panel", _make_pc_glass_panel())
-	_save_slot_panel.add_child(card)
-
-	var margin: MarginContainer = MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 18)
-	margin.add_theme_constant_override("margin_right", 18)
-	margin.add_theme_constant_override("margin_top", 16)
-	margin.add_theme_constant_override("margin_bottom", 16)
-	card.add_child(margin)
-
+	# Tata letak bersih selaras Main Menu & Pause Menu (tanpa kotak kartu besar)
 	var vb: VBoxContainer = VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 10)
-	margin.add_child(vb)
+	vb.anchor_left = 0.18
+	vb.anchor_right = 0.82
+	vb.anchor_top = 0.08
+	vb.anchor_bottom = 0.92
+	vb.offset_left = 0
+	vb.offset_right = 0
+	vb.offset_top = 0
+	vb.offset_bottom = 0
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 12)
+	_save_slot_panel.add_child(vb)
 
 	_save_slot_title_lbl = Label.new()
 	_bind_loc(_save_slot_title_lbl, "save_title_default")
 	_save_slot_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_save_slot_title_lbl.add_theme_font_size_override("font_size", 20)
-	_save_slot_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.82, 0.52))
+	if _menu_font_title != null:
+		_save_slot_title_lbl.add_theme_font_override("font", _menu_font_title)
+	_save_slot_title_lbl.add_theme_font_size_override("font_size", 23)
+	_save_slot_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99, 0.96))
+	_save_slot_title_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.03, 0.90))
+	_save_slot_title_lbl.add_theme_constant_override("outline_size", 5)
 	vb.add_child(_save_slot_title_lbl)
+
+	var rule_wrap: CenterContainer = CenterContainer.new()
+	rule_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(rule_wrap)
+	var rule_line: ColorRect = ColorRect.new()
+	rule_line.custom_minimum_size = Vector2(180, 1)
+	rule_line.color = Color(1.0, 1.0, 1.0, 0.22)
+	rule_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rule_wrap.add_child(rule_line)
 
 	_save_slot_sub_lbl = Label.new()
 	_bind_loc(_save_slot_sub_lbl, "save_sub_default")
 	_save_slot_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_save_slot_sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_save_slot_sub_lbl.add_theme_font_size_override("font_size", 13)
-	_save_slot_sub_lbl.add_theme_color_override("font_color", Color(0.76, 0.80, 0.84))
+	_save_slot_sub_lbl.add_theme_color_override("font_color", Color(0.72, 0.76, 0.82, 0.88))
 	vb.add_child(_save_slot_sub_lbl)
 
 	var scroll: ScrollContainer = ScrollContainer.new()
@@ -7989,13 +8187,12 @@ func _build_save_slot_panel() -> void:
 
 	_save_slot_list_vb = VBoxContainer.new()
 	_save_slot_list_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_save_slot_list_vb.add_theme_constant_override("separation", 10)
+	_save_slot_list_vb.add_theme_constant_override("separation", 8)
 	scroll.add_child(_save_slot_list_vb)
 
-	_save_slot_close_btn = _make_menu_button("Kembali", false)
-	_save_slot_close_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_save_slot_close_btn.custom_minimum_size = Vector2(0, 52)
-	_save_slot_close_btn.add_theme_font_size_override("font_size", 16)
+	_save_slot_close_btn = _make_clean_text_menu_button("Kembali", 18, false)
+	_save_slot_close_btn.custom_minimum_size = Vector2(220, 48)
+	_save_slot_close_btn.focus_mode = Control.FOCUS_ALL
 	_save_slot_close_btn.pressed.connect(func() -> void:
 		var back_to_diff: bool = (_save_slot_mode == "new_game" and GameManager.state == GameManager.GameState.MAIN_MENU)
 		_close_save_slot_panel()
@@ -8042,6 +8239,7 @@ func _close_save_slot_panel() -> void:
 func _refresh_save_slot_list() -> void:
 	if _save_slot_list_vb == null:
 		return
+	_load_menu_fonts()
 	for child: Node in _save_slot_list_vb.get_children():
 		child.queue_free()
 
@@ -8057,56 +8255,61 @@ func _refresh_save_slot_list() -> void:
 
 		var item_panel: PanelContainer = PanelContainer.new()
 		item_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var border_col: Color = Color(1.0, 1.0, 1.0, 0.52) if (is_active and occupied) else Color(1.0, 1.0, 1.0, 0.14)
-		var bg_col: Color = Color(0.11, 0.13, 0.16, 0.94) if occupied else Color(0.08, 0.09, 0.11, 0.82)
-		item_panel.add_theme_stylebox_override("panel", _make_box_style(bg_col, border_col, 10, 1))
+		var left_col: Color = Color(0.95, 0.96, 0.99, 0.78) if (occupied and (is_active or is_recent)) else Color(1.0, 1.0, 1.0, 0.14)
+		var bg_col: Color = Color(1.0, 1.0, 1.0, 0.055) if occupied else Color(0.02, 0.025, 0.035, 0.34)
+		var lw: int = 3 if (occupied and (is_active or is_recent)) else 2
+		item_panel.add_theme_stylebox_override("panel", _make_minimal_row_style(bg_col, left_col, lw, Color(1.0, 1.0, 1.0, 0.10)))
 		_save_slot_list_vb.add_child(item_panel)
 
 		var im: MarginContainer = MarginContainer.new()
-		im.add_theme_constant_override("margin_left", 14)
-		im.add_theme_constant_override("margin_right", 14)
-		im.add_theme_constant_override("margin_top", 10)
-		im.add_theme_constant_override("margin_bottom", 10)
+		im.add_theme_constant_override("margin_left", 18)
+		im.add_theme_constant_override("margin_right", 16)
+		im.add_theme_constant_override("margin_top", 12)
+		im.add_theme_constant_override("margin_bottom", 12)
 		item_panel.add_child(im)
 
 		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
+		row.add_theme_constant_override("separation", 14)
 		im.add_child(row)
 
 		var info_vb: VBoxContainer = VBoxContainer.new()
 		info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		info_vb.add_theme_constant_override("separation", 3)
+		info_vb.add_theme_constant_override("separation", 4)
 		row.add_child(info_vb)
 
 		var header_lbl: Label = Label.new()
 		var tag_txt: String = ""
 		if _save_slot_mode == "save_game" and is_active:
-			tag_txt = "  [AKTIF]"
+			tag_txt = "  ·  Aktif"
 		elif is_recent:
-			tag_txt = "  [TERAKHIR]"
+			tag_txt = "  ·  Terakhir"
 		header_lbl.text = "SLOT %d%s" % [s_num, tag_txt]
+		if _menu_font_title != null:
+			header_lbl.add_theme_font_override("font", _menu_font_title)
 		header_lbl.add_theme_font_size_override("font_size", 15)
-		header_lbl.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0) if occupied else Color(0.66, 0.70, 0.76))
+		header_lbl.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0) if occupied else Color(0.64, 0.68, 0.74))
 		info_vb.add_child(header_lbl)
 
 		var detail_lbl: Label = Label.new()
 		detail_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		detail_lbl.add_theme_font_size_override("font_size", 13)
+		detail_lbl.add_theme_font_size_override("font_size", 12)
 		if not occupied:
-			detail_lbl.text = "Kosong — Belum ada data tersimpan."
-			detail_lbl.add_theme_color_override("font_color", Color(0.58, 0.62, 0.66))
+			detail_lbl.text = "Kosong · Belum ada data tersimpan."
+			detail_lbl.add_theme_color_override("font_color", Color(0.56, 0.60, 0.66))
 		elif corrupted:
-			detail_lbl.text = "Data rusak — Tidak dapat dimuat. Kamu bisa menimpa atau menghapus slot ini."
-			detail_lbl.add_theme_color_override("font_color", Color(0.95, 0.45, 0.40))
+			detail_lbl.text = "Data rusak · Tidak dapat dimuat. Kamu bisa menimpa atau menghapus slot ini."
+			detail_lbl.add_theme_color_override("font_color", Color(0.86, 0.44, 0.40))
 		else:
 			var ch_t: String = str(slot_info.get("chapter_title", "Bab 1"))
 			var clk_s: String = str(slot_info.get("clock_str", "Hari 1"))
 			var loc_s: String = str(slot_info.get("location_label", ""))
 			var saved_s: String = str(slot_info.get("saved_at", ""))
-			var hp_i: int = int(roundf(float(slot_info.get("health", 100.0))))
 			var diff_s: String = str(slot_info.get("difficulty_label", "Bertahan"))
-			detail_lbl.text = "%s · %s · Mode %s\nLokasi: %s · HP %d%% · %s" % [ch_t, clk_s, diff_s, loc_s, hp_i, saved_s]
-			detail_lbl.add_theme_color_override("font_color", Color(0.88, 0.90, 0.92))
+			if loc_s != "":
+				detail_lbl.text = "%s · %s · Mode %s\n%s · %s" % [ch_t, clk_s, diff_s, loc_s, saved_s]
+			else:
+				detail_lbl.text = "%s · %s · Mode %s\n%s" % [ch_t, clk_s, diff_s, saved_s]
+			detail_lbl.add_theme_color_override("font_color", Color(0.78, 0.81, 0.85, 0.90))
 		info_vb.add_child(detail_lbl)
 
 		var btn_vb: VBoxContainer = VBoxContainer.new()
@@ -8123,7 +8326,7 @@ func _refresh_save_slot_list() -> void:
 				confirm_lbl.text = "Timpa Slot %d?" % s_num
 			confirm_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			confirm_lbl.add_theme_font_size_override("font_size", 12)
-			confirm_lbl.add_theme_color_override("font_color", Color(0.98, 0.62, 0.42))
+			confirm_lbl.add_theme_color_override("font_color", Color(0.90, 0.62, 0.50))
 			btn_vb.add_child(confirm_lbl)
 
 			var c_row: HBoxContainer = HBoxContainer.new()
@@ -8131,10 +8334,12 @@ func _refresh_save_slot_list() -> void:
 			btn_vb.add_child(c_row)
 
 			var yes_btn: Button = _make_slot_action_button("Ya", true)
+			yes_btn.custom_minimum_size = Vector2(68, 36)
 			yes_btn.pressed.connect(_on_save_slot_confirmed.bind(s_num, _save_slot_confirm_action))
 			c_row.add_child(yes_btn)
 
 			var no_btn: Button = _make_slot_action_button("Batal", false)
+			no_btn.custom_minimum_size = Vector2(68, 36)
 			no_btn.pressed.connect(func() -> void:
 				_save_slot_confirm_slot = -1
 				_save_slot_confirm_action = ""
@@ -8160,7 +8365,8 @@ func _refresh_save_slot_list() -> void:
 
 			if occupied:
 				var del_btn: Button = _make_slot_action_button("Hapus", false)
-				del_btn.add_theme_color_override("font_color", Color(0.95, 0.56, 0.50))
+				del_btn.add_theme_color_override("font_color", Color(0.84, 0.44, 0.40, 0.90))
+				del_btn.add_theme_color_override("font_hover_color", Color(0.96, 0.56, 0.52, 1.0))
 				del_btn.pressed.connect(func() -> void:
 					_save_slot_confirm_slot = s_num
 					_save_slot_confirm_action = "delete"
@@ -8172,12 +8378,23 @@ func _refresh_save_slot_list() -> void:
 func _make_slot_action_button(label_text: String, primary: bool) -> Button:
 	var btn: Button = Button.new()
 	btn.text = label_text
-	btn.custom_minimum_size = Vector2(112, 36)
-	btn.add_theme_font_size_override("font_size", 13)
-	var bg: Color = Color(1.0, 1.0, 1.0, 0.15) if primary else Color(0.06, 0.07, 0.09, 0.80)
-	var border: Color = Color(1.0, 1.0, 1.0, 0.52) if primary else Color(1.0, 1.0, 1.0, 0.16)
-	btn.add_theme_stylebox_override("normal", _make_box_style(bg, border, 6, 1))
-	btn.add_theme_stylebox_override("hover", _make_box_style(Color(1.0, 1.0, 1.0, 0.24), Color(1.0, 1.0, 1.0, 0.80), 6, 1))
+	btn.custom_minimum_size = Vector2(124, 38)
+	btn.focus_mode = Control.FOCUS_ALL
+	if _menu_font_body != null:
+		btn.add_theme_font_override("font", _menu_font_body)
+	btn.add_theme_font_size_override("font_size", 14)
+	btn.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99, 0.96) if primary else Color(0.80, 0.84, 0.88, 0.88))
+	btn.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0, 1.0))
+	btn.add_theme_color_override("font_disabled_color", Color(0.45, 0.47, 0.50, 0.45))
+	var bg: Color = Color(1.0, 1.0, 1.0, 0.09) if primary else Color(0.02, 0.025, 0.035, 0.40)
+	var border: Color = Color(1.0, 1.0, 1.0, 0.38) if primary else Color(1.0, 1.0, 1.0, 0.14)
+	var norm_sb: StyleBoxFlat = _make_box_style(bg, border, 2, 1)
+	var hov_sb: StyleBoxFlat = _make_box_style(Color(1.0, 1.0, 1.0, 0.16), Color(1.0, 1.0, 1.0, 0.78), 2, 1)
+	var prs_sb: StyleBoxFlat = _make_box_style(Color(1.0, 1.0, 1.0, 0.24), Color(1.0, 1.0, 1.0, 0.94), 2, 1)
+	btn.add_theme_stylebox_override("normal", norm_sb)
+	btn.add_theme_stylebox_override("hover", hov_sb)
+	btn.add_theme_stylebox_override("focus", hov_sb)
+	btn.add_theme_stylebox_override("pressed", prs_sb)
 	return btn
 
 

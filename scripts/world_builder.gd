@@ -1222,10 +1222,10 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 			var ks_z: float = 78.5
 			var ks_x: float = TerrainBuilder.ch2_trail_x(ks_z) + 10.6
 			var ks_y: float = TerrainBuilder.height_at(ks_x, ks_z, true)
-			var ks_int: Interactable = _spawn_interactable(
+			var ks_int: Interactable = _spawn_invisible_interactable(
 				parent, "JurangKayuSaktiObj", "Ambil Kayu Sakti", "pickup_jurang_kayu_sakti",
 				Vector3(ks_x, ks_y + 0.14, ks_z), Vector3(0.75, 0.35, 0.75),
-				Color(0.45, 0.32, 0.20), "", true, true
+				true, true
 			)
 			if ResourceLoader.exists("res://assets/models/equipment/wood_stick.glb"):
 				var ks_ps: PackedScene = ResourceLoader.load("res://assets/models/equipment/wood_stick.glb") as PackedScene
@@ -1255,10 +1255,10 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 			var bk_z: float = 56.5
 			var bk_x: float = TerrainBuilder.ch2_trail_x(bk_z) - 11.5
 			var bk_y: float = minf(TerrainBuilder.height_at(bk_x, bk_z, true), -0.58)
-			var bk_int: Interactable = _spawn_interactable(
+			var bk_int: Interactable = _spawn_invisible_interactable(
 				parent, "RawaBelatiKaratObj", "Ambil Belati Karat", "pickup_rawa_belati_karat",
 				Vector3(bk_x, bk_y + 0.14, bk_z), Vector3(0.85, 0.65, 0.85),
-				Color(0.32, 0.26, 0.20), "", true, true
+				true, true
 			)
 			if ResourceLoader.exists("res://assets/models/equipment/rusty_knife.glb"):
 				var bk_ps: PackedScene = ResourceLoader.load("res://assets/models/equipment/rusty_knife.glb") as PackedScene
@@ -1927,11 +1927,12 @@ static func _build_cave_labyrinth(parent: Node3D, cave_y: float, cave_mat: Mater
 
 	# 6. Ruang Petilasan Dalam (z = 117.5) + Altar Batu Solid + Buku Log Terakhir Pak Darma
 	_spawn_rock_formation(cave_root, "CaveAltar", Vector3(0.0, cave_y + 0.58, 117.5), Vector3(2.3, 1.20, 1.5), Vector3(0.0, 0.05, 0.0), cave_mat, true)
-	_spawn_interactable(
+	var final_log_it: Interactable = _spawn_interactable(
 		parent, "FinalLogObj", "Ambil Buku Log Terakhir Pak Darma", "ch2_final_log",
 		Vector3(0.0, cave_y + 1.32, 117.5), Vector3(0.65, 0.25, 0.5),
 		Color(0.84, 0.66, 0.34), "res://assets/models/darma_logbook.glb", true, true
 	)
+	final_log_it.interact_radius = 4.2
 	# Detail Petilasan Gua Labirin (Blender GLB): lingga batu berkain mori di kedua buntu & pengapit altar + remah jejak Pak Darma
 	_try_spawn_glb(cave_root, "res://assets/models/props_ch2/ch2_cave_stone_shrine.glb", Vector3(-2.35, cave_y, 117.8), Vector3(1.12, 1.12, 1.12), 0.35)
 	_try_spawn_glb(cave_root, "res://assets/models/props_ch2/ch2_cave_stone_shrine.glb", Vector3(2.35, cave_y, 117.8), Vector3(1.12, 1.12, 1.12), -0.35)
@@ -4646,18 +4647,20 @@ static func _build_ch1_narrative_detailing(
 	_spawn_textured_quad(det, "DarmaCalendarFace", Vector3(-1.475, fy + 1.86, 2.55), Vector2(0.44, 0.44), 90.0, cal_mat)
 
 	# Cangkir kopi enamel & tumpukan berkas patroli Pak Darma (Blender GLB) di Meja Piket & Meja Arsip
-	_try_spawn_glb(det, "res://assets/models/props_ch1/ch1_darma_coffee_mug.glb", Vector3(-1.16, fy + 0.795, 2.98), Vector3.ONE, 0.45)
-	_try_spawn_glb(det, "res://assets/models/props_ch1/ch1_darma_folder_stack.glb", Vector3(-1.05, fy + 0.795, 2.25), Vector3.ONE, 0.18)
-	_try_spawn_glb(det, "res://assets/models/props_ch1/ch1_darma_folder_stack.glb", Vector3(-3.48, fy + 0.795, 3.04), Vector3(1.05, 1.0, 1.05), -0.62)
+	# Naik +0.008 m di atas permukaan meja (fy + 0.795) agar alas tatakan cangkir bebas Z-fighting di GLES3 mobile
+	_try_spawn_glb(det, "res://assets/models/props_ch1/ch1_darma_coffee_mug.glb", Vector3(-1.16, fy + 0.803, 2.98), Vector3.ONE, 0.45)
+	_try_spawn_glb(det, "res://assets/models/props_ch1/ch1_darma_folder_stack.glb", Vector3(-1.05, fy + 0.798, 2.25), Vector3.ONE, 0.18)
+	_try_spawn_glb(det, "res://assets/models/props_ch1/ch1_darma_folder_stack.glb", Vector3(-3.48, fy + 0.798, 3.04), Vector3(1.05, 1.0, 1.05), -0.62)
 	# Sepasang sepatu bot patroli kulit tua (Blender GLB) dekat pintu utama sisi dalam
 	_try_spawn_glb(det, "res://assets/models/props_ch1/ch1_darma_patrol_boots.glb", Vector3(1.18, fy, 3.35), Vector3.ONE, PI * 0.92)
 	# Papan gantungan kunci di dinding depan dekat pintu utama
 	_spawn_box(det, "KeyHookBoard", Vector3(-1.35, fy + 1.52, 3.66), Vector3(0.36, 0.18, 0.03), aged_wood_mat, false)
 
 	# --- 2. DETAIL HALAMAN POS SEKTOR IV (Drum air hujan GLB, kayu bakar, jemuran belakang, pot teras) ---
-	var drum_y: float = TerrainBuilder.height_at(4.65, 3.55, false)
-	_try_spawn_glb(det, "res://assets/models/props_ch1/ch1_rain_barrel.glb", Vector3(4.65, drum_y, 3.55), Vector3.ONE, 0.35)
-	_spawn_invisible_collider(det, "RainWaterDrumCol", Vector3(4.65, drum_y + 0.45, 3.55), Vector3(0.62, 0.90, 0.62))
+	# Digeser ke x=5.22, z=3.15 (jarak ~0.39 m dari sisi luar WallRight x=4.52) agar drum tidak menembus dinding rumah
+	var drum_y: float = TerrainBuilder.height_at(5.22, 3.15, false)
+	_try_spawn_glb(det, "res://assets/models/props_ch1/ch1_rain_barrel.glb", Vector3(5.22, drum_y, 3.15), Vector3.ONE, 0.35)
+	_spawn_invisible_collider(det, "RainWaterDrumCol", Vector3(5.22, drum_y + 0.45, 3.15), Vector3(0.62, 0.90, 0.62))
 
 	# Tumpukan kayu bakar kering di samping kanan gudang genset
 	var fw_y: float = TerrainBuilder.height_at(8.05, -1.8, false)
@@ -4767,7 +4770,7 @@ static func _build_ch1_narrative_detailing(
 	# d) Hari 7+: Bekas cakaran dalam & rantai gembok besi putus (Blender GLB) di Gerbang Hutan Larangan
 	var day7_gate: Node3D = Node3D.new()
 	day7_gate.name = "Ch1Day7GateScratch"
-	day7_gate.visible = (GameManager.current_day >= 7)
+	day7_gate.visible = (GameManager.current_day >= 7 and QuestManager.ch1_day3_radio_done)
 	parent.add_child(day7_gate)
 	for ci: int in range(3):
 		var sc_m: MeshInstance3D = _spawn_box(day7_gate, "GateClawMark_%d" % ci, Vector3(-0.28 + float(ci) * 0.13, gate_y + 1.92, -77.752), Vector3(0.022, 0.21, 0.012), claw_mat, false)

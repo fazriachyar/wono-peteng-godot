@@ -1855,6 +1855,8 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_end = Vector3(2.40, fy + 1.04, -4.55)
 			subtitle = "Bima: \"Oke, bekal udah masuk tas. Baru ingat catatan Pak Darma di kantor kemarin. Coba cek laci nakas di kamar tidur.\""
 		"day3_radio_last":
+			if player != null:
+				player.visible = false
 			_story_cs_duration = 19.2
 			_story_cs_cam_start = Vector3(-0.18, fy + 1.48, 1.75)
 			_story_cs_cam_end = Vector3(-1.35, fy + 1.68, 2.15)
@@ -1877,6 +1879,8 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_end = Vector3(0.0, fy + 2.2, -2.5)
 			subtitle = "Bima: \"Sip, nyala juga gensetnya. Hah, udah mulai gelap. Kunci pintu depan dulu deh.\""
 		"day1_radio":
+			if player != null:
+				player.visible = false
 			_story_cs_duration = 19.0
 			_story_cs_cam_start = Vector3(-0.15, fy + 1.55, 1.85)
 			_story_cs_cam_end = Vector3(-0.85, fy + 1.32, 2.15)
@@ -4861,9 +4865,14 @@ func _sync_ch1_day_props() -> void:
 	var d6_halte: Node3D = world_root.get_node_or_null("Ch1Day6HalteProp") as Node3D
 	if d6_halte != null:
 		d6_halte.visible = (day >= 6)
+	var gate_broken_d7: bool = (day >= 7 and QuestManager.ch1_day3_radio_done)
 	var d7_gate: Node3D = world_root.get_node_or_null("Ch1Day7GateScratch") as Node3D
 	if d7_gate != null:
-		d7_gate.visible = (day >= 7)
+		d7_gate.visible = gate_broken_d7
+	for gp_name: String in ["GatePadlockPlate", "GatePadlockBody"]:
+		var gp_n: Node3D = world_root.get_node_or_null(gp_name) as Node3D
+		if gp_n != null:
+			gp_n.visible = not gate_broken_d7
 
 	var plog_group: Node3D = _day2_plog_group if is_instance_valid(_day2_plog_group) else world_root.get_node_or_null("Day2PatrolLogs") as Node3D
 	if plog_group != null:

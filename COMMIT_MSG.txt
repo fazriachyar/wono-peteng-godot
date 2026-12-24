@@ -1,1 +1,1 @@
-v291 (v1.3.7): Fix kapak ghost-equip sebelum diambil, posisi kapak & kotak dapur Pos Sektor IV, ikon ambil kapak, header HUD bilingual, dan rumput tepi jalan
+v1.3.9 (v293, pure .pck): Redesign UI Pilih Kesulitan, Slot Save & Pilihan Cutscene agar selaras Main Menu/Pause Menu (hapus kartu AI-slop, tombol warna-warni, panah ASCII & stat HP 100%), geser drum air hujan Pos Sektor IV menjauhi dinding, dan naikkan cangkir kopi meja radio agar bebas Z-fighting.
