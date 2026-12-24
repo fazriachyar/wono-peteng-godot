@@ -1,1 +1,1 @@
-v1.3.12 (v296, pure .pck): Angkat pencahayaan bulan, ambient & visibilitas kabut di scene kejar-kejaran Bab 4 (pasca Dukuh Sela) agar jalur & rintangan terbaca jelas, dan ganti pohon koridor kejar-kejaran dengan pohon realistis CosmoTreeGen Chapter 1; mencakup seluruh perbaikan v295.
+v1.3.13 (v297, pure .pck): Batasi deteksi APK_REQUIRED di CI hanya ke folder aset biner agar patch JSON lokalisasi tetap pure .pck

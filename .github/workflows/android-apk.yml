@@ -134,7 +134,7 @@ jobs:
             APK_REQ="true"
           elif echo "$COMMIT_NOTE" | grep -qiE "\[(full-apk|apk_required)\]"; then
             APK_REQ="true"
-          elif echo "$CHANGED" | grep -qE "^(assets/|android/|icon\.png|\.github/debug\.keystore)"; then
+          elif echo "$CHANGED" | grep -qE "^(assets/(models|audio|textures|fonts)/|addons/cosmo_tree_gen/|android/|icon\.png|\.github/debug\.keystore)"; then
             APK_REQ="true"
           elif echo "$CHANGED" | grep -qx "export_presets.cfg"; then
             if git diff HEAD~1 HEAD -- export_presets.cfg | grep -E '^[+-]' | grep -qvE '^(\+\+\+|---|[+-]version/(code|name)=)'; then
