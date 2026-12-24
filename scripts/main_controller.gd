@@ -4473,8 +4473,19 @@ func _spawn_ch2_biome_miniboss(zone_i: int) -> void:
 	)
 
 
+func _has_alive_ch2_miniboss() -> bool:
+	for d: Dictionary in _ch2_monsters:
+		if bool(d.get("is_miniboss", false)) and not bool(d.get("dead", false)):
+			var mn: Node3D = d.get("node", null) as Node3D
+			if mn != null and is_instance_valid(mn):
+				return true
+	return false
+
+
 func _summon_ch2_dark_fog_monster() -> void:
 	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_2 or player == null or not is_instance_valid(player):
+		return
+	if _has_alive_ch2_miniboss():
 		return
 	var alive_fog: int = 0
 	for d: Dictionary in _ch2_monsters:

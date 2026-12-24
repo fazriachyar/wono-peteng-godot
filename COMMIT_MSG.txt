@@ -1,1 +1,1 @@
-v1.2.82 (v266): Mini Boss 3 Bioma Bab 2 (tekstur gore unik, cutscene cinematic & voiceline Bima berbeda) + Summon Pemburu Kabut Gelap [APK_REQUIRED]
+v1.2.83 (v267): Tahan summon Pemburu Kabut selama Mini Boss bioma masih hidup (bundel lengkap v266) [APK_REQUIRED]
