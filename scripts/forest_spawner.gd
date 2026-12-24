@@ -15,6 +15,9 @@ const ARCHETYPE_COUNT: int = 6
 var _grass_mesh: ArrayMesh
 var _grass_far_mesh: ArrayMesh
 var _fern_mesh: ArrayMesh
+var _shrub_mesh: ArrayMesh
+var _reed_mesh: ArrayMesh
+var _flower_mesh: ArrayMesh
 var _rock_mesh: ArrayMesh
 var _fallen_log_mesh: ArrayMesh
 
@@ -80,6 +83,9 @@ var _canopy_mats: Array = []
 var _grass_mat: ShaderMaterial
 var _grass_far_mat: ShaderMaterial
 var _fern_mat: ShaderMaterial
+var _shrub_mat: ShaderMaterial
+var _reed_mat: ShaderMaterial
+var _flower_mat: ShaderMaterial
 var _trunk_mat: StandardMaterial3D
 var _pine_canopy_mat: ShaderMaterial
 var _tropical_canopy_mat: ShaderMaterial
@@ -94,6 +100,9 @@ func _ensure_resources() -> void:
 	_grass_mesh = _build_grass_clump_mesh()
 	_grass_far_mesh = _build_grass_far_lod_mesh()
 	_fern_mesh = _build_fern_cluster_mesh()
+	_shrub_mesh = _build_shrub_cluster_mesh()
+	_reed_mesh = _build_tall_reed_mesh()
+	_flower_mesh = _build_wildflower_cluster_mesh()
 	_rock_mesh = _build_mossy_rock_mesh()
 	_fallen_log_mesh = _build_fallen_log_mesh()
 
@@ -154,6 +163,48 @@ func _ensure_resources() -> void:
 	_fern_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.42)
 	if cloud_tex != null:
 		_fern_mat.set_shader_parameter("cloud_shadow_tex", cloud_tex)
+
+	_shrub_mat = ShaderMaterial.new()
+	_shrub_mat.shader = grass_shader
+	_shrub_mat.set_shader_parameter("low_quality", is_low)
+	_shrub_mat.set_shader_parameter("root_color", Color(0.04, 0.085, 0.038, 1.0))
+	_shrub_mat.set_shader_parameter("tip_color", Color(0.18, 0.33, 0.13, 1.0))
+	_shrub_mat.set_shader_parameter("dry_tip_color", Color(0.28, 0.34, 0.15, 1.0))
+	_shrub_mat.set_shader_parameter("wind_strength", 0.06)
+	_shrub_mat.set_shader_parameter("wind_speed", 1.25)
+	_shrub_mat.set_shader_parameter("fade_start", 18.0 if is_low else (32.0 if is_mobile else 38.0))
+	_shrub_mat.set_shader_parameter("fade_end", 22.5 if is_low else (37.0 if is_mobile else 43.0))
+	_shrub_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.42)
+	if cloud_tex != null:
+		_shrub_mat.set_shader_parameter("cloud_shadow_tex", cloud_tex)
+
+	_reed_mat = ShaderMaterial.new()
+	_reed_mat.shader = grass_shader
+	_reed_mat.set_shader_parameter("low_quality", is_low)
+	_reed_mat.set_shader_parameter("root_color", Color(0.065, 0.105, 0.048, 1.0))
+	_reed_mat.set_shader_parameter("tip_color", Color(0.32, 0.41, 0.18, 1.0))
+	_reed_mat.set_shader_parameter("dry_tip_color", Color(0.49, 0.46, 0.24, 1.0))
+	_reed_mat.set_shader_parameter("wind_strength", 0.18)
+	_reed_mat.set_shader_parameter("wind_speed", 1.95)
+	_reed_mat.set_shader_parameter("fade_start", 17.0 if is_low else (30.0 if is_mobile else 36.0))
+	_reed_mat.set_shader_parameter("fade_end", 21.5 if is_low else (35.0 if is_mobile else 41.0))
+	_reed_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.42)
+	if cloud_tex != null:
+		_reed_mat.set_shader_parameter("cloud_shadow_tex", cloud_tex)
+
+	_flower_mat = ShaderMaterial.new()
+	_flower_mat.shader = grass_shader
+	_flower_mat.set_shader_parameter("low_quality", is_low)
+	_flower_mat.set_shader_parameter("root_color", Color(0.06, 0.14, 0.05, 1.0))
+	_flower_mat.set_shader_parameter("tip_color", Color(0.84, 0.82, 0.72, 1.0))
+	_flower_mat.set_shader_parameter("dry_tip_color", Color(0.76, 0.70, 0.62, 1.0))
+	_flower_mat.set_shader_parameter("wind_strength", 0.11)
+	_flower_mat.set_shader_parameter("wind_speed", 2.05)
+	_flower_mat.set_shader_parameter("fade_start", 15.0 if is_low else (26.0 if is_mobile else 32.0))
+	_flower_mat.set_shader_parameter("fade_end", 19.0 if is_low else (31.0 if is_mobile else 37.0))
+	_flower_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.42)
+	if cloud_tex != null:
+		_flower_mat.set_shader_parameter("cloud_shadow_tex", cloud_tex)
 
 	_trunk_mat = StandardMaterial3D.new()
 	_trunk_mat.albedo_color = Color(0.86, 0.84, 0.80)
@@ -290,6 +341,9 @@ func populate_forest(is_ch2: bool) -> void:
 
 	# CHUNK_SIZE = 56.0 (4x luas area vs 28.0) -> 4x lebih sedikit draw call MultiMesh di Android GLES3!
 	var ferns_per_chunk: int = 92 if is_low else (210 if is_mobile else 280)
+	var shrubs_per_chunk: int = 36 if is_low else (90 if is_mobile else 125)
+	var reeds_per_chunk: int = 28 if is_low else (75 if is_mobile else 110)
+	var flowers_per_chunk: int = 14 if is_low else (45 if is_mobile else 68)
 	var trees_per_chunk: int = (64 if is_low else (112 if is_mobile else 140)) if is_ch2 else (54 if is_low else (92 if is_mobile else 118))
 	var rocks_per_chunk: int = (24 if is_low else (34 if is_mobile else 44)) if is_ch2 else (18 if is_low else (24 if is_mobile else 32))
 	var logs_per_chunk: int = (12 if is_low else (16 if is_mobile else 22)) if is_ch2 else (8 if is_low else (12 if is_mobile else 16))
@@ -310,6 +364,12 @@ func populate_forest(is_ch2: bool) -> void:
 
 			var fern_xforms: Array[Transform3D] = []
 			var fern_colors: Array[Color] = []
+			var shrub_xforms: Array[Transform3D] = []
+			var shrub_colors: Array[Color] = []
+			var reed_xforms: Array[Transform3D] = []
+			var reed_colors: Array[Color] = []
+			var flower_xforms: Array[Transform3D] = []
+			var flower_colors: Array[Color] = []
 			var rock_xforms: Array[Transform3D] = []
 			var log_xforms: Array[Transform3D] = []
 			var log_colors: Array[Color] = []
@@ -334,6 +394,65 @@ func populate_forest(is_ch2: bool) -> void:
 				fern_xforms.append(Transform3D(basis, Vector3(wx, wy + 0.01, wz)))
 				var shade: float = rng.randf_range(0.66, 1.06)
 				fern_colors.append(Color(shade * 0.88, shade, shade * 0.85, 1.0))
+
+			# 1b. Semak perdu berdaun lebar berkelompok (layer tengah 0.4-1.1m)
+			var shrub_spawned: int = 0
+			while shrub_spawned < shrubs_per_chunk:
+				var cl_x: float = chunk_origin_x + rng.randf_range(1.2, CHUNK_SIZE - 1.2)
+				var cl_z: float = chunk_origin_z + rng.randf_range(1.2, CHUNK_SIZE - 1.2)
+				var cl_n: int = mini(rng.randi_range(2, 4), shrubs_per_chunk - shrub_spawned)
+				for ci: int in range(cl_n):
+					shrub_spawned += 1
+					var wx: float = cl_x + rng.randf_range(-2.2, 2.2)
+					var wz: float = cl_z + rng.randf_range(-2.2, 2.2)
+					if _is_excluded_for_grass(wx, wz, is_ch2):
+						continue
+					var wy: float = TerrainBuilder.height_at(wx, wz, is_ch2)
+					var s_w: float = rng.randf_range(0.75, 1.32)
+					var s_h: float = rng.randf_range(0.72, 1.45)
+					var basis: Basis = Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(s_w, s_h, s_w))
+					shrub_xforms.append(Transform3D(basis, Vector3(wx, wy + 0.01, wz)))
+					var sv: float = rng.randf_range(0.68, 1.08)
+					shrub_colors.append(Color(sv * 0.90, sv, sv * 0.84, 1.0))
+
+			# 1c. Ilalang / alang-alang tinggi melengkung berkelompok (0.75-1.15m)
+			var reed_spawned: int = 0
+			while reed_spawned < reeds_per_chunk:
+				var cl_x: float = chunk_origin_x + rng.randf_range(1.2, CHUNK_SIZE - 1.2)
+				var cl_z: float = chunk_origin_z + rng.randf_range(1.2, CHUNK_SIZE - 1.2)
+				var cl_n: int = mini(rng.randi_range(3, 5), reeds_per_chunk - reed_spawned)
+				for ci: int in range(cl_n):
+					reed_spawned += 1
+					var wx: float = cl_x + rng.randf_range(-1.9, 1.9)
+					var wz: float = cl_z + rng.randf_range(-1.9, 1.9)
+					if _is_excluded_for_grass(wx, wz, is_ch2):
+						continue
+					var wy: float = TerrainBuilder.height_at(wx, wz, is_ch2)
+					var r_w: float = rng.randf_range(0.82, 1.28)
+					var r_h: float = rng.randf_range(0.84, 1.32)
+					var basis: Basis = Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(r_w, r_h, r_w))
+					reed_xforms.append(Transform3D(basis, Vector3(wx, wy + 0.01, wz)))
+					var rv: float = rng.randf_range(0.74, 1.08)
+					reed_colors.append(Color(rv * 0.98, rv, rv * 0.86, 1.0))
+
+			# 1d. Bunga liar hutan pucat alami (bergerombol tipis, tanpa cahaya/glow)
+			var flower_spawned: int = 0
+			while flower_spawned < flowers_per_chunk:
+				var cl_x: float = chunk_origin_x + rng.randf_range(1.2, CHUNK_SIZE - 1.2)
+				var cl_z: float = chunk_origin_z + rng.randf_range(1.2, CHUNK_SIZE - 1.2)
+				var cl_n: int = mini(rng.randi_range(2, 4), flowers_per_chunk - flower_spawned)
+				for ci: int in range(cl_n):
+					flower_spawned += 1
+					var wx: float = cl_x + rng.randf_range(-1.8, 1.8)
+					var wz: float = cl_z + rng.randf_range(-1.8, 1.8)
+					if _is_excluded_for_grass(wx, wz, is_ch2):
+						continue
+					var wy: float = TerrainBuilder.height_at(wx, wz, is_ch2)
+					var f_s: float = rng.randf_range(0.78, 1.26)
+					var basis: Basis = Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(f_s, f_s * rng.randf_range(0.88, 1.22), f_s))
+					flower_xforms.append(Transform3D(basis, Vector3(wx, wy + 0.01, wz)))
+					var fv: float = rng.randf_range(0.80, 1.04)
+					flower_colors.append(Color(fv, fv * 0.99, fv * 0.94, 1.0))
 
 			# 2. 6 arketipe pohon CosmoTreeGen dengan distribusi rapat organik
 			for i: int in range(trees_per_chunk):
@@ -425,6 +544,12 @@ func populate_forest(is_ch2: bool) -> void:
 
 			if not fern_xforms.is_empty():
 				_understory_chunks.append(_spawn_chunk_multimesh("Ferns_%d_%d" % [cx, cz], _fern_mesh, _fern_mat, fern_xforms, fern_colors, false, under_vis_dist))
+			if not shrub_xforms.is_empty():
+				_understory_chunks.append(_spawn_chunk_multimesh("Shrubs_%d_%d" % [cx, cz], _shrub_mesh, _shrub_mat, shrub_xforms, shrub_colors, false, under_vis_dist))
+			if not reed_xforms.is_empty():
+				_understory_chunks.append(_spawn_chunk_multimesh("Reeds_%d_%d" % [cx, cz], _reed_mesh, _reed_mat, reed_xforms, reed_colors, false, under_vis_dist))
+			if not flower_xforms.is_empty():
+				_understory_chunks.append(_spawn_chunk_multimesh("Flowers_%d_%d" % [cx, cz], _flower_mesh, _flower_mat, flower_xforms, flower_colors, false, under_vis_dist))
 			if not rock_xforms.is_empty():
 				_understory_chunks.append(_spawn_chunk_multimesh("Rocks_%d_%d" % [cx, cz], _rock_mesh, _rock_mat, rock_xforms, [], false, under_vis_dist))
 			if not log_xforms.is_empty():
@@ -614,12 +739,18 @@ func _step_grass_job(max_rows: int) -> void:
 					continue
 
 			var wy: float = TerrainBuilder.height_at(wx, wz, is_ch2)
-			var h_scale: float = (0.85 + _hash2(gx, gz, 67) * 0.50) * (1.0 - shade_under * 0.22)
-			var w_scale: float = 0.82 + _hash2(gx, gz, 83) * 0.38
+			# Macro Patch Noise: variasi tinggi (0.65x-1.85x) & nuansa warna per petak 6-12m (0 draw call ekstra)
+			var patch_h: float = clampf(0.5 + 0.30 * sin(wx * 0.17 + wz * 0.13) + 0.20 * cos(wx * 0.31 - wz * 0.27), 0.0, 1.0)
+			var patch_mul: float = lerpf(0.65, 1.85, patch_h)
+			var patch_dry: float = 0.5 + 0.5 * sin(wx * 0.11 - wz * 0.15 + 1.4)
+			var h_scale: float = (0.78 + _hash2(gx, gz, 67) * 0.44) * patch_mul * (1.0 - shade_under * 0.22)
+			var w_scale: float = (0.80 + _hash2(gx, gz, 83) * 0.38) * lerpf(0.88, 1.18, patch_h)
 			var yaw: float = _hash2(gx, gz, 101) * TAU
 			var c_w: float = cos(yaw) * w_scale
 			var s_w: float = sin(yaw) * w_scale
-			var tone: float = (0.72 + _hash2(gx, gz, 131) * 0.38) * (1.0 - shade_under * 0.24)
+			var tone: float = (0.70 + _hash2(gx, gz, 131) * 0.36) * lerpf(0.88, 1.08, patch_h) * (1.0 - shade_under * 0.24)
+			var r_mul: float = lerpf(0.86, 1.06, patch_dry)
+			var b_mul: float = lerpf(0.90, 0.76, patch_dry)
 
 			# Tulis langsung ke PackedFloat32Array (12 float Transform3D row-major + 4 float RGBA)
 			# tanpa alokasi Basis/Transform3D/Color per sel.
@@ -636,9 +767,9 @@ func _step_grass_job(max_rows: int) -> void:
 			_grass_work_buf[idx + 9] = 0.0
 			_grass_work_buf[idx + 10] = c_w
 			_grass_work_buf[idx + 11] = wz
-			_grass_work_buf[idx + 12] = tone * 0.92
+			_grass_work_buf[idx + 12] = tone * r_mul
 			_grass_work_buf[idx + 13] = tone
-			_grass_work_buf[idx + 14] = tone * 0.86
+			_grass_work_buf[idx + 14] = tone * b_mul
 			_grass_work_buf[idx + 15] = 1.0
 			count += 1
 		_grass_job_gz += 1
@@ -733,12 +864,17 @@ func _step_grass_far_job(max_rows: int) -> void:
 				continue
 
 			var wy: float = TerrainBuilder.height_at(wx, wz, is_ch2)
-			var h_scale: float = 0.88 + _hash2(gx, gz, 71) * 0.44
-			var w_scale: float = 1.28 + _hash2(gx, gz, 89) * 0.36
+			var patch_h: float = clampf(0.5 + 0.30 * sin(wx * 0.17 + wz * 0.13) + 0.20 * cos(wx * 0.31 - wz * 0.27), 0.0, 1.0)
+			var patch_mul: float = lerpf(0.68, 1.75, patch_h)
+			var patch_dry: float = 0.5 + 0.5 * sin(wx * 0.11 - wz * 0.15 + 1.4)
+			var h_scale: float = (0.82 + _hash2(gx, gz, 71) * 0.40) * patch_mul
+			var w_scale: float = (1.24 + _hash2(gx, gz, 89) * 0.36) * lerpf(0.90, 1.15, patch_h)
 			var yaw: float = _hash2(gx, gz, 107) * TAU
 			var c_w: float = cos(yaw) * w_scale
 			var s_w: float = sin(yaw) * w_scale
-			var tone: float = 0.72 + _hash2(gx, gz, 137) * 0.32
+			var tone: float = (0.70 + _hash2(gx, gz, 137) * 0.32) * lerpf(0.88, 1.08, patch_h)
+			var r_mul: float = lerpf(0.86, 1.06, patch_dry)
+			var b_mul: float = lerpf(0.90, 0.76, patch_dry)
 
 			var idx: int = count * 16
 			_grass_far_work_buf[idx] = c_w
@@ -753,9 +889,9 @@ func _step_grass_far_job(max_rows: int) -> void:
 			_grass_far_work_buf[idx + 9] = 0.0
 			_grass_far_work_buf[idx + 10] = c_w
 			_grass_far_work_buf[idx + 11] = wz
-			_grass_far_work_buf[idx + 12] = tone * 0.92
+			_grass_far_work_buf[idx + 12] = tone * r_mul
 			_grass_far_work_buf[idx + 13] = tone
-			_grass_far_work_buf[idx + 14] = tone * 0.86
+			_grass_far_work_buf[idx + 14] = tone * b_mul
 			_grass_far_work_buf[idx + 15] = 1.0
 			count += 1
 		_grass_far_job_gz += 1
@@ -795,6 +931,12 @@ func update_player_focus(focus_world_pos: Vector3) -> void:
 			_grass_far_mat.set_shader_parameter("player_pos", Vector3(far_xz.x, focus_world_pos.y, far_xz.y))
 		if _fern_mat != null:
 			_fern_mat.set_shader_parameter("player_pos", focus_world_pos)
+		if _shrub_mat != null:
+			_shrub_mat.set_shader_parameter("player_pos", focus_world_pos)
+		if _reed_mat != null:
+			_reed_mat.set_shader_parameter("player_pos", focus_world_pos)
+		if _flower_mat != null:
+			_flower_mat.set_shader_parameter("player_pos", focus_world_pos)
 	if _dyn_grass_mm == null:
 		return
 
@@ -1289,6 +1431,94 @@ func _build_fern_cluster_mesh() -> ArrayMesh:
 	return st.commit()
 
 
+func _build_shrub_cluster_mesh() -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# 14 daun perdu lebar bertingkat (42 tris/semak, penuh & organik tanpa alpha overdraw)
+	for i: int in range(14):
+		var tier: int = 0 if i < 6 else (1 if i < 11 else 2)
+		var ring_count: float = 6.0 if tier == 0 else (5.0 if tier == 1 else 3.0)
+		var ring_i: int = i if tier == 0 else ((i - 6) if tier == 1 else (i - 11))
+		var ang: float = float(ring_i) * (TAU / ring_count) + float(tier) * 0.58 + float(i % 3) * 0.14
+		var dir: Vector3 = Vector3(cos(ang), 0.0, sin(ang))
+		var perp: Vector3 = Vector3(-dir.z, 0.0, dir.x)
+		var base_r: float = 0.06 if tier == 2 else (0.11 if tier == 1 else 0.14)
+		var base_y: float = 0.24 if tier == 2 else (0.14 if tier == 1 else 0.05)
+		var leaf_len: float = (0.42 if tier == 2 else (0.54 if tier == 1 else 0.62)) + float(i % 2) * 0.07
+		var leaf_h: float = (0.46 if tier == 2 else (0.38 if tier == 1 else 0.24)) + float(i % 3) * 0.04
+		var w_base: float = 0.032
+		var w_mid: float = 0.115 + float(i % 2) * 0.024
+		var origin: Vector3 = dir * base_r + Vector3(0.0, base_y, 0.0)
+
+		var b0: Vector3 = origin - perp * w_base
+		var b1: Vector3 = origin + perp * w_base
+		var m0: Vector3 = origin + dir * (leaf_len * 0.52) + Vector3(0.0, leaf_h * 0.72, 0.0) - perp * w_mid
+		var m1: Vector3 = origin + dir * (leaf_len * 0.52) + Vector3(0.0, leaf_h * 0.72, 0.0) + perp * w_mid
+		var tip: Vector3 = origin + dir * leaf_len + Vector3(0.0, leaf_h * (0.95 if tier == 2 else 0.58), 0.0)
+		var n: Vector3 = Vector3(dir.x * 0.24, 0.96, dir.z * 0.24).normalized()
+
+		_add_tri(st, b0, b1, m1, Vector2(0.0, 0.12), Vector2(1.0, 0.12), Vector2(1.0, 0.62), n)
+		_add_tri(st, b0, m1, m0, Vector2(0.0, 0.12), Vector2(1.0, 0.62), Vector2(0.0, 0.62), n)
+		_add_tri(st, m0, m1, tip, Vector2(0.0, 0.62), Vector2(1.0, 0.62), Vector2(0.5, 1.0), n)
+	return st.commit()
+
+
+func _build_tall_reed_mesh() -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# 12 helai ilalang / alang-alang tinggi melengkung (36 tris/rumpun, tinggi 0.78-1.15m)
+	for idx: int in range(12):
+		var is_outer: bool = (idx >= 5)
+		var ring_count: float = 7.0 if is_outer else 5.0
+		var ring_i: int = (idx - 5) if is_outer else idx
+		var ang: float = float(ring_i) * (TAU / ring_count) + (0.31 if is_outer else 0.0) + float(idx % 3) * 0.12
+		var dir: Vector3 = Vector3(cos(ang), 0.0, sin(ang))
+		var perp: Vector3 = Vector3(-dir.z, 0.0, dir.x)
+		var ring_r: float = (0.14 + float(idx % 3) * 0.055) if is_outer else (0.04 + float(idx % 2) * 0.035)
+		var offset: Vector3 = dir * ring_r
+		var half_w: float = 0.024 + float(idx % 3) * 0.004
+		var height: float = (0.78 + float(idx % 4) * 0.085) if is_outer else (0.90 + float(idx % 3) * 0.085)
+		var bend: Vector3 = dir * ((0.30 + float(idx % 3) * 0.08) if is_outer else (0.14 + float(idx % 2) * 0.06))
+
+		var b0: Vector3 = offset - perp * half_w
+		var b1: Vector3 = offset + perp * half_w
+		var m0: Vector3 = offset - perp * (half_w * 0.54) + Vector3(0.0, height * 0.58, 0.0) + bend * 0.34
+		var m1: Vector3 = offset + perp * (half_w * 0.54) + Vector3(0.0, height * 0.58, 0.0) + bend * 0.34
+		var tip: Vector3 = offset + Vector3(0.0, height * 0.92, 0.0) + bend
+		var n: Vector3 = Vector3(dir.x * 0.20, 0.98, dir.z * 0.20).normalized()
+
+		_add_tri(st, b0, b1, m1, Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 0.56), n)
+		_add_tri(st, b0, m1, m0, Vector2(0.0, 0.0), Vector2(1.0, 0.56), Vector2(0.0, 0.56), n)
+		_add_tri(st, m0, m1, tip, Vector2(0.0, 0.56), Vector2(1.0, 0.56), Vector2(0.5, 1.0), n)
+	return st.commit()
+
+
+func _build_wildflower_cluster_mesh() -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# 6 tangkai bunga liar pucat kecil (18 tris/rumpun: batang UV.y rendah hijau -> kelopak puncak UV.y 1.0 krem pucat)
+	for idx: int in range(6):
+		var ang: float = float(idx) * (TAU / 6.0) + float(idx % 2) * 0.28
+		var dir: Vector3 = Vector3(cos(ang), 0.0, sin(ang))
+		var perp: Vector3 = Vector3(-dir.z, 0.0, dir.x)
+		var offset: Vector3 = dir * (0.08 + float(idx % 3) * 0.075)
+		var height: float = 0.36 + float(idx % 3) * 0.095
+		var lean: Vector3 = dir * (0.06 + float(idx % 2) * 0.04)
+		var stem_w: float = 0.016
+		var head_pos: Vector3 = offset + Vector3(0.0, height, 0.0) + lean
+		var n: Vector3 = Vector3(0.0, 1.0, 0.0)
+
+		# Batang ramping (UV.y 0.0 -> 0.52 agar tetap hijau daun)
+		_add_tri(st, offset - perp * stem_w, offset + perp * stem_w, head_pos, Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(0.5, 0.52), n)
+
+		# Kelopak bunga kecil mekar silang (UV.y 0.94 -> 1.0 agar mengambil warna tip_color krem pucat)
+		var p_r: float = 0.052 + float(idx % 2) * 0.014
+		var p_h: float = 0.022
+		_add_tri(st, head_pos - perp * p_r, head_pos + perp * p_r, head_pos + dir * p_r + Vector3(0.0, p_h, 0.0), Vector2(0.0, 0.94), Vector2(1.0, 0.94), Vector2(0.5, 1.0), n)
+		_add_tri(st, head_pos - dir * p_r, head_pos + dir * p_r, head_pos - perp * p_r + Vector3(0.0, p_h, 0.0), Vector2(0.0, 0.94), Vector2(1.0, 0.94), Vector2(0.5, 1.0), n)
+	return st.commit()
+
+
 func _build_mossy_rock_mesh() -> ArrayMesh:
 	var sphere: SphereMesh = SphereMesh.new()
 	sphere.radius = 0.58
@@ -1400,6 +1630,27 @@ func apply_graphics_settings() -> void:
 		_fern_mat.set_shader_parameter("fade_start", 18.0 if is_low else (32.0 if is_mobile else 38.0))
 		_fern_mat.set_shader_parameter("fade_end", 22.5 if is_low else (37.0 if is_mobile else 43.0))
 		_fern_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if (is_low or not _cloud_shadows_active) else 0.42)
+	if _shrub_mat != null:
+		if want_grass_shader != null and _shrub_mat.shader != want_grass_shader:
+			_shrub_mat.shader = want_grass_shader
+		_shrub_mat.set_shader_parameter("low_quality", is_low)
+		_shrub_mat.set_shader_parameter("fade_start", 18.0 if is_low else (32.0 if is_mobile else 38.0))
+		_shrub_mat.set_shader_parameter("fade_end", 22.5 if is_low else (37.0 if is_mobile else 43.0))
+		_shrub_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if (is_low or not _cloud_shadows_active) else 0.42)
+	if _reed_mat != null:
+		if want_grass_shader != null and _reed_mat.shader != want_grass_shader:
+			_reed_mat.shader = want_grass_shader
+		_reed_mat.set_shader_parameter("low_quality", is_low)
+		_reed_mat.set_shader_parameter("fade_start", 17.0 if is_low else (30.0 if is_mobile else 36.0))
+		_reed_mat.set_shader_parameter("fade_end", 21.5 if is_low else (35.0 if is_mobile else 41.0))
+		_reed_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if (is_low or not _cloud_shadows_active) else 0.42)
+	if _flower_mat != null:
+		if want_grass_shader != null and _flower_mat.shader != want_grass_shader:
+			_flower_mat.shader = want_grass_shader
+		_flower_mat.set_shader_parameter("low_quality", is_low)
+		_flower_mat.set_shader_parameter("fade_start", 15.0 if is_low else (26.0 if is_mobile else 32.0))
+		_flower_mat.set_shader_parameter("fade_end", 19.0 if is_low else (31.0 if is_mobile else 37.0))
+		_flower_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if (is_low or not _cloud_shadows_active) else 0.42)
 	if _trunk_mat != null:
 		_trunk_mat.normal_enabled = (not is_low) and (_trunk_mat.normal_texture != null)
 	if _rock_mat != null:
@@ -1449,6 +1700,12 @@ func set_cloud_shadow_enabled(enabled: bool) -> void:
 		_grass_far_mat.set_shader_parameter("cloud_shadow_strength", grass_cs)
 	if _fern_mat != null:
 		_fern_mat.set_shader_parameter("cloud_shadow_strength", grass_cs)
+	if _shrub_mat != null:
+		_shrub_mat.set_shader_parameter("cloud_shadow_strength", grass_cs)
+	if _reed_mat != null:
+		_reed_mat.set_shader_parameter("cloud_shadow_strength", grass_cs)
+	if _flower_mat != null:
+		_flower_mat.set_shader_parameter("cloud_shadow_strength", grass_cs)
 	for c_mat: ShaderMaterial in [_pine_canopy_mat, _tropical_canopy_mat, _olive_canopy_mat]:
 		if c_mat != null:
 			c_mat.set_shader_parameter("cloud_shadow_strength", canopy_cs)
