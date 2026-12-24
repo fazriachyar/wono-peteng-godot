@@ -4247,7 +4247,7 @@ func _build_phone_archives_view() -> void:
 		has_any = true
 		_add_archive_item_card(
 			"Sobekan Catatan Nakas",
-			"\"Darma tidak cuti! Jangan percaya laporan kantor. Segel Dukuh Sela melemah - jangan keluar jalur malam!\"",
+			"\"Aku tidak cuti! Jangan percaya laporan kantor. Segel Dukuh Sela melemah - jangan keluar jalur malam!\"",
 			""
 		)
 	if QuestManager.ch1_day6_halte_note_found or GameManager.has_profile_evidence("halte_note"):

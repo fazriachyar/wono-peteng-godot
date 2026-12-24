@@ -1,1 +1,1 @@
-v1.2.57 (v241): Dialog & voiceline khusus Hari 5 untuk 5 warga Desa Kalirejo + jalur achievement good_neighbor via Pak Slamet [APK_REQUIRED]
+v1.2.58 (v242): Update tekstur Kalender & Papan Piket ke November 2026, upgrade sobekan catatan Pak Darma ('Aku tidak cuti!'), & kop Jawa Tengah Register 1996 [APK_REQUIRED]

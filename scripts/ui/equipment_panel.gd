@@ -445,7 +445,7 @@ func _rebuild_clues_summary() -> void:
 	if QuestManager.ch1_logbook_read:
 		lines.append("• Buku Log Pak Darma (3 halaman terakhir sobek)")
 	if QuestManager.ch1_torn_pages_found:
-		lines.append("• Sobekan Catatan Nakas: \"Darma tidak cuti — segel Dukuh Sela melemah!\"")
+		lines.append("• Sobekan Catatan Nakas: \"Aku tidak cuti — segel Dukuh Sela melemah!\"")
 	if QuestManager.ch1_day3_supplies_packed:
 		lines.append("• Bekal Darurat & Baterai Cadangan Dapur")
 	if GameManager.ch2_returned_to_post:

@@ -2795,10 +2795,10 @@ func handle_story_action(action_id: String) -> bool:
 			AchievementManager.check_archivist()
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -4.0, 0.03)
 			AudioManager.play_voice("res://assets/audio/voices/voice_bima_torn_pages.ogg")
-			_add_log("Sobekan Log Pak Darma (Hari 6)", "Sesuai memo dari Kantor Dinas, di atas nakas kamar tidur Pos Sektor IV terselip sobekan halaman log: \"Darma tidak cuti! Jangan percaya laporan kantor. Segel Dukuh Sela melemah - jangan keluar jalur malam!\" Tidur sebelum Hari ke-7.")
+			_add_log("Sobekan Log Pak Darma (Hari 6)", "Sesuai memo dari Kantor Dinas, di atas nakas kamar tidur Pos Sektor IV terselip sobekan halaman log: \"Aku tidak cuti! Jangan percaya laporan kantor. Segel Dukuh Sela melemah - jangan keluar jalur malam!\" Tidur sebelum Hari ke-7.")
 			GameManager.push_notification(
 				"Sobekan Kertas — Catatan Pak Darma",
-				"\"DARMA TIDAK CUTI! JANGAN PERCAYA LAPORAN KANTOR. SEGEL DUKUH SELA MELEMAH.\" Istirahat di ranjang kamar tidur sebelum menghadapi Hari ke-7.",
+				"\"AKU TIDAK CUTI! JANGAN PERCAYA LAPORAN KANTOR. SEGEL DUKUH SELA MELEMAH.\" Istirahat di ranjang kamar tidur sebelum menghadapi Hari ke-7.",
 				7.0
 			)
 			GameManager.cutscene_requested.emit("day3_torn_pages")
