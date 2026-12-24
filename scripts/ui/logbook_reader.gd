@@ -32,6 +32,8 @@ func _ready() -> void:
 	_load_fonts()
 	_build_pages_data()
 	_build_ui()
+	if GameManager.has_signal("language_changed"):
+		GameManager.language_changed.connect(_on_language_changed)
 
 
 func _load_fonts() -> void:
@@ -46,33 +48,33 @@ func _load_fonts() -> void:
 func _build_pages_data() -> void:
 	_pages = [
 		{
-			"title": "BUKU LOG POS PENGAWASAN SEKTOR IV",
-			"subtitle": "DINAS KEHUTANAN — PANDUAN TUGAS POLISI HUTAN (POLHUT)",
-			"body": "Pemegang Tugas Sebelumnya: Darma Wijaya (NIP. 19640812-04)\nLokasi: Pos Sektor IV — Pinggir Hutan Wono Peteng\n\nBuku ini wajib dibaca setiap petugas baru sebelum memulai dinas malam. Seluruh prosedur jaga, perawatan alat pos, serta catatan anomali lapangan dicatat secara berurutan di halaman berikut.\n\n[i]\"Hutan ini bukan sekadar pepohonan dan kabut. Patuhi aturan pos bila ingin pulang dengan selamat.\"[/i] — Darma",
+			"title": Loc.t("logbook.p1_title"),
+			"subtitle": Loc.t("logbook.p1_sub"),
+			"body": Loc.t("logbook.p1_body"),
 			"is_torn": false,
 		},
 		{
-			"title": "SOP HARIAN POLISI HUTAN (1/2)",
-			"subtitle": "PERAWATAN POS & LOGISTIK HARIAN",
-			"body": "1. [b]GENSET & PENERANGAN:[/b] Periksa bahan bakar jerigen di gudang belakang. Nyalakan Genset sebelum pukul 18.00 WIB agar lampu pos dan pemancar Radio HT berfungsi normal.\n\n2. [b]PEMBERSIHAN JALUR POS:[/b] Gunakan Kapak Dinas untuk membersihkan dahan atau kayu tumbang di halaman pos agar akses evakuasi tetap terbuka.\n\n3. [b]KETAHANAN FISIK:[/b] Kelola stamina, kebutuhan makan (kopi dapur, buah berry, madu liar), serta cadangan baterai senter (getah pinus/resin) selama bertugas.",
+			"title": Loc.t("logbook.p2_title"),
+			"subtitle": Loc.t("logbook.p2_sub"),
+			"body": Loc.t("logbook.p2_body"),
 			"is_torn": false,
 		},
 		{
-			"title": "SOP HARIAN POLISI HUTAN (2/2)",
-			"subtitle": "PROTOKOL RADIO HT & PATROLI BATAS",
-			"body": "4. [b]PATROLI PATOK BATAS:[/b] Lakukan pengecekan rutin pada patok batas hutan di sisi barat, utara, dan timur sebelum senja turun.\n\n5. [b]LAPORAN MALAM RADIO HT:[/b] Hubungi Kepala Sektor (Pak Hendra) setiap malam lewat Radio HT di meja jaga untuk melaporkan kondisi pos dan gangguan cuaca.\n\n6. [b]LARANGAN KERAS:[/b] Jangan pernah membuka Gerbang Utara atau melangkah masuk ke kawasan Hutan Larangan setelah gelap, apapun suara yang terdengar dari balik kabut.",
+			"title": Loc.t("logbook.p3_title"),
+			"subtitle": Loc.t("logbook.p3_sub"),
+			"body": Loc.t("logbook.p3_body"),
 			"is_torn": false,
 		},
 		{
-			"title": "CATATAN LAPANGAN PAK DARMA",
-			"subtitle": "ENTRI TERAKHIR — HARI KE-14 DINAS",
-			"body": "Pukul 21.40 WIB — Kabut turun terlalu cepat dari arah utara. Lampu beranda sempat berkedip tiga kali padahal voltase genset stabil.\n\nPukul 22.15 WIB — Terdengar bunyi kentongan kayu dari balik Gerbang Utara. Tidak ada warga yang tinggal di dalam hutan sejak Dukuh Sela dikosongkan. Saat saya periksa beranda pagi harinya, ada jejak lumpur basah mengarah tepat ke depan pintu utama.",
+			"title": Loc.t("logbook.p4_title"),
+			"subtitle": Loc.t("logbook.p4_sub"),
+			"body": Loc.t("logbook.p4_body"),
 			"is_torn": false,
 		},
 		{
-			"title": "CATATAN LAPANGAN PAK DARMA",
-			"subtitle": "ENTRI TERAKHIR — HARI KE-17 DINAS",
-			"body": "Frekuensi Radio HT tidak lagi bersih. Setiap kali saya memanggil kantor pusat, sinyal terputus oleh suara kresek-kresek panjang — lalu ada suara yang menirukan panggilan saya sendiri dari arah pepohonan.\n\nSaya melaporkan temuan aneh dekat batas Dukuh Sela ke Pak Hendra, tetapi beliau menyuruh saya diam dan menyebut itu cuma halusinasi kelelahan. Ada sesuatu yang sengaja ditutupi dari arsip Sektor IV...",
+			"title": Loc.t("logbook.p5_title"),
+			"subtitle": Loc.t("logbook.p5_sub"),
+			"body": Loc.t("logbook.p5_body"),
 			"is_torn": false,
 		},
 		{
@@ -221,9 +223,24 @@ func open_book(first_time: bool) -> void:
 	_is_first_time = first_time
 	_torn_reached = false
 	_current_page = 0
+	_build_pages_data()
 	visible = true
 	_render_page()
 	AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -11.0, 0.08)
+
+
+func _on_language_changed(_lang: String) -> void:
+	refresh_language()
+
+
+func refresh_language() -> void:
+	_build_pages_data()
+	if _close_btn != null:
+		_close_btn.text = Loc.t("logbook.close")
+	if _prev_btn != null:
+		_prev_btn.text = Loc.t("logbook.prev")
+	if visible:
+		_render_page()
 
 
 func close_book() -> void:
@@ -253,15 +270,19 @@ func _render_page() -> void:
 	_sub_lbl.text = str(p.get("subtitle", ""))
 	_body_lbl.text = str(p.get("body", ""))
 	_body_lbl.scroll_to_line(0)
-	_page_num_lbl.text = "Halaman %d / %d" % [_current_page + 1, _pages.size()]
+	if _close_btn != null:
+		_close_btn.text = Loc.t("logbook.close")
+	if _prev_btn != null:
+		_prev_btn.text = Loc.t("logbook.prev")
+	_page_num_lbl.text = Loc.tf("logbook.page_fmt", [_current_page + 1, _pages.size()])
 	_prev_btn.disabled = (_current_page <= 0)
 
 	if is_last:
-		_next_btn.text = "Periksa Sobekan" if _is_first_time else "Selesai Baca"
+		_next_btn.text = Loc.t("logbook.inspect_torn") if _is_first_time else Loc.t("logbook.done_reading")
 		_next_btn.add_theme_stylebox_override("normal", _make_btn_style(Color(0.92, 0.94, 0.97, 0.95), Color(1.0, 1.0, 1.0, 0.65)))
 		_next_btn.add_theme_color_override("font_color", Color(0.06, 0.07, 0.09))
 	else:
-		_next_btn.text = "Berikutnya >"
+		_next_btn.text = Loc.t("logbook.next")
 		_next_btn.add_theme_stylebox_override("normal", _make_btn_style(Color(0.12, 0.13, 0.16, 0.95), Color(1.0, 1.0, 1.0, 0.36)))
 		_next_btn.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
 

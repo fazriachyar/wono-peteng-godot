@@ -1,1 +1,1 @@
-feat(i18n): fondasi multi-bahasa JSON + pemilih bahasa di Options (auto sistem/ID/EN) + migrasi UI utama (v1.2.86)
+v1.2.87 (patch v271): Multi-language Tahap 2 (cutscenes, quests, logbook, phone SMS, items & Warung EN via Loc.tr_story + story_en.json), cumulative with v268-v270 (Multi-language UI foundation, boss dynamic dodge, random QTE dodge & HP rebalance)

@@ -1175,8 +1175,8 @@ func _on_target_changed(target: Interactable) -> void:
 
 
 func _on_notification(title: String, body: String, duration: float) -> void:
-	_notif_title.text = title
-	_notif_body.text = body
+	_notif_title.text = Loc.tr_story(title)
+	_notif_body.text = Loc.tr_story(body)
 	_notif_panel.visible = true
 	_notif_timer = duration
 	_flag_phone_app_badge_from_notif(title, body)
@@ -1194,7 +1194,7 @@ func _refresh_quest_ui() -> void:
 	_quest_btn_label.text = "Quest (%s)" % QuestManager.get_completed_ratio()
 	if _map_btn_label != null:
 		var ch2_err: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2)
-		_map_btn_label.text = "Peta (NO SIGNAL)" if ch2_err else "Peta (GPS: ON)"
+		_map_btn_label.text = Loc.t("hud.map_no_signal") if ch2_err else Loc.t("hud.map_gps_on")
 		_map_btn_label.add_theme_color_override("font_color", Color(1.0, 0.56, 0.48) if ch2_err else Color(0.98, 0.98, 0.98))
 
 	for child: Node in _quest_list_vbox.get_children():
@@ -1209,14 +1209,14 @@ func _refresh_quest_ui() -> void:
 			active_vb.add_theme_constant_override("separation", 3)
 			active_box.add_child(active_vb)
 			var active_lbl: Label = Label.new()
-			active_lbl.text = "TUGAS AKTIF: " + short_text
+			active_lbl.text = Loc.t("hud.active_task_prefix") + short_text
 			active_lbl.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99))
 			active_lbl.add_theme_font_size_override("font_size", 17)
 			active_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			active_vb.add_child(active_lbl)
 			if not loc_hint.is_empty():
 				var loc_lbl: Label = Label.new()
-				loc_lbl.text = "Lokasi: " + loc_hint
+				loc_lbl.text = Loc.t("hud.location_prefix") + loc_hint
 				loc_lbl.add_theme_color_override("font_color", Color(0.76, 0.80, 0.86))
 				loc_lbl.add_theme_font_size_override("font_size", 14)
 				loc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1232,7 +1232,7 @@ func _refresh_quest_ui() -> void:
 
 	var log_lines: PackedStringArray = PackedStringArray()
 	for entry: String in QuestManager.journal_entries:
-		log_lines.append("- " + entry)
+		log_lines.append("- " + Loc.tr_story(entry))
 	_journal_text.text = "\n".join(log_lines)
 	_refresh_phone_messages()
 	if _phone_panel != null and _phone_panel.visible and (_phone_active_app == "tasks" or _phone_active_app == "map" or _phone_active_app == "notes"):
@@ -1397,9 +1397,9 @@ func _refresh_phone_messages() -> void:
 	# Tampilan 1: Daftar Kontak (seperti WhatsApp / SMS)
 	if _phone_active_contact_id.is_empty():
 		if _phone_app_title != null:
-			_phone_app_title.text = "PESAN"
+			_phone_app_title.text = Loc.t("hud.phone_messages_title")
 		var emerg_btn: Button = Button.new()
-		emerg_btn.text = "Kontak Darurat (Panggil)"
+		emerg_btn.text = Loc.t("hud.phone_emergency_btn")
 		emerg_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		emerg_btn.custom_minimum_size = Vector2(0, 36)
 		emerg_btn.add_theme_font_size_override("font_size", 12)
@@ -1410,15 +1410,15 @@ func _refresh_phone_messages() -> void:
 		_phone_messages_vbox.add_child(emerg_btn)
 		for th: Dictionary in threads:
 			var cid: String = str(th["id"])
-			var cname: String = str(th["name"])
-			var crole: String = str(th["role"])
+			var cname: String = Loc.tr_story(str(th["name"]))
+			var crole: String = Loc.tr_story(str(th["role"]))
 			var msgs: Array = th["messages"] as Array
 			var unread_c: int = _get_contact_unread_count(th)
 			var last_preview: String = ""
 			if not msgs.is_empty():
 				var lm: Dictionary = msgs[msgs.size() - 1] as Dictionary
-				var prefix: String = "Kamu: " if bool(lm.get("mine", false)) else ""
-				last_preview = prefix + str(lm.get("text", ""))
+				var prefix: String = Loc.t("hud.phone_you_prefix") if bool(lm.get("mine", false)) else ""
+				last_preview = prefix + Loc.tr_story(str(lm.get("text", "")))
 				if last_preview.length() > 54:
 					last_preview = last_preview.substr(0, 52) + "..."
 
@@ -1520,14 +1520,14 @@ func _refresh_phone_messages() -> void:
 		_phone_app_unread["messages"] = 0
 
 	if _phone_app_title != null:
-		_phone_app_title.text = str(active_thread["name"]).to_upper()
+		_phone_app_title.text = Loc.tr_story(str(active_thread["name"])).to_upper()
 
 	var top_bar: HBoxContainer = HBoxContainer.new()
 	top_bar.add_theme_constant_override("separation", 8)
 	_phone_messages_vbox.add_child(top_bar)
 
 	var back_contacts_btn: Button = Button.new()
-	back_contacts_btn.text = "← Daftar Kontak"
+	back_contacts_btn.text = Loc.t("hud.phone_back_contacts")
 	back_contacts_btn.custom_minimum_size = Vector2(126, 30)
 	back_contacts_btn.add_theme_font_size_override("font_size", 12)
 	back_contacts_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.12, 0.14, 0.18, 0.95), Color(1.0, 1.0, 1.0, 0.24), 8, 1))
@@ -1539,7 +1539,7 @@ func _refresh_phone_messages() -> void:
 	top_bar.add_child(back_contacts_btn)
 
 	var role_lbl: Label = Label.new()
-	role_lbl.text = str(active_thread["role"])
+	role_lbl.text = Loc.tr_story(str(active_thread["role"]))
 	role_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	role_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	role_lbl.add_theme_font_size_override("font_size", 11)
@@ -1563,7 +1563,7 @@ func _refresh_phone_messages() -> void:
 		vb.add_child(sender_lbl)
 
 		var body_lbl: Label = Label.new()
-		body_lbl.text = str(msg["text"])
+		body_lbl.text = Loc.tr_story(str(msg["text"]))
 		body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		body_lbl.add_theme_font_size_override("font_size", 13)
 		body_lbl.add_theme_color_override("font_color", Color(0.94, 0.95, 0.96))
@@ -3980,6 +3980,9 @@ func _apply_all_localization() -> void:
 		_refresh_chapter_select_ui()
 	if _warung_shop_panel != null and _warung_shop_panel.visible:
 		_refresh_warung_shop()
+	_refresh_quest_ui()
+	if _logbook_reader != null:
+		_logbook_reader.refresh_language()
 
 
 func _refresh_language_selector_ui() -> void:
@@ -5884,9 +5887,10 @@ func _on_achievement_unlocked(ach_data: Dictionary) -> void:
 func set_cutscene_subtitle(text: String) -> void:
 	if _cutscene_sub_label == null:
 		return
-	if _cutscene_sub_label.text == text:
+	var localized: String = Loc.tr_story(text)
+	if _cutscene_sub_label.text == localized:
 		return
-	_cutscene_sub_label.text = text
+	_cutscene_sub_label.text = localized
 	if _cutscene_sub_tween != null and _cutscene_sub_tween.is_valid():
 		_cutscene_sub_tween.kill()
 	if text.is_empty():
@@ -5915,7 +5919,7 @@ func show_cutscene_chat(sender: String, messages: Array) -> void:
 		var bubble: PanelContainer = PanelContainer.new()
 		bubble.add_theme_stylebox_override("panel", _make_box_style(Color(0.10, 0.20, 0.18, 0.95), Color(0.28, 0.62, 0.50, 0.65), 10, 1))
 		var lbl: Label = Label.new()
-		lbl.text = str(msg_item)
+		lbl.text = Loc.tr_story(str(msg_item))
 		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lbl.add_theme_font_size_override("font_size", 14)
 		lbl.add_theme_color_override("font_color", Color(0.95, 0.97, 0.96))
@@ -5926,13 +5930,13 @@ func show_cutscene_chat(sender: String, messages: Array) -> void:
 func show_cutscene_choices(prompt_title: String, choices: Array) -> void:
 	if _cutscene_choice_panel == null or _cutscene_choice_vbox == null:
 		return
-	_cutscene_choice_title.text = prompt_title
+	_cutscene_choice_title.text = Loc.tr_story(prompt_title)
 	for ch: Node in _cutscene_choice_vbox.get_children():
 		ch.queue_free()
 	for idx: int in range(choices.size()):
 		var item: Dictionary = choices[idx] as Dictionary
 		var c_id: String = str(item.get("id", ""))
-		var c_label: String = str(item.get("label", ""))
+		var c_label: String = Loc.tr_story(str(item.get("label", "")))
 		var btn: Button = Button.new()
 		btn.text = c_label
 		btn.custom_minimum_size = Vector2(0, 46)

@@ -509,19 +509,19 @@ func _rebuild_inventory_list() -> void:
 		hb.add_child(tvb)
 
 		var name_lbl: Label = Label.new()
-		name_lbl.text = "%s  (x%d)" % [str(meta.get("name", item_id)), qty]
+		name_lbl.text = "%s  (x%d)" % [Loc.tr_story(str(meta.get("name", item_id))), qty]
 		name_lbl.add_theme_font_size_override("font_size", 13)
 		name_lbl.add_theme_color_override("font_color", Color(0.98, 0.93, 0.82))
 		tvb.add_child(name_lbl)
 
 		var eff_lbl: Label = Label.new()
-		eff_lbl.text = str(meta.get("effect", ""))
+		eff_lbl.text = Loc.tr_story(str(meta.get("effect", "")))
 		eff_lbl.add_theme_font_size_override("font_size", 11)
 		eff_lbl.add_theme_color_override("font_color", Color(0.58, 0.88, 0.64))
 		tvb.add_child(eff_lbl)
 
 		var desc_lbl: Label = Label.new()
-		desc_lbl.text = str(meta.get("desc", ""))
+		desc_lbl.text = Loc.tr_story(str(meta.get("desc", "")))
 		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		desc_lbl.add_theme_font_size_override("font_size", 11)
 		desc_lbl.add_theme_color_override("font_color", Color(0.70, 0.74, 0.78))

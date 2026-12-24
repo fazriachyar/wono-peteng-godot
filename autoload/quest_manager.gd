@@ -556,27 +556,27 @@ func get_wait_prompt_label() -> String:
 func get_chapter_title() -> String:
 	match GameManager.current_chapter:
 		GameManager.ChapterId.CHAPTER_2B:
-			return "Chapter 2B — Jalur Jurang Kabut"
+			return Loc.t("chapter.2b")
 		GameManager.ChapterId.CHAPTER_3:
-			return "Chapter 3 — Dukuh Sela"
+			return Loc.t("chapter.3")
 		GameManager.ChapterId.CHAPTER_4:
-			return "Chapter 4 — Stasiun Loko Tua"
+			return Loc.t("chapter.4")
 		GameManager.ChapterId.CHAPTER_5:
-			return "Chapter 5 — Pos Induk Kehutanan"
+			return Loc.t("chapter.5")
 		GameManager.ChapterId.CHAPTER_6:
-			return "Chapter 6 — Rawa Paku Bumi"
+			return Loc.t("chapter.6")
 		GameManager.ChapterId.CHAPTER_7:
-			return "Chapter 7 — Jantung Wono Peteng"
+			return Loc.t("chapter.7")
 		GameManager.ChapterId.CHAPTER_1:
 			if GameManager.ch2_returned_to_post:
-				return "Menuju Dukuh Sela — Pos Sektor IV"
+				return Loc.t("chapter.1_to_dukuh")
 			if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA:
-				return "Hari %d — Desa Kalirejo" % GameManager.current_day
+				return Loc.tf("chapter.1_desa", [GameManager.current_day])
 			if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS:
-				return "Hari %d — Kantor Dinas Kehutanan" % GameManager.current_day
-			return "Hari %d — Pos Sektor IV" % GameManager.current_day
+				return Loc.tf("chapter.1_kantor", [GameManager.current_day])
+			return Loc.tf("chapter.1_post", [GameManager.current_day])
 		_:
-			return "Hutan Larangan — %s" % GameManager.get_forest_zone_name()
+			return Loc.tf("chapter.2_forest", [Loc.tr_story(GameManager.get_forest_zone_name())])
 
 
 func _make_obj(
@@ -591,10 +591,10 @@ func _make_obj(
 ) -> Dictionary:
 	return {
 		"id": id,
-		"title": title,
-		"short_hud_text": short_hud_text,
-		"phone_detail": phone_detail,
-		"location_hint": location_hint,
+		"title": Loc.tr_story(title),
+		"short_hud_text": Loc.tr_story(short_hud_text),
+		"phone_detail": Loc.tr_story(phone_detail),
+		"location_hint": Loc.tr_story(location_hint),
 		"target_npc": target_npc,
 		"target_pos": target_pos,
 		"chapter": int(GameManager.current_chapter),
@@ -1846,10 +1846,11 @@ func get_visible_quest_checklist() -> Array[Dictionary]:
 	var all_items: Array[Dictionary] = get_quest_checklist()
 	var visible: Array[Dictionary] = []
 	for item: Dictionary in all_items:
+		var loc_txt: String = Loc.tr_story(str(item["text"]))
 		if bool(item["done"]):
-			visible.append({"text": str(item["text"]), "done": true, "active": false})
+			visible.append({"text": loc_txt, "done": true, "active": false})
 		else:
-			visible.append({"text": str(item["text"]), "done": false, "active": true})
+			visible.append({"text": loc_txt, "done": false, "active": true})
 			break
 	return visible
 
@@ -4724,8 +4725,18 @@ func get_warung_stock_remaining(item_id: String, base_stock: int) -> int:
 	return maxi(0, max_s - bought)
 
 
+func _localize_catalog(items: Array[Dictionary]) -> Array[Dictionary]:
+	if Loc.get_active_language() == Loc.DEFAULT_FALLBACK_LANG:
+		return items
+	for entry: Dictionary in items:
+		for k: String in ["name", "label", "desc", "effect", "npc", "title", "reward_text", "progress_text"]:
+			if entry.has(k) and entry[k] is String:
+				entry[k] = Loc.tr_story(str(entry[k]))
+	return items
+
+
 func get_warung_buy_catalog() -> Array[Dictionary]:
-	return [
+	return _localize_catalog([
 		{
 			"id": "kopi_tubruk",
 			"name": "Kopi Tubruk Sachet",
@@ -4780,11 +4791,11 @@ func get_warung_buy_catalog() -> Array[Dictionary]:
 			"stock": 4,
 			"icon": "res://assets/textures/items/item_bamboo_water.png",
 		},
-	]
+	])
 
 
 func get_warung_upgrade_catalog() -> Array[Dictionary]:
-	return [
+	return _localize_catalog([
 		{
 			"id": "upg_led_module",
 			"name": "Modul LED Hemat Daya",
@@ -4817,25 +4828,25 @@ func get_warung_upgrade_catalog() -> Array[Dictionary]:
 			"price": 75000,
 			"icon": "res://assets/textures/items/item_upg_oil.png",
 		},
-	]
+	])
 
 
 func get_warung_sell_catalog() -> Array[Dictionary]:
-	return [
+	return _localize_catalog([
 		{"id": "mushroom", "name": "Jamur Hutan", "price": 12000, "icon": "res://assets/textures/items/item_mushroom.png"},
 		{"id": "berry", "name": "Buah Berry Hutan", "price": 10000, "icon": "res://assets/textures/items/item_berry.png"},
 		{"id": "herb", "name": "Daun Herbal Hutan", "price": 16000, "icon": "res://assets/textures/items/item_herb.png"},
 		{"id": "resin", "name": "Getah Pinus (Resin)", "price": 22000, "icon": "res://assets/textures/items/item_resin.png"},
 		{"id": "honey", "name": "Sarang Madu Liar", "price": 32000, "icon": "res://assets/textures/items/item_honey.png"},
 		{"id": "bamboo_water", "name": "Air Bambu", "price": 9000, "icon": "res://assets/textures/items/item_bamboo_water.png"},
-	]
+	])
 
 
 func get_titipan_catalog() -> Array[Dictionary]:
 	var mush_have: int = int(consumables.get("mushroom", 0))
 	var resin_have: int = int(consumables.get("resin", 0))
 	var wiro_proof: bool = ch1_notice_board_inspected or ch1_logbook_read or ch1_day5_darma_desk_checked
-	return [
+	return _localize_catalog([
 		{
 			"id": "ratna_herbal",
 			"giver": "Bu Ratna (Warga Kalirejo)",
@@ -4869,7 +4880,7 @@ func get_titipan_catalog() -> Array[Dictionary]:
 			"done": int(titipan_warga.get("wiro_patok", 0)) >= 2,
 			"icon": "res://assets/textures/items/item_upg_oil.png",
 		},
-	]
+	])
 
 
 func get_ready_titipan_count() -> int:
