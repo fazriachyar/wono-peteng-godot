@@ -1,1 +1,1 @@
-perf(assets): compress PNG textures, GLB embedded images, .import VRAM/WebP & OGG audio without removing content [APK_REQUIRED]
+build(android): disable 32-bit armeabi-v7a, ship arm64-v8a only to reduce APK size [APK_REQUIRED]
