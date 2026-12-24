@@ -251,7 +251,7 @@ func _on_chapter_changed(_new_chapter: GameManager.ChapterId) -> void:
 
 
 func has_axe() -> bool:
-	return true
+	return QuestManager.ch1_axe_collected or int(GameManager.current_chapter) >= 2 or GameManager.current_day >= 2 or GameManager.god_mode_enabled
 
 
 func is_axe_equipped() -> bool:

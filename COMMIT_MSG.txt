@@ -1,1 +1,1 @@
-feat(ui): polish HP Bima, Tugas simpel, hilangkan scrollbar kanan & thumbnail Galeri realistis [APK_REQUIRED]
+feat(gameplay,art): kapak gantung dapur, Equipment 3 kategori, hapus jumpscare 3 biome Hutan Larangan, & redesign tekstur tas Bima/Jaka [APK_REQUIRED]

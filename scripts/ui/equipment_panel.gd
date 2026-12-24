@@ -333,7 +333,7 @@ func _rebuild_equipment_list() -> void:
 			refresh()
 	)
 
-	var axe_unlocked: bool = (_player_ref != null and _player_ref.has_method("has_axe") and bool(_player_ref.call("has_axe"))) or QuestManager.ch1_supply_collected or int(GameManager.current_chapter) >= 2
+	var axe_unlocked: bool = (_player_ref != null and _player_ref.has_method("has_axe") and bool(_player_ref.call("has_axe"))) or QuestManager.ch1_axe_collected or int(GameManager.current_chapter) >= 2
 	if axe_unlocked:
 		var axe_on: bool = _player_ref != null and _player_ref.has_method("is_axe_equipped") and bool(_player_ref.call("is_axe_equipped"))
 		_add_equip_row(

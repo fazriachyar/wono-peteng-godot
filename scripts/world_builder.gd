@@ -639,6 +639,8 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	bag_vis.visible = (GameManager.current_day >= 2 or QuestManager.ch1_day1_unpacked)
 	parent.add_child(bag_vis)
 	var loaded_bag: bool = _try_spawn_glb(bag_vis, "res://assets/models/bima_backpack.glb", Vector3(2.35, fy + 0.01, -0.95), Vector3.ONE, 162.0)
+	if loaded_bag:
+		_apply_backpack_texture(bag_vis, "res://assets/textures/bima_backpack.png")
 	if not loaded_bag:
 		var pack_mat: StandardMaterial3D = StandardMaterial3D.new()
 		pack_mat.albedo_color = Color(0.20, 0.27, 0.18)
@@ -661,6 +663,31 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	_spawn_invisible_interactable(
 		parent, "KitchenEmergencyObj", "Kemas Logistik Darurat (Baterai & Air)", "pack_emergency_supplies",
 		Vector3(2.40, fy + 1.04, -4.55), Vector3(1.05, 0.90, 0.90), true, false
+	)
+	# 2b. Kapak Dinas tergantung di dinding dapur belakang Pos Sektor IV (diambil manual oleh pemain)
+	var kitchen_axe_vis: Node3D = Node3D.new()
+	kitchen_axe_vis.name = "KitchenAxeVisual"
+	kitchen_axe_vis.visible = (not QuestManager.ch1_axe_collected and GameManager.current_day == 1)
+	parent.add_child(kitchen_axe_vis)
+	var peg_mat: StandardMaterial3D = StandardMaterial3D.new()
+	peg_mat.albedo_color = Color(0.22, 0.23, 0.25)
+	peg_mat.metallic = 0.72
+	peg_mat.roughness = 0.42
+	_spawn_box(kitchen_axe_vis, "KitchenAxePegL", Vector3(-0.34, fy + 1.48, -5.00), Vector3(0.03, 0.03, 0.11), peg_mat, false)
+	_spawn_box(kitchen_axe_vis, "KitchenAxePegR", Vector3(0.18, fy + 1.48, -5.00), Vector3(0.03, 0.03, 0.11), peg_mat, false)
+	if ResourceLoader.exists("res://assets/models/equipment/axe.glb"):
+		var axe_packed: PackedScene = ResourceLoader.load("res://assets/models/equipment/axe.glb") as PackedScene
+		if axe_packed != null:
+			var axe_inst: Node3D = axe_packed.instantiate() as Node3D
+			if axe_inst != null:
+				axe_inst.name = "KitchenAxeMesh"
+				axe_inst.position = Vector3(-0.08, fy + 1.49, -4.95)
+				axe_inst.rotation_degrees = Vector3(0.0, 0.0, -82.0)
+				axe_inst.scale = Vector3(0.95, 0.95, 0.95)
+				kitchen_axe_vis.add_child(axe_inst)
+	_spawn_invisible_interactable(
+		parent, "KitchenAxeObj", "Ambil Kapak Dinas (Dapur)", "pickup_kitchen_axe",
+		Vector3(-0.08, fy + 1.48, -4.85), Vector3(1.10, 1.00, 0.95), true, false
 	)
 
 	# 3. Pintu Depan Pos (Kunci malam Hari 1 & cek jejak lumpur pagi Hari 2)
@@ -2037,9 +2064,37 @@ static func _find_skeleton(root: Node) -> Skeleton3D:
 	return null
 
 
-static func attach_backpack_to_character(character_root: Node3D, fps_body_layer: bool = false) -> Node3D:
+static func _apply_backpack_texture(root: Node, tex_path: String) -> void:
+	if root == null or not ResourceLoader.exists(tex_path):
+		return
+	var tex: Texture2D = ResourceLoader.load(tex_path) as Texture2D
+	if tex == null:
+		return
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n is MeshInstance3D:
+			var mi: MeshInstance3D = n as MeshInstance3D
+			var sc: int = mi.get_surface_override_material_count()
+			for si: int in range(sc):
+				var base_m: Material = mi.get_active_material(si)
+				var sm: StandardMaterial3D = null
+				if base_m is StandardMaterial3D:
+					sm = (base_m as StandardMaterial3D).duplicate() as StandardMaterial3D
+				else:
+					sm = StandardMaterial3D.new()
+				sm.albedo_texture = tex
+				sm.albedo_color = Color.WHITE
+				sm.roughness = 0.86
+				mi.set_surface_override_material(si, sm)
+		for ch: Node in n.get_children():
+			stack.append(ch)
+
+
+static func attach_backpack_to_character(character_root: Node3D, fps_body_layer: bool = false, tex_path: String = "res://assets/textures/bima_backpack.png") -> Node3D:
 	if character_root == null or not is_instance_valid(character_root):
-		return null
+		_apply_backpack_texture(null, tex_path)
+	return null
 	var glb_path: String = "res://assets/models/bima_backpack.glb"
 	if not ResourceLoader.exists(glb_path):
 		return null
@@ -4609,7 +4664,11 @@ static func _build_ch1_narrative_detailing(
 	day6_halte.name = "Ch1Day6HalteProp"
 	day6_halte.visible = (GameManager.current_day >= 6)
 	parent.add_child(day6_halte)
-	_try_spawn_glb(day6_halte, "res://assets/models/bima_backpack.glb", Vector3(-1.65, halte_y + 0.56, 58.95), Vector3(0.72, 0.72, 0.72), 0.55)
+	var jaka_bag_holder: Node3D = Node3D.new()
+	jaka_bag_holder.name = "JakaBackpackHalte"
+	day6_halte.add_child(jaka_bag_holder)
+	if _try_spawn_glb(jaka_bag_holder, "res://assets/models/bima_backpack.glb", Vector3(-1.65, halte_y + 0.56, 58.95), Vector3(0.72, 0.72, 0.72), 0.55):
+		_apply_backpack_texture(jaka_bag_holder, "res://assets/textures/jaka_backpack.png")
 	_try_spawn_glb(day6_halte, "res://assets/models/props_ch1/ch1_darma_folder_stack.glb", Vector3(-2.35, halte_y + 0.58, 58.92), Vector3(0.85, 0.85, 0.85), 0.28)
 
 	# d) Hari 7+: Bekas cakaran dalam & rantai gembok besi putus (Blender GLB) di Gerbang Hutan Larangan

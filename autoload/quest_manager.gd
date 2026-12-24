@@ -16,6 +16,7 @@ signal darma_photo_inspect_requested()
 var ch1_arrived_post: bool = false
 var ch1_hendra_briefed: bool = false
 var ch1_day1_unpacked: bool = false
+var ch1_axe_collected: bool = false
 var ch1_phone_tutorial_done: bool = false
 var ch1_phone_tutorial_apps: Array[String] = []
 var ch1_logbook_read: bool = false
@@ -203,6 +204,7 @@ func reset_all() -> void:
 	ch1_arrived_post = false
 	ch1_hendra_briefed = false
 	ch1_day1_unpacked = false
+	ch1_axe_collected = false
 	ch1_phone_tutorial_done = false
 	ch1_phone_tutorial_apps.clear()
 	ch1_logbook_read = false
@@ -2148,6 +2150,8 @@ func is_action_available(action_id: String) -> bool:
 			return day == 1 and not ch1_hendra_briefed
 		"day1_unpack":
 			return day == 1 and ch1_hendra_briefed and not ch1_day1_unpacked
+		"pickup_kitchen_axe":
+			return not ch1_axe_collected and day == 1
 		"read_logbook":
 			return ch1_day1_unpacked or day >= 2
 		"clear_yard_log_0", "clear_yard_log_1", "clear_yard_log_2", "clear_yard_log_3", "clear_yard_log_4", "clear_yard_log_5":
@@ -2432,9 +2436,23 @@ func handle_story_action(action_id: String) -> bool:
 			logbook_reader_requested.emit(not ch1_logbook_read)
 			return true
 
+		"pickup_kitchen_axe":
+			if ch1_axe_collected:
+				return false
+			ch1_axe_collected = true
+			AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -4.0, 0.05)
+			_add_log("Hari 1 - Dapur Pos", "Mengambil Kapak Dinas yang tergantung di dinding dapur Pos Sektor IV.")
+			GameManager.push_notification("Kapak Dinas Diambil", "Kapak Polhut dari dinding dapur kini tersedia di Equipment & hotbar bawah.", 4.5)
+			inventory_updated.emit()
+			quest_updated.emit()
+			return true
+
 		"clear_yard_log_0", "clear_yard_log_1", "clear_yard_log_2", "clear_yard_log_3", "clear_yard_log_4", "clear_yard_log_5":
 			if not ch1_logbook_read:
 				GameManager.push_notification("Belum Waktunya", "Taruh ransel di kamar dan baca Buku Log Pak Darma di ruang arsip dulu.", 4.0)
+				return false
+			if not ch1_axe_collected and GameManager.current_day == 1 and not GameManager.god_mode_enabled:
+				GameManager.push_notification("Butuh Kapak Dinas", "Ambil Kapak Dinas yang tergantung di dinding Dapur Pos Sektor IV terlebih dahulu!", 4.5)
 				return false
 			var yidx: int = int(action_id.split("_")[3])
 			if ch1_yard_logs_cleared[yidx]:
@@ -4095,6 +4113,7 @@ func serialize() -> Dictionary:
 		"ch1_arrived_post": ch1_arrived_post,
 		"ch1_hendra_briefed": ch1_hendra_briefed,
 		"ch1_day1_unpacked": ch1_day1_unpacked,
+		"ch1_axe_collected": ch1_axe_collected,
 		"ch1_phone_tutorial_done": ch1_phone_tutorial_done,
 		"ch1_phone_tutorial_apps": ch1_phone_tutorial_apps.duplicate(),
 		"ch1_logbook_read": ch1_logbook_read,
@@ -4239,6 +4258,7 @@ func serialize() -> Dictionary:
 func deserialize(data: Dictionary) -> void:
 	ch1_arrived_post = bool(data.get("ch1_arrived_post", false))
 	ch1_day1_unpacked = bool(data.get("ch1_day1_unpacked", false))
+	ch1_axe_collected = bool(data.get("ch1_axe_collected", (GameManager.current_day >= 2 or int(GameManager.current_chapter) >= 2)))
 	ch1_phone_tutorial_done = bool(data.get("ch1_phone_tutorial_done", bool(data.get("ch1_logbook_read", false))))
 	ch1_phone_tutorial_apps.clear()
 	var pt_raw: Variant = data.get("ch1_phone_tutorial_apps", [])
@@ -4798,6 +4818,7 @@ func apply_god_mode_unlocks() -> void:
 		"upg_amulet_oil": true,
 	}
 	ch1_supply_collected = true
+	ch1_axe_collected = true
 	ch1_logbook_read = true
 	ch1_notice_board_inspected = true
 	ch1_busi_collected = true

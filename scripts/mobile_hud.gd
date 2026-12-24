@@ -235,6 +235,7 @@ var _hotbar_item_ids: Array[String] = ["flashlight", "", "", "", ""]
 var _logbook_reader: LogbookReader = null
 var _keypad_modal: KeypadPuzzleModal = null
 var _phone_equip_selected_id: String = ""
+var _phone_equip_category: String = "tools"
 
 # Quest & Phone content nodes
 var _quest_list_vbox: VBoxContainer
@@ -1564,7 +1565,7 @@ func _refresh_inventory_ui() -> void:
 		_hotbar_icons[0].texture = ResourceLoader.load(str(icon_map["flashlight"])) as Texture2D
 	_hotbar_badges[0].text = "ON" if GameManager.flashlight_on else "OFF"
 
-	var axe_unlocked: bool = (_player != null and _player.has_axe()) or QuestManager.ch1_supply_collected or int(GameManager.current_chapter) >= 2
+	var axe_unlocked: bool = (_player != null and _player.has_axe()) or QuestManager.ch1_axe_collected or int(GameManager.current_chapter) >= 2
 	if axe_unlocked:
 		_hotbar_item_ids[1] = "axe"
 		if ResourceLoader.exists(str(icon_map["axe"])):
@@ -2937,7 +2938,7 @@ func _populate_phone_app(app_id: String) -> void:
 				hb.add_child(call_btn)
 				_phone_app_content.add_child(card)
 		"equipment":
-			_phone_app_title.text = "EQUIPMENT & TAS POLHUT"
+			_phone_app_title.text = "EQUIPMENT"
 			_build_phone_equipment_grid()
 		"stats":
 			_phone_app_title.text = "STAT & KONDISI BIMA"
@@ -2958,23 +2959,24 @@ func _populate_phone_app(app_id: String) -> void:
 
 
 func _build_phone_equipment_grid() -> void:
-	var slot_entries: Array[Dictionary] = []
-	# 1) Senter Taktis
-	slot_entries.append({
+	var all_entries: Array[Dictionary] = []
+	# 1) Alat & Senjata (Tools / Combat)
+	all_entries.append({
 		"id": "flashlight",
-		"name": "Senter Taktis Polhut",
+		"cat": "tools",
+		"name": "Senter Taktis",
 		"icon": "res://assets/textures/items/item_flashlight.png",
 		"badge": "ON" if GameManager.flashlight_on else "OFF",
 		"effect": "Baterai %d%%  |  Penerangan malam" % int(round(GameManager.flashlight_battery)),
 		"btn": "Matikan" if GameManager.flashlight_on else "Nyalakan",
 		"active": GameManager.flashlight_on,
 	})
-	# 2) Kapak Dinas
-	var axe_unlocked: bool = (_player != null and _player.has_axe()) or QuestManager.ch1_supply_collected or int(GameManager.current_chapter) >= 2
+	var axe_unlocked: bool = (_player != null and _player.has_axe()) or QuestManager.ch1_axe_collected or int(GameManager.current_chapter) >= 2
 	if axe_unlocked:
 		var axe_on: bool = (_player != null and _player.is_axe_equipped())
-		slot_entries.append({
+		all_entries.append({
 			"id": "axe",
+			"cat": "tools",
 			"name": "Kapak Dinas Hutan",
 			"icon": "res://assets/textures/items/item_axe.png",
 			"badge": "AKTIF" if axe_on else "SIAP",
@@ -2982,43 +2984,21 @@ func _build_phone_equipment_grid() -> void:
 			"btn": "Simpan" if axe_on else "Pegang",
 			"active": axe_on,
 		})
-	# 2b) Pistol Dinas Polhut 1996 (HK USP) - Khusus Bab 7 / GOD Mode
 	if QuestManager.ch5_handgun_found:
 		var hg_usable: bool = QuestManager.is_handgun_usable_now()
 		var hg_on: bool = (_player != null and _player.has_method("is_handgun_equipped") and bool(_player.call("is_handgun_equipped")))
 		var ammo_str: String = "%d" % QuestManager.handgun_ammo if GameManager.god_mode_enabled else "%d/5" % QuestManager.handgun_ammo
-		slot_entries.append({
+		all_entries.append({
 			"id": "handgun",
-			"name": "Pistol Dinas Polhut 1996 (HK USP)",
+			"cat": "tools",
+			"name": "Pistol Dinas 1996 (HK USP)",
 			"icon": "res://assets/textures/items/item_handgun_1996.png",
 			"badge": ("AKTIF" if hg_on else ("%s PLR" % ammo_str)) if hg_usable else "KOSONG",
 			"effect": ("Siap (%s Peluru) | Tekan TEMBAK / klik kiri" % ammo_str) if hg_usable else "Magasin 9mm kosong. Cari magasin Pak Darma di Gerbang Bab 7.",
 			"btn": ("Simpan" if hg_on else "Pegang") if hg_usable else "Info",
 			"active": hg_on,
 		})
-	# 3) Buku Log Pak Darma (jika sudah pernah dibaca)
-	if QuestManager.ch1_logbook_read:
-		slot_entries.append({
-			"id": "logbook",
-			"name": "Buku Log Pak Darma",
-			"icon": "res://assets/textures/phone_icon_notes.png",
-			"badge": "SOP",
-			"effect": "Panduan tugas Polhut & catatan Sektor IV",
-			"btn": "Baca",
-			"active": false,
-		})
-	# 3b) Busi Genset Cadangan (item kunci dari Jaka di Desa Kalirejo)
-	if QuestManager.ch1_busi_collected and not QuestManager.ch1_busi_installed:
-		slot_entries.append({
-			"id": "busi_genset",
-			"name": "Busi Genset Cadangan",
-			"icon": "res://assets/textures/items/item_equipment_bag.png",
-			"badge": "KUNCI",
-			"effect": "Komponen cadangan dari Jaka untuk genset Pos Sektor IV",
-			"btn": "Info",
-			"active": false,
-		})
-	# 4) Seluruh item konsumsi/inventory yang dimiliki
+	# 2) Item Konsumsi (Consumables)
 	var cons_meta: Dictionary = {
 		"berry": {"name": "Buah Berry Hutan", "icon": "res://assets/textures/items/item_berry.png", "effect": "+18 Lapar | +8 Stamina"},
 		"mushroom": {"name": "Jamur Liar", "icon": "res://assets/textures/items/item_mushroom.png", "effect": "+16 Lapar | +6 HP"},
@@ -3036,8 +3016,9 @@ func _build_phone_equipment_grid() -> void:
 		var qty: int = int(QuestManager.consumables.get(cid, 0))
 		if qty > 0:
 			var m: Dictionary = cons_meta[cid]
-			slot_entries.append({
+			all_entries.append({
 				"id": cid,
+				"cat": "consumables",
 				"name": "%s (x%d)" % [str(m["name"]), qty],
 				"icon": str(m["icon"]),
 				"badge": "x%d" % qty,
@@ -3045,13 +3026,35 @@ func _build_phone_equipment_grid() -> void:
 				"btn": "Pakai",
 				"active": false,
 			})
-
-	# 5) Upgrade Perlengkapan Lapangan aktif
+	# 3) Lainnya (Kunci, Buku Log, & Upgrade)
+	if QuestManager.ch1_logbook_read:
+		all_entries.append({
+			"id": "logbook",
+			"cat": "other",
+			"name": "Buku Log Pak Darma",
+			"icon": "res://assets/textures/phone_icon_notes.png",
+			"badge": "SOP",
+			"effect": "Panduan tugas Polhut & catatan Sektor IV",
+			"btn": "Baca",
+			"active": false,
+		})
+	if QuestManager.ch1_busi_collected and not QuestManager.ch1_busi_installed:
+		all_entries.append({
+			"id": "busi_genset",
+			"cat": "other",
+			"name": "Busi Genset Cadangan",
+			"icon": "res://assets/textures/items/item_equipment_bag.png",
+			"badge": "KUNCI",
+			"effect": "Komponen cadangan dari Jaka untuk genset Pos Sektor IV",
+			"btn": "Info",
+			"active": false,
+		})
 	for upg: Dictionary in QuestManager.get_warung_upgrade_catalog():
 		var uid: String = str(upg["id"])
 		if QuestManager.has_upgrade(uid):
-			slot_entries.append({
+			all_entries.append({
 				"id": uid,
+				"cat": "other",
 				"name": str(upg["name"]),
 				"icon": str(upg["icon"]),
 				"badge": "AKTIF",
@@ -3060,10 +3063,55 @@ func _build_phone_equipment_grid() -> void:
 				"active": true,
 			})
 
-	if _phone_equip_selected_id.is_empty() and not slot_entries.is_empty():
-		_phone_equip_selected_id = str(slot_entries[0]["id"])
+	# Sub-menu kategori bersih (Alat, Konsumsi, Lainnya)
+	var cat_hb: HBoxContainer = HBoxContainer.new()
+	cat_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cat_hb.add_theme_constant_override("separation", 6)
+	_phone_app_content.add_child(cat_hb)
 
-	# Grid 4 kolom x 4 baris = 16 kotak logo equipment & tas
+	var cat_defs: Array[Dictionary] = [
+		{"id": "tools", "label": "Alat"},
+		{"id": "consumables", "label": "Konsumsi"},
+		{"id": "other", "label": "Lainnya"},
+	]
+	for cd: Dictionary in cat_defs:
+		var cat_id: String = str(cd["id"])
+		var is_act: bool = (_phone_equip_category == cat_id)
+		var c_btn: Button = Button.new()
+		c_btn.text = str(cd["label"])
+		c_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		c_btn.custom_minimum_size = Vector2(0, 30)
+		c_btn.focus_mode = Control.FOCUS_NONE
+		c_btn.add_theme_font_size_override("font_size", 11)
+		c_btn.add_theme_color_override("font_color", Color(0.98, 0.99, 1.0) if is_act else Color(0.72, 0.78, 0.84))
+		var bg_c: Color = Color(0.18, 0.25, 0.34, 0.96) if is_act else Color(0.08, 0.10, 0.14, 0.84)
+		var bd_c: Color = Color(0.76, 0.88, 1.0, 0.65) if is_act else Color(1.0, 1.0, 1.0, 0.12)
+		c_btn.add_theme_stylebox_override("normal", _make_box_style(bg_c, bd_c, 9, 1))
+		c_btn.add_theme_stylebox_override("hover", _make_box_style(Color(0.22, 0.29, 0.38, 0.98), Color(1.0, 1.0, 1.0, 0.42), 9, 1))
+		c_btn.pressed.connect(func() -> void:
+			_phone_equip_category = cat_id
+			_phone_equip_selected_id = ""
+			_populate_phone_app("equipment")
+		)
+		cat_hb.add_child(c_btn)
+
+	var slot_entries: Array[Dictionary] = []
+	for e: Dictionary in all_entries:
+		if str(e.get("cat", "other")) == _phone_equip_category:
+			slot_entries.append(e)
+
+	if not slot_entries.is_empty():
+		var sel_found: bool = false
+		for e2: Dictionary in slot_entries:
+			if str(e2["id"]) == _phone_equip_selected_id:
+				sel_found = true
+				break
+		if not sel_found:
+			_phone_equip_selected_id = str(slot_entries[0]["id"])
+	else:
+		_phone_equip_selected_id = ""
+
+	# Grid 4 kolom dengan baris dinamis (bisa di-scroll ke bawah tanpa batas)
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = 4
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -3071,7 +3119,7 @@ func _build_phone_equipment_grid() -> void:
 	grid.add_theme_constant_override("v_separation", 7)
 	_phone_app_content.add_child(grid)
 
-	var total_boxes: int = maxi(16, ((slot_entries.size() + 3) / 4) * 4)
+	var total_boxes: int = maxi(8, ((slot_entries.size() + 3) / 4) * 4)
 	var selected_entry: Dictionary = {}
 	for idx: int in range(total_boxes):
 		var btn: Button = Button.new()
