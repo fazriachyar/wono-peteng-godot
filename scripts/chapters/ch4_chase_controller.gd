@@ -44,6 +44,8 @@ var _ghost_current_anim: String = ""
 var _ghost_light: OmniLight3D = null
 var _squad_light: OmniLight3D = null
 var _bima_headlamp: SpotLight3D = null
+var _bima_flashlight_anchor: Node3D = null
+var _bima_beam_mesh: MeshInstance3D = null
 var _ahead_track_light: OmniLight3D = null
 var _chase_cam: Camera3D = null
 
@@ -340,6 +342,8 @@ func stop_chase() -> void:
 	_ghost_light = null
 	_squad_light = null
 	_bima_headlamp = null
+	_bima_flashlight_anchor = null
+	_bima_beam_mesh = null
 	_ahead_track_light = null
 	if _chase_root != null and is_instance_valid(_chase_root):
 		_chase_root.queue_free()
@@ -868,11 +872,22 @@ func _build_winding_forest_map() -> void:
 
 	if b_trunks.size() >= 5 and b_canopies.size() >= 5:
 		var arch_count: int = mini(b_trunks.size(), b_canopies.size())
-		var arch_xforms: Array = []
-		for _ai: int in range(arch_count):
-			arch_xforms.append([])
-		var ts: float = -14.0
-		while ts <= 450.0:
+		# Bagi koridor 464m menjadi 5 segmen MultiMesh tanpa visibility_range_end agar seluruh pohon
+		# sudah tergenerate penuh dari awal dan frustum culling GPU bekerja mulus tanpa pop-in!
+		var chunk_count: int = 5
+		var tree_s_min: float = -16.0
+		var tree_s_max: float = 456.0
+		var chunk_span: float = (tree_s_max - tree_s_min) / float(chunk_count)
+		var chunk_arch_xforms: Array = []
+		for _ci: int in range(chunk_count):
+			var per_arch: Array = []
+			for _ai: int in range(arch_count):
+				per_arch.append([])
+			chunk_arch_xforms.append(per_arch)
+		var ts: float = tree_s_min
+		while ts <= tree_s_max:
+			var c_idx: int = clampi(int((ts - tree_s_min) / chunk_span), 0, chunk_count - 1)
+			var c_bucket: Array = chunk_arch_xforms[c_idx] as Array
 			for side: float in [-1.0, 1.0]:
 				# Baris tepi dekat & baris lapisan dalam agar koridor rimba terasa lebat seperti Chapter 1
 				for layer: int in range(2):
@@ -897,40 +912,40 @@ func _build_winding_forest_map() -> void:
 						a_pick = 4
 					else:
 						a_pick = mini(5, arch_count - 1)
-					(arch_xforms[a_pick] as Array).append(Transform3D(t_basis, base_p))
+					(c_bucket[a_pick] as Array).append(Transform3D(t_basis, base_p))
 			ts += 6.8
-		for a_idx: int in range(arch_count):
-			var xlist: Array = arch_xforms[a_idx] as Array
-			if xlist.is_empty():
-				continue
-			if b_trunks[a_idx] != null:
-				var t_mm: MultiMesh = MultiMesh.new()
-				t_mm.transform_format = MultiMesh.TRANSFORM_3D
-				t_mm.mesh = b_trunks[a_idx] as Mesh
-				t_mm.instance_count = xlist.size()
-				for xi: int in range(xlist.size()):
-					t_mm.set_instance_transform(xi, xlist[xi] as Transform3D)
-				var t_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
-				t_mmi.name = "ChaseCosmoTrunks_%d" % a_idx
-				t_mmi.multimesh = t_mm
-				t_mmi.material_override = b_trunk_mat
-				t_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				t_mmi.visibility_range_end = 98.0
-				_chase_root.add_child(t_mmi)
-			if b_canopies[a_idx] != null and a_idx < b_canopy_mats.size() and b_canopy_mats[a_idx] != null:
-				var c_mm: MultiMesh = MultiMesh.new()
-				c_mm.transform_format = MultiMesh.TRANSFORM_3D
-				c_mm.mesh = b_canopies[a_idx] as Mesh
-				c_mm.instance_count = xlist.size()
-				for xi: int in range(xlist.size()):
-					c_mm.set_instance_transform(xi, xlist[xi] as Transform3D)
-				var c_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
-				c_mmi.name = "ChaseCosmoCanopy_%d" % a_idx
-				c_mmi.multimesh = c_mm
-				c_mmi.material_override = b_canopy_mats[a_idx] as Material
-				c_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				c_mmi.visibility_range_end = 98.0
-				_chase_root.add_child(c_mmi)
+		for ci: int in range(chunk_count):
+			var per_a: Array = chunk_arch_xforms[ci] as Array
+			for a_idx: int in range(arch_count):
+				var xlist: Array = per_a[a_idx] as Array
+				if xlist.is_empty():
+					continue
+				if b_trunks[a_idx] != null:
+					var t_mm: MultiMesh = MultiMesh.new()
+					t_mm.transform_format = MultiMesh.TRANSFORM_3D
+					t_mm.mesh = b_trunks[a_idx] as Mesh
+					t_mm.instance_count = xlist.size()
+					for xi: int in range(xlist.size()):
+						t_mm.set_instance_transform(xi, xlist[xi] as Transform3D)
+					var t_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+					t_mmi.name = "ChaseCosmoTrunks_c%d_a%d" % [ci, a_idx]
+					t_mmi.multimesh = t_mm
+					t_mmi.material_override = b_trunk_mat
+					t_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					_chase_root.add_child(t_mmi)
+				if b_canopies[a_idx] != null and a_idx < b_canopy_mats.size() and b_canopy_mats[a_idx] != null:
+					var c_mm: MultiMesh = MultiMesh.new()
+					c_mm.transform_format = MultiMesh.TRANSFORM_3D
+					c_mm.mesh = b_canopies[a_idx] as Mesh
+					c_mm.instance_count = xlist.size()
+					for xi: int in range(xlist.size()):
+						c_mm.set_instance_transform(xi, xlist[xi] as Transform3D)
+					var c_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+					c_mmi.name = "ChaseCosmoCanopy_c%d_a%d" % [ci, a_idx]
+					c_mmi.multimesh = c_mm
+					c_mmi.material_override = b_canopy_mats[a_idx] as Material
+					c_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					_chase_root.add_child(c_mmi)
 	else:
 		var canopy_mat: StandardMaterial3D = StandardMaterial3D.new()
 		canopy_mat.albedo_color = Color(0.11, 0.17, 0.12)
@@ -1097,6 +1112,7 @@ func _spawn_squad_runners() -> void:
 		_chase_root.add_child(actor)
 		if bool(sp["is_bima"]):
 			EquipmentRig.apply_bima_skin_tone(actor)
+			_attach_chase_flashlight_to_bima(actor)
 		var ap: AnimationPlayer = WorldBuilder._find_animation_player(actor)
 		var anim_name: String = str(sp["anim"])
 		var base_spd: float = float(sp["speed"])
@@ -1126,21 +1142,130 @@ func _spawn_squad_runners() -> void:
 
 	_bima_headlamp = SpotLight3D.new()
 	_bima_headlamp.name = "Ch4BimaRunnerFlashlight"
-	_bima_headlamp.light_color = Color(1.0, 0.96, 0.86)
-	_bima_headlamp.light_energy = 6.2
-	_bima_headlamp.spot_range = 46.0
-	_bima_headlamp.spot_angle = 52.0
-	_bima_headlamp.spot_attenuation = 0.78
+	_bima_headlamp.light_color = Color(1.0, 0.97, 0.88)
+	_bima_headlamp.light_energy = 9.5
+	_bima_headlamp.spot_range = 62.0
+	_bima_headlamp.spot_angle = 48.0
+	_bima_headlamp.spot_attenuation = 0.65
 	_bima_headlamp.shadow_enabled = false
 	_chase_root.add_child(_bima_headlamp)
 
+	var beam_cone: CylinderMesh = CylinderMesh.new()
+	beam_cone.top_radius = 0.04
+	beam_cone.bottom_radius = 1.65
+	beam_cone.height = 7.5
+	beam_cone.radial_segments = 10
+	beam_cone.cap_top = false
+	beam_cone.cap_bottom = false
+	var beam_mat: StandardMaterial3D = StandardMaterial3D.new()
+	beam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	beam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	beam_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	beam_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	beam_mat.albedo_color = Color(1.0, 0.96, 0.85, 0.055)
+	beam_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	_bima_beam_mesh = MeshInstance3D.new()
+	_bima_beam_mesh.name = "Ch4BimaFlashlightBeamCone"
+	_bima_beam_mesh.mesh = beam_cone
+	_bima_beam_mesh.material_override = beam_mat
+	_bima_beam_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_bima_beam_mesh.position = Vector3(0.0, 0.0, -3.75)
+	_bima_beam_mesh.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	_bima_headlamp.add_child(_bima_beam_mesh)
+
 	_ahead_track_light = OmniLight3D.new()
 	_ahead_track_light.name = "Ch4AheadObstacleFillLight"
-	_ahead_track_light.light_color = Color(0.86, 0.90, 0.96)
-	_ahead_track_light.light_energy = 2.85
-	_ahead_track_light.omni_range = 32.0
+	_ahead_track_light.light_color = Color(0.88, 0.92, 0.98)
+	_ahead_track_light.light_energy = 3.25
+	_ahead_track_light.omni_range = 36.0
 	_ahead_track_light.shadow_enabled = false
 	_chase_root.add_child(_ahead_track_light)
+
+
+func _find_first_skeleton(root_node: Node) -> Skeleton3D:
+	if root_node is Skeleton3D:
+		return root_node as Skeleton3D
+	for ch: Node in root_node.get_children():
+		var found: Skeleton3D = _find_first_skeleton(ch)
+		if found != null:
+			return found
+	return null
+
+
+func _attach_chase_flashlight_to_bima(actor: Node3D) -> void:
+	var skel: Skeleton3D = _find_first_skeleton(actor)
+	var holder: Node3D = null
+	if skel != null:
+		var hand_idx: int = -1
+		var exact_names: Array[String] = [
+			"mixamorig:RightHand_035", "mixamorig_RightHand_035",
+			"mixamorig:RightHand", "mixamorig_RightHand",
+			"RightHand", "Hand.R", "hand_r", "R_Hand"
+		]
+		for cand: String in exact_names:
+			var bi: int = skel.find_bone(cand)
+			if bi >= 0:
+				hand_idx = bi
+				break
+		if hand_idx < 0:
+			for bi2: int in range(skel.get_bone_count()):
+				var bn: String = skel.get_bone_name(bi2).to_lower()
+				if "righthand" in bn or "hand_r" in bn or "hand.r" in bn:
+					hand_idx = bi2
+					break
+		if hand_idx >= 0:
+			var ba: BoneAttachment3D = BoneAttachment3D.new()
+			ba.name = "ChaseBimaRightHandAttachment"
+			ba.bone_idx = hand_idx
+			skel.add_child(ba)
+			holder = ba
+	if holder == null:
+		holder = Node3D.new()
+		holder.name = "ChaseBimaHandFallback"
+		holder.position = Vector3(0.30, 1.15, 0.25)
+		actor.add_child(holder)
+
+	var socket: Node3D = Node3D.new()
+	socket.name = "ChaseBimaFlashlightSocket"
+	if holder is BoneAttachment3D:
+		socket.position = Vector3(0.032, 0.084, 0.054)
+		socket.rotation_degrees = Vector3(-54.6, 83.2, 0.0)
+		socket.scale = Vector3(0.00285, 0.00285, 0.00285)
+	holder.add_child(socket)
+	_bima_flashlight_anchor = socket
+
+	var fl_path: String = "res://assets/models/equipment/flashlight.glb"
+	if ResourceLoader.exists(fl_path):
+		var fl_packed: PackedScene = ResourceLoader.load(fl_path) as PackedScene
+		if fl_packed != null:
+			var fl_inst: Node3D = fl_packed.instantiate() as Node3D
+			if fl_inst != null:
+				fl_inst.name = "ChaseFlashlightModel"
+				socket.add_child(fl_inst)
+
+	var lens_mi: MeshInstance3D = MeshInstance3D.new()
+	lens_mi.name = "ChaseFlashlightLensGlow"
+	var lens_cyl: CylinderMesh = CylinderMesh.new()
+	lens_cyl.top_radius = 0.024
+	lens_cyl.bottom_radius = 0.024
+	lens_cyl.height = 0.006
+	lens_cyl.radial_segments = 10
+	lens_mi.mesh = lens_cyl
+	var lens_mat: StandardMaterial3D = StandardMaterial3D.new()
+	lens_mat.albedo_color = Color(1.0, 0.97, 0.86)
+	lens_mat.emission_enabled = true
+	lens_mat.emission = Color(1.0, 0.95, 0.82)
+	lens_mat.emission_energy_multiplier = 3.2
+	lens_mi.material_override = lens_mat
+	lens_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if holder is BoneAttachment3D:
+		lens_mi.position = Vector3(0.032, 0.14, 0.12)
+		lens_mi.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+		holder.add_child(lens_mi)
+	else:
+		lens_mi.position = Vector3(0.0, 0.0, 0.14)
+		lens_mi.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+		socket.add_child(lens_mi)
 
 
 func _spawn_angry_ghost() -> void:
@@ -1523,11 +1648,15 @@ func _update_transforms(delta: float) -> void:
 		_squad_light.position = _track_to_world(_track_s + 3.2, _lane_x, 3.6)
 	if _bima_headlamp != null and is_instance_valid(_bima_headlamp):
 		var bima_s_now: float = _track_s + BIMA_S_OFFSET
-		var duck_drop: float = 0.45 if _duck_timer > 0.0 else 0.0
-		_bima_headlamp.position = _track_to_world(bima_s_now + 0.35, _lane_x, _jump_y + 1.42 - duck_drop)
-		_bima_headlamp.rotation = Vector3(deg_to_rad(-9.0), _track_yaw_light(bima_s_now), 0.0)
+		var duck_drop: float = 0.42 if _duck_timer > 0.0 else 0.0
+		var hand_pos: Vector3 = _track_to_world(bima_s_now + 0.42, _lane_x + 0.32, _jump_y + 1.18 - duck_drop)
+		if _bima_flashlight_anchor != null and is_instance_valid(_bima_flashlight_anchor):
+			var gpos: Vector3 = _bima_flashlight_anchor.global_position
+			hand_pos = hand_pos.lerp(gpos, 0.35)
+		_bima_headlamp.position = hand_pos
+		_bima_headlamp.rotation = Vector3(deg_to_rad(-6.5), _track_yaw_light(bima_s_now + 6.0), 0.0)
 	if _ahead_track_light != null and is_instance_valid(_ahead_track_light):
-		_ahead_track_light.position = _track_to_world(_track_s + 13.0, _lane_x * 0.45, 3.2)
+		_ahead_track_light.position = _track_to_world(_track_s + 16.0, _lane_x * 0.45, 2.8)
 
 	if _ghost_node != null and is_instance_valid(_ghost_node):
 		var is_hide_pass: bool = (_qte_cs_active and _qte_cs_idx == _qte_events.size() - 1 and _qte_cs_success)

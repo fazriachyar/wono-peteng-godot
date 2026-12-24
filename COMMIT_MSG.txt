@@ -1,1 +1,1 @@
-v1.3.13 (v297, pure .pck): Batasi deteksi APK_REQUIRED di CI hanya ke folder aset biner agar patch JSON lokalisasi tetap pure .pck
+v1.3.14 (v298, pure .pck): Pre-generate 5 segmen pohon koridor Bab 4 tanpa pop-in + layar loading, matikan rumput ForestSpawner saat pelarian, dan pasang senter 3D + sorotan kuat di tangan Bima

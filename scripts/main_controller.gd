@@ -49,6 +49,7 @@ var _ch3_npcs: Dictionary = {}
 var _ch4_refs: Dictionary = {}
 var _ch4_lorry_tween: Tween = null
 var _ch4_chase: Ch4ChaseController = null
+var _ch4_chase_starting: bool = false
 var _title_card: TitleCardHelper = null
 var _last_presented_chapter: int = -1
 var _pending_cutscene_after_title_card: String = ""
@@ -330,6 +331,8 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	_ch3_npcs = {}
 	if _ch4_chase != null and _ch4_chase.active:
 		_ch4_chase.stop_chase()
+	if forest_spawner != null:
+		forest_spawner.visible = true
 		if mobile_hud != null:
 			if mobile_hud.has_method("hide_qte_prompt"):
 				mobile_hud.call("hide_qte_prompt")
@@ -646,6 +649,8 @@ func _on_state_changed(new_state: GameManager.GameState) -> void:
 		_finish_story_cutscene()
 	if is_menu and _ch4_chase != null and _ch4_chase.active:
 		_ch4_chase.stop_chase()
+		if forest_spawner != null:
+			forest_spawner.visible = true
 		var lorry_menu: Node3D = _ch4_refs.get("lorry", null) as Node3D
 		if is_instance_valid(lorry_menu):
 			lorry_menu.visible = true
@@ -1085,7 +1090,6 @@ func _process(delta: float) -> void:
 	if _ch4_chase != null and _ch4_chase.active:
 		AudioManager.update_bio_audio(0.82 if _ch4_chase.playable_phase else 0.45, 0.55 if _ch4_chase.playable_phase else 0.0, true)
 		_ch4_chase.step(delta)
-		forest_spawner.update_player_focus(menu_camera.global_position)
 		return
 
 	if _intro_active:
@@ -5617,10 +5621,22 @@ func _ensure_ch1_log_fallback(day: int) -> void:
 
 
 func _start_ch4_blockbuster_chase() -> void:
-	if _ch4_chase == null or world_root == null or GameManager.current_chapter != GameManager.ChapterId.CHAPTER_4:
+	if _ch4_chase_starting or _ch4_chase == null or world_root == null or GameManager.current_chapter != GameManager.ChapterId.CHAPTER_4:
 		return
 	if QuestManager.ch4_chase_completed or GameManager.state != GameManager.GameState.PLAYING:
 		return
+	_ch4_chase_starting = true
+	if _title_card != null:
+		_title_card.show_loading()
+	await get_tree().process_frame
+	if not is_instance_valid(self) or world_root == null or GameManager.current_chapter != GameManager.ChapterId.CHAPTER_4 or GameManager.state != GameManager.GameState.PLAYING:
+		_ch4_chase_starting = false
+		if _title_card != null:
+			_title_card.hide_loading()
+		return
+	# Matikan ForestSpawner utama (seluruh rumput & pakis map utama) selama stage pelarian agar ringan dan fokus ke pohon koridor
+	if forest_spawner != null:
+		forest_spawner.visible = false
 	if player != null:
 		player.visible = false
 		player.input_locked = true
@@ -5639,6 +5655,12 @@ func _start_ch4_blockbuster_chase() -> void:
 		if mobile_hud.has_method("set_cutscene_active"):
 			mobile_hud.call("set_cutscene_active", true, "BAB 4 — PELARIAN HUTAN LARANGAN! Lari menembus hutan berkabut menuju tempat persembunyian di dekat Stasiun Loko Tua!", false)
 	_ch4_chase.start_chase(world_root, menu_camera)
+	# Beri 2 frame agar GPU selesai mengunggah seluruh MultiMesh pohon koridor sebelum loading ditutup
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_ch4_chase_starting = false
+	if _title_card != null:
+		_title_card.hide_loading()
 
 
 func _on_ch4_qte_requested(prompt_text: String, norm_pos: Vector2, duration: float) -> void:
@@ -5863,6 +5885,8 @@ func _spawn_ch4_fail_sari_actors(_base_pos: Vector3) -> void:
 func _on_ch4_chase_finished(evaded_count: int, total_qtes: int) -> void:
 	if _ch4_chase != null and _ch4_chase.active:
 		_ch4_chase.stop_chase()
+	if forest_spawner != null:
+		forest_spawner.visible = true
 	_ch4_last_evaded = evaded_count
 	_ch4_last_total = total_qtes
 	QuestManager.ch4_chase_completed = true
@@ -5907,6 +5931,8 @@ func _finalize_ch4_post_chase_gameplay() -> void:
 func _on_ch4_chase_failed(_reason: String) -> void:
 	if _ch4_chase != null and _ch4_chase.active:
 		_ch4_chase.stop_chase()
+	if forest_spawner != null:
+		forest_spawner.visible = true
 	if mobile_hud != null:
 		if mobile_hud.has_method("hide_qte_prompt"):
 			mobile_hud.call("hide_qte_prompt")
