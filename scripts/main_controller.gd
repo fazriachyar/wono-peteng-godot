@@ -4742,11 +4742,17 @@ func _apply_ch2_monster_damage(d: Dictionary, dmg: float, weapon_id: String, fro
 	var mn: Node3D = d.get("node", null) as Node3D
 	if mn == null or not is_instance_valid(mn):
 		return false
-	if bool(d.get("is_miniboss", false)) and float(d.get("dodge_cd", 0.0)) <= 0.0:
+	var is_counter: bool = (Time.get_ticks_msec() < int(d.get("counter_until_ms", 0)))
+	if not is_counter and bool(d.get("is_miniboss", false)) and float(d.get("dodge_cd", 0.0)) <= 0.0:
 		var dodge_chance: float = _compute_ch2_miniboss_dodge_chance(int(d.get("biome_zone", 1)), weapon_id)
 		if randf() < dodge_chance:
 			_perform_ch2_miniboss_dodge(d, from_pos)
 			return false
+	if is_counter:
+		d["counter_until_ms"] = 0
+		dmg *= 1.45
+		if mobile_hud != null and mobile_hud.has_method("show_qte_feedback"):
+			mobile_hud.call("show_qte_feedback", true, Loc.t("qte_counter_hit"))
 	d["hit_cd"] = 0.28 if weapon_id == "belati_karat" else (0.30 if weapon_id == "golok" else (0.48 if weapon_id == "kayu_sakti" else 0.42))
 	d["hit_react"] = 0.34 if weapon_id == "belati_karat" else (0.36 if weapon_id == "golok" else (0.30 if weapon_id == "kayu_sakti" else 0.46))
 	d["force_aggro"] = true
@@ -5725,9 +5731,13 @@ func _on_qte_tapped() -> void:
 			player.velocity.z = side_dodge.z * 9.5
 			if player.has_method("add_camera_punch"):
 				player.call("add_camera_punch", 0.20)
-		if (atk_kind == "ch2" or atk_kind == "ch7_stalker") and atk_ref is Dictionary:
+		if atk_kind == "ch7_boss" and atk_ref is Ch7EntityBoss:
+			(atk_ref as Ch7EntityBoss).open_counter_window(2.6)
+		elif (atk_kind == "ch2" or atk_kind == "ch7_stalker") and atk_ref is Dictionary:
 			var d_ref: Dictionary = atk_ref as Dictionary
-			d_ref["hit_react"] = maxf(float(d_ref.get("hit_react", 0.0)), 0.65)
+			d_ref["hit_react"] = maxf(float(d_ref.get("hit_react", 0.0)), 1.05)
+			d_ref["dodge_cd"] = maxf(float(d_ref.get("dodge_cd", 0.0)), 2.6)
+			d_ref["counter_until_ms"] = Time.get_ticks_msec() + 2600
 		return
 	if _ch4_chase != null and _ch4_chase.active:
 		_ch4_chase.trigger_qte_tap()

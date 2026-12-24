@@ -3980,6 +3980,9 @@ func _apply_all_localization() -> void:
 		_refresh_chapter_select_ui()
 	if _warung_shop_panel != null and _warung_shop_panel.visible:
 		_refresh_warung_shop()
+	_refresh_achievements_ui()
+	if _ending_panel != null and _ending_panel.visible:
+		_refresh_ending_text()
 	_refresh_quest_ui()
 	if _logbook_reader != null:
 		_logbook_reader.refresh_language()
@@ -4585,13 +4588,13 @@ func _build_ending_panel() -> void:
 
 
 func _build_decision_recap_text() -> String:
-	var ch3_str: String = "Menyelamatkan Sari & Jaka" if GameManager.ch3_choice == "save_villagers" else ("Mengejar Pak Hendra (Arsip)" if GameManager.ch3_choice == "chase_hendra" else "Belum ditentukan")
-	var ch4_str: String = "Sari, Jaka & Pak Darma berhasil berkoordinasi & selamat" if GameManager.ch4_ally_saved else "Koordinasi penyintas belum tuntas"
-	var ch5_arch: String = "Ditemukan" if GameManager.ch5_archive_1966_found else "Belum ditemukan"
-	var ch5_hendra: String = "Ikut menebus kesalahan" if GameManager.ch5_hendra_fate == "redeemed" else ("Ditinggalkan di ruang radio" if GameManager.ch5_hendra_fate == "abandoned" else "Tidak diketahui")
-	return "RINGKASAN JEJAK KEPUTUSAN (CHAPTER 3-6):\n• Ch 3 Dukuh Sela: %s\n• Ch 4 Stasiun Loko: %s\n• Ch 5 Pos Induk: Berkas 1966 (%s) | Pak Hendra (%s)\n• Ch 6 Rawa Paku Bumi: %d Patok Dipatahkan, %d Patok Diperkuat" % [
-		ch3_str, ch4_str, ch5_arch, ch5_hendra, GameManager.ch6_patok_broken, GameManager.ch6_patok_reinforced
-	]
+	var ch3_str: String = Loc.t("ending_ch3_save") if GameManager.ch3_choice == "save_villagers" else (Loc.t("ending_ch3_chase") if GameManager.ch3_choice == "chase_hendra" else Loc.t("ending_ch3_unset"))
+	var ch4_str: String = Loc.t("ending_ch4_saved") if GameManager.ch4_ally_saved else Loc.t("ending_ch4_incomplete")
+	var ch5_arch: String = Loc.t("ending_ch5_found") if GameManager.ch5_archive_1966_found else Loc.t("ending_ch5_missing")
+	var ch5_hendra: String = Loc.t("ending_ch5_redeemed") if GameManager.ch5_hendra_fate == "redeemed" else (Loc.t("ending_ch5_abandoned") if GameManager.ch5_hendra_fate == "abandoned" else Loc.t("ending_ch5_unknown"))
+	return Loc.tf("ending_recap_body", [
+		Loc.t("ending_recap_header"), ch3_str, ch4_str, ch5_arch, ch5_hendra, GameManager.ch6_patok_broken, GameManager.ch6_patok_reinforced
+	])
 
 
 func _refresh_ending_text() -> void:
@@ -4599,34 +4602,34 @@ func _refresh_ending_text() -> void:
 		return
 	match GameManager.ending_type:
 		"break_pact":
-			_ending_title_lbl.text = "TRUE ENDING — MEMUTUS PERJANJIAN"
+			_ending_title_lbl.text = Loc.tr_story("TRUE ENDING — MEMUTUS PERJANJIAN")
 			_ending_title_lbl.add_theme_color_override("font_color", Color(0.46, 0.94, 0.62))
-			var hendra_ep_true: String = " Pak Hendra turut menyerahkan diri dan bersaksi membuka seluruh arsip 1966." if GameManager.ch5_hendra_fate == "redeemed" else " Di Ruang Radio Pos Induk, tim evakuasi hanya menemukan HT yang pecah dan lencana Pak Hendra."
-			_ending_body_lbl.text = "Dengan Paku Bumi yang sudah patah dan Berkas Perjanjian 1966 di tangan, Bima menebas pusat segel di Pendopo Inti bersama Pak Darma yang sadar di detik terakhir. Sinar fajar perlahan menyibak kabut Wono Peteng. Dukuh Sela terbebas dari kutukan 15 tahun — kini Bima dan para penyintas membawa bukti 18 nama warga yang dicoret ke dunia nyata." + hendra_ep_true
+			var hendra_ep_true: String = Loc.tr_story(" Pak Hendra turut menyerahkan diri dan bersaksi membuka seluruh arsip 1966.") if GameManager.ch5_hendra_fate == "redeemed" else Loc.tr_story(" Di Ruang Radio Pos Induk, tim evakuasi hanya menemukan HT yang pecah dan lencana Pak Hendra.")
+			_ending_body_lbl.text = Loc.tr_story("Dengan Paku Bumi yang sudah patah dan Berkas Perjanjian 1966 di tangan, Bima menebas pusat segel di Pendopo Inti bersama Pak Darma yang sadar di detik terakhir. Sinar fajar perlahan menyibak kabut Wono Peteng. Dukuh Sela terbebas dari kutukan 15 tahun — kini Bima dan para penyintas membawa bukti 18 nama warga yang dicoret ke dunia nyata.") + hendra_ep_true
 		"replace_keeper":
-			_ending_title_lbl.text = "SACRIFICE ENDING — PENJAGA BARU 15 TAHUN"
+			_ending_title_lbl.text = Loc.tr_story("SACRIFICE ENDING — PENJAGA BARU 15 TAHUN")
 			_ending_title_lbl.add_theme_color_override("font_color", Color(0.92, 0.94, 0.98))
-			var hendra_ep_sac: String = " Pak Hendra membantu menuntun mereka keluar menuju jalan raya." if GameManager.ch5_hendra_fate == "redeemed" else " Sementara itu, Pos Induk di belakang mereka membisu tanpa kabar dari Pak Hendra."
-			_ending_body_lbl.text = "Bima mengambil alih sumpah Pak Darma di depan Altar Segel agar kabut tidak tumpah ke desa-desa di luar hutan. Pak Darma, Sari, dan Jaka berhasil keluar melihat matahari terbit." + hendra_ep_sac + " Lima belas tahun kemudian, di meja Radio HT Pos Sektor IV, Bima duduk sendirian menatap jalan aspal... menunggu petugas Polhut baru turun dari bus."
+			var hendra_ep_sac: String = Loc.tr_story(" Pak Hendra membantu menuntun mereka keluar menuju jalan raya.") if GameManager.ch5_hendra_fate == "redeemed" else Loc.tr_story(" Sementara itu, Pos Induk di belakang mereka membisu tanpa kabar dari Pak Hendra.")
+			_ending_body_lbl.text = Loc.tr_story("Bima mengambil alih sumpah Pak Darma di depan Altar Segel agar kabut tidak tumpah ke desa-desa di luar hutan. Pak Darma, Sari, dan Jaka berhasil keluar melihat matahari terbit.") + hendra_ep_sac + Loc.tr_story(" Lima belas tahun kemudian, di meja Radio HT Pos Sektor IV, Bima duduk sendirian menatap jalan aspal... menunggu petugas Polhut baru turun dari bus.")
 		"cover_up":
-			_ending_title_lbl.text = "DARK ENDING — BUNGKAM & TUTUP ARSIP"
+			_ending_title_lbl.text = Loc.tr_story("DARK ENDING — BUNGKAM & TUTUP ARSIP")
 			_ending_title_lbl.add_theme_color_override("font_color", Color(0.84, 0.87, 0.92))
-			_ending_body_lbl.text = "Bima memilih menguatkan kembali segel lama dan mengubur Berkas 1966 serta nasib 18 warga Dukuh Sela. Hutan Larangan kembali tenang untuk sementara. Beberapa bulan kemudian, Bima diangkat menjadi Kepala Sektor baru — dan mulai menandatangani surat penugasan untuk petugas muda berikutnya."
+			_ending_body_lbl.text = Loc.tr_story("Bima memilih menguatkan kembali segel lama dan mengubur Berkas 1966 serta nasib 18 warga Dukuh Sela. Hutan Larangan kembali tenang untuk sementara. Beberapa bulan kemudian, Bima diangkat menjadi Kepala Sektor baru — dan mulai menandatangani surat penugasan untuk petugas muda berikutnya.")
 		"wono_peteng_rises":
-			_ending_title_lbl.text = "BAD ENDING — WONO PETENG BANGKIT"
+			_ending_title_lbl.text = Loc.tr_story("BAD ENDING — WONO PETENG BANGKIT")
 			_ending_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.28, 0.26))
 			if GameManager.health <= 0.0:
-				_ending_body_lbl.text = "Bima tumbang oleh serangan Wujud Asli Sang Penunggu di bawah beringin raksasa Pendopo Inti. Tanpa ada yang menahan Altar Segel, kabut hitam meluap keluar melewati Rawa Paku Bumi, Pos Sektor IV, hingga menelan Halte Desa di pinggir jalan raya..."
+				_ending_body_lbl.text = Loc.tr_story("Bima tumbang oleh serangan Wujud Asli Sang Penunggu di bawah beringin raksasa Pendopo Inti. Tanpa ada yang menahan Altar Segel, kabut hitam meluap keluar melewati Rawa Paku Bumi, Pos Sektor IV, hingga menelan Halte Desa di pinggir jalan raya...")
 			else:
-				_ending_body_lbl.text = "Tanpa persiapan dan bukti lengkap, upaya memaksa menghancurkan Altar Segel justru memecah kurungan Sang Penunggu. Bima tumbang di bawah beringin raksasa saat kabut hitam meluap keluar melewati Rawa Paku Bumi, Pos Sektor IV, hingga menelan Halte Desa di pinggir jalan raya..."
+				_ending_body_lbl.text = Loc.tr_story("Tanpa persiapan dan bukti lengkap, upaya memaksa menghancurkan Altar Segel justru memecah kurungan Sang Penunggu. Bima tumbang di bawah beringin raksasa saat kabut hitam meluap keluar melewati Rawa Paku Bumi, Pos Sektor IV, hingga menelan Halte Desa di pinggir jalan raya...")
 		"bad_report":
-			_ending_title_lbl.text = "BAD ENDING — LINGKARAN TERULANG"
+			_ending_title_lbl.text = Loc.tr_story("BAD ENDING — LINGKARAN TERULANG")
 			_ending_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.34, 0.28))
-			_ending_body_lbl.text = "Bima menandatangani laporan palsu Pak Hendra. Kasus Hutan Larangan & Dukuh Sela ditutup rapat oleh dinas, sementara Sari, Jaka, dan Pak Darma tertinggal selamanya di balik kabut..."
+			_ending_body_lbl.text = Loc.tr_story("Bima menandatangani laporan palsu Pak Hendra. Kasus Hutan Larangan & Dukuh Sela ditutup rapat oleh dinas, sementara Sari, Jaka, dan Pak Darma tertinggal selamanya di balik kabut...")
 		_:
-			_ending_title_lbl.text = "WONO PETENG — SELESAI"
+			_ending_title_lbl.text = Loc.tr_story("WONO PETENG — SELESAI")
 			_ending_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99))
-			_ending_body_lbl.text = "Perjalanan Bima menembus kabut Wono Peteng telah mencapai akhirnya."
+			_ending_body_lbl.text = Loc.tr_story("Perjalanan Bima menembus kabut Wono Peteng telah mencapai akhirnya.")
 	if _ending_summary_lbl != null:
 		_ending_summary_lbl.text = _build_decision_recap_text()
 
@@ -5058,7 +5061,7 @@ func hide_photo_evidence() -> void:
 func _on_notice_board_opened() -> void:
 	show_photo_evidence(
 		"res://assets/textures/pos_sektor4_notice_board.png",
-		"PAPAN INFORMASI POS SEKTOR IV — Peta Patroli, Jadwal Piket Polhut & Frekuensi Darurat HT CH-04 (Tersimpan di Arsip HP Bima)",
+		Loc.t("notice_board_caption"),
 		true
 	)
 
@@ -5076,14 +5079,14 @@ func _on_darma_photo_inspect_requested() -> void:
 	if _photo3d_pivot != null:
 		_photo3d_pivot.rotation = Vector3.ZERO
 	if _photo3d_title_lbl != null:
-		_photo3d_title_lbl.text = "FIGURA FOTO POLHUT 1996 (14-08-1996)"
+		_photo3d_title_lbl.text = Loc.t("photo3d_title")
 	if _photo3d_hint_lbl != null:
-		_photo3d_hint_lbl.text = "Geser layar untuk memutar figura 3D atau tekan Putar Balik untuk memeriksa sisi belakang."
+		_photo3d_hint_lbl.text = Loc.t("photo3d_hint")
 	if _photo3d_sub_lbl != null:
 		_photo3d_sub_lbl.text = ""
 		_photo3d_sub_lbl.visible = false
 	if _photo3d_close_btn != null:
-		_photo3d_close_btn.text = "Tutup"
+		_photo3d_close_btn.text = Loc.t("photo3d_close")
 	_photo3d_overlay.visible = true
 	if _player != null:
 		_player.input_locked = true
@@ -5706,18 +5709,18 @@ func _build_achievements_panel() -> void:
 
 func _refresh_achievements_ui() -> void:
 	if _ach_menu_btn != null:
-		_ach_menu_btn.text = "Galeri Lencana & Ending (%d/%d · %d/%d)" % [
+		_ach_menu_btn.text = Loc.tf("ach_menu_btn_fmt", [
 			AchievementManager.get_unlocked_count(),
 			AchievementManager.get_total_count(),
 			AchievementManager.get_unlocked_endings_count(),
 			AchievementManager.get_total_endings_count(),
-		]
+		])
 	if _chapter_select_btn != null:
 		_chapter_select_btn.visible = AchievementManager.has_completed_any_ending()
-		_chapter_select_btn.text = "Pilih Chapter (%d/%d)" % [
+		_chapter_select_btn.text = Loc.tf("ach_chapter_btn_fmt", [
 			AchievementManager.get_unlocked_chapters_count(),
 			AchievementManager.get_total_chapters_count(),
-		]
+		])
 	if _ach_panel == null or _ach_grid == null:
 		return
 	var show_endings: bool = (_ach_tab_mode == "endings")
@@ -5726,12 +5729,12 @@ func _refresh_achievements_ui() -> void:
 	if _ach_endings_scroll != null:
 		_ach_endings_scroll.visible = show_endings
 	if _ach_tab_badges_btn != null:
-		_ach_tab_badges_btn.text = "Lencana Achievement (%d/%d)" % [AchievementManager.get_unlocked_count(), AchievementManager.get_total_count()]
+		_ach_tab_badges_btn.text = Loc.tf("ach_tab_badges_fmt", [AchievementManager.get_unlocked_count(), AchievementManager.get_total_count()])
 		_ach_tab_badges_btn.modulate = Color(1.0, 1.0, 1.0, 1.0) if not show_endings else Color(0.68, 0.72, 0.78, 0.88)
 	if _ach_tab_endings_btn != null:
-		_ach_tab_endings_btn.text = "Galeri Ending (%d/%d)" % [AchievementManager.get_unlocked_endings_count(), AchievementManager.get_total_endings_count()]
+		_ach_tab_endings_btn.text = Loc.tf("ach_tab_endings_fmt", [AchievementManager.get_unlocked_endings_count(), AchievementManager.get_total_endings_count()])
 		_ach_tab_endings_btn.modulate = Color(1.0, 1.0, 1.0, 1.0) if show_endings else Color(0.68, 0.72, 0.78, 0.88)
-	_ach_stats_lbl.text = "Lencana: %d/%d  |  Ending: %d/%d  |  Waktu Main: %s  |  Jamur: %d/100" % [
+	_ach_stats_lbl.text = Loc.t("ach_stats_fmt") % [
 		AchievementManager.get_unlocked_count(),
 		AchievementManager.get_total_count(),
 		AchievementManager.get_unlocked_endings_count(),
@@ -5764,19 +5767,19 @@ func _refresh_achievements_ui() -> void:
 			var ehb: HBoxContainer = HBoxContainer.new()
 			evb.add_child(ehb)
 			var etag: Label = Label.new()
-			etag.text = "%s  -  %s" % [str(ed.get("tag", "")), str(ed.get("title", "")) if e_done else "??? (Terkunci)"]
+			etag.text = "%s  -  %s" % [str(ed.get("tag", "")), Loc.tr_story(str(ed.get("title", ""))) if e_done else Loc.t("ach_locked_ending_title")]
 			etag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			etag.add_theme_font_size_override("font_size", 15)
 			etag.add_theme_color_override("font_color", accent if e_done else Color(0.62, 0.66, 0.74))
 			ehb.add_child(etag)
 			var estat: Label = Label.new()
-			estat.text = "TERBUKA" if e_done else "TERKUNCI"
+			estat.text = Loc.t("ach_status_unlocked") if e_done else Loc.t("ach_status_locked")
 			estat.add_theme_font_size_override("font_size", 12)
 			estat.add_theme_color_override("font_color", accent if e_done else Color(0.50, 0.54, 0.62))
 			ehb.add_child(estat)
 			var edesc: Label = Label.new()
 			var can_show_hint: bool = AchievementManager.get_unlocked_endings_count() > 0
-			edesc.text = str(ed.get("desc", "")) if e_done else (("Petunjuk: %s" % str(ed.get("hint", ""))) if can_show_hint else "Tamatkan cerita sekali untuk membuka petunjuk cabang ending ini.")
+			edesc.text = Loc.tr_story(str(ed.get("desc", ""))) if e_done else (Loc.tf("ach_ending_hint_fmt", [Loc.tr_story(str(ed.get("hint", "")))]) if can_show_hint else Loc.t("ach_ending_hint_locked"))
 			edesc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			edesc.add_theme_font_size_override("font_size", 13)
 			edesc.add_theme_color_override("font_color", Color(0.90, 0.92, 0.94) if e_done else Color(0.66, 0.70, 0.76))
@@ -5813,12 +5816,12 @@ func _refresh_achievements_ui() -> void:
 		hb.add_child(tvb)
 		var is_secret_locked: bool = (not done) and bool(d.get("secret", false))
 		var nm: Label = Label.new()
-		nm.text = "Lencana Rahasia" if is_secret_locked else (str(d.get("name", "")) + ("  [TERBUKA]" if done else ""))
+		nm.text = Loc.t("ach_secret_name") if is_secret_locked else (str(d.get("name", d.get("title", ""))) + (Loc.t("ach_badge_unlocked_suffix") if done else ""))
 		nm.add_theme_font_size_override("font_size", 14)
 		nm.add_theme_color_override("font_color", Color(0.98, 0.99, 1.0) if done else Color(0.66, 0.70, 0.75))
 		tvb.add_child(nm)
 		var ds: Label = Label.new()
-		ds.text = "Lanjutkan alur cerita untuk membuka lencana ini." if is_secret_locked else str(d.get("desc", ""))
+		ds.text = Loc.t("ach_secret_desc") if is_secret_locked else Loc.tr_story(str(d.get("desc", "")))
 		ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		ds.add_theme_font_size_override("font_size", 11)
 		ds.add_theme_color_override("font_color", Color(0.88, 0.88, 0.90) if done else Color(0.55, 0.58, 0.64))
@@ -6790,7 +6793,7 @@ func _build_credits_panel() -> void:
 	hero_pad.add_child(hero_vb)
 
 	var hero_tag: Label = Label.new()
-	hero_tag.text = "KREATOR & PENGEMBANG UTAMA"
+	_bind_loc(hero_tag, "credits_creator_tag")
 	hero_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hero_tag.add_theme_font_size_override("font_size", 11)
 	hero_tag.add_theme_color_override("font_color", Color(0.78, 0.82, 0.88))
@@ -6812,7 +6815,11 @@ func _build_credits_panel() -> void:
 	hero_vb.add_child(hero_sub)
 
 	# 2. Pemilik Aset 3D (.GLB) & Animasi
-	_add_credits_section_header(content, "PEMILIK ASET 3D (.GLB) & ANIMASI")
+	var _cred_hdr_3d: Label = Label.new()
+	_bind_loc(_cred_hdr_3d, "credits_sec_3d")
+	_cred_hdr_3d.add_theme_font_size_override("font_size", 12)
+	_cred_hdr_3d.add_theme_color_override("font_color", Color(0.76, 0.80, 0.86))
+	content.add_child(_cred_hdr_3d)
 	_add_credits_entry(content, "zhuoyi0904", "Standing Man (standing_man.glb — karakter utama Bima) · Sketchfab (CC-BY-4.0)")
 	_add_credits_entry(content, "MaX3Dd", "Lumberjack Axe Low-poly (axe.glb — kapak) · Sketchfab Standard")
 	_add_credits_entry(content, "Brandon Baldwin (Fecalmancer)", "Flashlight (flashlight.glb — senter) · Sketchfab (CC-BY-4.0)")
@@ -6823,7 +6830,11 @@ func _build_credits_panel() -> void:
 	_add_credits_entry(content, "FaNa Interactive (Fazri & Nabila)", "Custom 3D Environment & Props (.glb) — genset, fuel_jerrycan, bima_backpack, radio_ht, darma_logbook, archive_bookshelf, serta aset Stasiun Loko Ch 4 & Kantor Pusat Ch 5 (Blender)")
 
 	# 3. Aset Audio Gratis (CC0 / Open-Licensed)
-	_add_credits_section_header(content, "ASET AUDIO GRATIS (CC0 — OPENGAMEART)")
+	var _cred_hdr_aud: Label = Label.new()
+	_bind_loc(_cred_hdr_aud, "credits_sec_audio")
+	_cred_hdr_aud.add_theme_font_size_override("font_size", 12)
+	_cred_hdr_aud.add_theme_color_override("font_color", Color(0.76, 0.80, 0.86))
+	content.add_child(_cred_hdr_aud)
 	_add_credits_entry(content, "Ted Kerr (Wolfgang_)", "Crickets Ambient Noise - loopable (suara jangkrik malam) · CC0")
 	_add_credits_entry(content, "LokiF", "Swamp Environment Audio (suasana malam rawa & hutan) · CC0")
 	_add_credits_entry(content, "rubberduck", "80 CC0 Creature SFX (clicking, shriek, growl monster) · CC0")
@@ -6834,10 +6845,15 @@ func _build_credits_panel() -> void:
 	_add_credits_entry(content, "Mysid (Wikimedia Commons)", "Tonitrus.ogg (suara guntur menggelegar) · Public Domain")
 
 	# 4. Engine & Teknologi
-	_add_credits_section_header(content, "ENGINE & TEKNOLOGI")
+	var _cred_hdr_eng: Label = Label.new()
+	_bind_loc(_cred_hdr_eng, "credits_sec_engine")
+	_cred_hdr_eng.add_theme_font_size_override("font_size", 12)
+	_cred_hdr_eng.add_theme_color_override("font_color", Color(0.76, 0.80, 0.86))
+	content.add_child(_cred_hdr_eng)
 	_add_credits_entry(content, "Godot Engine 4.8", "GL Compatibility / OpenGL ES 3.0 Renderer")
 
-	var close_btn: Button = _make_menu_button("Tutup", true)
+	var close_btn: Button = _make_menu_button(Loc.t("credits_close"), true)
+	_bind_loc(close_btn, "credits_close")
 	close_btn.name = "CreditsCloseBtn"
 	close_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	close_btn.custom_minimum_size = Vector2(0, 44)

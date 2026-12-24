@@ -41,6 +41,7 @@ var _retreat_timer: float = 0.0
 var _roar_cooldown: float = 4.0
 var _attack_cooldown: float = 0.0
 var _dodge_cooldown: float = 0.0
+var _counter_window_timer: float = 0.0
 var _attack_windup_timer: float = 0.0
 var _phase2_triggered: bool = false
 var _anim_time: float = 0.0
@@ -346,9 +347,18 @@ func _update_healthbar_3d() -> void:
 
 
 
+func open_counter_window(duration: float = 2.6) -> void:
+	_counter_window_timer = maxf(_counter_window_timer, duration)
+	_dodge_cooldown = maxf(_dodge_cooldown, duration)
+	_hit_react_timer = maxf(_hit_react_timer, 0.90)
+	_attack_windup_timer = 0.0
+	if _monster_anim != null and is_instance_valid(_monster_anim):
+		_set_boss_anim("reaction_hit", 0.85)
+
+
 func _compute_dodge_chance(weapon_id: String) -> float:
-	# Boss tidak bisa mengelak saat tersilaukan senter (reward taktik stun)
-	if current_state == BossState.STUNNED:
+	# Boss tidak bisa mengelak saat tersilaukan senter atau sedang terbuka untuk serangan balik
+	if current_state == BossState.STUNNED or _counter_window_timer > 0.0:
 		return 0.0
 	var base_boss: float = 0.30 if _phase2_triggered else 0.24
 	var weapon_mod: float = 0.0
@@ -423,7 +433,11 @@ func receive_axe_hit(attacker_pos: Vector3, weapon_id: String = "axe") -> bool:
 	var was_stunned: bool = (current_state == BossState.STUNNED)
 	var was_recovering: bool = _is_recovering or (current_state == BossState.RECOVER)
 	# Urutan damage dasar: Kapak (15/20) > Golok (8.5/11.5) > Belati Karat (6.5/9.0 + Racun Tinggi) > Kayu Sakti (3.5/5.0)
+	var is_counter: bool = (_counter_window_timer > 0.0)
 	var dmg: float = (5.0 if was_stunned else 3.5) if is_kayu else ((9.0 if was_stunned else 6.5) if is_belati else ((11.5 if was_stunned else 8.5) if is_golok else (20.0 if was_stunned else 15.0)))
+	if is_counter:
+		dmg *= 1.45
+		_counter_window_timer = 0.0
 	if is_belati:
 		poison_timer = 6.0
 		poison_dps = 3.5
@@ -477,6 +491,12 @@ func receive_axe_hit(attacker_pos: Vector3, weapon_id: String = "axe") -> bool:
 			"Entitas mengamuk dan bergerak lebih cepat! Sorot senter untuk stun sebelum menebas!",
 			4.5
 		)
+	elif is_counter:
+		GameManager.push_notification(
+			Loc.t("boss_counter_title"),
+			Loc.t("boss_counter_body"),
+			2.2
+		)
 	elif was_recovering:
 		GameManager.push_notification(
 			"Regenerasi Digagalkan!",
@@ -494,7 +514,11 @@ func receive_gunshot_hit(from_pos: Vector3) -> bool:
 		_perform_boss_dodge(from_pos)
 		return false
 	var was_recovering: bool = _is_recovering or (current_state == BossState.RECOVER)
-	var dmg: float = 34.0
+	var is_counter_gun: bool = (_counter_window_timer > 0.0)
+	var dmg: float = 34.0 * (1.45 if is_counter_gun else 1.0)
+	if is_counter_gun:
+		_counter_window_timer = 0.0
+		GameManager.push_notification(Loc.t("boss_counter_title"), Loc.t("boss_counter_body"), 2.2)
 	current_hp = maxf(0.0, current_hp - dmg)
 	_time_since_last_hit = 0.0
 	_is_recovering = false
@@ -768,6 +792,7 @@ func _process(delta: float) -> void:
 	_roar_cooldown = maxf(0.0, _roar_cooldown - delta)
 	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
 	_dodge_cooldown = maxf(0.0, _dodge_cooldown - delta)
+	_counter_window_timer = maxf(0.0, _counter_window_timer - delta)
 	_recover_sfx_timer = maxf(0.0, _recover_sfx_timer - delta)
 
 	# Regenerasi HP otomatis hanya saat keluar dari pertarungan (PATROL/RECOVER >= 7.0 detik) atau pelan saat RETREAT

@@ -1,1 +1,1 @@
-v1.2.87 (patch v271): Multi-language Tahap 2 (cutscenes, quests, logbook, phone SMS, items & Warung EN via Loc.tr_story + story_en.json), cumulative with v268-v270 (Multi-language UI foundation, boss dynamic dodge, random QTE dodge & HP rebalance)
+v1.2.88 (patch v272): Multi-language Tahap 3 (Achievements, Endings, Decision Recap, Credits, Notice Board, Photo 3D) + QTE Dodge Counter-Attack/Riposte window for Main Boss and Mini Bosses/Stalker, cumulative with v268-v271
