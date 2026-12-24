@@ -1527,6 +1527,15 @@ func _update_atmosphere(_delta: float) -> void:
 			_sky_mat.set_shader_parameter("cloud_coverage", lerpf(0.68, 0.96, rain_intensity))
 	else:
 		env.tonemap_exposure = lerpf(1.0, 0.96, day_factor)
+	if _ch4_chase != null and _ch4_chase.active:
+		# Angkat cahaya bulan & visibilitas kabut saat adegan kejar-kejaran Bab 4 agar jalur dan rintangan terbaca jelas
+		sun_light.light_energy = maxf(sun_light.light_energy, 0.76)
+		sun_light.light_color = Color(0.70, 0.80, 0.95)
+		env.ambient_light_energy = maxf(env.ambient_light_energy, 0.64)
+		env.ambient_light_color = Color(0.24, 0.30, 0.38)
+		base_fog = minf(base_fog, 0.018)
+		env.fog_light_color = Color(0.13, 0.17, 0.23)
+		env.tonemap_exposure = 1.15
 	if in_menu and _menu_lightning_flash > 0.01:
 		env.ambient_light_energy += _menu_lightning_flash * 0.58
 		env.ambient_light_color = env.ambient_light_color.lerp(Color(0.46, 0.58, 0.78), _menu_lightning_flash * 0.72)
@@ -1708,7 +1717,8 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 	player.force_unequip_all()
 	if mobile_hud != null and mobile_hud.has_method("close_phone_if_open"):
 		mobile_hud.call("close_phone_if_open")
-	if cutscene_id.begins_with("ch4_") and player != null:
+	# Sembunyikan badan FPS Bima (tanpa kepala) di semua cutscene kamera sinematik
+	if player != null:
 		player.visible = false
 	menu_camera.current = true
 	player.camera.current = false
@@ -2260,6 +2270,14 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			subtitle = "Jaka: \"Aduh, untung kamu datang, Bim. Pak Darma tadi lari ke arah gerbang utara. Cepat susul ke sana sebelum terlambat!\""
 		"ch3_darma_confront":
 			_story_cs_duration = 11.0
+			if _ch3_npcs.has("darma") and _ch3_npcs["darma"] is Dictionary:
+				var dc_nd: Node3D = _ch3_npcs["darma"].get("node", null) as Node3D
+				var dc_an: AnimationPlayer = _ch3_npcs["darma"].get("anim", null) as AnimationPlayer
+				if is_instance_valid(dc_nd):
+					dc_nd.visible = true
+				if is_instance_valid(dc_an):
+					WorldBuilder.play_npc_animation(dc_an, "disappointed")
+					dc_an.advance(0.05)
 			var dy_s: float = TerrainBuilder.height_at(0.0, -70.5, false)
 			_story_cs_cam_start = Vector3(-2.6, dy_s + 1.68, -66.5)
 			_story_cs_cam_end = Vector3(2.4, dy_s + 1.78, -65.8)
@@ -3787,7 +3805,7 @@ func _sync_ch3_npcs() -> void:
 			d_int.collision_layer = 4 if (show_darma and not QuestManager.ch3_confronted_darma) else 0
 		if show_darma:
 			var d_anim: AnimationPlayer = _ch3_npcs["darma"].get("anim", null) as AnimationPlayer
-			WorldBuilder.play_npc_animation(d_anim, "yelling" if QuestManager.ch3_confronted_darma else "idle")
+			WorldBuilder.play_npc_animation(d_anim, "disappointed" if QuestManager.ch3_confronted_darma else "idle")
 	if _ch3_npcs.has("hendra") and _ch3_npcs["hendra"] is Dictionary:
 		var h_node: Node3D = _ch3_npcs["hendra"].get("node", null) as Node3D
 		var h_int: Interactable = _ch3_npcs["hendra"].get("interact", null) as Interactable

@@ -4134,14 +4134,14 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 	_spawn_box(balai, "BalaiDesk", Vector3(-1.4, 0.78, -1.5), Vector3(1.85, 0.84, 0.88), mats["wood"], true)
 	_try_spawn_glb(balai_props, "res://assets/models/props_ch1/ch1_darma_folder_stack.glb", Vector3(-2.02, 1.20, -1.46), Vector3(1.15, 1.15, 1.15), 0.35)
 	_try_spawn_glb(balai_props, "res://assets/models/props_ch1/ch1_darma_coffee_mug.glb", Vector3(-0.78, 1.20, -1.32), Vector3(1.12, 1.12, 1.12), -0.5)
-	# Papan nama pudar miring bertekstur cat kelupas kustom
-	var sign_board: MeshInstance3D = _spawn_box(balai, "BalaiSignBoard", Vector3(0.0, 3.35, 3.72), Vector3(4.6, 0.96, 0.10), mats["wood"], false)
+	# Papan nama pudar miring bertekstur cat kelupas kustom (diturunkan ke y=2.76 di bawah lis atap agar tidak terpotong atap)
+	var sign_board: MeshInstance3D = _spawn_box(balai, "BalaiSignBoard", Vector3(0.0, 2.76, 3.92), Vector3(4.6, 0.96, 0.10), mats["wood"], false)
 	sign_board.rotation_degrees.z = -3.5
 	if ResourceLoader.exists("res://assets/textures/ch3_balai_desa_sign.png"):
 		var bs_mat: StandardMaterial3D = StandardMaterial3D.new()
 		bs_mat.albedo_texture = ResourceLoader.load("res://assets/textures/ch3_balai_desa_sign.png") as Texture2D
 		bs_mat.roughness = 0.88
-		var bs_quad: MeshInstance3D = _spawn_textured_quad(balai, "BalaiSignFace", Vector3(0.0, 3.35, 3.78), Vector2(4.48, 0.90), 0.0, bs_mat)
+		var bs_quad: MeshInstance3D = _spawn_textured_quad(balai, "BalaiSignFace", Vector3(0.0, 2.76, 3.98), Vector2(4.48, 0.90), 0.0, bs_mat)
 		bs_quad.rotation_degrees.z = -3.5
 	else:
 		var sign_lbl: Label3D = Label3D.new()
@@ -4150,7 +4150,7 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 		sign_lbl.pixel_size = 0.0082
 		sign_lbl.modulate = Color(0.80, 0.74, 0.58)
 		sign_lbl.outline_size = 8
-		sign_lbl.position = Vector3(0.0, 3.35, 3.79)
+		sign_lbl.position = Vector3(0.0, 2.76, 3.99)
 		sign_lbl.rotation_degrees.z = -3.5
 		balai.add_child(sign_lbl)
 	# Petunjuk #1: Buku Daftar Warga Hilang
@@ -4419,7 +4419,7 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 	npcs["darma"] = _spawn_animated_npc(
 		parent, "NPC_PakDarma", "res://assets/models/npcs/npc_pak_darma.glb",
 		darma_pos, 0.0,
-		"yelling" if QuestManager.ch3_confronted_darma else "idle",
+		"disappointed" if QuestManager.ch3_confronted_darma else "idle",
 		"Hadapi Pak Darma", "ch3_confront_darma", 1.0, "pak_darma"
 	)
 

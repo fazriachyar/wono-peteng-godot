@@ -62,8 +62,8 @@ static func build(parent: Node3D) -> Dictionary:
 		_build_stone_boundary_marker(root, Vector3(mx_n, my_n, mz_n), moss_rock_mat, glow_torch)
 
 	# 6. Papan Peringatan Jurang Kabut di bibir selatan jembatan
-	var warn_y: float = TerrainBuilder.height_at(-2.7, 20.6, false)
-	_build_chasm_warning_sign(root, Vector3(-2.7, warn_y, 20.6), wood_mat)
+	var warn_y: float = TerrainBuilder.height_at(-4.2, 21.8, false)
+	_build_chasm_warning_sign(root, Vector3(-4.2, warn_y, 21.8), wood_mat)
 
 	# 7. Batu Tebing Dramatis mengapit bibir selatan & utara jurang + detail dasar jurang berbatu (Gemini)
 	_build_chasm_rim_boulders(root, rock_mat, moss_rock_mat)
@@ -249,15 +249,15 @@ static func _build_old_shelter(parent: Node3D, pos: Vector3, wood_mat: Material,
 	var roof: Node3D = _add_box(grp, "Roof", Vector3(0.0, 2.68, 0.0), Vector3(3.7, 0.16, 3.1), roof_mat, false)
 	roof.rotation_degrees.x = 12.0
 	_add_box(grp, "Bench", Vector3(0.0, 0.48, -0.65), Vector3(2.5, 0.12, 0.58), wood_mat, true)
-	# Papan petunjuk arah kayu + lentera emissive
-	_add_box(grp, "SignPost", Vector3(-2.1, 1.05, 1.4), Vector3(0.14, 2.2, 0.14), wood_mat, true)
-	_add_box(grp, "SignBoard", Vector3(-2.1, 1.85, 1.4), Vector3(1.55, 0.42, 0.08), wood_mat, false)
+	# Papan petunjuk arah kayu (tiang ditaruh di belakang papan agar tidak memotong teks)
+	_add_box(grp, "SignPost", Vector3(-2.1, 1.05, 1.32), Vector3(0.14, 2.2, 0.14), wood_mat, true)
+	_add_box(grp, "SignBoard", Vector3(-2.1, 1.85, 1.43), Vector3(1.62, 0.44, 0.08), wood_mat, false)
 	var lbl: Label3D = Label3D.new()
 	lbl.text = "← DUKUH SELA 800m\n   JURANG KABUT"
 	lbl.font_size = 24
 	lbl.pixel_size = 0.005
 	lbl.modulate = Color(0.95, 0.90, 0.78)
-	lbl.position = Vector3(-2.1, 1.85, 1.46)
+	lbl.position = Vector3(-2.1, 1.85, 1.485)
 	grp.add_child(lbl)
 	# Lentera badai besi & jejak istirahat Pak Darma di gubuk patroli tua (Blender GLB)
 	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch2/ch2b_hanging_storm_lantern.glb", Vector3(1.2, 1.88, 1.0), Vector3(1.15, 1.15, 1.15), 0.0)
@@ -370,10 +370,10 @@ static func _build_chasm_warning_sign(parent: Node3D, pos: Vector3, wood_mat: Ma
 	grp.position = pos
 	grp.rotation_degrees.y = 14.0
 	parent.add_child(grp)
-	# Dua tiang penyangga kayu tua + papan bertekstur cat lusuh kustom
-	_add_box(grp, "PostL", Vector3(-0.68, 1.05, 0.0), Vector3(0.13, 2.2, 0.13), wood_mat, true)
-	_add_box(grp, "PostR", Vector3(0.68, 1.05, 0.0), Vector3(0.13, 2.2, 0.13), wood_mat, true)
-	_add_box(grp, "BoardBacking", Vector3(0.0, 1.82, 0.0), Vector3(1.88, 0.96, 0.09), wood_mat, false)
+	# Dua tiang penyangga kayu tua di belakang papan agar tidak memotong permukaan teks peringatan
+	_add_box(grp, "PostL", Vector3(-0.68, 1.05, -0.09), Vector3(0.13, 2.2, 0.13), wood_mat, true)
+	_add_box(grp, "PostR", Vector3(0.68, 1.05, -0.09), Vector3(0.13, 2.2, 0.13), wood_mat, true)
+	_add_box(grp, "BoardBacking", Vector3(0.0, 1.82, 0.02), Vector3(1.88, 0.96, 0.09), wood_mat, false)
 	if ResourceLoader.exists("res://assets/textures/ch2b_chasm_warning_sign.png"):
 		var sign_mat: StandardMaterial3D = StandardMaterial3D.new()
 		sign_mat.albedo_texture = ResourceLoader.load("res://assets/textures/ch2b_chasm_warning_sign.png") as Texture2D
@@ -383,7 +383,7 @@ static func _build_chasm_warning_sign(parent: Node3D, pos: Vector3, wood_mat: Ma
 		var q_mi: MeshInstance3D = MeshInstance3D.new()
 		q_mi.name = "WarningSignFace"
 		q_mi.mesh = qm
-		q_mi.position = Vector3(0.0, 1.82, 0.052)
+		q_mi.position = Vector3(0.0, 1.82, 0.075)
 		q_mi.material_override = sign_mat
 		grp.add_child(q_mi)
 	else:
@@ -392,7 +392,7 @@ static func _build_chasm_warning_sign(parent: Node3D, pos: Vector3, wood_mat: Ma
 		lbl.font_size = 22
 		lbl.pixel_size = 0.0046
 		lbl.modulate = Color(0.98, 0.84, 0.56)
-		lbl.position = Vector3(0.0, 1.82, 0.06)
+		lbl.position = Vector3(0.0, 1.82, 0.08)
 		grp.add_child(lbl)
 	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch1/ch1_twig_totem.glb", Vector3(-1.25, 0.0, 0.35), Vector3(1.15, 1.15, 1.15), 0.4)
 	ChapterHelpers.apply_prop_cull(grp, 52.0, 0.85, 34.0)

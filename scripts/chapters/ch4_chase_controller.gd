@@ -849,73 +849,142 @@ func _build_winding_forest_map() -> void:
 	ground_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_chase_root.add_child(ground_mi)
 
-	# 2. Koridor Pohon Hutan Gelap Kiri-Kanan via 2 MultiMeshInstance3D (hemat draw call Android!)
+	# 2. Koridor Pohon Hutan Kiri-Kanan memakai arketipe pohon realistis CosmoTreeGen Chapter 1 (hemat draw call Android!)
 	var bark_mat: StandardMaterial3D = WorldBuilder._triplanar_mat(
 		"res://assets/textures/tree_bark.png", Color(0.24, 0.20, 0.16), 0.96, 0.45
 	)
-	var canopy_mat: StandardMaterial3D = StandardMaterial3D.new()
-	canopy_mat.albedo_color = Color(0.07, 0.11, 0.08)
-	canopy_mat.roughness = 0.98
-
-	var tree_transforms: Array[Transform3D] = []
-	var canopy_transforms: Array[Transform3D] = []
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 404123
-	var ts: float = -12.0
-	while ts <= 448.0:
-		for side: float in [-1.0, 1.0]:
-			# Baris tepi dekat & baris lapisan dalam agar terasa rapat tapi tidak berat
-			for layer: int in range(2):
-				var lat: float = side * (rng.randf_range(5.4, 7.6) if layer == 0 else rng.randf_range(8.5, 13.5))
-				var s_jit: float = ts + rng.randf_range(-1.6, 1.6)
-				var h: float = rng.randf_range(7.5, 13.0)
-				var r_sc: float = rng.randf_range(0.85, 1.45)
-				var base_p: Vector3 = _track_to_world(s_jit, lat, 0.0)
-				var t_basis: Basis = Basis.IDENTITY.rotated(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(r_sc, h / 10.0, r_sc))
-				tree_transforms.append(Transform3D(t_basis, base_p + Vector3(0.0, h * 0.5, 0.0)))
-				var c_sc: float = rng.randf_range(2.2, 3.6)
-				canopy_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(c_sc, c_sc * 0.72, c_sc)), base_p + Vector3(0.0, h * 0.88, 0.0)))
-		ts += 7.2
 
-	var trunk_cyl: CylinderMesh = CylinderMesh.new()
-	trunk_cyl.top_radius = 0.24
-	trunk_cyl.bottom_radius = 0.46
-	trunk_cyl.height = 10.0
-	trunk_cyl.radial_segments = 6
+	var tree_bundle: Dictionary = {}
+	var fs_node: Node = get_parent().get_node_or_null("ForestSpawner") if get_parent() != null else null
+	if fs_node != null and fs_node.has_method("get_tree_archetype_bundle"):
+		tree_bundle = fs_node.call("get_tree_archetype_bundle") as Dictionary
 
-	var trunk_mm: MultiMesh = MultiMesh.new()
-	trunk_mm.transform_format = MultiMesh.TRANSFORM_3D
-	trunk_mm.mesh = trunk_cyl
-	trunk_mm.instance_count = tree_transforms.size()
-	for idx: int in range(tree_transforms.size()):
-		trunk_mm.set_instance_transform(idx, tree_transforms[idx])
+	var b_trunks: Array = tree_bundle.get("trunk_meshes", []) as Array
+	var b_canopies: Array = tree_bundle.get("canopy_meshes", []) as Array
+	var b_trunk_mat: Material = tree_bundle.get("trunk_mat", bark_mat) as Material
+	var b_canopy_mats: Array = tree_bundle.get("canopy_mats", []) as Array
 
-	var trunk_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	trunk_mmi.name = "ChaseForestTrunksMM"
-	trunk_mmi.multimesh = trunk_mm
-	trunk_mmi.material_override = bark_mat
-	trunk_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_chase_root.add_child(trunk_mmi)
-
-	var can_sp: SphereMesh = SphereMesh.new()
-	can_sp.radius = 1.0
-	can_sp.height = 1.8
-	can_sp.radial_segments = 6
-	can_sp.rings = 4
-
-	var can_mm: MultiMesh = MultiMesh.new()
-	can_mm.transform_format = MultiMesh.TRANSFORM_3D
-	can_mm.mesh = can_sp
-	can_mm.instance_count = canopy_transforms.size()
-	for idx: int in range(canopy_transforms.size()):
-		can_mm.set_instance_transform(idx, canopy_transforms[idx])
-
-	var can_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	can_mmi.name = "ChaseForestCanopyMM"
-	can_mmi.multimesh = can_mm
-	can_mmi.material_override = canopy_mat
-	can_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_chase_root.add_child(can_mmi)
+	if b_trunks.size() >= 5 and b_canopies.size() >= 5:
+		var arch_count: int = mini(b_trunks.size(), b_canopies.size())
+		var arch_xforms: Array = []
+		for _ai: int in range(arch_count):
+			arch_xforms.append([])
+		var ts: float = -14.0
+		while ts <= 450.0:
+			for side: float in [-1.0, 1.0]:
+				# Baris tepi dekat & baris lapisan dalam agar koridor rimba terasa lebat seperti Chapter 1
+				for layer: int in range(2):
+					var lat: float = side * (rng.randf_range(5.6, 8.2) if layer == 0 else rng.randf_range(9.2, 15.0))
+					var s_jit: float = ts + rng.randf_range(-1.8, 1.8)
+					var sc_u: float = rng.randf_range(0.84, 1.22)
+					var base_p: Vector3 = _track_to_world(s_jit, lat, -0.18)
+					var tilt_x: float = rng.randf_range(-0.04, 0.04)
+					var tilt_z: float = rng.randf_range(-0.04, 0.04)
+					var t_basis: Basis = Basis.IDENTITY.rotated(Vector3.UP, rng.randf_range(0.0, TAU)).rotated(Vector3.RIGHT, tilt_x).rotated(Vector3.FORWARD, tilt_z).scaled(Vector3(sc_u, sc_u * rng.randf_range(0.92, 1.12), sc_u))
+					var pick_r: float = rng.randf()
+					var a_pick: int = 0
+					if pick_r < 0.24:
+						a_pick = 0
+					elif pick_r < 0.50:
+						a_pick = 1
+					elif pick_r < 0.70:
+						a_pick = 2
+					elif pick_r < 0.84:
+						a_pick = 3
+					elif pick_r < 0.95:
+						a_pick = 4
+					else:
+						a_pick = mini(5, arch_count - 1)
+					(arch_xforms[a_pick] as Array).append(Transform3D(t_basis, base_p))
+			ts += 6.8
+		for a_idx: int in range(arch_count):
+			var xlist: Array = arch_xforms[a_idx] as Array
+			if xlist.is_empty():
+				continue
+			if b_trunks[a_idx] != null:
+				var t_mm: MultiMesh = MultiMesh.new()
+				t_mm.transform_format = MultiMesh.TRANSFORM_3D
+				t_mm.mesh = b_trunks[a_idx] as Mesh
+				t_mm.instance_count = xlist.size()
+				for xi: int in range(xlist.size()):
+					t_mm.set_instance_transform(xi, xlist[xi] as Transform3D)
+				var t_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+				t_mmi.name = "ChaseCosmoTrunks_%d" % a_idx
+				t_mmi.multimesh = t_mm
+				t_mmi.material_override = b_trunk_mat
+				t_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				t_mmi.visibility_range_end = 98.0
+				_chase_root.add_child(t_mmi)
+			if b_canopies[a_idx] != null and a_idx < b_canopy_mats.size() and b_canopy_mats[a_idx] != null:
+				var c_mm: MultiMesh = MultiMesh.new()
+				c_mm.transform_format = MultiMesh.TRANSFORM_3D
+				c_mm.mesh = b_canopies[a_idx] as Mesh
+				c_mm.instance_count = xlist.size()
+				for xi: int in range(xlist.size()):
+					c_mm.set_instance_transform(xi, xlist[xi] as Transform3D)
+				var c_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+				c_mmi.name = "ChaseCosmoCanopy_%d" % a_idx
+				c_mmi.multimesh = c_mm
+				c_mmi.material_override = b_canopy_mats[a_idx] as Material
+				c_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				c_mmi.visibility_range_end = 98.0
+				_chase_root.add_child(c_mmi)
+	else:
+		var canopy_mat: StandardMaterial3D = StandardMaterial3D.new()
+		canopy_mat.albedo_color = Color(0.11, 0.17, 0.12)
+		canopy_mat.roughness = 0.96
+		var tree_transforms: Array[Transform3D] = []
+		var canopy_transforms: Array[Transform3D] = []
+		var ts_fb: float = -12.0
+		while ts_fb <= 448.0:
+			for side: float in [-1.0, 1.0]:
+				for layer: int in range(2):
+					var lat: float = side * (rng.randf_range(5.4, 7.6) if layer == 0 else rng.randf_range(8.5, 13.5))
+					var s_jit: float = ts_fb + rng.randf_range(-1.6, 1.6)
+					var h: float = rng.randf_range(7.5, 13.0)
+					var r_sc: float = rng.randf_range(0.85, 1.45)
+					var base_p: Vector3 = _track_to_world(s_jit, lat, 0.0)
+					var t_basis: Basis = Basis.IDENTITY.rotated(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(r_sc, h / 10.0, r_sc))
+					tree_transforms.append(Transform3D(t_basis, base_p + Vector3(0.0, h * 0.5, 0.0)))
+					var c_sc: float = rng.randf_range(2.2, 3.6)
+					canopy_transforms.append(Transform3D(Basis.IDENTITY.scaled(Vector3(c_sc, c_sc * 0.72, c_sc)), base_p + Vector3(0.0, h * 0.88, 0.0)))
+			ts_fb += 7.2
+		var trunk_cyl: CylinderMesh = CylinderMesh.new()
+		trunk_cyl.top_radius = 0.24
+		trunk_cyl.bottom_radius = 0.46
+		trunk_cyl.height = 10.0
+		trunk_cyl.radial_segments = 6
+		var trunk_mm: MultiMesh = MultiMesh.new()
+		trunk_mm.transform_format = MultiMesh.TRANSFORM_3D
+		trunk_mm.mesh = trunk_cyl
+		trunk_mm.instance_count = tree_transforms.size()
+		for idx: int in range(tree_transforms.size()):
+			trunk_mm.set_instance_transform(idx, tree_transforms[idx])
+		var trunk_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		trunk_mmi.name = "ChaseForestTrunksMM"
+		trunk_mmi.multimesh = trunk_mm
+		trunk_mmi.material_override = bark_mat
+		trunk_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_chase_root.add_child(trunk_mmi)
+		var can_sp: SphereMesh = SphereMesh.new()
+		can_sp.radius = 1.0
+		can_sp.height = 1.8
+		can_sp.radial_segments = 6
+		can_sp.rings = 4
+		var can_mm: MultiMesh = MultiMesh.new()
+		can_mm.transform_format = MultiMesh.TRANSFORM_3D
+		can_mm.mesh = can_sp
+		can_mm.instance_count = canopy_transforms.size()
+		for idx: int in range(canopy_transforms.size()):
+			can_mm.set_instance_transform(idx, canopy_transforms[idx])
+		var can_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		can_mmi.name = "ChaseForestCanopyMM"
+		can_mmi.multimesh = can_mm
+		can_mmi.material_override = canopy_mat
+		can_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_chase_root.add_child(can_mmi)
 
 	# 3. Landmark Ujung Jalur: Pagar Kayu & Dinding Persembunyian Depo Stasiun Loko Tua (s = 444..472)
 	var wall_mat: StandardMaterial3D = ChapterHelpers.make_material(
@@ -1049,27 +1118,27 @@ func _spawn_squad_runners() -> void:
 
 	_squad_light = OmniLight3D.new()
 	_squad_light.name = "Ch4SquadMoonKeyLight"
-	_squad_light.light_color = Color(0.78, 0.84, 0.92)
-	_squad_light.light_energy = 1.65
-	_squad_light.omni_range = 22.0
+	_squad_light.light_color = Color(0.82, 0.88, 0.96)
+	_squad_light.light_energy = 2.45
+	_squad_light.omni_range = 28.0
 	_squad_light.shadow_enabled = false
 	_chase_root.add_child(_squad_light)
 
 	_bima_headlamp = SpotLight3D.new()
 	_bima_headlamp.name = "Ch4BimaRunnerFlashlight"
-	_bima_headlamp.light_color = Color(1.0, 0.95, 0.84)
-	_bima_headlamp.light_energy = 4.4
-	_bima_headlamp.spot_range = 36.0
-	_bima_headlamp.spot_angle = 46.0
-	_bima_headlamp.spot_attenuation = 0.85
+	_bima_headlamp.light_color = Color(1.0, 0.96, 0.86)
+	_bima_headlamp.light_energy = 6.2
+	_bima_headlamp.spot_range = 46.0
+	_bima_headlamp.spot_angle = 52.0
+	_bima_headlamp.spot_attenuation = 0.78
 	_bima_headlamp.shadow_enabled = false
 	_chase_root.add_child(_bima_headlamp)
 
 	_ahead_track_light = OmniLight3D.new()
 	_ahead_track_light.name = "Ch4AheadObstacleFillLight"
-	_ahead_track_light.light_color = Color(0.84, 0.88, 0.94)
-	_ahead_track_light.light_energy = 1.75
-	_ahead_track_light.omni_range = 25.0
+	_ahead_track_light.light_color = Color(0.86, 0.90, 0.96)
+	_ahead_track_light.light_energy = 2.85
+	_ahead_track_light.omni_range = 32.0
 	_ahead_track_light.shadow_enabled = false
 	_chase_root.add_child(_ahead_track_light)
 

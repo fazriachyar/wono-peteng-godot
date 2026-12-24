@@ -340,6 +340,16 @@ func _ensure_resources() -> void:
 	_build_cosmo_tree_archetypes()
 
 
+func get_tree_archetype_bundle() -> Dictionary:
+	_ensure_resources()
+	return {
+		"trunk_meshes": _trunk_meshes,
+		"canopy_meshes": _canopy_meshes,
+		"trunk_mat": _trunk_mat,
+		"canopy_mats": _canopy_mats,
+	}
+
+
 func populate_forest(is_ch2: bool) -> void:
 	_ensure_resources()
 	for child: Node in get_children():

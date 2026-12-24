@@ -9538,7 +9538,7 @@ func _apply_subtitle_size_style() -> void:
 	if _cutscene_sub_bg != null and is_instance_valid(_cutscene_sub_bg):
 		_cutscene_sub_bg.offset_top = -90 if sz_idx == 0 else (-100 if sz_idx == 1 else -114)
 		if GameManager.gfx_subtitle_bg:
-			var sb_sub: StyleBoxFlat = _make_box_style(Color(0.03, 0.035, 0.045, 0.78), Color(1.0, 1.0, 1.0, 0.14), 8, 1)
+			var sb_sub: StyleBoxFlat = _make_box_style(Color(0.015, 0.018, 0.024, 0.45), Color(0.0, 0.0, 0.0, 0.0), 0, 0)
 			sb_sub.content_margin_left = 18.0
 			sb_sub.content_margin_right = 18.0
 			sb_sub.content_margin_top = 8.0
