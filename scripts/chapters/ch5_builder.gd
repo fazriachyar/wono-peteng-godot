@@ -173,10 +173,10 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 		main_entrance_door.required_unlock_action = "ch1_day5_office"
 		north_exit_door.required_unlock_action = "ch1_day5_office"
 		if GameManager.current_day < 5:
-			var paper_mat: StandardMaterial3D = StandardMaterial3D.new()
-			paper_mat.albedo_color = Color(0.86, 0.82, 0.72)
-			paper_mat.roughness = 0.92
-			ChapterHelpers.spawn_box(bldg, "Day4ClosedPaper", Vector3(0.0, 1.72, 12.11), Vector3(0.58, 0.34, 0.015), paper_mat, false)
+			var closed_paper_mat: StandardMaterial3D = StandardMaterial3D.new()
+			closed_paper_mat.albedo_color = Color(0.86, 0.82, 0.72)
+			closed_paper_mat.roughness = 0.92
+			ChapterHelpers.spawn_box(bldg, "Day4ClosedPaper", Vector3(0.0, 1.72, 12.11), Vector3(0.58, 0.34, 0.015), closed_paper_mat, false)
 			var closed_lbl: Label3D = Label3D.new()
 			closed_lbl.name = "Day4ClosedNotice"
 			closed_lbl.text = "KANTOR DINAS TUTUP\nJADWAL KUNJUNGAN: HARI 5"

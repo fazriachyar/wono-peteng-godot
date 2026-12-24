@@ -1,1 +1,1 @@
-v1.3.9 (v293, pure .pck): Redesign UI Pilih Kesulitan, Slot Save & Pilihan Cutscene agar selaras Main Menu/Pause Menu (hapus kartu AI-slop, tombol warna-warni, panah ASCII & stat HP 100%), geser drum air hujan Pos Sektor IV menjauhi dinding, dan naikkan cangkir kopi meja radio agar bebas Z-fighting.
+v1.3.10 (v294, pure .pck): Fix parse error Ch5Builder (shadowing var paper_mat di baris 176 -> closed_paper_mat) agar lulus Godot 4.8 headless CI check; menyertakan seluruh perbaikan UI horor minimalis, drum & cangkir v293.
