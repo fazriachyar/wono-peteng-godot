@@ -64,7 +64,7 @@ const GOLOK_PATH: String = "res://assets/models/equipment/golok.glb"
 @export_group("Golok Grip Offset")
 @export var golok_offset_pos: Vector3 = Vector3(0.015, 0.082, 0.036)
 @export var golok_offset_rot_deg: Vector3 = Vector3(-90.0, 180.0, 0.0)
-@export var golok_offset_scale: Vector3 = Vector3(0.098, 0.098, 0.098)
+@export var golok_offset_scale: Vector3 = Vector3(0.086, 0.086, 0.086)
 @export var golok_pivot_rot_deg: Vector3 = Vector3(180.0, -148.35, 0.0)
 @export var golok_model_offset: Vector3 = Vector3(2.1292, -0.1436, -0.8275)
 
@@ -1371,6 +1371,12 @@ func _apply_procedural_skeleton_pose(delta: float) -> void:
 		if is_axe:
 			arm_deg += Vector3(-pitch_follow_deg * 0.65 + bob_y - sway_pitch_deg * 0.6, sway_yaw_deg * 0.6, -pitch_follow_deg * 0.45 + bob_x)
 			forearm_deg += Vector3(-pitch_follow_deg * 0.25 + bob_y * 0.5, -sway_yaw_deg * 0.25, 0.0)
+			if active_right_equip == RightEquip.GOLOK:
+				# Miringkan golok sedikit ke kiri & merunduk agar ujung bilah aman di dalam layar saat berjalan
+				var walk_dip: float = 1.0 if _is_moving else 0.0
+				arm_deg += Vector3(6.5 + 3.5 * walk_dip, 4.5, 5.5 + 2.0 * walk_dip)
+				forearm_deg += Vector3(4.5 + 2.0 * walk_dip, -5.5, 5.5)
+				hand_deg += Vector3(-6.0 - 2.5 * walk_dip, 0.0, 9.0 + 3.0 * walk_dip)
 		else:
 			# Senter tetap steady saat berjalan/berlari: hanya breathing mikro + kompensasi bob kamera
 			var breath_x: float = sin(_idle_time * 1.45) * 0.22

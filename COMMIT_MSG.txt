@@ -1,1 +1,1 @@
-build(android): disable 32-bit armeabi-v7a, ship arm64-v8a only to reduce APK size [APK_REQUIRED]
+fix(rig): tilt Golok slightly left & forward when idle/walking so blade tip stays inside screen
