@@ -119,6 +119,16 @@ var _ch2_next_fog_monster_uid: int = 1
 var _ch2_cs_target_monster: Node3D = null
 var _ch2_cs_target_anim: AnimationPlayer = null
 var _ch2_cs_target_light: OmniLight3D = null
+
+# Sistem Quick Dodge QTE acak di seluruh layar sentuh saat musuh menyerang
+var _dodge_qte_active: bool = false
+var _dodge_qte_timer: float = 0.0
+var _dodge_qte_damage: float = 0.0
+var _dodge_qte_source: String = ""
+var _dodge_qte_attacker_pos: Vector3 = Vector3.ZERO
+var _dodge_qte_attacker_kind: String = ""
+var _dodge_qte_attacker_ref: Variant = null
+var _dodge_qte_last_pos: Vector2 = Vector2(0.5, 0.44)
 var _ch2_red_eyes_root: Node3D = null
 var _cs_ghost_darma: Node3D = null
 var _cs_ghost_darma_mats: Array[BaseMaterial3D] = []
@@ -368,6 +378,7 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	_ch2b_bridge_mid_voiced = false
 	_ch2b_gapura_voiced = false
 	_day2_supply_delay_timer = -1.0
+	_clear_combat_dodge_qte()
 	_ch2_monsters.clear()
 	_ch2_cs_target_monster = null
 	_ch2_cs_target_anim = null
@@ -473,6 +484,8 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 			var boss7: Ch7EntityBoss = _ch7_refs.get("boss", null) as Ch7EntityBoss
 			if is_instance_valid(boss7):
 				boss7.bind_player(player)
+				if boss7.has_signal("attack_strike_requested") and not boss7.attack_strike_requested.is_connected(_on_ch7_boss_strike_requested):
+					boss7.attack_strike_requested.connect(_on_ch7_boss_strike_requested)
 			AudioManager.play_music("res://assets/audio/music/music_ch7_climax.ogg", -13.0, "res://assets/audio/music/music_ch3_village.ogg")
 			AudioManager.play_ambient("res://assets/audio/sfx/amb_swamp_night.ogg", -13.5)
 			_sync_ch7_props()
@@ -1146,6 +1159,7 @@ func _process(delta: float) -> void:
 		_update_blackout_fog_event(delta)
 	elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5 and QuestManager.ch5_blackout_active:
 		_update_ch5_blackout_entity(delta)
+	_update_combat_dodge_qte(delta)
 	_update_ch7_stalkers(delta)
 	_update_dynamic_npcs(delta)
 	_update_phantom_apparitions(delta)
@@ -3617,6 +3631,7 @@ func _update_flow_soft_hint(delta: float) -> void:
 
 
 func _exit_tree() -> void:
+	Engine.time_scale = 1.0
 	TerrainBuilder.clear_cache()
 
 
@@ -4430,7 +4445,7 @@ func _spawn_ch2_biome_miniboss(zone_i: int) -> void:
 	var mb_name: String = "Penunggu Akar Berdarah"
 	var mz: float = 36.0
 	var mx_off: float = 5.5
-	var max_hp: float = 75.0
+	var max_hp: float = 150.0
 	var sc: float = 1.16
 	var sp_p: float = 2.3
 	var sp_c: float = 4.0
@@ -4439,7 +4454,7 @@ func _spawn_ch2_biome_miniboss(zone_i: int) -> void:
 		mb_name = "Penunggu Bangkai Rawa"
 		mz = 28.0
 		mx_off = -6.0
-		max_hp = 75.0
+		max_hp = 155.0
 		sc = 1.15
 		sp_p = 2.2
 		sp_c = 3.9
@@ -4448,7 +4463,7 @@ func _spawn_ch2_biome_miniboss(zone_i: int) -> void:
 		mb_name = "Penunggu Jagal Rimba"
 		mz = 30.0
 		mx_off = 6.5
-		max_hp = 80.0
+		max_hp = 170.0
 		sc = 1.18
 		sp_p = 2.4
 		sp_c = 4.15
@@ -4510,7 +4525,7 @@ func _summon_ch2_dark_fog_monster() -> void:
 		"Pemburu Kabut",
 		Vector3(sx, sy, sz),
 		0.94,
-		42.0,
+		85.0,
 		2.5,
 		4.1,
 		16.0,
@@ -4627,7 +4642,7 @@ func _update_ch2_monsters(delta: float) -> void:
 			d["attack_cd"] = 3.2 if bool(d.get("is_miniboss", false)) else 3.8
 			want_anim = "attack"
 			AudioManager.play_sfx_3d("res://assets/audio/sfx/jumpscare_guardian_ch2.ogg", mn.global_position, -2.0, 36.0)
-			GameManager.apply_damage(float(d.get("atk_dmg", 18.0)), "Serangan %s" % str(d.get("name", "Penunggu")))
+			_trigger_combat_dodge_qte(float(d.get("atk_dmg", 18.0)), "Serangan %s" % str(d.get("name", "Penunggu")), mn.global_position, "ch2", d)
 		var sa: AnimationPlayer = d.get("anim", null) as AnimationPlayer
 		if sa != null and is_instance_valid(sa) and str(d.get("anim_name", "")) != want_anim:
 			d["anim_name"] = want_anim
@@ -5527,7 +5542,113 @@ func _on_ch4_runner_hud_updated(current_lane: int, progress: float, safe_lanes: 
 		mobile_hud.call("update_runner_hud", current_lane, progress, safe_lanes, action_hint)
 
 
+func _get_combat_dodge_qte_duration() -> float:
+	match GameManager.difficulty:
+		GameManager.Difficulty.STORY:
+			return 1.20
+		GameManager.Difficulty.NIGHTMARE:
+			return 0.64
+		_:
+			return 0.88
+
+
+func _pick_random_dodge_qte_pos() -> Vector2:
+	var best: Vector2 = Vector2(0.5, 0.44)
+	for _attempt: int in range(8):
+		var nx: float = randf_range(0.18, 0.82)
+		var ny: float = randf_range(0.24, 0.68)
+		# Hindari area joystick kiri bawah & tombol aksi kanan bawah agar selalu mudah disentuh
+		if ny > 0.54 and (nx < 0.30 or nx > 0.70):
+			ny = randf_range(0.24, 0.50)
+		var cand: Vector2 = Vector2(nx, ny)
+		best = cand
+		if cand.distance_to(_dodge_qte_last_pos) >= 0.18:
+			break
+	_dodge_qte_last_pos = best
+	return best
+
+
+func _clear_combat_dodge_qte() -> void:
+	if _dodge_qte_active:
+		_dodge_qte_active = false
+		_dodge_qte_timer = 0.0
+		_dodge_qte_attacker_ref = null
+		Engine.time_scale = 1.0
+		if mobile_hud != null and mobile_hud.has_method("hide_qte_prompt"):
+			mobile_hud.call("hide_qte_prompt")
+		if not GameManager.is_touch_mode() and GameManager.state == GameManager.GameState.PLAYING and not _intro_active and not _story_cs_active:
+			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+func _on_ch7_boss_strike_requested(damage: float, source_label: String, boss_pos: Vector3) -> void:
+	var boss7: Ch7EntityBoss = _ch7_refs.get("boss", null) as Ch7EntityBoss
+	_trigger_combat_dodge_qte(damage, source_label, boss_pos, "ch7_boss", boss7)
+
+
+func _trigger_combat_dodge_qte(damage: float, source_label: String, attacker_pos: Vector3, attacker_kind: String = "", attacker_ref: Variant = null) -> void:
+	if _dodge_qte_active or _intro_active or _story_cs_active or GameManager.state != GameManager.GameState.PLAYING:
+		GameManager.apply_damage(damage, source_label)
+		return
+	if _ch4_chase != null and _ch4_chase.active:
+		GameManager.apply_damage(damage, source_label)
+		return
+	if mobile_hud == null or not mobile_hud.has_method("show_qte_prompt"):
+		GameManager.apply_damage(damage, source_label)
+		return
+	var dur: float = _get_combat_dodge_qte_duration()
+	var npos: Vector2 = _pick_random_dodge_qte_pos()
+	_dodge_qte_active = true
+	_dodge_qte_timer = dur
+	_dodge_qte_damage = damage
+	_dodge_qte_source = source_label
+	_dodge_qte_attacker_pos = attacker_pos
+	_dodge_qte_attacker_kind = attacker_kind
+	_dodge_qte_attacker_ref = attacker_ref
+	Engine.time_scale = 0.52
+	mobile_hud.call("show_qte_prompt", "AWAS! SERANGAN DATANG!", npos, dur, "HINDAR!\nDODGE")
+	AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -4.0, -0.24)
+	GameManager.trigger_haptic(26, 0.60)
+
+
+func _update_combat_dodge_qte(delta: float) -> void:
+	if not _dodge_qte_active:
+		return
+	if GameManager.state != GameManager.GameState.PLAYING or _intro_active or _story_cs_active:
+		_clear_combat_dodge_qte()
+		return
+	var rt_dt: float = delta / maxf(0.1, Engine.time_scale)
+	_dodge_qte_timer -= rt_dt
+	if _dodge_qte_timer <= 0.0:
+		var dmg_hit: float = _dodge_qte_damage
+		var src_hit: String = _dodge_qte_source
+		_clear_combat_dodge_qte()
+		if mobile_hud != null and mobile_hud.has_method("show_qte_feedback"):
+			mobile_hud.call("show_qte_feedback", false, "TERKENA SERANGAN!")
+		GameManager.apply_damage(dmg_hit, src_hit)
+
+
 func _on_qte_tapped() -> void:
+	if _dodge_qte_active:
+		var atk_pos: Vector3 = _dodge_qte_attacker_pos
+		var atk_kind: String = _dodge_qte_attacker_kind
+		var atk_ref: Variant = _dodge_qte_attacker_ref
+		_clear_combat_dodge_qte()
+		if mobile_hud != null and mobile_hud.has_method("show_qte_feedback"):
+			mobile_hud.call("show_qte_feedback", true, "DODGE BERHASIL!")
+		AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -4.5, 0.28)
+		GameManager.trigger_haptic(42, 0.85)
+		if player != null and is_instance_valid(player):
+			var away: Vector3 = Vector3(player.global_position.x - atk_pos.x, 0.0, player.global_position.z - atk_pos.z)
+			away = away.normalized() if away.length_squared() > 0.01 else player.global_transform.basis.x
+			var side_dodge: Vector3 = (away * 0.72 + player.global_transform.basis.x * (0.68 if (randi() % 2 == 0) else -0.68)).normalized()
+			player.velocity.x = side_dodge.x * 9.5
+			player.velocity.z = side_dodge.z * 9.5
+			if player.has_method("add_camera_punch"):
+				player.call("add_camera_punch", 0.20)
+		if (atk_kind == "ch2" or atk_kind == "ch7_stalker") and atk_ref is Dictionary:
+			var d_ref: Dictionary = atk_ref as Dictionary
+			d_ref["hit_react"] = maxf(float(d_ref.get("hit_react", 0.0)), 0.65)
+		return
 	if _ch4_chase != null and _ch4_chase.active:
 		_ch4_chase.trigger_qte_tap()
 
@@ -6084,7 +6205,7 @@ func _update_ch7_stalkers(delta: float) -> void:
 		if dist_p < 1.9 and atk_cd <= 0.0:
 			d["attack_cd"] = 4.5
 			AudioManager.play_sfx_3d("res://assets/audio/sfx/jumpscare_guardian_ch2.ogg", sn.global_position, -2.0, 36.0)
-			GameManager.apply_damage(18.0, "Serangan Penunggu Bayangan")
+			_trigger_combat_dodge_qte(18.0, "Serangan Penunggu Bayangan", sn.global_position, "ch7_stalker", d)
 		var sa: AnimationPlayer = d.get("anim", null) as AnimationPlayer
 		if sa != null and is_instance_valid(sa) and str(d.get("anim_name", "")) != want_anim:
 			d["anim_name"] = want_anim

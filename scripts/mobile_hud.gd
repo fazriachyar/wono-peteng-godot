@@ -620,7 +620,8 @@ func _process(delta: float) -> void:
 			_ach_toast_panel.visible = false
 			_ach_toast_batch_count = 0
 	if _qte_active and _qte_overlay != null and _qte_overlay.visible:
-		_qte_time_left = maxf(0.0, _qte_time_left - delta)
+		var qte_rt_dt: float = delta / maxf(0.1, Engine.time_scale)
+		_qte_time_left = maxf(0.0, _qte_time_left - qte_rt_dt)
 		if _qte_ring_bar != null and _qte_duration > 0.01:
 			_qte_ring_bar.value = (_qte_time_left / _qte_duration) * 100.0
 		if _qte_btn != null:
@@ -6781,14 +6782,14 @@ func _build_qte_overlay() -> void:
 	add_child(_qte_feedback_lbl)
 
 
-func show_qte_prompt(prompt_text: String, norm_pos: Vector2, duration: float) -> void:
+func show_qte_prompt(prompt_text: String, norm_pos: Vector2, duration: float, btn_label: String = "SENTUH!\nEVADE") -> void:
 	if _qte_overlay == null:
 		return
 	var vp: Vector2 = get_viewport_rect().size
 	var cx: float = clampf(norm_pos.x * vp.x, 96.0, maxf(96.0, vp.x - 96.0))
 	var cy: float = clampf(norm_pos.y * vp.y, 110.0, maxf(110.0, vp.y - 130.0))
 	_qte_btn.position = Vector2(cx - 71.0, cy - 71.0)
-	_qte_btn.text = "SENTUH!\nEVADE"
+	_qte_btn.text = btn_label
 	_qte_prompt_lbl.text = prompt_text
 	_qte_prompt_lbl.size = Vector2(300.0, 32.0)
 	_qte_prompt_lbl.position = Vector2(cx - 150.0, cy - 110.0)

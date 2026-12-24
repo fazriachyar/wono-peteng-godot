@@ -1,1 +1,1 @@
-v1.2.83 (v267): Tahan summon Pemburu Kabut selama Mini Boss bioma masih hidup (bundel lengkap v266) [APK_REQUIRED]
+v1.2.84 (v268): Combat Quick Dodge QTE acak sesuai difficulty + rebalance nyawa musuh lebih menantang

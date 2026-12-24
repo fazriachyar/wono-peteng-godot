@@ -19,8 +19,10 @@ enum BossState {
 signal boss_defeated()
 
 var current_state: BossState = BossState.PATROL
-var max_hp: float = 100.0
-var current_hp: float = 100.0
+signal attack_strike_requested(damage: float, source_label: String, boss_pos: Vector3)
+
+var max_hp: float = 220.0
+var current_hp: float = 220.0
 var hit_cooldown: float = 0.0
 var poison_timer: float = 0.0
 var poison_dps: float = 0.0
@@ -802,7 +804,10 @@ func _process(delta: float) -> void:
 						current_state = BossState.RETREAT
 						_retreat_timer = 3.0 if _phase2_triggered else 3.5
 						_play_roar_3d(-1.0, "res://assets/audio/sfx/jumpscare_guardian_ch2.ogg")
-						GameManager.apply_damage(34.0, "Serangan Wujud Asli Penunggu Wono Peteng")
+						if attack_strike_requested.get_connections().size() > 0:
+							attack_strike_requested.emit(34.0, "Serangan Wujud Asli Penunggu Wono Peteng", global_position)
+						else:
+							GameManager.apply_damage(34.0, "Serangan Wujud Asli Penunggu Wono Peteng")
 					else:
 						_attack_cooldown = 2.4
 						AudioManager.play_sfx_3d("res://assets/audio/sfx/axe_draw.ogg", global_position, -3.5, 22.0)
