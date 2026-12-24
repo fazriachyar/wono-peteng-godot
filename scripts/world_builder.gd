@@ -556,7 +556,6 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 		parent, "RoadSupplyObj", "Ambil Kardus Paket Suplai (Logistik & Nota Kurir)", "pickup_road_supply",
 		Vector3(4.4, sup_y, 47.4)
 	)
-	_spawn_local_light(parent, "SupplyBeacon", Vector3(4.4, sup_y + 1.35, 47.4), Color(1.0, 0.68, 0.24), 1.6, 10.0)
 
 	# Interaksi Ranjang Kamar Tidur (Tidur ganti hari) & Sobekan Kertas di atas Nakas Kamar (Hari 3)
 	_spawn_invisible_interactable(
@@ -822,21 +821,12 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	result["ch1_forage_group"] = forage_group
 	var berry_mat: StandardMaterial3D = StandardMaterial3D.new()
 	berry_mat.albedo_color = Color(0.84, 0.14, 0.24)
-	berry_mat.emission_enabled = true
-	berry_mat.emission = Color(0.45, 0.06, 0.10)
-	berry_mat.emission_energy_multiplier = 0.55
 	var honey_mat: StandardMaterial3D = StandardMaterial3D.new()
 	honey_mat.albedo_color = Color(0.95, 0.68, 0.12)
 	honey_mat.roughness = 0.25
-	honey_mat.emission_enabled = true
-	honey_mat.emission = Color(0.70, 0.44, 0.06)
-	honey_mat.emission_energy_multiplier = 0.65
 	var resin_mat: StandardMaterial3D = StandardMaterial3D.new()
 	resin_mat.albedo_color = Color(0.96, 0.52, 0.08)
 	resin_mat.roughness = 0.22
-	resin_mat.emission_enabled = true
-	resin_mat.emission = Color(0.85, 0.42, 0.05)
-	resin_mat.emission_energy_multiplier = 0.75
 	var forage_specs: Array[Dictionary] = [
 		{"id": "ch1_loot_berry_0", "label": "Ambil Buah Berry Hutan (Makanan)", "pos": Vector2(-11.5, 11.0), "kind": "berry"},
 		{"id": "ch1_loot_berry_1", "label": "Ambil Buah Berry Hutan (Makanan)", "pos": Vector2(12.0, 15.5), "kind": "berry"},
@@ -904,7 +894,6 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 		var claw_grp: Node3D = _spawn_detailed_patok(parent, idx, Vector3(pt.x, py, pt.y), patok_base_mat, patok_body_mat, patok_red_mat, aged_wood_mat)
 		if claw_grp != null:
 			patok_claw_groups.append(claw_grp)
-		_spawn_local_light(parent, "PatokLight_%d" % idx, Vector3(pt.x, py + 2.0, pt.y), Color(0.95, 0.55, 0.22), 1.2, 9.0)
 	result["patok_claw_groups"] = patok_claw_groups
 
 	# g) Gerbang Hutan Larangan di Utara (z = -78) dengan PALANG MELINTANG KAYU bertekstur Gemini!
@@ -4574,9 +4563,6 @@ static func _spawn_forest_mushrooms(parent: Node3D) -> void:
 	var cap_mat: StandardMaterial3D = StandardMaterial3D.new()
 	cap_mat.albedo_color = Color(0.76, 0.56, 0.34)
 	cap_mat.roughness = 0.72
-	cap_mat.emission_enabled = true
-	cap_mat.emission = Color(0.22, 0.34, 0.18)
-	cap_mat.emission_energy_multiplier = 0.32
 	var stem_mat: StandardMaterial3D = StandardMaterial3D.new()
 	stem_mat.albedo_color = Color(0.86, 0.82, 0.72)
 	stem_mat.roughness = 0.85

@@ -1,1 +1,1 @@
-v1.2.95 (v279): Remove unrealistic biome/cave lights & blue/purple light tints (full reliance on Bima flashlight + natural moonlight) + balanced fog
+v1.2.96 (v280): Full survival horror realism cleanup (remove wild/abandoned lamps, unnatural item/mushroom glow, and floating 3D monster/boss HP bars) + cumulative v277 fog & v279 biome lights

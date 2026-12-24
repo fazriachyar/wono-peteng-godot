@@ -4380,58 +4380,6 @@ func _build_ch2_combat_monster(mon_id: String, display_name: String, spawn_pos: 
 	hit_int.add_child(cs)
 	holder.add_child(hit_int)
 
-	# 3D HP Bar di atas kepala (tanpa angka teknis)
-	var hp_root: Node3D = Node3D.new()
-	hp_root.name = "Ch2HpBar_" + mon_id
-	hp_root.position = Vector3(0.0, 2.95 if is_miniboss else 2.65, 0.0)
-	holder.add_child(hp_root)
-
-	var b_mat: StandardMaterial3D = StandardMaterial3D.new()
-	b_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	b_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	b_mat.albedo_color = Color(0.24, 0.04, 0.04, 0.92)
-	b_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var b_mi: MeshInstance3D = MeshInstance3D.new()
-	var b_q: QuadMesh = QuadMesh.new()
-	b_q.size = Vector2(1.36 if is_miniboss else 1.10, 0.18 if is_miniboss else 0.15)
-	b_mi.mesh = b_q
-	b_mi.position = Vector3(0.0, 0.0, -0.004)
-	b_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	b_mi.material_override = b_mat
-	hp_root.add_child(b_mi)
-
-	var bg_mat: StandardMaterial3D = StandardMaterial3D.new()
-	bg_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bg_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	bg_mat.albedo_color = Color(0.05, 0.04, 0.05, 0.90)
-	bg_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var bg_mi: MeshInstance3D = MeshInstance3D.new()
-	var bg_q: QuadMesh = QuadMesh.new()
-	bg_q.size = Vector2(1.30 if is_miniboss else 1.04, 0.13 if is_miniboss else 0.11)
-	bg_mi.mesh = bg_q
-	bg_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	bg_mi.material_override = bg_mat
-	hp_root.add_child(bg_mi)
-
-	var fill_w: float = 1.24 if is_miniboss else 0.98
-	var fill_pivot: Node3D = Node3D.new()
-	fill_pivot.name = "HpFillPivot"
-	fill_pivot.position = Vector3(-fill_w * 0.5, 0.0, 0.008)
-	hp_root.add_child(fill_pivot)
-
-	var fill_mat: StandardMaterial3D = StandardMaterial3D.new()
-	fill_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	fill_mat.albedo_color = Color(0.86, 0.16, 0.12) if is_miniboss else Color(0.92, 0.36, 0.14)
-	fill_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var fill_mi: MeshInstance3D = MeshInstance3D.new()
-	var fill_q: QuadMesh = QuadMesh.new()
-	fill_q.size = Vector2(fill_w, 0.10 if is_miniboss else 0.085)
-	fill_mi.mesh = fill_q
-	fill_mi.position = Vector3(fill_w * 0.5, 0.0, 0.0)
-	fill_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	fill_mi.material_override = fill_mat
-	fill_pivot.add_child(fill_mi)
-
 	var entry: Dictionary = {
 		"id": mon_id,
 		"name": display_name,
@@ -4439,9 +4387,9 @@ func _build_ch2_combat_monster(mon_id: String, display_name: String, spawn_pos: 
 		"anim": m_res.get("anim", null),
 		"anim_name": "mutant_idle",
 		"hit_interact": hit_int,
-		"hp_bar_root": hp_root,
-		"hp_fill_pivot": fill_pivot,
-		"hp_fill_mat": fill_mat,
+		"hp_bar_root": null,
+		"hp_fill_pivot": null,
+		"hp_fill_mat": null,
 		"hp": max_hp,
 		"max_hp": max_hp,
 		"speed_patrol": speed_patrol,

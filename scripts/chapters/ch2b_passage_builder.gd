@@ -195,26 +195,6 @@ static func _build_suspension_bridge(parent: Node3D, origin: Vector3, concrete_m
 		cs_rail.position = Vector3(side_x, 0.55, 0.0)
 		deck_body.add_child(cs_rail)
 
-	# 2 Lentera hangat di menara kayu ujung selatan & utara jembatan (hemat light budget!)
-	for end_z: float in [18.35, -18.35]:
-		var bulb: MeshInstance3D = MeshInstance3D.new()
-		var sm: SphereMesh = SphereMesh.new()
-		sm.radius = 0.11
-		sm.height = 0.22
-		bulb.mesh = sm
-		bulb.position = Vector3(0.0, 3.65, end_z)
-		bulb.material_override = glow_mat
-		sway_root.add_child(bulb)
-
-		var lt: OmniLight3D = OmniLight3D.new()
-		lt.position = Vector3(0.0, 3.55, end_z)
-		lt.light_color = Color(1.0, 0.74, 0.42)
-		lt.light_energy = 1.65
-		lt.omni_range = 13.5
-		lt.omni_attenuation = 1.4
-		lt.shadow_enabled = false
-		sway_root.add_child(lt)
-		house_lights.append(lt)
 
 	return {"sway_root": sway_root, "deck_body": deck_body}
 
@@ -229,23 +209,6 @@ static func _build_cave_exit_portal(parent: Node3D, pos: Vector3, rock_mat: Mate
 	_add_box(grp, "CaveRightWall", Vector3(3.4, 2.4, 1.5), Vector3(2.8, 5.2, 5.5), rock_mat, true)
 	_add_box(grp, "CaveRoof", Vector3(0.0, 4.8, 1.5), Vector3(9.2, 2.2, 5.8), rock_mat, true)
 	_add_box(grp, "CaveBackSeal", Vector3(0.0, 2.2, 4.2), Vector3(6.8, 4.8, 1.2), rock_mat, true)
-	# Lentera penanda mulut gua
-	var bulb: MeshInstance3D = MeshInstance3D.new()
-	var sm: SphereMesh = SphereMesh.new()
-	sm.radius = 0.10
-	sm.height = 0.20
-	bulb.mesh = sm
-	bulb.position = Vector3(-1.85, 2.15, -1.1)
-	bulb.material_override = glow_mat
-	grp.add_child(bulb)
-	var lt: OmniLight3D = OmniLight3D.new()
-	lt.position = Vector3(-1.85, 2.1, -1.3)
-	lt.light_color = Color(1.0, 0.66, 0.36)
-	lt.light_energy = 1.35
-	lt.omni_range = 10.5
-	lt.shadow_enabled = false
-	grp.add_child(lt)
-	house_lights.append(lt)
 	ChapterHelpers.apply_prop_cull(grp, 74.0, 0.85, 42.0)
 
 
@@ -479,14 +442,6 @@ static func _build_dukuh_sela_gapura(parent: Node3D, pos: Vector3, rock_mat: Mat
 	lbl.position = Vector3(0.0, 3.35, 0.16)
 	grp.add_child(lbl)
 
-	var lt: OmniLight3D = OmniLight3D.new()
-	lt.position = Vector3(0.0, 3.4, 1.2)
-	lt.light_color = Color(1.0, 0.62, 0.30)
-	lt.light_energy = 1.85
-	lt.omni_range = 14.0
-	lt.shadow_enabled = false
-	grp.add_child(lt)
-	house_lights.append(lt)
 
 	# Interactable pintu masuk Chapter 3 (Dukuh Sela) — lengkap dengan prompt_label & CollisionShape3D
 	var enter_node: Interactable = Interactable.new()

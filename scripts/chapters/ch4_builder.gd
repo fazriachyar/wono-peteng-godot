@@ -202,8 +202,6 @@ static func build(world_root: Node3D) -> void:
 		dep_sign_mat.albedo_texture = ResourceLoader.load("res://assets/textures/ch4_station_sign.png") as Texture2D
 		dep_sign_mat.roughness = 0.84
 		WorldBuilder._spawn_textured_quad(depot, "DepotEastSign", Vector3(6.08, 3.68, 0.0), Vector2(3.6, 0.90), 90.0, dep_sign_mat)
-	# OmniLight3D #2: lampu gantung redup di dalam depo
-	ChapterHelpers.spawn_local_light(depot, "DepotLamp", Vector3(1.5, 3.6, 1.0), Color(1.0, 0.72, 0.36), 1.65, 18.0)
 
 	# === 5. DUA GERBONG KAYU BERKARAT (Timur Rel) + Pintu DoorInteractable ===
 	var c1_y: float = TerrainBuilder.height_at(20.0, 8.0, false)
@@ -314,8 +312,6 @@ static func build(world_root: Node3D) -> void:
 		sb_sched_mat.albedo_texture = ResourceLoader.load("res://assets/textures/ch4_depot_schedule_board.png") as Texture2D
 		sb_sched_mat.roughness = 0.88
 		WorldBuilder._spawn_textured_quad(sig_box, "SBScheduleBoard", Vector3(-0.75, 1.92, -2.01), Vector2(1.36, 1.02), 0.0, sb_sched_mat)
-	# OmniLight3D #3: lampu sinyal hijau-amber redup di pos jaga
-	ChapterHelpers.spawn_local_light(sig_box, "SignalBoxLamp", Vector3(1.2, 2.6, 0.0), Color(0.68, 0.92, 0.58), 1.35, 14.0)
 
 	# Jendela industri pada Pos Jaga Rel
 	ChapterHelpers.spawn_glb(sig_box, "SBWinN", "res://assets/models/ch4/ch4_depot_window.glb", Vector3(0.0, 1.92, -2.28), Vector3(0.0, 180.0, 0.0), Vector3(0.85, 0.85, 0.85), ch4_overrides)

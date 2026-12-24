@@ -253,59 +253,9 @@ func _build_hit_interactable() -> void:
 
 
 func _build_healthbar_3d() -> void:
-	_hp_bar_root = Node3D.new()
-	_hp_bar_root.name = "BossHealthBar3D"
-	_hp_bar_root.position = Vector3(0.0, 3.05, 0.0)
-	add_child(_hp_bar_root)
-
-	var border_mat: StandardMaterial3D = StandardMaterial3D.new()
-	border_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	border_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	border_mat.albedo_color = Color(0.24, 0.05, 0.05, 0.92)
-	border_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var border_mi: MeshInstance3D = MeshInstance3D.new()
-	border_mi.name = "HpBorder"
-	var border_q: QuadMesh = QuadMesh.new()
-	border_q.size = Vector2(1.54, 0.22)
-	border_mi.mesh = border_q
-	border_mi.position = Vector3(0.0, 0.0, -0.004)
-	border_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	border_mi.material_override = border_mat
-	_hp_bar_root.add_child(border_mi)
-
-	var bg_mat: StandardMaterial3D = StandardMaterial3D.new()
-	bg_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bg_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	bg_mat.albedo_color = Color(0.05, 0.04, 0.05, 0.90)
-	bg_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var bg_mi: MeshInstance3D = MeshInstance3D.new()
-	bg_mi.name = "HpBg"
-	var bg_q: QuadMesh = QuadMesh.new()
-	bg_q.size = Vector2(1.46, 0.16)
-	bg_mi.mesh = bg_q
-	bg_mi.position = Vector3(0.0, 0.0, 0.0)
-	bg_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	bg_mi.material_override = bg_mat
-	_hp_bar_root.add_child(bg_mi)
-
-	_hp_fill_pivot = Node3D.new()
-	_hp_fill_pivot.name = "HpFillPivot"
-	_hp_fill_pivot.position = Vector3(-0.70, 0.0, 0.008)
-	_hp_bar_root.add_child(_hp_fill_pivot)
-
-	_hp_fill_mat = StandardMaterial3D.new()
-	_hp_fill_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_hp_fill_mat.albedo_color = Color(0.88, 0.12, 0.10)
-	_hp_fill_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var fill_mi: MeshInstance3D = MeshInstance3D.new()
-	fill_mi.name = "HpFill"
-	var fill_q: QuadMesh = QuadMesh.new()
-	fill_q.size = Vector2(1.40, 0.11)
-	fill_mi.mesh = fill_q
-	fill_mi.position = Vector3(0.70, 0.0, 0.0)
-	fill_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	fill_mi.material_override = _hp_fill_mat
-	_hp_fill_pivot.add_child(fill_mi)
+	_hp_bar_root = null
+	_hp_fill_pivot = null
+	_hp_fill_mat = null
 
 
 func _update_healthbar_3d() -> void:
