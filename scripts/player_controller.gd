@@ -35,7 +35,12 @@ var _idle_time: float = 0.0
 var _step_timer: float = 0.0
 var _virtual_move: Vector2 = Vector2.ZERO
 var _virtual_sprint: bool = false
+const AXE_ATTACK_COOLDOWN: float = 1.25
+const GOLOK_ATTACK_COOLDOWN: float = 0.52
+
 var _stamina_exhausted: bool = false
+var _melee_cooldown_timer: float = 0.0
+var _melee_cooldown_max: float = 1.25
 var _handgun_fire_cd: float = 0.0
 var _hunger_breath_timer: float = 4.0
 var _wood_creak_cooldown: float = 0.0
@@ -266,6 +271,45 @@ func is_golok_equipped() -> bool:
 	return equipment_rig != null and equipment_rig.get_target_right_equip() == EquipmentRig.RightEquip.GOLOK
 
 
+func is_melee_equipped() -> bool:
+	return is_axe_equipped() or is_golok_equipped()
+
+
+func is_melee_on_cooldown() -> bool:
+	return _melee_cooldown_timer > 0.01
+
+
+func get_melee_cooldown_ratio() -> float:
+	if _melee_cooldown_timer <= 0.0:
+		return 0.0
+	return clampf(_melee_cooldown_timer / maxf(0.01, _melee_cooldown_max), 0.0, 1.0)
+
+
+func start_melee_cooldown(using_golok: bool) -> void:
+	_melee_cooldown_max = GOLOK_ATTACK_COOLDOWN if using_golok else AXE_ATTACK_COOLDOWN
+	_melee_cooldown_timer = _melee_cooldown_max
+
+
+func try_melee_attack() -> bool:
+	if input_locked or equipment_rig == null:
+		return false
+	if not is_melee_equipped():
+		return false
+	if is_melee_on_cooldown():
+		return false
+	var using_golok: bool = is_golok_equipped()
+	start_melee_cooldown(using_golok)
+	equipment_rig.trigger_swing(true)
+	AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -8.0, 0.16 if using_golok else 0.10)
+	_trigger_haptic(16 if using_golok else 24)
+	if _current_target != null and is_instance_valid(_current_target) and _current_target.can_interact():
+		var aid: String = _current_target.action_id
+		if aid == "ch7_seal_altar" or aid == "ch7_attack_boss" or aid.begins_with("ch7_attack_stalker_") or aid.begins_with("clear_yard_log_") or aid.begins_with("clear_patrol_log_") or aid.begins_with("clear_extra_log_"):
+			_current_target.interact()
+			_update_interact_target()
+	return true
+
+
 func has_handgun() -> bool:
 	return QuestManager.is_handgun_usable_now()
 
@@ -370,13 +414,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 			elif is_handgun_equipped():
 				fire_handgun()
-			elif (is_axe_equipped() or is_golok_equipped()) and equipment_rig != null:
-				equipment_rig.trigger_swing(true)
-				AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -8.0, 0.16 if is_golok_equipped() else 0.10)
-				# Tebasan kapak langsung mengenai Boss Ch7 atau mengaktifkan Altar Segel bila sedang dibidik
-				if _current_target != null and is_instance_valid(_current_target) and (_current_target.action_id == "ch7_seal_altar" or _current_target.action_id == "ch7_attack_boss") and _current_target.can_interact():
-					_current_target.interact()
-					_update_interact_target()
+			elif is_melee_equipped():
+				try_melee_attack()
 
 	if event.is_action_pressed("flashlight"):
 		toggle_flashlight()
@@ -584,14 +623,19 @@ func trigger_interact() -> void:
 		return
 	if _current_target != null and is_instance_valid(_current_target) and _current_target.can_interact():
 		var is_chop: bool = _current_target.action_id.begins_with("clear_yard_log_") or _current_target.action_id.begins_with("clear_patrol_log_") or _current_target.action_id.begins_with("clear_extra_log_")
-		if (_current_target.action_id == "ch7_seal_altar" and QuestManager.is_ch7_lanterns_done()) or _current_target.action_id == "ch7_attack_boss":
+		if (_current_target.action_id == "ch7_seal_altar" and QuestManager.is_ch7_lanterns_done()) or _current_target.action_id == "ch7_attack_boss" or _current_target.action_id.begins_with("ch7_attack_stalker_"):
 			is_chop = true
+		if is_chop and is_melee_on_cooldown():
+			return
 		if is_chop and equipment_rig != null:
 			GameManager.flashlight_on = false
 			_apply_flashlight_state()
-			var melee_eq: EquipmentRig.RightEquip = EquipmentRig.RightEquip.GOLOK if is_golok_equipped() else EquipmentRig.RightEquip.AXE
+			var using_golok: bool = is_golok_equipped()
+			var melee_eq: EquipmentRig.RightEquip = EquipmentRig.RightEquip.GOLOK if using_golok else EquipmentRig.RightEquip.AXE
 			equipment_rig.request_right_equip(melee_eq)
+			start_melee_cooldown(using_golok)
 			equipment_rig.trigger_swing(true)
+			AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -8.0, 0.16 if using_golok else 0.10)
 			equipment_changed.emit()
 		elif equipment_rig != null:
 			equipment_rig.trigger_swing(false)
@@ -602,6 +646,8 @@ func trigger_interact() -> void:
 		# Jika masih menatap objek yang sama (misal pintu dibuka/tutup atau tebasan 1/3->2/3), paksa refresh ikon & label HUD!
 		if _current_target == prev_target and _current_target != null and is_instance_valid(_current_target):
 			target_changed.emit(_current_target)
+	elif is_melee_equipped():
+		try_melee_attack()
 
 
 func teleport_to(pos: Vector3, yaw_rad: float = 0.0) -> void:
@@ -697,8 +743,10 @@ func _physics_process(delta: float) -> void:
 		_air_fall_speed = 0.0
 		velocity.y = -0.1
 	_was_on_floor = is_on_floor()
+	if _melee_cooldown_timer > 0.0:
+		_melee_cooldown_timer = maxf(0.0, _melee_cooldown_timer - delta)
 
-	# Right-stick Bluetooth Gamepad camera look & R2 axe swing
+	# Right-stick Bluetooth Gamepad camera look & R2 melee swing (kapak / golok)
 	if not _phone_open and not input_locked and not Input.get_connected_joypads().is_empty():
 		var rx: float = Input.get_joy_axis(0, JOY_AXIS_RIGHT_X)
 		var ry: float = Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)
@@ -713,12 +761,8 @@ func _physics_process(delta: float) -> void:
 		var r2_now: bool = Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.55
 		if r2_now and not _gp_r2_held:
 			GameManager.notify_gamepad_activity(true)
-			if is_axe_equipped() and equipment_rig != null:
-				equipment_rig.trigger_swing(true)
-				AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -8.0, 0.10)
-				if _current_target != null and is_instance_valid(_current_target) and (_current_target.action_id == "ch7_seal_altar" or _current_target.action_id == "ch7_attack_boss") and _current_target.can_interact():
-					_current_target.interact()
-					_update_interact_target()
+			if is_melee_equipped():
+				try_melee_attack()
 		_gp_r2_held = r2_now
 
 	var input_vec: Vector2 = Input.get_vector("move_left", "move_right", "move_forward", "move_back")

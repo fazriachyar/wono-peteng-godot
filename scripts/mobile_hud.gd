@@ -256,6 +256,10 @@ var _joy_base: Panel
 var _joy_knob: Panel
 var _interact_touch_btn: Button
 var _interact_touch_icon: TextureRect
+var _interact_cooldown_fill: ColorRect = null
+var _interact_cooldown_mat: ShaderMaterial = null
+var _hud_last_melee_cd: float = -1.0
+var _hud_last_melee_idle_armed: bool = false
 var _sprint_touch_btn: Button
 var _sprint_touch_icon: TextureRect
 var _sprint_touch_label: Label
@@ -656,6 +660,27 @@ func _process(delta: float) -> void:
 			_interact_pulse_time += delta * 3.2
 			var pulse: float = 0.94 + 0.06 * sin(_interact_pulse_time)
 			_center_interact_btn.modulate = Color(1.0, 1.0, 1.0, pulse)
+		if _interact_touch_btn != null and _player != null:
+			var melee_cd: float = _player.get_melee_cooldown_ratio()
+			if _interact_cooldown_fill != null and _interact_cooldown_mat != null:
+				var show_mcd: bool = melee_cd > 0.005
+				if _interact_cooldown_fill.visible != show_mcd:
+					_interact_cooldown_fill.visible = show_mcd
+				if show_mcd and absf(melee_cd - _hud_last_melee_cd) > 0.003:
+					_hud_last_melee_cd = melee_cd
+					_interact_cooldown_mat.set_shader_parameter("fill_ratio", melee_cd)
+					_interact_cooldown_mat.set_shader_parameter("exhausted", 0.0)
+				elif not show_mcd and _hud_last_melee_cd != 0.0:
+					_hud_last_melee_cd = 0.0
+				if _interact_touch_icon != null:
+					_interact_touch_icon.modulate = Color(1.0, 1.0, 1.0, 0.52 if show_mcd else 1.0)
+			if (_center_interact_wrap == null or not _center_interact_wrap.visible) and not _is_handgun_armed():
+				var melee_armed: bool = _player.is_melee_equipped()
+				if melee_armed != _hud_last_melee_idle_armed:
+					_hud_last_melee_idle_armed = melee_armed
+					if _interact_touch_icon != null:
+						_interact_touch_icon.texture = _get_interact_icon("chop" if melee_armed else "default")
+					_interact_touch_btn.modulate = Color(1.0, 1.0, 1.0, 0.92 if melee_armed else 0.58)
 		if _sprint_touch_btn != null and _player != null:
 			var moving_now: bool = _player.is_moving_input()
 			var fatigue_ratio: float = clampf(1.0 - (GameManager.stamina / 100.0), 0.0, 1.0)
@@ -1135,9 +1160,11 @@ func _on_target_changed(target: Interactable) -> void:
 		_crosshair_dot.visible = not _is_handgun_armed()
 		_center_interact_wrap.visible = false
 		if not _is_handgun_armed():
+			var melee_armed_clr: bool = _player != null and _player.is_melee_equipped()
+			_hud_last_melee_idle_armed = melee_armed_clr
 			if _interact_touch_icon != null:
-				_interact_touch_icon.texture = _get_interact_icon("default")
-			_interact_touch_btn.modulate = Color(1.0, 1.0, 1.0, 0.58)
+				_interact_touch_icon.texture = _get_interact_icon("chop" if melee_armed_clr else "default")
+			_interact_touch_btn.modulate = Color(1.0, 1.0, 1.0, 0.92 if melee_armed_clr else 0.58)
 			_interact_touch_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.04, 0.045, 0.06, 0.54), Color(1.0, 1.0, 1.0, 0.34), 54, 1))
 
 
@@ -2268,6 +2295,40 @@ void fragment() {
 		_interact_touch_icon.offset_top = 18
 		_interact_touch_icon.offset_right = -18
 		_interact_touch_icon.offset_bottom = -18
+	# Indikator cooldown tebasan senjata melee (Kapak/Golok) bergaya fill lingkaran seperti tombol Lari
+	_interact_cooldown_fill = ColorRect.new()
+	_interact_cooldown_fill.name = "InteractCooldownFill"
+	_interact_cooldown_fill.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_interact_cooldown_fill.offset_left = 3
+	_interact_cooldown_fill.offset_top = 3
+	_interact_cooldown_fill.offset_right = -3
+	_interact_cooldown_fill.offset_bottom = -3
+	_interact_cooldown_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_interact_cooldown_fill.visible = false
+	var act_fill_sh: Shader = Shader.new()
+	act_fill_sh.code = """shader_type canvas_item;
+uniform float fill_ratio : hint_range(0.0, 1.0) = 0.0;
+uniform float exhausted : hint_range(0.0, 1.0) = 0.0;
+
+void fragment() {
+	vec2 p = UV * 2.0 - 1.0;
+	float r = length(p);
+	float circle = 1.0 - smoothstep(0.95, 1.0, r);
+	float level = 1.0 - UV.y;
+	float filled = 1.0 - smoothstep(fill_ratio - 0.024, fill_ratio + 0.024, level);
+	float edge = smoothstep(0.038, 0.0, abs(level - fill_ratio)) * step(0.02, fill_ratio) * step(fill_ratio, 0.985);
+	vec3 col_cool = vec3(0.84, 0.94, 0.98);
+	vec3 col_warm = vec3(0.98, 0.72, 0.28);
+	vec3 base_col = mix(col_cool, col_warm, smoothstep(0.35, 0.95, fill_ratio));
+	float alpha = circle * (filled * 0.44 + edge * 0.36);
+	COLOR = vec4(base_col + vec3(edge * 0.16), alpha);
+}
+"""
+	_interact_cooldown_mat = ShaderMaterial.new()
+	_interact_cooldown_mat.shader = act_fill_sh
+	_interact_cooldown_fill.material = _interact_cooldown_mat
+	_interact_touch_btn.add_child(_interact_cooldown_fill)
+	_interact_touch_btn.move_child(_interact_cooldown_fill, 0)
 	_interact_touch_btn.button_down.connect(func() -> void:
 		if _player == null:
 			return

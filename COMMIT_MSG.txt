@@ -1,1 +1,1 @@
-feat(combat,hud,menu): custom 5-slot quick shortcut, Golok Pembalak looting & hand rig, God Mode & post-clear chapter select [APK_REQUIRED]
+feat(combat,hud): melee attack cooldown & damage split (Kapak heavy slow vs Golok fast light) with action-button fill overlay

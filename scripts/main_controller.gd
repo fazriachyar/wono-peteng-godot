@@ -3926,7 +3926,8 @@ func _on_ch7_boss_attacked() -> void:
 		return
 	var boss7: Ch7EntityBoss = _ch7_refs.get("boss", null) as Ch7EntityBoss
 	if is_instance_valid(boss7) and player != null:
-		boss7.receive_axe_hit(player.global_position)
+		var melee_id: String = "golok" if player.is_golok_equipped() else "axe"
+		boss7.receive_axe_hit(player.global_position, melee_id)
 
 
 func _on_ch7_handgun_fired(origin: Vector3, direction: Vector3) -> void:
@@ -4091,9 +4092,11 @@ func _on_ch7_stalker_attacked(stalker_index: int) -> void:
 	var sn: Node3D = d.get("node", null) as Node3D
 	if sn == null or not is_instance_valid(sn):
 		return
-	d["hit_cd"] = 0.72
-	d["hit_react"] = 0.45
-	var new_hp: float = maxf(0.0, float(d.get("hp", 45.0)) - 22.5)
+	var using_golok: bool = player.is_golok_equipped()
+	d["hit_cd"] = 0.32 if using_golok else 0.45
+	d["hit_react"] = 0.38 if using_golok else 0.48
+	var melee_dmg: float = 14.0 if using_golok else 24.0
+	var new_hp: float = maxf(0.0, float(d.get("hp", 45.0)) - melee_dmg)
 	d["hp"] = new_hp
 	var away: Vector3 = Vector3(sn.global_position.x - player.global_position.x, 0.0, sn.global_position.z - player.global_position.z)
 	if away.length_squared() < 0.001:

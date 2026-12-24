@@ -228,7 +228,7 @@ func _build_boss_mesh() -> void:
 func _build_hit_interactable() -> void:
 	_hit_interact = Interactable.new()
 	_hit_interact.name = "BossHitInteract"
-	_hit_interact.prompt_label = "Tebas Penunggu (Kapak)"
+	_hit_interact.prompt_label = "Tebas Penunggu"
 	_hit_interact.action_id = "ch7_attack_boss"
 	_hit_interact.interact_context = "chop"
 	_hit_interact.one_shot = false
@@ -337,13 +337,14 @@ func _update_healthbar_3d() -> void:
 				_hp_fill_mat.albedo_color = Color(0.88, 0.12, 0.10)
 
 
-func receive_axe_hit(attacker_pos: Vector3) -> bool:
+func receive_axe_hit(attacker_pos: Vector3, weapon_id: String = "axe") -> bool:
 	if current_state == BossState.DEAD or hit_cooldown > 0.0:
 		return false
-	hit_cooldown = 0.90
+	var is_golok: bool = (weapon_id == "golok")
+	hit_cooldown = 0.32 if is_golok else 0.45
 	var was_stunned: bool = (current_state == BossState.STUNNED)
 	var was_recovering: bool = _is_recovering or (current_state == BossState.RECOVER)
-	var dmg: float = 18.0 if was_stunned else 13.5
+	var dmg: float = (11.5 if was_stunned else 8.5) if is_golok else (20.0 if was_stunned else 15.0)
 	current_hp = maxf(0.0, current_hp - dmg)
 	_time_since_last_hit = 0.0
 	_is_recovering = false
