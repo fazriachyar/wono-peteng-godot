@@ -1,1 +1,1 @@
-feat(combat,phone): Ch7 boss gunshot stagger/hit-stop/hitmarker/env impacts + Arsip Kasus 1996 phone app [PATCH_ONLY]
+fix(hud): add missing Warung/quest consumable icons to bottom quick hotbar [PATCH_ONLY]

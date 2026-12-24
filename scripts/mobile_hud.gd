@@ -1510,12 +1510,19 @@ func _refresh_inventory_ui() -> void:
 	var icon_map: Dictionary = {
 		"flashlight": "res://assets/textures/items/item_flashlight.png",
 		"axe": "res://assets/textures/items/item_axe.png",
+		"handgun": "res://assets/textures/items/item_handgun_1996.png",
+		"kopi_tubruk": "res://assets/textures/items/item_kopi_tubruk.png",
+		"jamu_tolak": "res://assets/textures/items/item_jamu_tolak.png",
+		"battery_alkaline": "res://assets/textures/items/item_battery_alkaline.png",
+		"p3k_warung": "res://assets/textures/items/item_medkit.png",
+		"ransum_kaleng": "res://assets/textures/items/item_ration.png",
 		"berry": "res://assets/textures/items/item_berry.png",
 		"mushroom": "res://assets/textures/items/item_mushroom.png",
 		"herb": "res://assets/textures/items/item_herb.png",
 		"honey": "res://assets/textures/items/item_honey.png",
 		"bamboo_water": "res://assets/textures/items/item_bamboo_water.png",
 		"resin": "res://assets/textures/items/item_resin.png",
+		"fuel": "res://assets/textures/items/item_fuel.png",
 	}
 
 	_hotbar_item_ids[0] = "flashlight"
@@ -1550,6 +1557,8 @@ func _refresh_inventory_ui() -> void:
 			var tex_path: String = str(icon_map.get(item_id, ""))
 			if not tex_path.is_empty() and ResourceLoader.exists(tex_path):
 				_hotbar_icons[slot].texture = ResourceLoader.load(tex_path) as Texture2D
+			else:
+				_hotbar_icons[slot].texture = null
 			_hotbar_badges[slot].text = "x%d" % int(QuestManager.consumables.get(item_id, 0))
 		else:
 			_hotbar_item_ids[slot] = ""
