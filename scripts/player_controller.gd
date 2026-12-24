@@ -305,6 +305,13 @@ func _on_horror_pulse(intensity: float) -> void:
 	GameManager.trigger_haptic(int(clampf(intensity * 95.0, 28.0, 110.0)), clampf(intensity * 0.85, 0.35, 0.95))
 
 
+func add_camera_punch(trauma: float) -> void:
+	var scale_shake: float = clampf(GameManager.camera_shake_scale, 0.0, 1.0)
+	if scale_shake <= 0.02:
+		return
+	_shake_strength = maxf(_shake_strength, clampf(trauma, 0.0, 0.65) * scale_shake)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if GameManager.state != GameManager.GameState.PLAYING or input_locked:
 		return
@@ -502,6 +509,7 @@ func fire_handgun() -> void:
 	GameManager.trigger_haptic(95, 0.95)
 	if equipment_rig != null:
 		equipment_rig.trigger_handgun_recoil()
+	add_camera_punch(0.24)
 	rotate_look(0.0, deg_to_rad(2.8))
 	if camera != null:
 		var origin: Vector3 = camera.global_position

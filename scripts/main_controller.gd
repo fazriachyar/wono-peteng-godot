@@ -3925,55 +3925,82 @@ func _on_ch7_boss_attacked() -> void:
 
 
 func _on_ch7_handgun_fired(origin: Vector3, direction: Vector3) -> void:
-	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_7 or _ch7_refs.is_empty():
-		return
 	var dir: Vector3 = direction.normalized()
 	var best_kind: String = ""
 	var best_score: float = 0.92
 	var best_stalker: Dictionary = {}
-	var boss7: Ch7EntityBoss = _ch7_refs.get("boss", null) as Ch7EntityBoss
-	if is_instance_valid(boss7) and not QuestManager.ch7_boss_defeated:
-		var b_target: Vector3 = boss7.global_position + Vector3(0.0, 1.45, 0.0)
-		var to_b: Vector3 = b_target - origin
-		var dist_b: float = to_b.length()
-		if dist_b > 0.2 and dist_b <= 26.0:
-			var dot_b: float = dir.dot(to_b / dist_b)
-			if dot_b >= best_score:
-				best_score = dot_b
-				best_kind = "boss"
-	if _ch7_refs.has("stalkers") and _ch7_refs["stalkers"] is Array:
-		for entry_v: Variant in _ch7_refs["stalkers"]:
-			if not (entry_v is Dictionary):
-				continue
-			var d: Dictionary = entry_v as Dictionary
-			if bool(d.get("dead", false)):
-				continue
-			var sn: Node3D = d.get("node", null) as Node3D
-			if sn == null or not is_instance_valid(sn):
-				continue
-			var s_target: Vector3 = sn.global_position + Vector3(0.0, 1.25, 0.0)
-			var to_s: Vector3 = s_target - origin
-			var dist_s: float = to_s.length()
-			if dist_s > 0.2 and dist_s <= 26.0:
-				var dot_s: float = dir.dot(to_s / dist_s)
-				if dot_s >= best_score:
-					best_score = dot_s
-					best_kind = "stalker"
-					best_stalker = d
+	var boss7: Ch7EntityBoss = null
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_7 and not _ch7_refs.is_empty():
+		boss7 = _ch7_refs.get("boss", null) as Ch7EntityBoss
+		if is_instance_valid(boss7) and not QuestManager.ch7_boss_defeated:
+			var b_target: Vector3 = boss7.global_position + Vector3(0.0, 1.45, 0.0)
+			var to_b: Vector3 = b_target - origin
+			var dist_b: float = to_b.length()
+			if dist_b > 0.2 and dist_b <= 26.0:
+				var dot_b: float = dir.dot(to_b / dist_b)
+				if dot_b >= best_score:
+					best_score = dot_b
+					best_kind = "boss"
+		if _ch7_refs.has("stalkers") and _ch7_refs["stalkers"] is Array:
+			for entry_v: Variant in _ch7_refs["stalkers"]:
+				if not (entry_v is Dictionary):
+					continue
+				var d: Dictionary = entry_v as Dictionary
+				if bool(d.get("dead", false)):
+					continue
+				var sn: Node3D = d.get("node", null) as Node3D
+				if sn == null or not is_instance_valid(sn):
+					continue
+				var s_target: Vector3 = sn.global_position + Vector3(0.0, 1.25, 0.0)
+				var to_s: Vector3 = s_target - origin
+				var dist_s: float = to_s.length()
+				if dist_s > 0.2 and dist_s <= 26.0:
+					var dot_s: float = dir.dot(to_s / dist_s)
+					if dot_s >= best_score:
+						best_score = dot_s
+						best_kind = "stalker"
+						best_stalker = d
+
 	if best_kind == "boss" and is_instance_valid(boss7):
-		_spawn_bullet_impact_vfx(boss7.global_position + Vector3(0.0, 1.45, 0.0))
+		_spawn_bullet_impact_vfx(boss7.global_position + Vector3(0.0, 1.45, 0.0), true)
 		boss7.receive_gunshot_hit(origin)
+		if player != null and player.has_method("add_camera_punch"):
+			player.call("add_camera_punch", 0.36)
+		if mobile_hud != null and mobile_hud.has_method("trigger_handgun_hitmarker"):
+			mobile_hud.call("trigger_handgun_hitmarker", QuestManager.ch7_boss_defeated)
+		return
 	elif best_kind == "stalker" and not best_stalker.is_empty():
 		var sn_hit: Node3D = best_stalker.get("node", null) as Node3D
 		if sn_hit != null and is_instance_valid(sn_hit):
-			_spawn_bullet_impact_vfx(sn_hit.global_position + Vector3(0.0, 1.25, 0.0))
+			_spawn_bullet_impact_vfx(sn_hit.global_position + Vector3(0.0, 1.25, 0.0), true)
 		AudioManager.play_sfx("res://assets/audio/sfx/sfx_axe_boss_impact.ogg", -1.0, 0.06)
-		GameManager.trigger_haptic(85, 0.9)
+		GameManager.trigger_haptic(95, 0.95)
+		if player != null and player.has_method("add_camera_punch"):
+			player.call("add_camera_punch", 0.32)
+		if mobile_hud != null and mobile_hud.has_method("trigger_handgun_hitmarker"):
+			mobile_hud.call("trigger_handgun_hitmarker", true)
 		_defeat_ch7_stalker(best_stalker)
 		GameManager.push_notification("Penunggu Bayangan Tumbang!", "Satu tembakan langsung melumpuhkan bayangan penjaga Altar!", 3.2)
+		return
+
+	# Dampak lingkungan (tanah/pohon/dinding) agar tembakan di luar target tetap terasa nyata
+	var w3d: World3D = get_world_3d()
+	if w3d != null:
+		var space: PhysicsDirectSpaceState3D = w3d.direct_space_state
+		if space != null:
+			var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(origin, origin + dir * 35.0, 1)
+			q.collide_with_areas = false
+			q.collide_with_bodies = true
+			if player != null:
+				q.exclude = [player.get_rid()]
+			var res: Dictionary = space.intersect_ray(q)
+			if not res.is_empty():
+				var hp: Vector3 = res.get("position", origin + dir * 8.0) as Vector3
+				var hn: Vector3 = res.get("normal", Vector3.UP) as Vector3
+				_spawn_bullet_impact_vfx(hp + hn * 0.04, false)
 
 
-func _spawn_bullet_impact_vfx(hit_pos: Vector3) -> void:
+func _spawn_bullet_impact_vfx(hit_pos: Vector3, is_entity_hit: bool = true) -> void:
 	if world_root == null or not is_instance_valid(world_root):
 		return
 	var fx_root: Node3D = Node3D.new()
@@ -3983,33 +4010,59 @@ func _spawn_bullet_impact_vfx(hit_pos: Vector3) -> void:
 
 	# Kilatan dampak singkat tanpa bayangan (mobile-friendly)
 	var flash: OmniLight3D = OmniLight3D.new()
-	flash.light_color = Color(1.0, 0.72, 0.34)
-	flash.light_energy = 3.8
-	flash.omni_range = 4.5
+	flash.light_color = Color(1.0, 0.68, 0.28) if is_entity_hit else Color(0.95, 0.86, 0.68)
+	flash.light_energy = 4.2 if is_entity_hit else 1.8
+	flash.omni_range = 4.8 if is_entity_hit else 2.6
 	flash.shadow_enabled = false
 	fx_root.add_child(flash)
 
-	# Percikan & kepulan kabut ringan
+	# Percikan api/debu dampak peluru
 	var sparks: CPUParticles3D = CPUParticles3D.new()
 	sparks.one_shot = true
 	sparks.explosiveness = 0.95
-	sparks.amount = 14
-	sparks.lifetime = 0.34
-	sparks.spread = 58.0
-	sparks.initial_velocity_min = 2.2
-	sparks.initial_velocity_max = 5.4
-	sparks.gravity = Vector3(0.0, -7.5, 0.0)
+	sparks.amount = 16 if is_entity_hit else 9
+	sparks.lifetime = 0.36 if is_entity_hit else 0.26
+	sparks.spread = 64.0
+	sparks.initial_velocity_min = 2.2 if is_entity_hit else 1.4
+	sparks.initial_velocity_max = 5.6 if is_entity_hit else 3.4
+	sparks.gravity = Vector3(0.0, -7.8, 0.0)
 	var smesh: BoxMesh = BoxMesh.new()
-	smesh.size = Vector3(0.04, 0.04, 0.04)
+	smesh.size = Vector3(0.042, 0.042, 0.042) if is_entity_hit else Vector3(0.032, 0.032, 0.032)
 	var smat: StandardMaterial3D = StandardMaterial3D.new()
-	smat.albedo_color = Color(1.0, 0.78, 0.38)
-	smat.emission_enabled = true
-	smat.emission = Color(1.0, 0.62, 0.22)
-	smat.emission_energy_multiplier = 2.4
+	if is_entity_hit:
+		smat.albedo_color = Color(1.0, 0.78, 0.36)
+		smat.emission_enabled = true
+		smat.emission = Color(1.0, 0.56, 0.18)
+		smat.emission_energy_multiplier = 2.6
+	else:
+		smat.albedo_color = Color(0.76, 0.70, 0.60)
+		smat.roughness = 0.92
 	smesh.material = smat
 	sparks.mesh = smesh
 	fx_root.add_child(sparks)
 	sparks.emitting = true
+
+	# Kepulan kabut gelap singkat saat mengenai entitas (Boss / Stalker)
+	if is_entity_hit:
+		var mist: CPUParticles3D = CPUParticles3D.new()
+		mist.one_shot = true
+		mist.explosiveness = 0.88
+		mist.amount = 10
+		mist.lifetime = 0.48
+		mist.spread = 85.0
+		mist.initial_velocity_min = 0.8
+		mist.initial_velocity_max = 2.4
+		mist.gravity = Vector3(0.0, 0.6, 0.0)
+		var mmesh: BoxMesh = BoxMesh.new()
+		mmesh.size = Vector3(0.14, 0.14, 0.14)
+		var mmat: StandardMaterial3D = StandardMaterial3D.new()
+		mmat.albedo_color = Color(0.14, 0.10, 0.12, 0.78)
+		mmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mmat.roughness = 1.0
+		mmesh.material = mmat
+		mist.mesh = mmesh
+		fx_root.add_child(mist)
+		mist.emitting = true
 
 	var tw: Tween = fx_root.create_tween()
 	tw.tween_property(flash, "light_energy", 0.0, 0.14)

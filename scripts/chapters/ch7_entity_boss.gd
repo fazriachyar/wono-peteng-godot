@@ -407,32 +407,65 @@ func receive_axe_hit(attacker_pos: Vector3) -> bool:
 func receive_gunshot_hit(from_pos: Vector3) -> bool:
 	if current_state == BossState.DEAD:
 		return false
+	var was_recovering: bool = _is_recovering or (current_state == BossState.RECOVER)
 	var dmg: float = 34.0
 	current_hp = maxf(0.0, current_hp - dmg)
 	_time_since_last_hit = 0.0
 	_is_recovering = false
-	_hit_react_timer = 0.55
-	# Knockback mundur + stun panjang 4.5 detik
+	_attack_windup_timer = 0.0
+	_hit_react_timer = 0.62
+
+	# Knockback mundur mulus (terbatas dalam arena radius 36m) + stagger jolt fisik
 	var away: Vector3 = Vector3(global_position.x - from_pos.x, 0.0, global_position.z - from_pos.z)
 	if away.length_squared() < 0.001:
 		away = Vector3(0.0, 0.0, -1.0)
 	away = away.normalized()
-	var nx: float = global_position.x + away.x * 1.45
-	var nz: float = global_position.z + away.z * 1.45
-	global_position = Vector3(nx, TerrainBuilder.height_at(nx, nz, false), nz)
+	var nx: float = global_position.x + away.x * 1.65
+	var nz: float = global_position.z + away.z * 1.65
+	var r2: float = nx * nx + nz * nz
+	if r2 > 36.0 * 36.0:
+		var scale_back: float = 36.0 / sqrt(r2)
+		nx *= scale_back
+		nz *= scale_back
+	var target_pos: Vector3 = Vector3(nx, TerrainBuilder.height_at(nx, nz, false), nz)
+	var kb_tw: Tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	kb_tw.tween_property(self, "global_position", target_pos, 0.18)
+	if _body_pivot != null and is_instance_valid(_body_pivot):
+		_body_pivot.scale = Vector3(1.07, 0.91, 1.07)
+		kb_tw.tween_property(_body_pivot, "scale", Vector3.ONE, 0.22)
+
 	AudioManager.play_sfx("res://assets/audio/sfx/sfx_axe_boss_impact.ogg", -0.5, 0.06)
-	_play_roar_3d(-1.0)
+	_play_roar_3d(-0.8)
 	GameManager.trigger_haptic(120, 0.95)
-	GameManager.horror_pulse.emit(0.55)
+	GameManager.horror_pulse.emit(0.68)
+	_trigger_hit_stop(0.065)
+
+	if _monster_anim != null and is_instance_valid(_monster_anim):
+		_monster_anim_name = ""
+		_set_boss_anim("reaction_hit", 1.1)
+		_monster_anim.seek(0.0, true)
+
 	if current_hp <= 0.0:
 		_die()
 		return true
 	current_state = BossState.STUNNED
 	stun_timer = 4.5
 	stun_cooldown = 2.0
-	_set_boss_anim("reaction_hit", 0.9)
+	if not _phase2_triggered and current_hp <= max_hp * 0.5:
+		_phase2_triggered = true
+		hunt_speed = 6.10
+		patrol_speed = 3.75
+		_play_roar_3d(0.0)
+		GameManager.push_notification(
+			"FASE 2: AMARAH PENUNGGU!",
+			"Tembakan melukai keras Penunggu! Terhenti 4.5 detik, bersiaplah karena gerakannya makin liar!",
+			4.2
+		)
+	elif was_recovering:
+		GameManager.push_notification("Regenerasi Digagalkan!", "Tembakan telak memutus pemulihan Penunggu! (-34 HP)", 3.2)
+	else:
+		GameManager.push_notification("Tembakan Telak!", "Penunggu terpental dan terhenti 4.5 detik! (-34 HP)", 3.2)
 	_update_healthbar_3d()
-	GameManager.push_notification("Tembakan Telak!", "Penunggu terpental dan terhenti 4.5 detik! (-34 HP)", 3.2)
 	return true
 
 

@@ -89,7 +89,11 @@ var _ch7_handgun_toggle_btn: Button = null
 var _ch7_handgun_ammo_lbl: Label = null
 var _shoot_icon_tex: Texture2D = null
 var _handgun_icon_tex: Texture2D = null
+var _case_board_icon_tex: Texture2D = null
 var _ch7_crosshair_root: Control = null
+var _ch7_hitmarker_root: Control = null
+var _ch7_hitmarker_bars: Array[ColorRect] = []
+var _ch7_hitmarker_tween: Tween = null
 var _ch7_crosshair_ticks: Array[ColorRect] = []
 var _ch7_crosshair_dot: ColorRect = null
 var _ch7_crosshair_spread: float = 0.0
@@ -2423,6 +2427,7 @@ func _build_phone_panel() -> void:
 		{"id": "contacts", "label": "Kontak", "icon": "res://assets/textures/ui/app_contacts.png"},
 		{"id": "flashlight", "label": "Senter", "icon": "res://assets/textures/ui/app_flashlight.png"},
 		{"id": "notes", "label": "Catatan", "icon": "res://assets/textures/ui/app_notes.png"},
+		{"id": "case_board", "label": "Arsip Kasus", "icon": "__proc_case_board__"},
 		{"id": "archives", "label": "Galeri", "icon": "res://assets/textures/ui/app_gallery.png"},
 		{"id": "achievements", "label": "Lencana", "icon": "res://assets/textures/ui/achievement_crest.png"},
 	]
@@ -2444,9 +2449,16 @@ func _build_phone_panel() -> void:
 		tile.add_child(icon_btn)
 
 		var icon_path: String = str(app_def["icon"])
-		if ResourceLoader.exists(icon_path):
+		var icon_tex_app: Texture2D = null
+		if icon_path == "__proc_case_board__":
+			if _case_board_icon_tex == null:
+				_case_board_icon_tex = _make_clean_case_board_icon_tex()
+			icon_tex_app = _case_board_icon_tex
+		elif ResourceLoader.exists(icon_path):
+			icon_tex_app = ResourceLoader.load(icon_path) as Texture2D
+		if icon_tex_app != null:
 			var tr: TextureRect = TextureRect.new()
-			tr.texture = ResourceLoader.load(icon_path) as Texture2D
+			tr.texture = icon_tex_app
 			tr.set_anchors_preset(Control.PRESET_FULL_RECT)
 			tr.offset_left = 4
 			tr.offset_top = 4
@@ -2741,6 +2753,9 @@ func _populate_phone_app(app_id: String) -> void:
 			_phone_app_title.text = "CATATAN INVESTIGASI"
 			for entry: String in QuestManager.journal_entries:
 				_add_phone_info_card("Log Lapangan", entry, Color(0.14, 0.15, 0.22, 0.94))
+		"case_board":
+			_phone_app_title.text = "ARSIP KASUS — MISTERI 1996"
+			_build_phone_case_board()
 		"archives":
 			_phone_app_title.text = "ARSIP FOTO & DOKUMEN"
 			_build_phone_archives_view()
@@ -3066,6 +3081,232 @@ func _add_phone_info_card(title_txt: String, body_txt: String, bg_col: Color) ->
 	b_lbl.add_theme_color_override("font_color", Color(0.94, 0.95, 0.97))
 	vb.add_child(b_lbl)
 	_phone_app_content.add_child(card)
+
+
+func _make_clean_case_board_icon_tex() -> ImageTexture:
+	# Ikon folder berkas investigasi + kaca pembesar minimalis 128x128 anti-aliased
+	var sz: int = 128
+	var img: Image = Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	for y: int in range(sz):
+		for x: int in range(sz):
+			var p: Vector2 = Vector2(float(x) + 0.5, float(y) + 0.5)
+			# Tab folder kiri atas
+			var d_tab: float = _sdf_box(p, Vector2(44.0, 34.0), Vector2(20.0, 8.0), 4.0)
+			# Badan folder utama
+			var d_body_out: float = _sdf_box(p, Vector2(64.0, 66.0), Vector2(40.0, 30.0), 8.0)
+			var d_body_in: float = _sdf_box(p, Vector2(64.0, 68.0), Vector2(33.5, 23.0), 4.5)
+			var d_folder: float = minf(d_tab, maxf(d_body_out, -d_body_in))
+			# Garis berkas di dalam folder (2 baris singkat di sisi kiri)
+			var d_l1: float = _sdf_segment(p, Vector2(40.0, 58.0), Vector2(62.0, 58.0), 2.4)
+			var d_l2: float = _sdf_segment(p, Vector2(40.0, 70.0), Vector2(56.0, 70.0), 2.4)
+			# Kaca pembesar investigasi di kanan bawah
+			var mc: Vector2 = Vector2(82.0, 74.0)
+			var d_ring: float = absf((p - mc).length() - 13.0) - 2.6
+			var d_handle: float = _sdf_segment(p, Vector2(91.5, 83.5), Vector2(104.0, 96.0), 3.2)
+			var d_glass: float = minf(d_ring, d_handle)
+			# Warna: folder krem-emas hangat, kaca pembesar putih terang
+			var a_f: float = clampf(0.5 - minf(d_folder, minf(d_l1, d_l2)), 0.0, 1.0)
+			var a_g: float = clampf(0.5 - d_glass, 0.0, 1.0)
+			if a_g > 0.004 or a_f > 0.004:
+				var col: Color = Color(0.95, 0.80, 0.44, a_f)
+				if a_g > 0.004:
+					col = col.lerp(Color(1.0, 0.98, 0.94, 1.0), a_g)
+					col.a = maxf(a_f, a_g)
+				img.set_pixel(x, y, col)
+	return ImageTexture.create_from_image(img)
+
+
+func _build_phone_case_board() -> void:
+	var darma_clues: Array[Dictionary] = [
+		{
+			"found": QuestManager.ch1_logbook_read,
+			"title": "Buku Log Pos Sektor IV",
+			"detail": "Tiga halaman terakhir log patroli Pak Darma disobek paksa sebelum ia menghilang.",
+			"hint": "Periksa buku log patroli di dalam Pos Sektor IV (Bab 1)."
+		},
+		{
+			"found": QuestManager.ch1_torn_pages_found,
+			"title": "Sobekan Halaman Nakas",
+			"detail": "Catatan rahasia: segel lama di Dukuh Sela melemah tepat di siklus 15 tahunan (2026).",
+			"hint": "Telusuri ruang tidur dan perabotan Pos Sektor IV."
+		},
+		{
+			"found": QuestManager.ch1_day5_darma_desk_checked or QuestManager.ch5_note_darma_photo_read,
+			"title": "Foto & Catatan Meja Pak Darma",
+			"detail": "Di balik foto lama tertera pesan pribadi Darma: ia tidak cuti, melainkan turun menyelidiki kejanggalan Sektor IV.",
+			"hint": "Periksa meja kerja lama Pak Darma dan balik bingkai fotonya."
+		},
+		{
+			"found": QuestManager.ch2_final_log_found or GameManager.ch2_returned_to_post,
+			"title": "Log Terakhir Gua Petilasan",
+			"detail": "Pak Darma menemukan jalur lama menuju situs perjanjian di pedalaman hutan terlarang.",
+			"hint": "Cari jejak terakhir Pak Darma saat penelusuran hutan (Bab 2)."
+		},
+	]
+	var pact_clues: Array[Dictionary] = [
+		{
+			"found": QuestManager.ch3_clue_daftar or QuestManager.ch3_clue_sesajen,
+			"title": "Catatan & Sesajen Desa",
+			"detail": "Warga lama menjaga pantangan batas hutan dan ritus penolak bala setiap pergantian siklus 15 tahun.",
+			"hint": "Periksa arsip dan petunjuk warga di wilayah desa (Bab 3)."
+		},
+		{
+			"found": QuestManager.ch4_clue_depot_log or QuestManager.ch4_clue_carriage_note,
+			"title": "Log Stasiun Loko Tua",
+			"detail": "Jalur rel kayu tua pernah dipakai mengevakuasi pekerja kehutanan saat insiden besar 1996.",
+			"hint": "Telusuri catatan depo di jalur Stasiun Loko Tua (Bab 4)."
+		},
+		{
+			"found": GameManager.ch5_archive_1966_found,
+			"title": "Berkas Asli Perjanjian 1966",
+			"detail": "Dokumen resmi membuka fakta pembukaan lahan 1966 yang memicu siklus 1966 -> 1981 -> 1996 -> 2011 -> 2026.",
+			"hint": "Temukan berkas terkunci di Pos Induk Kehutanan (Bab 5)."
+		},
+		{
+			"found": QuestManager.ch7_clue_prasasti_1966 or QuestManager.ch7_clue_darma_diary,
+			"title": "Prasasti 1966 Jantung Hutan",
+			"detail": "Ukiran di sekitar Pendopo menegaskan syarat pelemahan segel sebelum altar utama dapat diputus.",
+			"hint": "Amati prasasti dan catatan di sekitar Pendopo (Bab 7)."
+		},
+	]
+	var secret_clues: Array[Dictionary] = [
+		{
+			"found": QuestManager.ch1_notice_board_inspected,
+			"title": "Tahap 1: Jejak Regu 1996",
+			"detail": "Papan pengumuman lama menyinggung inventaris senjata dinas Polhut 1996 yang tidak pernah dikembalikan.",
+			"hint": "Periksa papan pengumuman lama di Pos Sektor IV (Bab 1)."
+		},
+		{
+			"found": QuestManager.ch2_armory_key_found,
+			"title": "Tahap 2: Kunci Lemari Senjata 1996",
+			"detail": "Kunci besi berlabel 'LM-96' ditemukan di area tersembunyi hutan.",
+			"hint": "Ada petunjuk logam tersembunyi di sekitar jalur jurang (Bab 2)."
+		},
+		{
+			"found": QuestManager.ch5_handgun_found,
+			"title": "Tahap 3: Pistol Dinas Polhut 1996",
+			"detail": "HK USP 9mm dinas lama berhasil diamankan dari brankas gelap saat pemadaman listrik.",
+			"hint": "Gunakan kunci lama di Pos Induk saat situasi darurat gelap (Bab 5)."
+		},
+		{
+			"found": QuestManager.ch7_handgun_ammo_found,
+			"title": "Tahap 4: Magasin 9mm (5 Peluru)",
+			"detail": "Magasin 9mm terisi penuh. Pistol Dinas siap digunakan melawan Penunggu di Bab 7.",
+			"hint": "Telusuri area dekat gerbang masuk situs terakhir (Bab 7)."
+		},
+	]
+
+	var total_all: int = darma_clues.size() + pact_clues.size() + secret_clues.size()
+	var total_found: int = 0
+	for grp: Array in [darma_clues, pact_clues, secret_clues]:
+		for item_v: Variant in grp:
+			if bool((item_v as Dictionary).get("found", false)):
+				total_found += 1
+
+	# Ringkasan progres investigasi + bar
+	var sum_card: PanelContainer = PanelContainer.new()
+	sum_card.add_theme_stylebox_override("panel", _make_box_style(Color(0.14, 0.12, 0.09, 0.96), Color(0.92, 0.76, 0.40, 0.45), 12, 1))
+	_phone_app_content.add_child(sum_card)
+	var svb: VBoxContainer = VBoxContainer.new()
+	svb.add_theme_constant_override("separation", 5)
+	sum_card.add_child(svb)
+
+	var phase_txt: String = "Investigasi Awal Sektor IV"
+	if total_found >= 9:
+		phase_txt = "Kebenaran 1966 & 1996 Hampir Terungkap"
+	elif total_found >= 5:
+		phase_txt = "Membongkar Siklus 15 Tahunan"
+	elif total_found >= 2:
+		phase_txt = "Menelusuri Jejak Pak Darma"
+
+	var shb: HBoxContainer = HBoxContainer.new()
+	svb.add_child(shb)
+	var st_lbl: Label = Label.new()
+	st_lbl.text = phase_txt
+	st_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	st_lbl.add_theme_font_size_override("font_size", 12)
+	st_lbl.add_theme_color_override("font_color", Color(0.98, 0.88, 0.62))
+	shb.add_child(st_lbl)
+	var sc_lbl: Label = Label.new()
+	sc_lbl.text = "%d / %d Bukti" % [total_found, total_all]
+	sc_lbl.add_theme_font_size_override("font_size", 12)
+	sc_lbl.add_theme_color_override("font_color", Color(0.95, 0.96, 0.98))
+	shb.add_child(sc_lbl)
+
+	var pbar: ProgressBar = ProgressBar.new()
+	pbar.min_value = 0.0
+	pbar.max_value = float(total_all)
+	pbar.value = float(total_found)
+	pbar.show_percentage = false
+	pbar.custom_minimum_size = Vector2(0, 8)
+	var pbg: StyleBoxFlat = StyleBoxFlat.new()
+	pbg.bg_color = Color(0.18, 0.18, 0.22, 0.95)
+	pbg.set_corner_radius_all(4)
+	var pfl: StyleBoxFlat = StyleBoxFlat.new()
+	pfl.bg_color = Color(0.92, 0.72, 0.32)
+	pfl.set_corner_radius_all(4)
+	pbar.add_theme_stylebox_override("background", pbg)
+	pbar.add_theme_stylebox_override("fill", pfl)
+	svb.add_child(pbar)
+
+	# Status Patok Paku Bumi & Segel
+	var broken_cnt: int = 0
+	var reinf_cnt: int = 0
+	for ps: String in QuestManager.ch6_patok_states:
+		if ps == "broken":
+			broken_cnt += 1
+		elif ps == "reinforced":
+			reinf_cnt += 1
+	var seal_ready: bool = GameManager.is_ch7_true_ending_unlocked()
+	var seal_desc: String = "Patok Dipatahkan: %d/3  |  Diperkuat: %d/3  |  Arsip 1966: %s
+Status Segel: %s" % [
+		broken_cnt,
+		reinf_cnt,
+		"Ditemukan" if GameManager.ch5_archive_1966_found else "Belum",
+		"Melemah (siap diputus di Altar)" if seal_ready else "Masih kuat (butuh Arsip 1966 & min. 2 Patok dipatahkan)"
+	]
+	_add_phone_info_card(
+		"STATUS SEGEL & PATOK BUMI",
+		seal_desc,
+		Color(0.10, 0.20, 0.16, 0.94) if seal_ready else Color(0.12, 0.13, 0.18, 0.94)
+	)
+
+	_add_case_board_section("JEJAK PAK DARMA (2026)", darma_clues, Color(0.94, 0.78, 0.44))
+	_add_case_board_section("PERJANJIAN 1966 & DESA", pact_clues, Color(0.62, 0.84, 0.96))
+	_add_case_board_section("BERKAS RAHASIA: WARISAN 1996", secret_clues, Color(0.96, 0.56, 0.46))
+
+
+func _add_case_board_section(header_txt: String, items: Array[Dictionary], accent: Color) -> void:
+	var hdr: Label = Label.new()
+	hdr.text = header_txt
+	hdr.add_theme_font_size_override("font_size", 11)
+	hdr.add_theme_color_override("font_color", accent)
+	_phone_app_content.add_child(hdr)
+
+	for item: Dictionary in items:
+		var is_found: bool = bool(item.get("found", false))
+		var card: PanelContainer = PanelContainer.new()
+		var bg_c: Color = Color(0.10, 0.12, 0.16, 0.94) if is_found else Color(0.07, 0.08, 0.11, 0.78)
+		var bd_c: Color = Color(accent.r, accent.g, accent.b, 0.42) if is_found else Color(1.0, 1.0, 1.0, 0.10)
+		card.add_theme_stylebox_override("panel", _make_box_style(bg_c, bd_c, 10, 1))
+		_phone_app_content.add_child(card)
+
+		var vb: VBoxContainer = VBoxContainer.new()
+		vb.add_theme_constant_override("separation", 3)
+		card.add_child(vb)
+
+		var t_lbl: Label = Label.new()
+		t_lbl.text = ("[TERUNGKAP] " + str(item.get("title", ""))) if is_found else ("[TERKUNCI] " + str(item.get("title", "")))
+		t_lbl.add_theme_font_size_override("font_size", 12)
+		t_lbl.add_theme_color_override("font_color", Color(0.96, 0.96, 0.94) if is_found else Color(0.58, 0.62, 0.68))
+		vb.add_child(t_lbl)
+
+		var d_lbl: Label = Label.new()
+		d_lbl.text = str(item.get("detail", "")) if is_found else str(item.get("hint", ""))
+		d_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		d_lbl.add_theme_font_size_override("font_size", 11)
+		d_lbl.add_theme_color_override("font_color", Color(0.84, 0.87, 0.90) if is_found else Color(0.50, 0.54, 0.60))
+		vb.add_child(d_lbl)
 
 
 func _build_quest_panel() -> void:
@@ -7646,6 +7887,50 @@ func _build_ch7_handgun_hud() -> void:
 		_ch7_crosshair_root.add_child(tick)
 		_ch7_crosshair_ticks.append(tick)
 	_update_ch7_crosshair_layout(0.0)
+
+	# Hit-marker diagonal (X) di sekitar crosshair saat peluru mengenai Boss/Stalker
+	_ch7_hitmarker_root = Control.new()
+	_ch7_hitmarker_root.name = "Ch7HitmarkerRoot"
+	_ch7_hitmarker_root.visible = false
+	_ch7_hitmarker_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ch7_crosshair_root.add_child(_ch7_hitmarker_root)
+	_ch7_hitmarker_bars.clear()
+	var hm_specs: Array[Array] = [
+		[Vector2(-12, -12), 45.0],
+		[Vector2(12, -12), -45.0],
+		[Vector2(-12, 12), -45.0],
+		[Vector2(12, 12), 45.0],
+	]
+	for spec: Array in hm_specs:
+		var bar: ColorRect = ColorRect.new()
+		bar.size = Vector2(9, 2)
+		bar.pivot_offset = Vector2(4.5, 1.0)
+		bar.position = (spec[0] as Vector2) - Vector2(4.5, 1.0)
+		bar.rotation_degrees = float(spec[1])
+		bar.color = Color(1.0, 0.92, 0.82, 0.96)
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_ch7_hitmarker_root.add_child(bar)
+		_ch7_hitmarker_bars.append(bar)
+
+
+func trigger_handgun_hitmarker(is_kill: bool = false) -> void:
+	if _ch7_hitmarker_root == null:
+		return
+	var col: Color = Color(1.0, 0.32, 0.24, 1.0) if is_kill else Color(1.0, 0.92, 0.78, 0.98)
+	for bar: ColorRect in _ch7_hitmarker_bars:
+		bar.color = col
+	_ch7_hitmarker_root.visible = true
+	_ch7_hitmarker_root.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	_ch7_hitmarker_root.scale = Vector2(1.35, 1.35) if is_kill else Vector2(1.18, 1.18)
+	if _ch7_hitmarker_tween != null and _ch7_hitmarker_tween.is_valid():
+		_ch7_hitmarker_tween.kill()
+	_ch7_hitmarker_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_ch7_hitmarker_tween.tween_property(_ch7_hitmarker_root, "scale", Vector2.ONE, 0.14)
+	_ch7_hitmarker_tween.tween_property(_ch7_hitmarker_root, "modulate:a", 0.0, 0.28 if is_kill else 0.20)
+	_ch7_hitmarker_tween.chain().tween_callback(func() -> void:
+		if _ch7_hitmarker_root != null:
+			_ch7_hitmarker_root.visible = false
+	)
 
 
 func _update_ch7_crosshair_layout(spread_px: float) -> void:
