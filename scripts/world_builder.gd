@@ -1664,8 +1664,6 @@ static func _build_rawa_kabut_props(parent: Node3D, wood_mat: Material, bark_mat
 		if idx > 0 and idx < bridge_pts.size() - 2 and idx % 3 == 0:
 			for sx: float in [-1.25, 1.25]:
 				_spawn_box(plank_holder, "Post_%s" % ("L" if sx < 0.0 else "R"), Vector3(sx, 0.05, 0.0), Vector3(0.15, 1.65, 0.15), bark_mat, false)
-		if idx > 0 and idx < bridge_pts.size() - 2 and idx % 6 == 2:
-			_try_spawn_glb(plank_holder, "res://assets/models/props_ch2/ch2b_hanging_storm_lantern.glb", Vector3(1.25, 0.88, 0.0), Vector3(1.05, 1.05, 1.05), 0.0)
 
 	# Pohon-pohon mati (snag) mencuat dari air rawa di kiri & kanan jembatan
 	for s_i: int in range(18):
@@ -1831,9 +1829,6 @@ static func _build_rimba_pembalak_props(parent: Node3D, bark_mat: Material, wood
 		fire_pit.material_override = ash_mat
 		camp.add_child(fire_pit)
 
-	# Tiang kayu + lentera badai besi gantung yang sudah padam lama di kamp terbengkalai
-	_spawn_box(camp, "CampLanternPost", Vector3(-0.6, 1.35, -1.6), Vector3(0.14, 2.7, 0.14), wood_mat, true)
-	_try_spawn_glb(camp, "res://assets/models/props_ch2/ch2b_hanging_storm_lantern.glb", Vector3(-0.6, 2.42, -1.42), Vector3(1.15, 1.15, 1.15), 0.0)
 
 
 static func _build_cave_labyrinth(parent: Node3D, cave_y: float, cave_mat: Material) -> void:

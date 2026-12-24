@@ -1,1 +1,1 @@
-v1.2.98 (v282): Fix GDScript parse error (else before elif in _update_rain_weather) + v281 indoor/rain/Ch3 performance optimizations
+v1.2.99 (v283): Remove hanging storm lantern props in Bioma Rawa Kabut & Rimba Pembalak + cumulative v282 performance & parse fix
