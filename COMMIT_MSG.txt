@@ -1,1 +1,1 @@
-feat(combat,hud): melee attack cooldown & damage split (Kapak heavy slow vs Golok fast light) with action-button fill overlay
+perf(assets): compress PNG textures, GLB embedded images, .import VRAM/WebP & OGG audio without removing content [APK_REQUIRED]

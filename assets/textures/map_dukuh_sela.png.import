@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/map_dukuh_sela.png-3a8b5fe9304db3bd2b01746212
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
