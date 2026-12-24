@@ -21,6 +21,9 @@ var _ch1_forage_group: Node3D = null
 var _day3_road_group: Node3D = null
 var _rain_particles: GPUParticles3D = null
 var _rain_mat: ShaderMaterial = null
+var _impact_spark_mesh_entity: BoxMesh = null
+var _impact_spark_mesh_env: BoxMesh = null
+var _impact_mist_mesh: BoxMesh = null
 var _gles3_prewarmed: bool = false
 var _rain_active: bool = false
 var _road_puddles_mm: MultiMeshInstance3D = null
@@ -368,7 +371,11 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	if player != null and player.camera != null:
 		player.camera.fov = _player_default_fov
 
+	if AudioManager.has_method("clear_chapter_audio_cache"):
+		AudioManager.clear_chapter_audio_cache()
 	var is_ch2: bool = (chapter == GameManager.ChapterId.CHAPTER_2)
+	if is_ch2:
+		WorldBuilder.prewarm_ch2_monster_assets(int(GameManager.ch2_zone))
 	var is_ch2b: bool = (chapter == GameManager.ChapterId.CHAPTER_2B)
 	var is_ch3: bool = (chapter == GameManager.ChapterId.CHAPTER_3)
 	var is_ch4_plus: bool = (int(chapter) >= 4 and int(chapter) <= 7)
@@ -3405,6 +3412,8 @@ func _position_jumpscare_stalker(delta: float) -> void:
 		if not _jumpscare_blackout_done:
 			_jumpscare_blackout_done = true
 			_night_stalker.visible = false
+			if _night_stalker_anim != null and is_instance_valid(_night_stalker_anim):
+				_night_stalker_anim.stop()
 			if _night_stalker_light != null and is_instance_valid(_night_stalker_light):
 				_night_stalker_light.visible = false
 			if AudioManager.has_method("trigger_scare_silence"):
@@ -3473,6 +3482,8 @@ func _stop_monster_jumpscare() -> void:
 	_jumpscare_blackout_done = false
 	if _night_stalker != null and is_instance_valid(_night_stalker):
 		_night_stalker.visible = false
+	if _night_stalker_anim != null and is_instance_valid(_night_stalker_anim):
+		_night_stalker_anim.stop()
 	if _night_stalker_light != null and is_instance_valid(_night_stalker_light):
 		_night_stalker_light.visible = false
 	if mobile_hud != null and mobile_hud.has_method("set_cutscene_fade") and not _intro_active and not _story_cs_active:
@@ -3646,6 +3657,8 @@ func _update_night_grass_jumpscare(delta: float) -> void:
 		return
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_4:
 		_night_stalker.visible = false
+		if _night_stalker_anim != null and is_instance_valid(_night_stalker_anim) and _night_stalker_anim.is_playing():
+			_night_stalker_anim.stop()
 		if _night_stalker_light != null and is_instance_valid(_night_stalker_light):
 			_night_stalker_light.visible = false
 		return
@@ -4191,51 +4204,61 @@ func _spawn_bullet_impact_vfx(hit_pos: Vector3, is_entity_hit: bool = true) -> v
 	flash.shadow_enabled = false
 	fx_root.add_child(flash)
 
+	# Pastikan mesh & material percikan dampak ter-cache sekali (zero allocation per tembakan)
+	if _impact_spark_mesh_entity == null:
+		_impact_spark_mesh_entity = BoxMesh.new()
+		_impact_spark_mesh_entity.size = Vector3(0.042, 0.042, 0.042)
+		var smat_e: StandardMaterial3D = StandardMaterial3D.new()
+		smat_e.albedo_color = Color(1.0, 0.78, 0.36)
+		smat_e.emission_enabled = true
+		smat_e.emission = Color(1.0, 0.56, 0.18)
+		smat_e.emission_energy_multiplier = 2.6
+		_impact_spark_mesh_entity.material = smat_e
+	if _impact_spark_mesh_env == null:
+		_impact_spark_mesh_env = BoxMesh.new()
+		_impact_spark_mesh_env.size = Vector3(0.032, 0.032, 0.032)
+		var smat_w: StandardMaterial3D = StandardMaterial3D.new()
+		smat_w.albedo_color = Color(0.76, 0.70, 0.60)
+		smat_w.roughness = 0.92
+		_impact_spark_mesh_env.material = smat_w
+	if _impact_mist_mesh == null:
+		_impact_mist_mesh = BoxMesh.new()
+		_impact_mist_mesh.size = Vector3(0.14, 0.14, 0.14)
+		var mmat_c: StandardMaterial3D = StandardMaterial3D.new()
+		mmat_c.albedo_color = Color(0.14, 0.10, 0.12, 0.78)
+		mmat_c.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mmat_c.roughness = 1.0
+		_impact_mist_mesh.material = mmat_c
+
 	# Percikan api/debu dampak peluru
+	var low_fx: bool = GameManager.gfx_low_fx
 	var sparks: CPUParticles3D = CPUParticles3D.new()
 	sparks.one_shot = true
 	sparks.explosiveness = 0.95
-	sparks.amount = 16 if is_entity_hit else 9
-	sparks.lifetime = 0.36 if is_entity_hit else 0.26
+	sparks.amount = (10 if low_fx else 16) if is_entity_hit else (6 if low_fx else 9)
+	sparks.lifetime = 0.34 if is_entity_hit else 0.24
 	sparks.spread = 64.0
 	sparks.initial_velocity_min = 2.2 if is_entity_hit else 1.4
 	sparks.initial_velocity_max = 5.6 if is_entity_hit else 3.4
 	sparks.gravity = Vector3(0.0, -7.8, 0.0)
-	var smesh: BoxMesh = BoxMesh.new()
-	smesh.size = Vector3(0.042, 0.042, 0.042) if is_entity_hit else Vector3(0.032, 0.032, 0.032)
-	var smat: StandardMaterial3D = StandardMaterial3D.new()
-	if is_entity_hit:
-		smat.albedo_color = Color(1.0, 0.78, 0.36)
-		smat.emission_enabled = true
-		smat.emission = Color(1.0, 0.56, 0.18)
-		smat.emission_energy_multiplier = 2.6
-	else:
-		smat.albedo_color = Color(0.76, 0.70, 0.60)
-		smat.roughness = 0.92
-	smesh.material = smat
-	sparks.mesh = smesh
+	sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sparks.mesh = _impact_spark_mesh_entity if is_entity_hit else _impact_spark_mesh_env
 	fx_root.add_child(sparks)
 	sparks.emitting = true
 
-	# Kepulan kabut gelap singkat saat mengenai entitas (Boss / Stalker)
-	if is_entity_hit:
+	# Kepulan kabut gelap singkat saat mengenai entitas (hemat overdraw di mode Hemat)
+	if is_entity_hit and not low_fx:
 		var mist: CPUParticles3D = CPUParticles3D.new()
 		mist.one_shot = true
 		mist.explosiveness = 0.88
-		mist.amount = 10
-		mist.lifetime = 0.48
+		mist.amount = 8
+		mist.lifetime = 0.44
 		mist.spread = 85.0
 		mist.initial_velocity_min = 0.8
 		mist.initial_velocity_max = 2.4
 		mist.gravity = Vector3(0.0, 0.6, 0.0)
-		var mmesh: BoxMesh = BoxMesh.new()
-		mmesh.size = Vector3(0.14, 0.14, 0.14)
-		var mmat: StandardMaterial3D = StandardMaterial3D.new()
-		mmat.albedo_color = Color(0.14, 0.10, 0.12, 0.78)
-		mmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mmat.roughness = 1.0
-		mmesh.material = mmat
-		mist.mesh = mmesh
+		mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mist.mesh = _impact_mist_mesh
 		fx_root.add_child(mist)
 		mist.emitting = true
 
@@ -5259,6 +5282,30 @@ func _prewarm_gles3_shaders() -> void:
 		rqm.material = rmat
 	rain_pw.draw_pass_1 = rqm
 	stage.add_child(rain_pw)
+
+	# 4) Emissive + Alpha-Blended impact FX shaders (cegah stutter tembakan/tebasan pertama)
+	var imp_em_mi: MeshInstance3D = MeshInstance3D.new()
+	var imp_box: BoxMesh = BoxMesh.new()
+	imp_box.size = Vector3(0.015, 0.015, 0.015)
+	imp_em_mi.mesh = imp_box
+	imp_em_mi.position = Vector3(-0.04, 0.06, 0.0)
+	imp_em_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var imp_em_mat: StandardMaterial3D = StandardMaterial3D.new()
+	imp_em_mat.albedo_color = Color(1.0, 0.78, 0.36)
+	imp_em_mat.emission_enabled = true
+	imp_em_mat.emission = Color(1.0, 0.56, 0.18)
+	imp_em_mat.emission_energy_multiplier = 2.0
+	imp_em_mi.material_override = imp_em_mat
+	stage.add_child(imp_em_mi)
+	var imp_al_mi: MeshInstance3D = MeshInstance3D.new()
+	imp_al_mi.mesh = imp_box
+	imp_al_mi.position = Vector3(0.04, 0.06, 0.0)
+	imp_al_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var imp_al_mat: StandardMaterial3D = StandardMaterial3D.new()
+	imp_al_mat.albedo_color = Color(0.14, 0.10, 0.12, 0.15)
+	imp_al_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	imp_al_mi.material_override = imp_al_mat
+	stage.add_child(imp_al_mi)
 
 	for _f: int in range(3):
 		if not is_inside_tree():

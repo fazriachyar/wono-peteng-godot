@@ -63,6 +63,11 @@ const PRELOAD_SFX_PATHS: Array[String] = [
 	"res://assets/audio/sfx/wood_chop.ogg",
 	"res://assets/audio/sfx/footsteps_horror.ogg",
 	"res://assets/audio/sfx/kentongan.ogg",
+	"res://assets/audio/sfx/sfx_axe_boss_impact.ogg",
+	"res://assets/audio/sfx/ghost_footstep_rush.ogg",
+	"res://assets/audio/sfx/ch7_boss_roar.ogg",
+	"res://assets/audio/sfx/sfx_handgun_shot.ogg",
+	"res://assets/audio/sfx/sfx_handgun_rack.ogg",
 ]
 
 
@@ -335,6 +340,19 @@ func apply_audio_volumes() -> void:
 func preload_common_sfx() -> void:
 	for sfx_path: String in PRELOAD_SFX_PATHS:
 		_load_stream(sfx_path)
+
+
+func clear_chapter_audio_cache() -> void:
+	# Bersihkan cache suara dialog & musik bab lama agar RAM Android tidak membengkak lintas bab
+	var to_erase: Array[String] = []
+	for k: Variant in _stream_cache.keys():
+		var ks: String = str(k)
+		if ks.begins_with("res://assets/audio/voices/"):
+			to_erase.append(ks)
+		elif ks.begins_with("res://assets/audio/music/") and ks != _current_music_path:
+			to_erase.append(ks)
+	for ek: String in to_erase:
+		_stream_cache.erase(ek)
 
 
 func resolve_audio_path(preferred: String, fallback: String = "") -> String:

@@ -2099,6 +2099,24 @@ const CH2_MINIBOSS_GORE_TEXTURES: Dictionary = {
 	2: "res://assets/textures/monsters/miniboss_rawa_kabut_gore.jpg",
 	3: "res://assets/textures/monsters/miniboss_rimba_pembalak_gore.jpg",
 }
+static var _monster_scene_cache: Dictionary = {}
+static var _monster_gore_mat_cache: Dictionary = {}
+
+
+static func prewarm_ch2_monster_assets(zone_i: int = 0) -> void:
+	var base_glb: String = "res://assets/models/creepy_monster.glb"
+	if not _monster_scene_cache.has(base_glb) and ResourceLoader.exists(base_glb):
+		var ps: PackedScene = ResourceLoader.load(base_glb) as PackedScene
+		if ps != null:
+			_monster_scene_cache[base_glb] = ps
+	var custom_glb: String = str(CH2_MINIBOSS_MODEL_PATHS.get(zone_i, ""))
+	if not custom_glb.is_empty() and not _monster_scene_cache.has(custom_glb) and ResourceLoader.exists(custom_glb):
+		var ps2: PackedScene = ResourceLoader.load(custom_glb) as PackedScene
+		if ps2 != null:
+			_monster_scene_cache[custom_glb] = ps2
+	var gore_path: String = str(CH2_MINIBOSS_GORE_TEXTURES.get(zone_i, ""))
+	if not gore_path.is_empty() and ResourceLoader.exists(gore_path):
+		ResourceLoader.load(gore_path)
 
 
 static func spawn_creepy_monster(parent: Node3D, node_name: String, pos: Vector3, rot_y_rad: float = 0.0, anim_name: String = "idle", scale_mult: float = 1.05, custom_glb_path: String = "", albedo_tex_override: String = "") -> Dictionary:
@@ -2108,14 +2126,18 @@ static func spawn_creepy_monster(parent: Node3D, node_name: String, pos: Vector3
 	holder.rotation.y = rot_y_rad
 	if parent != null:
 		parent.add_child(holder)
-	var glb_path: String = custom_glb_path if (not custom_glb_path.is_empty() and ResourceLoader.exists(custom_glb_path)) else "res://assets/models/creepy_monster.glb"
+	var glb_path: String = custom_glb_path if (not custom_glb_path.is_empty() and (_monster_scene_cache.has(custom_glb_path) or ResourceLoader.exists(custom_glb_path))) else "res://assets/models/creepy_monster.glb"
 	var override_tex: Texture2D = null
 	if not albedo_tex_override.is_empty() and ResourceLoader.exists(albedo_tex_override):
 		override_tex = ResourceLoader.load(albedo_tex_override) as Texture2D
 	var ap: AnimationPlayer = null
-	if ResourceLoader.exists(glb_path):
-		var packed: PackedScene = ResourceLoader.load(glb_path) as PackedScene
+	var packed: PackedScene = _monster_scene_cache.get(glb_path, null) as PackedScene
+	if packed == null and ResourceLoader.exists(glb_path):
+		packed = ResourceLoader.load(glb_path) as PackedScene
 		if packed != null:
+			_monster_scene_cache[glb_path] = packed
+	if packed != null:
+		if true:
 			var inst: Node3D = packed.instantiate() as Node3D
 			if inst != null:
 				inst.name = "CreepyMonsterModel"
@@ -2131,15 +2153,18 @@ static func spawn_creepy_monster(parent: Node3D, node_name: String, pos: Vector3
 						if override_tex != null and mi.mesh != null:
 							var sc: int = mi.mesh.get_surface_count()
 							for si: int in range(sc):
-								var base_m: Material = mi.get_active_material(si)
-								var gore_m: StandardMaterial3D = null
-								if base_m is StandardMaterial3D:
-									gore_m = (base_m as StandardMaterial3D).duplicate() as StandardMaterial3D
-								else:
-									gore_m = StandardMaterial3D.new()
-								gore_m.albedo_texture = override_tex
-								gore_m.albedo_color = Color.WHITE
-								gore_m.roughness = 0.72
+								var cache_k: String = "%s|%d" % [albedo_tex_override, si]
+								var gore_m: StandardMaterial3D = _monster_gore_mat_cache.get(cache_k, null) as StandardMaterial3D
+								if gore_m == null:
+									var base_m: Material = mi.get_active_material(si)
+									if base_m is StandardMaterial3D:
+										gore_m = (base_m as StandardMaterial3D).duplicate() as StandardMaterial3D
+									else:
+										gore_m = StandardMaterial3D.new()
+									gore_m.albedo_texture = override_tex
+									gore_m.albedo_color = Color.WHITE
+									gore_m.roughness = 0.72
+									_monster_gore_mat_cache[cache_k] = gore_m
 								mi.set_surface_override_material(si, gore_m)
 					for ch: Node in cur.get_children():
 						stack.append(ch)
@@ -2164,6 +2189,10 @@ static func create_night_stalker() -> Node3D:
 	face_light.shadow_enabled = false
 	face_light.visible = false
 	stalker.add_child(face_light)
+	# Hentikan animasi skeleton saat tersembunyi agar tidak membebani CPU tiap frame di semua bab
+	var st_ap: AnimationPlayer = m_res.get("anim", null) as AnimationPlayer
+	if st_ap != null and is_instance_valid(st_ap):
+		st_ap.stop()
 	stalker.visible = false
 	return stalker
 

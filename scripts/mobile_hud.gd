@@ -161,6 +161,7 @@ var _vignette_accum: float = 0.0
 var _phone_idle_style: StyleBoxFlat = null
 var _phone_blink_style: StyleBoxFlat = null
 var _phone_was_blinking: int = -1
+var _phone_blink_accum: float = 0.0
 var _hotbar_fl_on_style: StyleBoxFlat = null
 var _hotbar_fl_off_style: StyleBoxFlat = null
 var _hud_last_flashlight_on: int = -1
@@ -577,22 +578,21 @@ func _process(delta: float) -> void:
 	var should_blink_phone: bool = (_phone_unread_alert or _has_unread_intro_chat or phone_tut_active) and (_phone_panel == null or not _phone_panel.visible) and GameManager.state == GameManager.GameState.PLAYING and not _cutscene_active
 	if _phone_btn != null:
 		if should_blink_phone:
-			var pulse_p: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.011)
-			var border_p: Color = Color(0.92, 0.95, 1.0, 0.78).lerp(Color(1.0, 1.0, 1.0, 0.98), pulse_p)
-			var bg_p: Color = Color(0.14, 0.16, 0.20, 0.52 + 0.24 * pulse_p)
 			if _phone_blink_style == null:
-				_phone_blink_style = _make_glow_circle_style(bg_p, border_p, Color(1.0, 1.0, 1.0, 0.26 + 0.24 * pulse_p), 28, 2, 12)
-			else:
-				_phone_blink_style.bg_color = bg_p
-				_phone_blink_style.border_color = border_p
-				_phone_blink_style.shadow_color = Color(1.0, 1.0, 1.0, 0.26 + 0.24 * pulse_p)
+				_phone_blink_style = _make_glow_circle_style(Color(0.14, 0.16, 0.20, 0.68), Color(0.96, 0.98, 1.0, 0.92), Color(1.0, 1.0, 1.0, 0.36), 28, 2, 10)
 			if _phone_was_blinking != 1:
 				_phone_btn.add_theme_stylebox_override("normal", _phone_blink_style)
+				if _phone_notif_dot != null:
+					_phone_notif_dot.visible = true
 				_phone_was_blinking = 1
-			_phone_btn.modulate = Color(1.0, 1.0, 1.0, 0.92 + 0.08 * pulse_p)
-			if _phone_notif_dot != null:
-				_phone_notif_dot.visible = true
-				_phone_notif_dot.modulate.a = 0.45 + 0.55 * pulse_p
+				_phone_blink_accum = 0.06
+			_phone_blink_accum += delta
+			if _phone_blink_accum >= 0.05:
+				_phone_blink_accum = 0.0
+				var pulse_p: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.011)
+				_phone_btn.modulate = Color(1.0, 1.0, 1.0, 0.84 + 0.16 * pulse_p)
+				if _phone_notif_dot != null:
+					_phone_notif_dot.modulate.a = 0.45 + 0.55 * pulse_p
 		elif _phone_was_blinking != 0:
 			if _phone_idle_style == null:
 				_phone_idle_style = _make_box_style(Color(0.04, 0.045, 0.06, 0.56), Color(1.0, 1.0, 1.0, 0.28), 28, 1)
@@ -648,7 +648,7 @@ func _process(delta: float) -> void:
 		if _photo3d_sub_timer > 0.0:
 			_photo3d_sub_timer -= delta
 			if _photo3d_sub_timer <= 0.0 and _photo3d_sub_lbl != null:
-				_photo3d_sub_lbl.text = "Memo Pak Darma: \"Hendra berbohong, aku tidak cuti. Kalau terjadi apa-apa, periksa sobekan catatanku di atas nakas kamar tidur Pos Sektor IV!\""
+				_photo3d_sub_lbl.text = Loc.tr_story("Memo Pak Darma: \"Hendra berbohong, aku tidak cuti. Kalau terjadi apa-apa, periksa sobekan catatanku di atas nakas kamar tidur Pos Sektor IV!\"")
 	if _qte_feedback_timer > 0.0:
 		_qte_feedback_timer -= delta
 		if _qte_feedback_timer <= 0.0 and _qte_feedback_lbl != null:

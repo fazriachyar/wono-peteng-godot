@@ -1,1 +1,1 @@
-v1.2.89 (v273): QoL & Atmosphere Polish - High-Contrast QTE, Camera Sensitivity Slider, Phone Bestiary (Arsip Makhluk) + cumulative v268-v272
+v1.2.90 (v274): Android Performance Audit & Optimizations - monster scene/gore cache, zero-alloc impact FX, GLES3 impact shader prewarm, audio RAM eviction, idle skeleton stop, HUD 2D shadow redraw fix + cumulative v268-v273
