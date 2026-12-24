@@ -1015,33 +1015,29 @@ func _on_stats_changed(hp: float, stam: float, hung: float, batt: float) -> void
 		_battery_bar.value = batt
 
 
+func _strip_day_prefix(ch_title: String) -> String:
+	for day_prefix: String in ["Hari %d" % GameManager.current_day, "Day %d" % GameManager.current_day]:
+		if ch_title.begins_with(day_prefix):
+			var rest: String = ch_title.substr(day_prefix.length()).strip_edges()
+			for sep: String in ["—", "-", "·", "|", ":"]:
+				if rest.begins_with(sep):
+					rest = rest.substr(sep.length()).strip_edges()
+					break
+			if not rest.is_empty():
+				return rest
+	return ch_title
+
+
 func _format_hud_clock_header() -> String:
 	var clock_str: String = GameManager.get_formatted_clock().replace(" | ", "  ·  ")
-	var ch_title: String = QuestManager.get_chapter_title()
-	var day_prefix: String = "Hari %d" % GameManager.current_day
-	if ch_title.begins_with(day_prefix):
-		var rest: String = ch_title.substr(day_prefix.length()).strip_edges()
-		for sep: String in ["—", "-", "·", "|", ":"]:
-			if rest.begins_with(sep):
-				rest = rest.substr(sep.length()).strip_edges()
-				break
-		if not rest.is_empty():
-			ch_title = rest
+	var ch_title: String = _strip_day_prefix(QuestManager.get_chapter_title())
 	return "%s  ·  %s" % [clock_str, ch_title]
 
 
 func _format_phone_home_subtitle() -> String:
-	var ch_title: String = QuestManager.get_chapter_title()
-	var day_prefix: String = "Hari %d" % GameManager.current_day
-	if ch_title.begins_with(day_prefix):
-		var rest: String = ch_title.substr(day_prefix.length()).strip_edges()
-		for sep: String in ["—", "-", "·", "|", ":"]:
-			if rest.begins_with(sep):
-				rest = rest.substr(sep.length()).strip_edges()
-				break
-		if not rest.is_empty():
-			ch_title = rest
-	return "Hari %d · %s" % [GameManager.current_day, ch_title]
+	var ch_title: String = _strip_day_prefix(QuestManager.get_chapter_title())
+	var day_lbl: String = "Day %d" % GameManager.current_day if Loc.get_active_language() == "en" else "Hari %d" % GameManager.current_day
+	return "%s · %s" % [day_lbl, ch_title]
 
 
 func _format_hud_objective(raw_text: String) -> String:

@@ -289,6 +289,10 @@ func is_belati_karat_equipped() -> bool:
 	return equipment_rig != null and equipment_rig.get_target_right_equip() == EquipmentRig.RightEquip.BELATI_KARAT
 
 
+func has_any_melee() -> bool:
+	return has_axe() or has_golok() or has_kayu_sakti() or has_belati_karat()
+
+
 func is_melee_equipped() -> bool:
 	return is_axe_equipped() or is_golok_equipped() or is_kayu_sakti_equipped() or is_belati_karat_equipped()
 
@@ -701,7 +705,9 @@ func trigger_interact() -> void:
 			is_chop = true
 		if is_chop and is_melee_on_cooldown():
 			return
-		if is_chop and equipment_rig != null:
+		var is_log_chop: bool = _current_target.action_id.begins_with("clear_yard_log_") or _current_target.action_id.begins_with("clear_patrol_log_") or _current_target.action_id.begins_with("clear_extra_log_")
+		var can_swing_melee: bool = has_axe() if is_log_chop else has_any_melee()
+		if is_chop and can_swing_melee and equipment_rig != null:
 			GameManager.flashlight_on = false
 			_apply_flashlight_state()
 			var wid_i: String = get_active_melee_weapon()

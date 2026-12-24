@@ -336,7 +336,8 @@ func get_night_factor() -> float:
 func get_formatted_clock() -> String:
 	var h: int = int(floorf(hour_of_day)) % 24
 	var m: int = int(floorf((hour_of_day - floorf(hour_of_day)) * 60.0)) % 60
-	return "HARI %d | %02d:%02d" % [current_day, h, m]
+	var day_word: String = "DAY" if Loc.get_active_language() == "en" else "HARI"
+	return "%s %d | %02d:%02d" % [day_word, current_day, h, m]
 
 
 func register_runtime_capture(cb: Callable) -> void:

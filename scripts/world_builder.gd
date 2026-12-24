@@ -658,12 +658,12 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	var ration_mat: StandardMaterial3D = StandardMaterial3D.new()
 	ration_mat.albedo_color = Color(0.58, 0.44, 0.24)
 	ration_mat.roughness = 0.85
-	_spawn_box(parent, "EmergencyRationBox", Vector3(2.40, fy + 1.02, -4.55), Vector3(0.36, 0.22, 0.28), ration_mat, false)
+	_spawn_box(parent, "EmergencyRationBox", Vector3(3.52, fy + 1.01, -4.55), Vector3(0.36, 0.22, 0.28), ration_mat, false)
 	_spawn_invisible_interactable(
 		parent, "KitchenEmergencyObj", "Kemas Logistik Darurat (Baterai & Air)", "pack_emergency_supplies",
-		Vector3(2.40, fy + 1.04, -4.55), Vector3(1.05, 0.90, 0.90), true, false
+		Vector3(3.52, fy + 1.04, -4.55), Vector3(1.05, 0.90, 0.90), true, false
 	)
-	# 2b. Kapak Dinas tergantung di dinding dapur belakang Pos Sektor IV (diambil manual oleh pemain)
+	# 2b. Kapak Dinas tergantung di dinding bata dapur kanan pintu belakang (x=1.18, bebas dari daun pintu & wastafel)
 	var kitchen_axe_vis: Node3D = Node3D.new()
 	kitchen_axe_vis.name = "KitchenAxeVisual"
 	kitchen_axe_vis.visible = (not QuestManager.ch1_axe_collected and GameManager.current_day == 1)
@@ -672,21 +672,21 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	peg_mat.albedo_color = Color(0.22, 0.23, 0.25)
 	peg_mat.metallic = 0.72
 	peg_mat.roughness = 0.42
-	_spawn_box(kitchen_axe_vis, "KitchenAxePegL", Vector3(-0.34, fy + 1.48, -5.00), Vector3(0.03, 0.03, 0.11), peg_mat, false)
-	_spawn_box(kitchen_axe_vis, "KitchenAxePegR", Vector3(0.18, fy + 1.48, -5.00), Vector3(0.03, 0.03, 0.11), peg_mat, false)
+	_spawn_box(kitchen_axe_vis, "KitchenAxePegL", Vector3(1.12, fy + 1.56, -5.05), Vector3(0.03, 0.03, 0.10), peg_mat, false)
+	_spawn_box(kitchen_axe_vis, "KitchenAxePegR", Vector3(1.24, fy + 1.56, -5.05), Vector3(0.03, 0.03, 0.10), peg_mat, false)
 	if ResourceLoader.exists("res://assets/models/equipment/axe.glb"):
 		var axe_packed: PackedScene = ResourceLoader.load("res://assets/models/equipment/axe.glb") as PackedScene
 		if axe_packed != null:
 			var axe_inst: Node3D = axe_packed.instantiate() as Node3D
 			if axe_inst != null:
 				axe_inst.name = "KitchenAxeMesh"
-				axe_inst.position = Vector3(-0.08, fy + 1.49, -4.95)
+				axe_inst.position = Vector3(1.18, fy + 1.48, -5.01)
 				axe_inst.rotation_degrees = Vector3(0.0, 0.0, -82.0)
 				axe_inst.scale = Vector3(0.95, 0.95, 0.95)
 				kitchen_axe_vis.add_child(axe_inst)
 	_spawn_invisible_interactable(
 		parent, "KitchenAxeObj", "Ambil Kapak Dinas (Dapur)", "pickup_kitchen_axe",
-		Vector3(-0.08, fy + 1.48, -4.85), Vector3(1.10, 1.00, 0.95), true, false
+		Vector3(1.18, fy + 1.48, -4.88), Vector3(1.00, 1.00, 0.95), true, false
 	)
 
 	# 3. Pintu Depan Pos (Kunci malam Hari 1 & cek jejak lumpur pagi Hari 2)

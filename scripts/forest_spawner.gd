@@ -1044,7 +1044,7 @@ func _road_edge_height_factor(wx: float, wz: float, is_ch2: bool) -> float:
 		d_edge = absf(wx) - 4.2
 	elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV:
 		if wz > -80.0 and wz < 63.0:
-			d_edge = absf(wx) - 1.85
+			d_edge = absf(wx) - 2.30
 	if d_edge >= 2.1:
 		return 1.0
 	return lerpf(0.50, 1.0, smoothstep(0.0, 2.0, maxf(d_edge, 0.0)))
@@ -1125,8 +1125,8 @@ func _is_excluded_for_grass(x: float, z: float, is_ch2: bool) -> bool:
 			if absf(x) < 4.2 and z > -66.0 and z < 58.0:
 				return true
 			return absf(x) > 92.0 or absf(z) > 92.0
-		var edge_j: float = sin(z * 0.48) * 0.28 + cos(z * 1.18) * 0.14
-		if z > -80.0 and z < 63.0 and absf(x) < (1.82 + edge_j):
+		var edge_j: float = sin(z * 0.48) * 0.22 + cos(z * 1.18) * 0.10
+		if z > -80.0 and z < 63.0 and absf(x) < (2.28 + edge_j):
 			return true
 		if absf(x) < 7.8 and absf(z) < 8.6:
 			return true
@@ -1427,8 +1427,8 @@ func _build_crossed_card_mesh(quad_count: int, half_w: float, height: float, top
 
 
 func _build_grass_clump_mesh() -> ArrayMesh:
-	# 2 open-tilted offset alpha-cards (4 tris/rumpun): sudut ~33 derajat & pangkal digeser agar dari atas tampak penuh tanpa garis silang X!
-	return _build_crossed_card_mesh(2, 0.60, 0.54, 0.34, 0.10)
+	# 2 gently-tilted offset alpha-cards (4 tris/rumpun): sudut ~18 derajat agar berdiri natural & tidak tampak seperti strip gelap pipih di bahu jalan!
+	return _build_crossed_card_mesh(2, 0.58, 0.54, 0.18, 0.04)
 
 
 func _build_grass_far_lod_mesh() -> ArrayMesh:
@@ -1452,8 +1452,8 @@ func _build_grass_far_lod_mesh() -> ArrayMesh:
 
 
 func _build_fern_cluster_mesh() -> ArrayMesh:
-	# Understory rendah berdaun lembut (2 kartu miring terbuka = 4 tris, hilangkan bentuk segitiga poligon tajam!)
-	return _build_crossed_card_mesh(2, 0.58, 0.52, 0.32, 0.08)
+	# Understory rendah berdaun lembut (2 kartu miring halus = 4 tris, hilangkan bentuk segitiga poligon tajam!)
+	return _build_crossed_card_mesh(2, 0.58, 0.52, 0.20, 0.04)
 
 
 func _build_shrub_cluster_mesh() -> ArrayMesh:
