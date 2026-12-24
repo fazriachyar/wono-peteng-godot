@@ -186,7 +186,8 @@ func _process(delta: float) -> void:
 
 	# Baterai senter berkurang pelan; regen pasif di luar Ch 1 diperlambat agar mematikan senter jadi keputusan taktis
 	if flashlight_on:
-		flashlight_battery = maxf(0.0, flashlight_battery - delta * 0.32 * drain_mult)
+		var led_mult: float = 0.65 if QuestManager.has_upgrade("upg_led_module") else 1.0
+		flashlight_battery = maxf(0.0, flashlight_battery - delta * 0.32 * drain_mult * led_mult)
 		if flashlight_battery <= 0.0:
 			flashlight_on = false
 			push_notification("Senter Mati", "Baterai senter habis! Matikan sejenak untuk memulihkan daya darurat.", 3.5)
@@ -196,7 +197,12 @@ func _process(delta: float) -> void:
 			regen_rate *= 1.25
 		elif difficulty == Difficulty.NIGHTMARE:
 			regen_rate *= 0.80
+		if QuestManager.has_upgrade("upg_powerbank"):
+			regen_rate *= 2.0
 		flashlight_battery = minf(100.0, flashlight_battery + delta * regen_rate)
+
+	if QuestManager.has_upgrade("upg_amulet_oil") and horror_tension > 0.25:
+		horror_tension = maxf(0.25, horror_tension - delta * 0.008)
 
 	_time_emit_accum += delta
 	if _time_emit_accum >= 0.5:
@@ -834,11 +840,13 @@ func apply_damage(amount: float, reason: String) -> void:
 		chapter_changed.emit(current_chapter)
 
 
-func heal_and_feed(hp_add: float, hunger_add: float, stamina_add: float, battery_add: float = 0.0) -> void:
+func heal_and_feed(hp_add: float, hunger_add: float, stamina_add: float, battery_add: float = 0.0, tension_reduce: float = 0.0) -> void:
 	health = minf(100.0, health + hp_add)
 	hunger = minf(100.0, hunger + hunger_add)
 	stamina = minf(100.0, stamina + stamina_add)
 	flashlight_battery = minf(100.0, flashlight_battery + battery_add)
+	if tension_reduce > 0.0:
+		horror_tension = maxf(0.08, horror_tension - tension_reduce)
 	stats_changed.emit(health, stamina, hunger, flashlight_battery)
 
 

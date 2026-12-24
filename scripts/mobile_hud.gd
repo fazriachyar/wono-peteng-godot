@@ -78,8 +78,15 @@ var _save_slot_panel: Control = null
 var _save_slot_close_btn: Button = null
 var _debug_popup_panel: Control = null
 var _warung_shop_panel: Control = null
+var _warung_card: PanelContainer = null
 var _warung_saldo_label: Label = null
+var _warung_saldo_pill: PanelContainer = null
+var _warung_discount_badge: PanelContainer = null
 var _warung_title_label: Label = null
+var _warung_sub_label: Label = null
+var _warung_tab_buttons: Dictionary = {}
+var _warung_content_vb: VBoxContainer = null
+var _warung_active_tab: String = "buy"
 var _fana_logo_tap_count: int = 0
 var _fana_logo_last_tap_ms: int = 0
 var _save_slot_title_lbl: Label = null
@@ -319,6 +326,7 @@ func _ready() -> void:
 	GameManager.state_changed.connect(_on_state_changed)
 	GameManager.final_decision_requested.connect(_show_decision_panel)
 	QuestManager.notice_board_opened.connect(_on_notice_board_opened)
+	QuestManager.darma_photo_inspect_requested.connect(_on_darma_photo_inspect_requested)
 	AchievementManager.achievement_unlocked.connect(_on_achievement_unlocked)
 	AchievementManager.achievements_changed.connect(_refresh_achievements_ui)
 	GameManager.stats_changed.connect(_on_stats_changed)
@@ -591,6 +599,18 @@ func _process(delta: float) -> void:
 		if _qte_btn != null:
 			var sc: float = 1.0 + 0.07 * sin(Time.get_ticks_msec() * 0.014)
 			_qte_btn.scale = Vector2(sc, sc)
+	if _photo3d_overlay != null and _photo3d_overlay.visible and _photo3d_pivot != null:
+		var smooth_t: float = 1.0 - exp(-12.0 * delta)
+		_photo3d_yaw = lerpf(_photo3d_yaw, _photo3d_target_yaw, smooth_t)
+		_photo3d_pitch = lerpf(_photo3d_pitch, _photo3d_target_pitch, smooth_t)
+		_photo3d_pivot.rotation = Vector3(_photo3d_pitch, _photo3d_yaw, 0.0)
+		var yaw_from_front: float = absf(wrapf(_photo3d_yaw, -PI, PI))
+		if not _photo3d_back_discovered and yaw_from_front >= deg_to_rad(118.0):
+			_on_photo3d_back_discovered()
+		if _photo3d_sub_timer > 0.0:
+			_photo3d_sub_timer -= delta
+			if _photo3d_sub_timer <= 0.0 and _photo3d_sub_lbl != null:
+				_photo3d_sub_lbl.text = "Memo Pak Darma: \"Hendra berbohong, aku tidak cuti. Kalau terjadi apa-apa, periksa sobekan catatanku di atas nakas kamar tidur Pos Sektor IV!\""
 	if _qte_feedback_timer > 0.0:
 		_qte_feedback_timer -= delta
 		if _qte_feedback_timer <= 0.0 and _qte_feedback_lbl != null:
@@ -4130,6 +4150,19 @@ func set_cutscene_active(active: bool, subtitle_text: String = "", allow_skip: b
 
 
 var _photo_evidence_overlay: PanelContainer = null
+var _photo3d_overlay: ColorRect = null
+var _photo3d_pivot: Node3D = null
+var _photo3d_title_lbl: Label = null
+var _photo3d_hint_lbl: Label = null
+var _photo3d_sub_lbl: Label = null
+var _photo3d_close_btn: Button = null
+var _photo3d_yaw: float = 0.0
+var _photo3d_pitch: float = 0.0
+var _photo3d_target_yaw: float = 0.0
+var _photo3d_target_pitch: float = 0.0
+var _photo3d_dragging: bool = false
+var _photo3d_back_discovered: bool = false
+var _photo3d_sub_timer: float = 0.0
 var _photo_evidence_tex: TextureRect = null
 var _photo_evidence_cap: Label = null
 var _photo_evidence_close_btn: Button = null
@@ -4204,6 +4237,239 @@ func _on_notice_board_opened() -> void:
 		"PAPAN INFORMASI POS SEKTOR IV — Peta Patroli, Jadwal Piket Polhut & Frekuensi Darurat HT CH-04 (Tersimpan di Arsip HP Bima)",
 		true
 	)
+
+
+func _on_darma_photo_inspect_requested() -> void:
+	if _photo3d_overlay == null:
+		_build_photo3d_inspector()
+	_photo3d_yaw = 0.0
+	_photo3d_pitch = 0.0
+	_photo3d_target_yaw = 0.0
+	_photo3d_target_pitch = 0.0
+	_photo3d_dragging = false
+	_photo3d_back_discovered = QuestManager.ch1_day5_darma_desk_checked
+	_photo3d_sub_timer = 0.0
+	if _photo3d_pivot != null:
+		_photo3d_pivot.rotation = Vector3.ZERO
+	if _photo3d_title_lbl != null:
+		_photo3d_title_lbl.text = "FIGURA FOTO POLHUT 1996 (14-08-1996)"
+	if _photo3d_hint_lbl != null:
+		_photo3d_hint_lbl.text = "Geser layar untuk memutar figura 3D atau tekan Putar Balik untuk memeriksa sisi belakang."
+	if _photo3d_sub_lbl != null:
+		_photo3d_sub_lbl.text = ""
+		_photo3d_sub_lbl.visible = false
+	if _photo3d_close_btn != null:
+		_photo3d_close_btn.text = "Tutup"
+	_photo3d_overlay.visible = true
+	if _player != null:
+		_player.input_locked = true
+	if not GameManager.is_touch_mode():
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
+func _build_photo3d_inspector() -> void:
+	_photo3d_overlay = ColorRect.new()
+	_photo3d_overlay.name = "Photo3DInspectorOverlay"
+	_photo3d_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_photo3d_overlay.color = Color(0.03, 0.04, 0.05, 0.86)
+	_photo3d_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_photo3d_overlay.visible = false
+	add_child(_photo3d_overlay)
+
+	var center_vb: VBoxContainer = VBoxContainer.new()
+	center_vb.set_anchors_preset(Control.PRESET_CENTER)
+	center_vb.offset_left = -310.0
+	center_vb.offset_right = 310.0
+	center_vb.offset_top = -255.0
+	center_vb.offset_bottom = 255.0
+	center_vb.add_theme_constant_override("separation", 8)
+	_photo3d_overlay.add_child(center_vb)
+
+	_photo3d_title_lbl = Label.new()
+	_photo3d_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_photo3d_title_lbl.add_theme_font_size_override("font_size", 16)
+	_photo3d_title_lbl.add_theme_color_override("font_color", Color(0.95, 0.89, 0.74))
+	center_vb.add_child(_photo3d_title_lbl)
+
+	_photo3d_hint_lbl = Label.new()
+	_photo3d_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_photo3d_hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_photo3d_hint_lbl.add_theme_font_size_override("font_size", 12)
+	_photo3d_hint_lbl.add_theme_color_override("font_color", Color(0.76, 0.82, 0.86))
+	center_vb.add_child(_photo3d_hint_lbl)
+
+	var vp_wrap: PanelContainer = PanelContainer.new()
+	vp_wrap.custom_minimum_size = Vector2(560, 330)
+	var vp_sb: StyleBoxFlat = StyleBoxFlat.new()
+	vp_sb.bg_color = Color(0.05, 0.06, 0.07, 0.72)
+	vp_sb.border_color = Color(0.45, 0.38, 0.28, 0.65)
+	vp_sb.set_border_width_all(1)
+	vp_sb.set_corner_radius_all(10)
+	vp_wrap.add_theme_stylebox_override("panel", vp_sb)
+	center_vb.add_child(vp_wrap)
+
+	var svc: SubViewportContainer = SubViewportContainer.new()
+	svc.stretch = true
+	svc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	svc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	svc.mouse_filter = Control.MOUSE_FILTER_STOP
+	svc.gui_input.connect(_on_photo3d_gui_input)
+	vp_wrap.add_child(svc)
+
+	var svp: SubViewport = SubViewport.new()
+	svp.own_world_3d = true
+	svp.transparent_bg = true
+	svp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	svp.msaa_3d = Viewport.MSAA_2X
+	svc.add_child(svp)
+
+	var env_node: WorldEnvironment = WorldEnvironment.new()
+	var env: Environment = Environment.new()
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.68, 0.65, 0.60)
+	env.ambient_light_energy = 0.85
+	env_node.environment = env
+	svp.add_child(env_node)
+
+	var cam: Camera3D = Camera3D.new()
+	cam.position = Vector3(0.0, 0.0, 2.25)
+	cam.fov = 38.0
+	svp.add_child(cam)
+
+	var key_light: DirectionalLight3D = DirectionalLight3D.new()
+	key_light.rotation_degrees = Vector3(-24.0, 22.0, 0.0)
+	key_light.light_color = Color(1.0, 0.95, 0.86)
+	key_light.light_energy = 1.15
+	key_light.shadow_enabled = false
+	svp.add_child(key_light)
+
+	var fill_light: DirectionalLight3D = DirectionalLight3D.new()
+	fill_light.rotation_degrees = Vector3(18.0, -145.0, 0.0)
+	fill_light.light_color = Color(0.75, 0.82, 0.92)
+	fill_light.light_energy = 0.55
+	fill_light.shadow_enabled = false
+	svp.add_child(fill_light)
+
+	_photo3d_pivot = Node3D.new()
+	_photo3d_pivot.name = "PhotoFramePivot"
+	svp.add_child(_photo3d_pivot)
+
+	var frame_mi: MeshInstance3D = MeshInstance3D.new()
+	var frame_box: BoxMesh = BoxMesh.new()
+	frame_box.size = Vector3(1.48, 1.12, 0.055)
+	frame_mi.mesh = frame_box
+	var wood_mat: StandardMaterial3D = StandardMaterial3D.new()
+	wood_mat.albedo_color = Color(0.24, 0.16, 0.10)
+	wood_mat.roughness = 0.84
+	frame_mi.material_override = wood_mat
+	_photo3d_pivot.add_child(frame_mi)
+
+	var front_mi: MeshInstance3D = MeshInstance3D.new()
+	var front_quad: QuadMesh = QuadMesh.new()
+	front_quad.size = Vector2(1.32, 0.98)
+	front_mi.mesh = front_quad
+	front_mi.position = Vector3(0.0, 0.0, 0.029)
+	var front_mat: StandardMaterial3D = StandardMaterial3D.new()
+	front_mat.roughness = 0.42
+	if ResourceLoader.exists("res://assets/textures/photo_1996_polhut.png"):
+		front_mat.albedo_texture = ResourceLoader.load("res://assets/textures/photo_1996_polhut.png") as Texture2D
+	front_mi.material_override = front_mat
+	_photo3d_pivot.add_child(front_mi)
+
+	var back_mi: MeshInstance3D = MeshInstance3D.new()
+	var back_quad: QuadMesh = QuadMesh.new()
+	back_quad.size = Vector2(1.46, 1.10)
+	back_mi.mesh = back_quad
+	back_mi.position = Vector3(0.0, 0.0, -0.029)
+	back_mi.rotation_degrees = Vector3(0.0, 180.0, 0.0)
+	var back_mat: StandardMaterial3D = StandardMaterial3D.new()
+	back_mat.roughness = 0.86
+	if ResourceLoader.exists("res://assets/textures/photo_1996_polhut_back.png"):
+		back_mat.albedo_texture = ResourceLoader.load("res://assets/textures/photo_1996_polhut_back.png") as Texture2D
+	back_mi.material_override = back_mat
+	_photo3d_pivot.add_child(back_mi)
+
+	_photo3d_sub_lbl = Label.new()
+	_photo3d_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_photo3d_sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_photo3d_sub_lbl.add_theme_font_size_override("font_size", 13)
+	_photo3d_sub_lbl.add_theme_color_override("font_color", Color(0.98, 0.93, 0.78))
+	_photo3d_sub_lbl.visible = false
+	center_vb.add_child(_photo3d_sub_lbl)
+
+	var btn_hb: HBoxContainer = HBoxContainer.new()
+	btn_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn_hb.add_theme_constant_override("separation", 14)
+	center_vb.add_child(btn_hb)
+
+	var flip_btn: Button = _make_menu_button("Putar Balik", false)
+	flip_btn.custom_minimum_size = Vector2(150, 38)
+	flip_btn.pressed.connect(_flip_photo3d)
+	btn_hb.add_child(flip_btn)
+
+	_photo3d_close_btn = _make_menu_button("Tutup", true)
+	_photo3d_close_btn.custom_minimum_size = Vector2(180, 38)
+	_photo3d_close_btn.pressed.connect(_close_photo3d_inspector)
+	btn_hb.add_child(_photo3d_close_btn)
+
+
+func _on_photo3d_gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			_photo3d_dragging = mb.pressed
+	elif event is InputEventMouseMotion:
+		var mm: InputEventMouseMotion = event as InputEventMouseMotion
+		if _photo3d_dragging or (mm.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+			_photo3d_target_yaw += mm.relative.x * 0.012
+			_photo3d_target_pitch = clampf(_photo3d_target_pitch + mm.relative.y * 0.008, deg_to_rad(-34.0), deg_to_rad(34.0))
+	elif event is InputEventScreenDrag:
+		var sd: InputEventScreenDrag = event as InputEventScreenDrag
+		_photo3d_target_yaw += sd.relative.x * 0.013
+		_photo3d_target_pitch = clampf(_photo3d_target_pitch + sd.relative.y * 0.009, deg_to_rad(-34.0), deg_to_rad(34.0))
+
+
+func _flip_photo3d() -> void:
+	var cur_mod: float = absf(wrapf(_photo3d_target_yaw, -PI, PI))
+	if cur_mod < PI * 0.5:
+		_photo3d_target_yaw += PI
+	else:
+		_photo3d_target_yaw -= PI
+	_photo3d_target_pitch = 0.0
+	AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -13.0, 0.08)
+
+
+func _on_photo3d_back_discovered() -> void:
+	_photo3d_back_discovered = true
+	AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -9.0, 0.05)
+	GameManager.trigger_haptic(38, 0.45)
+	QuestManager.complete_day5_darma_photo_inspection()
+	AudioManager.play_voice_sequence([
+		"res://assets/audio/voices/voice_ch1_day5_darma_desk.ogg",
+		"res://assets/audio/voices/voice_ch1_day5_darma_memo.ogg"
+	], -1.0)
+	_photo3d_sub_timer = 13.8
+	if _photo3d_title_lbl != null:
+		_photo3d_title_lbl.text = "MEMO RAHASIA PAK DARMA DITEMUKAN!"
+	if _photo3d_hint_lbl != null:
+		_photo3d_hint_lbl.text = "Tertempel di balik figura foto 1996. Bukti tersimpan di Arsip HP Bima."
+	if _photo3d_sub_lbl != null:
+		_photo3d_sub_lbl.text = "Bima: \"Tunggu... di berkas ini nama Pak Darma nggak ada di daftar cuti. Terus ini tulisan tangannya: cek laci nakas pos. Eh, ada langkah kaki! Cepat balik ke halte!\""
+		_photo3d_sub_lbl.visible = true
+	if _photo3d_close_btn != null:
+		_photo3d_close_btn.text = "Selesai & Simpan"
+
+
+func _close_photo3d_inspector() -> void:
+	if _photo3d_overlay != null:
+		_photo3d_overlay.visible = false
+	_photo3d_dragging = false
+	if _player != null:
+		_player.input_locked = false
+	if not GameManager.is_touch_mode():
+		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	if _photo3d_back_discovered:
+		GameManager.push_notification("Bukti Ditemukan!", "Memo di balik foto 1996 mengarah ke nakas kamar Pos Sektor IV. Sempatkan titip pesan lewat Pak Slamet di Warung seberang, atau langsung naik bus pulang!", 6.2)
 
 
 func _build_phone_archives_view() -> void:
@@ -7033,6 +7299,19 @@ func _close_debug_popup_panel() -> void:
 		_debug_popup_panel.visible = false
 
 
+func _make_warung_box(bg: Color, border: Color, radius: int = 10, border_w: int = 1, pad_h: int = 12, pad_v: int = 10) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(border_w)
+	sb.set_corner_radius_all(radius)
+	sb.content_margin_left = pad_h
+	sb.content_margin_right = pad_h
+	sb.content_margin_top = pad_v
+	sb.content_margin_bottom = pad_v
+	return sb
+
+
 func _build_warung_shop_panel() -> void:
 	_warung_shop_panel = Control.new()
 	_warung_shop_panel.name = "WarungShopPanel"
@@ -7041,11 +7320,11 @@ func _build_warung_shop_panel() -> void:
 	_warung_shop_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_warung_shop_panel)
 
-	var backdrop: ColorRect = _make_frosted_backdrop(Color(0.014, 0.018, 0.026, 0.62), 5.8)
+	var backdrop: ColorRect = _make_frosted_backdrop(Color(0.012, 0.016, 0.022, 0.72), 6.2)
 	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	backdrop.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
-			_warung_shop_panel.visible = false
+			_close_warung_shop()
 	)
 	_warung_shop_panel.add_child(backdrop)
 
@@ -7054,71 +7333,119 @@ func _build_warung_shop_panel() -> void:
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_warung_shop_panel.add_child(center)
 
-	var card: PanelContainer = PanelContainer.new()
-	card.custom_minimum_size = Vector2(460, 0)
-	card.mouse_filter = Control.MOUSE_FILTER_STOP
-	card.add_theme_stylebox_override("panel", _make_pc_glass_panel())
-	center.add_child(card)
+	_warung_card = PanelContainer.new()
+	_warung_card.custom_minimum_size = Vector2(760, 490)
+	_warung_card.mouse_filter = Control.MOUSE_FILTER_STOP
+	_warung_card.add_theme_stylebox_override("panel", _make_pc_glass_panel())
+	center.add_child(_warung_card)
 
 	var m: MarginContainer = MarginContainer.new()
-	m.add_theme_constant_override("margin_left", 20)
-	m.add_theme_constant_override("margin_right", 20)
+	m.add_theme_constant_override("margin_left", 22)
+	m.add_theme_constant_override("margin_right", 22)
 	m.add_theme_constant_override("margin_top", 18)
 	m.add_theme_constant_override("margin_bottom", 18)
-	card.add_child(m)
+	_warung_card.add_child(m)
 
 	var vb: VBoxContainer = VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 10)
+	vb.add_theme_constant_override("separation", 12)
 	m.add_child(vb)
 
+	# Header bar
+	var hdr: HBoxContainer = HBoxContainer.new()
+	hdr.add_theme_constant_override("separation", 12)
+	hdr.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_child(hdr)
+
+	var title_vb: VBoxContainer = VBoxContainer.new()
+	title_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_vb.add_theme_constant_override("separation", 2)
+	hdr.add_child(title_vb)
+
 	_warung_title_label = Label.new()
-	_warung_title_label.text = "WARUNG KOPI & KELONTONG KALIREJO"
-	_warung_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_warung_title_label.add_theme_font_size_override("font_size", 17)
-	_warung_title_label.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99))
-	vb.add_child(_warung_title_label)
+	_warung_title_label.text = "WARUNG PAK SLAMET"
+	_warung_title_label.add_theme_font_size_override("font_size", 18)
+	_warung_title_label.add_theme_color_override("font_color", Color(0.97, 0.96, 0.93))
+	title_vb.add_child(_warung_title_label)
 
+	_warung_sub_label = Label.new()
+	_warung_sub_label.text = "Desa Kalirejo • Hari 4 • Stok Normal"
+	_warung_sub_label.add_theme_font_size_override("font_size", 11)
+	_warung_sub_label.add_theme_color_override("font_color", Color(0.68, 0.72, 0.78))
+	title_vb.add_child(_warung_sub_label)
+
+	# Discount pill (visible when Pak Slamet's Titipan is completed)
+	_warung_discount_badge = PanelContainer.new()
+	_warung_discount_badge.visible = false
+	_warung_discount_badge.add_theme_stylebox_override("panel", _make_warung_box(Color(0.32, 0.22, 0.06, 0.92), Color(0.92, 0.70, 0.28, 0.78), 16, 1, 10, 5))
+	hdr.add_child(_warung_discount_badge)
+	var disc_lbl: Label = Label.new()
+	disc_lbl.text = "DISKON 20%"
+	disc_lbl.add_theme_font_size_override("font_size", 11)
+	disc_lbl.add_theme_color_override("font_color", Color(0.98, 0.86, 0.48))
+	_warung_discount_badge.add_child(disc_lbl)
+
+	# Saldo pill
+	_warung_saldo_pill = PanelContainer.new()
+	_warung_saldo_pill.add_theme_stylebox_override("panel", _make_warung_box(Color(0.08, 0.18, 0.12, 0.92), Color(0.38, 0.78, 0.52, 0.65), 16, 1, 14, 6))
+	hdr.add_child(_warung_saldo_pill)
 	_warung_saldo_label = Label.new()
-	_warung_saldo_label.text = "Uang Saku Dinas: Rp %d" % QuestManager.rupiah
-	_warung_saldo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_warung_saldo_label.add_theme_font_size_override("font_size", 13)
-	_warung_saldo_label.add_theme_color_override("font_color", Color(0.68, 0.92, 0.72))
-	vb.add_child(_warung_saldo_label)
+	_warung_saldo_label.text = QuestManager.format_rupiah(QuestManager.rupiah)
+	_warung_saldo_label.add_theme_font_size_override("font_size", 14)
+	_warung_saldo_label.add_theme_color_override("font_color", Color(0.72, 0.96, 0.78))
+	_warung_saldo_pill.add_child(_warung_saldo_label)
 
-	var items: Array = [
-		["berry", "Buah Berry Hutan (+18 Lapar)", 15000],
-		["herb", "Daun Herbal (+24 HP | +10 Stamina)", 20000],
-		["bamboo_water", "Air Bambu (+36 Stamina)", 15000],
-		["honey", "Sarang Madu Liar (+28 Lapar | +30 Stm)", 35000],
-		["resin", "Getah Pinus (+38% Baterai)", 25000],
-		["battery", "Baterai Senter (+50% Langsung)", 30000],
+	# Clean close button
+	var close_x: Button = Button.new()
+	close_x.text = "✕"
+	close_x.custom_minimum_size = Vector2(36, 36)
+	close_x.focus_mode = Control.FOCUS_NONE
+	close_x.add_theme_font_size_override("font_size", 14)
+	close_x.add_theme_color_override("font_color", Color(0.86, 0.88, 0.92))
+	close_x.add_theme_stylebox_override("normal", _make_warung_box(Color(1.0, 1.0, 1.0, 0.08), Color(1.0, 1.0, 1.0, 0.22), 18, 1, 0, 0))
+	close_x.add_theme_stylebox_override("hover", _make_warung_box(Color(1.0, 1.0, 1.0, 0.16), Color(1.0, 1.0, 1.0, 0.38), 18, 1, 0, 0))
+	close_x.add_theme_stylebox_override("pressed", _make_warung_box(Color(0.85, 0.28, 0.28, 0.35), Color(0.95, 0.45, 0.45, 0.65), 18, 1, 0, 0))
+	close_x.pressed.connect(_close_warung_shop)
+	hdr.add_child(close_x)
+
+	# Segmented Tab Bar
+	var tab_bar: HBoxContainer = HBoxContainer.new()
+	tab_bar.add_theme_constant_override("separation", 8)
+	vb.add_child(tab_bar)
+
+	_warung_tab_buttons.clear()
+	var tab_defs: Array[Array] = [
+		["buy", "Beli Bekal"],
+		["upgrade", "Upgrade Gear"],
+		["sell", "Jual Hasil Hutan"],
+		["titipan", "Titipan Warga"],
 	]
-	for entry: Array in items:
-		var item_id: String = str(entry[0])
-		var item_label: String = str(entry[1])
-		var item_price: int = int(entry[2])
-		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
-		vb.add_child(row)
-		var lbl: Label = Label.new()
-		lbl.text = "%s\nRp %d" % [item_label, item_price]
-		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		lbl.add_theme_font_size_override("font_size", 12)
-		lbl.add_theme_color_override("font_color", Color(0.92, 0.90, 0.86))
-		row.add_child(lbl)
-		var buy_btn: Button = _make_menu_button("Beli", true)
-		buy_btn.custom_minimum_size = Vector2(82, 38)
-		buy_btn.pressed.connect(func() -> void:
-			QuestManager.buy_warung_item(item_id, item_price, item_label)
+	for tdef: Array in tab_defs:
+		var tid: String = str(tdef[0])
+		var tlabel: String = str(tdef[1])
+		var tbtn: Button = Button.new()
+		tbtn.text = tlabel
+		tbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tbtn.custom_minimum_size = Vector2(0, 36)
+		tbtn.focus_mode = Control.FOCUS_NONE
+		tbtn.add_theme_font_size_override("font_size", 12)
+		tbtn.pressed.connect(func() -> void:
+			_warung_active_tab = tid
+			AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -14.0, 0.05)
 			_refresh_warung_shop()
 		)
-		row.add_child(buy_btn)
+		tab_bar.add_child(tbtn)
+		_warung_tab_buttons[tid] = tbtn
 
-	var close_btn: Button = _make_menu_button("Tutup Warung", false)
-	close_btn.pressed.connect(func() -> void:
-		_warung_shop_panel.visible = false
-	)
-	vb.add_child(close_btn)
+	# Scrollable content area
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vb.add_child(scroll)
+
+	_warung_content_vb = VBoxContainer.new()
+	_warung_content_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_warung_content_vb.add_theme_constant_override("separation", 10)
+	scroll.add_child(_warung_content_vb)
 
 
 func _open_warung_shop() -> void:
@@ -7126,13 +7453,412 @@ func _open_warung_shop() -> void:
 		return
 	_refresh_warung_shop()
 	_warung_shop_panel.visible = true
+	if _warung_card != null:
+		_warung_card.modulate.a = 0.0
+		_warung_card.scale = Vector2(0.96, 0.96)
+		_warung_card.pivot_offset = _warung_card.size * 0.5
+		var tw: Tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_warung_card, "modulate:a", 1.0, 0.16)
+		tw.tween_property(_warung_card, "scale", Vector2.ONE, 0.18)
+
+
+func _close_warung_shop() -> void:
+	if _warung_shop_panel != null:
+		_warung_shop_panel.visible = false
+
+
+func _pulse_warung_saldo(positive: bool) -> void:
+	if _warung_saldo_pill == null:
+		return
+	if OS.has_feature("mobile"):
+		Input.vibrate_handheld(18)
+	var flash_col: Color = Color(0.75, 1.0, 0.80) if positive else Color(1.0, 0.86, 0.52)
+	_warung_saldo_pill.modulate = flash_col
+	var tw: Tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_warung_saldo_pill, "modulate", Color.WHITE, 0.28)
 
 
 func _refresh_warung_shop() -> void:
 	if _warung_title_label != null:
-		_warung_title_label.text = "STOK DARURAT WARUNG (KOTAK KEJUJURAN)" if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5 else "WARUNG KOPI & KELONTONG KALIREJO"
+		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5:
+			_warung_title_label.text = "STOK DARURAT WARUNG (KOTAK KEJUJURAN)"
+		else:
+			_warung_title_label.text = "WARUNG PAK SLAMET"
+
+	if _warung_sub_label != null:
+		var phase: String = QuestManager.get_warung_phase_key()
+		if phase == "ch5":
+			_warung_sub_label.text = "Desa Kalirejo • Bab 5 • Desa Kosong, Stok Sangat Terbatas"
+		elif phase == "day5":
+			_warung_sub_label.text = "Desa Kalirejo • Hari 5 • Pasokan Kota Mulai Tersendat"
+		else:
+			_warung_sub_label.text = "Desa Kalirejo • Hari 4 • Bekal Lapangan & Barter Hasil Hutan"
+
 	if _warung_saldo_label != null:
-		_warung_saldo_label.text = "Uang Saku Dinas: Rp %d" % QuestManager.rupiah
+		_warung_saldo_label.text = QuestManager.format_rupiah(QuestManager.rupiah)
+
+	if _warung_discount_badge != null:
+		_warung_discount_badge.visible = QuestManager.get_warung_discount_rate() > 0.0
+
+	# Update tab button states + Titipan ready count badge
+	var ready_titipan: int = QuestManager.get_ready_titipan_count()
+	for tid_v: Variant in _warung_tab_buttons.keys():
+		var tid: String = str(tid_v)
+		var btn: Button = _warung_tab_buttons[tid] as Button
+		if btn == null:
+			continue
+		if tid == "titipan":
+			btn.text = "Titipan Warga (%d)" % ready_titipan if ready_titipan > 0 else "Titipan Warga"
+		var is_active: bool = (tid == _warung_active_tab)
+		if is_active:
+			btn.add_theme_stylebox_override("normal", _make_warung_box(Color(0.86, 0.72, 0.42, 0.22), Color(0.92, 0.76, 0.42, 0.85), 8, 1, 10, 6))
+			btn.add_theme_stylebox_override("hover", _make_warung_box(Color(0.86, 0.72, 0.42, 0.28), Color(0.95, 0.82, 0.48, 0.92), 8, 1, 10, 6))
+			btn.add_theme_color_override("font_color", Color(0.98, 0.92, 0.76))
+		else:
+			btn.add_theme_stylebox_override("normal", _make_warung_box(Color(1.0, 1.0, 1.0, 0.05), Color(1.0, 1.0, 1.0, 0.14), 8, 1, 10, 6))
+			btn.add_theme_stylebox_override("hover", _make_warung_box(Color(1.0, 1.0, 1.0, 0.11), Color(1.0, 1.0, 1.0, 0.26), 8, 1, 10, 6))
+			btn.add_theme_color_override("font_color", Color(0.76, 0.80, 0.86))
+
+	if _warung_content_vb == null:
+		return
+	for child: Node in _warung_content_vb.get_children():
+		child.queue_free()
+
+	match _warung_active_tab:
+		"buy":
+			_populate_warung_buy_tab()
+		"upgrade":
+			_populate_warung_upgrade_tab()
+		"sell":
+			_populate_warung_sell_tab()
+		"titipan":
+			_populate_warung_titipan_tab()
+
+
+func _make_warung_icon_box(icon_path: String, box_px: int = 58) -> PanelContainer:
+	var frame: PanelContainer = PanelContainer.new()
+	frame.custom_minimum_size = Vector2(box_px, box_px)
+	frame.add_theme_stylebox_override("panel", _make_warung_box(Color(0.03, 0.04, 0.055, 0.92), Color(1.0, 1.0, 1.0, 0.12), 10, 1, 5, 5))
+	var tex: TextureRect = TextureRect.new()
+	tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tex.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tex.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if ResourceLoader.exists(icon_path):
+		tex.texture = ResourceLoader.load(icon_path) as Texture2D
+	frame.add_child(tex)
+	return frame
+
+
+func _make_warung_action_btn(label_txt: String, accent_green: bool, enabled: bool) -> Button:
+	var btn: Button = Button.new()
+	btn.text = label_txt
+	btn.disabled = not enabled
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.custom_minimum_size = Vector2(94, 34)
+	btn.add_theme_font_size_override("font_size", 12)
+	if not enabled:
+		btn.add_theme_stylebox_override("disabled", _make_warung_box(Color(1.0, 1.0, 1.0, 0.04), Color(1.0, 1.0, 1.0, 0.10), 8, 1, 10, 4))
+		btn.add_theme_color_override("font_disabled_color", Color(0.50, 0.54, 0.60))
+	elif accent_green:
+		btn.add_theme_stylebox_override("normal", _make_warung_box(Color(0.14, 0.34, 0.22, 0.92), Color(0.42, 0.82, 0.56, 0.78), 8, 1, 10, 4))
+		btn.add_theme_stylebox_override("hover", _make_warung_box(Color(0.18, 0.42, 0.28, 0.96), Color(0.52, 0.90, 0.64, 0.92), 8, 1, 10, 4))
+		btn.add_theme_stylebox_override("pressed", _make_warung_box(Color(0.10, 0.26, 0.16, 0.96), Color(0.38, 0.78, 0.52, 0.85), 8, 1, 10, 4))
+		btn.add_theme_color_override("font_color", Color(0.92, 0.99, 0.94))
+	else:
+		btn.add_theme_stylebox_override("normal", _make_warung_box(Color(0.34, 0.24, 0.08, 0.92), Color(0.88, 0.68, 0.30, 0.78), 8, 1, 10, 4))
+		btn.add_theme_stylebox_override("hover", _make_warung_box(Color(0.42, 0.30, 0.10, 0.96), Color(0.95, 0.78, 0.38, 0.92), 8, 1, 10, 4))
+		btn.add_theme_stylebox_override("pressed", _make_warung_box(Color(0.26, 0.18, 0.06, 0.96), Color(0.82, 0.62, 0.26, 0.85), 8, 1, 10, 4))
+		btn.add_theme_color_override("font_color", Color(0.99, 0.94, 0.82))
+	return btn
+
+
+func _populate_warung_buy_tab() -> void:
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 2
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	_warung_content_vb.add_child(grid)
+
+	for entry: Dictionary in QuestManager.get_warung_buy_catalog():
+		var item_id: String = str(entry["id"])
+		var item_name: String = str(entry["name"])
+		var item_eff: String = str(entry["effect"])
+		var base_price: int = int(entry["price"])
+		var final_price: int = QuestManager.get_warung_price(base_price)
+		var base_stock: int = int(entry["stock"])
+		var max_s: int = QuestManager.get_warung_stock_max(base_stock)
+		var rem_s: int = QuestManager.get_warung_stock_remaining(item_id, base_stock)
+		var owned_qty: int = int(QuestManager.consumables.get(item_id, 0))
+		var can_buy: bool = (rem_s > 0) and (QuestManager.rupiah >= final_price)
+
+		var item_card: PanelContainer = PanelContainer.new()
+		item_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var border_c: Color = Color(1.0, 1.0, 1.0, 0.13) if rem_s > 0 else Color(0.85, 0.35, 0.35, 0.22)
+		item_card.add_theme_stylebox_override("panel", _make_warung_box(Color(0.065, 0.08, 0.105, 0.92), border_c, 10, 1, 12, 10))
+		grid.add_child(item_card)
+
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		item_card.add_child(row)
+
+		row.add_child(_make_warung_icon_box(str(entry["icon"]), 58))
+
+		var info_vb: VBoxContainer = VBoxContainer.new()
+		info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info_vb.add_theme_constant_override("separation", 3)
+		row.add_child(info_vb)
+
+		var name_lbl: Label = Label.new()
+		name_lbl.text = item_name
+		name_lbl.add_theme_font_size_override("font_size", 13)
+		name_lbl.add_theme_color_override("font_color", Color(0.96, 0.95, 0.92))
+		info_vb.add_child(name_lbl)
+
+		var eff_lbl: Label = Label.new()
+		eff_lbl.text = item_eff
+		eff_lbl.add_theme_font_size_override("font_size", 11)
+		eff_lbl.add_theme_color_override("font_color", Color(0.56, 0.88, 0.66))
+		info_vb.add_child(eff_lbl)
+
+		var meta_lbl: Label = Label.new()
+		var stock_str: String = "Stok %d/%d" % [rem_s, max_s] if rem_s > 0 else "Stok Habis"
+		meta_lbl.text = "%s  •  Tas: %d" % [stock_str, owned_qty]
+		meta_lbl.add_theme_font_size_override("font_size", 10)
+		meta_lbl.add_theme_color_override("font_color", Color(0.70, 0.74, 0.80) if rem_s > 0 else Color(0.92, 0.48, 0.48))
+		info_vb.add_child(meta_lbl)
+
+		var foot: HBoxContainer = HBoxContainer.new()
+		foot.add_theme_constant_override("separation", 8)
+		info_vb.add_child(foot)
+
+		var price_lbl: Label = Label.new()
+		price_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		price_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		price_lbl.text = QuestManager.format_rupiah(final_price)
+		price_lbl.add_theme_font_size_override("font_size", 12)
+		price_lbl.add_theme_color_override("font_color", Color(0.96, 0.84, 0.48) if final_price < base_price else Color(0.92, 0.90, 0.84))
+		foot.add_child(price_lbl)
+
+		var buy_btn: Button = _make_warung_action_btn("Habis" if rem_s <= 0 else "Beli", true, can_buy)
+		buy_btn.custom_minimum_size = Vector2(72, 30)
+		buy_btn.pressed.connect(func() -> void:
+			if QuestManager.buy_warung_item(item_id, final_price, item_name, false, base_stock):
+				_pulse_warung_saldo(false)
+			_refresh_warung_shop()
+		)
+		foot.add_child(buy_btn)
+
+
+func _populate_warung_upgrade_tab() -> void:
+	for entry: Dictionary in QuestManager.get_warung_upgrade_catalog():
+		var upg_id: String = str(entry["id"])
+		var upg_name: String = str(entry["name"])
+		var upg_eff: String = str(entry["effect"])
+		var upg_desc: String = str(entry["desc"])
+		var base_price: int = int(entry["price"])
+		var final_price: int = QuestManager.get_warung_price(base_price)
+		var owned: bool = QuestManager.has_upgrade(upg_id)
+		var can_buy: bool = (not owned) and (QuestManager.rupiah >= final_price)
+
+		var card: PanelContainer = PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var bc: Color = Color(0.38, 0.80, 0.54, 0.55) if owned else Color(1.0, 1.0, 1.0, 0.14)
+		card.add_theme_stylebox_override("panel", _make_warung_box(Color(0.065, 0.08, 0.105, 0.92), bc, 10, 1, 14, 12))
+		_warung_content_vb.add_child(card)
+
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		card.add_child(row)
+
+		row.add_child(_make_warung_icon_box(str(entry["icon"]), 62))
+
+		var info_vb: VBoxContainer = VBoxContainer.new()
+		info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info_vb.add_theme_constant_override("separation", 3)
+		row.add_child(info_vb)
+
+		var title_lbl: Label = Label.new()
+		title_lbl.text = upg_name
+		title_lbl.add_theme_font_size_override("font_size", 14)
+		title_lbl.add_theme_color_override("font_color", Color(0.97, 0.95, 0.90))
+		info_vb.add_child(title_lbl)
+
+		var eff_lbl: Label = Label.new()
+		eff_lbl.text = upg_eff
+		eff_lbl.add_theme_font_size_override("font_size", 11)
+		eff_lbl.add_theme_color_override("font_color", Color(0.58, 0.90, 0.68))
+		info_vb.add_child(eff_lbl)
+
+		var desc_lbl: Label = Label.new()
+		desc_lbl.text = upg_desc
+		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		desc_lbl.add_theme_font_size_override("font_size", 11)
+		desc_lbl.add_theme_color_override("font_color", Color(0.68, 0.72, 0.78))
+		info_vb.add_child(desc_lbl)
+
+		if owned:
+			var badge: PanelContainer = PanelContainer.new()
+			badge.add_theme_stylebox_override("panel", _make_warung_box(Color(0.12, 0.30, 0.18, 0.90), Color(0.42, 0.84, 0.56, 0.75), 8, 1, 12, 8))
+			row.add_child(badge)
+			var bl: Label = Label.new()
+			bl.text = "TERPASANG"
+			bl.add_theme_font_size_override("font_size", 11)
+			bl.add_theme_color_override("font_color", Color(0.76, 0.98, 0.82))
+			badge.add_child(bl)
+		else:
+			var right_vb: VBoxContainer = VBoxContainer.new()
+			right_vb.add_theme_constant_override("separation", 4)
+			right_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+			row.add_child(right_vb)
+
+			var pl: Label = Label.new()
+			pl.text = QuestManager.format_rupiah(final_price)
+			pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			pl.add_theme_font_size_override("font_size", 12)
+			pl.add_theme_color_override("font_color", Color(0.96, 0.84, 0.48))
+			right_vb.add_child(pl)
+
+			var btn: Button = _make_warung_action_btn("Pasang", false, can_buy)
+			btn.pressed.connect(func() -> void:
+				if QuestManager.buy_warung_item(upg_id, final_price, upg_name, true, 99):
+					_pulse_warung_saldo(false)
+				_refresh_warung_shop()
+			)
+			right_vb.add_child(btn)
+
+
+func _populate_warung_sell_tab() -> void:
+	var hint: Label = Label.new()
+	hint.text = "Pak Slamet membeli hasil hutan dari sekitar Pos Sektor IV untuk tambahan biaya bekal & upgrade."
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.add_theme_font_size_override("font_size", 11)
+	hint.add_theme_color_override("font_color", Color(0.70, 0.74, 0.80))
+	_warung_content_vb.add_child(hint)
+
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 2
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	_warung_content_vb.add_child(grid)
+
+	for entry: Dictionary in QuestManager.get_warung_sell_catalog():
+		var item_id: String = str(entry["id"])
+		var item_name: String = str(entry["name"])
+		var sell_price: int = int(entry["price"])
+		var qty: int = int(QuestManager.consumables.get(item_id, 0))
+
+		var card: PanelContainer = PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.add_theme_stylebox_override("panel", _make_warung_box(Color(0.065, 0.08, 0.105, 0.90), Color(1.0, 1.0, 1.0, 0.13 if qty > 0 else 0.06), 10, 1, 12, 10))
+		grid.add_child(card)
+
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		card.add_child(row)
+
+		row.add_child(_make_warung_icon_box(str(entry["icon"]), 50))
+
+		var ivb: VBoxContainer = VBoxContainer.new()
+		ivb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ivb.add_theme_constant_override("separation", 2)
+		row.add_child(ivb)
+
+		var nl: Label = Label.new()
+		nl.text = item_name
+		nl.add_theme_font_size_override("font_size", 13)
+		nl.add_theme_color_override("font_color", Color(0.95, 0.94, 0.90) if qty > 0 else Color(0.58, 0.62, 0.68))
+		ivb.add_child(nl)
+
+		var ql: Label = Label.new()
+		ql.text = "Di tas: x%d  •  +%s" % [qty, QuestManager.format_rupiah(sell_price)]
+		ql.add_theme_font_size_override("font_size", 11)
+		ql.add_theme_color_override("font_color", Color(0.64, 0.92, 0.72) if qty > 0 else Color(0.52, 0.56, 0.62))
+		ivb.add_child(ql)
+
+		var sell_btn: Button = _make_warung_action_btn("Jual 1", false, qty > 0)
+		sell_btn.custom_minimum_size = Vector2(74, 32)
+		sell_btn.pressed.connect(func() -> void:
+			if QuestManager.sell_forest_item(item_id, sell_price, item_name):
+				_pulse_warung_saldo(true)
+			_refresh_warung_shop()
+		)
+		row.add_child(sell_btn)
+
+
+func _populate_warung_titipan_tab() -> void:
+	var hint: Label = Label.new()
+	hint.text = "Titipan opsional warga Desa Kalirejo. Selesaikan sambil patroli untuk uang tambahan, diskon warung, dan perlengkapan khusus."
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.add_theme_font_size_override("font_size", 11)
+	hint.add_theme_color_override("font_color", Color(0.70, 0.74, 0.80))
+	_warung_content_vb.add_child(hint)
+
+	for t: Dictionary in QuestManager.get_titipan_catalog():
+		var tid: String = str(t["id"])
+		var done: bool = bool(t["done"])
+		var can_claim: bool = bool(t["can_claim"])
+
+		var card: PanelContainer = PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var bc: Color = Color(0.38, 0.80, 0.54, 0.55) if done else (Color(0.92, 0.76, 0.36, 0.70) if can_claim else Color(1.0, 1.0, 1.0, 0.14))
+		card.add_theme_stylebox_override("panel", _make_warung_box(Color(0.065, 0.08, 0.105, 0.92), bc, 10, 1, 14, 12))
+		_warung_content_vb.add_child(card)
+
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		card.add_child(row)
+
+		row.add_child(_make_warung_icon_box(str(t["icon"]), 56))
+
+		var ivb: VBoxContainer = VBoxContainer.new()
+		ivb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ivb.add_theme_constant_override("separation", 3)
+		row.add_child(ivb)
+
+		var tl: Label = Label.new()
+		tl.text = "%s  •  %s" % [str(t["title"]), str(t["giver"])]
+		tl.add_theme_font_size_override("font_size", 13)
+		tl.add_theme_color_override("font_color", Color(0.97, 0.95, 0.90))
+		ivb.add_child(tl)
+
+		var dl: Label = Label.new()
+		dl.text = str(t["desc"])
+		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		dl.add_theme_font_size_override("font_size", 11)
+		dl.add_theme_color_override("font_color", Color(0.70, 0.74, 0.80))
+		ivb.add_child(dl)
+
+		var pl: Label = Label.new()
+		pl.text = "%s   |   Hadiah: %s" % [str(t["progress_text"]), str(t["reward_text"])]
+		pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		pl.add_theme_font_size_override("font_size", 11)
+		pl.add_theme_color_override("font_color", Color(0.58, 0.90, 0.68) if (can_claim or done) else Color(0.92, 0.78, 0.46))
+		ivb.add_child(pl)
+
+		if done:
+			var badge: PanelContainer = PanelContainer.new()
+			badge.add_theme_stylebox_override("panel", _make_warung_box(Color(0.12, 0.30, 0.18, 0.90), Color(0.42, 0.84, 0.56, 0.75), 8, 1, 12, 8))
+			row.add_child(badge)
+			var bl: Label = Label.new()
+			bl.text = "SELESAI"
+			bl.add_theme_font_size_override("font_size", 11)
+			bl.add_theme_color_override("font_color", Color(0.76, 0.98, 0.82))
+			badge.add_child(bl)
+		else:
+			var claim_btn: Button = _make_warung_action_btn("Serahkan" if can_claim else "Belum Cukup", true, can_claim)
+			claim_btn.custom_minimum_size = Vector2(106, 36)
+			claim_btn.pressed.connect(func() -> void:
+				if QuestManager.claim_titipan_warga(tid):
+					_pulse_warung_saldo(true)
+				_refresh_warung_shop()
+			)
+			row.add_child(claim_btn)
 
 
 func set_benchmark_mode(on: bool) -> void:

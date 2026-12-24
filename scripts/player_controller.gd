@@ -625,15 +625,19 @@ func _physics_process(delta: float) -> void:
 		_stamina_exhausted = false
 	var sprinting: bool = wants_sprint and (not _stamina_exhausted) and GameManager.stamina > 2.0
 	var stamina_drain_mult: float = GameManager.get_difficulty_drain_multiplier()
+	var has_boots: bool = QuestManager.has_upgrade("upg_jungle_boots")
 	if sprinting:
 		is_sneaking = false
-		GameManager.stamina = maxf(0.0, GameManager.stamina - delta * 22.0 * stamina_drain_mult)
+		var boot_drain_mult: float = 0.70 if has_boots else 1.0
+		GameManager.stamina = maxf(0.0, GameManager.stamina - delta * 22.0 * stamina_drain_mult * boot_drain_mult)
 	else:
 		var base_regen: float = 17.0 if input_vec.length_squared() <= 0.01 else 12.5
 		if GameManager.difficulty == GameManager.Difficulty.STORY:
 			base_regen *= 1.20
 		elif GameManager.difficulty == GameManager.Difficulty.NIGHTMARE:
 			base_regen *= 0.85
+		if has_boots:
+			base_regen *= 1.20
 		if GameManager.hunger < 15.0:
 			base_regen *= 0.55
 		elif GameManager.hunger < 30.0:

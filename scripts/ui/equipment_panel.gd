@@ -47,8 +47,43 @@ const ITEM_CATALOG: Dictionary = {
 		"name": "Getah Pinus (Resin)",
 		"type": "Daya Senter",
 		"icon": "res://assets/textures/items/item_resin.png",
-		"effect": "+38% Baterai Senter",
+		"effect": "+45% Baterai Senter",
 		"desc": "Resin pinus pekat untuk memulihkan daya darurat baterai senter dinas.",
+	},
+	"kopi_tubruk": {
+		"name": "Kopi Tubruk Sachet",
+		"type": "Minuman Warung",
+		"icon": "res://assets/textures/items/item_kopi_tubruk.png",
+		"effect": "+40 Stamina  |  -22% Panik",
+		"desc": "Kopi hitam pekat dari Warung Pak Slamet. Menjaga fokus dan meredakan rasa panik di malam hari.",
+	},
+	"jamu_tolak": {
+		"name": "Jamu Racikan Bu Ratna",
+		"type": "Obat Tradisional",
+		"icon": "res://assets/textures/items/item_jamu_tolak.png",
+		"effect": "+38 HP  |  +28 Stamina  |  -18% Panik",
+		"desc": "Ramuan empon-empon hangat racikan Bu Ratna. Lebih ampuh dari daun herbal mentah.",
+	},
+	"battery_alkaline": {
+		"name": "Baterai Alkaline AA",
+		"type": "Daya Senter",
+		"icon": "res://assets/textures/items/item_battery_alkaline.png",
+		"effect": "+65% Baterai Senter",
+		"desc": "Sepasang baterai AA cadangan dari warung desa. Simpan untuk ekspedisi hutan gelap.",
+	},
+	"p3k_warung": {
+		"name": "Kotak P3K Lapangan",
+		"type": "Medis",
+		"icon": "res://assets/textures/items/item_medkit.png",
+		"effect": "+70 HP  |  +15 Stamina",
+		"desc": "Perban steril, antiseptik, dan salep luka untuk pemulihan darurat.",
+	},
+	"ransum_kaleng": {
+		"name": "Ransum Kaleng Dinas",
+		"type": "Konsumsi",
+		"icon": "res://assets/textures/items/item_ration.png",
+		"effect": "+55 Lapar  |  +20 Stamina",
+		"desc": "Makanan kaleng padat kalori untuk patroli panjang di luar pos.",
 	},
 }
 
@@ -320,6 +355,18 @@ func _rebuild_equipment_list() -> void:
 				close_panel()
 				open_logbook_requested.emit()
 		)
+
+	for upg: Dictionary in QuestManager.get_warung_upgrade_catalog():
+		var upg_id: String = str(upg["id"])
+		if QuestManager.has_upgrade(upg_id):
+			_add_equip_row(
+				str(upg["name"]),
+				"Aktif • %s" % str(upg["effect"]),
+				str(upg["icon"]),
+				"Aktif",
+				func() -> void:
+					GameManager.push_notification(str(upg["name"]), str(upg["desc"]), 3.2)
+			)
 
 
 func _add_equip_row(title_txt: String, sub_txt: String, icon_path: String, btn_txt: String, cb: Callable) -> void:

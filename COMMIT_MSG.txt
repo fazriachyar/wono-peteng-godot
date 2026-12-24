@@ -1,1 +1,1 @@
-v1.2.58 (v242): Update tekstur Kalender & Papan Piket ke November 2026, upgrade sobekan catatan Pak Darma ('Aku tidak cuti!'), & kop Jawa Tengah Register 1996 [APK_REQUIRED]
+[APK_REQUIRED] v1.2.59 (v243): Overhaul sistem ekonomi Warung Pak Slamet (UI clean 4 tab, stok terbatas, jual hasil hutan, 4 upgrade gear permanen, 3 Titipan Warga) + 7 ikon barang baru

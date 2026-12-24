@@ -9,6 +9,7 @@ signal logbook_reader_requested(first_time: bool)
 signal keypad_puzzle_requested(puzzle_id: String, title: String, clue_text: String, expected_code: String)
 signal warung_shop_requested()
 signal notice_board_opened()
+signal darma_photo_inspect_requested()
 
 # === HARI 1: Briefing Pak Hendra, Adaptasi & Rutinitas Pos ===
 var ch1_arrived_post: bool = false
@@ -75,6 +76,10 @@ var ch1_busi_collected: bool = false
 var ch1_busi_installed: bool = false
 var ch1_day5_warned_sari_jaka: bool = false
 var rupiah: int = 150000
+var warung_upgrades: Dictionary = {}
+var warung_stock_bought: Dictionary = {}
+var titipan_warga: Dictionary = {}
+var patrol_stipend_claimed: Dictionary = {}
 var ch1_day4_returned_post: bool = false
 var ch1_day5_office_visited: bool = false
 var ch1_day5_darma_desk_checked: bool = false
@@ -177,6 +182,11 @@ var consumables: Dictionary = {
 	"honey": 0,
 	"bamboo_water": 0,
 	"resin": 0,
+	"kopi_tubruk": 0,
+	"jamu_tolak": 0,
+	"battery_alkaline": 0,
+	"p3k_warung": 0,
+	"ransum_kaleng": 0,
 }
 
 var selected_consumable: String = ""
@@ -243,6 +253,10 @@ func reset_all() -> void:
 	ch1_busi_installed = false
 	ch1_day5_warned_sari_jaka = false
 	rupiah = 150000
+	warung_upgrades.clear()
+	warung_stock_bought.clear()
+	titipan_warga.clear()
+	patrol_stipend_claimed.clear()
 	ch1_day4_returned_post = false
 	ch1_day5_office_visited = false
 	ch1_day5_darma_desk_checked = false
@@ -331,6 +345,11 @@ func reset_all() -> void:
 		"honey": 0,
 		"bamboo_water": 0,
 		"resin": 0,
+		"kopi_tubruk": 0,
+		"jamu_tolak": 0,
+		"battery_alkaline": 0,
+		"p3k_warung": 0,
+		"ransum_kaleng": 0,
 	}
 	selected_consumable = ""
 	journal_entries = [
@@ -1450,7 +1469,7 @@ func get_active_objective_data() -> Dictionary:
 				"ch1_bus_return_post",
 				"Halte Bus Kantor Dinas",
 				"[Hari 5] Cepat naik bus kembali ke Pos Sektor IV sebelum Pak Hendra curiga!",
-				"Foto 1996 & memo Pak Darma membuktikan Pak Hendra berbohong! Kamu bisa sempatkan memperingatkan Jaka & Sari di Warung seberang selatan, lalu naik bus pulang ke Pos Sektor IV dari halte.",
+				"Foto 1996 & memo di balik figura Pak Darma membuktikan Pak Hendra berbohong! Kamu bisa sempatkan titip pesan untuk Jaka & Sari lewat Pak Slamet di Warung seberang selatan, lalu naik bus pulang ke Pos Sektor IV dari halte.",
 				"Halte seberang selatan Kantor Dinas",
 				"",
 				Vector2(-4.2, 29.2)
@@ -1824,8 +1843,14 @@ func add_consumable(item_id: String, amount: int = 1) -> void:
 	inventory_updated.emit()
 
 
+const ALL_CONSUMABLE_KEYS: Array[String] = [
+	"kopi_tubruk", "jamu_tolak", "battery_alkaline", "p3k_warung", "ransum_kaleng",
+	"berry", "herb", "honey", "bamboo_water", "mushroom", "resin"
+]
+
+
 func cycle_consumable() -> void:
-	var keys: Array[String] = ["berry", "herb", "honey", "bamboo_water", "mushroom", "resin"]
+	var keys: Array[String] = ALL_CONSUMABLE_KEYS
 	var idx: int = keys.find(selected_consumable)
 	for offset: int in range(1, keys.size() + 1):
 		var candidate: String = keys[(idx + offset) % keys.size()]
@@ -1844,7 +1869,7 @@ func use_consumable_by_id(item_id: String) -> bool:
 
 func get_owned_consumable_list() -> Array[String]:
 	var owned: Array[String] = []
-	for key: String in ["berry", "herb", "honey", "bamboo_water", "mushroom", "resin"]:
+	for key: String in ALL_CONSUMABLE_KEYS:
 		if int(consumables.get(key, 0)) > 0:
 			owned.append(key)
 	return owned
@@ -1877,8 +1902,26 @@ func use_selected_consumable() -> bool:
 			GameManager.heal_and_feed(8.0, 26.0, 10.0)
 			GameManager.push_notification("Makan Jamur Liar", "Lapar +26%, Nyawa +8.", 2.5)
 		"resin":
-			GameManager.heal_and_feed(0.0, 0.0, 10.0, 45.0)
-			GameManager.push_notification("Olah Getah Pinus", "Energi cadangan senter +45%.", 2.5)
+			var resin_batt: float = 56.0 if has_upgrade("upg_powerbank") else 45.0
+			GameManager.heal_and_feed(0.0, 0.0, 10.0, resin_batt)
+			GameManager.push_notification("Olah Getah Pinus", "Energi cadangan senter +%d%%." % int(resin_batt), 2.5)
+		"kopi_tubruk":
+			GameManager.heal_and_feed(4.0, 8.0, 40.0, 0.0, 0.22)
+			GameManager.push_notification("Minum Kopi Tubruk", "Stamina +40%, pikiran jauh lebih tenang (-22% Panik).", 2.8)
+		"jamu_tolak":
+			GameManager.heal_and_feed(38.0, 10.0, 28.0, 0.0, 0.18)
+			GameManager.push_notification("Minum Jamu Bu Ratna", "Nyawa +38, Stamina +28%, Panik -18%.", 2.8)
+		"battery_alkaline":
+			var alk_batt: float = 82.0 if has_upgrade("upg_powerbank") else 65.0
+			GameManager.heal_and_feed(0.0, 0.0, 5.0, alk_batt)
+			AudioManager.play_sfx("res://assets/audio/sfx/flashlight_click.ogg", -6.0, 0.06)
+			GameManager.push_notification("Ganti Baterai Alkaline", "Daya senter terisi +%d%%." % int(alk_batt), 2.8)
+		"p3k_warung":
+			GameManager.heal_and_feed(70.0, 0.0, 15.0, 0.0, 0.08)
+			GameManager.push_notification("Pakai Kotak P3K", "Luka dibalut rapi. Nyawa +70, Stamina +15%.", 2.8)
+		"ransum_kaleng":
+			GameManager.heal_and_feed(12.0, 55.0, 20.0)
+			GameManager.push_notification("Makan Ransum Kaleng", "Lapar +55%, Stamina +20%, Nyawa +12.", 2.8)
 
 	if int(consumables[selected_consumable]) <= 0:
 		cycle_consumable()
@@ -2820,6 +2863,7 @@ func handle_story_action(action_id: String) -> bool:
 			else:
 				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warung_slamet.ogg", -1.0)
 				GameManager.push_notification("Pak Slamet - Penjaga Warung", "\"Wis dua mingguan ini orang Dukuh Sela nggak ada yang turun belanja ke warung, Mas. Tumben banget lho.\"", 6.8)
+			_activate_titipan_if_new("slamet_resin", "Titipan Pak Slamet", "Pak Slamet butuh 2 Getah Pinus untuk penerangan warung. Cek tab Titipan di Warung.")
 			return true
 		"npc_talk_karno":
 			if GameManager.current_day >= 5:
@@ -2828,6 +2872,7 @@ func handle_story_action(action_id: String) -> bool:
 			else:
 				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_karno.ogg", -1.0)
 				GameManager.push_notification("Bu Ratna - Warga Kalirejo", "\"Sejak truk-truk kayu liar sering lewat ke utara, kabut dari hutan kok jadi sering banget turun sampai jalan aspal ya, Mas.\"", 8.2)
+			_activate_titipan_if_new("ratna_herbal", "Titipan Bu Ratna", "Bu Ratna mencari 2 Jamur Hutan segar untuk racikan jamu. Serahkan di tab Titipan Warung.")
 			return true
 		"npc_talk_teguh":
 			if GameManager.current_day >= 5:
@@ -2844,6 +2889,7 @@ func handle_story_action(action_id: String) -> bool:
 			else:
 				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_wiro.ogg", -1.0)
 				GameManager.push_notification("Mbah Wiro - Sesepuh Kalirejo", "\"Dari tahun 66, patok Wono Peteng itu nggak boleh digeser, Le. Kalau dilanggar, kabutnya pasti nagih.\"", 14.8)
+			_activate_titipan_if_new("wiro_patok", "Titipan Mbah Wiro", "Mbah Wiro berpesan agar Bima memeriksa catatan lama Pos Sektor IV. Klaim Minyak Gosok di tab Titipan Warung.")
 			return true
 		"npc_talk_udin":
 			if GameManager.current_day >= 5:
@@ -2873,6 +2919,7 @@ func handle_story_action(action_id: String) -> bool:
 				return false
 			ch1_day4_desa_visited = true
 			ch1_busi_collected = true
+			grant_patrol_stipend("day4_transport", 25000, "Uang Transport Dinas (Hari 4)")
 			add_consumable("herb", 1)
 			inventory_updated.emit()
 			_add_log("Hari 4 — Warung Desa Kalirejo", "Bertemu Jaka & Sari di Desa Kalirejo. Busi genset cadangan masuk ke Inventory HP, nomor HP Sari & Jaka tersimpan. Sari mencari Pak Darma yang mendadak hilang sebelum wawancara soal Dukuh Sela.")
@@ -2901,16 +2948,15 @@ func handle_story_action(action_id: String) -> bool:
 			if ch1_day5_office_visited:
 				return false
 			ch1_day5_office_visited = true
+			grant_patrol_stipend("day5_ops", 40000, "Uang Operasional Polhut (Hari 5)")
 			_add_log("Hari 5 — Kantor Dinas Kehutanan", "Pak Hendra bersikeras Pak Darma hanya cuti berobat dan melarang Bima ikut campur urusan Sari maupun Dukuh Sela. Ia keluar sebentar mengambil surat tugas.")
 			GameManager.cutscene_requested.emit("ch1_day5_hendra_office")
 		"day5_check_darma_desk":
 			if not ch1_day5_office_visited or ch1_day5_darma_desk_checked:
 				return false
-			ch1_day5_darma_desk_checked = true
-			AchievementManager.check_archivist()
-			GameManager.horror_tension = minf(1.0, GameManager.horror_tension + 0.14)
-			_add_log("Hari 5 - Meja Pak Darma", "Brankas berkas 1966 masih terkunci rapat di dalam ruang arsip. Di meja kerja lama Pak Darma ditemukan foto tahun 1996 serta memo: 'Hendra berbohong, aku tidak cuti. Cek atas nakas kamar tidur Pos Sektor IV!'")
-			GameManager.cutscene_requested.emit("ch1_day5_darma_desk")
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -12.0, 0.06)
+			darma_photo_inspect_requested.emit()
+			return true
 		"ch1_bus_return_post":
 			if GameManager.current_day == 4 and ch1_day4_desa_visited and not ch1_day4_returned_post:
 				ch1_day4_returned_post = true
@@ -3966,6 +4012,17 @@ func handle_story_action(action_id: String) -> bool:
 	return true
 
 
+func complete_day5_darma_photo_inspection() -> void:
+	if ch1_day5_darma_desk_checked:
+		return
+	ch1_day5_darma_desk_checked = true
+	AchievementManager.check_archivist()
+	GameManager.horror_tension = minf(1.0, GameManager.horror_tension + 0.14)
+	_add_log("Hari 5 - Meja Pak Darma", "Di balik figura foto Regu Polhut 1996 di meja kerja lama Pak Darma tertempel memo tulisan tangan: 'Hendra berbohong, aku tidak cuti. Kalau terjadi apa-apa, periksa sobekan catatanku di atas nakas kamar tidur Pos Sektor IV!'")
+	GameManager.sync_profile_evidence_from_run()
+	quest_updated.emit()
+
+
 func _add_log(speaker: String, text: String) -> void:
 	journal_entries.append("[%s] %s" % [speaker, text])
 	if journal_entries.size() > 20:
@@ -4026,6 +4083,10 @@ func serialize() -> Dictionary:
 		"ch1_busi_installed": ch1_busi_installed,
 		"ch1_day5_warned_sari_jaka": ch1_day5_warned_sari_jaka,
 		"rupiah": rupiah,
+		"warung_upgrades": warung_upgrades,
+		"warung_stock_bought": warung_stock_bought,
+		"titipan_warga": titipan_warga,
+		"patrol_stipend_claimed": patrol_stipend_claimed,
 		"ch1_day4_returned_post": ch1_day4_returned_post,
 		"ch1_day5_office_visited": ch1_day5_office_visited,
 		"ch1_day5_darma_desk_checked": ch1_day5_darma_desk_checked,
@@ -4194,6 +4255,10 @@ func deserialize(data: Dictionary) -> void:
 	ch1_busi_installed = bool(data.get("ch1_busi_installed", false))
 	ch1_day5_warned_sari_jaka = bool(data.get("ch1_day5_warned_sari_jaka", false))
 	rupiah = int(data.get("rupiah", 150000))
+	warung_upgrades = data.get("warung_upgrades", {}).duplicate() if data.get("warung_upgrades") is Dictionary else {}
+	warung_stock_bought = data.get("warung_stock_bought", {}).duplicate() if data.get("warung_stock_bought") is Dictionary else {}
+	titipan_warga = data.get("titipan_warga", {}).duplicate() if data.get("titipan_warga") is Dictionary else {}
+	patrol_stipend_claimed = data.get("patrol_stipend_claimed", {}).duplicate() if data.get("patrol_stipend_claimed") is Dictionary else {}
 	ch1_day4_returned_post = bool(data.get("ch1_day4_returned_post", false))
 	ch1_day5_office_visited = bool(data.get("ch1_day5_office_visited", false))
 	ch1_day5_darma_desk_checked = bool(data.get("ch1_day5_darma_desk_checked", false))
@@ -4328,19 +4393,314 @@ func complete_logbook_torn_page() -> void:
 	GameManager.save_game()
 
 
-func buy_warung_item(item_id: String, price: int, label: String) -> bool:
+static func format_rupiah(amount: int) -> String:
+	var neg: bool = amount < 0
+	var digits: String = str(absi(amount))
+	var out: String = ""
+	var count: int = 0
+	for i: int in range(digits.length() - 1, -1, -1):
+		if count > 0 and count % 3 == 0:
+			out = "." + out
+		out = digits[i] + out
+		count += 1
+	return ("-Rp " if neg else "Rp ") + out
+
+
+func has_upgrade(upg_id: String) -> bool:
+	return bool(warung_upgrades.get(upg_id, false))
+
+
+func grant_patrol_stipend(stipend_key: String, amount: int, reason: String) -> void:
+	if bool(patrol_stipend_claimed.get(stipend_key, false)):
+		return
+	patrol_stipend_claimed[stipend_key] = true
+	rupiah += amount
+	_add_log(reason, "Menerima %s untuk kebutuhan operasional lapangan di Desa Kalirejo." % format_rupiah(amount))
+	GameManager.push_notification(reason, "Saldo +%s (Total: %s)." % [format_rupiah(amount), format_rupiah(rupiah)], 4.0)
+	inventory_updated.emit()
+
+
+func _activate_titipan_if_new(titipan_id: String, title: String, desc: String) -> void:
+	if int(titipan_warga.get(titipan_id, 0)) == 0:
+		titipan_warga[titipan_id] = 1
+		_add_log(title, desc)
+		quest_updated.emit()
+
+
+func get_warung_phase_key() -> String:
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5:
+		return "ch5"
+	if GameManager.current_day >= 5:
+		return "day5"
+	return "day4"
+
+
+func get_warung_discount_rate() -> float:
+	return 0.20 if int(titipan_warga.get("slamet_resin", 0)) >= 2 else 0.0
+
+
+func get_warung_price(base_price: int) -> int:
+	var disc: float = get_warung_discount_rate()
+	if disc <= 0.0:
+		return base_price
+	var discounted: int = int(round((float(base_price) * (1.0 - disc)) / 1000.0)) * 1000
+	return maxi(1000, discounted)
+
+
+func get_warung_stock_max(base_stock: int) -> int:
+	var phase: String = get_warung_phase_key()
+	if phase == "ch5":
+		return maxi(1, base_stock - 2)
+	if phase == "day5":
+		return maxi(1, base_stock - 1)
+	return base_stock
+
+
+func get_warung_stock_remaining(item_id: String, base_stock: int) -> int:
+	var max_s: int = get_warung_stock_max(base_stock)
+	var key: String = "%s:%s" % [get_warung_phase_key(), item_id]
+	var bought: int = int(warung_stock_bought.get(key, 0))
+	return maxi(0, max_s - bought)
+
+
+func get_warung_buy_catalog() -> Array[Dictionary]:
+	return [
+		{
+			"id": "kopi_tubruk",
+			"name": "Kopi Tubruk Sachet",
+			"effect": "+40 Stamina | -22% Panik",
+			"desc": "Kopi hitam pekat khas warung desa untuk menjaga fokus saat malam.",
+			"price": 18000,
+			"stock": 4,
+			"icon": "res://assets/textures/items/item_kopi_tubruk.png",
+		},
+		{
+			"id": "battery_alkaline",
+			"name": "Baterai Alkaline AA",
+			"effect": "+65% Baterai Senter",
+			"desc": "Masuk ke tas sebagai cadangan daya saat ekspedisi hutan gelap.",
+			"price": 32000,
+			"stock": 3,
+			"icon": "res://assets/textures/items/item_battery_alkaline.png",
+		},
+		{
+			"id": "jamu_tolak",
+			"name": "Jamu Racikan Bu Ratna",
+			"effect": "+38 HP | +28 Stamina | -18% Panik",
+			"desc": "Ramuan empon-empon hangat untuk memulihkan luka dan meredakan gemetar.",
+			"price": 28000,
+			"stock": 3,
+			"icon": "res://assets/textures/items/item_jamu_tolak.png",
+		},
+		{
+			"id": "ransum_kaleng",
+			"name": "Ransum Kaleng Dinas",
+			"effect": "+55 Lapar | +20 Stamina",
+			"desc": "Makanan kaleng padat kalori, tahan lama untuk patroli panjang.",
+			"price": 26000,
+			"stock": 3,
+			"icon": "res://assets/textures/items/item_ration.png",
+		},
+		{
+			"id": "p3k_warung",
+			"name": "Kotak P3K Lapangan",
+			"effect": "+70 HP | +15 Stamina",
+			"desc": "Perban steril dan antiseptik lengkap untuk cedera berat.",
+			"price": 48000,
+			"stock": 2,
+			"icon": "res://assets/textures/items/item_medkit.png",
+		},
+		{
+			"id": "bamboo_water",
+			"name": "Air Mineral / Bambu",
+			"effect": "+45 Stamina | +18 Lapar",
+			"desc": "Bekal minum bersih untuk mencegah kelelahan saat berlari.",
+			"price": 14000,
+			"stock": 4,
+			"icon": "res://assets/textures/items/item_bamboo_water.png",
+		},
+	]
+
+
+func get_warung_upgrade_catalog() -> Array[Dictionary]:
+	return [
+		{
+			"id": "upg_led_module",
+			"name": "Modul LED Hemat Daya",
+			"effect": "Baterai senter 35% lebih irit",
+			"desc": "Reflektor LED efisien yang langsung menggantikan bohlam standar senter dinas.",
+			"price": 85000,
+			"icon": "res://assets/textures/items/item_upg_led.png",
+		},
+		{
+			"id": "upg_jungle_boots",
+			"name": "Sepatu Boot Hutan Polhut",
+			"effect": "Stamina lari 30% lebih irit | Regen +20%",
+			"desc": "Sol karet tebal anti-selip. Sangat membantu saat menghindar di jalur berlumpur.",
+			"price": 95000,
+			"icon": "res://assets/textures/items/item_upg_boots.png",
+		},
+		{
+			"id": "upg_powerbank",
+			"name": "Powerbank Lapangan",
+			"effect": "Isi ulang pasif 2x cepat | +25% efek baterai/resin",
+			"desc": "Cadangan daya kedap air untuk menjaga senter dan HP tetap hidup di hutan.",
+			"price": 110000,
+			"icon": "res://assets/textures/items/item_upg_powerbank.png",
+		},
+		{
+			"id": "upg_amulet_oil",
+			"name": "Minyak Rempah Mbah Wiro",
+			"effect": "Rasa panik cepat reda secara pasif",
+			"desc": "Minyak gosok herbal beraroma cengkih dan serai. Bisa didapat gratis lewat Titipan Mbah Wiro.",
+			"price": 75000,
+			"icon": "res://assets/textures/items/item_upg_oil.png",
+		},
+	]
+
+
+func get_warung_sell_catalog() -> Array[Dictionary]:
+	return [
+		{"id": "mushroom", "name": "Jamur Hutan", "price": 12000, "icon": "res://assets/textures/items/item_mushroom.png"},
+		{"id": "berry", "name": "Buah Berry Hutan", "price": 10000, "icon": "res://assets/textures/items/item_berry.png"},
+		{"id": "herb", "name": "Daun Herbal Hutan", "price": 16000, "icon": "res://assets/textures/items/item_herb.png"},
+		{"id": "resin", "name": "Getah Pinus (Resin)", "price": 22000, "icon": "res://assets/textures/items/item_resin.png"},
+		{"id": "honey", "name": "Sarang Madu Liar", "price": 32000, "icon": "res://assets/textures/items/item_honey.png"},
+		{"id": "bamboo_water", "name": "Air Bambu", "price": 9000, "icon": "res://assets/textures/items/item_bamboo_water.png"},
+	]
+
+
+func get_titipan_catalog() -> Array[Dictionary]:
+	var mush_have: int = int(consumables.get("mushroom", 0))
+	var resin_have: int = int(consumables.get("resin", 0))
+	var wiro_proof: bool = ch1_notice_board_inspected or ch1_logbook_read or ch1_day5_darma_desk_checked
+	return [
+		{
+			"id": "ratna_herbal",
+			"giver": "Bu Ratna (Warga Kalirejo)",
+			"title": "Bahan Jamu Segar",
+			"desc": "Bu Ratna butuh 2 Jamur Hutan segar dari sekitar Sektor IV untuk bahan jamu hangat.",
+			"progress_text": "Jamur Hutan: %d / 2" % mini(mush_have, 2),
+			"reward_text": "+Rp 45.000  &  2x Jamu Bu Ratna",
+			"can_claim": mush_have >= 2,
+			"done": int(titipan_warga.get("ratna_herbal", 0)) >= 2,
+			"icon": "res://assets/textures/items/item_jamu_tolak.png",
+		},
+		{
+			"id": "slamet_resin",
+			"giver": "Pak Slamet (Penjaga Warung)",
+			"title": "Getah Pinus Penerangan",
+			"desc": "Pak Slamet meminta 2 Getah Pinus untuk bahan obor cadangan bila listrik desa padam.",
+			"progress_text": "Getah Pinus: %d / 2" % mini(resin_have, 2),
+			"reward_text": "+Rp 50.000  &  Diskon Warung 20%",
+			"can_claim": resin_have >= 2,
+			"done": int(titipan_warga.get("slamet_resin", 0)) >= 2,
+			"icon": "res://assets/textures/items/item_resin.png",
+		},
+		{
+			"id": "wiro_patok",
+			"giver": "Mbah Wiro (Sesepuh Kalirejo)",
+			"title": "Catatan Lama Sektor IV",
+			"desc": "Periksa Buku Log Pak Darma atau Papan Pengumuman di Pos Sektor IV lalu laporkan kabarnya.",
+			"progress_text": "Catatan Pos Diperiksa: %s" % ("Sudah" if wiro_proof else "Belum"),
+			"reward_text": "Minyak Rempah Mbah Wiro (Permanen)",
+			"can_claim": wiro_proof,
+			"done": int(titipan_warga.get("wiro_patok", 0)) >= 2,
+			"icon": "res://assets/textures/items/item_upg_oil.png",
+		},
+	]
+
+
+func get_ready_titipan_count() -> int:
+	var ready: int = 0
+	for t: Dictionary in get_titipan_catalog():
+		if not bool(t.get("done", false)) and bool(t.get("can_claim", false)):
+			ready += 1
+	return ready
+
+
+func buy_warung_item(item_id: String, price: int, label: String, is_upgrade: bool = false, base_stock: int = 99) -> bool:
+	if is_upgrade and has_upgrade(item_id):
+		GameManager.push_notification("Sudah Terpasang", "%s sudah aktif pada perlengkapan Bima." % label, 2.6)
+		return false
+	if not is_upgrade and base_stock < 99:
+		if get_warung_stock_remaining(item_id, base_stock) <= 0:
+			AudioManager.play_sfx("res://assets/audio/sfx/door_locked.ogg", -10.0, 0.05)
+			GameManager.push_notification("Stok Habis", "Persediaan %s di warung sedang kosong." % label, 2.8)
+			return false
 	if rupiah < price:
-		GameManager.push_notification("Uang Tidak Cukup", "Saldo tersisa Rp %d. Butuh Rp %d untuk %s." % [rupiah, price, label], 3.0)
+		AudioManager.play_sfx("res://assets/audio/sfx/door_locked.ogg", -10.0, 0.05)
+		GameManager.push_notification("Uang Tidak Cukup", "Saldo %s. Butuh %s untuk %s." % [format_rupiah(rupiah), format_rupiah(price), label], 3.0)
 		return false
 	rupiah -= price
-	if item_id == "battery":
-		GameManager.flashlight_battery = minf(100.0, GameManager.flashlight_battery + 50.0)
-		GameManager.stats_changed.emit()
+	if is_upgrade:
+		warung_upgrades[item_id] = true
+		_add_log("Perlengkapan Baru: %s" % label, "Dibeli di Warung Kalirejo seharga %s dan langsung terpasang." % format_rupiah(price))
+		AudioManager.play_sfx("res://assets/audio/sfx/flashlight_click.ogg", -6.0, 0.04)
+		GameManager.push_notification("Upgrade Terpasang", "%s aktif permanen! Sisa saldo: %s." % [label, format_rupiah(rupiah)], 3.6)
 	else:
-		add_consumable(item_id, 1)
-	AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -8.0, 0.03)
-	GameManager.push_notification("Pembelian Berhasil", "Membeli %s (Rp %d). Sisa saldo: Rp %d." % [label, price, rupiah], 3.2)
+		if base_stock < 99:
+			var skey: String = "%s:%s" % [get_warung_phase_key(), item_id]
+			warung_stock_bought[skey] = int(warung_stock_bought.get(skey, 0)) + 1
+		if item_id == "battery":
+			GameManager.heal_and_feed(0.0, 0.0, 0.0, 50.0)
+		else:
+			add_consumable(item_id, 1)
+		AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -8.0, 0.04)
+		GameManager.push_notification("Pembelian Berhasil", "Membeli %s (%s). Sisa: %s." % [label, format_rupiah(price), format_rupiah(rupiah)], 3.0)
 	inventory_updated.emit()
+	quest_updated.emit()
+	return true
+
+
+func sell_forest_item(item_id: String, sell_price: int, label: String) -> bool:
+	var qty: int = int(consumables.get(item_id, 0))
+	if qty <= 0:
+		return false
+	consumables[item_id] = qty - 1
+	rupiah += sell_price
+	AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -10.0, 0.08)
+	GameManager.push_notification("Hasil Hutan Terjual", "Menjual 1x %s (+%s). Saldo: %s." % [label, format_rupiah(sell_price), format_rupiah(rupiah)], 2.8)
+	inventory_updated.emit()
+	return true
+
+
+func claim_titipan_warga(titipan_id: String) -> bool:
+	if int(titipan_warga.get(titipan_id, 0)) >= 2:
+		return false
+	match titipan_id:
+		"ratna_herbal":
+			if int(consumables.get("mushroom", 0)) < 2:
+				return false
+			consumables["mushroom"] = int(consumables.get("mushroom", 0)) - 2
+			titipan_warga["ratna_herbal"] = 2
+			rupiah += 45000
+			add_consumable("jamu_tolak", 2)
+			_add_log("Titipan Bu Ratna Selesai", "Menyerahkan 2 Jamur Hutan ke Bu Ratna. Mendapat Rp 45.000 dan 2 botol Jamu Racikan.")
+			AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -6.0, 0.05)
+			GameManager.push_notification("Titipan Bu Ratna Selesai!", "Dapat +Rp 45.000 dan 2x Jamu Racikan Bu Ratna.", 4.2)
+		"slamet_resin":
+			if int(consumables.get("resin", 0)) < 2:
+				return false
+			consumables["resin"] = int(consumables.get("resin", 0)) - 2
+			titipan_warga["slamet_resin"] = 2
+			rupiah += 50000
+			_add_log("Titipan Pak Slamet Selesai", "Menyerahkan 2 Getah Pinus ke Pak Slamet. Mendapat Rp 50.000 dan Diskon Warung 20% permanen.")
+			AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -6.0, 0.05)
+			GameManager.push_notification("Titipan Pak Slamet Selesai!", "Dapat +Rp 50.000 dan Diskon Warung 20% permanen!", 4.5)
+		"wiro_patok":
+			var wiro_proof: bool = ch1_notice_board_inspected or ch1_logbook_read or ch1_day5_darma_desk_checked
+			if not wiro_proof:
+				return false
+			titipan_warga["wiro_patok"] = 2
+			warung_upgrades["upg_amulet_oil"] = true
+			_add_log("Titipan Mbah Wiro Selesai", "Mbah Wiro menitipkan Minyak Rempah tradisional. Aromanya membantu menjaga kesadaran Bima saat kabut menebal.")
+			AudioManager.play_sfx("res://assets/audio/sfx/flashlight_click.ogg", -6.0, 0.04)
+			GameManager.push_notification("Titipan Mbah Wiro Selesai!", "Minyak Rempah Mbah Wiro aktif permanen (meredam panik).", 4.5)
+		_:
+			return false
+	inventory_updated.emit()
+	quest_updated.emit()
 	return true
 
 
