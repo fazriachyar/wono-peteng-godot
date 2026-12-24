@@ -12,7 +12,7 @@ uniform vec4 tip_color : source_color = vec4(0.18, 0.25, 0.11, 1.0);
 uniform vec4 dry_tip_color : source_color = vec4(0.29, 0.26, 0.14, 1.0);
 uniform float wind_strength : hint_range(0.0, 0.5) = 0.14;
 uniform float wind_speed : hint_range(0.1, 4.0) = 2.15;
-uniform float roughness_value : hint_range(0.0, 1.0) = 0.84;
+uniform float roughness_value : hint_range(0.0, 1.0) = 0.92;
 
 uniform vec3 player_pos = vec3(0.0, 0.0, 0.0);
 uniform float fade_start : hint_range(4.0, 60.0) = 19.0;
@@ -56,9 +56,9 @@ void vertex() {
 }
 
 void fragment() {
-	// Harmonized organic palette (normalized emerald-olive grass with subtle dry straw tips)
-	vec3 chosen_tip = mix(tip_color.rgb, dry_tip_color.rgb, v_dry_mix * 0.38);
-	vec3 grad = mix(root_color.rgb, chosen_tip, smoothstep(0.0, 1.0, v_height));
+	// Soft muted olive-meadow palette: smooth root-to-tip transition without harsh spiky contrast
+	vec3 chosen_tip = mix(tip_color.rgb, dry_tip_color.rgb, v_dry_mix * 0.45);
+	vec3 grad = mix(root_color.rgb, chosen_tip, smoothstep(0.0, 0.92, v_height));
 
 	if (low_quality) {
 		ALBEDO = grad * COLOR.rgb;
@@ -70,12 +70,12 @@ void fragment() {
 			cloud_shade = 1.0 - smoothstep(0.42, 0.78, cloud_sample) * cloud_shadow_strength;
 		}
 		ALBEDO = grad * COLOR.rgb * cloud_shade;
-		BACKLIGHT = chosen_tip * 0.42 * v_height * cloud_shade;
+		BACKLIGHT = chosen_tip * 0.24 * smoothstep(0.15, 1.0, v_height) * cloud_shade;
 	}
-	// Blend blade normals upward so grass integrates organically into terrain lighting
-	NORMAL = normalize(mix(vec3(0.0, 1.0, 0.0), FRONT_FACING ? NORMAL : -NORMAL, 0.32));
-	AO = mix(0.45, 1.0, v_height);
-	AO_LIGHT_AFFECT = 0.60;
+	// Strong upward terrain-normal blend makes dense grass look soft & painterly instead of spiky blades
+	NORMAL = normalize(mix(vec3(0.0, 1.0, 0.0), FRONT_FACING ? NORMAL : -NORMAL, 0.18));
+	AO = mix(0.62, 1.0, v_height);
+	AO_LIGHT_AFFECT = 0.48;
 	ROUGHNESS = roughness_value;
-	SPECULAR = 0.14;
+	SPECULAR = 0.06;
 }

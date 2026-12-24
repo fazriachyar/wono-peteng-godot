@@ -74,12 +74,17 @@ void fragment() {
 		rock_col = (rock_w > 0.005) ? sample_non_repeating(rock_tex, v_world_pos.xz * 0.85, w) : forest_col;
 	}
 
-	// Harmonized forest floor palette: rich cool moss in damp/shaded zones vs warm pine litter in clearings
+	// Harmonized forest floor palette: soft olive-moss carpet under grass so gaps blend seamlessly
 	float macro_wave = 0.5 + 0.5 * sin(v_world_pos.x * 0.085 + cos(v_world_pos.z * 0.07)) * cos(v_world_pos.z * 0.105);
-	vec3 moss_tint = vec3(0.64, 0.76, 0.56);
-	vec3 litter_tint = vec3(0.90, 0.82, 0.72);
-	forest_col *= mix(litter_tint, moss_tint, clamp(moss_w * 0.68 + macro_wave * 0.22, 0.0, 1.0));
-	forest_col *= mix(0.48, 1.02, canopy_open);
+	vec3 moss_tint = vec3(0.56, 0.74, 0.44);
+	vec3 litter_tint = vec3(0.76, 0.74, 0.56);
+	float moss_mix = clamp(moss_w * 0.65 + macro_wave * 0.28 + 0.18, 0.0, 1.0);
+	forest_col *= mix(litter_tint, moss_tint, moss_mix);
+	// Subtle olive-grass undercoat outside dirt trails so grass roots melt into the ground
+	float grass_bed = (1.0 - trail_w) * (1.0 - road_w) * (1.0 - rock_w);
+	vec3 soft_turf = vec3(0.11, 0.155, 0.068) * (0.85 + 0.30 * macro_wave);
+	forest_col = mix(forest_col, soft_turf, grass_bed * mix(0.28, 0.50, moss_mix));
+	forest_col *= mix(0.54, 1.02, canopy_open);
 
 	// Blend forest floor -> dirt trail -> steep rocky slopes -> asphalt shoulder
 	vec3 albedo = mix(forest_col * 0.80, trail_col * 0.70, trail_w);
