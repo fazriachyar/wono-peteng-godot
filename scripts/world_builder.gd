@@ -177,7 +177,7 @@ static func _apply_wetness_to_entry(entry: Dictionary, wetness: float) -> void:
 
 static func set_rain_wetness(wetness: float, force: bool = false) -> void:
 	var clamped: float = clampf(wetness, 0.0, 1.0)
-	if not force and not _wetness_needs_resync and absf(clamped - _current_rain_wetness) < 0.012:
+	if not force and not _wetness_needs_resync and absf(clamped - _current_rain_wetness) < 0.04:
 		return
 	_current_rain_wetness = clamped
 	_wetness_needs_resync = false
@@ -489,10 +489,10 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	shed_roof.rotation_degrees.z = -10.0
 
 	# Lampu Gantung Enamel Pos Sektor IV (kabel plafon + kap besi vintage + bohlam menyala sinkron dengan lampu)
-	house_lights.append(_spawn_pendant_lamp(parent, "PorchLight", Vector3(0.0, fy + 2.88, 4.75), fy + 3.28, Color(1.0, 0.70, 0.34), 2.35, 16.0))
-	house_lights.append(_spawn_pendant_lamp(parent, "HallLight", Vector3(0.0, fy + 2.86, 0.6), fy + 3.28, Color(1.0, 0.86, 0.64), 1.55, 12.5))
-	house_lights.append(_spawn_pendant_lamp(parent, "ArchiveLight", Vector3(-3.0, fy + 2.80, 1.0), fy + 3.28, Color(0.98, 0.76, 0.44), 1.15, 9.5))
-	house_lights.append(_spawn_pendant_lamp(parent, "KitchenLight", Vector3(0.0, fy + 2.82, -3.4), fy + 3.28, Color(0.92, 0.86, 0.72), 1.20, 10.5))
+	house_lights.append(_spawn_pendant_lamp(parent, "PorchLight", Vector3(0.0, fy + 2.88, 4.75), fy + 3.28, Color(1.0, 0.70, 0.34), 2.35, 9.5))
+	house_lights.append(_spawn_pendant_lamp(parent, "HallLight", Vector3(0.0, fy + 2.86, 0.6), fy + 3.28, Color(1.0, 0.86, 0.64), 1.55, 7.2))
+	house_lights.append(_spawn_pendant_lamp(parent, "ArchiveLight", Vector3(-3.0, fy + 2.80, 1.0), fy + 3.28, Color(0.98, 0.76, 0.44), 1.15, 5.2))
+	house_lights.append(_spawn_pendant_lamp(parent, "KitchenLight", Vector3(0.0, fy + 2.82, -3.4), fy + 3.28, Color(0.92, 0.86, 0.72), 1.20, 5.6))
 
 	# === OBJEK INTERAKSI CERITA CHAPTER 1 ===
 	_spawn_interactable(
@@ -2831,7 +2831,7 @@ static func _build_detailed_bedroom(
 	note_mesh.visible = QuestManager.ch1_torn_pages_found
 	parent.add_child(note_mesh)
 
-	house_lights.append(_spawn_local_light(parent, "BedroomLampLight", Vector3(3.86, fy + 1.15, 2.95), Color(1.0, 0.78, 0.46), 1.35, 8.0))
+	house_lights.append(_spawn_local_light(parent, "BedroomLampLight", Vector3(3.86, fy + 1.15, 2.95), Color(1.0, 0.78, 0.46), 1.35, 4.6))
 
 	# 4) Tikar Pandan Anyaman di Lantai Samping Ranjang (muat rapi di dalam kamar x=1.76..2.68, tidak tembus dinding x=1.6)
 	var rug: MeshInstance3D = MeshInstance3D.new()

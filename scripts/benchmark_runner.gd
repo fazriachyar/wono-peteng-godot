@@ -364,6 +364,7 @@ func _advance_stage() -> void:
 			_main.menu_camera.current = false
 		_main.player.call("_apply_flashlight_state")
 
+	_main._atmo_update_accum = 1.0
 	_animate_stage_camera(sid, 0.0, float(st["duration"]) + WARMUP_SEC)
 	_update_live_hud(st, float(st["duration"]))
 

@@ -1,1 +1,1 @@
-v1.2.96 (v280): Full survival horror realism cleanup (remove wild/abandoned lamps, unnatural item/mushroom glow, and floating 3D monster/boss HP bars) + cumulative v277 fog & v279 biome lights
+v1.2.97 (v281): Optimize Pos Sektor IV light overlap, stop GLES3 OmniLight visible-toggle stalls in Ch1/Ch3, throttle rain ambient calls & rain_wetness updates (zero visual quality loss)

@@ -148,6 +148,7 @@ var _sky_update_accum: float = 1.0
 var _atmo_update_accum: float = 1.0
 var _last_sun_dir: Vector3 = Vector3.ZERO
 var _last_rain_intensity: float = 0.0
+var _last_rain_amb_db: float = -999.0
 var _surface_wetness: float = 0.0
 var _last_wet_in_menu: bool = true
 var _npc_update_accum: float = 0.0
@@ -1382,7 +1383,7 @@ func _update_atmosphere(_delta: float) -> void:
 		return
 
 	var bench_active: bool = (_benchmark_runner != null and _benchmark_runner.active)
-	var urgent_atmo: bool = bench_active or _menu_lightning_flash > 0.01 or _blackout_factor > 0.001
+	var urgent_atmo: bool = _menu_lightning_flash > 0.01 or _blackout_factor > 0.001
 	_atmo_update_accum += _delta
 	if not urgent_atmo and _atmo_update_accum < 0.05:
 		_sky_update_accum += _delta
@@ -1584,10 +1585,8 @@ func _update_atmosphere(_delta: float) -> void:
 			var vl: OmniLight3D = _ch3_lanterns[li]
 			if is_instance_valid(vl):
 				if vl.global_position.distance_squared_to(p_pos_ch3) > ch3_l_max_sq:
-					vl.visible = false
 					vl.light_energy = 0.0
 				else:
-					vl.visible = true
 					var lf: float = 0.72 + 0.28 * sin(_menu_time * (5.2 + float(li) * 2.1)) * sin(_menu_time * 1.9 + float(li))
 					vl.light_energy = (1.35 if li < 2 else 1.25) * lf
 	elif is_ch4_plus and not in_menu:
@@ -1658,10 +1657,8 @@ func _update_atmosphere(_delta: float) -> void:
 			if is_instance_valid(l):
 				var far_culled: bool = l.global_position.distance_squared_to(p_pos_hl) > hl_max_sq
 				if power_dead or far_culled:
-					l.visible = false
 					l.light_energy = 0.0
 				else:
-					l.visible = true
 					var anom_flk: float = (0.15 if (_ch1_anomaly_flicker > 0.0 and randf() < 0.45) else 1.0)
 					l.light_energy = (2.1 if i == 0 else 1.5) * genset_mult * flicker * anom_flk
 
@@ -5319,7 +5316,11 @@ func _update_rain_weather(delta: float, rain_intensity: float) -> void:
 		_rain_active = should_rain
 		_rain_particles.emitting = should_rain
 		if should_rain:
-			AudioManager.play_ambient("res://assets/audio/sfx/amb_night_rain.ogg", lerpf(-23.0, -10.5, rain_intensity))
+			var init_rain_db: float = lerpf(-23.0, -10.5, rain_intensity)
+			_last_rain_amb_db = init_rain_db
+			AudioManager.play_ambient("res://assets/audio/sfx/amb_night_rain.ogg", init_rain_db)
+		else:
+			_last_rain_amb_db = -999.0
 		elif GameManager.state == GameManager.GameState.PLAYING:
 			if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1:
 				var is_n: bool = GameManager.get_night_factor() >= 0.55
@@ -5357,7 +5358,9 @@ func _update_rain_weather(delta: float, rain_intensity: float) -> void:
 			var flash_b: float = maxf(_lightning_flash, _menu_lightning_flash if in_menu_rain else 0.0)
 			_rain_mat.set_shader_parameter("lightning_boost", flash_b)
 		var rain_db: float = lerpf(-24.0, -17.0, rain_intensity) if indoors else lerpf(-23.0, -10.0, rain_intensity)
-		AudioManager.play_ambient("res://assets/audio/sfx/amb_night_rain.ogg", rain_db)
+		if absf(rain_db - _last_rain_amb_db) >= 0.5:
+			_last_rain_amb_db = rain_db
+			AudioManager.play_ambient("res://assets/audio/sfx/amb_night_rain.ogg", rain_db)
 		if not in_menu_rain:
 			if rain_intensity >= 0.72:
 				_lightning_timer -= delta
