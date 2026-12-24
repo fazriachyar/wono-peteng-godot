@@ -1,1 +1,1 @@
-v1.2.93 (v277): Balanced atmospheric fog density (+45%) & sky blend across all chapters (zero FPS overhead)
+[APK_REQUIRED] v1.2.94 (v278): Restore latest full-quality Fana Interactive boot splash (v216), app icon (v208), torn note (v242), and Bima backpack (v258)
