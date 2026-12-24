@@ -208,5 +208,16 @@
 	"notice_board_caption": "SECTOR IV OUTPOST NOTICE BOARD — Patrol Map, Ranger Shift Schedule & Emergency HT Frequency CH-04 (Saved to Bima's Phone Archive)",
 	"photo3d_title": "1996 RANGER PHOTO FRAME (14-08-1996)",
 	"photo3d_hint": "Drag to rotate the 3D frame or tap Flip to inspect the back.",
-	"photo3d_close": "Close"
+	"photo3d_close": "Close",
+	"opt_qte_hc": "High-Contrast QTE Button (Dark Fog / Accessibility)",
+	"opt_cam_sens": "Camera Sensitivity",
+	"phone_app_bestiary": "Bestiary",
+	"bestiary_title": "WONO PETENG BESTIARY",
+	"bestiary_subtitle_fmt": "Recorded: %d / %d entities encountered",
+	"bestiary_locked_title": "??? (Not Encountered Yet)",
+	"bestiary_locked_desc": "Keep exploring the Forbidden Forest and Pavilion to record this entity.",
+	"bestiary_habitat_prefix": "Territory: ",
+	"bestiary_behavior_prefix": "Field Note: ",
+	"bestiary_unlocked_notif_title": "Bestiary Entry Unlocked!",
+	"bestiary_unlocked_notif_body": "Field notes on %s are now saved on Bima's phone."
 }

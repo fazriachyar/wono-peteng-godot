@@ -191,6 +191,9 @@ var _autosave_lbl: Label = null
 var _autosave_tween: Tween = null
 var _shake_scale_btns: Array[Button] = []
 var _haptic_chk: CheckButton = null
+var _qte_hc_chk: CheckButton = null
+var _sens_slider: HSlider = null
+var _sens_val_lbl: Label = null
 var _last_back_press_msec: int = 0
 var _hotbar_panel: PanelContainer = null
 var _phone_btn: Button = null
@@ -358,6 +361,8 @@ func _ready() -> void:
 	QuestManager.darma_photo_inspect_requested.connect(_on_darma_photo_inspect_requested)
 	AchievementManager.achievement_unlocked.connect(_on_achievement_unlocked)
 	AchievementManager.achievements_changed.connect(_refresh_achievements_ui)
+	if AchievementManager.has_signal("bestiary_unlocked"):
+		AchievementManager.bestiary_unlocked.connect(_on_bestiary_unlocked)
 	GameManager.stats_changed.connect(_on_stats_changed)
 	GameManager.horror_pulse.connect(_on_hud_horror_pulse)
 	GameManager.time_changed.connect(_on_time_changed)
@@ -2660,6 +2665,7 @@ func _build_phone_panel() -> void:
 		{"id": "tasks", "label": "Tugas", "icon": "res://assets/textures/ui/app_tasks.png"},
 		{"id": "equipment", "label": "Equipment", "icon": "res://assets/textures/ui/app_equipment.png"},
 		{"id": "archives", "label": "Galeri", "icon": "res://assets/textures/ui/app_gallery.png"},
+		{"id": "bestiary", "label": Loc.t("phone_app_bestiary"), "icon": "__proc_case_board__"},
 	]
 	for app_def: Dictionary in apps:
 		var tile: VBoxContainer = VBoxContainer.new()
@@ -2866,6 +2872,21 @@ func _populate_phone_app(app_id: String) -> void:
 		child.queue_free()
 
 	match app_id:
+		"bestiary":
+			_phone_app_title.text = Loc.t("bestiary_title")
+			var sub_b: Label = Label.new()
+			sub_b.text = Loc.tf("bestiary_subtitle_fmt", [AchievementManager.get_unlocked_bestiary_count(), AchievementManager.get_total_bestiary_count()])
+			sub_b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			sub_b.add_theme_font_size_override("font_size", 12)
+			sub_b.add_theme_color_override("font_color", Color(0.86, 0.80, 0.66))
+			_phone_app_content.add_child(sub_b)
+			for bd: Dictionary in AchievementManager.BESTIARY_DEFINITIONS:
+				var bid: String = str(bd.get("id", ""))
+				var b_open: bool = AchievementManager.is_bestiary_unlocked(bid)
+				var b_title: String = Loc.tr_story(str(bd.get("name", ""))) if b_open else Loc.t("bestiary_locked_title")
+				var b_body: String = (Loc.t("bestiary_habitat_prefix") + Loc.tr_story(str(bd.get("habitat", ""))) + "\n" + Loc.t("bestiary_behavior_prefix") + Loc.tr_story(str(bd.get("note", "")))) if b_open else Loc.t("bestiary_locked_desc")
+				var b_col: Color = Color(0.20, 0.11, 0.11, 0.94) if b_open else Color(0.09, 0.10, 0.13, 0.88)
+				_add_phone_info_card(b_title, b_body, b_col)
 		"messages":
 			_phone_app_title.text = "PESAN MASUK - POLHUT"
 			_refresh_phone_messages()
@@ -6012,6 +6033,12 @@ func _refresh_settings_ui() -> void:
 		_sub_bg_chk.set_pressed_no_signal(GameManager.gfx_subtitle_bg)
 	if _haptic_chk != null:
 		_haptic_chk.set_pressed_no_signal(GameManager.haptic_enabled)
+	if _qte_hc_chk != null:
+		_qte_hc_chk.set_pressed_no_signal(GameManager.qte_high_contrast)
+	if _sens_slider != null:
+		_sens_slider.set_value_no_signal(GameManager.look_sensitivity)
+	if _sens_val_lbl != null:
+		_sens_val_lbl.text = "%d%%" % int(round((GameManager.look_sensitivity / 0.0032) * 100.0))
 	if _touch_opacity_slider != null:
 		_touch_opacity_slider.set_value_no_signal(GameManager.hud_touch_opacity)
 	if _touch_opacity_lbl != null:
@@ -6432,6 +6459,46 @@ func _build_settings_panel() -> void:
 			GameManager.trigger_haptic(35, 0.6)
 	)
 	content.add_child(_haptic_chk)
+
+	_qte_hc_chk = CheckButton.new()
+	_bind_loc(_qte_hc_chk, "opt_qte_hc")
+	_qte_hc_chk.add_theme_font_size_override("font_size", 13)
+	_qte_hc_chk.toggled.connect(func(on: bool) -> void:
+		GameManager.qte_high_contrast = on
+		GameManager.save_graphics_settings()
+		_apply_qte_contrast_style()
+	)
+	content.add_child(_qte_hc_chk)
+
+	var sens_row: HBoxContainer = HBoxContainer.new()
+	sens_row.add_theme_constant_override("separation", 10)
+	content.add_child(sens_row)
+	var sens_lbl: Label = Label.new()
+	_bind_loc(sens_lbl, "opt_cam_sens")
+	sens_lbl.custom_minimum_size = Vector2(150, 0)
+	sens_lbl.add_theme_font_size_override("font_size", 13)
+	sens_lbl.add_theme_color_override("font_color", Color(0.92, 0.90, 0.84))
+	sens_row.add_child(sens_lbl)
+	_sens_slider = HSlider.new()
+	_sens_slider.min_value = 0.0014
+	_sens_slider.max_value = 0.0064
+	_sens_slider.step = 0.0002
+	_sens_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_sens_slider.value = GameManager.look_sensitivity
+	_sens_slider.value_changed.connect(func(val: float) -> void:
+		GameManager.look_sensitivity = val
+		GameManager.save_graphics_settings()
+		if _sens_val_lbl != null:
+			_sens_val_lbl.text = "%d%%" % int(round((val / 0.0032) * 100.0))
+	)
+	sens_row.add_child(_sens_slider)
+	_sens_val_lbl = Label.new()
+	_sens_val_lbl.custom_minimum_size = Vector2(52, 0)
+	_sens_val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_sens_val_lbl.add_theme_font_size_override("font_size", 13)
+	_sens_val_lbl.add_theme_color_override("font_color", Color(0.96, 0.88, 0.68))
+	_sens_val_lbl.text = "%d%%" % int(round((GameManager.look_sensitivity / 0.0032) * 100.0))
+	sens_row.add_child(_sens_val_lbl)
 
 	var shake_hdr: Label = Label.new()
 	_bind_loc(shake_hdr, "opt_shake_title")
@@ -6881,6 +6948,7 @@ func _build_qte_overlay() -> void:
 	_qte_btn.add_theme_stylebox_override("pressed", _make_glow_circle_style(Color(0.20, 0.58, 0.24, 0.96), Color(0.65, 1.0, 0.65, 1.0), Color(0.35, 1.0, 0.45, 0.70), 71, 4, 16))
 	_qte_btn.pressed.connect(_on_qte_btn_pressed)
 	_qte_overlay.add_child(_qte_btn)
+	_apply_qte_contrast_style()
 
 	_qte_prompt_lbl = Label.new()
 	_qte_prompt_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -6918,9 +6986,35 @@ func _build_qte_overlay() -> void:
 	add_child(_qte_feedback_lbl)
 
 
+func _on_bestiary_unlocked(_entry_id: String) -> void:
+	_phone_app_unread["bestiary"] = int(_phone_app_unread.get("bestiary", 0)) + 1
+	_phone_unread_alert = true
+	_update_phone_home_badges()
+	if _phone_panel != null and _phone_panel.visible and _phone_active_app == "bestiary":
+		_populate_phone_app("bestiary")
+
+
+func _apply_qte_contrast_style() -> void:
+	if _qte_btn == null:
+		return
+	if GameManager.qte_high_contrast:
+		_qte_btn.add_theme_color_override("font_color", Color(0.04, 0.04, 0.05))
+		_qte_btn.add_theme_font_size_override("font_size", 20)
+		_qte_btn.add_theme_stylebox_override("normal", _make_glow_circle_style(Color(1.0, 0.92, 0.14, 0.98), Color(1.0, 1.0, 1.0, 1.0), Color(1.0, 0.96, 0.35, 0.90), 71, 6, 24))
+		_qte_btn.add_theme_stylebox_override("hover", _make_glow_circle_style(Color(1.0, 0.97, 0.38, 1.0), Color(1.0, 1.0, 1.0, 1.0), Color(1.0, 1.0, 0.55, 0.95), 71, 6, 26))
+		_qte_btn.add_theme_stylebox_override("pressed", _make_glow_circle_style(Color(0.22, 0.92, 0.44, 0.98), Color(1.0, 1.0, 1.0, 1.0), Color(0.35, 1.0, 0.55, 0.85), 71, 6, 18))
+	else:
+		_qte_btn.add_theme_color_override("font_color", Color(1.0, 0.97, 0.85))
+		_qte_btn.add_theme_font_size_override("font_size", 18)
+		_qte_btn.add_theme_stylebox_override("normal", _make_glow_circle_style(Color(0.55, 0.14, 0.08, 0.92), Color(1.0, 0.82, 0.28, 1.0), Color(1.0, 0.45, 0.12, 0.65), 71, 4, 18))
+		_qte_btn.add_theme_stylebox_override("hover", _make_glow_circle_style(Color(0.70, 0.22, 0.10, 0.96), Color(1.0, 0.92, 0.42, 1.0), Color(1.0, 0.60, 0.20, 0.80), 71, 4, 22))
+		_qte_btn.add_theme_stylebox_override("pressed", _make_glow_circle_style(Color(0.20, 0.58, 0.24, 0.96), Color(0.65, 1.0, 0.65, 1.0), Color(0.35, 1.0, 0.45, 0.70), 71, 4, 16))
+
+
 func show_qte_prompt(prompt_text: String, norm_pos: Vector2, duration: float, btn_label: String = "SENTUH!\nEVADE") -> void:
 	if _qte_overlay == null:
 		return
+	_apply_qte_contrast_style()
 	var vp: Vector2 = get_viewport_rect().size
 	var cx: float = clampf(norm_pos.x * vp.x, 96.0, maxf(96.0, vp.x - 96.0))
 	var cy: float = clampf(norm_pos.y * vp.y, 110.0, maxf(110.0, vp.y - 130.0))

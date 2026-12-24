@@ -4540,6 +4540,7 @@ func _summon_ch2_dark_fog_monster() -> void:
 		""
 	)
 	if not entry.is_empty():
+		AchievementManager.unlock_bestiary("pemburu_kabut")
 		AudioManager.play_sfx_3d("res://assets/audio/sfx/ch7_boss_roar.ogg", Vector3(sx, sy + 1.5, sz), -2.5, 42.0)
 		AudioManager.play_sfx_3d("res://assets/audio/sfx/ghost_footstep_rush.ogg", Vector3(sx, sy + 1.0, sz), -3.0, 32.0)
 		GameManager.push_notification("Sosok Muncul dari Balik Pepohonan!", "Cahaya dan gerakanmu memancing pemburu keluar dari kabut gelap!", 4.2)
@@ -4581,6 +4582,8 @@ func _update_ch2_monsters(delta: float) -> void:
 			var bz_key: String = str(bz)
 			if bz in [1, 2, 3] and not bool(QuestManager.ch2_miniboss_cs_seen.get(bz_key, false)):
 				QuestManager.ch2_miniboss_cs_seen[bz_key] = true
+				var best_id: String = "miniboss_jurang" if bz == 1 else ("miniboss_rawa" if bz == 2 else "miniboss_rimba")
+				AchievementManager.unlock_bestiary(best_id)
 				_ch2_cs_target_monster = mn
 				_ch2_cs_target_anim = d.get("anim", null) as AnimationPlayer
 				var cs_id: String = "ch2_miniboss_jurang_akar" if bz == 1 else ("ch2_miniboss_rawa_kabut" if bz == 2 else "ch2_miniboss_rimba_pembalak")
@@ -6295,6 +6298,7 @@ func _update_ch7_stalkers(delta: float) -> void:
 		if dist_p < 1.9 and atk_cd <= 0.0:
 			d["attack_cd"] = 4.5
 			AudioManager.play_sfx_3d("res://assets/audio/sfx/jumpscare_guardian_ch2.ogg", sn.global_position, -2.0, 36.0)
+			AchievementManager.unlock_bestiary("bayangan_pendopo")
 			_trigger_combat_dodge_qte(18.0, "Serangan Penunggu Bayangan", sn.global_position, "ch7_stalker", d)
 		var sa: AnimationPlayer = d.get("anim", null) as AnimationPlayer
 		if sa != null and is_instance_valid(sa) and str(d.get("anim_name", "")) != want_anim:

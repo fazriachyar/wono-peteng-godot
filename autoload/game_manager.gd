@@ -103,6 +103,7 @@ var god_mode_enabled: bool = false
 
 var force_touch_controls: bool = false
 var look_sensitivity: float = 0.0032
+var qte_high_contrast: bool = false
 var quality_low: bool = false
 var language_mode: String = "auto"
 var gfx_preset: String = "seimbang"
@@ -1112,6 +1113,8 @@ func save_graphics_settings() -> void:
 		"audio_voice_vol": audio_voice_vol,
 		"haptic_enabled": haptic_enabled,
 		"camera_shake_scale": camera_shake_scale,
+		"look_sensitivity": look_sensitivity,
+		"qte_high_contrast": qte_high_contrast,
 	}
 	var json_str: String = JSON.stringify(payload, "\t")
 	var tmp_path: String = SETTINGS_PATH + ".tmp"
@@ -1154,6 +1157,8 @@ func load_graphics_settings() -> void:
 	var d: Dictionary = parsed
 	language_mode = str(d.get("language_mode", "auto"))
 	Loc.apply_language_mode(language_mode)
+	look_sensitivity = clampf(float(d.get("look_sensitivity", 0.0032)), 0.0014, 0.0064)
+	qte_high_contrast = bool(d.get("qte_high_contrast", false))
 	gfx_preset = str(d.get("gfx_preset", "hemat"))
 	gfx_max_fps = clampi(int(d.get("gfx_max_fps", 30)), 24, 120)
 	var is_mob_load: bool = OS.has_feature("android") or OS.has_feature("mobile")

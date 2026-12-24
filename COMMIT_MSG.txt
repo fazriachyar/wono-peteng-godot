@@ -1,1 +1,1 @@
-v1.2.88 (patch v272): Multi-language Tahap 3 (Achievements, Endings, Decision Recap, Credits, Notice Board, Photo 3D) + QTE Dodge Counter-Attack/Riposte window for Main Boss and Mini Bosses/Stalker, cumulative with v268-v271
+v1.2.89 (v273): QoL & Atmosphere Polish - High-Contrast QTE, Camera Sensitivity Slider, Phone Bestiary (Arsip Makhluk) + cumulative v268-v272

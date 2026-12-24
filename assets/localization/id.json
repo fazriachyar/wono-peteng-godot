@@ -208,5 +208,16 @@
 	"notice_board_caption": "PAPAN INFORMASI POS SEKTOR IV — Peta Patroli, Jadwal Piket Polhut & Frekuensi Darurat HT CH-04 (Tersimpan di Arsip HP Bima)",
 	"photo3d_title": "FIGURA FOTO POLHUT 1996 (14-08-1996)",
 	"photo3d_hint": "Geser layar untuk memutar figura 3D atau tekan Putar Balik untuk memeriksa sisi belakang.",
-	"photo3d_close": "Tutup"
+	"photo3d_close": "Tutup",
+	"opt_qte_hc": "Kontras Tinggi Tombol QTE (Kabut Gelap / Aksesibilitas)",
+	"opt_cam_sens": "Sensitivitas Kamera",
+	"phone_app_bestiary": "Makhluk",
+	"bestiary_title": "ARSIP MAKHLUK WONO PETENG",
+	"bestiary_subtitle_fmt": "Tercatat: %d / %d entitas ditemukan",
+	"bestiary_locked_title": "??? (Belum Ditemui)",
+	"bestiary_locked_desc": "Terus jelajahi Hutan Larangan dan Pendopo untuk mencatat sosok ini.",
+	"bestiary_habitat_prefix": "Wilayah: ",
+	"bestiary_behavior_prefix": "Catatan Lapangan: ",
+	"bestiary_unlocked_notif_title": "Arsip Makhluk Terbuka!",
+	"bestiary_unlocked_notif_body": "Catatan tentang %s kini tersimpan di HP Bima."
 }

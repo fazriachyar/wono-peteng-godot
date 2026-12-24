@@ -87,6 +87,7 @@ func _ready() -> void:
 
 func bind_player(p: PlayerController) -> void:
 	_player = p
+	AchievementManager.unlock_bestiary("wujud_asli")
 
 
 func set_patrol_points(points: Array[Vector3]) -> void:

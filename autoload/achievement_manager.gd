@@ -2,6 +2,7 @@ extends Node
 
 signal achievement_unlocked(ach_data: Dictionary)
 signal achievements_changed
+signal bestiary_unlocked(entry_id: String)
 
 const SAVE_PATH: String = "user://wono_peteng_achievements.json"
 const BADGES_SHEET_PATH: String = "res://assets/textures/ui/achievement_badges_4x4.png"
@@ -182,9 +183,49 @@ const CHAPTER_CATALOG: Array[Dictionary] = [
 	{"id": 7, "code": "BAB 7", "title": "Jantung Wono Peteng", "desc": "Pertarungan klimaks melawan Wujud Asli Penunggu Hutan dan 4 cabang Ending."},
 ]
 
+const BESTIARY_DEFINITIONS: Array[Dictionary] = [
+	{
+		"id": "pemburu_kabut",
+		"name": "Pemburu Kabut",
+		"habitat": "Hutan Larangan (Bab 2)",
+		"note": "Muncul mendadak dari balik pepohonan saat kabut gelap menyelimuti hutan jika senter tetap menyala atau langkah tak berhenti. Matikan cahaya dan diam saat langit mendadak gelap, atau bersiap mengelak jika ia menerjang.",
+	},
+	{
+		"id": "miniboss_jurang",
+		"name": "Penunggu Jurang Akar",
+		"habitat": "Jurang Akar (Bioma 1)",
+		"note": "Sosok tinggi dengan tubuh terbelit akar tua dan noda darah kering. Sangat lincah menghindari ayunan senjata berat, namun goyah sesaat setelah serangannya berhasil dihindari.",
+	},
+	{
+		"id": "miniboss_rawa",
+		"name": "Penunggu Rawa Kabut",
+		"habitat": "Rawa Kabut (Bioma 2)",
+		"note": "Menyeruak dari lumpur rawa dengan bau bangkai menyengat dan kulit pucat membusuk. Gemar mengejar agresif di tepi rawa dan sigap mengelak dari serangan depan.",
+	},
+	{
+		"id": "miniboss_rimba",
+		"name": "Penunggu Rimba Pembalak",
+		"habitat": "Rimba Pembalak (Bioma 3)",
+		"note": "Penguasa ganas yang mengosongkan kamp pembalak liar. Gerakannya cepat dan refleks mengelaknya paling tajam di antara para penunggu bioma; manfaatkan celah serangan balik setelah mengelak.",
+	},
+	{
+		"id": "bayangan_pendopo",
+		"name": "Bayangan Pendopo",
+		"habitat": "Pelataran Pendopo Inti (Bab 7)",
+		"note": "Entitas bayangan yang berkeliaran menjaga ketiga lentera di sekitar Pendopo. Bergerak senyap di balik kabut tebal dan menerjang bila jarak terlalu dekat.",
+	},
+	{
+		"id": "wujud_asli",
+		"name": "Wujud Asli Penunggu Wono Peteng",
+		"habitat": "Jantung Wono Peteng (Bab 7)",
+		"note": "Manifestasi inti dari perjanjian berdarah tahun 1966. Mampu mengelak dari tebasan biasa dan memulihkan diri di kegelapan, tetapi tersilaukan oleh sorotan senter jarak dekat serta terbuka lebar sesudah serangannya berhasil dihindari.",
+	},
+]
+
 var unlocked: Dictionary = {}
 var unlocked_endings: Dictionary = {}
 var unlocked_chapters: Dictionary = {"1": true}
+var unlocked_bestiary: Dictionary = {}
 var shown_popups: Dictionary = {}
 
 # Statistik sesi (run) berjalan — ikut disimpan & dipulihkan lewat save slot
@@ -458,10 +499,45 @@ func format_play_time() -> String:
 	return "%02d:%02d:%02d" % [hrs, mins, secs]
 
 
+func is_bestiary_unlocked(entry_id: String) -> bool:
+	return bool(unlocked_bestiary.get(entry_id, false))
+
+
+func get_unlocked_bestiary_count() -> int:
+	var cnt: int = 0
+	for d: Dictionary in BESTIARY_DEFINITIONS:
+		if is_bestiary_unlocked(str(d.get("id", ""))):
+			cnt += 1
+	return cnt
+
+
+func get_total_bestiary_count() -> int:
+	return BESTIARY_DEFINITIONS.size()
+
+
+func unlock_bestiary(entry_id: String) -> void:
+	if entry_id.is_empty() or is_bestiary_unlocked(entry_id):
+		return
+	unlocked_bestiary[entry_id] = true
+	_save_persistent()
+	bestiary_unlocked.emit(entry_id)
+	var entry_name: String = entry_id
+	for d: Dictionary in BESTIARY_DEFINITIONS:
+		if str(d.get("id", "")) == entry_id:
+			entry_name = Loc.tr_story(str(d.get("name", entry_id)))
+			break
+	GameManager.push_notification(
+		Loc.t("bestiary_unlocked_notif_title"),
+		Loc.tf("bestiary_unlocked_notif_body", [entry_name]),
+		3.6
+	)
+
+
 func _save_persistent() -> void:
 	var payload: Dictionary = {
 		"unlocked": unlocked,
 		"unlocked_endings": unlocked_endings,
+		"unlocked_bestiary": unlocked_bestiary,
 		"unlocked_chapters": unlocked_chapters,
 		"shown_popups": shown_popups,
 	}
@@ -486,6 +562,8 @@ func _load_persistent() -> void:
 			unlocked = (d["unlocked"] as Dictionary).duplicate()
 		if d.get("unlocked_endings", null) is Dictionary:
 			unlocked_endings = (d["unlocked_endings"] as Dictionary).duplicate()
+		if d.get("unlocked_bestiary", null) is Dictionary:
+			unlocked_bestiary = (d["unlocked_bestiary"] as Dictionary).duplicate()
 		if d.get("unlocked_chapters", null) is Dictionary:
 			unlocked_chapters = (d["unlocked_chapters"] as Dictionary).duplicate()
 		unlocked_chapters["1"] = true
