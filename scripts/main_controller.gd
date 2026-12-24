@@ -486,6 +486,8 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 				boss7.bind_player(player)
 				if boss7.has_signal("attack_strike_requested") and not boss7.attack_strike_requested.is_connected(_on_ch7_boss_strike_requested):
 					boss7.attack_strike_requested.connect(_on_ch7_boss_strike_requested)
+				if boss7.has_signal("boss_dodged_attack") and not boss7.boss_dodged_attack.is_connected(_on_ch7_boss_dodged_attack):
+					boss7.boss_dodged_attack.connect(_on_ch7_boss_dodged_attack)
 			AudioManager.play_music("res://assets/audio/music/music_ch7_climax.ogg", -13.0, "res://assets/audio/music/music_ch3_village.ogg")
 			AudioManager.play_ambient("res://assets/audio/sfx/amb_swamp_night.ogg", -13.5)
 			_sync_ch7_props()
@@ -4124,21 +4126,23 @@ func _on_ch7_handgun_fired(origin: Vector3, direction: Vector3) -> void:
 
 	if best_kind == "ch2_monster" and not best_ch2_mon.is_empty():
 		var mn_hit: Node3D = best_ch2_mon.get("node", null) as Node3D
-		if mn_hit != null and is_instance_valid(mn_hit):
-			_spawn_bullet_impact_vfx(mn_hit.global_position + Vector3(0.0, 1.35, 0.0), true)
-		_apply_ch2_monster_damage(best_ch2_mon, 34.0, "handgun", origin)
+		var mon_hit_ok: bool = _apply_ch2_monster_damage(best_ch2_mon, 34.0, "handgun", origin)
 		if player != null and player.has_method("add_camera_punch"):
-			player.call("add_camera_punch", 0.34)
-		if mobile_hud != null and mobile_hud.has_method("trigger_handgun_hitmarker"):
-			mobile_hud.call("trigger_handgun_hitmarker", bool(best_ch2_mon.get("dead", false)))
+			player.call("add_camera_punch", 0.34 if mon_hit_ok else 0.18)
+		if mon_hit_ok:
+			if mn_hit != null and is_instance_valid(mn_hit):
+				_spawn_bullet_impact_vfx(mn_hit.global_position + Vector3(0.0, 1.35, 0.0), true)
+			if mobile_hud != null and mobile_hud.has_method("trigger_handgun_hitmarker"):
+				mobile_hud.call("trigger_handgun_hitmarker", bool(best_ch2_mon.get("dead", false)))
 		return
 	if best_kind == "boss" and is_instance_valid(boss7):
-		_spawn_bullet_impact_vfx(boss7.global_position + Vector3(0.0, 1.45, 0.0), true)
-		boss7.receive_gunshot_hit(origin)
+		var boss_hit_ok: bool = boss7.receive_gunshot_hit(origin)
 		if player != null and player.has_method("add_camera_punch"):
-			player.call("add_camera_punch", 0.36)
-		if mobile_hud != null and mobile_hud.has_method("trigger_handgun_hitmarker"):
-			mobile_hud.call("trigger_handgun_hitmarker", QuestManager.ch7_boss_defeated)
+			player.call("add_camera_punch", 0.36 if boss_hit_ok else 0.18)
+		if boss_hit_ok:
+			_spawn_bullet_impact_vfx(boss7.global_position + Vector3(0.0, 1.45, 0.0), true)
+			if mobile_hud != null and mobile_hud.has_method("trigger_handgun_hitmarker"):
+				mobile_hud.call("trigger_handgun_hitmarker", QuestManager.ch7_boss_defeated)
 		return
 	elif best_kind == "stalker" and not best_stalker.is_empty():
 		var sn_hit: Node3D = best_stalker.get("node", null) as Node3D
@@ -4422,6 +4426,7 @@ func _build_ch2_combat_monster(mon_id: String, display_name: String, spawn_pos: 
 		"atk_dmg": atk_dmg,
 		"is_miniboss": is_miniboss,
 		"biome_zone": biome_zone,
+		"dodge_cd": 0.0,
 		"home": spawn_pos,
 		"target": spawn_pos,
 		"wait": 0.4,
@@ -4594,6 +4599,7 @@ func _update_ch2_monsters(delta: float) -> void:
 				continue
 
 		d["hit_cd"] = maxf(0.0, float(d.get("hit_cd", 0.0)) - delta)
+		d["dodge_cd"] = maxf(0.0, float(d.get("dodge_cd", 0.0)) - delta)
 		var hit_react: float = maxf(0.0, float(d.get("hit_react", 0.0)) - delta)
 		d["hit_react"] = hit_react
 		if hit_react > 0.0:
@@ -4662,12 +4668,85 @@ func _on_ch2_monster_attacked(monster_id: String) -> void:
 			return
 
 
-func _apply_ch2_monster_damage(d: Dictionary, dmg: float, weapon_id: String, from_pos: Vector3) -> void:
-	if bool(d.get("dead", false)):
-		return
+func _on_ch7_boss_dodged_attack() -> void:
+	if mobile_hud != null and mobile_hud.has_method("show_qte_feedback"):
+		mobile_hud.show_qte_feedback(false, "SERANGAN MELESET! PENUNGGU MENGELAK!")
+
+
+func _compute_ch2_miniboss_dodge_chance(biome_zone: int, weapon_id: String) -> float:
+	# Peluang mengelak dipengaruhi jenis mini boss (bioma), kecepatan senjata, dan tingkat kesulitan
+	var base_boss: float = 0.10
+	if biome_zone == 2:
+		base_boss = 0.16
+	elif biome_zone == 3:
+		base_boss = 0.22
+	var weapon_mod: float = 0.0
+	match weapon_id:
+		"axe":
+			weapon_mod = 0.14
+		"kayu_sakti":
+			weapon_mod = 0.06
+		"golok":
+			weapon_mod = -0.08
+		"belati_karat":
+			weapon_mod = -0.12
+		"handgun":
+			weapon_mod = -0.18
+		_:
+			weapon_mod = 0.0
+	var diff_mod: float = 0.0
+	if GameManager.difficulty == GameManager.Difficulty.STORY:
+		diff_mod = -0.08
+	elif GameManager.difficulty == GameManager.Difficulty.NIGHTMARE:
+		diff_mod = 0.10
+	return clampf(base_boss + weapon_mod + diff_mod, 0.04, 0.55)
+
+
+func _perform_ch2_miniboss_dodge(d: Dictionary, from_pos: Vector3) -> void:
 	var mn: Node3D = d.get("node", null) as Node3D
 	if mn == null or not is_instance_valid(mn):
 		return
+	d["dodge_cd"] = 3.2
+	d["hit_cd"] = 0.25
+	d["force_aggro"] = true
+	var to_mon: Vector3 = Vector3(mn.global_position.x - from_pos.x, 0.0, mn.global_position.z - from_pos.z)
+	if to_mon.length_squared() < 0.001:
+		to_mon = Vector3(0.0, 0.0, -1.0)
+	to_mon = to_mon.normalized()
+	var side: Vector3 = Vector3(-to_mon.z, 0.0, to_mon.x)
+	if randf() < 0.5:
+		side = -side
+	var dash_dir: Vector3 = (side * 0.88 + to_mon * 0.38).normalized()
+	var nx: float = clampf(mn.global_position.x + dash_dir.x * 2.2, -24.0, 24.0)
+	var nz: float = clampf(mn.global_position.z + dash_dir.z * 2.2, -52.0, 72.0)
+	var target_pos: Vector3 = Vector3(nx, TerrainBuilder.height_at(nx, nz, true), nz)
+	var tw: Tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(mn, "global_position", target_pos, 0.20)
+	var orig_scale: Vector3 = mn.scale
+	mn.scale = Vector3(orig_scale.x * 0.86, orig_scale.y * 1.09, orig_scale.z * 1.12)
+	tw.tween_property(mn, "scale", orig_scale, 0.24)
+	var sa: AnimationPlayer = d.get("anim", null) as AnimationPlayer
+	if sa != null and is_instance_valid(sa):
+		d["anim_name"] = "run"
+		WorldBuilder.play_npc_animation(sa, "run")
+	AudioManager.play_sfx("res://assets/audio/sfx/ghost_footstep_rush.ogg", -1.5, 0.12)
+	AudioManager.play_sfx("res://assets/audio/sfx/sfx_ch6_darma_growl.ogg", -6.0, 0.10)
+	GameManager.trigger_haptic(35, 0.55)
+	if mobile_hud != null and mobile_hud.has_method("show_qte_feedback"):
+		mobile_hud.show_qte_feedback(false, "SERANGAN MELESET! SOSOK MENGELAK!")
+
+
+func _apply_ch2_monster_damage(d: Dictionary, dmg: float, weapon_id: String, from_pos: Vector3) -> bool:
+	if bool(d.get("dead", false)):
+		return false
+	var mn: Node3D = d.get("node", null) as Node3D
+	if mn == null or not is_instance_valid(mn):
+		return false
+	if bool(d.get("is_miniboss", false)) and float(d.get("dodge_cd", 0.0)) <= 0.0:
+		var dodge_chance: float = _compute_ch2_miniboss_dodge_chance(int(d.get("biome_zone", 1)), weapon_id)
+		if randf() < dodge_chance:
+			_perform_ch2_miniboss_dodge(d, from_pos)
+			return false
 	d["hit_cd"] = 0.28 if weapon_id == "belati_karat" else (0.30 if weapon_id == "golok" else (0.48 if weapon_id == "kayu_sakti" else 0.42))
 	d["hit_react"] = 0.34 if weapon_id == "belati_karat" else (0.36 if weapon_id == "golok" else (0.30 if weapon_id == "kayu_sakti" else 0.46))
 	d["force_aggro"] = true
@@ -4692,6 +4771,7 @@ func _apply_ch2_monster_damage(d: Dictionary, dmg: float, weapon_id: String, fro
 		WorldBuilder.play_npc_animation(sa, "reaction_hit")
 	if new_hp <= 0.0:
 		_defeat_ch2_monster(d)
+	return true
 
 
 func _defeat_ch2_monster(d: Dictionary) -> void:

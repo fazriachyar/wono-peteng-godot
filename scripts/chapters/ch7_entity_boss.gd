@@ -20,6 +20,7 @@ signal boss_defeated()
 
 var current_state: BossState = BossState.PATROL
 signal attack_strike_requested(damage: float, source_label: String, boss_pos: Vector3)
+signal boss_dodged_attack()
 
 var max_hp: float = 220.0
 var current_hp: float = 220.0
@@ -39,6 +40,7 @@ var _lose_sight_timer: float = 0.0
 var _retreat_timer: float = 0.0
 var _roar_cooldown: float = 4.0
 var _attack_cooldown: float = 0.0
+var _dodge_cooldown: float = 0.0
 var _attack_windup_timer: float = 0.0
 var _phase2_triggered: bool = false
 var _anim_time: float = 0.0
@@ -343,8 +345,76 @@ func _update_healthbar_3d() -> void:
 				_hp_fill_mat.albedo_color = Color(0.88, 0.12, 0.10)
 
 
+
+func _compute_dodge_chance(weapon_id: String) -> float:
+	# Boss tidak bisa mengelak saat tersilaukan senter (reward taktik stun)
+	if current_state == BossState.STUNNED:
+		return 0.0
+	var base_boss: float = 0.30 if _phase2_triggered else 0.24
+	var weapon_mod: float = 0.0
+	match weapon_id:
+		"axe":
+			weapon_mod = 0.14
+		"kayu_sakti":
+			weapon_mod = 0.06
+		"golok":
+			weapon_mod = -0.08
+		"belati_karat":
+			weapon_mod = -0.12
+		"handgun":
+			weapon_mod = -0.18
+		_:
+			weapon_mod = 0.0
+	var diff_mod: float = 0.0
+	if GameManager.difficulty == GameManager.Difficulty.STORY:
+		diff_mod = -0.08
+	elif GameManager.difficulty == GameManager.Difficulty.NIGHTMARE:
+		diff_mod = 0.10
+	return clampf(base_boss + weapon_mod + diff_mod, 0.04, 0.55)
+
+
+func _perform_boss_dodge(from_pos: Vector3) -> void:
+	_dodge_cooldown = 3.2
+	hit_cooldown = 0.28
+	_time_since_last_hit = 0.0
+	_is_recovering = false
+	_attack_windup_timer = 0.0
+	if current_state == BossState.RECOVER or current_state == BossState.PATROL:
+		current_state = BossState.HUNT
+	var to_boss: Vector3 = Vector3(global_position.x - from_pos.x, 0.0, global_position.z - from_pos.z)
+	if to_boss.length_squared() < 0.001:
+		to_boss = Vector3(0.0, 0.0, -1.0)
+	to_boss = to_boss.normalized()
+	var side: Vector3 = Vector3(-to_boss.z, 0.0, to_boss.x)
+	if randf() < 0.5:
+		side = -side
+	var dash_dir: Vector3 = (side * 0.88 + to_boss * 0.42).normalized()
+	var nx: float = global_position.x + dash_dir.x * 2.35
+	var nz: float = global_position.z + dash_dir.z * 2.35
+	var r2: float = nx * nx + nz * nz
+	if r2 > 36.0 * 36.0:
+		var scale_back: float = 36.0 / sqrt(r2)
+		nx *= scale_back
+		nz *= scale_back
+	var target_pos: Vector3 = Vector3(nx, TerrainBuilder.height_at(nx, nz, false), nz)
+	var tw: Tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "global_position", target_pos, 0.20)
+	if _body_pivot != null and is_instance_valid(_body_pivot):
+		_body_pivot.scale = Vector3(0.84, 1.10, 1.14)
+		tw.tween_property(_body_pivot, "scale", Vector3.ONE, 0.24)
+	if _monster_anim != null and is_instance_valid(_monster_anim):
+		_set_boss_anim("run", 1.35)
+	AudioManager.play_sfx("res://assets/audio/sfx/ghost_footstep_rush.ogg", -1.5, 0.12)
+	_play_roar_3d(-5.0)
+	GameManager.trigger_haptic(38, 0.58)
+	boss_dodged_attack.emit()
+
+
 func receive_axe_hit(attacker_pos: Vector3, weapon_id: String = "axe") -> bool:
 	if current_state == BossState.DEAD or hit_cooldown > 0.0:
+		return false
+	if _dodge_cooldown <= 0.0 and randf() < _compute_dodge_chance(weapon_id):
+		_perform_boss_dodge(attacker_pos)
 		return false
 	var is_golok: bool = (weapon_id == "golok")
 	var is_kayu: bool = (weapon_id == "kayu_sakti")
@@ -419,6 +489,9 @@ func receive_axe_hit(attacker_pos: Vector3, weapon_id: String = "axe") -> bool:
 
 func receive_gunshot_hit(from_pos: Vector3) -> bool:
 	if current_state == BossState.DEAD:
+		return false
+	if _dodge_cooldown <= 0.0 and randf() < _compute_dodge_chance("handgun"):
+		_perform_boss_dodge(from_pos)
 		return false
 	var was_recovering: bool = _is_recovering or (current_state == BossState.RECOVER)
 	var dmg: float = 34.0
@@ -694,6 +767,7 @@ func _process(delta: float) -> void:
 	_hit_react_timer = maxf(0.0, _hit_react_timer - delta)
 	_roar_cooldown = maxf(0.0, _roar_cooldown - delta)
 	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
+	_dodge_cooldown = maxf(0.0, _dodge_cooldown - delta)
 	_recover_sfx_timer = maxf(0.0, _recover_sfx_timer - delta)
 
 	# Regenerasi HP otomatis hanya saat keluar dari pertarungan (PATROL/RECOVER >= 7.0 detik) atau pelan saat RETREAT

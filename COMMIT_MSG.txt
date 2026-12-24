@@ -1,1 +1,1 @@
-v1.2.84 (v268): Combat Quick Dodge QTE acak sesuai difficulty + rebalance nyawa musuh lebih menantang
+feat(combat): boss & mini boss dodge dinamis (weapon/boss/difficulty) + QTE dodge acak & HP rebalance (v1.2.85)
