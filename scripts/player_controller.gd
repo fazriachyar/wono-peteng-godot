@@ -340,7 +340,7 @@ func try_melee_attack() -> bool:
 	_trigger_haptic(14 if (wid == "kayu_sakti" or wid == "belati_karat") else (16 if wid == "golok" else 24))
 	if _current_target != null and is_instance_valid(_current_target) and _current_target.can_interact():
 		var aid: String = _current_target.action_id
-		if aid == "ch7_seal_altar" or aid == "ch7_attack_boss" or aid.begins_with("ch7_attack_stalker_") or aid.begins_with("clear_yard_log_") or aid.begins_with("clear_patrol_log_") or aid.begins_with("clear_extra_log_"):
+		if aid == "ch7_seal_altar" or aid == "ch7_attack_boss" or aid.begins_with("ch7_attack_stalker_") or aid.begins_with("ch2_attack_monster_") or aid.begins_with("clear_yard_log_") or aid.begins_with("clear_patrol_log_") or aid.begins_with("clear_extra_log_"):
 			_current_target.interact()
 			_update_interact_target()
 	return true
@@ -697,7 +697,7 @@ func trigger_interact() -> void:
 		return
 	if _current_target != null and is_instance_valid(_current_target) and _current_target.can_interact():
 		var is_chop: bool = _current_target.action_id.begins_with("clear_yard_log_") or _current_target.action_id.begins_with("clear_patrol_log_") or _current_target.action_id.begins_with("clear_extra_log_")
-		if (_current_target.action_id == "ch7_seal_altar" and QuestManager.is_ch7_lanterns_done()) or _current_target.action_id == "ch7_attack_boss" or _current_target.action_id.begins_with("ch7_attack_stalker_"):
+		if (_current_target.action_id == "ch7_seal_altar" and QuestManager.is_ch7_lanterns_done()) or _current_target.action_id == "ch7_attack_boss" or _current_target.action_id.begins_with("ch7_attack_stalker_") or _current_target.action_id.begins_with("ch2_attack_monster_"):
 			is_chop = true
 		if is_chop and is_melee_on_cooldown():
 			return

@@ -2088,14 +2088,30 @@ static func _spawn_rock_formation(
 	return holder
 
 
-static func spawn_creepy_monster(parent: Node3D, node_name: String, pos: Vector3, rot_y_rad: float = 0.0, anim_name: String = "idle", scale_mult: float = 1.05) -> Dictionary:
+# Slot model & tekstur gore Mini Boss 3 Bioma Bab 2 (siap diganti ke .glb rig baru per bioma kapan saja)
+const CH2_MINIBOSS_MODEL_PATHS: Dictionary = {
+	1: "res://assets/models/creepy_monster.glb",
+	2: "res://assets/models/creepy_monster.glb",
+	3: "res://assets/models/creepy_monster.glb",
+}
+const CH2_MINIBOSS_GORE_TEXTURES: Dictionary = {
+	1: "res://assets/textures/monsters/miniboss_jurang_akar_gore.jpg",
+	2: "res://assets/textures/monsters/miniboss_rawa_kabut_gore.jpg",
+	3: "res://assets/textures/monsters/miniboss_rimba_pembalak_gore.jpg",
+}
+
+
+static func spawn_creepy_monster(parent: Node3D, node_name: String, pos: Vector3, rot_y_rad: float = 0.0, anim_name: String = "idle", scale_mult: float = 1.05, custom_glb_path: String = "", albedo_tex_override: String = "") -> Dictionary:
 	var holder: Node3D = Node3D.new()
 	holder.name = node_name
 	holder.position = pos
 	holder.rotation.y = rot_y_rad
 	if parent != null:
 		parent.add_child(holder)
-	var glb_path: String = "res://assets/models/creepy_monster.glb"
+	var glb_path: String = custom_glb_path if (not custom_glb_path.is_empty() and ResourceLoader.exists(custom_glb_path)) else "res://assets/models/creepy_monster.glb"
+	var override_tex: Texture2D = null
+	if not albedo_tex_override.is_empty() and ResourceLoader.exists(albedo_tex_override):
+		override_tex = ResourceLoader.load(albedo_tex_override) as Texture2D
 	var ap: AnimationPlayer = null
 	if ResourceLoader.exists(glb_path):
 		var packed: PackedScene = ResourceLoader.load(glb_path) as PackedScene
@@ -2112,6 +2128,19 @@ static func spawn_creepy_monster(parent: Node3D, node_name: String, pos: Vector3
 						var mi: MeshInstance3D = cur as MeshInstance3D
 						mi.extra_cull_margin = 6.0
 						mi.ignore_occlusion_culling = true
+						if override_tex != null and mi.mesh != null:
+							var sc: int = mi.mesh.get_surface_count()
+							for si: int in range(sc):
+								var base_m: Material = mi.get_active_material(si)
+								var gore_m: StandardMaterial3D = null
+								if base_m is StandardMaterial3D:
+									gore_m = (base_m as StandardMaterial3D).duplicate() as StandardMaterial3D
+								else:
+									gore_m = StandardMaterial3D.new()
+								gore_m.albedo_texture = override_tex
+								gore_m.albedo_color = Color.WHITE
+								gore_m.roughness = 0.72
+								mi.set_surface_override_material(si, gore_m)
 					for ch: Node in cur.get_children():
 						stack.append(ch)
 				ap = _find_animation_player(inst)

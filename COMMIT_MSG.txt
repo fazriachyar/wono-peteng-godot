@@ -1,1 +1,1 @@
-v1.2.81 (v265): Bersihkan catatan teknis RPG dari UI & notifikasi + bundel Kayu Sakti & Belati Karat Rawa [APK_REQUIRED]
+v1.2.82 (v266): Mini Boss 3 Bioma Bab 2 (tekstur gore unik, cutscene cinematic & voiceline Bima berbeda) + Summon Pemburu Kabut Gelap [APK_REQUIRED]

@@ -114,6 +114,11 @@ var _fork_trigger_cooldown: float = 0.0
 # Mekanik Event Kabut & Langit Tiba-Tiba Gelap Total di Hutan Larangan (wajib diam & matikan senter!)
 var _blackout_state: int = 0
 var _ch2_dark_fog_cs_played: bool = false
+var _ch2_monsters: Array[Dictionary] = []
+var _ch2_next_fog_monster_uid: int = 1
+var _ch2_cs_target_monster: Node3D = null
+var _ch2_cs_target_anim: AnimationPlayer = null
+var _ch2_cs_target_light: OmniLight3D = null
 var _ch2_red_eyes_root: Node3D = null
 var _cs_ghost_darma: Node3D = null
 var _cs_ghost_darma_mats: Array[BaseMaterial3D] = []
@@ -187,6 +192,7 @@ func _ready() -> void:
 	QuestManager.ch7_boss_attacked.connect(_on_ch7_boss_attacked)
 	QuestManager.handgun_fired.connect(_on_ch7_handgun_fired)
 	QuestManager.ch7_stalker_attacked.connect(_on_ch7_stalker_attacked)
+	QuestManager.ch2_monster_attacked.connect(_on_ch2_monster_attacked)
 	GameManager.graphics_settings_changed.connect(_apply_graphics_settings)
 	_apply_graphics_settings()
 	GameManager.time_changed.connect(_on_day_or_time_changed)
@@ -362,6 +368,10 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	_ch2b_bridge_mid_voiced = false
 	_ch2b_gapura_voiced = false
 	_day2_supply_delay_timer = -1.0
+	_ch2_monsters.clear()
+	_ch2_cs_target_monster = null
+	_ch2_cs_target_anim = null
+	_ch2_cs_target_light = null
 	_ch2_in_fork_zone = false
 	_fork_trigger_cooldown = 2.0
 	TerrainBuilder.ch2_variant = GameManager.ch2_loop_seed if is_ch2 else 0
@@ -490,6 +500,7 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 			GameManager.ForestZone.RIMBA_PEMBALAK:
 				amb_path = "res://assets/audio/sfx/amb_bamboo_wind.ogg"
 		AudioManager.play_ambient(amb_path, -13.0)
+		_spawn_ch2_biome_miniboss(int(GameManager.ch2_zone))
 	else:
 		if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA:
 			var dy_s: float = TerrainBuilder.height_at(0.0, 28.0, false)
@@ -1130,6 +1141,7 @@ func _process(delta: float) -> void:
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2:
 		_update_cave_stealth(delta)
 		_update_blackout_fog_event(delta)
+		_update_ch2_monsters(delta)
 	elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_4 and QuestManager.ch4_chase_completed and (_ch4_chase == null or not _ch4_chase.active):
 		_update_blackout_fog_event(delta)
 	elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5 and QuestManager.ch5_blackout_active:
@@ -2122,6 +2134,60 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_end = Vector3(0.0, fy + 1.8, 1.0)
 			AudioManager.play_voice("res://assets/audio/voices/voice_bima_enter_forest.ogg")
 			subtitle = "KEMBALI KE POS SEKTOR IV (CAMP POLHUT).\nSemua bukti sudah di tangan Bima. Gunakan Radio HT untuk menentukan keputusan akhir..."
+		"ch2_miniboss_jurang_akar":
+			_story_cs_duration = 8.8
+			var mb_j: Node3D = _ch2_cs_target_monster
+			var m_pos_j: Vector3 = mb_j.global_position if is_instance_valid(mb_j) else (p_pos + fwd * 8.0)
+			var to_p_j: Vector3 = Vector3(p_pos.x - m_pos_j.x, 0.0, p_pos.z - m_pos_j.z)
+			to_p_j = to_p_j.normalized() if to_p_j.length_squared() > 0.01 else Vector3(0.0, 0.0, -1.0)
+			var right_j: Vector3 = Vector3.UP.cross(to_p_j).normalized()
+			if is_instance_valid(mb_j):
+				mb_j.look_at(Vector3(p_pos.x, mb_j.global_position.y, p_pos.z), Vector3.UP)
+				_attach_ch2_cs_rim_light(mb_j, Color(0.90, 0.16, 0.12), 2.8)
+			_story_cs_cam_start = m_pos_j + to_p_j * 5.2 - right_j * 1.4 + Vector3(0.0, 0.55, 0.0)
+			_story_cs_cam_end = m_pos_j + to_p_j * 2.85 + right_j * 0.45 + Vector3(0.0, 1.82, 0.0)
+			_story_cs_look_start = m_pos_j + Vector3(0.0, 0.65, 0.0)
+			_story_cs_look_end = m_pos_j + Vector3(0.0, 1.92, 0.0)
+			AudioManager.play_sfx("res://assets/audio/sfx/ch7_boss_roar.ogg", -2.5, -0.12)
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch2_miniboss_jurang.ogg", -0.8)
+			GameManager.horror_pulse.emit(0.85)
+			subtitle = "Bima: \"Ya Tuhan... makhluk apa itu?! Tubuhnya penuh akar sama darah kering... Mundur, jangan sampai ketangkap!\""
+		"ch2_miniboss_rawa_kabut":
+			_story_cs_duration = 10.8
+			var mb_r: Node3D = _ch2_cs_target_monster
+			var m_pos_r: Vector3 = mb_r.global_position if is_instance_valid(mb_r) else (p_pos + fwd * 8.0)
+			var to_p_r: Vector3 = Vector3(p_pos.x - m_pos_r.x, 0.0, p_pos.z - m_pos_r.z)
+			to_p_r = to_p_r.normalized() if to_p_r.length_squared() > 0.01 else Vector3(0.0, 0.0, -1.0)
+			var right_r: Vector3 = Vector3.UP.cross(to_p_r).normalized()
+			if is_instance_valid(mb_r):
+				mb_r.look_at(Vector3(p_pos.x, mb_r.global_position.y, p_pos.z), Vector3.UP)
+				_attach_ch2_cs_rim_light(mb_r, Color(0.32, 0.85, 0.42), 2.5)
+			_story_cs_cam_start = m_pos_r + to_p_r * 4.4 - right_r * 4.2 + Vector3(0.0, 0.82, 0.0)
+			_story_cs_cam_end = m_pos_r + to_p_r * 3.15 + right_r * 2.1 + Vector3(0.0, 1.58, 0.0)
+			_story_cs_look_start = m_pos_r + Vector3(0.0, 1.25, 0.0)
+			_story_cs_look_end = m_pos_r + Vector3(0.0, 1.78, 0.0)
+			AudioManager.play_sfx("res://assets/audio/sfx/ch4_hunter_growl.ogg", -2.0, 0.04)
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch2_miniboss_rawa.ogg", -0.8)
+			GameManager.horror_pulse.emit(0.82)
+			subtitle = "Bima: \"Bau bangkai apa ini... Ya ampun, ada sesuatu keluar dari rawa! Kulitnya membusuk semua... sial, dia langsung ngarah ke sini!\""
+		"ch2_miniboss_rimba_pembalak":
+			_story_cs_duration = 8.2
+			var mb_p: Node3D = _ch2_cs_target_monster
+			var m_pos_p: Vector3 = mb_p.global_position if is_instance_valid(mb_p) else (p_pos + fwd * 8.0)
+			var to_p_p: Vector3 = Vector3(p_pos.x - m_pos_p.x, 0.0, p_pos.z - m_pos_p.z)
+			to_p_p = to_p_p.normalized() if to_p_p.length_squared() > 0.01 else Vector3(0.0, 0.0, -1.0)
+			var right_p: Vector3 = Vector3.UP.cross(to_p_p).normalized()
+			if is_instance_valid(mb_p):
+				mb_p.look_at(Vector3(p_pos.x, mb_p.global_position.y, p_pos.z), Vector3.UP)
+				_attach_ch2_cs_rim_light(mb_p, Color(0.98, 0.34, 0.14), 3.0)
+			_story_cs_cam_start = m_pos_p + to_p_p * 5.6 + right_p * 2.6 + Vector3(0.0, 1.65, 0.0)
+			_story_cs_cam_end = m_pos_p + to_p_p * 2.55 - right_p * 0.35 + Vector3(0.0, 1.52, 0.0)
+			_story_cs_look_start = m_pos_p + Vector3(0.0, 1.45, 0.0)
+			_story_cs_look_end = m_pos_p + Vector3(0.0, 1.88, 0.0)
+			AudioManager.play_sfx("res://assets/audio/sfx/jumpscare_stinger_short.ogg", -3.0, 0.04)
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch2_miniboss_pembalak.ogg", -0.8)
+			GameManager.horror_pulse.emit(0.92)
+			subtitle = "Bima: \"Pantas aja kamp pembalak ini kosong melompong... Dia yang ngabisin mereka semua! Awas, siapkan senjata!\""
 		"ch2_dark_fog_eyes":
 			_story_cs_duration = 35.5
 			_blackout_factor = 1.0
@@ -2915,6 +2981,54 @@ func _update_story_cutscene(delta: float) -> void:
 			menu_camera.global_position = Vector3(lerpf(1.4, 0.4, be_tb1), ty_u + 1.82, lerpf(-54.0, -53.2, be_tb1))
 			menu_camera.look_at(Vector3(-3.5, ty_u + 1.32, -57.9), Vector3.UP)
 			menu_camera.fov = lerpf(58.0, 52.0, be_tb1)
+	elif _story_cs_id == "ch2_miniboss_jurang_akar":
+		var sh_j: float = sin(_story_cs_time * 28.0) * (0.045 if (_story_cs_time >= 1.2 and _story_cs_time <= 3.6) else 0.015)
+		menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, ease_t) + Vector3(sh_j, sh_j * 0.6, 0.0)
+		menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, ease_t), Vector3.UP)
+		menu_camera.fov = lerpf(64.0, 46.0, ease_t)
+		if _story_cs_time >= 1.2 and _story_cs_beat < 1:
+			_story_cs_beat = 1
+			if is_instance_valid(_ch2_cs_target_anim):
+				WorldBuilder.play_npc_animation(_ch2_cs_target_anim, "scream")
+			GameManager.trigger_haptic(85, 0.9)
+		if _story_cs_time >= 5.2 and _story_cs_beat < 2:
+			_story_cs_beat = 2
+			if is_instance_valid(_ch2_cs_target_anim):
+				WorldBuilder.play_npc_animation(_ch2_cs_target_anim, "attack")
+	elif _story_cs_id == "ch2_miniboss_rawa_kabut":
+		var sway_r: float = sin(_story_cs_time * 1.9) * 0.14
+		var sh_r: float = sin(_story_cs_time * 22.0) * (0.04 if (_story_cs_time >= 5.6 and _story_cs_time <= 7.8) else 0.012)
+		menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, ease_t) + Vector3(sh_r, sway_r, 0.0)
+		menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, ease_t), Vector3.UP)
+		menu_camera.fov = lerpf(66.0, 48.0, ease_t)
+		if _story_cs_time >= 2.0 and _story_cs_beat < 1:
+			_story_cs_beat = 1
+			if is_instance_valid(_ch2_cs_target_anim):
+				WorldBuilder.play_npc_animation(_ch2_cs_target_anim, "attack_2")
+		if _story_cs_time >= 5.6 and _story_cs_beat < 2:
+			_story_cs_beat = 2
+			AudioManager.play_sfx("res://assets/audio/sfx/ch7_boss_roar.ogg", -2.2, 0.08)
+			GameManager.horror_pulse.emit(0.88)
+			GameManager.trigger_haptic(80, 0.88)
+			if is_instance_valid(_ch2_cs_target_anim):
+				WorldBuilder.play_npc_animation(_ch2_cs_target_anim, "scream")
+	elif _story_cs_id == "ch2_miniboss_rimba_pembalak":
+		var snap_t: float = clampf(_story_cs_time / 2.2, 0.0, 1.0)
+		var snap_e: float = 1.0 - pow(1.0 - snap_t, 3.0)
+		var sh_p: float = sin(_story_cs_time * 34.0) * (0.06 if (_story_cs_time >= 1.0 and _story_cs_time <= 3.2) else 0.018)
+		menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, snap_e) + Vector3(sh_p, -sh_p * 0.5, 0.0)
+		menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, snap_e), Vector3.UP)
+		menu_camera.fov = lerpf(58.0, 42.0, snap_e)
+		if _story_cs_time >= 1.0 and _story_cs_beat < 1:
+			_story_cs_beat = 1
+			AudioManager.play_sfx("res://assets/audio/sfx/ch7_boss_roar.ogg", -1.8, 0.02)
+			GameManager.trigger_haptic(95, 0.95)
+			if is_instance_valid(_ch2_cs_target_anim):
+				WorldBuilder.play_npc_animation(_ch2_cs_target_anim, "scream")
+		if _story_cs_time >= 4.6 and _story_cs_beat < 2:
+			_story_cs_beat = 2
+			if is_instance_valid(_ch2_cs_target_anim):
+				WorldBuilder.play_npc_animation(_ch2_cs_target_anim, "attack_2")
 	elif _story_cs_id == "ch2_dark_fog_eyes":
 		_blackout_factor = 1.0
 		var sweep: float = sin(_story_cs_time * 0.45) * 0.5 + 0.5
@@ -3085,6 +3199,12 @@ func _finish_story_cutscene() -> void:
 	elif finished_id == "ch3_darma_confront":
 		AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -4.0, 0.02)
 		_sync_ch3_npcs()
+	elif finished_id == "ch2_miniboss_jurang_akar" or finished_id == "ch2_miniboss_rawa_kabut" or finished_id == "ch2_miniboss_rimba_pembalak":
+		if is_instance_valid(_ch2_cs_target_light):
+			_ch2_cs_target_light.queue_free()
+		_ch2_cs_target_light = null
+		_ch2_cs_target_monster = null
+		_ch2_cs_target_anim = null
 	elif finished_id == "ch2_dark_fog_eyes":
 		GameManager.set_flashlight(false)
 		if player != null and player.flashlight != null:
@@ -3452,8 +3572,11 @@ func _update_blackout_fog_event(delta: float) -> void:
 					_blackout_state = 3
 					_blackout_timer = 2.5
 					GameManager.record_segment_fail("blackout_fog")
+					var is_ch2_fog: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2)
 					var msg: String = "Sentermu menyala saat langit gelap total! Sosok gelap langsung menerkammu!" if GameManager.flashlight_on else "Kamu bergerak di tengah kabut gelap total! Sosok gelap langsung menerkammu!"
-					_trigger_instant_jumpscare(28.0, msg)
+					_trigger_instant_jumpscare(18.0 if is_ch2_fog else 28.0, msg)
+					if is_ch2_fog:
+						_summon_ch2_dark_fog_monster()
 			else:
 				_blackout_violation = maxf(0.0, _blackout_violation - delta)
 			if _blackout_timer <= 0.0:
@@ -3936,6 +4059,23 @@ func _on_ch7_handgun_fired(origin: Vector3, direction: Vector3) -> void:
 	var best_score: float = 0.92
 	var best_stalker: Dictionary = {}
 	var boss7: Ch7EntityBoss = null
+	var best_ch2_mon: Dictionary = {}
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2 and not _ch2_monsters.is_empty():
+		for entry_m: Dictionary in _ch2_monsters:
+			if bool(entry_m.get("dead", false)):
+				continue
+			var mn: Node3D = entry_m.get("node", null) as Node3D
+			if mn == null or not is_instance_valid(mn):
+				continue
+			var m_target: Vector3 = mn.global_position + Vector3(0.0, 1.35, 0.0)
+			var to_m: Vector3 = m_target - origin
+			var dist_m: float = to_m.length()
+			if dist_m > 0.2 and dist_m <= 26.0:
+				var dot_m: float = dir.dot(to_m / dist_m)
+				if dot_m >= best_score:
+					best_score = dot_m
+					best_kind = "ch2_monster"
+					best_ch2_mon = entry_m
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_7 and not _ch7_refs.is_empty():
 		boss7 = _ch7_refs.get("boss", null) as Ch7EntityBoss
 		if is_instance_valid(boss7) and not QuestManager.ch7_boss_defeated:
@@ -3967,6 +4107,16 @@ func _on_ch7_handgun_fired(origin: Vector3, direction: Vector3) -> void:
 						best_kind = "stalker"
 						best_stalker = d
 
+	if best_kind == "ch2_monster" and not best_ch2_mon.is_empty():
+		var mn_hit: Node3D = best_ch2_mon.get("node", null) as Node3D
+		if mn_hit != null and is_instance_valid(mn_hit):
+			_spawn_bullet_impact_vfx(mn_hit.global_position + Vector3(0.0, 1.35, 0.0), true)
+		_apply_ch2_monster_damage(best_ch2_mon, 34.0, "handgun", origin)
+		if player != null and player.has_method("add_camera_punch"):
+			player.call("add_camera_punch", 0.34)
+		if mobile_hud != null and mobile_hud.has_method("trigger_handgun_hitmarker"):
+			mobile_hud.call("trigger_handgun_hitmarker", bool(best_ch2_mon.get("dead", false)))
+		return
 	if best_kind == "boss" and is_instance_valid(boss7):
 		_spawn_bullet_impact_vfx(boss7.global_position + Vector3(0.0, 1.45, 0.0), true)
 		boss7.receive_gunshot_hit(origin)
@@ -4146,6 +4296,409 @@ func _defeat_ch7_stalker(d: Dictionary) -> void:
 			d["anim_name"] = chosen_d
 			sa.speed_scale = 1.0
 			sa.play(chosen_d, 0.12)
+
+
+func _attach_ch2_cs_rim_light(target: Node3D, col: Color, energy: float) -> void:
+	if is_instance_valid(_ch2_cs_target_light):
+		_ch2_cs_target_light.queue_free()
+	var rl: OmniLight3D = OmniLight3D.new()
+	rl.name = "Ch2CutsceneRimLight"
+	rl.position = Vector3(0.0, 1.75, 1.15)
+	rl.light_color = col
+	rl.light_energy = energy
+	rl.omni_range = 6.5
+	rl.shadow_enabled = false
+	target.add_child(rl)
+	_ch2_cs_target_light = rl
+
+
+func _build_ch2_combat_monster(mon_id: String, display_name: String, spawn_pos: Vector3, scale_mult: float, max_hp: float, speed_patrol: float, speed_chase: float, atk_dmg: float, is_miniboss: bool, biome_zone: int, custom_glb: String, gore_tex: String) -> Dictionary:
+	if world_root == null or not is_instance_valid(world_root):
+		return {}
+	var holder: Node3D = Node3D.new()
+	holder.name = "Ch2Monster_" + mon_id
+	holder.position = spawn_pos
+	world_root.add_child(holder)
+	var m_res: Dictionary = WorldBuilder.spawn_creepy_monster(holder, "Model_" + mon_id, Vector3.ZERO, PI, "mutant_idle", scale_mult, custom_glb, gore_tex)
+
+	var hit_int: Interactable = Interactable.new()
+	hit_int.name = "Ch2MonsterHit_" + mon_id
+	hit_int.prompt_label = "Serang %s" % display_name
+	hit_int.action_id = "ch2_attack_monster_" + mon_id
+	hit_int.interact_context = "chop"
+	hit_int.one_shot = false
+	hit_int.disappear_on_use = false
+	hit_int.interact_radius = 3.55
+	hit_int.position = Vector3(0.0, 1.35, 0.0)
+	var cs: CollisionShape3D = CollisionShape3D.new()
+	var cap: CapsuleShape3D = CapsuleShape3D.new()
+	cap.radius = 0.95 if is_miniboss else 0.88
+	cap.height = 2.65 if is_miniboss else 2.45
+	cs.shape = cap
+	hit_int.add_child(cs)
+	holder.add_child(hit_int)
+
+	# 3D HP Bar di atas kepala (tanpa angka teknis)
+	var hp_root: Node3D = Node3D.new()
+	hp_root.name = "Ch2HpBar_" + mon_id
+	hp_root.position = Vector3(0.0, 2.95 if is_miniboss else 2.65, 0.0)
+	holder.add_child(hp_root)
+
+	var b_mat: StandardMaterial3D = StandardMaterial3D.new()
+	b_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	b_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	b_mat.albedo_color = Color(0.24, 0.04, 0.04, 0.92)
+	b_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var b_mi: MeshInstance3D = MeshInstance3D.new()
+	var b_q: QuadMesh = QuadMesh.new()
+	b_q.size = Vector2(1.36 if is_miniboss else 1.10, 0.18 if is_miniboss else 0.15)
+	b_mi.mesh = b_q
+	b_mi.position = Vector3(0.0, 0.0, -0.004)
+	b_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	b_mi.material_override = b_mat
+	hp_root.add_child(b_mi)
+
+	var bg_mat: StandardMaterial3D = StandardMaterial3D.new()
+	bg_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bg_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bg_mat.albedo_color = Color(0.05, 0.04, 0.05, 0.90)
+	bg_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var bg_mi: MeshInstance3D = MeshInstance3D.new()
+	var bg_q: QuadMesh = QuadMesh.new()
+	bg_q.size = Vector2(1.30 if is_miniboss else 1.04, 0.13 if is_miniboss else 0.11)
+	bg_mi.mesh = bg_q
+	bg_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bg_mi.material_override = bg_mat
+	hp_root.add_child(bg_mi)
+
+	var fill_w: float = 1.24 if is_miniboss else 0.98
+	var fill_pivot: Node3D = Node3D.new()
+	fill_pivot.name = "HpFillPivot"
+	fill_pivot.position = Vector3(-fill_w * 0.5, 0.0, 0.008)
+	hp_root.add_child(fill_pivot)
+
+	var fill_mat: StandardMaterial3D = StandardMaterial3D.new()
+	fill_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fill_mat.albedo_color = Color(0.86, 0.16, 0.12) if is_miniboss else Color(0.92, 0.36, 0.14)
+	fill_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var fill_mi: MeshInstance3D = MeshInstance3D.new()
+	var fill_q: QuadMesh = QuadMesh.new()
+	fill_q.size = Vector2(fill_w, 0.10 if is_miniboss else 0.085)
+	fill_mi.mesh = fill_q
+	fill_mi.position = Vector3(fill_w * 0.5, 0.0, 0.0)
+	fill_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fill_mi.material_override = fill_mat
+	fill_pivot.add_child(fill_mi)
+
+	var entry: Dictionary = {
+		"id": mon_id,
+		"name": display_name,
+		"node": holder,
+		"anim": m_res.get("anim", null),
+		"anim_name": "mutant_idle",
+		"hit_interact": hit_int,
+		"hp_bar_root": hp_root,
+		"hp_fill_pivot": fill_pivot,
+		"hp_fill_mat": fill_mat,
+		"hp": max_hp,
+		"max_hp": max_hp,
+		"speed_patrol": speed_patrol,
+		"speed_chase": speed_chase,
+		"atk_dmg": atk_dmg,
+		"is_miniboss": is_miniboss,
+		"biome_zone": biome_zone,
+		"home": spawn_pos,
+		"target": spawn_pos,
+		"wait": 0.4,
+		"hit_cd": 0.0,
+		"hit_react": 0.0,
+		"attack_cd": 1.2,
+		"poison_timer": 0.0,
+		"poison_dps": 4.5,
+		"dead": false,
+		"force_aggro": not is_miniboss,
+	}
+	_ch2_monsters.append(entry)
+	return entry
+
+
+func _spawn_ch2_biome_miniboss(zone_i: int) -> void:
+	if zone_i < 1 or zone_i > 3:
+		return
+	if bool(QuestManager.ch2_miniboss_defeated.get(str(zone_i), false)):
+		return
+	var mb_name: String = "Penunggu Akar Berdarah"
+	var mz: float = 36.0
+	var mx_off: float = 5.5
+	var max_hp: float = 75.0
+	var sc: float = 1.16
+	var sp_p: float = 2.3
+	var sp_c: float = 4.0
+	var dmg: float = 22.0
+	if zone_i == 2:
+		mb_name = "Penunggu Bangkai Rawa"
+		mz = 28.0
+		mx_off = -6.0
+		max_hp = 75.0
+		sc = 1.15
+		sp_p = 2.2
+		sp_c = 3.9
+		dmg = 22.0
+	elif zone_i == 3:
+		mb_name = "Penunggu Jagal Rimba"
+		mz = 30.0
+		mx_off = 6.5
+		max_hp = 80.0
+		sc = 1.18
+		sp_p = 2.4
+		sp_c = 4.15
+		dmg = 24.0
+	var mx: float = TerrainBuilder.ch2_trail_x(mz) + mx_off
+	var my: float = TerrainBuilder.height_at(mx, mz, true)
+	var custom_glb: String = str(WorldBuilder.CH2_MINIBOSS_MODEL_PATHS.get(zone_i, ""))
+	var gore_tex: String = str(WorldBuilder.CH2_MINIBOSS_GORE_TEXTURES.get(zone_i, ""))
+	_build_ch2_combat_monster(
+		"miniboss_%d" % zone_i,
+		mb_name,
+		Vector3(mx, my, mz),
+		sc,
+		max_hp,
+		sp_p,
+		sp_c,
+		dmg,
+		true,
+		zone_i,
+		custom_glb,
+		gore_tex
+	)
+
+
+func _summon_ch2_dark_fog_monster() -> void:
+	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_2 or player == null or not is_instance_valid(player):
+		return
+	var alive_fog: int = 0
+	for d: Dictionary in _ch2_monsters:
+		if not bool(d.get("is_miniboss", false)) and not bool(d.get("dead", false)):
+			alive_fog += 1
+	if alive_fog >= 2:
+		return
+	var fwd: Vector3 = -player.global_transform.basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized() if fwd.length_squared() > 0.01 else Vector3(0.0, 0.0, 1.0)
+	var side: Vector3 = Vector3.UP.cross(fwd).normalized()
+	var flank_sign: float = -1.0 if (randi() % 2 == 0) else 1.0
+	var dist_spawn: float = randf_range(13.5, 17.0)
+	var raw_pos: Vector3 = player.global_position + fwd * (dist_spawn * 0.72) + side * (flank_sign * dist_spawn * 0.68)
+	var sx: float = clampf(raw_pos.x, -24.0, 24.0)
+	var sz: float = clampf(raw_pos.z, -52.0, 72.0)
+	var sy: float = TerrainBuilder.height_at(sx, sz, true)
+	var uid: int = _ch2_next_fog_monster_uid
+	_ch2_next_fog_monster_uid += 1
+	var entry: Dictionary = _build_ch2_combat_monster(
+		"fog_%d" % uid,
+		"Pemburu Kabut",
+		Vector3(sx, sy, sz),
+		0.94,
+		42.0,
+		2.5,
+		4.1,
+		16.0,
+		false,
+		int(GameManager.ch2_zone),
+		"",
+		""
+	)
+	if not entry.is_empty():
+		AudioManager.play_sfx_3d("res://assets/audio/sfx/ch7_boss_roar.ogg", Vector3(sx, sy + 1.5, sz), -2.5, 42.0)
+		AudioManager.play_sfx_3d("res://assets/audio/sfx/ghost_footstep_rush.ogg", Vector3(sx, sy + 1.0, sz), -3.0, 32.0)
+		GameManager.push_notification("Sosok Muncul dari Balik Pepohonan!", "Cahaya dan gerakanmu memancing pemburu keluar dari kabut gelap!", 4.2)
+
+
+func _update_ch2_monsters(delta: float) -> void:
+	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_2 or GameManager.state != GameManager.GameState.PLAYING:
+		return
+	if player == null or not is_instance_valid(player) or _ch2_monsters.is_empty():
+		return
+	var cam_live: Camera3D = get_viewport().get_camera_3d() if get_viewport() != null else null
+	for d: Dictionary in _ch2_monsters:
+		var mn: Node3D = d.get("node", null) as Node3D
+		if mn == null or not is_instance_valid(mn) or bool(d.get("dead", false)):
+			continue
+		var hp_root: Node3D = d.get("hp_bar_root", null) as Node3D
+		if hp_root != null and is_instance_valid(hp_root):
+			var dist_bar: float = player.global_position.distance_to(mn.global_position)
+			hp_root.visible = (dist_bar <= 24.0)
+			if hp_root.visible and cam_live != null:
+				var look_t: Vector3 = hp_root.global_position * 2.0 - cam_live.global_position
+				look_t.y = hp_root.global_position.y
+				if hp_root.global_position.distance_squared_to(look_t) > 0.001:
+					hp_root.look_at(look_t, Vector3.UP)
+			var fill_p: Node3D = d.get("hp_fill_pivot", null) as Node3D
+			if fill_p != null and is_instance_valid(fill_p):
+				fill_p.scale.x = maxf(0.001, clampf(float(d.get("hp", 42.0)) / maxf(1.0, float(d.get("max_hp", 42.0))), 0.0, 1.0))
+			var fill_m: StandardMaterial3D = d.get("hp_fill_mat", null) as StandardMaterial3D
+			if fill_m != null:
+				var base_c: Color = Color(0.86, 0.16, 0.12) if bool(d.get("is_miniboss", false)) else Color(0.92, 0.36, 0.14)
+				fill_m.albedo_color = Color(1.0, 0.95, 0.78) if float(d.get("hit_react", 0.0)) > 0.20 else (Color(0.32, 0.94, 0.36) if float(d.get("poison_timer", 0.0)) > 0.0 else base_c)
+		if _intro_active or _story_cs_active or player.input_locked:
+			continue
+
+		var dist_p: float = Vector2(player.global_position.x - mn.global_position.x, player.global_position.z - mn.global_position.z).length()
+		# Cutscene cinematic pertama kali bertemu Mini Boss di tiap bioma
+		if bool(d.get("is_miniboss", false)) and dist_p <= 20.0:
+			var bz: int = int(d.get("biome_zone", 0))
+			var bz_key: String = str(bz)
+			if bz in [1, 2, 3] and not bool(QuestManager.ch2_miniboss_cs_seen.get(bz_key, false)):
+				QuestManager.ch2_miniboss_cs_seen[bz_key] = true
+				_ch2_cs_target_monster = mn
+				_ch2_cs_target_anim = d.get("anim", null) as AnimationPlayer
+				var cs_id: String = "ch2_miniboss_jurang_akar" if bz == 1 else ("ch2_miniboss_rawa_kabut" if bz == 2 else "ch2_miniboss_rimba_pembalak")
+				_start_story_cutscene(cs_id)
+				return
+
+		# Poison DoT dari Belati Karat Rawa
+		var p_tmr: float = float(d.get("poison_timer", 0.0))
+		if p_tmr > 0.0:
+			p_tmr = maxf(0.0, p_tmr - delta)
+			d["poison_timer"] = p_tmr
+			var p_hp: float = maxf(0.0, float(d.get("hp", 42.0)) - float(d.get("poison_dps", 4.5)) * delta)
+			d["hp"] = p_hp
+			if p_hp <= 0.0:
+				_defeat_ch2_monster(d)
+				continue
+
+		d["hit_cd"] = maxf(0.0, float(d.get("hit_cd", 0.0)) - delta)
+		var hit_react: float = maxf(0.0, float(d.get("hit_react", 0.0)) - delta)
+		d["hit_react"] = hit_react
+		if hit_react > 0.0:
+			continue
+		var atk_cd: float = maxf(0.0, float(d.get("attack_cd", 0.0)) - delta)
+		d["attack_cd"] = atk_cd
+
+		var force_aggro: bool = bool(d.get("force_aggro", false))
+		var detect_r: float = 28.0 if force_aggro else (19.0 if GameManager.flashlight_on else 12.5)
+		var tgt: Vector3 = d.get("target", mn.global_position) as Vector3
+		var wait_t: float = float(d.get("wait", 0.0))
+		var spd: float = float(d.get("speed_patrol", 2.3))
+		var want_anim: String = "mutant_idle"
+		if dist_p < detect_r:
+			tgt = player.global_position
+			d["target"] = tgt
+			wait_t = 0.0
+			spd = float(d.get("speed_chase", 4.0)) * GameManager.get_enemy_speed_multiplier("ch2_monster")
+			want_anim = "run"
+		elif wait_t > 0.0:
+			wait_t -= delta
+			spd = 0.0
+			want_anim = "mutant_idle"
+		else:
+			var d_tgt: float = Vector2(tgt.x - mn.global_position.x, tgt.z - mn.global_position.z).length()
+			if d_tgt < 2.2:
+				var home_p: Vector3 = d.get("home", mn.global_position) as Vector3
+				var ang: float = randf() * TAU
+				var rad: float = randf_range(5.0, 11.5)
+				var nx_t: float = clampf(home_p.x + cos(ang) * rad, -22.0, 22.0)
+				var nz_t: float = clampf(home_p.z + sin(ang) * rad, -45.0, 70.0)
+				tgt = Vector3(nx_t, TerrainBuilder.height_at(nx_t, nz_t, true), nz_t)
+				d["target"] = tgt
+				wait_t = randf_range(0.8, 2.0)
+		d["wait"] = wait_t
+		if spd > 0.0:
+			var dir: Vector3 = tgt - mn.global_position
+			dir.y = 0.0
+			if dir.length_squared() > 0.04:
+				dir = dir.normalized()
+				var npx: float = mn.global_position.x + dir.x * spd * delta
+				var npz: float = mn.global_position.z + dir.z * spd * delta
+				mn.global_position = Vector3(npx, TerrainBuilder.height_at(npx, npz, true), npz)
+				mn.look_at(mn.global_position + dir, Vector3.UP)
+		if dist_p < 2.05 and atk_cd <= 0.0:
+			d["attack_cd"] = 3.2 if bool(d.get("is_miniboss", false)) else 3.8
+			want_anim = "attack"
+			AudioManager.play_sfx_3d("res://assets/audio/sfx/jumpscare_guardian_ch2.ogg", mn.global_position, -2.0, 36.0)
+			GameManager.apply_damage(float(d.get("atk_dmg", 18.0)), "Serangan %s" % str(d.get("name", "Penunggu")))
+		var sa: AnimationPlayer = d.get("anim", null) as AnimationPlayer
+		if sa != null and is_instance_valid(sa) and str(d.get("anim_name", "")) != want_anim:
+			d["anim_name"] = want_anim
+			WorldBuilder.play_npc_animation(sa, want_anim)
+
+
+func _on_ch2_monster_attacked(monster_id: String) -> void:
+	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_2 or player == null:
+		return
+	for d: Dictionary in _ch2_monsters:
+		if str(d.get("id", "")) == monster_id:
+			if bool(d.get("dead", false)) or float(d.get("hit_cd", 0.0)) > 0.0:
+				return
+			var wid_s: String = player.get_active_melee_weapon()
+			var melee_dmg: float = 6.0 if wid_s == "kayu_sakti" else (10.5 if wid_s == "belati_karat" else (14.0 if wid_s == "golok" else 24.0))
+			_apply_ch2_monster_damage(d, melee_dmg, wid_s, player.global_position)
+			return
+
+
+func _apply_ch2_monster_damage(d: Dictionary, dmg: float, weapon_id: String, from_pos: Vector3) -> void:
+	if bool(d.get("dead", false)):
+		return
+	var mn: Node3D = d.get("node", null) as Node3D
+	if mn == null or not is_instance_valid(mn):
+		return
+	d["hit_cd"] = 0.28 if weapon_id == "belati_karat" else (0.30 if weapon_id == "golok" else (0.48 if weapon_id == "kayu_sakti" else 0.42))
+	d["hit_react"] = 0.34 if weapon_id == "belati_karat" else (0.36 if weapon_id == "golok" else (0.30 if weapon_id == "kayu_sakti" else 0.46))
+	d["force_aggro"] = true
+	var new_hp: float = maxf(0.0, float(d.get("hp", 42.0)) - dmg)
+	d["hp"] = new_hp
+	if weapon_id == "belati_karat" and new_hp > 0.0:
+		d["poison_timer"] = 6.0
+		d["poison_dps"] = 4.5
+	var away: Vector3 = Vector3(mn.global_position.x - from_pos.x, 0.0, mn.global_position.z - from_pos.z)
+	away = away.normalized() if away.length_squared() > 0.001 else Vector3(0.0, 0.0, -1.0)
+	var nx: float = mn.global_position.x + away.x * 0.95
+	var nz: float = mn.global_position.z + away.z * 0.95
+	mn.global_position = Vector3(nx, TerrainBuilder.height_at(nx, nz, true), nz)
+	AudioManager.play_sfx("res://assets/audio/sfx/sfx_axe_boss_impact.ogg", -1.5, 0.08)
+	if weapon_id != "handgun":
+		AudioManager.play_sfx("res://assets/audio/sfx/wood_chop.ogg", -3.0, 0.08)
+	GameManager.trigger_haptic(55, 0.85)
+	GameManager.horror_pulse.emit(0.45)
+	var sa: AnimationPlayer = d.get("anim", null) as AnimationPlayer
+	if sa != null and is_instance_valid(sa):
+		d["anim_name"] = "reaction_hit"
+		WorldBuilder.play_npc_animation(sa, "reaction_hit")
+	if new_hp <= 0.0:
+		_defeat_ch2_monster(d)
+
+
+func _defeat_ch2_monster(d: Dictionary) -> void:
+	d["dead"] = true
+	d["hp"] = 0.0
+	var hp_root: Node3D = d.get("hp_bar_root", null) as Node3D
+	if hp_root != null and is_instance_valid(hp_root):
+		hp_root.visible = false
+	var hit_int: Interactable = d.get("hit_interact", null) as Interactable
+	if hit_int != null and is_instance_valid(hit_int):
+		hit_int.visible = false
+		hit_int.collision_layer = 0
+	var sa: AnimationPlayer = d.get("anim", null) as AnimationPlayer
+	if sa != null and is_instance_valid(sa):
+		var chosen_d: String = ""
+		for an: String in sa.get_animation_list():
+			if an.to_lower().contains("death"):
+				chosen_d = an
+				break
+		if not chosen_d.is_empty():
+			var ar: Animation = sa.get_animation(chosen_d)
+			if ar != null:
+				ar.loop_mode = Animation.LOOP_NONE
+			d["anim_name"] = chosen_d
+			sa.speed_scale = 1.0
+			sa.play(chosen_d, 0.12)
+	if bool(d.get("is_miniboss", false)):
+		var bz: int = int(d.get("biome_zone", 0))
+		if bz in [1, 2, 3]:
+			QuestManager.ch2_miniboss_defeated[str(bz)] = true
+		GameManager.push_notification("%s Tumbang!" % str(d.get("name", "Penunggu")), "Suasana hutan sedikit mereda... tetap waspada saat melangkah.", 4.2)
+	else:
+		GameManager.push_notification("Pemburu Kabut Tumbang!", "Sosok dari balik kabut berhasil dipukul mundur.", 3.4)
 
 
 func _sync_ch7_props() -> void:

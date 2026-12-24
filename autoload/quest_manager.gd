@@ -5,6 +5,7 @@ signal inventory_updated()
 signal dialogue_logged(speaker: String, text: String)
 signal ch7_boss_attacked()
 signal ch7_stalker_attacked(stalker_index: int)
+signal ch2_monster_attacked(monster_id: String)
 signal logbook_reader_requested(first_time: bool)
 signal keypad_puzzle_requested(puzzle_id: String, title: String, clue_text: String, expected_code: String)
 signal warung_shop_requested()
@@ -20,6 +21,8 @@ var ch1_axe_collected: bool = false
 var ch2_golok_collected: bool = false
 var ch2_kayu_sakti_collected: bool = false
 var ch2_belati_karat_collected: bool = false
+var ch2_miniboss_cs_seen: Dictionary = {}
+var ch2_miniboss_defeated: Dictionary = {}
 var quick_slots: Array[String] = ["flashlight", "", "", "", ""]
 var ch1_phone_tutorial_done: bool = false
 var ch1_phone_tutorial_apps: Array[String] = []
@@ -212,6 +215,8 @@ func reset_all() -> void:
 	ch2_golok_collected = false
 	ch2_kayu_sakti_collected = false
 	ch2_belati_karat_collected = false
+	ch2_miniboss_cs_seen.clear()
+	ch2_miniboss_defeated.clear()
 	quick_slots = ["flashlight", "", "", "", ""]
 	ch1_phone_tutorial_done = false
 	ch1_phone_tutorial_apps.clear()
@@ -2037,6 +2042,8 @@ func is_ch2_supply_taken(spot_key: String) -> bool:
 
 
 func is_action_available(action_id: String) -> bool:
+	if action_id.begins_with("ch2_attack_monster_"):
+		return GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2
 	if action_id.begins_with("harvest_mushroom:"):
 		return not is_mushroom_harvested(action_id.substr(17))
 	if action_id.begins_with("ch2_supply:"):
@@ -2434,6 +2441,11 @@ func is_action_available(action_id: String) -> bool:
 
 
 func handle_story_action(action_id: String) -> bool:
+	if action_id.begins_with("ch2_attack_monster_"):
+		if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_2:
+			return false
+		ch2_monster_attacked.emit(action_id.substr(19))
+		return true
 	if action_id.begins_with("harvest_mushroom:"):
 		var m_key: String = action_id.substr(17)
 		if is_mushroom_harvested(m_key):
@@ -4246,6 +4258,8 @@ func serialize() -> Dictionary:
 		"ch2_golok_collected": ch2_golok_collected,
 		"ch2_kayu_sakti_collected": ch2_kayu_sakti_collected,
 		"ch2_belati_karat_collected": ch2_belati_karat_collected,
+		"ch2_miniboss_cs_seen": ch2_miniboss_cs_seen.duplicate(),
+		"ch2_miniboss_defeated": ch2_miniboss_defeated.duplicate(),
 		"quick_slots": quick_slots.duplicate(),
 		"ch1_phone_tutorial_done": ch1_phone_tutorial_done,
 		"ch1_phone_tutorial_apps": ch1_phone_tutorial_apps.duplicate(),
@@ -4395,6 +4409,8 @@ func deserialize(data: Dictionary) -> void:
 	ch2_golok_collected = bool(data.get("ch2_golok_collected", false))
 	ch2_kayu_sakti_collected = bool(data.get("ch2_kayu_sakti_collected", false))
 	ch2_belati_karat_collected = bool(data.get("ch2_belati_karat_collected", false))
+	ch2_miniboss_cs_seen = (data.get("ch2_miniboss_cs_seen", {}) as Dictionary).duplicate() if data.get("ch2_miniboss_cs_seen", null) is Dictionary else {}
+	ch2_miniboss_defeated = (data.get("ch2_miniboss_defeated", {}) as Dictionary).duplicate() if data.get("ch2_miniboss_defeated", null) is Dictionary else {}
 	var saved_qs: Variant = data.get("quick_slots", null)
 	if saved_qs is Array and (saved_qs as Array).size() > 0:
 		quick_slots.clear()
