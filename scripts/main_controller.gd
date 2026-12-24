@@ -4670,7 +4670,7 @@ func _on_ch2_monster_attacked(monster_id: String) -> void:
 
 func _on_ch7_boss_dodged_attack() -> void:
 	if mobile_hud != null and mobile_hud.has_method("show_qte_feedback"):
-		mobile_hud.show_qte_feedback(false, "SERANGAN MELESET! PENUNGGU MENGELAK!")
+		mobile_hud.show_qte_feedback(false, Loc.t("boss_dodge_main"))
 
 
 func _compute_ch2_miniboss_dodge_chance(biome_zone: int, weapon_id: String) -> float:
@@ -4733,7 +4733,7 @@ func _perform_ch2_miniboss_dodge(d: Dictionary, from_pos: Vector3) -> void:
 	AudioManager.play_sfx("res://assets/audio/sfx/sfx_ch6_darma_growl.ogg", -6.0, 0.10)
 	GameManager.trigger_haptic(35, 0.55)
 	if mobile_hud != null and mobile_hud.has_method("show_qte_feedback"):
-		mobile_hud.show_qte_feedback(false, "SERANGAN MELESET! SOSOK MENGELAK!")
+		mobile_hud.show_qte_feedback(false, Loc.t("boss_dodge_mini"))
 
 
 func _apply_ch2_monster_damage(d: Dictionary, dmg: float, weapon_id: String, from_pos: Vector3) -> bool:
@@ -5685,7 +5685,7 @@ func _trigger_combat_dodge_qte(damage: float, source_label: String, attacker_pos
 	_dodge_qte_attacker_kind = attacker_kind
 	_dodge_qte_attacker_ref = attacker_ref
 	Engine.time_scale = 0.52
-	mobile_hud.call("show_qte_prompt", "AWAS! SERANGAN DATANG!", npos, dur, "HINDAR!\nDODGE")
+	mobile_hud.call("show_qte_prompt", Loc.t("qte_dodge_prompt"), npos, dur, Loc.t("qte_dodge_btn"))
 	AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -4.0, -0.24)
 	GameManager.trigger_haptic(26, 0.60)
 
@@ -5703,7 +5703,7 @@ func _update_combat_dodge_qte(delta: float) -> void:
 		var src_hit: String = _dodge_qte_source
 		_clear_combat_dodge_qte()
 		if mobile_hud != null and mobile_hud.has_method("show_qte_feedback"):
-			mobile_hud.call("show_qte_feedback", false, "TERKENA SERANGAN!")
+			mobile_hud.call("show_qte_feedback", false, Loc.t("qte_dodge_fail"))
 		GameManager.apply_damage(dmg_hit, src_hit)
 
 
@@ -5714,7 +5714,7 @@ func _on_qte_tapped() -> void:
 		var atk_ref: Variant = _dodge_qte_attacker_ref
 		_clear_combat_dodge_qte()
 		if mobile_hud != null and mobile_hud.has_method("show_qte_feedback"):
-			mobile_hud.call("show_qte_feedback", true, "DODGE BERHASIL!")
+			mobile_hud.call("show_qte_feedback", true, Loc.t("qte_dodge_success"))
 		AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -4.5, 0.28)
 		GameManager.trigger_haptic(42, 0.85)
 		if player != null and is_instance_valid(player):

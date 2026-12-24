@@ -43,6 +43,7 @@ signal forest_zone_changed(zone: ForestZone, loop_count: int)
 signal ch1_sub_zone_changed(new_zone: Ch1SubZone)
 signal stats_changed(health: float, stamina: float, hunger: float, battery: float)
 signal time_changed(day: int, hour: float)
+signal language_changed(lang_code: String)
 signal notification_pushed(title: String, body: String, duration: float)
 signal horror_pulse(intensity: float)
 signal cutscene_requested(cutscene_id: String)
@@ -103,6 +104,7 @@ var god_mode_enabled: bool = false
 var force_touch_controls: bool = false
 var look_sensitivity: float = 0.0032
 var quality_low: bool = false
+var language_mode: String = "auto"
 var gfx_preset: String = "seimbang"
 var gfx_max_fps: int = 45
 var gfx_render_scale: float = 0.85
@@ -361,11 +363,19 @@ func get_difficulty_label(diff: int = -1) -> String:
 	var d: int = int(difficulty) if diff < 0 else clampi(diff, 0, 2)
 	match d:
 		Difficulty.STORY:
-			return "Cerita"
+			return Loc.t("diff_story_name", "Cerita")
 		Difficulty.NIGHTMARE:
-			return "Mimpi Buruk"
+			return Loc.t("diff_nightmare_name", "Mimpi Buruk")
 		_:
-			return "Bertahan"
+			return Loc.t("diff_normal_name", "Bertahan")
+
+
+func set_language_mode(mode: String, emit_and_save: bool = true) -> void:
+	var active: String = Loc.apply_language_mode(mode)
+	language_mode = Loc.get_language_mode()
+	if emit_and_save:
+		save_graphics_settings()
+		language_changed.emit(active)
 
 
 func get_difficulty_damage_multiplier() -> float:
@@ -1083,6 +1093,7 @@ func apply_runtime_graphics() -> void:
 
 func save_graphics_settings() -> void:
 	var payload: Dictionary = {
+		"language_mode": language_mode,
 		"gfx_preset": gfx_preset,
 		"gfx_max_fps": gfx_max_fps,
 		"gfx_render_scale": gfx_render_scale,
@@ -1121,6 +1132,8 @@ func save_graphics_settings() -> void:
 
 func load_graphics_settings() -> void:
 	if not FileAccess.file_exists(SETTINGS_PATH):
+		language_mode = "auto"
+		Loc.apply_language_mode(language_mode)
 		# Default aman Anti-Panas untuk Android/mobile, Tinggi untuk desktop
 		if OS.has_feature("android") or OS.has_feature("mobile"):
 			apply_graphics_preset("hemat", false)
@@ -1139,6 +1152,8 @@ func load_graphics_settings() -> void:
 			apply_graphics_preset("tinggi", false)
 		return
 	var d: Dictionary = parsed
+	language_mode = str(d.get("language_mode", "auto"))
+	Loc.apply_language_mode(language_mode)
 	gfx_preset = str(d.get("gfx_preset", "hemat"))
 	gfx_max_fps = clampi(int(d.get("gfx_max_fps", 30)), 24, 120)
 	var is_mob_load: bool = OS.has_feature("android") or OS.has_feature("mobile")

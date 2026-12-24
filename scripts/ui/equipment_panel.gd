@@ -173,7 +173,7 @@ func _build_ui() -> void:
 	hdr.add_child(title_vb)
 
 	var title_lbl: Label = Label.new()
-	title_lbl.text = "PERLENGKAPAN & STAT BIMA"
+	title_lbl.text = Loc.t("equip_title")
 	title_lbl.add_theme_font_size_override("font_size", 21)
 	title_lbl.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99))
 	if _font_title != null:
@@ -188,7 +188,7 @@ func _build_ui() -> void:
 	title_vb.add_child(_header_meta_lbl)
 
 	var close_btn: Button = Button.new()
-	close_btn.text = "Tutup"
+	close_btn.text = Loc.t("common_close")
 	close_btn.custom_minimum_size = Vector2(92, 36)
 	close_btn.focus_mode = Control.FOCUS_NONE
 	close_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.09, 0.10, 0.12, 0.90), Color(1.0, 1.0, 1.0, 0.20), 8, 1))
@@ -219,24 +219,24 @@ func _build_ui() -> void:
 	left_vb.add_theme_constant_override("separation", 8)
 	left_scroll.add_child(left_vb)
 
-	left_vb.add_child(_make_section_label("STATUS KONDISI BIMA"))
+	left_vb.add_child(_make_section_label(Loc.t("equip_sec_status")))
 
-	var hp_row: Dictionary = _make_stat_row("Kesehatan (HP)", Color(0.84, 0.24, 0.24))
+	var hp_row: Dictionary = _make_stat_row(Loc.t("equip_stat_hp"), Color(0.84, 0.24, 0.24))
 	_hp_bar = hp_row["bar"] as ProgressBar
 	_hp_val_lbl = hp_row["val"] as Label
 	left_vb.add_child(hp_row["root"] as Control)
 
-	var stam_row: Dictionary = _make_stat_row("Stamina", Color(0.24, 0.68, 0.86))
+	var stam_row: Dictionary = _make_stat_row(Loc.t("equip_stat_stamina"), Color(0.24, 0.68, 0.86))
 	_stamina_bar = stam_row["bar"] as ProgressBar
 	_stamina_val_lbl = stam_row["val"] as Label
 	left_vb.add_child(stam_row["root"] as Control)
 
-	var hung_row: Dictionary = _make_stat_row("Energi / Lapar", Color(0.76, 0.80, 0.85))
+	var hung_row: Dictionary = _make_stat_row(Loc.t("equip_stat_hunger"), Color(0.76, 0.80, 0.85))
 	_hunger_bar = hung_row["bar"] as ProgressBar
 	_hunger_val_lbl = hung_row["val"] as Label
 	left_vb.add_child(hung_row["root"] as Control)
 
-	var batt_row: Dictionary = _make_stat_row("Baterai Senter", Color(0.92, 0.95, 0.98))
+	var batt_row: Dictionary = _make_stat_row(Loc.t("equip_stat_battery"), Color(0.92, 0.95, 0.98))
 	_battery_bar = batt_row["bar"] as ProgressBar
 	_battery_val_lbl = batt_row["val"] as Label
 	left_vb.add_child(batt_row["root"] as Control)
@@ -246,7 +246,7 @@ func _build_ui() -> void:
 	_tension_lbl.add_theme_color_override("font_color", Color(0.78, 0.82, 0.86))
 	left_vb.add_child(_tension_lbl)
 
-	left_vb.add_child(_make_section_label("PERLENGKAPAN DINAS POLHUT"))
+	left_vb.add_child(_make_section_label(Loc.t("equip_sec_gear")))
 	_equip_list_vb = VBoxContainer.new()
 	_equip_list_vb.add_theme_constant_override("separation", 6)
 	left_vb.add_child(_equip_list_vb)

@@ -128,6 +128,9 @@ var _gfx_shadow_chk: CheckButton
 var _gfx_lowfx_chk: CheckButton
 var _gfx_fps_chk: CheckButton
 var _gfx_preset_btns: Dictionary = {}
+var _lang_btns: Dictionary = {}
+var _lang_hint_lbl: Label = null
+var _loc_bindings: Array[Dictionary] = []
 var _gfx_fps_btns: Dictionary = {}
 var _ending_panel: Control
 var _quest_panel: Control
@@ -348,6 +351,8 @@ func _ready() -> void:
 	_build_game_over_panel()
 
 	GameManager.state_changed.connect(_on_state_changed)
+	if GameManager.has_signal("language_changed"):
+		GameManager.language_changed.connect(_on_language_changed)
 	GameManager.final_decision_requested.connect(_show_decision_panel)
 	QuestManager.notice_board_opened.connect(_on_notice_board_opened)
 	QuestManager.darma_photo_inspect_requested.connect(_on_darma_photo_inspect_requested)
@@ -971,7 +976,7 @@ func _on_state_changed(new_state: GameManager.GameState) -> void:
 		_debug_popup_panel.visible = false
 	_fana_logo_tap_count = 0
 	if _pause_save_btn != null:
-		_pause_save_btn.text = "Simpan Progres (Slot %d)" % GameManager.active_save_slot
+		_pause_save_btn.text = Loc.tf("pause_save_slot", [GameManager.active_save_slot])
 	if _continue_btn != null:
 		_continue_btn.disabled = not GameManager.has_save_file()
 	if new_state == GameManager.GameState.MAIN_MENU:
@@ -3797,14 +3802,14 @@ func _build_quest_panel() -> void:
 	vb.add_child(hdr_row)
 
 	var title: Label = Label.new()
-	title.text = "BUKU CATATAN TUGAS POLHUT"
+	_bind_loc(title, "quest_book_title")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_size_override("font_size", 20)
 	title.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99))
 	hdr_row.add_child(title)
 
 	var top_close_btn: Button = Button.new()
-	top_close_btn.text = "  X Tutup  "
+	_bind_loc(top_close_btn, "quest_close_btn")
 	top_close_btn.custom_minimum_size = Vector2(104, 38)
 	top_close_btn.add_theme_font_size_override("font_size", 15)
 	top_close_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.14, 0.15, 0.18, 0.92), Color(1.0, 1.0, 1.0, 0.24), 8, 1))
@@ -3934,10 +3939,71 @@ func _make_pc_hairline(w: float = 180.0) -> ColorRect:
 	return line
 
 
+func _bind_loc(ctrl: Control, key: String, args: Array = []) -> void:
+	if ctrl == null:
+		return
+	_loc_bindings.append({"node": ctrl, "key": key, "args": args})
+	_apply_loc_to_control(ctrl, key, args)
+
+
+func _apply_loc_to_control(ctrl: Control, key: String, args: Array) -> void:
+	if ctrl == null or not is_instance_valid(ctrl):
+		return
+	var txt: String = Loc.tf(key, args) if not args.is_empty() else Loc.t(key)
+	if ctrl is BaseButton:
+		(ctrl as BaseButton).text = txt
+	elif ctrl is Label:
+		(ctrl as Label).text = txt
+
+
+func _on_language_changed(_lang_code: String) -> void:
+	_apply_all_localization()
+
+
+func _apply_all_localization() -> void:
+	for b: Dictionary in _loc_bindings:
+		var ctrl: Control = b.get("node", null) as Control
+		if ctrl != null and is_instance_valid(ctrl):
+			_apply_loc_to_control(ctrl, str(b.get("key", "")), b.get("args", []) as Array)
+	_refresh_main_menu_labels()
+	_refresh_settings_ui()
+	if _pause_save_btn != null:
+		_pause_save_btn.text = Loc.tf("pause_save_slot", [GameManager.active_save_slot])
+	if _update_menu_btn != null:
+		_update_menu_btn.text = Loc.tf("menu_check_update", [PatchLoader.get_display_version()])
+	if _update_ver_lbl != null:
+		_update_ver_lbl.text = Loc.tf("update_active_ver", [PatchLoader.get_display_version()])
+	_refresh_difficulty_cards()
+	if _save_slot_panel != null and _save_slot_panel.visible:
+		_open_save_slot_panel(_save_slot_mode)
+	if _chapter_select_panel != null and _chapter_select_panel.visible:
+		_refresh_chapter_select_ui()
+	if _warung_shop_panel != null and _warung_shop_panel.visible:
+		_refresh_warung_shop()
+
+
+func _refresh_language_selector_ui() -> void:
+	var mode: String = Loc.get_language_mode()
+	var active: String = Loc.get_active_language()
+	for code_key: String in _lang_btns.keys():
+		var lbtn: Button = _lang_btns[code_key] as Button
+		if lbtn == null or not is_instance_valid(lbtn):
+			continue
+		if code_key == "auto":
+			lbtn.text = Loc.t("lang_auto")
+		var is_sel: bool = (mode == code_key)
+		var bg: Color = Color(1.0, 1.0, 1.0, 0.18) if is_sel else Color(0.05, 0.06, 0.08, 0.72)
+		var bd: Color = Color(1.0, 1.0, 1.0, 0.78) if is_sel else Color(1.0, 1.0, 1.0, 0.14)
+		lbtn.add_theme_stylebox_override("normal", _make_box_style(bg, bd, 6, 1))
+	if _lang_hint_lbl != null and is_instance_valid(_lang_hint_lbl):
+		var active_name: String = Loc.get_native_name(active)
+		_lang_hint_lbl.text = Loc.tf("lang_auto_hint" if mode == "auto" else "lang_manual_hint", [active_name])
+
+
 func _refresh_main_menu_labels() -> void:
 	var has_save: bool = GameManager.has_save_file()
 	if _menu_start_continue_btn != null:
-		_menu_start_continue_btn.text = "Start / Continue" if has_save else "Start"
+		_menu_start_continue_btn.text = Loc.t("menu_start_continue") if has_save else Loc.t("menu_start")
 	if _continue_btn != null:
 		_continue_btn.disabled = not has_save
 		_continue_btn.visible = has_save
@@ -3945,7 +4011,7 @@ func _refresh_main_menu_labels() -> void:
 		_menu_sub_load_slot_btn.visible = has_save
 	if _chapter_select_btn != null:
 		_chapter_select_btn.visible = AchievementManager.has_completed_any_ending()
-		_chapter_select_btn.text = "Pilih Bab (%d/%d)" % [AchievementManager.get_unlocked_chapters_count(), AchievementManager.get_total_chapters_count()]
+		_chapter_select_btn.text = Loc.tf("menu_chapter_select", [AchievementManager.get_unlocked_chapters_count(), AchievementManager.get_total_chapters_count()])
 
 
 func set_menu_fade_alpha(alpha: float) -> void:
@@ -4129,7 +4195,8 @@ func _build_main_menu() -> void:
 	)
 	_menu_root_vbox.add_child(_menu_start_continue_btn)
 
-	var opt_btn: Button = _make_clean_text_menu_button("Options", 18, false)
+	var opt_btn: Button = _make_clean_text_menu_button(Loc.t("menu_options"), 18, false)
+	_bind_loc(opt_btn, "menu_options")
 	opt_btn.pressed.connect(func() -> void:
 		if _menu_swipe_moved:
 			return
@@ -4137,7 +4204,8 @@ func _build_main_menu() -> void:
 	)
 	_menu_root_vbox.add_child(opt_btn)
 
-	var exit_btn: Button = _make_clean_text_menu_button("Exit", 17, false)
+	var exit_btn: Button = _make_clean_text_menu_button(Loc.t("menu_exit"), 17, false)
+	_bind_loc(exit_btn, "menu_exit")
 	exit_btn.pressed.connect(func() -> void:
 		if _menu_swipe_moved:
 			return
@@ -4153,7 +4221,8 @@ func _build_main_menu() -> void:
 	_menu_play_sub_vbox.visible = false
 	scroll_content.add_child(_menu_play_sub_vbox)
 
-	_continue_btn = _make_clean_text_menu_button("Continue", 19, true)
+	_continue_btn = _make_clean_text_menu_button(Loc.t("menu_continue"), 19, true)
+	_bind_loc(_continue_btn, "menu_continue")
 	_continue_btn.pressed.connect(func() -> void:
 		if _menu_swipe_moved:
 			return
@@ -4165,7 +4234,8 @@ func _build_main_menu() -> void:
 	)
 	_menu_play_sub_vbox.add_child(_continue_btn)
 
-	_menu_sub_load_slot_btn = _make_clean_text_menu_button("Pilih Slot Save", 17, false)
+	_menu_sub_load_slot_btn = _make_clean_text_menu_button(Loc.t("menu_load_slot"), 17, false)
+	_bind_loc(_menu_sub_load_slot_btn, "menu_load_slot")
 	_menu_sub_load_slot_btn.pressed.connect(func() -> void:
 		if _menu_swipe_moved:
 			return
@@ -4173,7 +4243,8 @@ func _build_main_menu() -> void:
 	)
 	_menu_play_sub_vbox.add_child(_menu_sub_load_slot_btn)
 
-	var new_game_sub_btn: Button = _make_clean_text_menu_button("Mulai Tugas Baru", 17, false)
+	var new_game_sub_btn: Button = _make_clean_text_menu_button(Loc.t("menu_new_game"), 17, false)
+	_bind_loc(new_game_sub_btn, "menu_new_game")
 	new_game_sub_btn.pressed.connect(func() -> void:
 		if _menu_swipe_moved:
 			return
@@ -4190,7 +4261,8 @@ func _build_main_menu() -> void:
 	)
 	_menu_play_sub_vbox.add_child(_chapter_select_btn)
 
-	var back_sub_btn: Button = _make_clean_text_menu_button("Kembali", 18, false)
+	var back_sub_btn: Button = _make_clean_text_menu_button(Loc.t("menu_back"), 18, false)
+	_bind_loc(back_sub_btn, "menu_back")
 	back_sub_btn.custom_minimum_size = Vector2(180, 44)
 	back_sub_btn.add_theme_color_override("font_color", Color(0.88, 0.91, 0.95, 0.96))
 	back_sub_btn.pressed.connect(func() -> void:
@@ -4205,7 +4277,7 @@ func _build_main_menu() -> void:
 	# Minimal bottom-left version & patch update trigger (discreet, PC-style)
 	_update_menu_btn = Button.new()
 	_update_menu_btn.name = "MainMenuUpdateBtn"
-	_update_menu_btn.text = "%s · Cek Update" % PatchLoader.get_display_version()
+	_update_menu_btn.text = Loc.tf("menu_check_update", [PatchLoader.get_display_version()])
 	_update_menu_btn.flat = true
 	_update_menu_btn.focus_mode = Control.FOCUS_NONE
 	_update_menu_btn.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
@@ -4337,7 +4409,7 @@ func _build_pause_panel() -> void:
 	_pause_panel.add_child(center_wrap)
 
 	var title: Label = Label.new()
-	title.text = "JEDA PERMAINAN"
+	_bind_loc(title, "pause_title")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if _menu_font_title != null:
 		title.add_theme_font_override("font", _menu_font_title)
@@ -4357,39 +4429,44 @@ func _build_pause_panel() -> void:
 	spacer.custom_minimum_size = Vector2(0, 8)
 	center_wrap.add_child(spacer)
 
-	var resume_btn: Button = _make_clean_text_menu_button("Lanjutkan", 21, true)
+	var resume_btn: Button = _make_clean_text_menu_button(Loc.t("pause_resume"), 21, true)
+	_bind_loc(resume_btn, "pause_resume")
 	resume_btn.custom_minimum_size = Vector2(240, 32)
 	resume_btn.pressed.connect(func() -> void: GameManager.set_paused(false))
 	center_wrap.add_child(resume_btn)
 
-	_pause_save_btn = _make_clean_text_menu_button("Simpan Progres (Slot %d)" % GameManager.active_save_slot, 19, false)
+	_pause_save_btn = _make_clean_text_menu_button(Loc.tf("pause_save_slot", [GameManager.active_save_slot]), 19, false)
 	_pause_save_btn.custom_minimum_size = Vector2(260, 31)
 	_pause_save_btn.pressed.connect(func() -> void:
 		var ok: bool = GameManager.save_game_to_slot(GameManager.active_save_slot)
 		GameManager.set_paused(false)
 		if ok:
-			GameManager.push_notification("Progres Tersimpan", "Slot %d · Bab %d tersimpan tepat di posisimu sekarang." % [GameManager.active_save_slot, int(GameManager.current_chapter)], 3.2)
+			GameManager.push_notification(Loc.t("notif_save_ok_title"), Loc.tf("notif_save_ok_body", [GameManager.active_save_slot, int(GameManager.current_chapter)]), 3.2)
 		else:
-			GameManager.push_notification("Gagal Menyimpan", "Tidak dapat menulis data ke Slot %d." % GameManager.active_save_slot, 3.5)
+			GameManager.push_notification(Loc.t("notif_save_fail_title"), Loc.tf("notif_save_fail_body", [GameManager.active_save_slot]), 3.5)
 	)
 	center_wrap.add_child(_pause_save_btn)
 
-	var save_slot_btn: Button = _make_clean_text_menu_button("Simpan ke Slot Lain", 19, false)
+	var save_slot_btn: Button = _make_clean_text_menu_button(Loc.t("pause_save_other"), 19, false)
+	_bind_loc(save_slot_btn, "pause_save_other")
 	save_slot_btn.custom_minimum_size = Vector2(240, 31)
 	save_slot_btn.pressed.connect(func() -> void: _open_save_slot_panel("save_game"))
 	center_wrap.add_child(save_slot_btn)
 
-	var ach_btn_pm: Button = _make_clean_text_menu_button("Lencana", 19, false)
+	var ach_btn_pm: Button = _make_clean_text_menu_button(Loc.t("pause_achievements"), 19, false)
+	_bind_loc(ach_btn_pm, "pause_achievements")
 	ach_btn_pm.custom_minimum_size = Vector2(240, 31)
 	ach_btn_pm.pressed.connect(func() -> void: _open_achievements_panel())
 	center_wrap.add_child(ach_btn_pm)
 
-	var gfx_btn_pm: Button = _make_clean_text_menu_button("Options", 19, false)
+	var gfx_btn_pm: Button = _make_clean_text_menu_button(Loc.t("pause_options"), 19, false)
+	_bind_loc(gfx_btn_pm, "pause_options")
 	gfx_btn_pm.custom_minimum_size = Vector2(240, 31)
 	gfx_btn_pm.pressed.connect(func() -> void: _open_settings_panel())
 	center_wrap.add_child(gfx_btn_pm)
 
-	var menu_btn: Button = _make_clean_text_menu_button("Kembali ke Main Menu", 19, false)
+	var menu_btn: Button = _make_clean_text_menu_button(Loc.t("pause_main_menu"), 19, false)
+	_bind_loc(menu_btn, "pause_main_menu")
 	menu_btn.custom_minimum_size = Vector2(240, 31)
 	menu_btn.pressed.connect(func() -> void: GameManager.return_to_main_menu())
 	center_wrap.add_child(menu_btn)
@@ -5564,7 +5641,7 @@ func _build_achievements_panel() -> void:
 	hdr.add_child(title_vb)
 
 	var title_lbl: Label = Label.new()
-	title_lbl.text = "GALERI LENCANA & ENDING"
+	_bind_loc(title_lbl, "ach_title")
 	_style_pc_title(title_lbl, 21)
 	title_vb.add_child(title_lbl)
 
@@ -5936,6 +6013,7 @@ func _refresh_settings_ui() -> void:
 		_touch_left_chk.set_pressed_no_signal(GameManager.hud_left_handed)
 	_refresh_touch_scale_buttons()
 	_refresh_shake_scale_buttons()
+	_refresh_language_selector_ui()
 	for pid: String in _gfx_preset_btns.keys():
 		var btn: Button = _gfx_preset_btns[pid] as Button
 		var active: bool = (GameManager.gfx_preset == pid)
@@ -5967,7 +6045,8 @@ func _refresh_settings_ui() -> void:
 	if _audio_tab_box != null:
 		_audio_tab_box.visible = is_aud_tab
 	if _opt_touch_toggle_btn != null:
-		_opt_touch_toggle_btn.text = "Mode Kontrol: %s" % ("Sentuh Android" if GameManager.is_touch_mode() else "Keyboard & Mouse")
+		var ctrl_name: String = Loc.t("opt_ctrl_touch") if GameManager.is_touch_mode() else (Loc.t("opt_ctrl_gamepad") if GameManager.gamepad_active else Loc.t("opt_ctrl_kbm"))
+		_opt_touch_toggle_btn.text = Loc.tf("opt_control_mode", [ctrl_name])
 	for pair: Array in [
 		[_tab_gfx_btn, is_gfx_tab],
 		[_tab_audio_btn, is_aud_tab],
@@ -6026,7 +6105,7 @@ func _build_settings_panel() -> void:
 
 	# Clean PC-Style Header & 5 Sub-Menu Tabs (Grafis, Audio, Achievement, Credits, Debug)
 	var title: Label = Label.new()
-	title.text = "OPTIONS"
+	_bind_loc(title, "opt_title")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if _menu_font_title != null:
 		title.add_theme_font_override("font", _menu_font_title)
@@ -6039,7 +6118,7 @@ func _build_settings_panel() -> void:
 	root_vb.add_child(tab_hb)
 
 	_tab_gfx_btn = Button.new()
-	_tab_gfx_btn.text = "Grafis"
+	_bind_loc(_tab_gfx_btn, "opt_tab_graphics")
 	_tab_gfx_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tab_gfx_btn.custom_minimum_size = Vector2(0, 38)
 	_tab_gfx_btn.add_theme_font_size_override("font_size", 13)
@@ -6050,7 +6129,7 @@ func _build_settings_panel() -> void:
 	tab_hb.add_child(_tab_gfx_btn)
 
 	_tab_audio_btn = Button.new()
-	_tab_audio_btn.text = "Audio"
+	_bind_loc(_tab_audio_btn, "opt_tab_audio")
 	_tab_audio_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tab_audio_btn.custom_minimum_size = Vector2(0, 38)
 	_tab_audio_btn.add_theme_font_size_override("font_size", 13)
@@ -6061,7 +6140,7 @@ func _build_settings_panel() -> void:
 	tab_hb.add_child(_tab_audio_btn)
 
 	_tab_ach_btn = Button.new()
-	_tab_ach_btn.text = "Achievement"
+	_bind_loc(_tab_ach_btn, "opt_tab_achievements")
 	_tab_ach_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tab_ach_btn.custom_minimum_size = Vector2(0, 38)
 	_tab_ach_btn.add_theme_font_size_override("font_size", 13)
@@ -6073,7 +6152,7 @@ func _build_settings_panel() -> void:
 	tab_hb.add_child(_tab_ach_btn)
 
 	_tab_credits_btn = Button.new()
-	_tab_credits_btn.text = "Credits"
+	_bind_loc(_tab_credits_btn, "opt_tab_credits")
 	_tab_credits_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tab_credits_btn.custom_minimum_size = Vector2(0, 38)
 	_tab_credits_btn.add_theme_font_size_override("font_size", 13)
@@ -6102,8 +6181,42 @@ func _build_settings_panel() -> void:
 	scroll_wrap.add_child(_gfx_tab_box)
 	var content: VBoxContainer = _gfx_tab_box
 
+	# 0) Pilihan Bahasa (Default: Otomatis mengikuti bahasa sistem, bisa diganti manual)
+	var lang_lbl: Label = Label.new()
+	_bind_loc(lang_lbl, "lang_section_title")
+	lang_lbl.add_theme_font_size_override("font_size", 14)
+	lang_lbl.add_theme_color_override("font_color", Color(0.96, 0.88, 0.68))
+	content.add_child(lang_lbl)
+
+	var lang_hb: HBoxContainer = HBoxContainer.new()
+	lang_hb.add_theme_constant_override("separation", 8)
+	content.add_child(lang_hb)
+	_lang_btns.clear()
+	var lang_choices: Array[Array] = [["auto", Loc.t("lang_auto")]]
+	for l_item: Dictionary in Loc.SUPPORTED_LANGUAGES:
+		lang_choices.append([str(l_item.get("code", "")), str(l_item.get("native_name", ""))])
+	for lc: Array in lang_choices:
+		var lcode: String = str(lc[0])
+		var lbtn: Button = Button.new()
+		lbtn.text = str(lc[1])
+		lbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbtn.custom_minimum_size = Vector2(0, 40)
+		lbtn.add_theme_font_size_override("font_size", 13)
+		lbtn.pressed.connect(func() -> void:
+			GameManager.set_language_mode(lcode, true)
+		)
+		_lang_btns[lcode] = lbtn
+		lang_hb.add_child(lbtn)
+
+	_lang_hint_lbl = Label.new()
+	_lang_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lang_hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lang_hint_lbl.add_theme_font_size_override("font_size", 11)
+	_lang_hint_lbl.add_theme_color_override("font_color", Color(0.76, 0.80, 0.84))
+	content.add_child(_lang_hint_lbl)
+
 	var subtitle: Label = Label.new()
-	subtitle.text = "Gunakan preset Hemat (Dingin) di Android agar HP tetap adem saat bermain lama."
+	_bind_loc(subtitle, "opt_gfx_subtitle")
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	subtitle.add_theme_font_size_override("font_size", 12)
@@ -6112,17 +6225,17 @@ func _build_settings_panel() -> void:
 
 	# 1) Preset Cepat
 	var p_lbl: Label = Label.new()
-	p_lbl.text = "Preset Cepat"
+	_bind_loc(p_lbl, "opt_preset_title")
 	p_lbl.add_theme_font_size_override("font_size", 14)
 	content.add_child(p_lbl)
 
 	var p_hb: HBoxContainer = HBoxContainer.new()
 	p_hb.add_theme_constant_override("separation", 8)
 	content.add_child(p_hb)
-	for item: Array in [["hemat", "Hemat (Dingin)"], ["seimbang", "Seimbang"], ["tinggi", "Tinggi"]]:
+	for item: Array in [["hemat", "opt_preset_eco"], ["seimbang", "opt_preset_balanced"], ["tinggi", "opt_preset_high"]]:
 		var pid: String = str(item[0])
 		var pbtn: Button = Button.new()
-		pbtn.text = str(item[1])
+		_bind_loc(pbtn, str(item[1]))
 		pbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		pbtn.custom_minimum_size = Vector2(0, 42)
 		pbtn.add_theme_font_size_override("font_size", 14)
@@ -6135,7 +6248,7 @@ func _build_settings_panel() -> void:
 
 	# 2) Batas FPS (paling ampuh mencegah thermal throttling!)
 	var f_lbl: Label = Label.new()
-	f_lbl.text = "Batas FPS (30 FPS paling hemat baterai & suhu)"
+	_bind_loc(f_lbl, "opt_fps_title")
 	f_lbl.add_theme_font_size_override("font_size", 14)
 	content.add_child(f_lbl)
 
@@ -6164,7 +6277,7 @@ func _build_settings_panel() -> void:
 	var sc_hb: HBoxContainer = HBoxContainer.new()
 	content.add_child(sc_hb)
 	var sc_title: Label = Label.new()
-	sc_title.text = "Skala Resolusi 3D"
+	_bind_loc(sc_title, "opt_res_scale")
 	sc_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc_title.add_theme_font_size_override("font_size", 14)
 	sc_hb.add_child(sc_title)
@@ -6191,7 +6304,7 @@ func _build_settings_panel() -> void:
 	var gr_hb: HBoxContainer = HBoxContainer.new()
 	content.add_child(gr_hb)
 	var gr_title: Label = Label.new()
-	gr_title.text = "Jarak Rumput & Vegetasi"
+	_bind_loc(gr_title, "opt_grass_dist")
 	gr_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	gr_title.add_theme_font_size_override("font_size", 14)
 	gr_hb.add_child(gr_title)
@@ -6215,7 +6328,7 @@ func _build_settings_panel() -> void:
 
 	# 5) Toggle Bayangan Real-Time
 	_gfx_shadow_chk = CheckButton.new()
-	_gfx_shadow_chk.text = "Bayangan Real-Time (Matikan agar HP jauh lebih dingin)"
+	_bind_loc(_gfx_shadow_chk, "opt_shadows")
 	_gfx_shadow_chk.add_theme_font_size_override("font_size", 13)
 	_gfx_shadow_chk.toggled.connect(func(on: bool) -> void:
 		GameManager.gfx_preset = "kustom"
@@ -6228,7 +6341,7 @@ func _build_settings_panel() -> void:
 
 	# 6) Toggle Mode Hemat Efek / Anti-Panas
 	_gfx_lowfx_chk = CheckButton.new()
-	_gfx_lowfx_chk.text = "Mode Anti-Panas (Matikan efek awan & reduksi bayangan senter)"
+	_bind_loc(_gfx_lowfx_chk, "opt_low_fx")
 	_gfx_lowfx_chk.add_theme_font_size_override("font_size", 13)
 	_gfx_lowfx_chk.toggled.connect(func(on: bool) -> void:
 		GameManager.gfx_preset = "kustom"
@@ -6242,7 +6355,7 @@ func _build_settings_panel() -> void:
 
 	# 7) Toggle Monitor FPS & Memori
 	_gfx_fps_chk = CheckButton.new()
-	_gfx_fps_chk.text = "Tampilkan Monitor FPS, Draw Calls & RAM"
+	_bind_loc(_gfx_fps_chk, "opt_show_fps")
 	_gfx_fps_chk.add_theme_font_size_override("font_size", 13)
 	_gfx_fps_chk.toggled.connect(func(on: bool) -> void:
 		GameManager.gfx_show_fps = on
@@ -6253,7 +6366,7 @@ func _build_settings_panel() -> void:
 
 	# 8) Toggle HUD Diegetic (Minimalis & Auto-Fade)
 	_gfx_diegetic_chk = CheckButton.new()
-	_gfx_diegetic_chk.text = "HUD Diegetic Minimalis (Auto-Fade & Fokus HP)"
+	_bind_loc(_gfx_diegetic_chk, "opt_diegetic_hud")
 	_gfx_diegetic_chk.add_theme_font_size_override("font_size", 13)
 	_gfx_diegetic_chk.toggled.connect(func(on: bool) -> void:
 		GameManager.diegetic_hud_enabled = on
@@ -6264,7 +6377,7 @@ func _build_settings_panel() -> void:
 
 	# 8b) Ukuran Subtitle Cutscene (Kecil / Normal / Besar)
 	var sub_hdr: Label = Label.new()
-	sub_hdr.text = "Ukuran Subtitle Cutscene"
+	_bind_loc(sub_hdr, "opt_sub_size_title")
 	sub_hdr.add_theme_font_size_override("font_size", 14)
 	sub_hdr.add_theme_color_override("font_color", Color(0.92, 0.90, 0.84))
 	content.add_child(sub_hdr)
@@ -6273,10 +6386,10 @@ func _build_settings_panel() -> void:
 	sub_row.add_theme_constant_override("separation", 8)
 	content.add_child(sub_row)
 	_sub_size_btns.clear()
-	var sub_labels: Array[String] = ["Kecil", "Normal", "Besar"]
-	for s_idx: int in range(sub_labels.size()):
+	var sub_keys: Array[String] = ["opt_size_small", "opt_size_normal", "opt_size_large"]
+	for s_idx: int in range(sub_keys.size()):
 		var sbtn: Button = Button.new()
-		sbtn.text = sub_labels[s_idx]
+		_bind_loc(sbtn, sub_keys[s_idx])
 		sbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sbtn.custom_minimum_size = Vector2(0, 38)
 		sbtn.add_theme_font_size_override("font_size", 14)
@@ -6291,7 +6404,7 @@ func _build_settings_panel() -> void:
 		_sub_size_btns.append(sbtn)
 
 	_sub_bg_chk = CheckButton.new()
-	_sub_bg_chk.text = "Latar Kaca Subtitle Cutscene (Monokrom)"
+	_bind_loc(_sub_bg_chk, "opt_sub_bg")
 	_sub_bg_chk.add_theme_font_size_override("font_size", 13)
 	_sub_bg_chk.toggled.connect(func(on: bool) -> void:
 		GameManager.gfx_subtitle_bg = on
@@ -6303,7 +6416,7 @@ func _build_settings_panel() -> void:
 
 	# 8b) Getar Haptik & Guncangan Kamera (Aksesibilitas & Game Feel Mobile)
 	_haptic_chk = CheckButton.new()
-	_haptic_chk.text = "Getar Haptik HP (Tebasan, Serangan, & Teror)"
+	_bind_loc(_haptic_chk, "opt_haptic")
 	_haptic_chk.add_theme_font_size_override("font_size", 13)
 	_haptic_chk.toggled.connect(func(on: bool) -> void:
 		GameManager.haptic_enabled = on
@@ -6314,7 +6427,7 @@ func _build_settings_panel() -> void:
 	content.add_child(_haptic_chk)
 
 	var shake_hdr: Label = Label.new()
-	shake_hdr.text = "Intensitas Guncangan Kamera"
+	_bind_loc(shake_hdr, "opt_shake_title")
 	shake_hdr.add_theme_font_size_override("font_size", 14)
 	shake_hdr.add_theme_color_override("font_color", Color(0.92, 0.90, 0.84))
 	content.add_child(shake_hdr)
@@ -6323,11 +6436,11 @@ func _build_settings_panel() -> void:
 	shake_row.add_theme_constant_override("separation", 8)
 	content.add_child(shake_row)
 	_shake_scale_btns.clear()
-	var shake_labels: Array[String] = ["Mati", "Sedang", "Penuh"]
+	var shake_keys: Array[String] = ["opt_shake_off", "opt_shake_med", "opt_shake_full"]
 	var shake_vals: Array[float] = [0.0, 0.5, 1.0]
-	for sk_idx: int in range(shake_labels.size()):
+	for sk_idx: int in range(shake_keys.size()):
 		var skbtn: Button = Button.new()
-		skbtn.text = shake_labels[sk_idx]
+		_bind_loc(skbtn, shake_keys[sk_idx])
 		skbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		skbtn.custom_minimum_size = Vector2(0, 38)
 		skbtn.add_theme_font_size_override("font_size", 14)
@@ -6352,7 +6465,7 @@ func _build_settings_panel() -> void:
 
 	# 8d) Kustomisasi HUD Sentuh (Ukuran, Transparansi, & Mode Kidal)
 	var touch_hdr: Label = Label.new()
-	touch_hdr.text = "Ukuran Tombol Sentuh"
+	_bind_loc(touch_hdr, "opt_touch_size_title")
 	touch_hdr.add_theme_font_size_override("font_size", 14)
 	touch_hdr.add_theme_color_override("font_color", Color(0.92, 0.94, 0.98))
 	content.add_child(touch_hdr)
@@ -6362,10 +6475,10 @@ func _build_settings_panel() -> void:
 	content.add_child(touch_sz_row)
 	_touch_scale_btns.clear()
 	var t_scales: Array[float] = [0.85, 1.0, 1.20]
-	var t_labels: Array[String] = ["Kecil 85%", "Normal 100%", "Besar 120%"]
+	var t_keys: Array[String] = ["opt_touch_small", "opt_touch_normal", "opt_touch_large"]
 	for t_idx: int in range(t_scales.size()):
 		var tbtn: Button = Button.new()
-		tbtn.text = t_labels[t_idx]
+		_bind_loc(tbtn, t_keys[t_idx])
 		tbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tbtn.custom_minimum_size = Vector2(0, 38)
 		tbtn.add_theme_font_size_override("font_size", 13)
@@ -6383,7 +6496,7 @@ func _build_settings_panel() -> void:
 	op_row.add_theme_constant_override("separation", 10)
 	content.add_child(op_row)
 	var op_lbl_title: Label = Label.new()
-	op_lbl_title.text = "Transparansi HUD Sentuh"
+	_bind_loc(op_lbl_title, "opt_touch_opacity")
 	op_lbl_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	op_lbl_title.add_theme_font_size_override("font_size", 13)
 	op_lbl_title.add_theme_color_override("font_color", Color(0.88, 0.90, 0.94))
@@ -6409,7 +6522,7 @@ func _build_settings_panel() -> void:
 	content.add_child(_touch_opacity_slider)
 
 	_touch_left_chk = CheckButton.new()
-	_touch_left_chk.text = "Mode Tangan Kidal (Joystick Kanan, Aksi Kiri)"
+	_bind_loc(_touch_left_chk, "opt_left_handed")
 	_touch_left_chk.add_theme_font_size_override("font_size", 13)
 	_touch_left_chk.toggled.connect(func(on: bool) -> void:
 		GameManager.hud_left_handed = on
@@ -6418,7 +6531,8 @@ func _build_settings_panel() -> void:
 	)
 	content.add_child(_touch_left_chk)
 
-	var reset_hud_btn: Button = _make_menu_button("Reset Layout HUD Sentuh Default", false)
+	var reset_hud_btn: Button = _make_menu_button(Loc.t("opt_reset_hud"), false)
+	_bind_loc(reset_hud_btn, "opt_reset_hud")
 	reset_hud_btn.custom_minimum_size = Vector2(0, 36)
 	reset_hud_btn.pressed.connect(func() -> void:
 		GameManager.hud_touch_scale = 1.0
@@ -6432,7 +6546,7 @@ func _build_settings_panel() -> void:
 
 	# 9) Tombol Benchmark Performa Otomatis (selalu paling bawah di tab Grafis)
 	var bench_btn: Button = Button.new()
-	bench_btn.text = "BENCHMARK PERFORMA (4 SCENE BERAT -> .TXT)"
+	_bind_loc(bench_btn, "opt_benchmark")
 	bench_btn.custom_minimum_size = Vector2(0, 44)
 	bench_btn.add_theme_font_size_override("font_size", 14)
 	bench_btn.add_theme_stylebox_override("normal", _make_box_style(Color(1.0, 1.0, 1.0, 0.10), Color(1.0, 1.0, 1.0, 0.32), 6, 1))
@@ -6453,7 +6567,7 @@ func _build_settings_panel() -> void:
 	scroll_wrap.add_child(_audio_tab_box)
 
 	var aud_note: Label = Label.new()
-	aud_note.text = "Atur keseimbangan suara musik hutan (BGM), efek suara (SFX), dan suara dialog karakter secara terpisah."
+	_bind_loc(aud_note, "opt_audio_note")
 	aud_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	aud_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	aud_note.add_theme_font_size_override("font_size", 12)
@@ -6464,7 +6578,7 @@ func _build_settings_panel() -> void:
 	var bgm_hb: HBoxContainer = HBoxContainer.new()
 	_audio_tab_box.add_child(bgm_hb)
 	var bgm_t: Label = Label.new()
-	bgm_t.text = "BGM / Musik & Suara Hutan"
+	_bind_loc(bgm_t, "opt_audio_bgm")
 	bgm_t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bgm_t.add_theme_font_size_override("font_size", 14)
 	bgm_hb.add_child(bgm_t)
@@ -6489,7 +6603,7 @@ func _build_settings_panel() -> void:
 	var sfx_hb: HBoxContainer = HBoxContainer.new()
 	_audio_tab_box.add_child(sfx_hb)
 	var sfx_t: Label = Label.new()
-	sfx_t.text = "SFX / Efek Suara & Langkah Kaki"
+	_bind_loc(sfx_t, "opt_audio_sfx")
 	sfx_t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sfx_t.add_theme_font_size_override("font_size", 14)
 	sfx_hb.add_child(sfx_t)
@@ -6513,7 +6627,7 @@ func _build_settings_panel() -> void:
 	var voc_hb: HBoxContainer = HBoxContainer.new()
 	_audio_tab_box.add_child(voc_hb)
 	var voc_t: Label = Label.new()
-	voc_t.text = "Dialog / Suara Karakter"
+	_bind_loc(voc_t, "opt_audio_voice")
 	voc_t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	voc_t.add_theme_font_size_override("font_size", 14)
 	voc_hb.add_child(voc_t)
@@ -6534,7 +6648,8 @@ func _build_settings_panel() -> void:
 	)
 	_audio_tab_box.add_child(_aud_voice_slider)
 
-	var reset_aud_btn: Button = _make_menu_button("Reset Volume Audio ke Default", false)
+	var reset_aud_btn: Button = _make_menu_button(Loc.t("opt_audio_reset"), false)
+	_bind_loc(reset_aud_btn, "opt_audio_reset")
 	reset_aud_btn.pressed.connect(func() -> void:
 		GameManager.audio_bgm_vol = 0.65
 		GameManager.audio_sfx_vol = 0.75
@@ -6545,7 +6660,8 @@ func _build_settings_panel() -> void:
 	)
 	_audio_tab_box.add_child(reset_aud_btn)
 
-	var close_btn: Button = _make_menu_button("Simpan & Tutup", true)
+	var close_btn: Button = _make_menu_button(Loc.t("opt_save_close"), true)
+	_bind_loc(close_btn, "opt_save_close")
 	close_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	close_btn.pressed.connect(func() -> void:
 		GameManager.save_graphics_settings()
@@ -6636,7 +6752,7 @@ func _build_credits_panel() -> void:
 	margin.add_child(root_vb)
 
 	var title: Label = Label.new()
-	title.text = "CREDITS — WONO PETENG"
+	_bind_loc(title, "credits_title")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 20)
 	title.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99))
@@ -6867,7 +6983,7 @@ func _build_loading_overlay() -> void:
 	vb.add_child(_loading_bar)
 
 	_loading_status_lbl = Label.new()
-	_loading_status_lbl.text = "Memuat..."
+	_bind_loc(_loading_status_lbl, "common_loading")
 	_loading_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if _menu_font_body != null:
 		_loading_status_lbl.add_theme_font_override("font", _menu_font_body)
@@ -6886,7 +7002,7 @@ func _preload_and_run(on_done: Callable) -> void:
 	if _loading_overlay != null:
 		_loading_overlay.visible = true
 		_loading_bar.value = 0.0
-		_loading_status_lbl.text = "Memuat..."
+		_loading_status_lbl.text = Loc.t("common_loading")
 
 	var paths: Array[String] = [
 		"res://assets/models/standing_man.glb",
@@ -7200,7 +7316,7 @@ func _build_game_over_panel() -> void:
 	_game_over_panel.add_child(center_wrap)
 
 	_game_over_title_lbl = Label.new()
-	_game_over_title_lbl.text = "GAME OVER"
+	_bind_loc(_game_over_title_lbl, "gameover_title")
 	_game_over_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_game_over_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if _menu_font_title != null:
@@ -7218,7 +7334,7 @@ func _build_game_over_panel() -> void:
 	center_wrap.add_child(divider)
 
 	_game_over_reason_lbl = Label.new()
-	_game_over_reason_lbl.text = "Kamu gagal melarikan diri."
+	_bind_loc(_game_over_reason_lbl, "gameover_default_reason")
 	_game_over_reason_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_game_over_reason_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_game_over_reason_lbl.custom_minimum_size = Vector2(460, 0)
@@ -7234,7 +7350,8 @@ func _build_game_over_panel() -> void:
 	spacer.custom_minimum_size = Vector2(0, 12)
 	center_wrap.add_child(spacer)
 
-	var retry_btn: Button = _make_clean_text_menu_button("Ulangi Pelarian", 21, true)
+	var retry_btn: Button = _make_clean_text_menu_button(Loc.t("gameover_retry"), 21, true)
+	_bind_loc(retry_btn, "gameover_retry")
 	retry_btn.custom_minimum_size = Vector2(240, 34)
 	retry_btn.pressed.connect(func() -> void:
 		hide_game_over()
@@ -7242,7 +7359,8 @@ func _build_game_over_panel() -> void:
 	)
 	center_wrap.add_child(retry_btn)
 
-	var menu_btn: Button = _make_clean_text_menu_button("Kembali ke Main Menu", 19, false)
+	var menu_btn: Button = _make_clean_text_menu_button(Loc.t("pause_main_menu"), 19, false)
+	_bind_loc(menu_btn, "pause_main_menu")
 	menu_btn.custom_minimum_size = Vector2(240, 32)
 	menu_btn.pressed.connect(func() -> void:
 		hide_game_over()
@@ -7310,21 +7428,21 @@ func _build_update_panel() -> void:
 	margin.add_child(vb)
 
 	var title: Label = Label.new()
-	title.text = "UPDATE PATCH (GITHUB RELEASES)"
+	_bind_loc(title, "update_title")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 17)
 	title.add_theme_color_override("font_color", Color(0.62, 0.95, 0.72))
 	vb.add_child(title)
 
 	_update_ver_lbl = Label.new()
-	_update_ver_lbl.text = "Versi aktif: %s" % PatchLoader.get_display_version()
+	_update_ver_lbl.text = Loc.tf("update_active_ver", [PatchLoader.get_display_version()])
 	_update_ver_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_update_ver_lbl.add_theme_font_size_override("font_size", 13)
 	_update_ver_lbl.add_theme_color_override("font_color", Color(0.84, 0.88, 0.90))
 	vb.add_child(_update_ver_lbl)
 
 	_update_status_lbl = Label.new()
-	_update_status_lbl.text = "Tekan Cek Update untuk memeriksa patch terbaru."
+	_bind_loc(_update_status_lbl, "update_idle_status")
 	_update_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_update_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_update_status_lbl.add_theme_font_size_override("font_size", 14)
@@ -7352,12 +7470,14 @@ func _build_update_panel() -> void:
 	btn_row.add_theme_constant_override("separation", 10)
 	vb.add_child(btn_row)
 
-	_update_action_btn = _make_menu_button("Cek Update Sekarang", true)
+	_update_action_btn = _make_menu_button(Loc.t("update_btn_check"), true)
+	_bind_loc(_update_action_btn, "update_btn_check")
 	_update_action_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_update_action_btn.pressed.connect(_on_update_action_pressed)
 	btn_row.add_child(_update_action_btn)
 
-	_update_recheck_btn = _make_menu_button("Cek Ulang", false)
+	_update_recheck_btn = _make_menu_button(Loc.t("update_btn_recheck"), false)
+	_bind_loc(_update_recheck_btn, "update_btn_recheck")
 	_update_recheck_btn.custom_minimum_size = Vector2(115, 44)
 	_update_recheck_btn.visible = false
 	_update_recheck_btn.pressed.connect(func() -> void:
@@ -7540,14 +7660,14 @@ func _build_difficulty_panel() -> void:
 	margin.add_child(vb)
 
 	var title_lbl: Label = Label.new()
-	title_lbl.text = "PILIH TINGKAT KESULITAN"
+	_bind_loc(title_lbl, "diff_title")
 	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title_lbl.add_theme_font_size_override("font_size", 20)
 	title_lbl.add_theme_color_override("font_color", Color(0.96, 0.82, 0.52))
 	vb.add_child(title_lbl)
 
 	var sub_lbl: Label = Label.new()
-	sub_lbl.text = "Tentukan tingkat tantangan sebelum memilih slot save data."
+	_bind_loc(sub_lbl, "diff_subtitle")
 	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sub_lbl.add_theme_font_size_override("font_size", 13)
@@ -7570,20 +7690,20 @@ func _build_difficulty_panel() -> void:
 	var options: Array[Dictionary] = [
 		{
 			"diff": int(GameManager.Difficulty.STORY),
-			"title": "CERITA  (Mudah)",
-			"desc": "Fokus menikmati kisah horor. Ancaman musuh lebih ringan, pergerakan musuh lebih lambat, daya senter & tenaga lebih awet.",
+			"title_key": "diff_story_title",
+			"desc_key": "diff_story_desc",
 			"accent": Color(0.46, 0.82, 0.58),
 		},
 		{
 			"diff": int(GameManager.Difficulty.NORMAL),
-			"title": "BERTAHAN  (Normal · Disarankan)",
-			"desc": "Pengalaman bertahan hidup asli Wono Peteng dengan keseimbangan horor, manajemen senter, dan AI adaptif.",
+			"title_key": "diff_normal_title",
+			"desc_key": "diff_normal_desc",
 			"accent": Color(0.94, 0.96, 0.99),
 		},
 		{
 			"diff": int(GameManager.Difficulty.NIGHTMARE),
-			"title": "MIMPI BURUK  (Sulit)",
-			"desc": "Untuk pemain veteran. Musuh jauh lebih agresif dan mematikan, daya senter serta tenaga cepat terkuras, tanpa bantuan adaptif.",
+			"title_key": "diff_nightmare_title",
+			"desc_key": "diff_nightmare_desc",
 			"accent": Color(0.96, 0.42, 0.36),
 		},
 	]
@@ -7615,7 +7735,7 @@ func _build_difficulty_panel() -> void:
 		cm.add_child(cvb)
 
 		var ot_lbl: Label = Label.new()
-		ot_lbl.text = str(opt["title"])
+		_bind_loc(ot_lbl, str(opt["title_key"]))
 		ot_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ot_lbl.add_theme_font_size_override("font_size", 15)
 		ot_lbl.add_theme_color_override("font_color", accent)
@@ -7623,7 +7743,7 @@ func _build_difficulty_panel() -> void:
 		_difficulty_title_lbls.append(ot_lbl)
 
 		var od_lbl: Label = Label.new()
-		od_lbl.text = str(opt["desc"])
+		_bind_loc(od_lbl, str(opt["desc_key"]))
 		od_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		od_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		od_lbl.add_theme_font_size_override("font_size", 12)
@@ -7634,7 +7754,8 @@ func _build_difficulty_panel() -> void:
 	action_row.add_theme_constant_override("separation", 10)
 	vb.add_child(action_row)
 
-	var back_btn: Button = _make_menu_button("Kembali", false)
+	var back_btn: Button = _make_menu_button(Loc.t("common_back"), false)
+	_bind_loc(back_btn, "common_back")
 	back_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	back_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	back_btn.custom_minimum_size = Vector2(0, 48)
@@ -7642,7 +7763,8 @@ func _build_difficulty_panel() -> void:
 	back_btn.pressed.connect(func() -> void: _close_difficulty_panel())
 	action_row.add_child(back_btn)
 
-	var next_btn: Button = _make_menu_button("Lanjut Pilih Slot ->", true)
+	var next_btn: Button = _make_menu_button(Loc.t("diff_next_slot"), true)
+	_bind_loc(next_btn, "diff_next_slot")
 	next_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	next_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	next_btn.custom_minimum_size = Vector2(0, 48)
@@ -7736,14 +7858,14 @@ func _build_save_slot_panel() -> void:
 	margin.add_child(vb)
 
 	_save_slot_title_lbl = Label.new()
-	_save_slot_title_lbl.text = "PILIH SLOT SAVE GAME"
+	_bind_loc(_save_slot_title_lbl, "save_title_default")
 	_save_slot_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_save_slot_title_lbl.add_theme_font_size_override("font_size", 20)
 	_save_slot_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.82, 0.52))
 	vb.add_child(_save_slot_title_lbl)
 
 	_save_slot_sub_lbl = Label.new()
-	_save_slot_sub_lbl.text = "Pilih slot untuk menyimpan atau melanjutkan tugas."
+	_bind_loc(_save_slot_sub_lbl, "save_sub_default")
 	_save_slot_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_save_slot_sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_save_slot_sub_lbl.add_theme_font_size_override("font_size", 13)
@@ -7782,16 +7904,16 @@ func _open_save_slot_panel(mode: String) -> void:
 	match mode:
 		"new_game":
 			var diff_lbl: String = GameManager.get_difficulty_label(_pending_new_game_difficulty)
-			_save_slot_title_lbl.text = "MULAI TUGAS BARU — PILIH SLOT"
-			_save_slot_sub_lbl.text = "Kesulitan: %s · Pilih slot penyimpanan untuk permainan baru. Slot terisi akan ditimpa setelah konfirmasi." % diff_lbl
+			_save_slot_title_lbl.text = Loc.t("save_title_new")
+			_save_slot_sub_lbl.text = Loc.tf("save_sub_new", [diff_lbl])
 		"save_game":
-			_save_slot_title_lbl.text = "SIMPAN PROGRES KE SLOT"
-			_save_slot_sub_lbl.text = "Posisi berdiri, arah pandang, equipment, stat, & kondisi sekitar saat ini akan disimpan."
+			_save_slot_title_lbl.text = Loc.t("save_title_save")
+			_save_slot_sub_lbl.text = Loc.t("save_sub_save")
 		_:
-			_save_slot_title_lbl.text = "LANJUTKAN SAVE GAME"
-			_save_slot_sub_lbl.text = "Pilih slot untuk melanjutkan tepat dari posisi terakhir kamu menyimpan."
+			_save_slot_title_lbl.text = Loc.t("save_title_load")
+			_save_slot_sub_lbl.text = Loc.t("save_sub_load")
 	if _save_slot_close_btn != null:
-		_save_slot_close_btn.text = "<- Ganti Kesulitan" if mode == "new_game" else "Tutup"
+		_save_slot_close_btn.text = Loc.t("save_back_diff") if mode == "new_game" else Loc.t("common_close")
 	_refresh_save_slot_list()
 	_save_slot_panel.visible = true
 
@@ -8246,7 +8368,7 @@ func _build_warung_shop_panel() -> void:
 	hdr.add_child(title_vb)
 
 	_warung_title_label = Label.new()
-	_warung_title_label.text = "WARUNG PAK SLAMET"
+	_bind_loc(_warung_title_label, "warung_title")
 	_warung_title_label.add_theme_font_size_override("font_size", 18)
 	_warung_title_label.add_theme_color_override("font_color", Color(0.97, 0.96, 0.93))
 	title_vb.add_child(_warung_title_label)
@@ -8263,7 +8385,7 @@ func _build_warung_shop_panel() -> void:
 	_warung_discount_badge.add_theme_stylebox_override("panel", _make_warung_box(Color(0.32, 0.22, 0.06, 0.92), Color(0.92, 0.70, 0.28, 0.78), 16, 1, 10, 5))
 	hdr.add_child(_warung_discount_badge)
 	var disc_lbl: Label = Label.new()
-	disc_lbl.text = "DISKON 20%"
+	_bind_loc(disc_lbl, "warung_discount")
 	disc_lbl.add_theme_font_size_override("font_size", 11)
 	disc_lbl.add_theme_color_override("font_color", Color(0.98, 0.86, 0.48))
 	_warung_discount_badge.add_child(disc_lbl)
@@ -8298,16 +8420,16 @@ func _build_warung_shop_panel() -> void:
 
 	_warung_tab_buttons.clear()
 	var tab_defs: Array[Array] = [
-		["buy", "Beli Bekal"],
-		["upgrade", "Upgrade Gear"],
-		["sell", "Jual Hasil Hutan"],
-		["titipan", "Titipan Warga"],
+		["buy", "warung_tab_buy"],
+		["upgrade", "warung_tab_upgrade"],
+		["sell", "warung_tab_sell"],
+		["titipan", "warung_tab_titipan"],
 	]
 	for tdef: Array in tab_defs:
 		var tid: String = str(tdef[0])
-		var tlabel: String = str(tdef[1])
+		var tkey: String = str(tdef[1])
 		var tbtn: Button = Button.new()
-		tbtn.text = tlabel
+		_bind_loc(tbtn, tkey)
 		tbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tbtn.custom_minimum_size = Vector2(0, 36)
 		tbtn.focus_mode = Control.FOCUS_NONE
@@ -9178,7 +9300,7 @@ func _build_chapter_select_panel() -> void:
 	hdr.add_child(title_vb)
 
 	var ttl: Label = Label.new()
-	ttl.text = "PILIH CHAPTER - WONO PETENG"
+	_bind_loc(ttl, "chselect_title")
 	ttl.add_theme_font_size_override("font_size", 19)
 	ttl.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99))
 	title_vb.add_child(ttl)
@@ -9210,9 +9332,9 @@ func _refresh_chapter_select_ui() -> void:
 	var total_cnt: int = AchievementManager.get_total_chapters_count()
 	var end_cnt: int = GameManager.get_profile_ending_count()
 	var ev_cnt: int = GameManager.get_profile_evidence_count()
-	var nm_tag: String = "  |  Mimpi Buruk Selesai" if GameManager.profile_nightmare_cleared else ""
+	var nm_tag: String = Loc.t("chselect_nightmare_done") if GameManager.profile_nightmare_cleared else ""
 	if _chapter_select_sub_lbl != null:
-		_chapter_select_sub_lbl.text = "Bab: %d/%d  |  Ending: %d/4  |  Arsip Bukti: %d/9%s" % [unlocked_cnt, total_cnt, end_cnt, ev_cnt, nm_tag]
+		_chapter_select_sub_lbl.text = Loc.tf("chselect_sub", [unlocked_cnt, total_cnt, end_cnt, ev_cnt, nm_tag])
 	for ch: Node in _chapter_select_list.get_children():
 		ch.queue_free()
 	# Galeri Ending Permanen (clean monochrome glass)
@@ -9230,7 +9352,7 @@ func _refresh_chapter_select_ui() -> void:
 	eg_vb.add_theme_constant_override("separation", 4)
 	eg_m.add_child(eg_vb)
 	var eg_hdr: Label = Label.new()
-	eg_hdr.text = "GALERI ENDING (%d / 4 TERBUKA)" % end_cnt
+	eg_hdr.text = Loc.tf("chselect_ending_gallery", [end_cnt])
 	eg_hdr.add_theme_font_size_override("font_size", 13)
 	eg_hdr.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99))
 	eg_vb.add_child(eg_hdr)
@@ -9238,7 +9360,7 @@ func _refresh_chapter_select_ui() -> void:
 		var eid: String = str(end_def.get("id", ""))
 		var e_open: bool = GameManager.is_ending_unlocked(eid)
 		var e_lbl: Label = Label.new()
-		e_lbl.text = ("[TERBUKA] " + str(end_def.get("title", ""))) if e_open else ("[TERKUNCI] ??? - " + str(end_def.get("hint", "")))
+		e_lbl.text = (Loc.t("chselect_unlocked") + str(end_def.get("title", ""))) if e_open else (Loc.t("chselect_locked") + str(end_def.get("hint", "")))
 		e_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		e_lbl.add_theme_font_size_override("font_size", 11)
 		e_lbl.add_theme_color_override("font_color", Color(0.90, 0.94, 0.96) if e_open else Color(0.54, 0.58, 0.64))
@@ -9326,7 +9448,9 @@ func _build_autosave_indicator() -> void:
 	add_child(_autosave_pill)
 
 
-func _show_autosave_indicator(label_text: String = "PROGRES TERSIMPAN") -> void:
+func _show_autosave_indicator(label_text: String = "") -> void:
+	if label_text.is_empty():
+		label_text = Loc.t("autosave_saved")
 	if _autosave_pill == null or _autosave_lbl == null:
 		return
 	_autosave_lbl.text = label_text

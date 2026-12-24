@@ -1,1 +1,1 @@
-feat(combat): boss & mini boss dodge dinamis (weapon/boss/difficulty) + QTE dodge acak & HP rebalance (v1.2.85)
+feat(i18n): fondasi multi-bahasa JSON + pemilih bahasa di Options (auto sistem/ID/EN) + migrasi UI utama (v1.2.86)
