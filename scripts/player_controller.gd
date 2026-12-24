@@ -24,7 +24,9 @@ var equipment_rig: EquipmentRig = null
 var _flashlight_fill: OmniLight3D = null
 var _flashlight_spill: SpotLight3D = null
 var _hand_soft_light: OmniLight3D = null
+var _phone_screen_light: OmniLight3D = null
 var _phone_open: bool = false
+var _phone_emergency_light_on: bool = false
 var input_locked: bool = false
 
 var _pitch: float = 0.0
@@ -140,6 +142,19 @@ func _ready() -> void:
 	_hand_soft_light.light_cull_mask = 2
 	camera.add_child(_hand_soft_light)
 
+	# Cahaya layar HP jarak dekat (aktif saat HP dibuka atau sebagai penerangan darurat saat baterai senter 0%)
+	_phone_screen_light = OmniLight3D.new()
+	_phone_screen_light.name = "PhoneScreenLight"
+	_phone_screen_light.position = Vector3(-0.22, -0.16, -0.35)
+	_phone_screen_light.light_color = Color(0.74, 0.86, 1.0)
+	_phone_screen_light.light_energy = 0.92
+	_phone_screen_light.omni_range = 5.4
+	_phone_screen_light.omni_attenuation = 1.45
+	_phone_screen_light.shadow_enabled = false
+	_phone_screen_light.light_cull_mask = 0xFFFFFFF9
+	_phone_screen_light.visible = false
+	camera.add_child(_phone_screen_light)
+
 	_character_root = get_node_or_null("CharacterRoot") as Node3D
 	character_model = get_node_or_null("CharacterRoot/CharacterModel") as Node3D
 	equipment_rig = get_node_or_null("EquipmentRig") as EquipmentRig
@@ -188,6 +203,9 @@ func _apply_flashlight_state() -> void:
 		_flashlight_fill.visible = on and not single_light and not is_mob
 	if _hand_soft_light != null:
 		_hand_soft_light.visible = not single_light
+	if on:
+		_phone_emergency_light_on = false
+	_update_phone_screen_light()
 
 
 func _prewarm_equipment_shaders() -> void:
@@ -248,12 +266,26 @@ func set_phone_open(opened: bool) -> void:
 	_phone_open = opened
 	if equipment_rig != null:
 		equipment_rig.set_phone_open(opened)
+	_update_phone_screen_light()
 	if not GameManager.is_touch_mode() and not input_locked:
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE if opened else Input.MOUSE_MODE_CAPTURED)
 
 
 func is_phone_open() -> bool:
 	return _phone_open
+
+
+func is_phone_emergency_light_on() -> bool:
+	return _phone_emergency_light_on and not GameManager.flashlight_on
+
+
+func _update_phone_screen_light() -> void:
+	if _phone_screen_light == null or _prewarming:
+		return
+	var emergency_active: bool = _phone_emergency_light_on and not GameManager.flashlight_on
+	_phone_screen_light.visible = _phone_open or emergency_active
+	_phone_screen_light.light_energy = 0.92 if emergency_active else 0.68
+	_phone_screen_light.omni_range = 5.4 if emergency_active else 4.2
 
 
 func _on_horror_pulse(intensity: float) -> void:
@@ -392,7 +424,14 @@ func rotate_look(yaw_delta: float, pitch_delta: float) -> void:
 
 func toggle_flashlight() -> void:
 	if not GameManager.flashlight_on and GameManager.flashlight_battery <= 1.0:
-		GameManager.push_notification("Baterai Habis", "Gunakan Getah Pinus atau isi ulang energi.", 3.0)
+		_phone_emergency_light_on = not _phone_emergency_light_on
+		_update_phone_screen_light()
+		AudioManager.play_sfx("res://assets/audio/sfx/flashlight_click.ogg", -11.0, 0.08)
+		if _phone_emergency_light_on:
+			GameManager.push_notification("Lampu Layar HP (Darurat)", "Penerangan redup jarak dekat (~5m). Cari baterai cadangan atau Getah Pinus.", 3.4)
+		else:
+			GameManager.push_notification("Lampu Layar HP Mati", "Baterai senter habis. Tekan lagi untuk cahaya layar HP darurat.", 2.6)
+		equipment_changed.emit()
 		return
 	GameManager.flashlight_on = not GameManager.flashlight_on
 	_apply_flashlight_state()
@@ -720,6 +759,9 @@ func _physics_process(delta: float) -> void:
 
 	# Flashlight sync & burst flicker (baterai lemah <20% + interferensi entitas horor mendekat)
 	if _last_flashlight_on != GameManager.flashlight_on:
+		if _last_flashlight_on and not GameManager.flashlight_on and GameManager.flashlight_battery <= 0.5:
+			_phone_emergency_light_on = true
+			GameManager.push_notification("Baterai Senter Habis", "Lampu layar HP otomatis menyala redup untuk jarak dekat. Cari baterai cadangan atau Getah Pinus.", 4.2)
 		_apply_flashlight_state()
 	_low_batt_click_cd = maxf(0.0, _low_batt_click_cd - delta)
 	if GameManager.flashlight_on and not _prewarming:

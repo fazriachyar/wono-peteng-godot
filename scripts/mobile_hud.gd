@@ -597,16 +597,17 @@ func _process(delta: float) -> void:
 			_qte_feedback_lbl.visible = false
 	if GameManager.state == GameManager.GameState.PLAYING:
 		if _hotbar_badges.size() > 0:
-			var fl_state: int = 1 if GameManager.flashlight_on else 0
+			var phone_emg: bool = _player != null and _player.is_phone_emergency_light_on()
+			var fl_state: int = 2 if GameManager.flashlight_on else (1 if phone_emg else 0)
 			if fl_state != _hud_last_flashlight_on:
 				_hud_last_flashlight_on = fl_state
-				_hotbar_badges[0].text = "ON" if GameManager.flashlight_on else "OFF"
-				_hotbar_badges[0].add_theme_color_override("font_color", Color(0.98, 0.99, 1.0) if GameManager.flashlight_on else Color(0.72, 0.76, 0.80))
+				_hotbar_badges[0].text = "ON" if fl_state == 2 else ("HP" if fl_state == 1 else "OFF")
+				_hotbar_badges[0].add_theme_color_override("font_color", Color(0.98, 0.99, 1.0) if fl_state == 2 else (Color(0.74, 0.88, 1.0) if fl_state == 1 else Color(0.72, 0.76, 0.80)))
 				if _hotbar_slot_btns.size() > 0:
 					if _hotbar_fl_on_style == null:
 						_hotbar_fl_on_style = _make_box_style(Color(0.11, 0.13, 0.15, 0.82), Color(1.0, 1.0, 1.0, 0.82), 8, 2)
 						_hotbar_fl_off_style = _make_box_style(Color(0.11, 0.13, 0.15, 0.82), Color(1.0, 1.0, 1.0, 0.20), 8, 1)
-					_hotbar_slot_btns[0].add_theme_stylebox_override("normal", _hotbar_fl_on_style if GameManager.flashlight_on else _hotbar_fl_off_style)
+					_hotbar_slot_btns[0].add_theme_stylebox_override("normal", _hotbar_fl_on_style if fl_state > 0 else _hotbar_fl_off_style)
 		if _center_interact_wrap != null and _center_interact_wrap.visible and _center_interact_btn != null:
 			_interact_pulse_time += delta * 3.2
 			var pulse: float = 0.94 + 0.06 * sin(_interact_pulse_time)

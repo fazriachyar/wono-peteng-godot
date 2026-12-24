@@ -1236,6 +1236,9 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 			)
 			_spawn_local_light(parent, "NoteFaintGlow", Vector3(note_x, note_y + 1.6, note_z), Color(0.95, 0.62, 0.25), 1.25, 8.5)
 
+	# 2b. Suplai darurat kontekstual per bioma Bab 2 (baterai, getah pinus, bekal, obat) + pity-spawn jika kritis
+	_spawn_ch2_biome_supplies(parent, zone)
+
 	# 3. Gua Labirin Petilasan DINAMIS — HANYA muncul di bioma KE-3 (terakhir yang dikunjungi)!
 	#    TANPA hantu patroli berkeliaran; jumpscare dipicu murni jika bergerak tanpa Sneak di dalam gua!
 	var has_cave_here: bool = (GameManager.ch2_cave_biome == int(zone) and GameManager.ch2_cave_biome != 0)
@@ -1255,6 +1258,58 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 				rock_mat, true
 			)
 	return result
+
+
+static func _spawn_ch2_biome_supplies(parent: Node3D, zone: GameManager.ForestZone) -> void:
+	var spots: Array[Dictionary] = []
+	if zone == GameManager.ForestZone.RIMBA_PEMBALAK:
+		spots = [
+			{"key": "rimba_batt_1", "kind": "battery_pack", "z": -2.5, "dx": 4.4, "dy": 0.22, "prompt": "Ambil Baterai Senter Pembalak (+65%)", "model": "res://assets/models/ch5/ch5_battery_pack.glb", "size": Vector3(0.42, 0.28, 0.36), "col": Color(0.86, 0.72, 0.24), "glow": true},
+			{"key": "rimba_resin_1", "kind": "resin", "z": 26.0, "dx": -3.2, "dy": 0.24, "prompt": "Ambil Getah Pinus Bekas Tebangan (+2)", "model": "res://assets/models/items/item_pine_resin.glb", "size": Vector3(0.42, 0.34, 0.42), "col": Color(0.78, 0.56, 0.22), "glow": false},
+			{"key": "rimba_ration_1", "kind": "ration", "z": 48.0, "dx": 3.0, "dy": 0.26, "prompt": "Ambil Sisa Bekal Pembalak", "model": "res://assets/models/items/item_bamboo_canteen.glb", "size": Vector3(0.40, 0.46, 0.40), "col": Color(0.56, 0.62, 0.34), "glow": false},
+		]
+	elif zone == GameManager.ForestZone.RAWA_KABUT:
+		spots = [
+			{"key": "rawa_batt_1", "kind": "battery_pack", "z": 20.5, "dx": 2.4, "dy": 0.22, "prompt": "Ambil Baterai Cadangan Pak Darma (+65%)", "model": "res://assets/models/ch5/ch5_battery_pack.glb", "size": Vector3(0.42, 0.28, 0.36), "col": Color(0.86, 0.72, 0.24), "glow": true},
+			{"key": "rawa_herb_1", "kind": "herb", "z": 8.0, "dx": -2.8, "dy": 0.22, "prompt": "Petik Daun Obat Rawa (+1)", "model": "res://assets/models/items/item_herb_bundle.glb", "size": Vector3(0.44, 0.30, 0.44), "col": Color(0.32, 0.64, 0.34), "glow": false},
+			{"key": "rawa_resin_1", "kind": "resin", "z": 46.0, "dx": -2.6, "dy": 0.24, "prompt": "Ambil Getah Pinus Tepi Rawa (+2)", "model": "res://assets/models/items/item_pine_resin.glb", "size": Vector3(0.42, 0.34, 0.42), "col": Color(0.78, 0.56, 0.22), "glow": false},
+		]
+	elif zone == GameManager.ForestZone.JURANG_AKAR:
+		spots = [
+			{"key": "jurang_resin_1", "kind": "resin", "z": 12.0, "dx": 2.8, "dy": 0.24, "prompt": "Ambil Getah Pinus di Pangkal Akar (+2)", "model": "res://assets/models/items/item_pine_resin.glb", "size": Vector3(0.42, 0.34, 0.42), "col": Color(0.78, 0.56, 0.22), "glow": false},
+			{"key": "jurang_batt_1", "kind": "battery_pack", "z": 36.0, "dx": -2.4, "dy": 0.22, "prompt": "Ambil Baterai Senter Terjatuh (+65%)", "model": "res://assets/models/ch5/ch5_battery_pack.glb", "size": Vector3(0.42, 0.28, 0.36), "col": Color(0.86, 0.72, 0.24), "glow": true},
+			{"key": "jurang_ration_1", "kind": "ration", "z": 54.0, "dx": 2.5, "dy": 0.24, "prompt": "Ambil Buah Hutan & Air Bambu", "model": "res://assets/models/items/item_berry_cluster.glb", "size": Vector3(0.44, 0.34, 0.44), "col": Color(0.58, 0.24, 0.36), "glow": false},
+		]
+
+	# Pity-spawn darurat di dekat pintu masuk bioma jika pemain masuk dengan baterai/lapar kritis
+	if GameManager.flashlight_battery < 18.0:
+		spots.append({
+			"key": "pity_batt_%d" % int(zone), "kind": "battery_pack", "z": -28.0, "dx": 2.2, "dy": 0.22,
+			"prompt": "Ambil Baterai Darurat di Pinggir Jalur (+65%)", "model": "res://assets/models/ch5/ch5_battery_pack.glb",
+			"size": Vector3(0.42, 0.28, 0.36), "col": Color(0.86, 0.72, 0.24), "glow": true
+		})
+	if GameManager.hunger < 25.0:
+		spots.append({
+			"key": "pity_ration_%d" % int(zone), "kind": "ration", "z": -24.0, "dx": -2.3, "dy": 0.24,
+			"prompt": "Ambil Buah & Air Darurat di Semak", "model": "res://assets/models/items/item_berry_cluster.glb",
+			"size": Vector3(0.44, 0.34, 0.44), "col": Color(0.58, 0.24, 0.36), "glow": false
+		})
+
+	for sp: Dictionary in spots:
+		var sp_key: String = str(sp["key"])
+		if QuestManager.is_ch2_supply_taken(sp_key):
+			continue
+		var sp_z: float = float(sp["z"])
+		var sp_x: float = TerrainBuilder.ch2_trail_x(sp_z) + float(sp["dx"])
+		var sp_y: float = TerrainBuilder.height_at(sp_x, sp_z, true)
+		var pos: Vector3 = Vector3(sp_x, sp_y + float(sp["dy"]), sp_z)
+		var act_id: String = "ch2_supply:%s:%s" % [sp_key, str(sp["kind"])]
+		_spawn_interactable(
+			parent, "Ch2Supply_%s" % sp_key, str(sp["prompt"]), act_id,
+			pos, sp["size"] as Vector3, sp["col"] as Color, str(sp["model"]), true, true
+		)
+		if bool(sp.get("glow", false)):
+			_spawn_local_light(parent, "Ch2SupplyGlow_%s" % sp_key, pos + Vector3(0.0, 0.55, 0.0), Color(0.95, 0.78, 0.36), 0.55, 4.2)
 
 
 static func _build_pt_loop_forest_props(parent: Node3D, loop_idx: int, rock_mat: Material, bark_mat: Material) -> void:

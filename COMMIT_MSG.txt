@@ -1,3 +1,1 @@
-[PATCH_ONLY] v1.2.54: Pindahkan ikon lapar tepat di bawah bar HP
-
-- Menggeser _hunger_alert_box (HungerAlertIcon) dari Vector2(180, 14) ke Vector2(16, 54) agar sejajar kiri di bawah panel bar HP tanpa menimpa HP
+v1.2.55 (v239): Suplai darurat kontekstual di 3 bioma Bab 2 + pity-spawn & cahaya layar HP darurat saat baterai 0% [PATCH_ONLY]
