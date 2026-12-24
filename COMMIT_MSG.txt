@@ -1,1 +1,1 @@
-v1.2.55 (v239): Suplai darurat kontekstual di 3 bioma Bab 2 + pity-spawn & cahaya layar HP darurat saat baterai 0% [PATCH_ONLY]
+v1.2.56 (v240): Hilangkan Jaka & Sari di Desa Kalirejo Hari 5 + pindah posisi 5 warga Kalirejo [PATCH_ONLY]
