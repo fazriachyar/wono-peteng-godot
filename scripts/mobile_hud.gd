@@ -51,7 +51,9 @@ var _menu_fade_curtain: ColorRect = null
 var _menu_transition_busy: bool = false
 var _tab_ach_btn: Button = null
 var _tab_credits_btn: Button = null
-var _opt_touch_toggle_btn: Button = null
+var _opt_touch_toggle_btn: Button
+var _opt_camera_mode_btn: Button
+var _cam_mode_hud_btn: Button = null
 var _gameplay_hud: Control
 var _touch_layer: Control
 var _pause_panel: Control
@@ -400,6 +402,10 @@ func _ready() -> void:
 	_build_autosave_indicator()
 	GameManager.graphics_settings_changed.connect(_apply_subtitle_size_style)
 	GameManager.graphics_settings_changed.connect(_apply_touch_hud_customization)
+	GameManager.graphics_settings_changed.connect(func() -> void:
+		if _cam_mode_hud_btn != null and is_instance_valid(_cam_mode_hud_btn):
+			_cam_mode_hud_btn.text = "TPS" if GameManager.third_person_camera else "FPS"
+	)
 	GameManager.autosave_triggered.connect(_show_autosave_indicator)
 	GameManager.gamepad_mode_changed.connect(_on_gamepad_mode_changed)
 	_apply_subtitle_size_style()
@@ -2136,6 +2142,22 @@ void fragment() {
 	_phone_notif_dot.visible = false
 	_phone_notif_dot.add_theme_stylebox_override("panel", _make_box_style(Color(1.0, 0.22, 0.18, 1.0), Color(1.0, 0.94, 0.85, 0.96), 6, 1))
 	phone_btn.add_child(_phone_notif_dot)
+
+	_cam_mode_hud_btn = Button.new()
+	_cam_mode_hud_btn.text = "TPS" if GameManager.third_person_camera else "FPS"
+	_cam_mode_hud_btn.custom_minimum_size = Vector2(54, 54)
+	_cam_mode_hud_btn.focus_mode = Control.FOCUS_NONE
+	_cam_mode_hud_btn.add_theme_font_size_override("font_size", 13)
+	_cam_mode_hud_btn.add_theme_color_override("font_color", Color(0.95, 0.96, 0.98))
+	_cam_mode_hud_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.05, 0.06, 0.09, 0.68), Color(1.0, 1.0, 1.0, 0.28), 27, 1))
+	_cam_mode_hud_btn.add_theme_stylebox_override("pressed", _make_box_style(Color(0.18, 0.24, 0.34, 0.85), Color(1.0, 1.0, 1.0, 0.65), 27, 1))
+	_cam_mode_hud_btn.pressed.connect(func() -> void:
+		GameManager.toggle_third_person_camera()
+		if _cam_mode_hud_btn != null:
+			_cam_mode_hud_btn.text = "TPS" if GameManager.third_person_camera else "FPS"
+	)
+	top_icons_row.add_child(_cam_mode_hud_btn)
+	_hud_buttons.append(_cam_mode_hud_btn)
 
 	var pause_btn: Button = _make_circle_icon_btn("res://assets/textures/ui/btn_pause.png", Vector2(56, 56))
 	pause_btn.pressed.connect(func() -> void: GameManager.set_paused(true))
@@ -6856,6 +6878,15 @@ func _build_settings_panel() -> void:
 	)
 	content.add_child(_opt_touch_toggle_btn)
 
+	# 8d) Mode Kamera (First Person / Third Person RE4 Remake)
+	_opt_camera_mode_btn = _make_menu_button("Mode Kamera: %s" % ("Third Person (RE4)" if GameManager.third_person_camera else "First Person"), false)
+	_opt_camera_mode_btn.custom_minimum_size = Vector2(0, 42)
+	_opt_camera_mode_btn.pressed.connect(func() -> void:
+		GameManager.toggle_third_person_camera()
+		_refresh_settings_ui()
+	)
+	content.add_child(_opt_camera_mode_btn)
+
 	# 8d) Kustomisasi HUD Sentuh (Ukuran, Transparansi, & Mode Kidal)
 	var touch_hdr: Label = Label.new()
 	_bind_loc(touch_hdr, "opt_touch_size_title")
@@ -9967,6 +9998,10 @@ func _on_gamepad_mode_changed(active: bool) -> void:
 		_touch_layer.visible = (not _cutscene_active) and (GameManager.state == GameManager.GameState.PLAYING) and GameManager.is_touch_mode()
 	if _runner_controls_overlay != null:
 		_runner_controls_overlay.visible = _runner_controls_enabled and (GameManager.state == GameManager.GameState.PLAYING) and GameManager.is_touch_mode()
+	if _opt_camera_mode_btn != null and is_instance_valid(_opt_camera_mode_btn):
+		_opt_camera_mode_btn.text = "Mode Kamera: %s" % ("Third Person (RE4)" if GameManager.third_person_camera else "First Person")
+	if _cam_mode_hud_btn != null and is_instance_valid(_cam_mode_hud_btn):
+		_cam_mode_hud_btn.text = "TPS" if GameManager.third_person_camera else "FPS"
 	if _opt_touch_toggle_btn != null and is_instance_valid(_opt_touch_toggle_btn):
 		_opt_touch_toggle_btn.text = "Mode Kontrol: %s" % ("Sentuh Android" if GameManager.is_touch_mode() else ("Gamepad Bluetooth" if GameManager.gamepad_active else "Keyboard & Mouse"))
 	for sc: ScrollContainer in _touch_scroll_containers:

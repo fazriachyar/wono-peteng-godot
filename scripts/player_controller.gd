@@ -79,6 +79,25 @@ var _fl_horror_tint: float = 0.0
 var _los_query: PhysicsRayQueryParameters3D = null
 var _los_exclude: Array[RID] = []
 
+# Third-Person Mode (Resident Evil 4 Remake over-the-shoulder)
+const BIMA_TPS_GLB_PATH: String = "res://assets/models/bima_tps.glb"
+var _tps_root: Node3D = null
+var _tps_model: Node3D = null
+var _tps_anim: AnimationPlayer = null
+var _tps_skeleton: Skeleton3D = null
+var _tps_right_att: BoneAttachment3D = null
+var _tps_sockets: Dictionary = {}
+var _tps_backpack: Node3D = null
+var _tps_muzzle_light: OmniLight3D = null
+var _tps_muzzle_timer: float = 0.0
+var _tps_current_anim: StringName = &""
+var _tps_action_timer: float = 0.0
+var _tps_was_sprinting: bool = false
+var _tps_idle_alt_timer: float = 6.0
+var _tps_mesh_yaw_offset: float = 0.0
+var _tps_cam_query: PhysicsRayQueryParameters3D = null
+var _tps_cam_dist_cur: float = 2.15
+
 
 func _ready() -> void:
 	# Jalankan _process setelah EquipmentRig (priority 10) agar posisi SpotLight3D sinkron dengan bone tangan di frame yang sama
@@ -180,6 +199,7 @@ func _ready() -> void:
 	GameManager.chapter_changed.connect(_on_chapter_changed)
 	GameManager.graphics_settings_changed.connect(_on_graphics_settings_changed)
 	_apply_flashlight_state()
+	_sync_camera_perspective()
 	call_deferred("_prewarm_equipment_shaders")
 
 
@@ -187,6 +207,7 @@ func _on_graphics_settings_changed() -> void:
 	if camera != null:
 		var is_mob_cam_u: bool = OS.has_feature("android") or OS.has_feature("mobile")
 		camera.far = 62.0 if GameManager.gfx_low_fx else (96.0 if GameManager.quality_low else (112.0 if is_mob_cam_u else 150.0))
+	_sync_camera_perspective()
 	_apply_flashlight_state()
 
 
@@ -341,6 +362,7 @@ func try_melee_attack() -> bool:
 	var wid: String = get_active_melee_weapon()
 	start_melee_cooldown(wid)
 	equipment_rig.trigger_swing(true)
+	_play_tps_action("melee_slash", 0.58)
 	var pitch_var: float = 0.24 if wid == "belati_karat" else (0.16 if wid == "golok" else (-0.06 if wid == "kayu_sakti" else 0.10))
 	AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -8.0, pitch_var)
 	_trigger_haptic(14 if (wid == "kayu_sakti" or wid == "belati_karat") else (16 if wid == "golok" else 24))
@@ -400,6 +422,8 @@ func _on_horror_pulse(intensity: float) -> void:
 
 
 func add_camera_punch(trauma: float) -> void:
+	if trauma >= 0.42 and GameManager.third_person_camera:
+		_play_tps_action("dodge_back", 0.62)
 	var scale_shake: float = clampf(GameManager.camera_shake_scale, 0.0, 1.0)
 	if scale_shake <= 0.02:
 		return
@@ -471,6 +495,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				return
 			elif ek.physical_keycode == KEY_M:
 				map_toggle_requested.emit()
+				return
+			elif ek.physical_keycode == KEY_V:
+				GameManager.toggle_third_person_camera()
 				return
 
 	if _phone_open:
@@ -701,6 +728,9 @@ func fire_handgun() -> void:
 	GameManager.trigger_haptic(95, 0.95)
 	if equipment_rig != null:
 		equipment_rig.trigger_handgun_recoil()
+	if _tps_muzzle_light != null:
+		_tps_muzzle_light.visible = true
+		_tps_muzzle_timer = 0.06
 	add_camera_punch(0.24)
 	rotate_look(0.0, deg_to_rad(2.8))
 	if camera != null:
@@ -753,6 +783,9 @@ func trigger_interact() -> void:
 			equipment_changed.emit()
 		elif equipment_rig != null:
 			equipment_rig.trigger_swing(false)
+			if GameManager.third_person_camera:
+				var moving_now: bool = Vector2(velocity.x, velocity.z).length() > 1.2
+				_play_tps_action("pickup_run" if moving_now else "pickup", 0.68 if moving_now else 0.82)
 		var prev_target: Interactable = _current_target
 		_current_target.interact()
 		_trigger_haptic(22 if is_chop else 12)
@@ -1054,7 +1087,9 @@ func _physics_process(delta: float) -> void:
 		flashlight.rotation.x = _fl_lag_pitch * cam_feel_scale
 	if camera != null and not input_locked and GameManager.state == GameManager.GameState.PLAYING:
 		var target_fov: float = _base_fov + (5.5 if sprinting else (-1.8 if is_sneaking else 0.0))
-		camera.fov = lerpf(camera.fov, target_fov, 1.0 - exp(-7.5 * delta))
+		if GameManager.third_person_camera:
+			target_fov = (_base_fov - 10.0) if is_handgun_equipped() else (_base_fov + (4.0 if sprinting else (-2.5 if is_sneaking else 0.0)))
+		camera.fov = lerpf(camera.fov, target_fov, 1.0 - exp(-8.0 * delta))
 
 	# Sinkronisasi jika baterai senter habis otomatis di GameManager
 	if not GameManager.flashlight_on and equipment_rig != null and equipment_rig.active_right_equip == EquipmentRig.RightEquip.FLASHLIGHT:
@@ -1066,7 +1101,9 @@ func _physics_process(delta: float) -> void:
 		var look_down_t: float = clampf((-_pitch - 0.30) / 0.95, 0.0, 1.0)
 		var target_body_z: float = 0.08 + (0.14 if sprinting else 0.0) + look_down_t * 0.11
 		_character_root.position.z = lerpf(_character_root.position.z, target_body_z, 1.0 - exp(-12.0 * delta))
-	if equipment_rig != null:
+	if GameManager.third_person_camera:
+		_update_tps_camera_and_anim(delta, input_vec, is_moving, sprinting)
+	elif equipment_rig != null:
 		equipment_rig.update_animation(delta, is_moving, sprinting, _pitch, bob_y, is_sneaking, not is_on_floor())
 
 	# Flashlight sync & burst flicker (baterai lemah <20% + interferensi entitas horor mendekat)
@@ -1147,7 +1184,12 @@ func _update_flashlight_transform(delta: float) -> void:
 	var lag_offset: Vector3 = cam_right * (-_fl_lag_yaw * 10.5 + breath_x) + cam_up * (_fl_lag_pitch * 9.0 + breath_y)
 	var aim_point: Vector3 = aim_origin + cam_fwd * 18.0 + lag_offset
 	var target_pos: Vector3 = aim_origin
-	if not _phone_open and equipment_rig != null and equipment_rig.has_flashlight_muzzle():
+	if GameManager.third_person_camera:
+		# Di mode TPS (RE4), sorot senter berasal dari depan bahu/tangan kanan Bima mengarah lurus ke titik bidik kamera
+		var tps_hand_origin: Vector3 = global_position + Vector3(0.0, _current_cam_height - 0.22, 0.0) + cam_right * 0.26 + cam_fwd * 0.36
+		target_pos = tps_hand_origin
+		aim_point = camera.global_position + cam_fwd * 24.0 + lag_offset
+	elif not _phone_open and equipment_rig != null and equipment_rig.has_flashlight_muzzle():
 		var muzzle_pos: Vector3 = equipment_rig.get_flashlight_muzzle_global_position()
 		if muzzle_pos.distance_squared_to(camera.global_position) < 2.5:
 			target_pos = Vector3(muzzle_pos.x, lerpf(steady_eye_y - 0.16, muzzle_pos.y, 0.25), muzzle_pos.z) + cam_fwd * 0.04
@@ -1247,7 +1289,8 @@ func _update_interact_target() -> void:
 			var item: Interactable = node as Interactable
 			if not item.can_interact():
 				continue
-			var to_item: Vector3 = item.global_position - cam_pos
+			var ref_pos: Vector3 = (global_position + Vector3(0.0, _current_cam_height, 0.0)) if GameManager.third_person_camera else cam_pos
+		var to_item: Vector3 = item.global_position - ref_pos
 			var max_r: float = 3.85 if item.action_id == "ch7_attack_boss" else minf(item.interact_radius, 3.6)
 			var dist_sq: float = to_item.length_squared()
 			if dist_sq > max_r * max_r:
@@ -1321,3 +1364,302 @@ func _update_indoor_acoustic(delta: float) -> void:
 		_is_indoors = now_indoors
 		if AudioManager != null and AudioManager.has_method("set_indoor_acoustic"):
 			AudioManager.set_indoor_acoustic(_is_indoors)
+
+
+# ==============================================================================
+# THIRD-PERSON MODE (RESIDENT EVIL 4 REMAKE OVER-THE-SHOULDER)
+# ==============================================================================
+
+func _sync_camera_perspective() -> void:
+	var is_tps: bool = GameManager.third_person_camera
+	if is_tps:
+		_ensure_tps_model()
+	if _tps_root != null:
+		_tps_root.visible = is_tps
+	if character_model != null:
+		character_model.visible = not is_tps
+	if camera != null:
+		camera.set_cull_mask_value(3, is_tps)
+		if not is_tps:
+			camera.position = Vector3(0.0, 0.0, -0.06)
+	if interact_ray != null:
+		interact_ray.target_position = Vector3(0.0, 0.0, -5.8 if is_tps else -3.6)
+	if is_tps:
+		_sync_tps_equipment_visibility()
+
+
+func _ensure_tps_model() -> void:
+	if _tps_root != null and is_instance_valid(_tps_root):
+		return
+	if not ResourceLoader.exists(BIMA_TPS_GLB_PATH):
+		return
+	var packed: PackedScene = ResourceLoader.load(BIMA_TPS_GLB_PATH) as PackedScene
+	if packed == null:
+		return
+	_tps_root = Node3D.new()
+	_tps_root.name = "TpsCharacterRoot"
+	add_child(_tps_root)
+	_tps_model = packed.instantiate() as Node3D
+	if _tps_model == null:
+		return
+	_tps_model.name = "BimaTpsModel"
+	_tps_model.rotation.y = PI
+	_tps_model.scale = Vector3(1.04, 1.04, 1.04)
+	_tps_root.add_child(_tps_model)
+
+	EquipmentRig.apply_bima_skin_tone(_tps_model)
+	_apply_polhut_uniform_to(_tps_model)
+	var stack: Array[Node] = [_tps_model]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		if cur is MeshInstance3D:
+			var mi: MeshInstance3D = cur as MeshInstance3D
+			mi.layers = 2
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			mi.extra_cull_margin = 2.5
+		elif cur is AnimationPlayer and _tps_anim == null:
+			_tps_anim = cur as AnimationPlayer
+		elif cur is Skeleton3D and _tps_skeleton == null:
+			_tps_skeleton = cur as Skeleton3D
+		for ch: Node in cur.get_children():
+			stack.append(ch)
+
+	if _tps_anim != null:
+		for an: String in _tps_anim.get_animation_list():
+			var anim_res: Animation = _tps_anim.get_animation(an)
+			if anim_res != null:
+				var al: String = an.to_lower()
+				var is_oneshot: bool = al in ["pickup", "pickup_run", "dodge_back", "melee_slash", "jump", "land", "roll", "run_to_stop"]
+				anim_res.loop_mode = Animation.LOOP_NONE if is_oneshot else Animation.LOOP_LINEAR
+		if _tps_anim.has_animation(&"idle"):
+			_tps_anim.play(&"idle")
+			_tps_current_anim = &"idle"
+
+	_build_tps_equipment_attachments()
+
+
+func _apply_polhut_uniform_to(target_root: Node3D) -> void:
+	if target_root == null:
+		return
+	var outfit_path: String = "res://assets/textures/bima_polhut_outfit.png"
+	if not ResourceLoader.exists(outfit_path):
+		return
+	var outfit_tex: Texture2D = ResourceLoader.load(outfit_path) as Texture2D
+	if outfit_tex == null:
+		return
+	var stack: Array[Node] = [target_root]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		if cur is MeshInstance3D:
+			var mi: MeshInstance3D = cur as MeshInstance3D
+			var mesh: Mesh = mi.mesh
+			if mesh != null:
+				for s_i: int in range(mesh.get_surface_count()):
+					var mat: Material = mi.get_active_material(s_i)
+					if mat is BaseMaterial3D and mat.resource_name.to_lower().contains("outfit"):
+						var dup: BaseMaterial3D = mat.duplicate() as BaseMaterial3D
+						dup.albedo_texture = outfit_tex
+						dup.cull_mode = BaseMaterial3D.CULL_DISABLED
+						mi.set_surface_override_material(s_i, dup)
+		for child: Node in cur.get_children():
+			stack.append(child)
+
+
+func _build_tps_equipment_attachments() -> void:
+	if _tps_skeleton == null:
+		return
+	var spine_name: String = ""
+	var rhand_name: String = ""
+	for bi: int in range(_tps_skeleton.get_bone_count()):
+		var bn: String = _tps_skeleton.get_bone_name(bi)
+		var bnl: String = bn.to_lower()
+		if bnl.ends_with("spine2") and spine_name.is_empty():
+			spine_name = bn
+		elif bnl.ends_with("righthand") and rhand_name.is_empty():
+			rhand_name = bn
+	if not spine_name.is_empty() and ResourceLoader.exists("res://assets/models/bima_backpack.glb"):
+		var bp_att: BoneAttachment3D = BoneAttachment3D.new()
+		bp_att.name = "TpsBackpackAttachment"
+		bp_att.bone_name = spine_name
+		_tps_skeleton.add_child(bp_att)
+		var bp_ps: PackedScene = ResourceLoader.load("res://assets/models/bima_backpack.glb") as PackedScene
+		if bp_ps != null:
+			_tps_backpack = bp_ps.instantiate() as Node3D
+			if _tps_backpack != null:
+				_tps_backpack.position = Vector3(0.0, 0.08, -0.18)
+				_tps_backpack.rotation_degrees = Vector3(0.0, 180.0, 0.0)
+				_tps_backpack.scale = Vector3(0.42, 0.42, 0.42)
+				bp_att.add_child(_tps_backpack)
+	if rhand_name.is_empty():
+		return
+	_tps_right_att = BoneAttachment3D.new()
+	_tps_right_att.name = "TpsRightHandAttachment"
+	_tps_right_att.bone_name = rhand_name
+	_tps_skeleton.add_child(_tps_right_att)
+	var eq_defs: Array[Dictionary] = [
+		{"key": EquipmentRig.RightEquip.FLASHLIGHT, "path": EquipmentRig.FLASHLIGHT_PATH, "pos": Vector3(0.02, 0.08, 0.04), "rot": Vector3(-85.0, 0.0, 0.0), "sc": Vector3(0.0032, 0.0032, 0.0032)},
+		{"key": EquipmentRig.RightEquip.HANDGUN, "path": EquipmentRig.HANDGUN_PATH, "pos": Vector3(0.015, 0.09, 0.03), "rot": Vector3(-84.0, -110.0, 28.0), "sc": Vector3(0.0011, 0.0011, 0.0011)},
+		{"key": EquipmentRig.RightEquip.AXE, "path": EquipmentRig.AXE_PATH, "pos": Vector3(0.01, 0.08, 0.03), "rot": Vector3(-90.0, 180.0, 0.0), "sc": Vector3(1.05, 1.05, 1.05)},
+		{"key": EquipmentRig.RightEquip.GOLOK, "path": EquipmentRig.GOLOK_PATH, "pos": Vector3(0.01, 0.08, 0.03), "rot": Vector3(-90.0, 180.0, 0.0), "sc": Vector3(0.085, 0.085, 0.085)},
+		{"key": EquipmentRig.RightEquip.KAYU_SAKTI, "path": EquipmentRig.KAYU_SAKTI_PATH, "pos": Vector3(0.01, 0.08, 0.03), "rot": Vector3(-90.0, 180.0, 0.0), "sc": Vector3(0.10, 0.10, 0.10)},
+		{"key": EquipmentRig.RightEquip.BELATI_KARAT, "path": EquipmentRig.BELATI_KARAT_PATH, "pos": Vector3(0.01, 0.08, 0.03), "rot": Vector3(-90.0, 180.0, 0.0), "sc": Vector3(0.22, 0.22, 0.22)},
+	]
+	for ed: Dictionary in eq_defs:
+		var ep: String = str(ed["path"])
+		if not ResourceLoader.exists(ep):
+			continue
+		var ps_e: PackedScene = ResourceLoader.load(ep) as PackedScene
+		if ps_e == null:
+			continue
+		var holder: Node3D = Node3D.new()
+		holder.position = ed["pos"] as Vector3
+		holder.rotation_degrees = ed["rot"] as Vector3
+		holder.scale = ed["sc"] as Vector3
+		holder.visible = false
+		_tps_right_att.add_child(holder)
+		var inst_e: Node3D = ps_e.instantiate() as Node3D
+		if inst_e != null:
+			holder.add_child(inst_e)
+		_tps_sockets[int(ed["key"])] = holder
+		if int(ed["key"]) == EquipmentRig.RightEquip.HANDGUN:
+			_tps_muzzle_light = OmniLight3D.new()
+			_tps_muzzle_light.light_color = Color(1.0, 0.82, 0.42)
+			_tps_muzzle_light.light_energy = 5.5
+			_tps_muzzle_light.omni_range = 6.5
+			_tps_muzzle_light.shadow_enabled = false
+			_tps_muzzle_light.visible = false
+			holder.add_child(_tps_muzzle_light)
+
+
+func _sync_tps_equipment_visibility() -> void:
+	if _tps_sockets.is_empty():
+		return
+	var cur_eq: int = int(equipment_rig.get_target_right_equip()) if equipment_rig != null else int(EquipmentRig.RightEquip.NONE)
+	for k: int in _tps_sockets.keys():
+		var h: Node3D = _tps_sockets[k] as Node3D
+		if h != null and is_instance_valid(h):
+			h.visible = (k == cur_eq)
+
+
+func _play_tps_action(clip_name: String, duration: float = 0.65) -> void:
+	if not GameManager.third_person_camera or _tps_anim == null:
+		return
+	var sn: StringName = StringName(clip_name)
+	if not _tps_anim.has_animation(sn):
+		return
+	_tps_action_timer = duration
+	_tps_current_anim = sn
+	_tps_anim.speed_scale = 1.0
+	_tps_anim.play(sn, 0.12)
+
+
+func _update_tps_camera_and_anim(delta: float, input_vec: Vector2, is_moving: bool, sprinting: bool) -> void:
+	if _tps_root == null:
+		_sync_camera_perspective()
+	_sync_tps_equipment_visibility()
+	if _tps_muzzle_timer > 0.0:
+		_tps_muzzle_timer = maxf(0.0, _tps_muzzle_timer - delta)
+		if _tps_muzzle_timer <= 0.0 and _tps_muzzle_light != null:
+			_tps_muzzle_light.visible = false
+
+	# 1. Kamera Over-the-Shoulder (Resident Evil 4 Remake framing + anti-clipping dinding)
+	var aiming_pistol: bool = is_handgun_equipped()
+	var desired_right: float = 0.56 if aiming_pistol else 0.52
+	var desired_up: float = 0.08 if aiming_pistol else (0.04 if is_sneaking else 0.14)
+	var desired_dist: float = 1.38 if aiming_pistol else (1.85 if is_sneaking else (2.38 if sprinting else 2.15))
+
+	if camera != null and head != null:
+		var pivot_global: Vector3 = head.global_position
+		var cam_basis: Basis = head.global_transform.basis
+		var local_offset: Vector3 = Vector3(desired_right, desired_up, desired_dist)
+		var desired_global: Vector3 = pivot_global + cam_basis * local_offset
+		var clipped_dist: float = desired_dist
+		var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+		if space_state != null:
+			if _tps_cam_query == null:
+				_tps_cam_query = PhysicsRayQueryParameters3D.new()
+				_tps_cam_query.collision_mask = 1
+				_tps_cam_query.collide_with_areas = false
+				_tps_cam_query.exclude = [get_rid()]
+			_tps_cam_query.from = pivot_global
+			_tps_cam_query.to = desired_global
+			var hit: Dictionary = space_state.intersect_ray(_tps_cam_query)
+			if not hit.is_empty():
+				var hit_pos: Vector3 = hit["position"] as Vector3
+				var total_len: float = pivot_global.distance_to(desired_global)
+				var hit_len: float = pivot_global.distance_to(hit_pos)
+				if total_len > 0.01:
+					var frac: float = clampf((hit_len - 0.24) / total_len, 0.18, 1.0)
+					clipped_dist = desired_dist * frac
+		var pull_rate: float = 22.0 if clipped_dist < _tps_cam_dist_cur else 9.0
+		_tps_cam_dist_cur = lerpf(_tps_cam_dist_cur, clipped_dist, 1.0 - exp(-pull_rate * delta))
+		var scale_ratio: float = _tps_cam_dist_cur / maxf(desired_dist, 0.01)
+		camera.position = Vector3(desired_right * scale_ratio, desired_up * scale_ratio, _tps_cam_dist_cur)
+
+	# 2. Orientasi tubuh halus saat berlari bebas vs terkunci lurus saat membidik pistol
+	if _tps_model != null:
+		var target_yaw_off: float = 0.0
+		if is_moving and not aiming_pistol and sprinting:
+			target_yaw_off = clampf(-input_vec.x * deg_to_rad(22.0), -0.4, 0.4)
+		_tps_mesh_yaw_offset = lerpf(_tps_mesh_yaw_offset, target_yaw_off, 1.0 - exp(-10.0 * delta))
+		_tps_model.rotation.y = PI + _tps_mesh_yaw_offset
+
+	# 3. State Machine Animasi Full-Body (23 klip Adventure + Pistol + Combat)
+	if _tps_anim == null:
+		return
+	if _tps_action_timer > 0.0:
+		_tps_action_timer = maxf(0.0, _tps_action_timer - delta)
+		return
+
+	var desired_anim: StringName = &"idle"
+	var anim_speed: float = 1.0
+	var airborne_now: bool = not is_on_floor()
+
+	if airborne_now:
+		desired_anim = &"jump" if velocity.y > 0.5 else &"fall"
+	elif is_sneaking:
+		if is_moving:
+			desired_anim = &"crouch_walk_l" if input_vec.x < -0.15 else &"crouch_walk_r"
+		else:
+			desired_anim = &"pistol_crouch_idle"
+	elif aiming_pistol:
+		if is_moving:
+			var back_move: bool = input_vec.y > 0.35
+			var strafe_dom: bool = absf(input_vec.x) > absf(input_vec.y) * 1.15
+			if back_move:
+				desired_anim = &"pistol_run_back" if sprinting else &"pistol_walk_back"
+			elif strafe_dom:
+				desired_anim = &"pistol_strafe_l" if input_vec.x < 0.0 else &"pistol_strafe_r"
+			else:
+				desired_anim = &"pistol_run" if sprinting else &"pistol_walk"
+		else:
+			desired_anim = &"pistol_idle"
+	else:
+		if is_moving:
+			var back_m: bool = input_vec.y > 0.35
+			var strafe_m: bool = (not sprinting) and absf(input_vec.x) > absf(input_vec.y) * 1.15
+			if sprinting and not back_m:
+				desired_anim = &"run"
+			elif back_m:
+				desired_anim = &"pistol_walk_back"
+			elif strafe_m:
+				desired_anim = &"pistol_strafe_l" if input_vec.x < 0.0 else &"pistol_strafe_r"
+			else:
+				desired_anim = &"walk"
+		else:
+			if _tps_was_sprinting and _tps_anim.has_animation(&"run_to_stop"):
+				_tps_was_sprinting = false
+				_play_tps_action("run_to_stop", 0.38)
+				return
+			_tps_idle_alt_timer -= delta
+			if _tps_idle_alt_timer <= 0.0:
+				_tps_idle_alt_timer = randf_range(7.0, 12.0)
+				desired_anim = &"idle_alt" if _tps_current_anim == &"idle" else &"idle"
+			else:
+				desired_anim = _tps_current_anim if (_tps_current_anim == &"idle" or _tps_current_anim == &"idle_alt") else &"idle"
+
+	_tps_was_sprinting = (is_moving and sprinting and not is_sneaking and not aiming_pistol)
+	if desired_anim != _tps_current_anim and _tps_anim.has_animation(desired_anim):
+		_tps_anim.play(desired_anim, 0.16)
+		_tps_current_anim = desired_anim
+	_tps_anim.speed_scale = anim_speed

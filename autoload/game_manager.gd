@@ -127,6 +127,7 @@ var audio_sfx_vol: float = 0.75
 var audio_voice_vol: float = 1.00
 var haptic_enabled: bool = true
 var camera_shake_scale: float = 1.0
+var third_person_camera: bool = false
 
 var active_save_slot: int = 1
 var is_loading_save: bool = false
@@ -1181,6 +1182,7 @@ func save_graphics_settings() -> void:
 		"audio_voice_vol": audio_voice_vol,
 		"haptic_enabled": haptic_enabled,
 		"camera_shake_scale": camera_shake_scale,
+		"third_person_camera": third_person_camera,
 		"look_sensitivity": look_sensitivity,
 		"qte_high_contrast": qte_high_contrast,
 	}
@@ -1262,6 +1264,7 @@ func load_graphics_settings() -> void:
 	audio_voice_vol = clampf(float(d.get("audio_voice_vol", 1.00)), 0.0, 1.0)
 	haptic_enabled = bool(d.get("haptic_enabled", true))
 	camera_shake_scale = clampf(float(d.get("camera_shake_scale", 1.0)), 0.0, 1.0)
+	third_person_camera = bool(d.get("third_person_camera", false))
 	quality_low = gfx_low_fx or gfx_max_fps <= 45
 	apply_runtime_graphics()
 
@@ -1479,3 +1482,15 @@ func start_debug_ch1_sub_zone(target_zone: Ch1SubZone, slot: int = -1) -> void:
 		push_notification("Debug — Kantor Dinas (Hari 5)", "Langsung di Kantor Dinas Kehutanan Sektor IV. Temui Pak Hendra & cek meja Pak Darma.", 5.0)
 	else:
 		push_notification("Debug — Desa Kalirejo (Hari 4)", "Langsung di Warung & Desa Kalirejo. Temui Jaka & Sari di warung untuk ambil busi genset.", 5.0)
+
+
+func toggle_third_person_camera() -> bool:
+	third_person_camera = not third_person_camera
+	save_graphics_settings()
+	graphics_settings_changed.emit()
+	push_notification(
+		"Kamera: Third Person (RE4)" if third_person_camera else "Kamera: First Person",
+		"Sudut pandang over-the-shoulder aktif." if third_person_camera else "Sudut pandang orang pertama aktif.",
+		2.2
+	)
+	return third_person_camera
