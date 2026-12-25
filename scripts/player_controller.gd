@@ -90,6 +90,10 @@ var _tps_left_att: BoneAttachment3D = null
 var _tps_sockets: Dictionary = {}
 var _tps_phone_holder: Node3D = null
 var _tps_flashlight_muzzle: Marker3D = null
+var _tps_shoulder_flashlight: Node3D = null
+var _tps_shoulder_flashlight_muzzle: Marker3D = null
+var _tps_blend: float = 0.0
+const SHOULDER_FLASHLIGHT_PATH: String = "res://assets/models/equipment/shoulder_flashlight.glb"
 var _tps_backpack: Node3D = null
 var _tps_muzzle_light: OmniLight3D = null
 var _tps_muzzle_timer: float = 0.0
@@ -207,6 +211,7 @@ func _ready() -> void:
 	GameManager.horror_pulse.connect(_on_horror_pulse)
 	GameManager.chapter_changed.connect(_on_chapter_changed)
 	GameManager.graphics_settings_changed.connect(_on_graphics_settings_changed)
+	_tps_blend = 1.0 if GameManager.third_person_camera else 0.0
 	_apply_flashlight_state()
 	_sync_camera_perspective()
 	call_deferred("_prewarm_equipment_shaders")
@@ -602,6 +607,29 @@ func rotate_look(yaw_delta: float, pitch_delta: float) -> void:
 		equipment_rig.add_look_sway(yaw_delta, pitch_delta)
 
 
+func is_shoulder_flashlight_mode() -> bool:
+	return int(GameManager.current_chapter) >= int(GameManager.ChapterId.CHAPTER_2)
+
+
+func reset_after_cutscene() -> void:
+	_virtual_move = Vector2.ZERO
+	_virtual_sprint = false
+	velocity = Vector3.ZERO
+	_tps_action_timer = 0.0
+	_tps_action_cancellable_after = 0.0
+	_tps_was_sprinting = false
+	_tps_current_anim = &""
+	if equipment_rig != null:
+		equipment_rig.update_animation(0.016, false, false, _pitch, 0.0)
+	if GameManager.third_person_camera and _tps_anim != null:
+		var idle_clip: StringName = &"pistol_idle" if is_handgun_equipped() else (&"crouch_idle" if is_sneaking else &"idle")
+		if _tps_anim.has_animation(idle_clip):
+			_tps_anim.speed_scale = 1.0
+			_tps_anim.play(idle_clip, 0.12)
+			_tps_current_anim = idle_clip
+	_sync_tps_equipment_visibility()
+
+
 func toggle_flashlight() -> void:
 	if not GameManager.flashlight_on and GameManager.flashlight_battery <= 1.0:
 		_phone_emergency_light_on = not _phone_emergency_light_on
@@ -615,7 +643,7 @@ func toggle_flashlight() -> void:
 		return
 	GameManager.flashlight_on = not GameManager.flashlight_on
 	_apply_flashlight_state()
-	if equipment_rig != null:
+	if not is_shoulder_flashlight_mode() and equipment_rig != null:
 		equipment_rig.request_right_equip(EquipmentRig.RightEquip.FLASHLIGHT if GameManager.flashlight_on else EquipmentRig.RightEquip.NONE)
 	AudioManager.play_sfx("res://assets/audio/sfx/flashlight_click.ogg", -8.0, 0.04)
 	equipment_changed.emit()
@@ -652,8 +680,9 @@ func toggle_golok() -> void:
 		if equipment_rig != null:
 			equipment_rig.request_right_equip(EquipmentRig.RightEquip.NONE)
 	else:
-		GameManager.flashlight_on = false
-		_apply_flashlight_state()
+		if not is_shoulder_flashlight_mode():
+			GameManager.flashlight_on = false
+			_apply_flashlight_state()
 		if equipment_rig != null:
 			equipment_rig.request_right_equip(EquipmentRig.RightEquip.GOLOK)
 	AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -8.0, 0.14)
@@ -667,8 +696,9 @@ func toggle_kayu_sakti() -> void:
 		if equipment_rig != null:
 			equipment_rig.request_right_equip(EquipmentRig.RightEquip.NONE)
 	else:
-		GameManager.flashlight_on = false
-		_apply_flashlight_state()
+		if not is_shoulder_flashlight_mode():
+			GameManager.flashlight_on = false
+			_apply_flashlight_state()
 		if equipment_rig != null:
 			equipment_rig.request_right_equip(EquipmentRig.RightEquip.KAYU_SAKTI)
 	AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -9.0, -0.08)
@@ -682,8 +712,9 @@ func toggle_belati_karat() -> void:
 		if equipment_rig != null:
 			equipment_rig.request_right_equip(EquipmentRig.RightEquip.NONE)
 	else:
-		GameManager.flashlight_on = false
-		_apply_flashlight_state()
+		if not is_shoulder_flashlight_mode():
+			GameManager.flashlight_on = false
+			_apply_flashlight_state()
 		if equipment_rig != null:
 			equipment_rig.request_right_equip(EquipmentRig.RightEquip.BELATI_KARAT)
 	AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -7.0, 0.24)
@@ -698,8 +729,9 @@ func toggle_axe() -> void:
 		if equipment_rig != null:
 			equipment_rig.request_right_equip(EquipmentRig.RightEquip.NONE)
 	else:
-		GameManager.flashlight_on = false
-		_apply_flashlight_state()
+		if not is_shoulder_flashlight_mode():
+			GameManager.flashlight_on = false
+			_apply_flashlight_state()
 		if equipment_rig != null:
 			equipment_rig.request_right_equip(EquipmentRig.RightEquip.AXE)
 	AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -9.0, 0.06)
@@ -715,8 +747,9 @@ func toggle_handgun() -> void:
 		if equipment_rig != null:
 			equipment_rig.request_right_equip(EquipmentRig.RightEquip.NONE)
 	else:
-		GameManager.flashlight_on = false
-		_apply_flashlight_state()
+		if not is_shoulder_flashlight_mode():
+			GameManager.flashlight_on = false
+			_apply_flashlight_state()
 		if equipment_rig != null:
 			equipment_rig.request_right_equip(EquipmentRig.RightEquip.HANDGUN)
 	AudioManager.play_sfx("res://assets/audio/sfx/sfx_handgun_rack.ogg", -6.0, 0.04)
@@ -751,7 +784,7 @@ func fire_handgun() -> void:
 
 
 func unequip_right_item() -> void:
-	if GameManager.flashlight_on:
+	if GameManager.flashlight_on and not is_shoulder_flashlight_mode():
 		GameManager.flashlight_on = false
 		_apply_flashlight_state()
 	if equipment_rig != null:
@@ -781,8 +814,9 @@ func trigger_interact() -> void:
 		var is_log_chop: bool = _current_target.action_id.begins_with("clear_yard_log_") or _current_target.action_id.begins_with("clear_patrol_log_") or _current_target.action_id.begins_with("clear_extra_log_")
 		var can_swing_melee: bool = has_axe() if is_log_chop else has_any_melee()
 		if is_chop and can_swing_melee and equipment_rig != null:
-			GameManager.flashlight_on = false
-			_apply_flashlight_state()
+			if not is_shoulder_flashlight_mode():
+				GameManager.flashlight_on = false
+				_apply_flashlight_state()
 			var wid_i: String = get_active_melee_weapon()
 			var melee_eq: EquipmentRig.RightEquip = EquipmentRig.RightEquip.BELATI_KARAT if wid_i == "belati_karat" else (EquipmentRig.RightEquip.KAYU_SAKTI if wid_i == "kayu_sakti" else (EquipmentRig.RightEquip.GOLOK if wid_i == "golok" else EquipmentRig.RightEquip.AXE))
 			equipment_rig.request_right_equip(melee_eq)
@@ -901,9 +935,18 @@ func _physics_process(delta: float) -> void:
 	_idle_time += delta
 	if input_locked:
 		_virtual_move = Vector2.ZERO
+		_virtual_sprint = false
 		velocity = Vector3.ZERO
+		_tps_action_timer = 0.0
+		_tps_action_cancellable_after = 0.0
 		if equipment_rig != null:
 			equipment_rig.update_animation(delta, false, false, _pitch, 0.0)
+		if GameManager.third_person_camera and _tps_anim != null:
+			var lock_idle: StringName = &"pistol_idle" if is_handgun_equipped() else (&"crouch_idle" if is_sneaking else &"idle")
+			if (_tps_current_anim != lock_idle or not _tps_anim.is_playing()) and _tps_anim.has_animation(lock_idle):
+				_tps_anim.speed_scale = 1.0
+				_tps_anim.play(lock_idle, 0.16)
+				_tps_current_anim = lock_idle
 		return
 
 	if not is_on_floor():
@@ -1128,8 +1171,7 @@ func _physics_process(delta: float) -> void:
 		var look_down_t: float = clampf((-_pitch - 0.30) / 0.95, 0.0, 1.0)
 		var target_body_z: float = 0.08 + (0.14 if sprinting else 0.0) + look_down_t * 0.11
 		_character_root.position.z = lerpf(_character_root.position.z, target_body_z, 1.0 - exp(-12.0 * delta))
-	if GameManager.third_person_camera:
-		_update_tps_camera_and_anim(delta, input_vec, is_moving, sprinting)
+	_update_camera_perspective_blend(delta, input_vec, is_moving, sprinting)
 	elif equipment_rig != null:
 		equipment_rig.update_animation(delta, is_moving, sprinting, _pitch, bob_y, is_sneaking, not is_on_floor())
 
@@ -1212,10 +1254,13 @@ func _update_flashlight_transform(delta: float) -> void:
 	var aim_point: Vector3 = aim_origin + cam_fwd * 18.0 + lag_offset
 	var target_pos: Vector3 = aim_origin
 	if GameManager.third_person_camera:
-		# Di mode TPS (RE4), sorot senter berasal dari depan bahu/tangan kanan Bima mengarah lurus ke titik bidik kamera
-		var tps_hand_origin: Vector3 = global_position + Vector3(0.0, _current_cam_height - 0.22, 0.0) + cam_right * 0.26 + cam_fwd * 0.36
-		target_pos = tps_hand_origin
+		if is_shoulder_flashlight_mode() and _tps_shoulder_flashlight_muzzle != null and is_instance_valid(_tps_shoulder_flashlight_muzzle):
+			target_pos = _tps_shoulder_flashlight_muzzle.global_position + cam_fwd * 0.06
+		else:
+			target_pos = global_position + Vector3(0.0, _current_cam_height - 0.22, 0.0) + cam_right * 0.26 + cam_fwd * 0.36
 		aim_point = camera.global_position + cam_fwd * 24.0 + lag_offset
+	elif is_shoulder_flashlight_mode():
+		target_pos = aim_origin - cam_right * 0.16 - cam_up * 0.18 + cam_fwd * 0.12
 	elif not _phone_open and equipment_rig != null and equipment_rig.has_flashlight_muzzle():
 		var muzzle_pos: Vector3 = equipment_rig.get_flashlight_muzzle_global_position()
 		if muzzle_pos.distance_squared_to(camera.global_position) < 2.5:
@@ -1401,18 +1446,39 @@ func _sync_camera_perspective() -> void:
 	var is_tps: bool = GameManager.third_person_camera
 	if is_tps:
 		_ensure_tps_model()
-	if _tps_root != null:
-		_tps_root.visible = is_tps
-	if character_model != null:
-		character_model.visible = not is_tps
-	if camera != null:
-		camera.set_cull_mask_value(3, is_tps)
-		if not is_tps:
-			camera.position = Vector3(0.0, 0.0, -0.06)
+		_sync_tps_equipment_visibility()
 	if interact_ray != null:
 		interact_ray.target_position = Vector3(0.0, 0.0, -4.6 if is_tps else -3.6)
-	if is_tps:
-		_sync_tps_equipment_visibility()
+	if not is_inside_tree():
+		_tps_blend = 1.0 if is_tps else 0.0
+		if _tps_root != null:
+			_tps_root.visible = is_tps
+		if character_model != null:
+			character_model.visible = not is_tps
+		if camera != null:
+			camera.set_cull_mask_value(3, is_tps)
+			if not is_tps:
+				camera.position = Vector3(0.0, 0.0, -0.06)
+
+
+func _update_camera_perspective_blend(delta: float, input_vec: Vector2, is_moving: bool, sprinting: bool) -> void:
+	var target_blend: float = 1.0 if GameManager.third_person_camera else 0.0
+	_tps_blend = lerpf(_tps_blend, target_blend, 1.0 - exp(-12.5 * delta))
+	if absf(_tps_blend - target_blend) < 0.004:
+		_tps_blend = target_blend
+	var show_tps_mesh: bool = _tps_blend > 0.18
+	if show_tps_mesh and _tps_root == null:
+		_ensure_tps_model()
+	if _tps_root != null:
+		_tps_root.visible = show_tps_mesh
+	if character_model != null:
+		character_model.visible = not show_tps_mesh
+	if camera != null:
+		camera.set_cull_mask_value(3, show_tps_mesh)
+	if _tps_blend > 0.001:
+		_update_tps_camera_and_anim(delta, input_vec, is_moving, sprinting)
+	elif camera != null:
+		camera.position = Vector3(0.0, 0.0, -0.06)
 
 
 func _ensure_tps_model() -> void:
@@ -1625,7 +1691,23 @@ func _build_tps_equipment_attachments() -> void:
 				_tps_backpack.rotation_degrees = equipment_rig.tps_backpack_offset_rot_deg if equipment_rig != null else Vector3(6.0, 0.0, 0.0)
 				_tps_backpack.scale = equipment_rig.tps_backpack_offset_scale if equipment_rig != null else Vector3(0.88, 0.88, 0.88)
 				bp_anchor.add_child(_tps_backpack)
+				WorldBuilder._apply_backpack_texture(_tps_backpack, "res://assets/textures/bima_backpack.png")
 				_set_tps_visual_layers(_tps_backpack)
+		if ResourceLoader.exists(SHOULDER_FLASHLIGHT_PATH):
+			var sf_ps: PackedScene = ResourceLoader.load(SHOULDER_FLASHLIGHT_PATH) as PackedScene
+			if sf_ps != null:
+				_tps_shoulder_flashlight = sf_ps.instantiate() as Node3D
+				if _tps_shoulder_flashlight != null:
+					_tps_shoulder_flashlight.name = "TpsShoulderFlashlight"
+					_tps_shoulder_flashlight.position = Vector3(0.115, 0.105, 0.115)
+					_tps_shoulder_flashlight.rotation_degrees = Vector3(-4.0, 0.0, 0.0)
+					_tps_shoulder_flashlight.scale = Vector3(1.0, 1.0, 1.0)
+					_tps_shoulder_flashlight.visible = false
+					bp_anchor.add_child(_tps_shoulder_flashlight)
+					_set_tps_visual_layers(_tps_shoulder_flashlight)
+					_tps_shoulder_flashlight_muzzle = Marker3D.new()
+					_tps_shoulder_flashlight_muzzle.position = Vector3(0.0, 0.0, 0.075)
+					_tps_shoulder_flashlight.add_child(_tps_shoulder_flashlight_muzzle)
 
 	# 2. Handphone di Tangan Kiri
 	if not lhand_name.is_empty() and ResourceLoader.exists(EquipmentRig.PHONE_PATH):
@@ -1764,16 +1846,22 @@ func _build_tps_equipment_attachments() -> void:
 
 
 func _sync_tps_equipment_visibility() -> void:
+	var shoulder_mode: bool = is_shoulder_flashlight_mode()
 	if not _tps_sockets.is_empty():
 		var cur_eq: int = int(equipment_rig.get_target_right_equip()) if equipment_rig != null else int(EquipmentRig.RightEquip.NONE)
+		if shoulder_mode and cur_eq == int(EquipmentRig.RightEquip.FLASHLIGHT):
+			cur_eq = int(EquipmentRig.RightEquip.NONE)
 		for k: int in _tps_sockets.keys():
 			var h: Node3D = _tps_sockets[k] as Node3D
 			if h != null and is_instance_valid(h):
 				h.visible = (k == cur_eq)
 	if _tps_phone_holder != null and is_instance_valid(_tps_phone_holder):
 		_tps_phone_holder.visible = _phone_open
+	var bp_vis: bool = shoulder_mode or (equipment_rig == null or equipment_rig._backpack_worn)
 	if _tps_backpack != null and is_instance_valid(_tps_backpack):
-		_tps_backpack.visible = (equipment_rig == null or equipment_rig._backpack_worn)
+		_tps_backpack.visible = bp_vis
+	if _tps_shoulder_flashlight != null and is_instance_valid(_tps_shoulder_flashlight):
+		_tps_shoulder_flashlight.visible = shoulder_mode and bp_vis
 
 
 func _play_tps_action(clip_name: String, duration: float = 0.65, speed: float = 1.0, cancellable_after: float = 0.0) -> void:
@@ -1833,7 +1921,9 @@ func _update_tps_camera_and_anim(delta: float, input_vec: Vector2, is_moving: bo
 		var pull_rate: float = 22.0 if clipped_dist < _tps_cam_dist_cur else 10.0
 		_tps_cam_dist_cur = lerpf(_tps_cam_dist_cur, clipped_dist, 1.0 - exp(-pull_rate * delta))
 		var scale_ratio: float = _tps_cam_dist_cur / maxf(desired_dist, 0.01)
-		camera.position = Vector3(_tps_cam_right_cur * scale_ratio, _tps_cam_up_cur * scale_ratio, _tps_cam_dist_cur)
+		var tps_target_pos: Vector3 = Vector3(_tps_cam_right_cur * scale_ratio, _tps_cam_up_cur * scale_ratio, _tps_cam_dist_cur)
+		var blend_ease: float = _tps_blend * _tps_blend * (3.0 - 2.0 * _tps_blend)
+		camera.position = Vector3(0.0, 0.0, -0.06).lerp(tps_target_pos, blend_ease)
 
 	# 2. Orientasi tubuh RE4 Remake:
 	# - Saat membidik pistol: tubuh terkunci lurus menghadap kamera untuk 8-way strafe/backpedal.
@@ -1956,7 +2046,7 @@ func _update_tps_camera_and_anim(delta: float, input_vec: Vector2, is_moving: bo
 			anim_speed = 1.0
 
 	_tps_was_sprinting = (is_moving and sprinting and not is_sneaking and not aiming_pistol)
-	if desired_anim != _tps_current_anim and _tps_anim.has_animation(desired_anim):
+	if (desired_anim != _tps_current_anim or not _tps_anim.is_playing()) and _tps_anim.has_animation(desired_anim):
 		_tps_anim.play(desired_anim, 0.16)
 		_tps_current_anim = desired_anim
 	_tps_anim.speed_scale = anim_speed

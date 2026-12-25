@@ -1868,7 +1868,7 @@ func is_quick_item_owned(item_id: String) -> bool:
 	if item_id.is_empty():
 		return false
 	if item_id == "flashlight":
-		return true
+		return GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1
 	if item_id == "axe":
 		return ch1_axe_collected or int(GameManager.current_chapter) >= 2 or GameManager.current_day >= 2 or GameManager.god_mode_enabled
 	if item_id == "golok":

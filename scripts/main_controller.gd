@@ -626,6 +626,8 @@ func _on_ch1_sub_zone_changed(_new_zone: GameManager.Ch1SubZone) -> void:
 
 
 func _should_bima_wear_backpack() -> bool:
+	if int(GameManager.current_chapter) >= int(GameManager.ChapterId.CHAPTER_2):
+		return true
 	return GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.current_day == 1 and not QuestManager.ch1_day1_unpacked
 
 
@@ -2114,14 +2116,18 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_end = Vector3(3.62, fy + 0.70, 2.86)
 			subtitle = "Bima: \"Darma tidak cuti. Jangan percaya laporan kantor. Segel Dukuh Sela melemah... Jadi selama ini Pak Hendra bohong? Kepalaku rasanya penuh banget. Istirahat dulu sampai besok.\""
 		"enter_forest":
-			_story_cs_duration = 6.8
+			_story_cs_duration = 11.8
 			var fy2: float = TerrainBuilder.height_at(0.0, -108.0, true)
 			_story_cs_cam_start = Vector3(-4.2, fy2 + 2.8, -116.5)
 			_story_cs_cam_end = Vector3(2.8, fy2 + 2.1, -101.0)
 			_story_cs_look_start = Vector3(0.0, fy2 + 1.6, -108.0)
 			_story_cs_look_end = Vector3(0.0, fy2 + 2.4, -76.0)
-			AudioManager.play_voice("res://assets/audio/voices/voice_bima_enter_forest.ogg")
-			subtitle = "Bima: \"Kabutnya makin tebel. Harus pelan-pelan, jangan sampai keluar dari jalur setapak.\""
+			if player != null and player.equipment_rig != null:
+				player.equipment_rig.set_backpack_worn(true)
+				if player.equipment_rig.get_target_right_equip() == EquipmentRig.RightEquip.FLASHLIGHT:
+					player.equipment_rig.request_right_equip(EquipmentRig.RightEquip.NONE)
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_enter_forest_pack.ogg", -1.0)
+			subtitle = "Bima: \"Oke, tas ransel udah siap, senter juga udah kencang di tali bahu. Kabutnya makin tebel. Harus pelan-pelan, jangan sampai keluar dari jalur setapak.\""
 		"arrive_biome":
 			_story_cs_duration = 10.5
 			var by2: float = TerrainBuilder.height_at(0.0, -105.0, true)
@@ -3231,6 +3237,7 @@ func _finish_story_cutscene() -> void:
 		mobile_hud.call("set_cutscene_active", false)
 	if player != null:
 		player.input_locked = false
+		player.reset_after_cutscene()
 		if GameManager.state == GameManager.GameState.PLAYING:
 			player.visible = true
 	if GameManager.state == GameManager.GameState.PLAYING:
@@ -3240,6 +3247,9 @@ func _finish_story_cutscene() -> void:
 			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 	if finished_id == "ch1_hendra_welcome":
 		_sync_ch1_day_props()
+	elif finished_id == "ch1_day7_gate_check":
+		AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day7_shoulder_light.ogg", -1.0)
+		GameManager.push_notification("Persiapan Hutan Larangan", "Bima: \"Mending senternya aku jepit sekalian di tali bahu tas aja, biar dua tangan bebas pegang kapak atau senjata.\"", 7.5)
 	elif finished_id == "day2_antenna" and not QuestManager.ch1_day2_supply_notified:
 		_day2_supply_delay_timer = 5.2
 	elif finished_id == "ch3_darma_confront":

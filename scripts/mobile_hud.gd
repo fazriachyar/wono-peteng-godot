@@ -54,6 +54,7 @@ var _tab_credits_btn: Button = null
 var _opt_touch_toggle_btn: Button
 var _opt_camera_mode_btn: Button
 var _cam_mode_hud_btn: Button = null
+var _shoulder_fl_hud_btn: Button = null
 var _gameplay_hud: Control
 var _touch_layer: Control
 var _pause_panel: Control
@@ -1743,6 +1744,13 @@ func _refresh_phone_messages() -> void:
 
 func _refresh_inventory_ui() -> void:
 	_refresh_ch7_handgun_hud()
+	if _shoulder_fl_hud_btn != null and is_instance_valid(_shoulder_fl_hud_btn):
+		var show_sfl: bool = int(GameManager.current_chapter) >= int(GameManager.ChapterId.CHAPTER_2)
+		_shoulder_fl_hud_btn.visible = show_sfl
+		if show_sfl:
+			var sfl_bd: Color = Color(1.0, 0.92, 0.56, 0.92) if GameManager.flashlight_on else Color(1.0, 1.0, 1.0, 0.28)
+			var sfl_bg: Color = Color(0.22, 0.19, 0.10, 0.84) if GameManager.flashlight_on else Color(0.05, 0.06, 0.09, 0.68)
+			_shoulder_fl_hud_btn.add_theme_stylebox_override("normal", _make_box_style(sfl_bg, sfl_bd, 27, 2 if GameManager.flashlight_on else 1))
 	if _hotbar_icons.size() < 5:
 		return
 
@@ -2156,6 +2164,15 @@ void fragment() {
 		if _cam_mode_hud_btn != null:
 			_cam_mode_hud_btn.text = "TPS" if GameManager.third_person_camera else "FPS"
 	)
+	_shoulder_fl_hud_btn = _make_circle_icon_btn("res://assets/textures/items/item_flashlight.png", Vector2(54, 54))
+	_shoulder_fl_hud_btn.visible = int(GameManager.current_chapter) >= int(GameManager.ChapterId.CHAPTER_2)
+	_shoulder_fl_hud_btn.pressed.connect(func() -> void:
+		if _player != null:
+			_player.toggle_flashlight()
+	)
+	top_icons_row.add_child(_shoulder_fl_hud_btn)
+	_hud_buttons.append(_shoulder_fl_hud_btn)
+
 	top_icons_row.add_child(_cam_mode_hud_btn)
 	_hud_buttons.append(_cam_mode_hud_btn)
 
@@ -3257,17 +3274,18 @@ func _populate_phone_app(app_id: String) -> void:
 
 func _build_phone_equipment_grid() -> void:
 	var all_entries: Array[Dictionary] = []
-	# 1) Alat & Senjata (Tools / Combat)
-	all_entries.append({
-		"id": "flashlight",
-		"cat": "tools",
-		"name": "Senter Taktis",
-		"icon": "res://assets/textures/items/item_flashlight.png",
-		"badge": "ON" if GameManager.flashlight_on else "OFF",
-		"effect": "Baterai %d%%  |  Penerangan malam" % int(round(GameManager.flashlight_battery)),
-		"btn": "Matikan" if GameManager.flashlight_on else "Nyalakan",
-		"active": GameManager.flashlight_on,
-	})
+	# 1) Alat & Senjata (Tools / Combat) — di Bab 2+, senter tangan kanan dihilangkan dari inventory (terpasang otomatis di bahu tas)
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1:
+		all_entries.append({
+			"id": "flashlight",
+			"cat": "tools",
+			"name": "Senter Taktis",
+			"icon": "res://assets/textures/items/item_flashlight.png",
+			"badge": "ON" if GameManager.flashlight_on else "OFF",
+			"effect": "Baterai %d%%  |  Penerangan malam" % int(round(GameManager.flashlight_battery)),
+			"btn": "Matikan" if GameManager.flashlight_on else "Nyalakan",
+			"active": GameManager.flashlight_on,
+		})
 	var axe_unlocked: bool = (_player != null and _player.has_axe()) or QuestManager.ch1_axe_collected or int(GameManager.current_chapter) >= 2
 	if axe_unlocked:
 		var axe_on: bool = (_player != null and _player.is_axe_equipped())
