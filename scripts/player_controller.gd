@@ -1473,7 +1473,12 @@ func _apply_polhut_uniform_to(target_root: Node3D) -> void:
 						var dup: BaseMaterial3D = mat.duplicate() as BaseMaterial3D
 						dup.albedo_texture = outfit_tex
 						dup.cull_mode = BaseMaterial3D.CULL_DISABLED
-						mi.set_surface_override_func _compute_tps_skeleton_relative_scale() -> Vector3:
+						mi.set_surface_override_material(s_i, dup)
+		for child: Node in cur.get_children():
+			stack.append(child)
+
+
+func _compute_tps_skeleton_relative_scale() -> Vector3:
 	if _tps_skeleton == null:
 		return Vector3.ONE
 	var stop_node: Node = _tps_root.get_parent() if _tps_root != null else null
