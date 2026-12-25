@@ -3623,14 +3623,16 @@ static func _find_animation_player(root: Node) -> AnimationPlayer:
 static var _shared_ual_loaded: bool = false
 static var _shared_ual_lib: AnimationLibrary = null
 static var _shared_ual_lib_legacy: AnimationLibrary = null
+static var _shared_ual_lib_cache: Dictionary = {}
 static var _shared_ual_src_rests: Dictionary = {}
 static var _shared_ual_hips_rest: Quaternion = Quaternion.IDENTITY
+static var _shared_ual_hips_len: float = 1.0
+static var _shared_ual_motion_scale: float = 1.0
 
 
-static func _adapt_ual_library_for_skeleton(src_lib: AnimationLibrary, dst_skel: Skeleton3D) -> AnimationLibrary:
-	# Retargeting absolut berbasis Hips: semua rig Mixamo berbagi sumbu lokal tulang yang sama
-	# dari Spine & UpLeg ke ujung, hanya berbeda orientasi rest Hips (180 deg X vs -90 deg X).
-	# C_hips = q_dst_hips^-1 * q_src_hips memastikan pose dunia 100% identik tanpa tangan terlipat ke dalam.
+static func _adapt_ual_library_for_skeleton(src_lib: AnimationLibrary, dst_skel: Skeleton3D, pos_scale: float) -> AnimationLibrary:
+	# Retargeting absolut berbasis Hips + skala posisi Hips (cm vs meter) agar kaki NPC
+	# menapak lantai pas dan lengan tetap sejajar dengan pose dunia npc_shared_anims.glb.
 	var out_lib: AnimationLibrary = AnimationLibrary.new()
 	var hips_i: int = dst_skel.find_bone("mixamorig_Hips")
 	if hips_i < 0:
@@ -3638,6 +3640,8 @@ static func _adapt_ual_library_for_skeleton(src_lib: AnimationLibrary, dst_skel:
 	var q_dst_hips: Quaternion = dst_skel.get_bone_rest(hips_i).basis.get_rotation_quaternion()
 	var c_hips: Quaternion = (q_dst_hips.inverse() * _shared_ual_hips_rest).normalized()
 	var c_hips_inv: Quaternion = c_hips.inverse()
+	var rot_same: bool = q_dst_hips.is_equal_approx(_shared_ual_hips_rest) or q_dst_hips.is_equal_approx(-_shared_ual_hips_rest)
+	var scale_same: bool = is_equal_approx(pos_scale, 1.0)
 	for aname: StringName in src_lib.get_animation_list():
 		var src_anim: Animation = src_lib.get_animation(aname)
 		var anim: Animation = src_anim.duplicate() as Animation
@@ -3655,19 +3659,31 @@ static func _adapt_ual_library_for_skeleton(src_lib: AnimationLibrary, dst_skel:
 			var pi: int = dst_skel.get_bone_parent(di)
 			var is_hips: bool = (di == hips_i)
 			var is_hips_child: bool = (pi == hips_i)
-			if not is_hips and not is_hips_child:
-				continue
 			if ttype == Animation.TYPE_ROTATION_3D:
+				if rot_same or (not is_hips and not is_hips_child):
+					continue
 				for k: int in range(anim.track_get_key_count(t)):
 					var q_val: Quaternion = anim.track_get_key_value(t, k) as Quaternion
 					if is_hips:
 						anim.track_set_key_value(t, k, (q_val * c_hips_inv).normalized())
 					else:
 						anim.track_set_key_value(t, k, (c_hips * q_val).normalized())
-			elif ttype == Animation.TYPE_POSITION_3D and is_hips_child:
-				for k: int in range(anim.track_get_key_count(t)):
-					var v_val: Vector3 = anim.track_get_key_value(t, k) as Vector3
-					anim.track_set_key_value(t, k, c_hips * v_val)
+			elif ttype == Animation.TYPE_POSITION_3D:
+				if is_hips:
+					if scale_same:
+						continue
+					for k: int in range(anim.track_get_key_count(t)):
+						var v_val: Vector3 = anim.track_get_key_value(t, k) as Vector3
+						anim.track_set_key_value(t, k, v_val * pos_scale)
+				elif is_hips_child:
+					for k: int in range(anim.track_get_key_count(t)):
+						var v_val: Vector3 = anim.track_get_key_value(t, k) as Vector3
+						var v_out: Vector3 = (v_val if rot_same else (c_hips * v_val)) * pos_scale
+						anim.track_set_key_value(t, k, v_out)
+				elif not scale_same:
+					for k: int in range(anim.track_get_key_count(t)):
+						var v_val: Vector3 = anim.track_get_key_value(t, k) as Vector3
+						anim.track_set_key_value(t, k, v_val * pos_scale)
 		out_lib.add_animation(aname, anim)
 	return out_lib
 
@@ -3692,11 +3708,13 @@ static func ensure_shared_npc_animations(anim_player: AnimationPlayer) -> void:
 					if ap_s != null and ap_s.has_animation_library(""):
 						_shared_ual_lib = ap_s.get_animation_library("")
 					if sk_s != null:
+						_shared_ual_motion_scale = maxf(sk_s.motion_scale, 0.0001)
 						for i: int in range(sk_s.get_bone_count()):
 							_shared_ual_src_rests[sk_s.get_bone_name(i)] = sk_s.get_bone_global_rest(i).basis.get_rotation_quaternion()
 						var hi: int = sk_s.find_bone("mixamorig_Hips")
 						if hi >= 0:
 							_shared_ual_hips_rest = sk_s.get_bone_rest(hi).basis.get_rotation_quaternion()
+							_shared_ual_hips_len = maxf(sk_s.get_bone_rest(hi).origin.length(), 0.0001)
 					tmp.free()
 	if _shared_ual_lib == null:
 		return
@@ -3710,12 +3728,17 @@ static func ensure_shared_npc_animations(anim_player: AnimationPlayer) -> void:
 	if replace_broken_embedded and anim_player.has_animation_library(""):
 		anim_player.remove_animation_library("")
 	var dst_hips_q: Quaternion = sk_dst.get_bone_rest(hips_i).basis.get_rotation_quaternion()
-	if dst_hips_q.is_equal_approx(_shared_ual_hips_rest) or dst_hips_q.is_equal_approx(-_shared_ual_hips_rest):
+	var dst_hips_len: float = maxf(sk_dst.get_bone_rest(hips_i).origin.length(), 0.0001)
+	var dst_ms: float = maxf(sk_dst.motion_scale, 0.0001)
+	var pos_scale: float = (dst_hips_len / _shared_ual_hips_len) * (_shared_ual_motion_scale / dst_ms)
+	var rot_same: bool = dst_hips_q.is_equal_approx(_shared_ual_hips_rest) or dst_hips_q.is_equal_approx(-_shared_ual_hips_rest)
+	if rot_same and absf(pos_scale - 1.0) < 0.02:
 		anim_player.add_animation_library("ual", _shared_ual_lib)
 	else:
-		if _shared_ual_lib_legacy == null:
-			_shared_ual_lib_legacy = _adapt_ual_library_for_skeleton(_shared_ual_lib, sk_dst)
-		anim_player.add_animation_library("ual", _shared_ual_lib_legacy)
+		var cache_key: String = "%s_%d" % ["same" if rot_same else "leg", int(round(pos_scale * 10.0))]
+		if not _shared_ual_lib_cache.has(cache_key):
+			_shared_ual_lib_cache[cache_key] = _adapt_ual_library_for_skeleton(_shared_ual_lib, sk_dst, pos_scale)
+		anim_player.add_animation_library("ual", _shared_ual_lib_cache[cache_key] as AnimationLibrary)
 
 
 static func play_npc_animation(anim_player: AnimationPlayer, preferred: String, loop_anim: bool = true) -> void:
