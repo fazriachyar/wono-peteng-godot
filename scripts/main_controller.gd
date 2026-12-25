@@ -2087,18 +2087,20 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_rain_watch.ogg", -1.2)
 			subtitle = "Bima: \"Waduh, hujannya deres banget! Lampu kok kedip-kedip gini? Gensetnya pasti bermasalah nih, harus dicek sekarang!\""
 		"day5_night_terror":
-			_story_cs_duration = 16.5
-			var py5: float = TerrainBuilder.height_at(0.0, 7.2, false)
-			_spawn_story_bima(Vector3(0.0, py5, 7.2), PI, "crouching_walk")
-			_story_cs_cam_start = Vector3(-2.6, py5 + 1.55, 10.4)
-			_story_cs_cam_end = Vector3(2.2, py5 + 1.72, 9.5)
-			_story_cs_look_start = Vector3(0.0, py5 + 1.32, 7.2)
-			_story_cs_look_end = Vector3(0.0, py5 + 1.45, 5.2)
-			AudioManager.play_ambient("res://assets/audio/sfx/amb_night_rain.ogg", -10.5)
-			AudioManager.play_sfx("res://assets/audio/sfx/ghost_footstep_rush.ogg", -5.5, 0.04)
+			_story_cs_duration = 13.0
+			var py5: float = TerrainBuilder.height_at(0.0, 6.2, false)
+			var dy5: float = TerrainBuilder.height_at(1.6, 19.5, false)
+			_spawn_story_bima(Vector3(0.0, py5, 6.2), 0.0, "walking")
+			_spawn_day2_darma_apparition(Vector3(1.6, dy5, 19.5), Vector3(0.0, py5, 6.2))
+			_set_day2_darma_alpha(0.0)
+			_story_cs_cam_start = Vector3(-1.55, py5 + 1.55, 5.3)
+			_story_cs_cam_end = Vector3(-1.25, py5 + 1.60, 7.5)
+			_story_cs_look_start = Vector3(0.4, py5 + 1.42, 15.5)
+			_story_cs_look_end = Vector3(1.6, dy5 + 1.48, 19.5)
+			AudioManager.play_ambient("res://assets/audio/sfx/amb_night_rain.ogg", -10.0)
+			AudioManager.play_sfx("res://assets/audio/sfx/ghost_footstep_rush.ogg", -7.0, 0.04)
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day5_night_terror.ogg", -1.2)
-			GameManager.horror_pulse.emit(0.75)
-			subtitle = "Bima: \"Suara langkah siapa di teras? Hei! Siapa di luar?! Ya Tuhan, cepat kunci pintu!\""
+			subtitle = "Bima: \"Suara langkah di teras...? Halo, siapa di luar?\""
 		"day3_road_blocked":
 			_story_cs_duration = 9.6
 			var by: float = TerrainBuilder.height_at(14.5, 52.0, false)
@@ -2816,27 +2818,64 @@ func _update_story_cutscene(delta: float) -> void:
 		if mobile_hud.has_method("set_cutscene_fade"):
 			mobile_hud.call("set_cutscene_fade", w_fade)
 	elif _story_cs_id == "day5_night_terror":
-		menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, ease_t)
-		menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, ease_t), Vector3.UP)
-		if _story_bima != null and is_instance_valid(_story_bima):
-			if _story_cs_time < 8.2:
-				var st_c: float = clampf(_story_cs_time / 8.2, 0.0, 1.0)
-				var cz: float = lerpf(7.2, 11.2, st_c)
-				_story_bima.global_position = Vector3(0.0, TerrainBuilder.height_at(0.0, cz, false), cz)
+		var py5_u: float = TerrainBuilder.height_at(0.0, 6.2, false)
+		var dy5_u: float = TerrainBuilder.height_at(1.6, 19.5, false)
+		if _story_cs_time < 3.4:
+			# Fase 1: Bima melangkah hati-hati dari teras ke halaman sambil memantau gelapnya hujan
+			var t1: float = clampf(_story_cs_time / 3.4, 0.0, 1.0)
+			var e1: float = t1 * t1 * (3.0 - 2.0 * t1)
+			menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, e1)
+			menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, e1), Vector3.UP)
+			menu_camera.fov = lerpf(62.0, 54.0, e1)
+			if _story_bima != null and is_instance_valid(_story_bima):
+				var wz: float = lerpf(6.2, 8.4, t1)
+				_story_bima.global_position = Vector3(0.0, TerrainBuilder.height_at(0.0, wz, false), wz)
 				_story_bima.rotation.y = 0.0
-			else:
-				if _story_cs_beat < 1:
-					_story_cs_beat = 1
-					WorldBuilder.play_npc_animation(_story_bima_anim, "idle")
-					AudioManager.play_sfx("res://assets/audio/sfx/jumpscare_stinger_short.ogg", -5.0, 0.04)
-					GameManager.horror_pulse.emit(0.95)
-					AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day5_terror_b1.ogg", -1.0)
-					if mobile_hud.has_method("set_cutscene_subtitle"):
-						mobile_hud.call("set_cutscene_subtitle", "Bima (panik): \"Ya Tuhan! Sosok berseragam Polhut berdiri di bawah hujan menoleh ke arahku! LARI masuk ke dalam pos dan kunci pintu sekarang!\"")
-				var rt_c: float = clampf((_story_cs_time - 8.2) / 7.5, 0.0, 1.0)
-				var rz: float = lerpf(11.2, 4.8, rt_c)
+		elif _story_cs_time < 7.8:
+			# Fase 2: Kilat menyambar, sosok berseragam Polhut diam menatap di tepi pepohonan
+			if _story_cs_beat < 1:
+				_story_cs_beat = 1
+				WorldBuilder.play_npc_animation(_story_bima_anim, "idle")
+				AudioManager.play_sfx("res://assets/audio/sfx/sfx_thunder_close.ogg", -4.5, 0.03)
+				AudioManager.play_sfx("res://assets/audio/sfx/jumpscare_stinger_short.ogg", -7.5, 0.03)
+				GameManager.horror_pulse.emit(0.85)
+			if _story_cs_time >= 4.5 and _story_cs_beat < 2:
+				_story_cs_beat = 2
+				if mobile_hud.has_method("set_cutscene_subtitle"):
+					mobile_hud.call("set_cutscene_subtitle", "Bima: \"Itu... seragam Polhut? Kenapa cuma diam di tengah hujan...\"")
+			var t2: float = clampf((_story_cs_time - 3.4) / 4.4, 0.0, 1.0)
+			var e2: float = t2 * t2 * (3.0 - 2.0 * t2)
+			menu_camera.global_position = _story_cs_cam_end.lerp(Vector3(-0.35, py5_u + 1.56, 11.4), e2)
+			menu_camera.look_at(Vector3(1.6, dy5_u + 1.48, 19.5), Vector3.UP)
+			menu_camera.fov = lerpf(54.0, 42.0, e2)
+			var ghost_a: float = clampf((_story_cs_time - 3.4) / 0.75, 0.0, 1.0) * 0.54
+			if _story_cs_time > 4.2:
+				ghost_a = clampf(0.50 + sin(_story_cs_time * 5.2) * 0.04, 0.42, 0.58)
+			_set_day2_darma_alpha(ghost_a)
+		else:
+			# Fase 3: Kilat kedua, sosok lenyap seketika, Bima berbalik lari kembali ke teras pos
+			if _story_cs_beat < 3:
+				_story_cs_beat = 3
+				_clear_day2_darma_apparition()
+				AudioManager.play_sfx("res://assets/audio/sfx/sfx_thunder_rumble.ogg", -4.0, 0.03)
+				GameManager.horror_pulse.emit(0.90)
+				WorldBuilder.play_npc_animation(_story_bima_anim, "running")
+				if mobile_hud.has_method("set_cutscene_subtitle"):
+					mobile_hud.call("set_cutscene_subtitle", "Bima: \"Hilang...! Cepat masuk dan kunci pintu pos!\"")
+			var t3: float = clampf((_story_cs_time - 7.8) / 3.8, 0.0, 1.0)
+			var e3: float = t3 * t3 * (3.0 - 2.0 * t3)
+			menu_camera.global_position = Vector3(2.15, py5_u + 1.62, 5.2).lerp(Vector3(1.75, py5_u + 1.54, 4.3), e3)
+			menu_camera.fov = 58.0
+			if _story_bima != null and is_instance_valid(_story_bima):
+				var rz: float = lerpf(8.4, 4.7, t3)
 				_story_bima.global_position = Vector3(0.0, TerrainBuilder.height_at(0.0, rz, false), rz)
 				_story_bima.rotation.y = PI
+				menu_camera.look_at(_story_bima.global_position + Vector3(0.0, 1.35, 0.0), Vector3.UP)
+				if t3 >= 1.0 and _story_cs_beat < 4:
+					_story_cs_beat = 4
+					WorldBuilder.play_npc_animation(_story_bima_anim, "idle")
+			if _story_cs_time >= 12.1 and mobile_hud.has_method("set_cutscene_fade"):
+				mobile_hud.call("set_cutscene_fade", clampf((_story_cs_time - 12.1) / 0.85, 0.0, 1.0))
 	elif _story_cs_id == "sleep_to_day2" or _story_cs_id == "sleep_to_day3" or _story_cs_id == "sleep_to_day4" or _story_cs_id == "sleep_to_day5" or _story_cs_id == "sleep_to_day6" or _story_cs_id == "sleep_to_day7":
 		# Animasi tidur & bangun tidur: langsung merem ke hitam (malam) -> kartu tanggal/waktu di layar hitam -> buka mata pagi & bangkit!
 		var fade_a: float = 0.0
