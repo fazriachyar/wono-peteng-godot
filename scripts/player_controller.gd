@@ -1290,7 +1290,7 @@ func _update_interact_target() -> void:
 			if not item.can_interact():
 				continue
 			var ref_pos: Vector3 = (global_position + Vector3(0.0, _current_cam_height, 0.0)) if GameManager.third_person_camera else cam_pos
-		var to_item: Vector3 = item.global_position - ref_pos
+			var to_item: Vector3 = item.global_position - ref_pos
 			var max_r: float = 3.85 if item.action_id == "ch7_attack_boss" else minf(item.interact_radius, 3.6)
 			var dist_sq: float = to_item.length_squared()
 			if dist_sq > max_r * max_r:
