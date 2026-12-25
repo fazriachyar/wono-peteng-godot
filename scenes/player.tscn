@@ -20,14 +20,15 @@ shape = SubResource("CapsuleShape3D_body")
 
 [node name="CharacterModel" parent="CharacterRoot" unique_id=1365970887 instance=ExtResource("2_standing_man")]
 transform = Transform3D(-1.04, 0, -9.0919684e-08, 0, 1.04, 0, 9.0919684e-08, 0, -1.04, 0, 0.009, 0)
+visible = false
 
 [node name="Head" type="Node3D" parent="." unique_id=1747869131]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.63, 0)
 
 [node name="Camera3D" type="Camera3D" parent="Head" unique_id=353263904]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.06)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.46, -0.02, 0.92)
 cull_mask = 1048571
-fov = 72.0
+fov = 62.0
 near = 0.06
 far = 165.0
 
@@ -47,9 +48,16 @@ collision_mask = 4
 [node name="EquipmentRig" type="Node3D" parent="." unique_id=50438273]
 process_priority = 10
 script = ExtResource("3_equipment_rig")
-editor_preview_mode = 3
+editor_preview_mode = 4
+editor_preview_perspective = 1
+editor_preview_tps_anim = 8
+editor_preview_tps_backpack = false
+editor_preview_tps_pause_anim = true
+editor_preview_tps_anim_seek = 0.0
 flashlight_offset_pos = Vector3(0.032, 0.084, 0.06)
 flashlight_offset_scale = Vector3(0.004, 0.004, 0.002)
 axe_offset_pos = Vector3(-0.1, 0.07, 0.036)
 phone_offset_pos = Vector3(0, 0.126, 0.035)
 phone_offset_rot_deg = Vector3(9, 0, 0)
+tps_handgun_offset_pos = Vector3(-0.002, -0.09, 0.02)
+tps_handgun_offset_rot_deg = Vector3(-1.59, -190.975, 96.005)

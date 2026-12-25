@@ -794,13 +794,25 @@ func trigger_interact() -> void:
 		elif equipment_rig != null:
 			equipment_rig.trigger_swing(false)
 			if GameManager.third_person_camera:
-				var horiz_spd_now: float = Vector2(velocity.x, velocity.z).length()
-				var moving_now: bool = horiz_spd_now > 0.75 or _virtual_move.length() > 0.22
-				if moving_now:
-					var run_pick_spd: float = clampf(horiz_spd_now / 3.8, 1.05, 1.45)
-					_play_tps_action("pickup_run", 1.22 / run_pick_spd, run_pick_spd, 0.0)
+				var ctx_i: String = _current_target.get_interact_context()
+				var aid_i: String = _current_target.action_id.to_lower()
+				var is_door_or_gate: bool = (_current_target is DoorInteractable) or ctx_i in ["door_open", "door_close", "lock", "gate"]
+				var is_npc_talk: bool = aid_i.begins_with("npc_talk_") or aid_i.contains("_talk_") or aid_i.contains("confront_")
+				var is_pickup_item: bool = (not _current_target.consumable_id.is_empty()) or ctx_i in ["pickup", "fuel", "box"] or aid_i.contains("pickup") or aid_i.contains("harvest") or aid_i.contains("take") or aid_i.contains("key") or aid_i.contains("kunci") or aid_i.contains("baterai") or aid_i.contains("medkit")
+				if is_npc_talk:
+					pass
+				elif is_door_or_gate:
+					_play_tps_action("door_interact", 0.65, 1.85, 0.35)
+				elif is_pickup_item:
+					var horiz_spd_now: float = Vector2(velocity.x, velocity.z).length()
+					var moving_now: bool = horiz_spd_now > 0.75 or _virtual_move.length() > 0.22
+					if moving_now:
+						var run_pick_spd: float = clampf(horiz_spd_now / 3.8, 1.05, 1.45)
+						_play_tps_action("pickup_run", 1.22 / run_pick_spd, run_pick_spd, 0.0)
+					else:
+						_play_tps_action("pickup", 1.55, 2.90, 0.62)
 				else:
-					_play_tps_action("pickup", 1.55, 2.90, 0.62)
+					_play_tps_action("door_interact", 0.72, 1.55, 0.38)
 		var prev_target: Interactable = _current_target
 		_current_target.interact()
 		_trigger_haptic(22 if is_chop else 12)
@@ -1446,11 +1458,126 @@ func _ensure_tps_model() -> void:
 				var al: String = an.to_lower()
 				var is_oneshot: bool = al in ["pickup", "pickup_run", "dodge_back", "melee_slash", "jump", "pistol_jump", "land", "roll", "run_to_stop", "pistol_stand_to_kneel", "pistol_kneel_to_stand", "turn_l", "turn_r"]
 				anim_res.loop_mode = Animation.LOOP_NONE if is_oneshot else Animation.LOOP_LINEAR
+		_attach_tps_shared_interact_anim()
 		if _tps_anim.has_animation(&"idle"):
 			_tps_anim.play(&"idle")
 			_tps_current_anim = &"idle"
 
 	_build_tps_equipment_attachments()
+
+
+func _tps_norm_bone_key(bname: String) -> String:
+	var s: String = bname.to_lower()
+	for ch: String in [":", "_", "-", " ", "."]:
+		s = s.replace(ch, "")
+	return s
+
+
+func _tps_rel_basis_quat(root: Node, target: Node3D) -> Quaternion:
+	var b: Basis = Basis.IDENTITY
+	var cur: Node = target
+	while cur != null and cur != root:
+		if cur is Node3D:
+			b = (cur as Node3D).transform.basis.orthonormalized() * b
+		cur = cur.get_parent()
+	return b.get_rotation_quaternion().normalized()
+
+
+func _attach_tps_shared_interact_anim() -> void:
+	if _tps_anim == null or _tps_skeleton == null or _tps_model == null:
+		return
+	if _tps_anim.has_animation(&"door_interact"):
+		return
+	var ual_path: String = "res://assets/models/npcs/npc_shared_anims.glb"
+	if not ResourceLoader.exists(ual_path):
+		return
+	var packed: PackedScene = ResourceLoader.load(ual_path) as PackedScene
+	if packed == null:
+		return
+	var tmp: Node = packed.instantiate()
+	if tmp == null:
+		return
+	var src_ap: AnimationPlayer = null
+	var src_skel: Skeleton3D = null
+	var st: Array[Node] = [tmp]
+	while not st.is_empty():
+		var c: Node = st.pop_back()
+		if c is AnimationPlayer and src_ap == null:
+			src_ap = c as AnimationPlayer
+		elif c is Skeleton3D and src_skel == null:
+			src_skel = c as Skeleton3D
+		for ch: Node in c.get_children():
+			st.append(ch)
+	if src_ap == null or src_skel == null or not src_ap.has_animation_library(""):
+		tmp.free()
+		return
+	var src_lib: AnimationLibrary = src_ap.get_animation_library("")
+	if not src_lib.has_animation("Interact"):
+		tmp.free()
+		return
+	var ap_root: Node = _tps_anim.get_node_or_null(_tps_anim.root_node)
+	if ap_root == null:
+		tmp.free()
+		return
+	var dst_skel_path: NodePath = ap_root.get_path_to(_tps_skeleton)
+	var norm_to_dst: Dictionary = {}
+	for i: int in range(_tps_skeleton.get_bone_count()):
+		var bn: String = _tps_skeleton.get_bone_name(i)
+		norm_to_dst[_tps_norm_bone_key(bn)] = i
+	var q_src_skel: Quaternion = _tps_rel_basis_quat(tmp, src_skel)
+	var q_dst_skel: Quaternion = _tps_rel_basis_quat(_tps_model, _tps_skeleton)
+	var q_root_adapt: Quaternion = (q_dst_skel.inverse() * q_src_skel).normalized()
+	var src_to_dst: Dictionary = {}
+	var c_map: Dictionary = {}
+	for si: int in range(src_skel.get_bone_count()):
+		var sbn: String = src_skel.get_bone_name(si)
+		var nk: String = _tps_norm_bone_key(sbn)
+		if nk.contains("thumb") or nk.contains("index") or nk.contains("middle") or nk.contains("ring") or nk.contains("pinky"):
+			continue
+		if not norm_to_dst.has(nk):
+			continue
+		var di: int = int(norm_to_dst[nk])
+		var dbn: String = _tps_skeleton.get_bone_name(di)
+		src_to_dst[sbn] = dbn
+		var q_dst_g: Quaternion = (q_dst_skel * _tps_skeleton.get_bone_global_rest(di).basis.get_rotation_quaternion()).normalized()
+		var q_src_g: Quaternion = (q_src_skel * src_skel.get_bone_global_rest(si).basis.get_rotation_quaternion()).normalized()
+		c_map[dbn] = (q_dst_g.inverse() * q_src_g).normalized()
+	var src_anim: Animation = src_lib.get_animation("Interact")
+	var anim: Animation = Animation.new()
+	anim.length = src_anim.length
+	anim.loop_mode = Animation.LOOP_NONE
+	for t: int in range(src_anim.get_track_count()):
+		if src_anim.track_get_type(t) != Animation.TYPE_ROTATION_3D:
+			continue
+		var tpath: NodePath = src_anim.track_get_path(t)
+		if tpath.get_subname_count() < 1:
+			continue
+		var sbn: String = String(tpath.get_subname(0))
+		if not src_to_dst.has(sbn):
+			continue
+		var dbn: String = str(src_to_dst[sbn])
+		var di: int = _tps_skeleton.find_bone(dbn)
+		var pi: int = _tps_skeleton.get_bone_parent(di)
+		var q_cp: Quaternion = q_root_adapt
+		if pi >= 0:
+			var pbn: String = _tps_skeleton.get_bone_name(pi)
+			if c_map.has(pbn):
+				q_cp = c_map[pbn] as Quaternion
+			else:
+				var q_dst_p_w: Quaternion = (q_dst_skel * _tps_skeleton.get_bone_global_rest(pi).basis.get_rotation_quaternion()).normalized()
+				q_cp = (q_dst_p_w.inverse() * q_src_skel).normalized()
+		var q_cb_inv: Quaternion = (c_map[dbn] as Quaternion).inverse()
+		var nt: int = anim.add_track(Animation.TYPE_ROTATION_3D)
+		anim.track_set_path(nt, NodePath(String(dst_skel_path) + ":" + dbn))
+		anim.track_set_interpolation_type(nt, src_anim.track_get_interpolation_type(t))
+		for k: int in range(src_anim.track_get_key_count(t)):
+			var kt: float = src_anim.track_get_key_time(t, k)
+			var q_val: Quaternion = src_anim.track_get_key_value(t, k) as Quaternion
+			anim.rotation_track_insert_key(nt, kt, (q_cp * q_val * q_cb_inv).normalized())
+	var dst_lib: AnimationLibrary = _tps_anim.get_animation_library("")
+	if dst_lib != null:
+		dst_lib.add_animation(&"door_interact", anim)
+	tmp.free()
 
 
 func _apply_polhut_uniform_to(target_root: Node3D) -> void:
