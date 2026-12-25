@@ -3628,15 +3628,16 @@ static var _shared_ual_hips_rest: Quaternion = Quaternion.IDENTITY
 
 
 static func _adapt_ual_library_for_skeleton(src_lib: AnimationLibrary, dst_skel: Skeleton3D) -> AnimationLibrary:
+	# Retargeting absolut berbasis Hips: semua rig Mixamo berbagi sumbu lokal tulang yang sama
+	# dari Spine & UpLeg ke ujung, hanya berbeda orientasi rest Hips (180 deg X vs -90 deg X).
+	# C_hips = q_dst_hips^-1 * q_src_hips memastikan pose dunia 100% identik tanpa tangan terlipat ke dalam.
 	var out_lib: AnimationLibrary = AnimationLibrary.new()
-	var c_map: Dictionary = {}
-	for i: int in range(dst_skel.get_bone_count()):
-		var bname: String = dst_skel.get_bone_name(i)
-		if not _shared_ual_src_rests.has(bname):
-			continue
-		var q_dst_g: Quaternion = dst_skel.get_bone_global_rest(i).basis.get_rotation_quaternion()
-		var q_src_g: Quaternion = _shared_ual_src_rests[bname] as Quaternion
-		c_map[bname] = q_dst_g.inverse() * q_src_g
+	var hips_i: int = dst_skel.find_bone("mixamorig_Hips")
+	if hips_i < 0:
+		return src_lib
+	var q_dst_hips: Quaternion = dst_skel.get_bone_rest(hips_i).basis.get_rotation_quaternion()
+	var c_hips: Quaternion = (q_dst_hips.inverse() * _shared_ual_hips_rest).normalized()
+	var c_hips_inv: Quaternion = c_hips.inverse()
 	for aname: StringName in src_lib.get_animation_list():
 		var src_anim: Animation = src_lib.get_animation(aname)
 		var anim: Animation = src_anim.duplicate() as Animation
@@ -3649,28 +3650,24 @@ static func _adapt_ual_library_for_skeleton(src_lib: AnimationLibrary, dst_skel:
 				continue
 			var bname: String = String(path.get_subname(0))
 			var di: int = dst_skel.find_bone(bname)
-			if di < 0 or not c_map.has(bname):
+			if di < 0:
 				continue
 			var pi: int = dst_skel.get_bone_parent(di)
-			var q_cp: Quaternion = Quaternion.IDENTITY
-			if pi >= 0:
-				var pname: String = dst_skel.get_bone_name(pi)
-				if c_map.has(pname):
-					q_cp = c_map[pname] as Quaternion
-			var q_cb: Quaternion = c_map[bname] as Quaternion
+			var is_hips: bool = (di == hips_i)
+			var is_hips_child: bool = (pi == hips_i)
+			if not is_hips and not is_hips_child:
+				continue
 			if ttype == Animation.TYPE_ROTATION_3D:
-				if q_cp.is_equal_approx(Quaternion.IDENTITY) and q_cb.is_equal_approx(Quaternion.IDENTITY):
-					continue
-				var q_cb_inv: Quaternion = q_cb.inverse()
 				for k: int in range(anim.track_get_key_count(t)):
 					var q_val: Quaternion = anim.track_get_key_value(t, k) as Quaternion
-					anim.track_set_key_value(t, k, (q_cp * q_val * q_cb_inv).normalized())
-			elif ttype == Animation.TYPE_POSITION_3D:
-				if q_cp.is_equal_approx(Quaternion.IDENTITY):
-					continue
+					if is_hips:
+						anim.track_set_key_value(t, k, (q_val * c_hips_inv).normalized())
+					else:
+						anim.track_set_key_value(t, k, (c_hips * q_val).normalized())
+			elif ttype == Animation.TYPE_POSITION_3D and is_hips_child:
 				for k: int in range(anim.track_get_key_count(t)):
 					var v_val: Vector3 = anim.track_get_key_value(t, k) as Vector3
-					anim.track_set_key_value(t, k, q_cp * v_val)
+					anim.track_set_key_value(t, k, c_hips * v_val)
 		out_lib.add_animation(aname, anim)
 	return out_lib
 
@@ -3678,9 +3675,10 @@ static func _adapt_ual_library_for_skeleton(src_lib: AnimationLibrary, dst_skel:
 static func ensure_shared_npc_animations(anim_player: AnimationPlayer) -> void:
 	if anim_player == null or anim_player.has_animation_library("ual"):
 		return
-	# Model monster rig baru & NPC rig mandiri Mixamo sudah membawa animasi lengkap sendiri
-	if anim_player.has_animation("mutant_idle") or anim_player.has_animation("Idle_Talking"):
+	# Model monster rig baru sudah membawa animasi lengkap sendiri
+	if anim_player.has_animation("mutant_idle"):
 		return
+	var replace_broken_embedded: bool = anim_player.has_animation("Idle_Talking")
 	if not _shared_ual_loaded:
 		_shared_ual_loaded = true
 		var path: String = "res://assets/models/npcs/npc_shared_anims.glb"
@@ -3709,6 +3707,8 @@ static func ensure_shared_npc_animations(anim_player: AnimationPlayer) -> void:
 	var hips_i: int = sk_dst.find_bone("mixamorig_Hips")
 	if hips_i < 0:
 		return
+	if replace_broken_embedded and anim_player.has_animation_library(""):
+		anim_player.remove_animation_library("")
 	var dst_hips_q: Quaternion = sk_dst.get_bone_rest(hips_i).basis.get_rotation_quaternion()
 	if dst_hips_q.is_equal_approx(_shared_ual_hips_rest) or dst_hips_q.is_equal_approx(-_shared_ual_hips_rest):
 		anim_player.add_animation_library("ual", _shared_ual_lib)
@@ -3729,9 +3729,15 @@ static func play_npc_animation(anim_player: AnimationPlayer, preferred: String, 
 	var chosen: String = ""
 	for a: String in anim_list:
 		var alow: String = a.to_lower()
-		if alow == pref_low or alow == "ual/" + pref_low:
+		if alow == pref_low or alow == "ual/" + pref_low or alow == "ual/" + pref_low + "_loop":
 			chosen = a
 			break
+	if chosen.is_empty() and pref_low == "breathing_idle":
+		for a: String in anim_list:
+			var alow: String = a.to_lower()
+			if alow == "ual/idle_loop" or alow == "idle_loop" or alow == "idle":
+				chosen = a
+				break
 	if chosen.is_empty():
 		for a: String in anim_list:
 			if a.to_lower().contains(pref_low):
@@ -3739,7 +3745,8 @@ static func play_npc_animation(anim_player: AnimationPlayer, preferred: String, 
 				break
 	if chosen.is_empty():
 		for a: String in anim_list:
-			if a.to_lower() == "idle":
+			var alow: String = a.to_lower()
+			if alow == "idle" or alow == "ual/idle_loop" or alow == "idle_loop":
 				chosen = a
 				break
 	if chosen.is_empty():

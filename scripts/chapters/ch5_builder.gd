@@ -543,6 +543,38 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 	if is_ch1_day_mode:
 		WorldBuilder._spawn_local_light(ch5_warung, "WarungWarmLight", Vector3(0.0, 3.05, 1.4), Color(1.0, 0.86, 0.56), 2.4, 16.0)
 
+	# Mesh dinding segitiga (gable) bersama untuk menutup celah samping atap 4 rumah warga Kalirejo
+	var gable_st: SurfaceTool = SurfaceTool.new()
+	gable_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var g_pts_r: Array[Vector3] = [
+		Vector3(4.79, 4.10, -4.50),
+		Vector3(4.79, 4.10, 3.10),
+		Vector3(4.79, 4.42, 3.10),
+		Vector3(4.79, 5.88, -0.50),
+		Vector3(4.79, 4.26, -4.50),
+	]
+	var g_tris_r: Array[Array] = [[0, 1, 2], [0, 2, 3], [0, 3, 4]]
+	for gt: Array in g_tris_r:
+		for gi: int in gt:
+			var gv: Vector3 = g_pts_r[gi]
+			gable_st.set_uv(Vector2((gv.z + 4.50) * 0.25, (gv.y - 4.10) * 0.25))
+			gable_st.add_vertex(gv)
+	var g_pts_l: Array[Vector3] = [
+		Vector3(-4.79, 4.10, -4.50),
+		Vector3(-4.79, 4.10, 3.10),
+		Vector3(-4.79, 4.42, 3.10),
+		Vector3(-4.79, 5.88, -0.50),
+		Vector3(-4.79, 4.26, -4.50),
+	]
+	var g_tris_l: Array[Array] = [[0, 2, 1], [0, 3, 2], [0, 4, 3]]
+	for gt: Array in g_tris_l:
+		for gi: int in gt:
+			var gv: Vector3 = g_pts_l[gi]
+			gable_st.set_uv(Vector2((gv.z + 4.50) * 0.25, (gv.y - 4.10) * 0.25))
+			gable_st.add_vertex(gv)
+	gable_st.generate_normals()
+	var house_gable_mesh: ArrayMesh = gable_st.commit()
+
 	# 4 Rumah Warga Desa Kalirejo di sisi selatan mengapit Warung (menghadap utara ke jalan raya)
 	for hx: float in [-33.0, -18.5, 18.5, 33.0]:
 		var h_node: Node3D = Node3D.new()
@@ -552,6 +584,11 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 		h_node.rotation_degrees.y = 180.0
 		hq_root.add_child(h_node)
 		WorldBuilder._spawn_box(h_node, "Body", Vector3(0.0, 2.1, -0.7), Vector3(9.6, 4.1, 7.6), ch5_wall_w, true)
+		var gable_mi: MeshInstance3D = MeshInstance3D.new()
+		gable_mi.name = "GableWalls"
+		gable_mi.mesh = house_gable_mesh
+		gable_mi.material_override = ch5_wall_w
+		h_node.add_child(gable_mi)
 		WorldBuilder._spawn_box(h_node, "Porch", Vector3(0.0, 0.14, 4.1), Vector3(9.8, 0.28, 2.2), conc_mat, true)
 		WorldBuilder._spawn_textured_quad(h_node, "Facade", Vector3(0.0, 2.12, 3.14), Vector2(9.2, 3.85), 0.0, facade_mat)
 		var roof_f: MeshInstance3D = WorldBuilder._spawn_box(h_node, "RoofFront", Vector3(0.0, 4.85, 2.0), Vector3(11.0, 0.24, 6.2), ch5_roof_w, false)
@@ -1064,12 +1101,14 @@ static func _build_kalirejo_hq_detailing(
 
 	# Detail halaman 4 rumah warga (pot tanaman organik, tumpukan kayu bakar, & tiang jemuran antar rumah)
 	for hx_d: float in [-33.0, -18.5, 18.5, 33.0]:
-		var hy_d: float = TerrainBuilder.height_at(hx_d, 35.8, false)
-		ChapterHelpers.spawn_box(det, "HousePlanter_%d" % int(hx_d), Vector3(hx_d - 3.6, hy_d + 0.28, 35.8), Vector3(0.85, 0.56, 0.85), conc_mat, true)
-		for b_off: Array in [[Vector3(0.0, 0.74, 0.0), Vector3(0.82, 0.62, 0.82)], [Vector3(-0.18, 0.66, 0.16), Vector3(0.54, 0.46, 0.54)], [Vector3(0.18, 0.68, -0.16), Vector3(0.56, 0.48, 0.56)]]:
-			var bo: Vector3 = b_off[0] as Vector3
-			var bs: Vector3 = b_off[1] as Vector3
-			bush_clusters.append(Transform3D(Basis.from_scale(bs), Vector3(hx_d - 3.6 + bo.x, hy_d + bo.y, 35.8 + bo.z)))
+		var hy_d: float = TerrainBuilder.height_at(hx_d, 35.1, false)
+		# Hilangkan pot & semak di depan teras rumah Mbah Wiro (hx_d == 18.5) agar tidak menghalangi/menempel di depan NPC
+		if not is_equal_approx(hx_d, 18.5):
+			ChapterHelpers.spawn_box(det, "HousePlanter_%d" % int(hx_d), Vector3(hx_d - 3.6, hy_d + 0.28, 35.1), Vector3(0.85, 0.56, 0.85), conc_mat, true)
+			for b_off: Array in [[Vector3(0.0, 0.74, 0.0), Vector3(0.82, 0.62, 0.82)], [Vector3(-0.18, 0.66, 0.16), Vector3(0.54, 0.46, 0.54)], [Vector3(0.18, 0.68, -0.16), Vector3(0.56, 0.48, 0.56)]]:
+				var bo: Vector3 = b_off[0] as Vector3
+				var bs: Vector3 = b_off[1] as Vector3
+				bush_clusters.append(Transform3D(Basis.from_scale(bs), Vector3(hx_d - 3.6 + bo.x, hy_d + bo.y, 35.1 + bo.z)))
 		ChapterHelpers.spawn_box(det, "HouseFirewood_%d" % int(hx_d), Vector3(hx_d + 4.1, hy_d + 0.32, 36.4), Vector3(1.15, 0.64, 0.65), bark_mat, true)
 	if not bush_clusters.is_empty():
 		var bush_sph: SphereMesh = SphereMesh.new()
