@@ -118,6 +118,7 @@ var hud_touch_scale: float = 1.0  # 0.80 .. 1.25
 var hud_touch_opacity: float = 0.85  # 0.40 .. 1.00
 var hud_left_handed: bool = false
 var gamepad_active: bool = false
+var active_joypad_id: int = -1
 var gfx_show_fps: bool = false
 var diegetic_hud_enabled: bool = true
 var _segment_fail_counts: Dictionary = {}
@@ -255,18 +256,36 @@ func is_touch_mode() -> bool:
 	return force_touch_controls or DisplayServer.is_touchscreen_available()
 
 
-func notify_gamepad_activity(active: bool) -> void:
+func get_active_joypad_id() -> int:
+	var pads: Array[int] = Input.get_connected_joypads()
+	if pads.is_empty():
+		active_joypad_id = -1
+		return -1
+	if active_joypad_id in pads:
+		return active_joypad_id
+	active_joypad_id = pads[0]
+	return active_joypad_id
+
+
+func notify_gamepad_activity(active: bool, device_id: int = -1) -> void:
+	if active and device_id >= 0:
+		active_joypad_id = device_id
 	if gamepad_active == active:
 		return
 	gamepad_active = active
 	gamepad_mode_changed.emit(active)
 
 
-func _on_joy_connection_changed(_device: int, connected: bool) -> void:
+func _on_joy_connection_changed(device: int, connected: bool) -> void:
 	if connected:
-		notify_gamepad_activity(true)
-	elif Input.get_connected_joypads().is_empty():
-		notify_gamepad_activity(false)
+		notify_gamepad_activity(true, device)
+	else:
+		var pads: Array[int] = Input.get_connected_joypads()
+		if pads.is_empty():
+			active_joypad_id = -1
+			notify_gamepad_activity(false)
+		elif active_joypad_id == device:
+			active_joypad_id = pads[0]
 
 
 func _register_gamepad_bindings() -> void:
@@ -317,6 +336,54 @@ func _register_gamepad_bindings() -> void:
 			var new_jb: InputEventJoypadButton = InputEventJoypadButton.new()
 			new_jb.button_index = btn_id
 			InputMap.action_add_event(act_b, new_jb)
+	# Pastikan aksi navigasi UI bawaan Godot juga selalu merespons D-Pad, Left Stick, A (Accept), dan B (Cancel)
+	var ui_btn_map: Array[Array] = [
+		["ui_accept", JOY_BUTTON_A],
+		["ui_cancel", JOY_BUTTON_B],
+		["ui_up", JOY_BUTTON_DPAD_UP],
+		["ui_down", JOY_BUTTON_DPAD_DOWN],
+		["ui_left", JOY_BUTTON_DPAD_LEFT],
+		["ui_right", JOY_BUTTON_DPAD_RIGHT],
+	]
+	for u_item: Array in ui_btn_map:
+		var u_act: StringName = StringName(u_item[0])
+		if not InputMap.has_action(u_act):
+			continue
+		var u_btn: JoyButton = u_item[1] as JoyButton
+		var u_exists: bool = false
+		for u_ev: InputEvent in InputMap.action_get_events(u_act):
+			if u_ev is InputEventJoypadButton and (u_ev as InputEventJoypadButton).button_index == u_btn:
+				u_exists = true
+				break
+		if not u_exists:
+			var u_jb: InputEventJoypadButton = InputEventJoypadButton.new()
+			u_jb.button_index = u_btn
+			InputMap.action_add_event(u_act, u_jb)
+	var ui_axis_map: Array[Array] = [
+		["ui_left", JOY_AXIS_LEFT_X, -1.0],
+		["ui_right", JOY_AXIS_LEFT_X, 1.0],
+		["ui_up", JOY_AXIS_LEFT_Y, -1.0],
+		["ui_down", JOY_AXIS_LEFT_Y, 1.0],
+	]
+	for ua_item: Array in ui_axis_map:
+		var ua_act: StringName = StringName(ua_item[0])
+		if not InputMap.has_action(ua_act):
+			continue
+		InputMap.action_set_deadzone(ua_act, 0.5)
+		var ua_axis: JoyAxis = ua_item[1] as JoyAxis
+		var ua_val: float = float(ua_item[2])
+		var ua_exists: bool = false
+		for ua_ev: InputEvent in InputMap.action_get_events(ua_act):
+			if ua_ev is InputEventJoypadMotion:
+				var ua_jm: InputEventJoypadMotion = ua_ev as InputEventJoypadMotion
+				if ua_jm.axis == ua_axis and signf(ua_jm.axis_value) == signf(ua_val):
+					ua_exists = true
+					break
+		if not ua_exists:
+			var new_ua: InputEventJoypadMotion = InputEventJoypadMotion.new()
+			new_ua.axis = ua_axis
+			new_ua.axis_value = ua_val
+			InputMap.action_add_event(ua_act, new_ua)
 
 
 func get_night_factor() -> float:

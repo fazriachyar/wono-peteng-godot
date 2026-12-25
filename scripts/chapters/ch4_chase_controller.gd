@@ -95,6 +95,9 @@ var _swipe_start: Vector2 = Vector2.ZERO
 var _swipe_touch_index: int = -1
 var _swipe_triggered: bool = false
 var _mouse_swiping: bool = false
+var _gp_stick_x_armed: bool = true
+var _gp_stick_y_armed: bool = true
+var _gp_r2_armed: bool = true
 
 
 func get_total_challenges() -> int:
@@ -464,7 +467,78 @@ func _dispatch_swipe(delta_v: Vector2) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not active or not playable_phase or _qte_cs_active or GameManager.state != GameManager.GameState.PLAYING:
+	if not active or GameManager.state != GameManager.GameState.PLAYING:
+		return
+	if event is InputEventJoypadButton:
+		var jb_ch4: InputEventJoypadButton = event as InputEventJoypadButton
+		if not jb_ch4.pressed:
+			return
+		GameManager.notify_gamepad_activity(true, jb_ch4.device)
+		if jb_ch4.button_index == JOY_BUTTON_START:
+			GameManager.set_paused(true)
+			get_viewport().set_input_as_handled()
+			return
+		if not playable_phase or _qte_cs_active:
+			return
+		if jb_ch4.button_index == JOY_BUTTON_DPAD_LEFT or jb_ch4.button_index == JOY_BUTTON_LEFT_SHOULDER:
+			move_lane(-1)
+			get_viewport().set_input_as_handled()
+		elif jb_ch4.button_index == JOY_BUTTON_DPAD_RIGHT or jb_ch4.button_index == JOY_BUTTON_RIGHT_SHOULDER:
+			move_lane(1)
+			get_viewport().set_input_as_handled()
+		elif jb_ch4.button_index == JOY_BUTTON_A or jb_ch4.button_index == JOY_BUTTON_DPAD_UP:
+			if _qte_active:
+				trigger_qte_tap()
+			else:
+				do_jump()
+			get_viewport().set_input_as_handled()
+		elif jb_ch4.button_index == JOY_BUTTON_B or jb_ch4.button_index == JOY_BUTTON_DPAD_DOWN:
+			do_duck()
+			get_viewport().set_input_as_handled()
+		elif _qte_active and (jb_ch4.button_index == JOY_BUTTON_X or jb_ch4.button_index == JOY_BUTTON_Y):
+			trigger_qte_tap()
+			get_viewport().set_input_as_handled()
+		return
+	elif event is InputEventJoypadMotion:
+		if not playable_phase or _qte_cs_active:
+			return
+		var jm_ch4: InputEventJoypadMotion = event as InputEventJoypadMotion
+		var aval: float = jm_ch4.axis_value
+		if jm_ch4.axis == JOY_AXIS_LEFT_X:
+			if absf(aval) > 0.52 and _gp_stick_x_armed:
+				GameManager.notify_gamepad_activity(true, jm_ch4.device)
+				_gp_stick_x_armed = false
+				move_lane(-1 if aval < 0.0 else 1)
+				get_viewport().set_input_as_handled()
+			elif absf(aval) < 0.24:
+				_gp_stick_x_armed = true
+		elif jm_ch4.axis == JOY_AXIS_LEFT_Y:
+			if aval < -0.58 and _gp_stick_y_armed:
+				GameManager.notify_gamepad_activity(true, jm_ch4.device)
+				_gp_stick_y_armed = false
+				if _qte_active:
+					trigger_qte_tap()
+				else:
+					do_jump()
+				get_viewport().set_input_as_handled()
+			elif aval > 0.58 and _gp_stick_y_armed:
+				GameManager.notify_gamepad_activity(true, jm_ch4.device)
+				_gp_stick_y_armed = false
+				do_duck()
+				get_viewport().set_input_as_handled()
+			elif absf(aval) < 0.24:
+				_gp_stick_y_armed = true
+		elif jm_ch4.axis == JOY_AXIS_TRIGGER_RIGHT:
+			if aval > 0.55 and _gp_r2_armed:
+				_gp_r2_armed = false
+				if _qte_active:
+					GameManager.notify_gamepad_activity(true, jm_ch4.device)
+					trigger_qte_tap()
+					get_viewport().set_input_as_handled()
+			elif aval < 0.25:
+				_gp_r2_armed = true
+		return
+	if not playable_phase or _qte_cs_active:
 		return
 	if event is InputEventKey:
 		var ek: InputEventKey = event as InputEventKey

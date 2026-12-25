@@ -63,6 +63,8 @@ var _interact_check_accum: float = 0.0
 var _last_flashlight_on: bool = false
 var _was_on_floor: bool = true
 var _gp_r2_held: bool = false
+var _gp_l2_held: bool = false
+var _gp_quick_slot_idx: int = 0
 var _air_fall_speed: float = 0.0
 var _land_dip: float = 0.0
 var _fl_lag_yaw: float = 0.0
@@ -411,23 +413,55 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventJoypadButton:
 		var jb: InputEventJoypadButton = event as InputEventJoypadButton
 		if jb.pressed:
-			GameManager.notify_gamepad_activity(true)
+			GameManager.notify_gamepad_activity(true, jb.device)
+			if _phone_open:
+				if jb.button_index == JOY_BUTTON_B or jb.button_index == JOY_BUTTON_START or jb.button_index == JOY_BUTTON_DPAD_UP:
+					phone_toggle_requested.emit()
+					get_viewport().set_input_as_handled()
+				return
 			if jb.button_index == JOY_BUTTON_DPAD_UP:
 				phone_toggle_requested.emit()
+				get_viewport().set_input_as_handled()
 				return
 			elif jb.button_index == JOY_BUTTON_DPAD_DOWN:
 				map_toggle_requested.emit()
+				get_viewport().set_input_as_handled()
 				return
-			elif not _phone_open and jb.button_index == JOY_BUTTON_B:
+			elif jb.button_index == JOY_BUTTON_DPAD_LEFT:
+				_gp_quick_slot_idx = wrapi(_gp_quick_slot_idx - 1, 0, 5)
+				activate_quick_slot(_gp_quick_slot_idx)
+				get_viewport().set_input_as_handled()
+				return
+			elif jb.button_index == JOY_BUTTON_DPAD_RIGHT:
+				_gp_quick_slot_idx = wrapi(_gp_quick_slot_idx + 1, 0, 5)
+				activate_quick_slot(_gp_quick_slot_idx)
+				get_viewport().set_input_as_handled()
+				return
+			elif jb.button_index == JOY_BUTTON_B:
 				toggle_sneak()
+				get_viewport().set_input_as_handled()
 				return
-			elif not _phone_open and jb.button_index == JOY_BUTTON_RIGHT_SHOULDER:
-				toggle_axe()
+			elif jb.button_index == JOY_BUTTON_RIGHT_SHOULDER:
+				if is_belati_karat_equipped():
+					toggle_belati_karat()
+				elif is_kayu_sakti_equipped():
+					toggle_kayu_sakti()
+				elif is_golok_equipped():
+					toggle_golok()
+				elif is_handgun_equipped():
+					toggle_handgun()
+				else:
+					toggle_axe()
+				get_viewport().set_input_as_handled()
+				return
+			elif jb.button_index == JOY_BUTTON_RIGHT_STICK:
+				toggle_flashlight()
+				get_viewport().set_input_as_handled()
 				return
 	elif event is InputEventJoypadMotion:
 		var jm_act: InputEventJoypadMotion = event as InputEventJoypadMotion
 		if absf(jm_act.axis_value) > 0.28:
-			GameManager.notify_gamepad_activity(true)
+			GameManager.notify_gamepad_activity(true, jm_act.device)
 
 	if event is InputEventKey:
 		var ek: InputEventKey = event
@@ -826,24 +860,57 @@ func _physics_process(delta: float) -> void:
 	if _melee_cooldown_timer > 0.0:
 		_melee_cooldown_timer = maxf(0.0, _melee_cooldown_timer - delta)
 
-	# Right-stick Bluetooth Gamepad camera look & R2 melee swing (kapak / golok)
-	if not _phone_open and not input_locked and not Input.get_connected_joypads().is_empty():
-		var rx: float = Input.get_joy_axis(0, JOY_AXIS_RIGHT_X)
-		var ry: float = Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)
-		var rvec: Vector2 = Vector2(rx, ry)
-		var rmag: float = rvec.length()
-		if rmag > 0.16:
-			GameManager.notify_gamepad_activity(true)
-			var norm_r: Vector2 = rvec / rmag
-			var curved: float = pow(clampf((rmag - 0.16) / 0.84, 0.0, 1.0), 1.4)
+	# Right-stick Bluetooth/USB Gamepad camera look + R2 (tembak pistol / tebas melee / interaksi) + L2 (toggle pistol / senjata)
+	var connected_pads: Array[int] = Input.get_connected_joypads()
+	if not _phone_open and not input_locked and not connected_pads.is_empty():
+		var best_rvec: Vector2 = Vector2.ZERO
+		var best_pad_id: int = GameManager.get_active_joypad_id()
+		var r2_max: float = 0.0
+		var l2_max: float = 0.0
+		for pad_id: int in connected_pads:
+			var prvec: Vector2 = Vector2(Input.get_joy_axis(pad_id, JOY_AXIS_RIGHT_X), Input.get_joy_axis(pad_id, JOY_AXIS_RIGHT_Y))
+			if prvec.length_squared() > best_rvec.length_squared():
+				best_rvec = prvec
+				best_pad_id = pad_id
+			var pr2: float = Input.get_joy_axis(pad_id, JOY_AXIS_TRIGGER_RIGHT)
+			if pr2 > r2_max:
+				r2_max = pr2
+				best_pad_id = pad_id
+			var pl2: float = Input.get_joy_axis(pad_id, JOY_AXIS_TRIGGER_LEFT)
+			if pl2 > l2_max:
+				l2_max = pl2
+				best_pad_id = pad_id
+		var rmag: float = best_rvec.length()
+		if rmag > 0.15:
+			GameManager.notify_gamepad_activity(true, best_pad_id)
+			var norm_r: Vector2 = best_rvec / rmag
+			var curved: float = pow(clampf((rmag - 0.15) / 0.85, 0.0, 1.0), 1.35)
 			var gp_speed: float = GameManager.look_sensitivity * 780.0 * delta
 			rotate_look(-norm_r.x * curved * gp_speed, -norm_r.y * curved * gp_speed)
-		var r2_now: bool = Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.55
+		var r2_now: bool = r2_max > 0.45
 		if r2_now and not _gp_r2_held:
-			GameManager.notify_gamepad_activity(true)
-			if is_melee_equipped():
+			GameManager.notify_gamepad_activity(true, best_pad_id)
+			if is_handgun_equipped():
+				fire_handgun()
+			elif is_melee_equipped():
 				try_melee_attack()
+			else:
+				trigger_interact()
 		_gp_r2_held = r2_now
+		var l2_now: bool = l2_max > 0.45
+		if l2_now and not _gp_l2_held:
+			GameManager.notify_gamepad_activity(true, best_pad_id)
+			if has_handgun():
+				toggle_handgun()
+			elif is_belati_karat_equipped():
+				toggle_belati_karat()
+			elif is_kayu_sakti_equipped():
+				toggle_kayu_sakti()
+			elif is_golok_equipped():
+				toggle_golok()
+			else:
+				toggle_axe()
+		_gp_l2_held = l2_now
 
 	var input_vec: Vector2 = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if _virtual_move.length_squared() > 0.01:

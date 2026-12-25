@@ -1,1 +1,1 @@
-v1.3.14 (v298, pure .pck): Pre-generate 5 segmen pohon koridor Bab 4 tanpa pop-in + layar loading, matikan rumput ForestSpawner saat pelarian, dan pasang senter 3D + sorotan kuat di tangan Bima
+v1.3.15 (v299, pure .pck): Revisi total kontrol gamepad di seluruh menu/modal, auto-focus rescue, multi-device right stick & R2/L2 pistol/melee, hotbar D-Pad, QTE, cutscene skip, dan runner pelarian Bab 4

@@ -492,6 +492,16 @@ func toggle_quest_panel() -> void:
 
 
 func _process(delta: float) -> void:
+	if GameManager.gamepad_active and _get_top_active_ui_panel() != null:
+		var gp_pad: int = GameManager.get_active_joypad_id()
+		if gp_pad >= 0:
+			var rs_y: float = Input.get_joy_axis(gp_pad, JOY_AXIS_RIGHT_Y)
+			if absf(rs_y) > 0.22:
+				var top_p_sc: Control = _get_top_active_ui_panel()
+				for sc_gp: ScrollContainer in _touch_scroll_containers:
+					if sc_gp != null and is_instance_valid(sc_gp) and sc_gp.is_visible_in_tree() and (top_p_sc == null or top_p_sc.is_ancestor_of(sc_gp)):
+						sc_gp.scroll_vertical = maxi(0, sc_gp.scroll_vertical + int(round(rs_y * 620.0 * delta)))
+						break
 	if _fana_intro_layer != null:
 		_tick_fana_intro(delta)
 	# Pengaman mutlak: jika UI HP tertutup tapi tangan pemain masih terkunci memegang HP, langsung lepaskan
@@ -827,7 +837,157 @@ func _find_visible_scroll_at(pos: Vector2) -> ScrollContainer:
 	return null
 
 
+func _get_top_active_ui_panel() -> Control:
+	if _debug_popup_panel != null and _debug_popup_panel.visible:
+		return _debug_popup_panel
+	if _photo3d_overlay != null and _photo3d_overlay.visible:
+		return _photo3d_overlay
+	if _photo_evidence_overlay != null and _photo_evidence_overlay.visible:
+		return _photo_evidence_overlay
+	if _warung_shop_panel != null and _warung_shop_panel.visible:
+		return _warung_shop_panel
+	if _save_slot_panel != null and _save_slot_panel.visible:
+		return _save_slot_panel
+	if _difficulty_panel != null and _difficulty_panel.visible:
+		return _difficulty_panel
+	if _chapter_select_panel != null and _chapter_select_panel.visible:
+		return _chapter_select_panel
+	if _ach_panel != null and _ach_panel.visible:
+		return _ach_panel
+	if _settings_panel != null and _settings_panel.visible:
+		return _settings_panel
+	if _credits_panel != null and _credits_panel.visible:
+		return _credits_panel
+	if _update_panel != null and _update_panel.visible:
+		return _update_panel
+	if _game_over_panel != null and _game_over_panel.visible:
+		return _game_over_panel
+	if _decision_panel != null and _decision_panel.visible:
+		return _decision_panel
+	if _cutscene_choice_panel != null and _cutscene_choice_panel.visible:
+		return _cutscene_choice_panel
+	if _phone_panel != null and _phone_panel.visible:
+		return _phone_panel
+	if _quest_panel != null and _quest_panel.visible:
+		return _quest_panel
+	if _pause_panel != null and _pause_panel.visible:
+		return _pause_panel
+	if _ending_panel != null and _ending_panel.visible:
+		return _ending_panel
+	if _main_menu_panel != null and _main_menu_panel.visible:
+		return _main_menu_panel
+	return null
+
+
+func _find_first_focusable_control(root: Node) -> Control:
+	if root == null or not is_instance_valid(root):
+		return null
+	if root is Control:
+		var ctrl: Control = root as Control
+		if not ctrl.visible:
+			return null
+		if ctrl.focus_mode != Control.FOCUS_NONE:
+			if ctrl is BaseButton:
+				if not (ctrl as BaseButton).disabled:
+					return ctrl
+			elif ctrl is Slider:
+				if (ctrl as Slider).editable:
+					return ctrl
+	for ch: Node in root.get_children():
+		var found: Control = _find_first_focusable_control(ch)
+		if found != null:
+			return found
+	return null
+
+
+func _ensure_gamepad_focus_on_top_panel() -> void:
+	var top_panel: Control = _get_top_active_ui_panel()
+	if top_panel == null:
+		return
+	var vp: Viewport = get_viewport()
+	if vp == null:
+		return
+	var cur_focus: Control = vp.gui_get_focus_owner()
+	if cur_focus != null and is_instance_valid(cur_focus) and cur_focus.is_visible_in_tree() and top_panel.is_ancestor_of(cur_focus):
+		return
+	var target_root: Node = top_panel
+	if top_panel == _main_menu_panel:
+		if _menu_play_sub_vbox != null and _menu_play_sub_vbox.visible:
+			target_root = _menu_play_sub_vbox
+		elif _menu_root_vbox != null and _menu_root_vbox.visible:
+			target_root = _menu_root_vbox
+	var first_ctrl: Control = _find_first_focusable_control(target_root)
+	if first_ctrl != null:
+		first_ctrl.grab_focus()
+
+
 func _input(event: InputEvent) -> void:
+	# Universal Gamepad UI Controller: QTE, Cutscene Skip, Back/B, Pause/Start, dan Auto-Focus Rescue untuk semua menu & modal
+	if event is InputEventJoypadButton:
+		var gp_jb: InputEventJoypadButton = event as InputEventJoypadButton
+		if gp_jb.pressed:
+			GameManager.notify_gamepad_activity(true, gp_jb.device)
+			# 1. QTE Combat / Chase: tombol aksi gamepad langsung mengeksekusi QTE
+			if _qte_active and GameManager.state == GameManager.GameState.PLAYING:
+				if gp_jb.button_index == JOY_BUTTON_A or gp_jb.button_index == JOY_BUTTON_B or gp_jb.button_index == JOY_BUTTON_X or gp_jb.button_index == JOY_BUTTON_Y or gp_jb.button_index == JOY_BUTTON_RIGHT_SHOULDER or gp_jb.button_index == JOY_BUTTON_LEFT_SHOULDER:
+					_on_qte_btn_pressed()
+					get_viewport().set_input_as_handled()
+					return
+			# 2. Cutscene Skip via Start atau B (jika tombol lewati tampil & tidak ada panel pilihan)
+			if _cutscene_active and (_cutscene_choice_panel == null or not _cutscene_choice_panel.visible):
+				if _cutscene_skip_btn != null and _cutscene_skip_btn.visible and (gp_jb.button_index == JOY_BUTTON_START or gp_jb.button_index == JOY_BUTTON_B):
+					_cutscene_skip_btn.emit_signal("pressed")
+					get_viewport().set_input_as_handled()
+					return
+			# 3. Tutup overlay foto bukti / zoom 3D dengan B atau A
+			if _photo3d_overlay != null and _photo3d_overlay.visible:
+				if gp_jb.button_index == JOY_BUTTON_B or gp_jb.button_index == JOY_BUTTON_A:
+					_photo3d_overlay.visible = false
+					get_viewport().set_input_as_handled()
+					return
+			if _photo_evidence_overlay != null and _photo_evidence_overlay.visible:
+				if gp_jb.button_index == JOY_BUTTON_B:
+					_photo_evidence_overlay.visible = false
+					get_viewport().set_input_as_handled()
+					return
+			var active_ui: Control = _get_top_active_ui_panel()
+			if active_ui != null:
+				# Start di Pause Menu langsung lanjutkan game
+				if gp_jb.button_index == JOY_BUTTON_START and active_ui == _pause_panel:
+					GameManager.set_paused(false)
+					get_viewport().set_input_as_handled()
+					return
+				# B (Cancel) menutup modal paling atas / kembali dari submenu Main Menu / unpause
+				if gp_jb.button_index == JOY_BUTTON_B:
+					if active_ui == _main_menu_panel:
+						if _menu_play_sub_vbox != null and _menu_play_sub_vbox.visible:
+							_menu_play_sub_vbox.visible = false
+							if _menu_root_vbox != null:
+								_menu_root_vbox.visible = true
+							call_deferred("_ensure_gamepad_focus_on_top_panel")
+							get_viewport().set_input_as_handled()
+						return
+					if active_ui != _decision_panel and active_ui != _cutscene_choice_panel and active_ui != _game_over_panel and active_ui != _ending_panel:
+						_handle_android_back_request()
+						call_deferred("_ensure_gamepad_focus_on_top_panel")
+						get_viewport().set_input_as_handled()
+						return
+				# Auto-Focus Rescue saat menekan D-Pad atau A ketika belum ada tombol fokus di panel aktif
+				if gp_jb.button_index == JOY_BUTTON_DPAD_UP or gp_jb.button_index == JOY_BUTTON_DPAD_DOWN or gp_jb.button_index == JOY_BUTTON_DPAD_LEFT or gp_jb.button_index == JOY_BUTTON_DPAD_RIGHT or gp_jb.button_index == JOY_BUTTON_A:
+					var cur_f: Control = get_viewport().gui_get_focus_owner()
+					if cur_f == null or not is_instance_valid(cur_f) or not cur_f.is_visible_in_tree() or not active_ui.is_ancestor_of(cur_f):
+						_ensure_gamepad_focus_on_top_panel()
+						get_viewport().set_input_as_handled()
+						return
+	elif event is InputEventJoypadMotion:
+		var gp_jm: InputEventJoypadMotion = event as InputEventJoypadMotion
+		if absf(gp_jm.axis_value) > 0.45:
+			GameManager.notify_gamepad_activity(true, gp_jm.device)
+			var active_ui_m: Control = _get_top_active_ui_panel()
+			if active_ui_m != null and (gp_jm.axis == JOY_AXIS_LEFT_X or gp_jm.axis == JOY_AXIS_LEFT_Y):
+				var cur_fm: Control = get_viewport().gui_get_focus_owner()
+				if cur_fm == null or not is_instance_valid(cur_fm) or not cur_fm.is_visible_in_tree() or not active_ui_m.is_ancestor_of(cur_fm):
+					_ensure_gamepad_focus_on_top_panel()
 	# Universal smooth finger-drag scroll untuk semua ScrollContainer (meski menyentuh di atas tombol/panel/slider)
 	if event is InputEventScreenTouch:
 		var st: InputEventScreenTouch = event
@@ -965,7 +1125,7 @@ func _on_state_changed(new_state: GameManager.GameState) -> void:
 		_decision_panel.visible = false
 	_touch_layer.visible = (not _cutscene_active) and (new_state == GameManager.GameState.PLAYING) and GameManager.is_touch_mode()
 	if _runner_controls_overlay != null:
-		_runner_controls_overlay.visible = _runner_controls_enabled and (new_state == GameManager.GameState.PLAYING)
+		_runner_controls_overlay.visible = _runner_controls_enabled and (new_state == GameManager.GameState.PLAYING) and GameManager.is_touch_mode()
 	if new_state != GameManager.GameState.PLAYING:
 		_quest_panel.visible = false
 		_phone_panel.visible = false
@@ -994,6 +1154,8 @@ func _on_state_changed(new_state: GameManager.GameState) -> void:
 		if _menu_play_sub_vbox != null:
 			_menu_play_sub_vbox.visible = false
 		_refresh_main_menu_labels()
+	if GameManager.gamepad_active and (new_state == GameManager.GameState.MAIN_MENU or new_state == GameManager.GameState.PAUSED or new_state == GameManager.GameState.ENDING):
+		call_deferred("_ensure_gamepad_focus_on_top_panel")
 
 
 func _on_hud_horror_pulse(intensity: float) -> void:
@@ -3233,7 +3395,7 @@ func _build_phone_equipment_grid() -> void:
 		c_btn.text = str(cd["label"])
 		c_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		c_btn.custom_minimum_size = Vector2(0, 30)
-		c_btn.focus_mode = Control.FOCUS_NONE
+		c_btn.focus_mode = Control.FOCUS_ALL
 		c_btn.add_theme_font_size_override("font_size", 11)
 		c_btn.add_theme_color_override("font_color", Color(0.98, 0.99, 1.0) if is_act else Color(0.72, 0.78, 0.84))
 		var bg_c: Color = Color(0.18, 0.25, 0.34, 0.96) if is_act else Color(0.08, 0.10, 0.14, 0.84)
@@ -3277,7 +3439,7 @@ func _build_phone_equipment_grid() -> void:
 		var btn: Button = Button.new()
 		btn.custom_minimum_size = Vector2(56, 56)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.focus_mode = Control.FOCUS_NONE
+		btn.focus_mode = Control.FOCUS_ALL
 		if idx < slot_entries.size():
 			var entry: Dictionary = slot_entries[idx]
 			var eid: String = str(entry["id"])
@@ -3364,7 +3526,7 @@ func _build_phone_equipment_grid() -> void:
 		var act_btn: Button = Button.new()
 		act_btn.text = str(selected_entry["btn"])
 		act_btn.custom_minimum_size = Vector2(76, 36)
-		act_btn.focus_mode = Control.FOCUS_NONE
+		act_btn.focus_mode = Control.FOCUS_ALL
 		act_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.22, 0.36, 0.22, 0.96), Color(0.55, 0.88, 0.58, 0.85), 8, 1))
 		act_btn.add_theme_color_override("font_color", Color(0.96, 1.0, 0.96))
 		var sel_id: String = str(selected_entry["id"])
@@ -3418,7 +3580,7 @@ func _build_phone_equipment_grid() -> void:
 				s_btn.text = str(si + 1)
 				s_btn.custom_minimum_size = Vector2(28, 26)
 				s_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				s_btn.focus_mode = Control.FOCUS_NONE
+				s_btn.focus_mode = Control.FOCUS_ALL
 				s_btn.add_theme_font_size_override("font_size", 11)
 				var is_here: bool = (cur_q_slot == si)
 				s_btn.add_theme_color_override("font_color", Color(0.98, 1.0, 0.98) if is_here else Color(0.78, 0.82, 0.88))
@@ -3886,7 +4048,7 @@ func _make_clean_text_menu_button(label_text: String, font_sz: int = 19, accent:
 	btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	btn.custom_minimum_size = Vector2(210, 27)
 	btn.mouse_filter = Control.MOUSE_FILTER_PASS
-	btn.focus_mode = Control.FOCUS_NONE
+	btn.focus_mode = Control.FOCUS_ALL
 	if _menu_font_body != null:
 		btn.add_theme_font_override("font", _menu_font_body)
 	elif _menu_font_title != null:
@@ -3909,7 +4071,8 @@ func _make_clean_text_menu_button(label_text: String, font_sz: int = 19, accent:
 	btn.add_theme_stylebox_override("normal", empty_sb)
 	btn.add_theme_stylebox_override("hover", hover_sb)
 	btn.add_theme_stylebox_override("pressed", hover_sb)
-	btn.add_theme_stylebox_override("focus", empty_sb)
+	btn.add_theme_stylebox_override("focus", hover_sb)
+	btn.add_theme_color_override("font_focus_color", Color(1.0, 1.0, 1.0, 1.0))
 	btn.add_theme_stylebox_override("disabled", empty_sb)
 	return btn
 
@@ -4392,7 +4555,11 @@ func _make_menu_button(label_text: String, primary: bool) -> Button:
 	var border: Color = Color(1.0, 1.0, 1.0, 0.48) if primary else Color(1.0, 1.0, 1.0, 0.15)
 	btn.add_theme_color_override("font_color", Color(0.98, 0.99, 1.0) if primary else Color(0.84, 0.86, 0.90))
 	btn.add_theme_stylebox_override("normal", _make_box_style(bg, border, 6, 1))
-	btn.add_theme_stylebox_override("hover", _make_box_style(Color(1.0, 1.0, 1.0, 0.20), Color(1.0, 1.0, 1.0, 0.76), 6, 1))
+	var m_hover_sb: StyleBoxFlat = _make_box_style(Color(1.0, 1.0, 1.0, 0.20), Color(1.0, 1.0, 1.0, 0.82), 6, 1)
+	btn.add_theme_stylebox_override("hover", m_hover_sb)
+	btn.add_theme_stylebox_override("focus", m_hover_sb)
+	btn.add_theme_color_override("font_focus_color", Color(1.0, 1.0, 1.0, 1.0))
+	btn.focus_mode = Control.FOCUS_ALL
 	return btn
 
 
@@ -5084,7 +5251,7 @@ func _style_photo_popup_btn(btn: Button, primary: bool) -> void:
 	btn.add_theme_color_override("font_hover_color", Color(1.0, 0.99, 0.95))
 	btn.add_theme_color_override("font_pressed_color", Color(0.92, 0.88, 0.78))
 	btn.add_theme_font_size_override("font_size", 13)
-	btn.focus_mode = Control.FOCUS_NONE
+	btn.focus_mode = Control.FOCUS_ALL
 
 
 func show_photo_evidence(tex_path: String, caption: String, closable: bool = false) -> void:
@@ -5655,7 +5822,7 @@ func _build_phone_archives_view() -> void:
 		thumb_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		thumb_btn.custom_minimum_size = Vector2(94, 94)
 		thumb_btn.clip_contents = true
-		thumb_btn.focus_mode = Control.FOCUS_NONE
+		thumb_btn.focus_mode = Control.FOCUS_ALL
 		thumb_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.06, 0.08, 0.11, 0.92), Color(1.0, 1.0, 1.0, 0.12), 10, 1))
 		thumb_btn.add_theme_stylebox_override("hover", _make_box_style(Color(0.10, 0.14, 0.19, 0.98), Color(1.0, 1.0, 1.0, 0.42), 10, 1))
 		thumb_btn.add_theme_stylebox_override("pressed", _make_box_style(Color(0.14, 0.20, 0.26, 1.0), Color(1.0, 1.0, 1.0, 0.70), 10, 1))
@@ -8731,7 +8898,7 @@ func _build_warung_shop_panel() -> void:
 	var close_x: Button = Button.new()
 	close_x.text = "✕"
 	close_x.custom_minimum_size = Vector2(36, 36)
-	close_x.focus_mode = Control.FOCUS_NONE
+	close_x.focus_mode = Control.FOCUS_ALL
 	close_x.add_theme_font_size_override("font_size", 14)
 	close_x.add_theme_color_override("font_color", Color(0.86, 0.88, 0.92))
 	close_x.add_theme_stylebox_override("normal", _make_warung_box(Color(1.0, 1.0, 1.0, 0.08), Color(1.0, 1.0, 1.0, 0.22), 18, 1, 0, 0))
@@ -8759,7 +8926,7 @@ func _build_warung_shop_panel() -> void:
 		_bind_loc(tbtn, tkey)
 		tbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tbtn.custom_minimum_size = Vector2(0, 36)
-		tbtn.focus_mode = Control.FOCUS_NONE
+		tbtn.focus_mode = Control.FOCUS_ALL
 		tbtn.add_theme_font_size_override("font_size", 12)
 		tbtn.pressed.connect(func() -> void:
 			_warung_active_tab = tid
@@ -9169,7 +9336,7 @@ func _make_warung_action_btn(label_txt: String, accent_green: bool, enabled: boo
 	var btn: Button = Button.new()
 	btn.text = label_txt
 	btn.disabled = not enabled
-	btn.focus_mode = Control.FOCUS_NONE
+	btn.focus_mode = Control.FOCUS_ALL
 	btn.custom_minimum_size = Vector2(94, 34)
 	btn.add_theme_font_size_override("font_size", 12)
 	if not enabled:
@@ -9795,11 +9962,18 @@ func _show_autosave_indicator(label_text: String = "") -> void:
 	)
 
 
-func _on_gamepad_mode_changed(_active: bool) -> void:
+func _on_gamepad_mode_changed(active: bool) -> void:
 	if _touch_layer != null:
 		_touch_layer.visible = (not _cutscene_active) and (GameManager.state == GameManager.GameState.PLAYING) and GameManager.is_touch_mode()
+	if _runner_controls_overlay != null:
+		_runner_controls_overlay.visible = _runner_controls_enabled and (GameManager.state == GameManager.GameState.PLAYING) and GameManager.is_touch_mode()
 	if _opt_touch_toggle_btn != null and is_instance_valid(_opt_touch_toggle_btn):
 		_opt_touch_toggle_btn.text = "Mode Kontrol: %s" % ("Sentuh Android" if GameManager.is_touch_mode() else ("Gamepad Bluetooth" if GameManager.gamepad_active else "Keyboard & Mouse"))
+	for sc: ScrollContainer in _touch_scroll_containers:
+		if sc != null and is_instance_valid(sc):
+			sc.follow_focus = active
+	if active:
+		call_deferred("_ensure_gamepad_focus_on_top_panel")
 
 
 func _refresh_touch_scale_buttons() -> void:

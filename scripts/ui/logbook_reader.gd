@@ -157,7 +157,8 @@ func _build_ui() -> void:
 	_close_btn = Button.new()
 	_close_btn.text = "Tutup"
 	_close_btn.custom_minimum_size = Vector2(88, 36)
-	_close_btn.focus_mode = Control.FOCUS_NONE
+	_close_btn.focus_mode = Control.FOCUS_ALL
+	_close_btn.add_theme_stylebox_override("focus", _make_btn_style(Color(0.22, 0.25, 0.30, 0.98), Color(1.0, 1.0, 1.0, 0.85)))
 	_close_btn.add_theme_stylebox_override("normal", _make_btn_style(Color(0.08, 0.09, 0.11, 0.92), Color(1.0, 1.0, 1.0, 0.22)))
 	_close_btn.add_theme_stylebox_override("hover", _make_btn_style(Color(0.16, 0.18, 0.21, 0.96), Color(1.0, 1.0, 1.0, 0.44)))
 	_close_btn.add_theme_color_override("font_color", Color(0.94, 0.96, 0.98))
@@ -192,7 +193,8 @@ func _build_ui() -> void:
 	_prev_btn = Button.new()
 	_prev_btn.text = "< Sebelumnya"
 	_prev_btn.custom_minimum_size = Vector2(148, 42)
-	_prev_btn.focus_mode = Control.FOCUS_NONE
+	_prev_btn.focus_mode = Control.FOCUS_ALL
+	_prev_btn.add_theme_stylebox_override("focus", _make_btn_style(Color(0.22, 0.25, 0.30, 0.98), Color(1.0, 1.0, 1.0, 0.85)))
 	_prev_btn.add_theme_stylebox_override("normal", _make_btn_style(Color(0.08, 0.09, 0.11, 0.92), Color(1.0, 1.0, 1.0, 0.22)))
 	_prev_btn.add_theme_stylebox_override("hover", _make_btn_style(Color(0.16, 0.18, 0.21, 0.96), Color(1.0, 1.0, 1.0, 0.44)))
 	_prev_btn.add_theme_color_override("font_color", Color(0.94, 0.96, 0.98))
@@ -211,7 +213,8 @@ func _build_ui() -> void:
 	_next_btn = Button.new()
 	_next_btn.text = "Berikutnya >"
 	_next_btn.custom_minimum_size = Vector2(180, 42)
-	_next_btn.focus_mode = Control.FOCUS_NONE
+	_next_btn.focus_mode = Control.FOCUS_ALL
+	_next_btn.add_theme_stylebox_override("focus", _make_btn_style(Color(0.24, 0.27, 0.34, 1.0), Color(1.0, 1.0, 1.0, 0.92)))
 	_next_btn.add_theme_stylebox_override("normal", _make_btn_style(Color(0.12, 0.13, 0.16, 0.95), Color(1.0, 1.0, 1.0, 0.36)))
 	_next_btn.add_theme_stylebox_override("hover", _make_btn_style(Color(0.20, 0.22, 0.26, 0.98), Color(1.0, 1.0, 1.0, 0.62)))
 	_next_btn.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
@@ -227,6 +230,29 @@ func open_book(first_time: bool) -> void:
 	visible = true
 	_render_page()
 	AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -11.0, 0.08)
+	if _next_btn != null and _next_btn.visible and not _next_btn.disabled:
+		_next_btn.call_deferred("grab_focus")
+	elif _close_btn != null:
+		_close_btn.call_deferred("grab_focus")
+
+
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed:
+		var lb_jb: InputEventJoypadButton = event as InputEventJoypadButton
+		GameManager.notify_gamepad_activity(true, lb_jb.device)
+		if lb_jb.button_index == JOY_BUTTON_B:
+			_on_close_pressed()
+			get_viewport().set_input_as_handled()
+		elif lb_jb.button_index == JOY_BUTTON_LEFT_SHOULDER or lb_jb.button_index == JOY_BUTTON_DPAD_LEFT:
+			if _prev_btn != null and not _prev_btn.disabled:
+				_on_prev_pressed()
+			get_viewport().set_input_as_handled()
+		elif lb_jb.button_index == JOY_BUTTON_RIGHT_SHOULDER or lb_jb.button_index == JOY_BUTTON_DPAD_RIGHT:
+			if _next_btn != null and not _next_btn.disabled:
+				_on_next_pressed()
+			get_viewport().set_input_as_handled()
 
 
 func _on_language_changed(_lang: String) -> void:

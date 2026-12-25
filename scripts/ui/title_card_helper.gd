@@ -477,6 +477,11 @@ func _input(event: InputEvent) -> void:
 		var kc: Key = (event as InputEventKey).keycode
 		if kc == KEY_SPACE or kc == KEY_ENTER or kc == KEY_ESCAPE:
 			want_skip = true
+	elif event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed:
+		var tc_jb: InputEventJoypadButton = event as InputEventJoypadButton
+		GameManager.notify_gamepad_activity(true, tc_jb.device)
+		if tc_jb.button_index == JOY_BUTTON_A or tc_jb.button_index == JOY_BUTTON_B or tc_jb.button_index == JOY_BUTTON_START or tc_jb.button_index == JOY_BUTTON_X:
+			want_skip = true
 	if want_skip:
 		get_viewport().set_input_as_handled()
 		_finish_immediately()

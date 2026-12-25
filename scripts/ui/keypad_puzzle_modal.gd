@@ -16,6 +16,7 @@ var _title_lbl: Label = null
 var _clue_lbl: Label = null
 var _code_lbl: Label = null
 var _status_lbl: Label = null
+var _first_key_btn: Button = null
 
 
 func _ready() -> void:
@@ -137,9 +138,13 @@ func _build_ui() -> void:
 		btn.add_theme_stylebox_override("normal", _make_style(bg_norm, bd_norm, 8, 1))
 		btn.add_theme_stylebox_override("hover", _make_style(Color(1.0, 1.0, 1.0, 0.24), Color(1.0, 1.0, 1.0, 0.50), 8, 1))
 		btn.add_theme_stylebox_override("pressed", _make_style(Color(1.0, 1.0, 1.0, 0.32), Color(1.0, 1.0, 1.0, 0.65), 8, 1))
+		btn.add_theme_stylebox_override("focus", _make_style(Color(1.0, 1.0, 1.0, 0.28), Color(1.0, 1.0, 1.0, 0.88), 8, 2))
+		btn.focus_mode = Control.FOCUS_ALL
 		btn.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
 		btn.pressed.connect(_on_key_pressed.bind(k))
 		grid.add_child(btn)
+		if _first_key_btn == null:
+			_first_key_btn = btn
 
 
 func open_keypad(puzzle_id: String, title: String, clue_text: String, expected_code: String) -> void:
@@ -155,6 +160,25 @@ func open_keypad(puzzle_id: String, title: String, clue_text: String, expected_c
 		_status_lbl.add_theme_color_override("font_color", Color(0.70, 0.74, 0.78))
 	_refresh_display()
 	visible = true
+	if _first_key_btn != null:
+		_first_key_btn.call_deferred("grab_focus")
+
+
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed:
+		var kp_jb: InputEventJoypadButton = event as InputEventJoypadButton
+		GameManager.notify_gamepad_activity(true, kp_jb.device)
+		if kp_jb.button_index == JOY_BUTTON_B:
+			close_modal()
+			get_viewport().set_input_as_handled()
+		elif kp_jb.button_index == JOY_BUTTON_X:
+			_on_key_pressed("HAPUS")
+			get_viewport().set_input_as_handled()
+		elif kp_jb.button_index == JOY_BUTTON_START:
+			_on_key_pressed("BUKA")
+			get_viewport().set_input_as_handled()
 
 
 func close_modal() -> void:
