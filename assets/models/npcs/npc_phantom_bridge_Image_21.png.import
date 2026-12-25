@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b68amjususf1l"
-path="res://.godot/imported/npc_phantom_bridge_Image_21.png-9191ca74ebbeec6a3cf428a733c683df.ctex"
+path.s3tc="res://.godot/imported/npc_phantom_bridge_Image_21.png-9191ca74ebbeec6a3cf428a733c683df.s3tc.ctex"
+path.etc2="res://.godot/imported/npc_phantom_bridge_Image_21.png-9191ca74ebbeec6a3cf428a733c683df.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0cc6e291e62d15e3c527138bc44ae8af"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/npcs/npc_phantom_bridge_Image_21.png"
-dest_files=["res://.godot/imported/npc_phantom_bridge_Image_21.png-9191ca74ebbeec6a3cf428a733c683df.ctex"]
+dest_files=["res://.godot/imported/npc_phantom_bridge_Image_21.png-9191ca74ebbeec6a3cf428a733c683df.s3tc.ctex", "res://.godot/imported/npc_phantom_bridge_Image_21.png-9191ca74ebbeec6a3cf428a733c683df.etc2.ctex"]
 
 [params]
 

@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://fglawt7mtw3l"
-path="res://.godot/imported/fuel_jerrycan_normal.png-5a1f554aaa8f7bf5f1e9aa66cfbee85d.ctex"
+path.s3tc="res://.godot/imported/fuel_jerrycan_normal.png-5a1f554aaa8f7bf5f1e9aa66cfbee85d.s3tc.ctex"
+path.etc2="res://.godot/imported/fuel_jerrycan_normal.png-5a1f554aaa8f7bf5f1e9aa66cfbee85d.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/fuel_jerrycan_normal.png"
-dest_files=["res://.godot/imported/fuel_jerrycan_normal.png-5a1f554aaa8f7bf5f1e9aa66cfbee85d.ctex"]
+dest_files=["res://.godot/imported/fuel_jerrycan_normal.png-5a1f554aaa8f7bf5f1e9aa66cfbee85d.s3tc.ctex", "res://.godot/imported/fuel_jerrycan_normal.png-5a1f554aaa8f7bf5f1e9aa66cfbee85d.etc2.ctex"]
 
 [params]
 

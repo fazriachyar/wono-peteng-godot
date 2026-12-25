@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://0ob5pxy8jj3y"
-path="res://.godot/imported/bima_backpack_bima_backpack.png-9fed924a835eae7ba1b2821ff2d0ff61.ctex"
+path.s3tc="res://.godot/imported/bima_backpack_bima_backpack.png-9fed924a835eae7ba1b2821ff2d0ff61.s3tc.ctex"
+path.etc2="res://.godot/imported/bima_backpack_bima_backpack.png-9fed924a835eae7ba1b2821ff2d0ff61.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "71de67e14e8a9f4b705af651669b28a4"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/bima_backpack_bima_backpack.png"
-dest_files=["res://.godot/imported/bima_backpack_bima_backpack.png-9fed924a835eae7ba1b2821ff2d0ff61.ctex"]
+dest_files=["res://.godot/imported/bima_backpack_bima_backpack.png-9fed924a835eae7ba1b2821ff2d0ff61.s3tc.ctex", "res://.godot/imported/bima_backpack_bima_backpack.png-9fed924a835eae7ba1b2821ff2d0ff61.etc2.ctex"]
 
 [params]
 

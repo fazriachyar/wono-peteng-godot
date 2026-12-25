@@ -86,13 +86,20 @@ var _tps_model: Node3D = null
 var _tps_anim: AnimationPlayer = null
 var _tps_skeleton: Skeleton3D = null
 var _tps_right_att: BoneAttachment3D = null
+var _tps_left_att: BoneAttachment3D = null
 var _tps_sockets: Dictionary = {}
+var _tps_phone_holder: Node3D = null
+var _tps_flashlight_muzzle: Marker3D = null
 var _tps_backpack: Node3D = null
 var _tps_muzzle_light: OmniLight3D = null
 var _tps_muzzle_timer: float = 0.0
 var _tps_current_anim: StringName = &""
 var _tps_action_timer: float = 0.0
+var _tps_action_cancellable_after: float = 0.0
 var _tps_was_sprinting: bool = false
+var _tps_was_sneaking: bool = false
+var _tps_was_airborne: bool = false
+var _tps_peak_fall_speed: float = 0.0
 var _tps_idle_alt_timer: float = 6.0
 var _tps_mesh_yaw_offset: float = 0.0
 var _tps_cam_query: PhysicsRayQueryParameters3D = null
@@ -362,7 +369,7 @@ func try_melee_attack() -> bool:
 	var wid: String = get_active_melee_weapon()
 	start_melee_cooldown(wid)
 	equipment_rig.trigger_swing(true)
-	_play_tps_action("melee_slash", 0.58)
+	_play_tps_action("melee_slash", 0.70, 2.20, 0.22)
 	var pitch_var: float = 0.24 if wid == "belati_karat" else (0.16 if wid == "golok" else (-0.06 if wid == "kayu_sakti" else 0.10))
 	AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -8.0, pitch_var)
 	_trigger_haptic(14 if (wid == "kayu_sakti" or wid == "belati_karat") else (16 if wid == "golok" else 24))
@@ -423,7 +430,7 @@ func _on_horror_pulse(intensity: float) -> void:
 
 func add_camera_punch(trauma: float) -> void:
 	if trauma >= 0.42 and GameManager.third_person_camera:
-		_play_tps_action("dodge_back", 0.62)
+		_play_tps_action("dodge_back", 0.92, 1.90, 0.25)
 	var scale_shake: float = clampf(GameManager.camera_shake_scale, 0.0, 1.0)
 	if scale_shake <= 0.02:
 		return
@@ -779,13 +786,19 @@ func trigger_interact() -> void:
 			equipment_rig.request_right_equip(melee_eq)
 			start_melee_cooldown(wid_i)
 			equipment_rig.trigger_swing(true)
+			_play_tps_action("melee_slash", 0.72, 2.15, 0.22)
 			AudioManager.play_sfx("res://assets/audio/sfx/axe_draw.ogg", -8.0, 0.24 if wid_i == "belati_karat" else (0.16 if wid_i == "golok" else (-0.06 if wid_i == "kayu_sakti" else 0.10)))
 			equipment_changed.emit()
 		elif equipment_rig != null:
 			equipment_rig.trigger_swing(false)
 			if GameManager.third_person_camera:
-				var moving_now: bool = Vector2(velocity.x, velocity.z).length() > 1.2
-				_play_tps_action("pickup_run" if moving_now else "pickup", 0.68 if moving_now else 0.82)
+				var horiz_spd_now: float = Vector2(velocity.x, velocity.z).length()
+				var moving_now: bool = horiz_spd_now > 0.75 or _virtual_move.length() > 0.22
+				if moving_now:
+					var run_pick_spd: float = clampf(horiz_spd_now / 3.8, 1.05, 1.45)
+					_play_tps_action("pickup_run", 1.22 / run_pick_spd, run_pick_spd, 0.0)
+				else:
+					_play_tps_action("pickup", 1.55, 2.90, 0.62)
 		var prev_target: Interactable = _current_target
 		_current_target.interact()
 		_trigger_haptic(22 if is_chop else 12)
@@ -1429,7 +1442,7 @@ func _ensure_tps_model() -> void:
 			var anim_res: Animation = _tps_anim.get_animation(an)
 			if anim_res != null:
 				var al: String = an.to_lower()
-				var is_oneshot: bool = al in ["pickup", "pickup_run", "dodge_back", "melee_slash", "jump", "land", "roll", "run_to_stop"]
+				var is_oneshot: bool = al in ["pickup", "pickup_run", "dodge_back", "melee_slash", "jump", "pistol_jump", "land", "roll", "run_to_stop", "pistol_stand_to_kneel", "pistol_kneel_to_stand", "turn_l", "turn_r"]
 				anim_res.loop_mode = Animation.LOOP_NONE if is_oneshot else Animation.LOOP_LINEAR
 		if _tps_anim.has_animation(&"idle"):
 			_tps_anim.play(&"idle")
@@ -1460,9 +1473,34 @@ func _apply_polhut_uniform_to(target_root: Node3D) -> void:
 						var dup: BaseMaterial3D = mat.duplicate() as BaseMaterial3D
 						dup.albedo_texture = outfit_tex
 						dup.cull_mode = BaseMaterial3D.CULL_DISABLED
-						mi.set_surface_override_material(s_i, dup)
-		for child: Node in cur.get_children():
-			stack.append(child)
+						mi.set_surface_override_func _compute_tps_skeleton_relative_scale() -> Vector3:
+	if _tps_skeleton == null:
+		return Vector3.ONE
+	var stop_node: Node = _tps_root.get_parent() if _tps_root != null else null
+	var acc_scale: Vector3 = Vector3.ONE
+	var cur: Node = _tps_skeleton
+	while cur != null and cur != stop_node:
+		if cur is Node3D:
+			var sc: Vector3 = (cur as Node3D).transform.basis.get_scale()
+			acc_scale = Vector3(acc_scale.x * sc.x, acc_scale.y * sc.y, acc_scale.z * sc.z)
+		cur = cur.get_parent()
+	return Vector3(
+		maxf(absf(acc_scale.x), 0.0001),
+		maxf(absf(acc_scale.y), 0.0001),
+		maxf(absf(acc_scale.z), 0.0001)
+	)
+
+
+func _set_tps_visual_layers(root: Node) -> void:
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		if cur is MeshInstance3D:
+			var mi: MeshInstance3D = cur as MeshInstance3D
+			mi.layers = 2
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		for ch: Node in cur.get_children():
+			stack.append(ch)
 
 
 func _build_tps_equipment_attachments() -> void:
@@ -1470,6 +1508,7 @@ func _build_tps_equipment_attachments() -> void:
 		return
 	var spine_name: String = ""
 	var rhand_name: String = ""
+	var lhand_name: String = ""
 	for bi: int in range(_tps_skeleton.get_bone_count()):
 		var bn: String = _tps_skeleton.get_bone_name(bi)
 		var bnl: String = bn.to_lower()
@@ -1477,32 +1516,124 @@ func _build_tps_equipment_attachments() -> void:
 			spine_name = bn
 		elif bnl.ends_with("righthand") and rhand_name.is_empty():
 			rhand_name = bn
+		elif bnl.ends_with("lefthand") and lhand_name.is_empty():
+			lhand_name = bn
+
+	# Normalisasi skala 1:1 meter agar offset & skala item tidak mengecil 100x akibat skala Armature Mixamo (0.01)
+	var skel_scale: Vector3 = _compute_tps_skeleton_relative_scale()
+	var inv_scale: Vector3 = Vector3(1.0 / skel_scale.x, 1.0 / skel_scale.y, 1.0 / skel_scale.z)
+
+	# 1. Ransel Polhut di Spine2
 	if not spine_name.is_empty() and ResourceLoader.exists("res://assets/models/bima_backpack.glb"):
 		var bp_att: BoneAttachment3D = BoneAttachment3D.new()
 		bp_att.name = "TpsBackpackAttachment"
 		bp_att.bone_name = spine_name
 		_tps_skeleton.add_child(bp_att)
+		var bp_anchor: Node3D = Node3D.new()
+		bp_anchor.name = "TpsBackpackAnchor"
+		bp_anchor.scale = inv_scale
+		bp_att.add_child(bp_anchor)
 		var bp_ps: PackedScene = ResourceLoader.load("res://assets/models/bima_backpack.glb") as PackedScene
 		if bp_ps != null:
 			_tps_backpack = bp_ps.instantiate() as Node3D
 			if _tps_backpack != null:
-				_tps_backpack.position = Vector3(0.0, 0.08, -0.18)
+				_tps_backpack.position = Vector3(0.0, 0.06, -0.18)
 				_tps_backpack.rotation_degrees = Vector3(0.0, 180.0, 0.0)
 				_tps_backpack.scale = Vector3(0.42, 0.42, 0.42)
-				bp_att.add_child(_tps_backpack)
+				bp_anchor.add_child(_tps_backpack)
+				_set_tps_visual_layers(_tps_backpack)
+
+	# 2. Handphone di Tangan Kiri
+	if not lhand_name.is_empty() and ResourceLoader.exists(EquipmentRig.PHONE_PATH):
+		_tps_left_att = BoneAttachment3D.new()
+		_tps_left_att.name = "TpsLeftHandAttachment"
+		_tps_left_att.bone_name = lhand_name
+		_tps_skeleton.add_child(_tps_left_att)
+		var l_anchor: Node3D = Node3D.new()
+		l_anchor.name = "TpsLeftHandAnchor"
+		l_anchor.scale = inv_scale
+		_tps_left_att.add_child(l_anchor)
+		var phone_ps: PackedScene = ResourceLoader.load(EquipmentRig.PHONE_PATH) as PackedScene
+		if phone_ps != null:
+			_tps_phone_holder = Node3D.new()
+			_tps_phone_holder.name = "TpsPhoneHolder"
+			_tps_phone_holder.position = equipment_rig.phone_offset_pos if equipment_rig != null else Vector3(0.014, 0.126, 0.035)
+			_tps_phone_holder.rotation_degrees = equipment_rig.phone_offset_rot_deg if equipment_rig != null else Vector3(4.0, 0.0, 0.0)
+			_tps_phone_holder.scale = equipment_rig.phone_offset_scale if equipment_rig != null else Vector3(0.95, 0.95, 0.95)
+			_tps_phone_holder.visible = false
+			l_anchor.add_child(_tps_phone_holder)
+			var phone_inst: Node3D = phone_ps.instantiate() as Node3D
+			if phone_inst != null:
+				_tps_phone_holder.add_child(phone_inst)
+				_set_tps_visual_layers(phone_inst)
+
+	# 3. Semua Peralatan & Senjata Tangan Kanan (Senter, Pistol USP, Kapak, Golok, Kayu Sakti, Belati Karat)
 	if rhand_name.is_empty():
 		return
 	_tps_right_att = BoneAttachment3D.new()
 	_tps_right_att.name = "TpsRightHandAttachment"
 	_tps_right_att.bone_name = rhand_name
 	_tps_skeleton.add_child(_tps_right_att)
+	var r_anchor: Node3D = Node3D.new()
+	r_anchor.name = "TpsRightHandAnchor"
+	r_anchor.scale = inv_scale
+	_tps_right_att.add_child(r_anchor)
+
 	var eq_defs: Array[Dictionary] = [
-		{"key": EquipmentRig.RightEquip.FLASHLIGHT, "path": EquipmentRig.FLASHLIGHT_PATH, "pos": Vector3(0.02, 0.08, 0.04), "rot": Vector3(-85.0, 0.0, 0.0), "sc": Vector3(0.0032, 0.0032, 0.0032)},
-		{"key": EquipmentRig.RightEquip.HANDGUN, "path": EquipmentRig.HANDGUN_PATH, "pos": Vector3(0.015, 0.09, 0.03), "rot": Vector3(-84.0, -110.0, 28.0), "sc": Vector3(0.0011, 0.0011, 0.0011)},
-		{"key": EquipmentRig.RightEquip.AXE, "path": EquipmentRig.AXE_PATH, "pos": Vector3(0.01, 0.08, 0.03), "rot": Vector3(-90.0, 180.0, 0.0), "sc": Vector3(1.05, 1.05, 1.05)},
-		{"key": EquipmentRig.RightEquip.GOLOK, "path": EquipmentRig.GOLOK_PATH, "pos": Vector3(0.01, 0.08, 0.03), "rot": Vector3(-90.0, 180.0, 0.0), "sc": Vector3(0.085, 0.085, 0.085)},
-		{"key": EquipmentRig.RightEquip.KAYU_SAKTI, "path": EquipmentRig.KAYU_SAKTI_PATH, "pos": Vector3(0.01, 0.08, 0.03), "rot": Vector3(-90.0, 180.0, 0.0), "sc": Vector3(0.10, 0.10, 0.10)},
-		{"key": EquipmentRig.RightEquip.BELATI_KARAT, "path": EquipmentRig.BELATI_KARAT_PATH, "pos": Vector3(0.01, 0.08, 0.03), "rot": Vector3(-90.0, 180.0, 0.0), "sc": Vector3(0.22, 0.22, 0.22)},
+		{
+			"key": EquipmentRig.RightEquip.FLASHLIGHT,
+			"path": EquipmentRig.FLASHLIGHT_PATH,
+			"pos": equipment_rig.flashlight_offset_pos if equipment_rig != null else Vector3(0.032, 0.084, 0.054),
+			"rot": equipment_rig.flashlight_offset_rot_deg if equipment_rig != null else Vector3(-54.6, 83.2, 0.0),
+			"sc": equipment_rig.flashlight_offset_scale if equipment_rig != null else Vector3(0.00285, 0.00285, 0.00285),
+			"model_off": Vector3.ZERO,
+			"pivot_rot": Vector3.ZERO,
+		},
+		{
+			"key": EquipmentRig.RightEquip.HANDGUN,
+			"path": EquipmentRig.HANDGUN_PATH,
+			"pos": equipment_rig.handgun_offset_pos if equipment_rig != null else Vector3(0.015, 0.082, 0.036),
+			"rot": equipment_rig.handgun_offset_rot_deg if equipment_rig != null else Vector3(-84.8, -118.2, 35.0),
+			"sc": equipment_rig.handgun_offset_scale if equipment_rig != null else Vector3(0.00105, 0.00105, 0.00105),
+			"model_off": Vector3.ZERO,
+			"pivot_rot": Vector3.ZERO,
+		},
+		{
+			"key": EquipmentRig.RightEquip.AXE,
+			"path": EquipmentRig.AXE_PATH,
+			"pos": equipment_rig.axe_offset_pos if equipment_rig != null else Vector3(0.015, 0.082, 0.036),
+			"rot": equipment_rig.axe_offset_rot_deg if equipment_rig != null else Vector3(-90.0, 180.0, 0.0),
+			"sc": equipment_rig.axe_offset_scale if equipment_rig != null else Vector3(1.12, 1.12, 1.12),
+			"model_off": equipment_rig.axe_model_offset if equipment_rig != null else Vector3(-0.055, -0.015, 0.035),
+			"pivot_rot": Vector3.ZERO,
+		},
+		{
+			"key": EquipmentRig.RightEquip.GOLOK,
+			"path": EquipmentRig.GOLOK_PATH,
+			"pos": equipment_rig.golok_offset_pos if equipment_rig != null else Vector3(0.015, 0.082, 0.036),
+			"rot": equipment_rig.golok_offset_rot_deg if equipment_rig != null else Vector3(-90.0, 180.0, 0.0),
+			"sc": equipment_rig.golok_offset_scale if equipment_rig != null else Vector3(0.086, 0.086, 0.086),
+			"model_off": equipment_rig.golok_model_offset if equipment_rig != null else Vector3(2.1292, -0.1436, -0.8275),
+			"pivot_rot": equipment_rig.golok_pivot_rot_deg if equipment_rig != null else Vector3(180.0, -148.35, 0.0),
+		},
+		{
+			"key": EquipmentRig.RightEquip.KAYU_SAKTI,
+			"path": EquipmentRig.KAYU_SAKTI_PATH,
+			"pos": equipment_rig.kayu_sakti_offset_pos if equipment_rig != null else Vector3(0.015, 0.082, 0.036),
+			"rot": equipment_rig.kayu_sakti_offset_rot_deg if equipment_rig != null else Vector3(-90.0, 180.0, 0.0),
+			"sc": equipment_rig.kayu_sakti_offset_scale if equipment_rig != null else Vector3(0.105, 0.105, 0.105),
+			"model_off": equipment_rig.kayu_sakti_model_offset if equipment_rig != null else Vector3(-1.3627, 0.0046, 0.0363),
+			"pivot_rot": Vector3.ZERO,
+		},
+		{
+			"key": EquipmentRig.RightEquip.BELATI_KARAT,
+			"path": EquipmentRig.BELATI_KARAT_PATH,
+			"pos": equipment_rig.belati_karat_offset_pos if equipment_rig != null else Vector3(0.015, 0.082, 0.036),
+			"rot": equipment_rig.belati_karat_offset_rot_deg if equipment_rig != null else Vector3(-90.0, 180.0, 0.0),
+			"sc": equipment_rig.belati_karat_offset_scale if equipment_rig != null else Vector3(0.22, 0.22, 0.22),
+			"model_off": equipment_rig.belati_karat_model_offset if equipment_rig != null else Vector3(-0.59, 0.0, 0.0),
+			"pivot_rot": Vector3.ZERO,
+		},
 	]
 	for ed: Dictionary in eq_defs:
 		var ep: String = str(ed["path"])
@@ -1516,12 +1647,27 @@ func _build_tps_equipment_attachments() -> void:
 		holder.rotation_degrees = ed["rot"] as Vector3
 		holder.scale = ed["sc"] as Vector3
 		holder.visible = false
-		_tps_right_att.add_child(holder)
+		r_anchor.add_child(holder)
 		var inst_e: Node3D = ps_e.instantiate() as Node3D
 		if inst_e != null:
-			holder.add_child(inst_e)
+			var p_rot: Vector3 = ed["pivot_rot"] as Vector3
+			var m_off: Vector3 = ed["model_off"] as Vector3
+			if p_rot != Vector3.ZERO:
+				var piv: Node3D = Node3D.new()
+				piv.rotation_degrees = p_rot
+				holder.add_child(piv)
+				inst_e.position = m_off
+				piv.add_child(inst_e)
+			else:
+				inst_e.position = m_off
+				holder.add_child(inst_e)
+			_set_tps_visual_layers(inst_e)
 		_tps_sockets[int(ed["key"])] = holder
-		if int(ed["key"]) == EquipmentRig.RightEquip.HANDGUN:
+		if int(ed["key"]) == EquipmentRig.RightEquip.FLASHLIGHT:
+			_tps_flashlight_muzzle = Marker3D.new()
+			_tps_flashlight_muzzle.position = Vector3(0.0, 0.0, 14.0)
+			holder.add_child(_tps_flashlight_muzzle)
+		elif int(ed["key"]) == EquipmentRig.RightEquip.HANDGUN:
 			_tps_muzzle_light = OmniLight3D.new()
 			_tps_muzzle_light.light_color = Color(1.0, 0.82, 0.42)
 			_tps_muzzle_light.light_energy = 5.5
@@ -1532,25 +1678,29 @@ func _build_tps_equipment_attachments() -> void:
 
 
 func _sync_tps_equipment_visibility() -> void:
-	if _tps_sockets.is_empty():
-		return
-	var cur_eq: int = int(equipment_rig.get_target_right_equip()) if equipment_rig != null else int(EquipmentRig.RightEquip.NONE)
-	for k: int in _tps_sockets.keys():
-		var h: Node3D = _tps_sockets[k] as Node3D
-		if h != null and is_instance_valid(h):
-			h.visible = (k == cur_eq)
+	if not _tps_sockets.is_empty():
+		var cur_eq: int = int(equipment_rig.get_target_right_equip()) if equipment_rig != null else int(EquipmentRig.RightEquip.NONE)
+		for k: int in _tps_sockets.keys():
+			var h: Node3D = _tps_sockets[k] as Node3D
+			if h != null and is_instance_valid(h):
+				h.visible = (k == cur_eq)
+	if _tps_phone_holder != null and is_instance_valid(_tps_phone_holder):
+		_tps_phone_holder.visible = _phone_open
+	if _tps_backpack != null and is_instance_valid(_tps_backpack):
+		_tps_backpack.visible = (equipment_rig == null or equipment_rig._backpack_worn)
 
 
-func _play_tps_action(clip_name: String, duration: float = 0.65) -> void:
+func _play_tps_action(clip_name: String, duration: float = 0.65, speed: float = 1.0, cancellable_after: float = 0.0) -> void:
 	if not GameManager.third_person_camera or _tps_anim == null:
 		return
 	var sn: StringName = StringName(clip_name)
 	if not _tps_anim.has_animation(sn):
 		return
 	_tps_action_timer = duration
+	_tps_action_cancellable_after = cancellable_after
 	_tps_current_anim = sn
-	_tps_anim.speed_scale = 1.0
-	_tps_anim.play(sn, 0.12)
+	_tps_anim.speed_scale = speed
+	_tps_anim.play(sn, 0.10)
 
 
 func _update_tps_camera_and_anim(delta: float, input_vec: Vector2, is_moving: bool, sprinting: bool) -> void:
@@ -1596,67 +1746,125 @@ func _update_tps_camera_and_anim(delta: float, input_vec: Vector2, is_moving: bo
 		var scale_ratio: float = _tps_cam_dist_cur / maxf(desired_dist, 0.01)
 		camera.position = Vector3(desired_right * scale_ratio, desired_up * scale_ratio, _tps_cam_dist_cur)
 
-	# 2. Orientasi tubuh halus saat berlari bebas vs terkunci lurus saat membidik pistol
+	# 2. Orientasi tubuh RE4 Remake:
+	# - Saat membidik pistol: tubuh terkunci lurus menghadap kamera untuk 8-way strafe/backpedal.
+	# - Saat eksplorasi bebas (jalan/lari/jongkok tanpa pistol): tubuh berputar halus mengikuti arah gerak
+	#   agar tidak pernah moonwalk atau memakai pose pistol saat mundur/strafe!
 	if _tps_model != null:
 		var target_yaw_off: float = 0.0
-		if is_moving and not aiming_pistol and sprinting:
-			target_yaw_off = clampf(-input_vec.x * deg_to_rad(22.0), -0.4, 0.4)
-		_tps_mesh_yaw_offset = lerpf(_tps_mesh_yaw_offset, target_yaw_off, 1.0 - exp(-10.0 * delta))
+		if aiming_pistol or _tps_action_timer > 0.0:
+			target_yaw_off = 0.0
+		elif is_moving and not is_sneaking:
+			target_yaw_off = atan2(-input_vec.x, -input_vec.y)
+		elif is_moving and is_sneaking:
+			# Saat jongkok menyamping, jaga menghadap depan (sedikit condong ke arah gerak)
+			target_yaw_off = clampf(-input_vec.x * deg_to_rad(24.0), -0.45, 0.45)
+		_tps_mesh_yaw_offset = lerp_angle(_tps_mesh_yaw_offset, target_yaw_off, 1.0 - exp(-11.0 * delta))
 		_tps_model.rotation.y = PI + _tps_mesh_yaw_offset
 
-	# 3. State Machine Animasi Full-Body (23 klip Adventure + Pistol + Combat)
+	# 3. State Machine Animasi Full-Body (30 klip Action Adventure + Pistol + Combat, tempo sinkron kecepatan gerak)
 	if _tps_anim == null:
 		return
+
+	var airborne_now: bool = not is_on_floor()
+	var horiz_speed: float = Vector2(velocity.x, velocity.z).length()
+
+	# Deteksi mendarat (hard landing / roll dari Action Adventure Pack)
+	if airborne_now:
+		_tps_peak_fall_speed = maxf(_tps_peak_fall_speed, -velocity.y)
+	elif _tps_was_airborne:
+		var fall_spd: float = _tps_peak_fall_speed
+		_tps_peak_fall_speed = 0.0
+		if not aiming_pistol and fall_spd > 7.8 and _tps_anim.has_animation(&"roll"):
+			_play_tps_action("roll", 0.85, 1.75, 0.35)
+		elif not aiming_pistol and fall_spd > 5.0 and _tps_anim.has_animation(&"land"):
+			_play_tps_action("land", 0.52, 2.20, 0.20)
+	_tps_was_airborne = airborne_now
+
+	# Transisi jongkok pistol (stand <-> kneel) hanya saat memegang pistol
+	if aiming_pistol and is_sneaking != _tps_was_sneaking and not airborne_now and _tps_action_timer <= 0.0:
+		if is_sneaking and _tps_anim.has_animation(&"pistol_stand_to_kneel"):
+			_play_tps_action("pistol_stand_to_kneel", 0.38, 1.90, 0.15)
+		elif (not is_sneaking) and _tps_anim.has_animation(&"pistol_kneel_to_stand"):
+			_play_tps_action("pistol_kneel_to_stand", 0.42, 2.40, 0.15)
+	_tps_was_sneaking = is_sneaking
+
+	# One-shot action timer (izinkan cancel halus jika pemain bergerak setelah fase grab/impact selesai)
 	if _tps_action_timer > 0.0:
 		_tps_action_timer = maxf(0.0, _tps_action_timer - delta)
-		return
+		if _tps_action_cancellable_after > 0.0 and _tps_action_timer <= _tps_action_cancellable_after and is_moving:
+			_tps_action_timer = 0.0
+		else:
+			return
 
 	var desired_anim: StringName = &"idle"
 	var anim_speed: float = 1.0
-	var airborne_now: bool = not is_on_floor()
 
 	if airborne_now:
-		desired_anim = &"jump" if velocity.y > 0.5 else &"fall"
-	elif is_sneaking:
-		if is_moving:
-			desired_anim = &"crouch_walk_l" if input_vec.x < -0.15 else &"crouch_walk_r"
+		if aiming_pistol and _tps_anim.has_animation(&"pistol_jump"):
+			desired_anim = &"pistol_jump"
+			anim_speed = 1.15
 		else:
-			desired_anim = &"pistol_crouch_idle"
+			desired_anim = &"jump" if velocity.y > 0.5 else &"fall"
+			anim_speed = 1.0
 	elif aiming_pistol:
-		if is_moving:
+		# === MODE PISTOL (RE4 OVER-THE-SHOULDER) ===
+		if is_sneaking:
+			if is_moving:
+				desired_anim = &"pistol_walk_back" if input_vec.y > 0.35 else &"pistol_walk"
+				anim_speed = clampf(horiz_speed / 2.2, 0.65, 1.05)
+			else:
+				desired_anim = &"pistol_crouch_idle"
+				anim_speed = 1.0
+		elif is_moving:
 			var back_move: bool = input_vec.y > 0.35
 			var strafe_dom: bool = absf(input_vec.x) > absf(input_vec.y) * 1.15
 			if back_move:
 				desired_anim = &"pistol_run_back" if sprinting else &"pistol_walk_back"
+				anim_speed = clampf(horiz_speed / (3.35 if sprinting else 1.42), 0.80, 1.45)
 			elif strafe_dom:
 				desired_anim = &"pistol_strafe_l" if input_vec.x < 0.0 else &"pistol_strafe_r"
+				anim_speed = clampf(horiz_speed / (2.44 if input_vec.x < 0.0 else 2.16), 0.80, 1.45)
 			else:
 				desired_anim = &"pistol_run" if sprinting else &"pistol_walk"
+				anim_speed = clampf(horiz_speed / (4.80 if sprinting else 2.58), 0.80, 1.45)
 		else:
 			desired_anim = &"pistol_idle"
-	else:
+			anim_speed = 1.0
+	elif is_sneaking:
+		# === MODE JONGKOK BIASA (NON-PISTOL, ACTION ADVENTURE PACK) ===
 		if is_moving:
-			var back_m: bool = input_vec.y > 0.35
-			var strafe_m: bool = (not sprinting) and absf(input_vec.x) > absf(input_vec.y) * 1.15
-			if sprinting and not back_m:
+			desired_anim = &"crouch_walk_l" if input_vec.x < -0.15 else &"crouch_walk_r"
+			anim_speed = clampf(horiz_speed / 1.08, 0.85, 1.45)
+		else:
+			desired_anim = &"crouch_idle"
+			anim_speed = 1.0
+	else:
+		# === MODE EKSPLORASI BEBAS (NON-PISTOL, ACTION ADVENTURE PACK) ===
+		if is_moving:
+			if sprinting:
 				desired_anim = &"run"
-			elif back_m:
-				desired_anim = &"pistol_walk_back"
-			elif strafe_m:
-				desired_anim = &"pistol_strafe_l" if input_vec.x < 0.0 else &"pistol_strafe_r"
+				anim_speed = clampf(horiz_speed / 4.58, 0.90, 1.50)
 			else:
 				desired_anim = &"walk"
+				anim_speed = clampf(horiz_speed / 1.73, 0.85, 1.50)
 		else:
 			if _tps_was_sprinting and _tps_anim.has_animation(&"run_to_stop"):
 				_tps_was_sprinting = false
-				_play_tps_action("run_to_stop", 0.38)
+				_play_tps_action("run_to_stop", 0.55, 1.45, 0.25)
 				return
 			_tps_idle_alt_timer -= delta
 			if _tps_idle_alt_timer <= 0.0:
 				_tps_idle_alt_timer = randf_range(7.0, 12.0)
-				desired_anim = &"idle_alt" if _tps_current_anim == &"idle" else &"idle"
+				if _tps_current_anim == &"idle" and _tps_anim.has_animation(&"idle_alt"):
+					desired_anim = &"idle_alt"
+				elif _tps_current_anim == &"idle_alt" and _tps_anim.has_animation(&"idle_3"):
+					desired_anim = &"idle_3"
+				else:
+					desired_anim = &"idle"
 			else:
-				desired_anim = _tps_current_anim if (_tps_current_anim == &"idle" or _tps_current_anim == &"idle_alt") else &"idle"
+				desired_anim = _tps_current_anim if (_tps_current_anim == &"idle" or _tps_current_anim == &"idle_alt" or _tps_current_anim == &"idle_3") else &"idle"
+			anim_speed = 1.0
 
 	_tps_was_sprinting = (is_moving and sprinting and not is_sneaking and not aiming_pistol)
 	if desired_anim != _tps_current_anim and _tps_anim.has_animation(desired_anim):

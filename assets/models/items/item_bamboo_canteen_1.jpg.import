@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b22lgwfwu8pdb"
-path="res://.godot/imported/item_bamboo_canteen_1.jpg-21bfaed6b778c54d70e7471df1a65104.ctex"
+path.s3tc="res://.godot/imported/item_bamboo_canteen_1.jpg-21bfaed6b778c54d70e7471df1a65104.s3tc.ctex"
+path.etc2="res://.godot/imported/item_bamboo_canteen_1.jpg-21bfaed6b778c54d70e7471df1a65104.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "471511e07602a75765608685f21fc611"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/items/item_bamboo_canteen_1.jpg"
-dest_files=["res://.godot/imported/item_bamboo_canteen_1.jpg-21bfaed6b778c54d70e7471df1a65104.ctex"]
+dest_files=["res://.godot/imported/item_bamboo_canteen_1.jpg-21bfaed6b778c54d70e7471df1a65104.s3tc.ctex", "res://.godot/imported/item_bamboo_canteen_1.jpg-21bfaed6b778c54d70e7471df1a65104.etc2.ctex"]
 
 [params]
 

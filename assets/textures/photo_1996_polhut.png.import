@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d4gtahyv7b865"
-path="res://.godot/imported/photo_1996_polhut.png-d1bf551e81f9972989d4ee97c0b6f8be.ctex"
+path.s3tc="res://.godot/imported/photo_1996_polhut.png-d1bf551e81f9972989d4ee97c0b6f8be.s3tc.ctex"
+path.etc2="res://.godot/imported/photo_1996_polhut.png-d1bf551e81f9972989d4ee97c0b6f8be.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/photo_1996_polhut.png"
-dest_files=["res://.godot/imported/photo_1996_polhut.png-d1bf551e81f9972989d4ee97c0b6f8be.ctex"]
+dest_files=["res://.godot/imported/photo_1996_polhut.png-d1bf551e81f9972989d4ee97c0b6f8be.s3tc.ctex", "res://.godot/imported/photo_1996_polhut.png-d1bf551e81f9972989d4ee97c0b6f8be.etc2.ctex"]
 
 [params]
 

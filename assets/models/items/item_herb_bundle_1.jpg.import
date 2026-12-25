@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ct18hkvya8fp6"
-path="res://.godot/imported/item_herb_bundle_1.jpg-f52f05e00882772c7d86477f8a2a9f2c.ctex"
+path.s3tc="res://.godot/imported/item_herb_bundle_1.jpg-f52f05e00882772c7d86477f8a2a9f2c.s3tc.ctex"
+path.etc2="res://.godot/imported/item_herb_bundle_1.jpg-f52f05e00882772c7d86477f8a2a9f2c.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a4da0580fc715388e6c909821f8a4ead"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/items/item_herb_bundle_1.jpg"
-dest_files=["res://.godot/imported/item_herb_bundle_1.jpg-f52f05e00882772c7d86477f8a2a9f2c.ctex"]
+dest_files=["res://.godot/imported/item_herb_bundle_1.jpg-f52f05e00882772c7d86477f8a2a9f2c.s3tc.ctex", "res://.godot/imported/item_herb_bundle_1.jpg-f52f05e00882772c7d86477f8a2a9f2c.etc2.ctex"]
 
 [params]
 

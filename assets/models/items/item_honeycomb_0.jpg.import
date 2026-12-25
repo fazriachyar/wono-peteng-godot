@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://byn4ak8ucu72l"
-path="res://.godot/imported/item_honeycomb_0.jpg-fb8bc92b6be392b8f3171e00a536724f.ctex"
+path.s3tc="res://.godot/imported/item_honeycomb_0.jpg-fb8bc92b6be392b8f3171e00a536724f.s3tc.ctex"
+path.etc2="res://.godot/imported/item_honeycomb_0.jpg-fb8bc92b6be392b8f3171e00a536724f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "eb4a2ce54db5b03baca4c610d11794e8"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/items/item_honeycomb_0.jpg"
-dest_files=["res://.godot/imported/item_honeycomb_0.jpg-fb8bc92b6be392b8f3171e00a536724f.ctex"]
+dest_files=["res://.godot/imported/item_honeycomb_0.jpg-fb8bc92b6be392b8f3171e00a536724f.s3tc.ctex", "res://.godot/imported/item_honeycomb_0.jpg-fb8bc92b6be392b8f3171e00a536724f.etc2.ctex"]
 
 [params]
 

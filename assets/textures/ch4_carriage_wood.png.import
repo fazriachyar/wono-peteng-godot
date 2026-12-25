@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bk74ug334ae10"
-path="res://.godot/imported/ch4_carriage_wood.png-9faf0938059dadac1142ee8bdfa1d0b3.ctex"
+path.s3tc="res://.godot/imported/ch4_carriage_wood.png-9faf0938059dadac1142ee8bdfa1d0b3.s3tc.ctex"
+path.etc2="res://.godot/imported/ch4_carriage_wood.png-9faf0938059dadac1142ee8bdfa1d0b3.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/ch4_carriage_wood.png"
-dest_files=["res://.godot/imported/ch4_carriage_wood.png-9faf0938059dadac1142ee8bdfa1d0b3.ctex"]
+dest_files=["res://.godot/imported/ch4_carriage_wood.png-9faf0938059dadac1142ee8bdfa1d0b3.s3tc.ctex", "res://.godot/imported/ch4_carriage_wood.png-9faf0938059dadac1142ee8bdfa1d0b3.etc2.ctex"]
 
 [params]
 

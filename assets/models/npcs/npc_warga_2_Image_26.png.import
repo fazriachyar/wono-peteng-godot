@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b7sdjqxxa3u37"
-path="res://.godot/imported/npc_warga_2_Image_26.png-5d99991df9c49103d1e486655d1d77a7.ctex"
+path.s3tc="res://.godot/imported/npc_warga_2_Image_26.png-5d99991df9c49103d1e486655d1d77a7.s3tc.ctex"
+path.etc2="res://.godot/imported/npc_warga_2_Image_26.png-5d99991df9c49103d1e486655d1d77a7.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b203a41e1fe4f0f03d0316f062b2a43c"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/npcs/npc_warga_2_Image_26.png"
-dest_files=["res://.godot/imported/npc_warga_2_Image_26.png-5d99991df9c49103d1e486655d1d77a7.ctex"]
+dest_files=["res://.godot/imported/npc_warga_2_Image_26.png-5d99991df9c49103d1e486655d1d77a7.s3tc.ctex", "res://.godot/imported/npc_warga_2_Image_26.png-5d99991df9c49103d1e486655d1d77a7.etc2.ctex"]
 
 [params]
 

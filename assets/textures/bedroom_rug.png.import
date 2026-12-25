@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://13lfgauwk2ut"
-path="res://.godot/imported/bedroom_rug.png-e2459dfc87638b3dd966d23a97ff37a3.ctex"
+path.s3tc="res://.godot/imported/bedroom_rug.png-e2459dfc87638b3dd966d23a97ff37a3.s3tc.ctex"
+path.etc2="res://.godot/imported/bedroom_rug.png-e2459dfc87638b3dd966d23a97ff37a3.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/bedroom_rug.png"
-dest_files=["res://.godot/imported/bedroom_rug.png-e2459dfc87638b3dd966d23a97ff37a3.ctex"]
+dest_files=["res://.godot/imported/bedroom_rug.png-e2459dfc87638b3dd966d23a97ff37a3.s3tc.ctex", "res://.godot/imported/bedroom_rug.png-e2459dfc87638b3dd966d23a97ff37a3.etc2.ctex"]
 
 [params]
 

@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://6xmo4k01psqh"
-path="res://.godot/imported/kalirejo_warung_shelves.png-728cd243bd3215f313515af437dbf3da.ctex"
+path.s3tc="res://.godot/imported/kalirejo_warung_shelves.png-728cd243bd3215f313515af437dbf3da.s3tc.ctex"
+path.etc2="res://.godot/imported/kalirejo_warung_shelves.png-728cd243bd3215f313515af437dbf3da.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/kalirejo_warung_shelves.png"
-dest_files=["res://.godot/imported/kalirejo_warung_shelves.png-728cd243bd3215f313515af437dbf3da.ctex"]
+dest_files=["res://.godot/imported/kalirejo_warung_shelves.png-728cd243bd3215f313515af437dbf3da.s3tc.ctex", "res://.godot/imported/kalirejo_warung_shelves.png-728cd243bd3215f313515af437dbf3da.etc2.ctex"]
 
 [params]
 

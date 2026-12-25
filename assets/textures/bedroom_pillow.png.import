@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://s173qxrvohr5"
-path="res://.godot/imported/bedroom_pillow.png-4dd17295d63dbd7a7d9d214db0d5ead2.ctex"
+path.s3tc="res://.godot/imported/bedroom_pillow.png-4dd17295d63dbd7a7d9d214db0d5ead2.s3tc.ctex"
+path.etc2="res://.godot/imported/bedroom_pillow.png-4dd17295d63dbd7a7d9d214db0d5ead2.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/bedroom_pillow.png"
-dest_files=["res://.godot/imported/bedroom_pillow.png-4dd17295d63dbd7a7d9d214db0d5ead2.ctex"]
+dest_files=["res://.godot/imported/bedroom_pillow.png-4dd17295d63dbd7a7d9d214db0d5ead2.s3tc.ctex", "res://.godot/imported/bedroom_pillow.png-4dd17295d63dbd7a7d9d214db0d5ead2.etc2.ctex"]
 
 [params]
 

@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dw1ctdqf4a3hw"
-path="res://.godot/imported/phone_icon_messages.png-fd49f99d6e53a84451566eb24c8c7b1a.ctex"
+path.s3tc="res://.godot/imported/phone_icon_messages.png-fd49f99d6e53a84451566eb24c8c7b1a.s3tc.ctex"
+path.etc2="res://.godot/imported/phone_icon_messages.png-fd49f99d6e53a84451566eb24c8c7b1a.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/phone_icon_messages.png"
-dest_files=["res://.godot/imported/phone_icon_messages.png-fd49f99d6e53a84451566eb24c8c7b1a.ctex"]
+dest_files=["res://.godot/imported/phone_icon_messages.png-fd49f99d6e53a84451566eb24c8c7b1a.s3tc.ctex", "res://.godot/imported/phone_icon_messages.png-fd49f99d6e53a84451566eb24c8c7b1a.etc2.ctex"]
 
 [params]
 

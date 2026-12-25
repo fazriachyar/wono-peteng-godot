@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bc6y5widiyyeb"
-path="res://.godot/imported/npc_staf_radio_Image_14.png-01a323ad4b1081054bc21464b5f424dd.ctex"
+path.s3tc="res://.godot/imported/npc_staf_radio_Image_14.png-01a323ad4b1081054bc21464b5f424dd.s3tc.ctex"
+path.etc2="res://.godot/imported/npc_staf_radio_Image_14.png-01a323ad4b1081054bc21464b5f424dd.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "aa6d1460568c6dfe32a386367c5384ff"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/npcs/npc_staf_radio_Image_14.png"
-dest_files=["res://.godot/imported/npc_staf_radio_Image_14.png-01a323ad4b1081054bc21464b5f424dd.ctex"]
+dest_files=["res://.godot/imported/npc_staf_radio_Image_14.png-01a323ad4b1081054bc21464b5f424dd.s3tc.ctex", "res://.godot/imported/npc_staf_radio_Image_14.png-01a323ad4b1081054bc21464b5f424dd.etc2.ctex"]
 
 [params]
 

@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://buxu00v4pp7wt"
-path="res://.godot/imported/bus_stop_sign.png-466febcd1a3513285c75e45fe64ddbe4.ctex"
+path.s3tc="res://.godot/imported/bus_stop_sign.png-466febcd1a3513285c75e45fe64ddbe4.s3tc.ctex"
+path.etc2="res://.godot/imported/bus_stop_sign.png-466febcd1a3513285c75e45fe64ddbe4.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/bus_stop_sign.png"
-dest_files=["res://.godot/imported/bus_stop_sign.png-466febcd1a3513285c75e45fe64ddbe4.ctex"]
+dest_files=["res://.godot/imported/bus_stop_sign.png-466febcd1a3513285c75e45fe64ddbe4.s3tc.ctex", "res://.godot/imported/bus_stop_sign.png-466febcd1a3513285c75e45fe64ddbe4.etc2.ctex"]
 
 [params]
 

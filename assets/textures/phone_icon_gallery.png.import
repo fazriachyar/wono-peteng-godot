@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cjilqr2n14bar"
-path="res://.godot/imported/phone_icon_gallery.png-848f1ad259069e59c8e6c6f30c7b8e58.ctex"
+path.s3tc="res://.godot/imported/phone_icon_gallery.png-848f1ad259069e59c8e6c6f30c7b8e58.s3tc.ctex"
+path.etc2="res://.godot/imported/phone_icon_gallery.png-848f1ad259069e59c8e6c6f30c7b8e58.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/phone_icon_gallery.png"
-dest_files=["res://.godot/imported/phone_icon_gallery.png-848f1ad259069e59c8e6c6f30c7b8e58.ctex"]
+dest_files=["res://.godot/imported/phone_icon_gallery.png-848f1ad259069e59c8e6c6f30c7b8e58.s3tc.ctex", "res://.godot/imported/phone_icon_gallery.png-848f1ad259069e59c8e6c6f30c7b8e58.etc2.ctex"]
 
 [params]
 

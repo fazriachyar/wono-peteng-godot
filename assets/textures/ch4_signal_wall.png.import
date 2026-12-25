@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ckaiteg4q4e71"
-path="res://.godot/imported/ch4_signal_wall.png-27c9badcee7642f148d4d3d8ee8ceb2c.ctex"
+path.s3tc="res://.godot/imported/ch4_signal_wall.png-27c9badcee7642f148d4d3d8ee8ceb2c.s3tc.ctex"
+path.etc2="res://.godot/imported/ch4_signal_wall.png-27c9badcee7642f148d4d3d8ee8ceb2c.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/ch4_signal_wall.png"
-dest_files=["res://.godot/imported/ch4_signal_wall.png-27c9badcee7642f148d4d3d8ee8ceb2c.ctex"]
+dest_files=["res://.godot/imported/ch4_signal_wall.png-27c9badcee7642f148d4d3d8ee8ceb2c.s3tc.ctex", "res://.godot/imported/ch4_signal_wall.png-27c9badcee7642f148d4d3d8ee8ceb2c.etc2.ctex"]
 
 [params]
 

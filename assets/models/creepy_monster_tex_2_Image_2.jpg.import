@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c56r4ut1hg3ej"
-path="res://.godot/imported/creepy_monster_tex_2_Image_2.jpg-8305be4ebe4314c71bd709cf3fad2acc.ctex"
+path.s3tc="res://.godot/imported/creepy_monster_tex_2_Image_2.jpg-8305be4ebe4314c71bd709cf3fad2acc.s3tc.ctex"
+path.etc2="res://.godot/imported/creepy_monster_tex_2_Image_2.jpg-8305be4ebe4314c71bd709cf3fad2acc.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8a256b401d0b963f4215943ff2cf25ab"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/creepy_monster_tex_2_Image_2.jpg"
-dest_files=["res://.godot/imported/creepy_monster_tex_2_Image_2.jpg-8305be4ebe4314c71bd709cf3fad2acc.ctex"]
+dest_files=["res://.godot/imported/creepy_monster_tex_2_Image_2.jpg-8305be4ebe4314c71bd709cf3fad2acc.s3tc.ctex", "res://.godot/imported/creepy_monster_tex_2_Image_2.jpg-8305be4ebe4314c71bd709cf3fad2acc.etc2.ctex"]
 
 [params]
 

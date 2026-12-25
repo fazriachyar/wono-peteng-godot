@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cmsey6nru0kyc"
-path="res://.godot/imported/item_berry_cluster_0.jpg-ed41f7c191ce1f8f084a6dcb9a4b6947.ctex"
+path.s3tc="res://.godot/imported/item_berry_cluster_0.jpg-ed41f7c191ce1f8f084a6dcb9a4b6947.s3tc.ctex"
+path.etc2="res://.godot/imported/item_berry_cluster_0.jpg-ed41f7c191ce1f8f084a6dcb9a4b6947.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5e06b0ce7305dce67f28fa81dc3daa0e"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/items/item_berry_cluster_0.jpg"
-dest_files=["res://.godot/imported/item_berry_cluster_0.jpg-ed41f7c191ce1f8f084a6dcb9a4b6947.ctex"]
+dest_files=["res://.godot/imported/item_berry_cluster_0.jpg-ed41f7c191ce1f8f084a6dcb9a4b6947.s3tc.ctex", "res://.godot/imported/item_berry_cluster_0.jpg-ed41f7c191ce1f8f084a6dcb9a4b6947.etc2.ctex"]
 
 [params]
 

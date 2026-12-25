@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cywb72drxecvp"
-path="res://.godot/imported/npc_phantom_swamp_Image_24.png-962da81b51bdbc07c6cb31bc1dba6289.ctex"
+path.s3tc="res://.godot/imported/npc_phantom_swamp_Image_24.png-962da81b51bdbc07c6cb31bc1dba6289.s3tc.ctex"
+path.etc2="res://.godot/imported/npc_phantom_swamp_Image_24.png-962da81b51bdbc07c6cb31bc1dba6289.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4dc462f2a2da90e52f6d766abfb545f1"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/npcs/npc_phantom_swamp_Image_24.png"
-dest_files=["res://.godot/imported/npc_phantom_swamp_Image_24.png-962da81b51bdbc07c6cb31bc1dba6289.ctex"]
+dest_files=["res://.godot/imported/npc_phantom_swamp_Image_24.png-962da81b51bdbc07c6cb31bc1dba6289.s3tc.ctex", "res://.godot/imported/npc_phantom_swamp_Image_24.png-962da81b51bdbc07c6cb31bc1dba6289.etc2.ctex"]
 
 [params]
 

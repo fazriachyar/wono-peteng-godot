@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cfxvx4u8icbr5"
-path="res://.godot/imported/tex_item_berry.png-ca7855c66f9b9ee26492557cd59855f8.ctex"
+path.s3tc="res://.godot/imported/tex_item_berry.png-ca7855c66f9b9ee26492557cd59855f8.s3tc.ctex"
+path.etc2="res://.godot/imported/tex_item_berry.png-ca7855c66f9b9ee26492557cd59855f8.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/items_pbr/tex_item_berry.png"
-dest_files=["res://.godot/imported/tex_item_berry.png-ca7855c66f9b9ee26492557cd59855f8.ctex"]
+dest_files=["res://.godot/imported/tex_item_berry.png-ca7855c66f9b9ee26492557cd59855f8.s3tc.ctex", "res://.godot/imported/tex_item_berry.png-ca7855c66f9b9ee26492557cd59855f8.etc2.ctex"]
 
 [params]
 

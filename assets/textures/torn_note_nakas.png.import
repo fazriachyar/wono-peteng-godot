@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cdrhs6vkh1re0"
-path="res://.godot/imported/torn_note_nakas.png-fde30d5f13db6bb007ef0ebb4d839739.ctex"
+path.s3tc="res://.godot/imported/torn_note_nakas.png-fde30d5f13db6bb007ef0ebb4d839739.s3tc.ctex"
+path.etc2="res://.godot/imported/torn_note_nakas.png-fde30d5f13db6bb007ef0ebb4d839739.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/torn_note_nakas.png"
-dest_files=["res://.godot/imported/torn_note_nakas.png-fde30d5f13db6bb007ef0ebb4d839739.ctex"]
+dest_files=["res://.godot/imported/torn_note_nakas.png-fde30d5f13db6bb007ef0ebb4d839739.s3tc.ctex", "res://.godot/imported/torn_note_nakas.png-fde30d5f13db6bb007ef0ebb4d839739.etc2.ctex"]
 
 [params]
 

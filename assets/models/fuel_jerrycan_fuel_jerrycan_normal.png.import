@@ -3,18 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dn0dint8bk2ra"
-path="res://.godot/imported/fuel_jerrycan_fuel_jerrycan_normal.png-3ca6fbedb610ecd194db95df37d4ad9d.ctex"
+path.s3tc="res://.godot/imported/fuel_jerrycan_fuel_jerrycan_normal.png-3ca6fbedb610ecd194db95df37d4ad9d.s3tc.ctex"
+path.etc2="res://.godot/imported/fuel_jerrycan_fuel_jerrycan_normal.png-3ca6fbedb610ecd194db95df37d4ad9d.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "991e5a113897d559a31b4858e95c378d"
+"md5": "61e03a85ebc666b2e2a6ac9472c84f9c"
 }
 
 [deps]
 
 source_file="res://assets/models/fuel_jerrycan_fuel_jerrycan_normal.png"
-dest_files=["res://.godot/imported/fuel_jerrycan_fuel_jerrycan_normal.png-3ca6fbedb610ecd194db95df37d4ad9d.ctex"]
+dest_files=["res://.godot/imported/fuel_jerrycan_fuel_jerrycan_normal.png-3ca6fbedb610ecd194db95df37d4ad9d.s3tc.ctex", "res://.godot/imported/fuel_jerrycan_fuel_jerrycan_normal.png-3ca6fbedb610ecd194db95df37d4ad9d.etc2.ctex"]
 
 [params]
 

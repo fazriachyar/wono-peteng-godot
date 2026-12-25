@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b1pwbwdqk4ahv"
-path="res://.godot/imported/kalirejo_warung_banner.png-07f08447d67c0fd86ffc62da90b0c73c.ctex"
+path.s3tc="res://.godot/imported/kalirejo_warung_banner.png-07f08447d67c0fd86ffc62da90b0c73c.s3tc.ctex"
+path.etc2="res://.godot/imported/kalirejo_warung_banner.png-07f08447d67c0fd86ffc62da90b0c73c.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/kalirejo_warung_banner.png"
-dest_files=["res://.godot/imported/kalirejo_warung_banner.png-07f08447d67c0fd86ffc62da90b0c73c.ctex"]
+dest_files=["res://.godot/imported/kalirejo_warung_banner.png-07f08447d67c0fd86ffc62da90b0c73c.s3tc.ctex", "res://.godot/imported/kalirejo_warung_banner.png-07f08447d67c0fd86ffc62da90b0c73c.etc2.ctex"]
 
 [params]
 

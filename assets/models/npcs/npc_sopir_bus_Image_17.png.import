@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dhmrhfaco353i"
-path="res://.godot/imported/npc_sopir_bus_Image_17.png-61b17f988dbb0d161119dd2075d2e2e7.ctex"
+path.s3tc="res://.godot/imported/npc_sopir_bus_Image_17.png-61b17f988dbb0d161119dd2075d2e2e7.s3tc.ctex"
+path.etc2="res://.godot/imported/npc_sopir_bus_Image_17.png-61b17f988dbb0d161119dd2075d2e2e7.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ed4fab143162091f33d13a1862dc893d"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/npcs/npc_sopir_bus_Image_17.png"
-dest_files=["res://.godot/imported/npc_sopir_bus_Image_17.png-61b17f988dbb0d161119dd2075d2e2e7.ctex"]
+dest_files=["res://.godot/imported/npc_sopir_bus_Image_17.png-61b17f988dbb0d161119dd2075d2e2e7.s3tc.ctex", "res://.godot/imported/npc_sopir_bus_Image_17.png-61b17f988dbb0d161119dd2075d2e2e7.etc2.ctex"]
 
 [params]
 

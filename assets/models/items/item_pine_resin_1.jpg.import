@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://fxt5wucftnet"
-path="res://.godot/imported/item_pine_resin_1.jpg-8b713b4adf027b4bc0d1fb43db1a5486.ctex"
+path.s3tc="res://.godot/imported/item_pine_resin_1.jpg-8b713b4adf027b4bc0d1fb43db1a5486.s3tc.ctex"
+path.etc2="res://.godot/imported/item_pine_resin_1.jpg-8b713b4adf027b4bc0d1fb43db1a5486.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d38b863219e2ec613b9ffcf7b768b0b9"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/items/item_pine_resin_1.jpg"
-dest_files=["res://.godot/imported/item_pine_resin_1.jpg-8b713b4adf027b4bc0d1fb43db1a5486.ctex"]
+dest_files=["res://.godot/imported/item_pine_resin_1.jpg-8b713b4adf027b4bc0d1fb43db1a5486.s3tc.ctex", "res://.godot/imported/item_pine_resin_1.jpg-8b713b4adf027b4bc0d1fb43db1a5486.etc2.ctex"]
 
 [params]
 

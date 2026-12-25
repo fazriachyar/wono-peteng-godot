@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d0nno6ekdvws5"
-path="res://.godot/imported/ch4_loco_iron_oil.jpg-ae2f75983fdc5615ae807448871065b0.ctex"
+path.s3tc="res://.godot/imported/ch4_loco_iron_oil.jpg-ae2f75983fdc5615ae807448871065b0.s3tc.ctex"
+path.etc2="res://.godot/imported/ch4_loco_iron_oil.jpg-ae2f75983fdc5615ae807448871065b0.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/ch4_loco_iron_oil.jpg"
-dest_files=["res://.godot/imported/ch4_loco_iron_oil.jpg-ae2f75983fdc5615ae807448871065b0.ctex"]
+dest_files=["res://.godot/imported/ch4_loco_iron_oil.jpg-ae2f75983fdc5615ae807448871065b0.s3tc.ctex", "res://.godot/imported/ch4_loco_iron_oil.jpg-ae2f75983fdc5615ae807448871065b0.etc2.ctex"]
 
 [params]
 

@@ -3,18 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cw4t5wevffi3g"
-path="res://.godot/imported/bima_backpack_bima_backpack_normal.png-884cc8a4545c6cedd5a9a795c62581ed.ctex"
+path.s3tc="res://.godot/imported/bima_backpack_bima_backpack_normal.png-884cc8a4545c6cedd5a9a795c62581ed.s3tc.ctex"
+path.etc2="res://.godot/imported/bima_backpack_bima_backpack_normal.png-884cc8a4545c6cedd5a9a795c62581ed.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "a6cff5f814bc5f3cd74ab9877f0a3346"
+"md5": "aded9d67ed56323fce480b82ea350027"
 }
 
 [deps]
 
 source_file="res://assets/models/bima_backpack_bima_backpack_normal.png"
-dest_files=["res://.godot/imported/bima_backpack_bima_backpack_normal.png-884cc8a4545c6cedd5a9a795c62581ed.ctex"]
+dest_files=["res://.godot/imported/bima_backpack_bima_backpack_normal.png-884cc8a4545c6cedd5a9a795c62581ed.s3tc.ctex", "res://.godot/imported/bima_backpack_bima_backpack_normal.png-884cc8a4545c6cedd5a9a795c62581ed.etc2.ctex"]
 
 [params]
 

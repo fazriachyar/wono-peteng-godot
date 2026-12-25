@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://behsrtbmubaqt"
-path="res://.godot/imported/npc_resepsionis_Image_12.png-690f8eefb38abb58452fa137979d5eaf.ctex"
+path.s3tc="res://.godot/imported/npc_resepsionis_Image_12.png-690f8eefb38abb58452fa137979d5eaf.s3tc.ctex"
+path.etc2="res://.godot/imported/npc_resepsionis_Image_12.png-690f8eefb38abb58452fa137979d5eaf.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "44632c26a0fba4cefe6510e837424699"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/npcs/npc_resepsionis_Image_12.png"
-dest_files=["res://.godot/imported/npc_resepsionis_Image_12.png-690f8eefb38abb58452fa137979d5eaf.ctex"]
+dest_files=["res://.godot/imported/npc_resepsionis_Image_12.png-690f8eefb38abb58452fa137979d5eaf.s3tc.ctex", "res://.godot/imported/npc_resepsionis_Image_12.png-690f8eefb38abb58452fa137979d5eaf.etc2.ctex"]
 
 [params]
 

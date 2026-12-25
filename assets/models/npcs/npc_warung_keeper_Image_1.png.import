@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cemgpok8e8re5"
-path="res://.godot/imported/npc_warung_keeper_Image_1.png-3ff718adf052a0e148eb7d4a295f0bc3.ctex"
+path.s3tc="res://.godot/imported/npc_warung_keeper_Image_1.png-3ff718adf052a0e148eb7d4a295f0bc3.s3tc.ctex"
+path.etc2="res://.godot/imported/npc_warung_keeper_Image_1.png-3ff718adf052a0e148eb7d4a295f0bc3.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a1046f8c4513b74bae8e0760178f5743"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/npcs/npc_warung_keeper_Image_1.png"
-dest_files=["res://.godot/imported/npc_warung_keeper_Image_1.png-3ff718adf052a0e148eb7d4a295f0bc3.ctex"]
+dest_files=["res://.godot/imported/npc_warung_keeper_Image_1.png-3ff718adf052a0e148eb7d4a295f0bc3.s3tc.ctex", "res://.godot/imported/npc_warung_keeper_Image_1.png-3ff718adf052a0e148eb7d4a295f0bc3.etc2.ctex"]
 
 [params]
 
