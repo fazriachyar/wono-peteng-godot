@@ -1544,9 +1544,9 @@ func _build_tps_equipment_attachments() -> void:
 		if bp_ps != null:
 			_tps_backpack = bp_ps.instantiate() as Node3D
 			if _tps_backpack != null:
-				_tps_backpack.position = Vector3(0.0, -0.22, -0.16)
-				_tps_backpack.rotation_degrees = Vector3(6.0, 0.0, 0.0)
-				_tps_backpack.scale = Vector3(0.88, 0.88, 0.88)
+				_tps_backpack.position = equipment_rig.tps_backpack_offset_pos if equipment_rig != null else Vector3(0.0, -0.22, -0.16)
+				_tps_backpack.rotation_degrees = equipment_rig.tps_backpack_offset_rot_deg if equipment_rig != null else Vector3(6.0, 0.0, 0.0)
+				_tps_backpack.scale = equipment_rig.tps_backpack_offset_scale if equipment_rig != null else Vector3(0.88, 0.88, 0.88)
 				bp_anchor.add_child(_tps_backpack)
 				_set_tps_visual_layers(_tps_backpack)
 
@@ -1564,9 +1564,9 @@ func _build_tps_equipment_attachments() -> void:
 		if phone_ps != null:
 			_tps_phone_holder = Node3D.new()
 			_tps_phone_holder.name = "TpsPhoneHolder"
-			_tps_phone_holder.position = equipment_rig.phone_offset_pos if equipment_rig != null else Vector3(0.014, 0.126, 0.035)
-			_tps_phone_holder.rotation_degrees = equipment_rig.phone_offset_rot_deg if equipment_rig != null else Vector3(4.0, 0.0, 0.0)
-			_tps_phone_holder.scale = equipment_rig.phone_offset_scale if equipment_rig != null else Vector3(0.95, 0.95, 0.95)
+			_tps_phone_holder.position = equipment_rig.tps_phone_offset_pos if equipment_rig != null else Vector3(0.014, 0.126, 0.035)
+			_tps_phone_holder.rotation_degrees = equipment_rig.tps_phone_offset_rot_deg if equipment_rig != null else Vector3(4.0, 0.0, 0.0)
+			_tps_phone_holder.scale = equipment_rig.tps_phone_offset_scale if equipment_rig != null else Vector3(0.95, 0.95, 0.95)
 			_tps_phone_holder.visible = false
 			l_anchor.add_child(_tps_phone_holder)
 			var phone_inst: Node3D = phone_ps.instantiate() as Node3D
@@ -1586,60 +1586,60 @@ func _build_tps_equipment_attachments() -> void:
 	r_anchor.scale = inv_scale
 	_tps_right_att.add_child(r_anchor)
 
-	# Transform khusus tulang mixamorig:RightHand pada bima_tps.glb (terkalibrasi langsung dari geometri glTF)
+	# Transform khusus tulang mixamorig:RightHand pada bima_tps.glb (dibaca langsung dari Inspector EquipmentRig TPS)
 	var eq_defs: Array[Dictionary] = [
 		{
 			"key": EquipmentRig.RightEquip.FLASHLIGHT,
 			"path": EquipmentRig.FLASHLIGHT_PATH,
-			"pos": Vector3(0.008, 0.078, 0.032),
-			"rot": Vector3(-10.41, 90.0, 90.0),
-			"sc": Vector3(0.0024, 0.0024, 0.0024),
-			"model_off": Vector3(0.0, 0.0, -8.0),
+			"pos": equipment_rig.tps_flashlight_offset_pos if equipment_rig != null else Vector3(0.008, 0.078, 0.032),
+			"rot": equipment_rig.tps_flashlight_offset_rot_deg if equipment_rig != null else Vector3(-10.41, 90.0, 90.0),
+			"sc": equipment_rig.tps_flashlight_offset_scale if equipment_rig != null else Vector3(0.0024, 0.0024, 0.0024),
+			"model_off": equipment_rig.tps_flashlight_model_offset if equipment_rig != null else Vector3(0.0, 0.0, -8.0),
 			"pivot_rot": Vector3.ZERO,
 		},
 		{
 			"key": EquipmentRig.RightEquip.HANDGUN,
 			"path": EquipmentRig.HANDGUN_PATH,
-			"pos": Vector3(0.018, 0.082, 0.028),
-			"rot": Vector3(-1.59, -98.32, 97.15),
-			"sc": Vector3(0.00090, 0.00090, 0.00090),
-			"model_off": Vector3(391.74, 3.57, 8.0),
+			"pos": equipment_rig.tps_handgun_offset_pos if equipment_rig != null else Vector3(0.018, 0.082, 0.028),
+			"rot": equipment_rig.tps_handgun_offset_rot_deg if equipment_rig != null else Vector3(-1.59, -98.32, 97.15),
+			"sc": equipment_rig.tps_handgun_offset_scale if equipment_rig != null else Vector3(0.00090, 0.00090, 0.00090),
+			"model_off": equipment_rig.tps_handgun_model_offset if equipment_rig != null else Vector3(391.74, 3.57, 8.0),
 			"pivot_rot": Vector3.ZERO,
 		},
 		{
 			"key": EquipmentRig.RightEquip.AXE,
 			"path": EquipmentRig.AXE_PATH,
-			"pos": Vector3(0.010, 0.078, 0.032),
-			"rot": Vector3(-73.74, -90.0, -90.0),
-			"sc": Vector3(1.05, 1.05, 1.05),
-			"model_off": Vector3(-0.16, -0.015, 0.035),
+			"pos": equipment_rig.tps_axe_offset_pos if equipment_rig != null else Vector3(0.010, 0.078, 0.032),
+			"rot": equipment_rig.tps_axe_offset_rot_deg if equipment_rig != null else Vector3(-73.74, -90.0, -90.0),
+			"sc": equipment_rig.tps_axe_offset_scale if equipment_rig != null else Vector3(1.05, 1.05, 1.05),
+			"model_off": equipment_rig.tps_axe_model_offset if equipment_rig != null else Vector3(-0.16, -0.015, 0.035),
 			"pivot_rot": Vector3.ZERO,
 		},
 		{
 			"key": EquipmentRig.RightEquip.GOLOK,
 			"path": EquipmentRig.GOLOK_PATH,
-			"pos": Vector3(0.010, 0.078, 0.032),
-			"rot": Vector3(-44.17, -90.0, 90.0),
-			"sc": Vector3(0.105, 0.105, 0.105),
-			"model_off": Vector3(2.05, -0.144, -0.78),
+			"pos": equipment_rig.tps_golok_offset_pos if equipment_rig != null else Vector3(0.010, 0.078, 0.032),
+			"rot": equipment_rig.tps_golok_offset_rot_deg if equipment_rig != null else Vector3(-44.17, -90.0, 90.0),
+			"sc": equipment_rig.tps_golok_offset_scale if equipment_rig != null else Vector3(0.105, 0.105, 0.105),
+			"model_off": equipment_rig.tps_golok_model_offset if equipment_rig != null else Vector3(2.05, -0.144, -0.78),
 			"pivot_rot": Vector3.ZERO,
 		},
 		{
 			"key": EquipmentRig.RightEquip.KAYU_SAKTI,
 			"path": EquipmentRig.KAYU_SAKTI_PATH,
-			"pos": Vector3(0.010, 0.078, 0.032),
-			"rot": Vector3(73.74, 90.0, 90.0),
-			"sc": Vector3(0.125, 0.125, 0.125),
-			"model_off": Vector3(1.45, -0.01, 0.04),
+			"pos": equipment_rig.tps_kayu_sakti_offset_pos if equipment_rig != null else Vector3(0.010, 0.078, 0.032),
+			"rot": equipment_rig.tps_kayu_sakti_offset_rot_deg if equipment_rig != null else Vector3(73.74, 90.0, 90.0),
+			"sc": equipment_rig.tps_kayu_sakti_offset_scale if equipment_rig != null else Vector3(0.125, 0.125, 0.125),
+			"model_off": equipment_rig.tps_kayu_sakti_model_offset if equipment_rig != null else Vector3(1.45, -0.01, 0.04),
 			"pivot_rot": Vector3.ZERO,
 		},
 		{
 			"key": EquipmentRig.RightEquip.BELATI_KARAT,
 			"path": EquipmentRig.BELATI_KARAT_PATH,
-			"pos": Vector3(0.010, 0.078, 0.032),
-			"rot": Vector3(-73.74, -90.0, -90.0),
-			"sc": Vector3(0.205, 0.205, 0.205),
-			"model_off": Vector3(-0.56, 0.0, 0.0),
+			"pos": equipment_rig.tps_belati_karat_offset_pos if equipment_rig != null else Vector3(0.010, 0.078, 0.032),
+			"rot": equipment_rig.tps_belati_karat_offset_rot_deg if equipment_rig != null else Vector3(-73.74, -90.0, -90.0),
+			"sc": equipment_rig.tps_belati_karat_offset_scale if equipment_rig != null else Vector3(0.205, 0.205, 0.205),
+			"model_off": equipment_rig.tps_belati_karat_model_offset if equipment_rig != null else Vector3(-0.56, 0.0, 0.0),
 			"pivot_rot": Vector3.ZERO,
 		},
 	]

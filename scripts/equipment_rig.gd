@@ -29,8 +29,31 @@ enum EditorPreviewMode {
 	FLASHLIGHT,
 	AXE,
 	HANDPHONE,
+	HANDGUN,
+	GOLOK,
+	KAYU_SAKTI,
+	BELATI_KARAT,
 }
 
+enum EditorPreviewPerspective {
+	FPS,
+	TPS,
+}
+
+enum EditorPreviewTpsAnim {
+	AUTO,
+	IDLE,
+	WALK,
+	RUN,
+	CROUCH_IDLE,
+	PISTOL_IDLE,
+	PISTOL_WALK,
+	PISTOL_CROUCH,
+	MELEE_SLASH,
+}
+
+const BIMA_TPS_PATH: String = "res://assets/models/bima_tps.glb"
+const BACKPACK_PATH: String = "res://assets/models/bima_backpack.glb"
 const FLASHLIGHT_PATH: String = "res://assets/models/equipment/flashlight.glb"
 const BIMA_SKIN_TINT: Color = Color(0.64, 0.49, 0.39, 1.0) # Warna kulit sawo matang khas Indonesia
 const AXE_PATH: String = "res://assets/models/equipment/axe.glb"
@@ -44,6 +67,21 @@ const BELATI_KARAT_PATH: String = "res://assets/models/equipment/rusty_knife.glb
 @export var editor_preview_mode: EditorPreviewMode = EditorPreviewMode.OFF:
 	set(value):
 		editor_preview_mode = value
+		if Engine.is_editor_hint() and is_inside_tree():
+			_apply_editor_preview_state()
+@export var editor_preview_perspective: EditorPreviewPerspective = EditorPreviewPerspective.FPS:
+	set(value):
+		editor_preview_perspective = value
+		if Engine.is_editor_hint() and is_inside_tree():
+			_apply_editor_preview_state()
+@export var editor_preview_tps_anim: EditorPreviewTpsAnim = EditorPreviewTpsAnim.AUTO:
+	set(value):
+		editor_preview_tps_anim = value
+		if Engine.is_editor_hint() and is_inside_tree():
+			_apply_editor_preview_state()
+@export var editor_preview_tps_backpack: bool = true:
+	set(value):
+		editor_preview_tps_backpack = value
 		if Engine.is_editor_hint() and is_inside_tree():
 			_apply_editor_preview_state()
 @export_range(-45.0, 45.0, 1.0) var editor_preview_pitch_deg: float = 0.0
@@ -93,6 +131,52 @@ const BELATI_KARAT_PATH: String = "res://assets/models/equipment/rusty_knife.glb
 @export var phone_offset_pos: Vector3 = Vector3(0.014, 0.126, 0.035)
 @export var phone_offset_rot_deg: Vector3 = Vector3(4.0, 0.0, 0.0)
 @export var phone_offset_scale: Vector3 = Vector3(0.95, 0.95, 0.95)
+
+@export_group("TPS Flashlight Grip Offset")
+@export var tps_flashlight_offset_pos: Vector3 = Vector3(0.008, 0.078, 0.032)
+@export var tps_flashlight_offset_rot_deg: Vector3 = Vector3(-10.41, 90.0, 90.0)
+@export var tps_flashlight_offset_scale: Vector3 = Vector3(0.0024, 0.0024, 0.0024)
+@export var tps_flashlight_model_offset: Vector3 = Vector3(0.0, 0.0, -8.0)
+
+@export_group("TPS Handgun Grip Offset")
+@export var tps_handgun_offset_pos: Vector3 = Vector3(0.018, 0.082, 0.028)
+@export var tps_handgun_offset_rot_deg: Vector3 = Vector3(-1.59, -98.32, 97.15)
+@export var tps_handgun_offset_scale: Vector3 = Vector3(0.00090, 0.00090, 0.00090)
+@export var tps_handgun_model_offset: Vector3 = Vector3(391.74, 3.57, 8.0)
+
+@export_group("TPS Axe Grip Offset")
+@export var tps_axe_offset_pos: Vector3 = Vector3(0.010, 0.078, 0.032)
+@export var tps_axe_offset_rot_deg: Vector3 = Vector3(-73.74, -90.0, -90.0)
+@export var tps_axe_offset_scale: Vector3 = Vector3(1.05, 1.05, 1.05)
+@export var tps_axe_model_offset: Vector3 = Vector3(-0.16, -0.015, 0.035)
+
+@export_group("TPS Golok Grip Offset")
+@export var tps_golok_offset_pos: Vector3 = Vector3(0.010, 0.078, 0.032)
+@export var tps_golok_offset_rot_deg: Vector3 = Vector3(-44.17, -90.0, 90.0)
+@export var tps_golok_offset_scale: Vector3 = Vector3(0.105, 0.105, 0.105)
+@export var tps_golok_model_offset: Vector3 = Vector3(2.05, -0.144, -0.78)
+
+@export_group("TPS Kayu Sakti Grip Offset")
+@export var tps_kayu_sakti_offset_pos: Vector3 = Vector3(0.010, 0.078, 0.032)
+@export var tps_kayu_sakti_offset_rot_deg: Vector3 = Vector3(73.74, 90.0, 90.0)
+@export var tps_kayu_sakti_offset_scale: Vector3 = Vector3(0.125, 0.125, 0.125)
+@export var tps_kayu_sakti_model_offset: Vector3 = Vector3(1.45, -0.01, 0.04)
+
+@export_group("TPS Belati Karat Grip Offset")
+@export var tps_belati_karat_offset_pos: Vector3 = Vector3(0.010, 0.078, 0.032)
+@export var tps_belati_karat_offset_rot_deg: Vector3 = Vector3(-73.74, -90.0, -90.0)
+@export var tps_belati_karat_offset_scale: Vector3 = Vector3(0.205, 0.205, 0.205)
+@export var tps_belati_karat_model_offset: Vector3 = Vector3(-0.56, 0.0, 0.0)
+
+@export_group("TPS Handphone Grip Offset")
+@export var tps_phone_offset_pos: Vector3 = Vector3(0.014, 0.126, 0.035)
+@export var tps_phone_offset_rot_deg: Vector3 = Vector3(4.0, 0.0, 0.0)
+@export var tps_phone_offset_scale: Vector3 = Vector3(0.95, 0.95, 0.95)
+
+@export_group("TPS Backpack Offset")
+@export var tps_backpack_offset_pos: Vector3 = Vector3(0.0, -0.22, -0.16)
+@export var tps_backpack_offset_rot_deg: Vector3 = Vector3(6.0, 0.0, 0.0)
+@export var tps_backpack_offset_scale: Vector3 = Vector3(0.88, 0.88, 0.88)
 
 var active_right_equip: RightEquip = RightEquip.NONE
 var detected_right_hand_bone: String = ""
@@ -185,6 +269,17 @@ var _idle_time: float = 0.0
 var _walk_cycle_time: float = 0.0
 var _sway_lag: Vector2 = Vector2.ZERO
 
+# Editor-only TPS Preview Nodes (tidak disimpan ke .tscn dan tidak pernah dibuat saat runtime)
+var _tps_preview_root: Node3D = null
+var _tps_preview_model: Node3D = null
+var _tps_preview_anim: AnimationPlayer = null
+var _tps_preview_skeleton: Skeleton3D = null
+var _tps_preview_sockets: Dictionary = {}
+var _tps_preview_models: Dictionary = {}
+var _tps_preview_phone_holder: Node3D = null
+var _tps_preview_backpack: Node3D = null
+var _tps_preview_last_anim: StringName = &""
+
 
 func _ready() -> void:
 	# Pastikan procedural pose override dijalankan tepat setelah AnimationPlayer update di frame yang sama
@@ -195,6 +290,9 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	if Engine.is_editor_hint():
+		_cleanup_tps_editor_preview()
+		if _character_root != null and is_instance_valid(_character_root):
+			_character_root.visible = true
 		if _right_hand_attachment != null and is_instance_valid(_right_hand_attachment):
 			_right_hand_attachment.queue_free()
 		_right_hand_attachment = null
@@ -206,10 +304,219 @@ func _exit_tree() -> void:
 		_is_setup = false
 
 
+func _cleanup_tps_editor_preview() -> void:
+	if _tps_preview_root != null and is_instance_valid(_tps_preview_root):
+		_tps_preview_root.queue_free()
+	_tps_preview_root = null
+	_tps_preview_model = null
+	_tps_preview_anim = null
+	_tps_preview_skeleton = null
+	_tps_preview_sockets.clear()
+	_tps_preview_models.clear()
+	_tps_preview_phone_holder = null
+	_tps_preview_backpack = null
+	_tps_preview_last_anim = &""
+
+
+func _ensure_tps_editor_preview() -> void:
+	if not Engine.is_editor_hint():
+		return
+	if _tps_preview_root != null and is_instance_valid(_tps_preview_root):
+		return
+	if not ResourceLoader.exists(BIMA_TPS_PATH):
+		return
+	var packed: PackedScene = ResourceLoader.load(BIMA_TPS_PATH) as PackedScene
+	if packed == null:
+		return
+	_tps_preview_root = Node3D.new()
+	_tps_preview_root.name = "_EditorTpsPreviewRoot"
+	add_child(_tps_preview_root)
+	_tps_preview_model = packed.instantiate() as Node3D
+	if _tps_preview_model == null:
+		return
+	_tps_preview_model.name = "_EditorBimaTpsModel"
+	_tps_preview_model.rotation.y = PI
+	_tps_preview_model.scale = Vector3(1.04, 1.04, 1.04)
+	_tps_preview_root.add_child(_tps_preview_model)
+	apply_bima_skin_tone(_tps_preview_model)
+	var outfit_tex: Texture2D = ResourceLoader.load("res://assets/textures/bima_polhut_outfit.png") as Texture2D if ResourceLoader.exists("res://assets/textures/bima_polhut_outfit.png") else null
+	var stack: Array[Node] = [_tps_preview_model]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		if cur is AnimationPlayer and _tps_preview_anim == null:
+			_tps_preview_anim = cur as AnimationPlayer
+		elif cur is Skeleton3D and _tps_preview_skeleton == null:
+			_tps_preview_skeleton = cur as Skeleton3D
+		elif cur is MeshInstance3D and outfit_tex != null:
+			var mi: MeshInstance3D = cur as MeshInstance3D
+			if mi.mesh != null:
+				for si: int in range(mi.mesh.get_surface_count()):
+					var mat: Material = mi.get_active_material(si)
+					if mat is BaseMaterial3D and mat.resource_name.to_lower().contains("outfit"):
+						var dup: BaseMaterial3D = mat.duplicate() as BaseMaterial3D
+						dup.albedo_texture = outfit_tex
+						dup.cull_mode = BaseMaterial3D.CULL_DISABLED
+						mi.set_surface_override_material(si, dup)
+		for ch: Node in cur.get_children():
+			stack.append(ch)
+	if _tps_preview_skeleton == null:
+		return
+	var acc_scale: Vector3 = Vector3.ONE
+	var walk: Node = _tps_preview_skeleton
+	while walk != null and walk != self:
+		if walk is Node3D:
+			var sc: Vector3 = (walk as Node3D).transform.basis.get_scale()
+			acc_scale = Vector3(acc_scale.x * sc.x, acc_scale.y * sc.y, acc_scale.z * sc.z)
+		walk = walk.get_parent()
+	var inv_scale: Vector3 = Vector3(
+		1.0 / maxf(absf(acc_scale.x), 0.0001),
+		1.0 / maxf(absf(acc_scale.y), 0.0001),
+		1.0 / maxf(absf(acc_scale.z), 0.0001)
+	)
+	var spine_name: String = ""
+	var rhand_name: String = ""
+	var lhand_name: String = ""
+	for bi: int in range(_tps_preview_skeleton.get_bone_count()):
+		var bn: String = _tps_preview_skeleton.get_bone_name(bi)
+		var bnl: String = bn.to_lower()
+		if bnl.ends_with("spine2") and spine_name.is_empty():
+			spine_name = bn
+		elif bnl.ends_with("righthand") and rhand_name.is_empty():
+			rhand_name = bn
+		elif bnl.ends_with("lefthand") and lhand_name.is_empty():
+			lhand_name = bn
+	if not spine_name.is_empty() and ResourceLoader.exists(BACKPACK_PATH):
+		var bp_att: BoneAttachment3D = BoneAttachment3D.new()
+		bp_att.bone_name = spine_name
+		_tps_preview_skeleton.add_child(bp_att)
+		var bp_anc: Node3D = Node3D.new()
+		bp_anc.scale = inv_scale
+		bp_att.add_child(bp_anc)
+		var bp_ps: PackedScene = ResourceLoader.load(BACKPACK_PATH) as PackedScene
+		if bp_ps != null:
+			_tps_preview_backpack = bp_ps.instantiate() as Node3D
+			if _tps_preview_backpack != null:
+				bp_anc.add_child(_tps_preview_backpack)
+	if not lhand_name.is_empty() and ResourceLoader.exists(PHONE_PATH):
+		var l_att: BoneAttachment3D = BoneAttachment3D.new()
+		l_att.bone_name = lhand_name
+		_tps_preview_skeleton.add_child(l_att)
+		var l_anc: Node3D = Node3D.new()
+		l_anc.scale = inv_scale
+		l_att.add_child(l_anc)
+		var ph_ps: PackedScene = ResourceLoader.load(PHONE_PATH) as PackedScene
+		if ph_ps != null:
+			_tps_preview_phone_holder = Node3D.new()
+			_tps_preview_phone_holder.visible = false
+			l_anc.add_child(_tps_preview_phone_holder)
+			var ph_inst: Node3D = ph_ps.instantiate() as Node3D
+			if ph_inst != null:
+				_tps_preview_phone_holder.add_child(ph_inst)
+	if not rhand_name.is_empty():
+		var r_att: BoneAttachment3D = BoneAttachment3D.new()
+		r_att.bone_name = rhand_name
+		_tps_preview_skeleton.add_child(r_att)
+		var r_anc: Node3D = Node3D.new()
+		r_anc.scale = inv_scale
+		r_att.add_child(r_anc)
+		var eq_paths: Dictionary = {
+			int(RightEquip.FLASHLIGHT): FLASHLIGHT_PATH,
+			int(RightEquip.HANDGUN): HANDGUN_PATH,
+			int(RightEquip.AXE): AXE_PATH,
+			int(RightEquip.GOLOK): GOLOK_PATH,
+			int(RightEquip.KAYU_SAKTI): KAYU_SAKTI_PATH,
+			int(RightEquip.BELATI_KARAT): BELATI_KARAT_PATH,
+		}
+		for k: int in eq_paths.keys():
+			var ep: String = str(eq_paths[k])
+			if not ResourceLoader.exists(ep):
+				continue
+			var ps_e: PackedScene = ResourceLoader.load(ep) as PackedScene
+			if ps_e == null:
+				continue
+			var holder: Node3D = Node3D.new()
+			holder.visible = false
+			r_anc.add_child(holder)
+			var inst_e: Node3D = ps_e.instantiate() as Node3D
+			if inst_e != null:
+				holder.add_child(inst_e)
+				_tps_preview_models[k] = inst_e
+			_tps_preview_sockets[k] = holder
+	_sync_tps_editor_preview_offsets()
+
+
+func _sync_tps_editor_preview_offsets() -> void:
+	if _tps_preview_root == null or not is_instance_valid(_tps_preview_root):
+		return
+	if _tps_preview_backpack != null and is_instance_valid(_tps_preview_backpack):
+		_tps_preview_backpack.visible = editor_preview_tps_backpack
+		_tps_preview_backpack.position = tps_backpack_offset_pos
+		_tps_preview_backpack.rotation_degrees = tps_backpack_offset_rot_deg
+		_tps_preview_backpack.scale = tps_backpack_offset_scale
+	if _tps_preview_phone_holder != null and is_instance_valid(_tps_preview_phone_holder):
+		_tps_preview_phone_holder.position = tps_phone_offset_pos
+		_tps_preview_phone_holder.rotation_degrees = tps_phone_offset_rot_deg
+		_tps_preview_phone_holder.scale = tps_phone_offset_scale
+	var cfg: Dictionary = {
+		int(RightEquip.FLASHLIGHT): [tps_flashlight_offset_pos, tps_flashlight_offset_rot_deg, tps_flashlight_offset_scale, tps_flashlight_model_offset],
+		int(RightEquip.HANDGUN): [tps_handgun_offset_pos, tps_handgun_offset_rot_deg, tps_handgun_offset_scale, tps_handgun_model_offset],
+		int(RightEquip.AXE): [tps_axe_offset_pos, tps_axe_offset_rot_deg, tps_axe_offset_scale, tps_axe_model_offset],
+		int(RightEquip.GOLOK): [tps_golok_offset_pos, tps_golok_offset_rot_deg, tps_golok_offset_scale, tps_golok_model_offset],
+		int(RightEquip.KAYU_SAKTI): [tps_kayu_sakti_offset_pos, tps_kayu_sakti_offset_rot_deg, tps_kayu_sakti_offset_scale, tps_kayu_sakti_model_offset],
+		int(RightEquip.BELATI_KARAT): [tps_belati_karat_offset_pos, tps_belati_karat_offset_rot_deg, tps_belati_karat_offset_scale, tps_belati_karat_model_offset],
+	}
+	for k: int in cfg.keys():
+		var arr: Array = cfg[k]
+		var h: Node3D = _tps_preview_sockets.get(k, null) as Node3D
+		if h != null and is_instance_valid(h):
+			h.position = arr[0] as Vector3
+			h.rotation_degrees = arr[1] as Vector3
+			h.scale = arr[2] as Vector3
+		var m: Node3D = _tps_preview_models.get(k, null) as Node3D
+		if m != null and is_instance_valid(m):
+			m.position = arr[3] as Vector3
+
+
+func _play_tps_editor_preview_anim() -> void:
+	if _tps_preview_anim == null or not is_instance_valid(_tps_preview_anim):
+		return
+	var target_anim: StringName = &"idle"
+	match editor_preview_tps_anim:
+		EditorPreviewTpsAnim.AUTO:
+			target_anim = &"pistol_idle" if editor_preview_mode == EditorPreviewMode.HANDGUN else &"idle"
+		EditorPreviewTpsAnim.IDLE:
+			target_anim = &"idle"
+		EditorPreviewTpsAnim.WALK:
+			target_anim = &"walk"
+		EditorPreviewTpsAnim.RUN:
+			target_anim = &"run"
+		EditorPreviewTpsAnim.CROUCH_IDLE:
+			target_anim = &"crouch_idle"
+		EditorPreviewTpsAnim.PISTOL_IDLE:
+			target_anim = &"pistol_idle"
+		EditorPreviewTpsAnim.PISTOL_WALK:
+			target_anim = &"pistol_walk"
+		EditorPreviewTpsAnim.PISTOL_CROUCH:
+			target_anim = &"pistol_crouch_idle"
+		EditorPreviewTpsAnim.MELEE_SLASH:
+			target_anim = &"melee_slash"
+	if _tps_preview_anim.has_animation(target_anim):
+		var anim_res: Animation = _tps_preview_anim.get_animation(target_anim)
+		if anim_res != null:
+			anim_res.loop_mode = Animation.LOOP_LINEAR
+		if _tps_preview_last_anim != target_anim or not _tps_preview_anim.is_playing():
+			_tps_preview_last_anim = target_anim
+			_tps_preview_anim.play(target_anim)
+
+
 func _apply_editor_preview_state() -> void:
 	if not Engine.is_editor_hint():
 		return
 	if editor_preview_mode == EditorPreviewMode.OFF:
+		_cleanup_tps_editor_preview()
+		var fps_char: Node3D = _character_root if (_character_root != null and is_instance_valid(_character_root)) else (get_node_or_null(character_model_path) as Node3D if not character_model_path.is_empty() else null)
+		if fps_char != null:
+			fps_char.visible = true
 		active_right_equip = RightEquip.NONE
 		_target_right_equip = RightEquip.NONE
 		_swap_phase = SwapPhase.IDLE
@@ -220,24 +527,50 @@ func _apply_editor_preview_state() -> void:
 		if _skeleton != null and is_instance_valid(_skeleton):
 			_skeleton.reset_bone_poses()
 		return
-	if not _is_setup:
-		setup_rig(null)
+
+	var want_right: RightEquip = RightEquip.NONE
+	var want_phone: bool = false
 	match editor_preview_mode:
 		EditorPreviewMode.FLASHLIGHT:
-			active_right_equip = RightEquip.FLASHLIGHT
-			_target_right_equip = RightEquip.FLASHLIGHT
-			_phone_open = false
-			_phone_blend = 0.0
+			want_right = RightEquip.FLASHLIGHT
 		EditorPreviewMode.AXE:
-			active_right_equip = RightEquip.AXE
-			_target_right_equip = RightEquip.AXE
-			_phone_open = false
-			_phone_blend = 0.0
+			want_right = RightEquip.AXE
 		EditorPreviewMode.HANDPHONE:
-			active_right_equip = RightEquip.NONE
-			_target_right_equip = RightEquip.NONE
-			_phone_open = true
-			_phone_blend = 1.0
+			want_phone = true
+		EditorPreviewMode.HANDGUN:
+			want_right = RightEquip.HANDGUN
+		EditorPreviewMode.GOLOK:
+			want_right = RightEquip.GOLOK
+		EditorPreviewMode.KAYU_SAKTI:
+			want_right = RightEquip.KAYU_SAKTI
+		EditorPreviewMode.BELATI_KARAT:
+			want_right = RightEquip.BELATI_KARAT
+
+	if editor_preview_perspective == EditorPreviewPerspective.TPS:
+		var fps_char_t: Node3D = _character_root if (_character_root != null and is_instance_valid(_character_root)) else (get_node_or_null(character_model_path) as Node3D if not character_model_path.is_empty() else null)
+		if fps_char_t != null:
+			fps_char_t.visible = false
+		_ensure_tps_editor_preview()
+		for k: int in _tps_preview_sockets.keys():
+			var h: Node3D = _tps_preview_sockets[k] as Node3D
+			if h != null and is_instance_valid(h):
+				h.visible = (k == int(want_right))
+		if _tps_preview_phone_holder != null and is_instance_valid(_tps_preview_phone_holder):
+			_tps_preview_phone_holder.visible = want_phone
+		_sync_tps_editor_preview_offsets()
+		_play_tps_editor_preview_anim()
+		return
+
+	# FPS Editor Preview
+	_cleanup_tps_editor_preview()
+	if not _is_setup:
+		setup_rig(null)
+	if _character_root != null and is_instance_valid(_character_root):
+		_character_root.visible = true
+	active_right_equip = want_right
+	_target_right_equip = want_right
+	_phone_open = want_phone
+	_phone_blend = 1.0 if want_phone else 0.0
 	_swap_phase = SwapPhase.IDLE
 	_apply_right_socket_visibility(active_right_equip)
 	_apply_left_socket_visibility(_phone_open)
@@ -298,6 +631,12 @@ func _update_flashlight_led() -> void:
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		if editor_preview_mode == EditorPreviewMode.OFF:
+			return
+		if editor_preview_perspective == EditorPreviewPerspective.TPS:
+			if _tps_preview_root == null or not is_instance_valid(_tps_preview_root):
+				_apply_editor_preview_state()
+			_sync_tps_editor_preview_offsets()
+			_play_tps_editor_preview_anim()
 			return
 		if not _is_setup:
 			_apply_editor_preview_state()
