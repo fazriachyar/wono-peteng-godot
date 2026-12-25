@@ -1525,11 +1525,116 @@ func _ensure_tps_model() -> void:
 				var is_oneshot: bool = al in ["pickup", "pickup_run", "dodge_back", "melee_slash", "jump", "pistol_jump", "land", "roll", "run_to_stop", "pistol_stand_to_kneel", "pistol_kneel_to_stand", "turn_l", "turn_r"]
 				anim_res.loop_mode = Animation.LOOP_NONE if is_oneshot else Animation.LOOP_LINEAR
 		_attach_tps_shared_interact_anim()
+		_attach_tps_shared_crouch_anims()
 		if _tps_anim.has_animation(&"idle"):
 			_tps_anim.play(&"idle")
 			_tps_current_anim = &"idle"
 
 	_build_tps_equipment_attachments()
+
+
+func _attach_tps_shared_crouch_anims() -> void:
+	if _tps_anim == null or _tps_skeleton == null or _tps_model == null:
+		return
+	var shared_path: String = "res://assets/models/npcs/npc_shared_anims.glb"
+	if not ResourceLoader.exists(shared_path):
+		return
+	var packed: PackedScene = ResourceLoader.load(shared_path) as PackedScene
+	if packed == null:
+		return
+	var tmp: Node = packed.instantiate()
+	if tmp == null:
+		return
+	var src_ap: AnimationPlayer = null
+	var src_sk: Skeleton3D = null
+	var st: Array[Node] = [tmp]
+	while not st.is_empty():
+		var c: Node = st.pop_back()
+		if c is AnimationPlayer and src_ap == null:
+			src_ap = c as AnimationPlayer
+		elif c is Skeleton3D and src_sk == null:
+			src_sk = c as Skeleton3D
+		for ch: Node in c.get_children():
+			st.append(ch)
+	if src_ap == null or src_sk == null:
+		tmp.free()
+		return
+	var src_hi: int = src_sk.find_bone("mixamorig_Hips")
+	var dst_hi: int = _tps_skeleton.find_bone("mixamorig_Hips")
+	if src_hi < 0 or dst_hi < 0:
+		tmp.free()
+		return
+	var q_src_hips: Quaternion = src_sk.get_bone_rest(src_hi).basis.get_rotation_quaternion()
+	var q_dst_hips: Quaternion = _tps_skeleton.get_bone_rest(dst_hi).basis.get_rotation_quaternion()
+	var c_hips: Quaternion = (q_dst_hips.inverse() * q_src_hips).normalized()
+	var c_hips_inv: Quaternion = c_hips.inverse()
+	var src_hlen: float = maxf(src_sk.get_bone_rest(src_hi).origin.length(), 0.0001)
+	var dst_hlen: float = maxf(_tps_skeleton.get_bone_rest(dst_hi).origin.length(), 0.0001)
+	var src_ms: float = maxf(src_sk.motion_scale, 0.0001)
+	var dst_ms: float = maxf(_tps_skeleton.motion_scale, 0.0001)
+	var pos_scale: float = (dst_hlen / src_hlen) * (src_ms / dst_ms)
+	var anim_root: Node = _tps_anim.get_parent()
+	var skel_rel: String = String(anim_root.get_path_to(_tps_skeleton)) if anim_root != null else "Armature/Skeleton3D"
+	var dst_lib: AnimationLibrary = _tps_anim.get_animation_library("") if _tps_anim.has_animation_library("") else AnimationLibrary.new()
+	if not _tps_anim.has_animation_library(""):
+		_tps_anim.add_animation_library("", dst_lib)
+	var pairs: Array[Array] = [
+		[PackedStringArray(["Crouch_Idle", "Crouch_Idle_Loop"]), &"crouch_idle"],
+		[PackedStringArray(["Crouch_Fwd", "Crouch_Fwd_Loop"]), &"crouch_walk"],
+	]
+	for pair: Array in pairs:
+		var cands: PackedStringArray = pair[0] as PackedStringArray
+		var dst_name: StringName = pair[1] as StringName
+		var src_anim: Animation = null
+		for cn: String in cands:
+			if src_ap.has_animation(cn):
+				src_anim = src_ap.get_animation(cn)
+				break
+		if src_anim == null:
+			continue
+		var anim: Animation = src_anim.duplicate() as Animation
+		anim.loop_mode = Animation.LOOP_LINEAR
+		for t: int in range(anim.get_track_count()):
+			var ttype: Animation.TrackType = anim.track_get_type(t)
+			if ttype != Animation.TYPE_ROTATION_3D and ttype != Animation.TYPE_POSITION_3D:
+				continue
+			var path: NodePath = anim.track_get_path(t)
+			if path.get_subname_count() < 1:
+				continue
+			var bname: String = String(path.get_subname(0))
+			var di: int = _tps_skeleton.find_bone(bname)
+			if di < 0:
+				continue
+			anim.track_set_path(t, NodePath(skel_rel + ":" + bname))
+			var pi: int = _tps_skeleton.get_bone_parent(di)
+			var is_hips: bool = (di == dst_hi)
+			var is_hips_child: bool = (pi == dst_hi)
+			if ttype == Animation.TYPE_ROTATION_3D:
+				if is_hips:
+					for k: int in range(anim.track_get_key_count(t)):
+						var qv: Quaternion = anim.track_get_key_value(t, k) as Quaternion
+						anim.track_set_key_value(t, k, (qv * c_hips_inv).normalized())
+				elif is_hips_child:
+					for k: int in range(anim.track_get_key_count(t)):
+						var qv: Quaternion = anim.track_get_key_value(t, k) as Quaternion
+						anim.track_set_key_value(t, k, (c_hips * qv).normalized())
+			elif ttype == Animation.TYPE_POSITION_3D:
+				if is_hips:
+					for k: int in range(anim.track_get_key_count(t)):
+						var vv: Vector3 = anim.track_get_key_value(t, k) as Vector3
+						anim.track_set_key_value(t, k, vv * pos_scale)
+				elif is_hips_child:
+					for k: int in range(anim.track_get_key_count(t)):
+						var vv: Vector3 = anim.track_get_key_value(t, k) as Vector3
+						anim.track_set_key_value(t, k, (c_hips * vv) * pos_scale)
+				else:
+					for k: int in range(anim.track_get_key_count(t)):
+						var vv: Vector3 = anim.track_get_key_value(t, k) as Vector3
+						anim.track_set_key_value(t, k, vv * pos_scale)
+		if dst_lib.has_animation(dst_name):
+			dst_lib.remove_animation(dst_name)
+		dst_lib.add_animation(dst_name, anim)
+	tmp.free()
 
 
 func _attach_tps_shared_interact_anim() -> void:
@@ -2011,10 +2116,10 @@ func _update_tps_camera_and_anim(delta: float, input_vec: Vector2, is_moving: bo
 			desired_anim = &"pistol_idle"
 			anim_speed = 1.0
 	elif is_sneaking:
-		# === MODE JONGKOK BIASA (NON-PISTOL, ACTION ADVENTURE PACK) ===
+		# === MODE JONGKOK BIASA (CLEAN SURVIVAL CROUCH, TANPA POSE MENEMPEL DINDING) ===
 		if is_moving:
-			desired_anim = &"crouch_walk_l" if input_vec.x < -0.15 else &"crouch_walk_r"
-			anim_speed = clampf(horiz_speed / 1.08, 0.85, 1.45)
+			desired_anim = &"crouch_walk" if _tps_anim.has_animation(&"crouch_walk") else (&"crouch_walk_l" if input_vec.x < -0.15 else &"crouch_walk_r")
+			anim_speed = clampf(horiz_speed / 1.45, 0.80, 1.35)
 		else:
 			desired_anim = &"crouch_idle"
 			anim_speed = 1.0

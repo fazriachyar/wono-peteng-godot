@@ -3758,7 +3758,7 @@ static func play_npc_animation(anim_player: AnimationPlayer, preferred: String, 
 	if chosen.is_empty() and pref_low == "breathing_idle":
 		for a: String in anim_list:
 			var alow: String = a.to_lower()
-			if alow == "ual/idle_loop" or alow == "idle_loop" or alow == "idle":
+			if alow == "ual/idle" or alow == "ual/idle_loop" or alow == "idle" or alow == "idle_loop":
 				chosen = a
 				break
 	if chosen.is_empty():
@@ -3769,12 +3769,13 @@ static func play_npc_animation(anim_player: AnimationPlayer, preferred: String, 
 	if chosen.is_empty():
 		for a: String in anim_list:
 			var alow: String = a.to_lower()
-			if alow == "idle" or alow == "ual/idle_loop" or alow == "idle_loop":
+			if alow == "ual/idle" or alow == "ual/idle_loop" or alow == "idle" or alow == "idle_loop":
 				chosen = a
 				break
 	if chosen.is_empty():
 		for a: String in anim_list:
-			if a.to_lower().contains("idle"):
+			var alow: String = a.to_lower()
+			if alow.contains("idle") and not alow.contains("crouch") and not alow.contains("sit") and not alow.contains("swim") and not alow.contains("zombie") and not alow.contains("ninja"):
 				chosen = a
 				break
 	if chosen.is_empty():
