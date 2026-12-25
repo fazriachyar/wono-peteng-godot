@@ -84,6 +84,21 @@ const BELATI_KARAT_PATH: String = "res://assets/models/equipment/rusty_knife.glb
 		editor_preview_tps_backpack = value
 		if Engine.is_editor_hint() and is_inside_tree():
 			_apply_editor_preview_state()
+@export var editor_preview_tps_camera: bool = true:
+	set(value):
+		editor_preview_tps_camera = value
+		if Engine.is_editor_hint() and is_inside_tree():
+			_apply_editor_preview_state()
+@export var editor_preview_tps_pause_anim: bool = false:
+	set(value):
+		editor_preview_tps_pause_anim = value
+		if Engine.is_editor_hint() and is_inside_tree():
+			_apply_editor_preview_state()
+@export_range(0.0, 1.0, 0.01) var editor_preview_tps_anim_seek: float = 0.25:
+	set(value):
+		editor_preview_tps_anim_seek = value
+		if Engine.is_editor_hint() and is_inside_tree():
+			_play_tps_editor_preview_anim()
 @export_range(-45.0, 45.0, 1.0) var editor_preview_pitch_deg: float = 0.0
 
 @export_group("Rig References")
@@ -304,7 +319,30 @@ func _exit_tree() -> void:
 		_is_setup = false
 
 
+func _sync_tps_editor_preview_camera(enable_tps: bool) -> void:
+	if not Engine.is_editor_hint() or not is_inside_tree():
+		return
+	var head_node: Node3D = get_node_or_null("../Head") as Node3D
+	var cam_node: Camera3D = get_node_or_null("../Head/Camera3D") as Camera3D
+	if head_node == null or cam_node == null:
+		return
+	if not enable_tps or not editor_preview_tps_camera:
+		head_node.position = Vector3(0.0, 1.63, 0.0)
+		cam_node.position = Vector3(0.0, 0.0, -0.06)
+		cam_node.fov = 72.0
+		return
+	var is_pistol: bool = (editor_preview_mode == EditorPreviewMode.HANDGUN) or (editor_preview_tps_anim in [EditorPreviewTpsAnim.PISTOL_IDLE, EditorPreviewTpsAnim.PISTOL_WALK, EditorPreviewTpsAnim.PISTOL_CROUCH])
+	var is_crouch: bool = editor_preview_tps_anim in [EditorPreviewTpsAnim.CROUCH_IDLE, EditorPreviewTpsAnim.PISTOL_CROUCH]
+	head_node.position = Vector3(0.0, 1.08 if is_crouch else 1.63, 0.0)
+	var rx: float = 0.46 if is_pistol else (0.42 if is_crouch else 0.44)
+	var ry: float = -0.02 if is_pistol else (0.06 if is_crouch else 0.02)
+	var rz: float = 0.92 if is_pistol else (1.18 if is_crouch else 1.28)
+	cam_node.position = Vector3(rx, ry, rz)
+	cam_node.fov = 62.0 if is_pistol else (69.5 if is_crouch else 72.0)
+
+
 func _cleanup_tps_editor_preview() -> void:
+	_sync_tps_editor_preview_camera(false)
 	if _tps_preview_root != null and is_instance_valid(_tps_preview_root):
 		_tps_preview_root.queue_free()
 	_tps_preview_root = null
@@ -504,7 +542,14 @@ func _play_tps_editor_preview_anim() -> void:
 		var anim_res: Animation = _tps_preview_anim.get_animation(target_anim)
 		if anim_res != null:
 			anim_res.loop_mode = Animation.LOOP_LINEAR
-		if _tps_preview_last_anim != target_anim or not _tps_preview_anim.is_playing():
+		if editor_preview_tps_pause_anim:
+			if _tps_preview_last_anim != target_anim:
+				_tps_preview_last_anim = target_anim
+				_tps_preview_anim.play(target_anim)
+			_tps_preview_anim.pause()
+			var dur: float = anim_res.length if anim_res != null else 1.0
+			_tps_preview_anim.seek(clampf(editor_preview_tps_anim_seek, 0.0, 1.0) * dur, true)
+		elif _tps_preview_last_anim != target_anim or not _tps_preview_anim.is_playing():
 			_tps_preview_last_anim = target_anim
 			_tps_preview_anim.play(target_anim)
 
@@ -558,6 +603,7 @@ func _apply_editor_preview_state() -> void:
 		if _tps_preview_phone_holder != null and is_instance_valid(_tps_preview_phone_holder):
 			_tps_preview_phone_holder.visible = want_phone
 		_sync_tps_editor_preview_offsets()
+		_sync_tps_editor_preview_camera(true)
 		_play_tps_editor_preview_anim()
 		return
 
