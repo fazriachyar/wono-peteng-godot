@@ -2191,7 +2191,7 @@ static func _apply_backpack_texture(root: Node, tex_path: String) -> void:
 static func attach_backpack_to_character(character_root: Node3D, fps_body_layer: bool = false, tex_path: String = "res://assets/textures/bima_backpack.png") -> Node3D:
 	if character_root == null or not is_instance_valid(character_root):
 		_apply_backpack_texture(null, tex_path)
-	return null
+		return null
 	var glb_path: String = "res://assets/models/bima_backpack.glb"
 	if not ResourceLoader.exists(glb_path):
 		return null

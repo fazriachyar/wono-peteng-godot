@@ -1542,9 +1542,9 @@ func _build_tps_equipment_attachments() -> void:
 		if bp_ps != null:
 			_tps_backpack = bp_ps.instantiate() as Node3D
 			if _tps_backpack != null:
-				_tps_backpack.position = Vector3(0.0, 0.06, -0.18)
-				_tps_backpack.rotation_degrees = Vector3(0.0, 180.0, 0.0)
-				_tps_backpack.scale = Vector3(0.42, 0.42, 0.42)
+				_tps_backpack.position = Vector3(0.0, -0.22, -0.16)
+				_tps_backpack.rotation_degrees = Vector3(6.0, 0.0, 0.0)
+				_tps_backpack.scale = Vector3(0.88, 0.88, 0.88)
 				bp_anchor.add_child(_tps_backpack)
 				_set_tps_visual_layers(_tps_backpack)
 

@@ -1153,11 +1153,17 @@ func apply_runtime_graphics() -> void:
 	Engine.max_fps = clampi(gfx_max_fps, 24, 120)
 	var vp: Viewport = get_viewport()
 	if vp != null:
-		vp.scaling_3d_scale = clampf(gfx_render_scale, 0.45, 1.00)
-		# Hardware MSAA 2x di tile-buffer mobile (ringan & efektif hilangkan tepi miring bergerigi di objek tipis) khusus preset Tinggi
-		vp.msaa_3d = Viewport.MSAA_2X if (gfx_preset == "tinggi") else Viewport.MSAA_DISABLED
+		var rm: String = RenderingServer.get_current_rendering_method()
+		var is_mac_gl: bool = OS.has_feature("macos") and rm == "gl_compatibility"
+		var eff_scale: float = clampf(gfx_render_scale, 0.45, 1.00)
+		# Hindari overfill 4K Retina di macOS OpenGL fallback (Apple OpenGL 4.1 -> Metal lambat pada MSAA + HiDPI)
+		if is_mac_gl and DisplayServer.screen_get_scale() >= 1.5:
+			eff_scale = minf(eff_scale, 0.72)
+		vp.scaling_3d_scale = eff_scale
+		# Hardware MSAA 2x di tile-buffer (matikan khusus macOS OpenGL fallback karena memicu stall resolve)
+		vp.msaa_3d = Viewport.MSAA_2X if (gfx_preset == "tinggi" and not is_mac_gl) else Viewport.MSAA_DISABLED
 		# Di gl_compatibility (GLES3), FXAA-lite & CAS ditangani oleh cinematic_post.gdshader agar tanpa warning
-		if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+		if rm != "gl_compatibility":
 			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if not gfx_low_fx else Viewport.SCREEN_SPACE_AA_DISABLED
 
 
