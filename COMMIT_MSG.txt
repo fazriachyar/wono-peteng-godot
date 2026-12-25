@@ -1,1 +1,1 @@
-v1.3.15 (v299, pure .pck): Revisi total kontrol gamepad di seluruh menu/modal, auto-focus rescue, multi-device right stick & R2/L2 pistol/melee, hotbar D-Pad, QTE, cutscene skip, dan runner pelarian Bab 4
+v1.3.36: Tambah efek api muzzle flash pistol (FPS & TPS) + sentakan recoil ke atas saat mode FPS

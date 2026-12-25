@@ -97,6 +97,20 @@ const SHOULDER_FLASHLIGHT_PATH: String = "res://assets/models/equipment/shoulder
 var _tps_backpack: Node3D = null
 var _tps_muzzle_light: OmniLight3D = null
 var _tps_muzzle_timer: float = 0.0
+var _fps_muzzle_flash: Node3D = null
+var _tps_muzzle_flash: Node3D = null
+var _fps_muzzle_base_scale: float = 1.0
+var _tps_muzzle_base_scale: float = 1.0
+var _muzzle_flash_timer: float = 0.0
+const MUZZLE_FLASH_DURATION: float = 0.075
+var _muzzle_star_mat: StandardMaterial3D = null
+var _muzzle_jet_mat: StandardMaterial3D = null
+var _fps_recoil_pitch: float = 0.0
+var _fps_recoil_pitch_vel: float = 0.0
+var _fps_recoil_roll: float = 0.0
+var _fps_recoil_kick_y: float = 0.0
+var _fps_recoil_kick_z: float = 0.0
+var _fps_recoil_fov: float = 0.0
 var _tps_current_anim: StringName = &""
 var _tps_action_timer: float = 0.0
 var _tps_action_cancellable_after: float = 0.0
@@ -599,7 +613,7 @@ func rotate_look(yaw_delta: float, pitch_delta: float) -> void:
 		return
 	rotate_y(yaw_delta)
 	_pitch = clampf(_pitch + pitch_delta, deg_to_rad(-78.0), deg_to_rad(78.0))
-	head.rotation.x = _pitch
+	head.rotation.x = clampf(_pitch + _fps_recoil_pitch, deg_to_rad(-78.0), deg_to_rad(84.0))
 	_fl_lag_yaw = clampf(_fl_lag_yaw - yaw_delta * 0.55, -0.10, 0.10)
 	_fl_lag_pitch = clampf(_fl_lag_pitch - pitch_delta * 0.45, -0.08, 0.08)
 	if equipment_rig != null:
@@ -617,6 +631,17 @@ func reset_after_cutscene() -> void:
 	velocity = Vector3.ZERO
 	_tps_action_timer = 0.0
 	_tps_action_cancellable_after = 0.0
+	_fps_recoil_pitch = 0.0
+	_fps_recoil_pitch_vel = 0.0
+	_fps_recoil_roll = 0.0
+	_fps_recoil_kick_y = 0.0
+	_fps_recoil_kick_z = 0.0
+	_fps_recoil_fov = 0.0
+	_muzzle_flash_timer = 0.0
+	if _fps_muzzle_flash != null and is_instance_valid(_fps_muzzle_flash):
+		_fps_muzzle_flash.visible = false
+	if _tps_muzzle_flash != null and is_instance_valid(_tps_muzzle_flash):
+		_tps_muzzle_flash.visible = false
 	_tps_was_sprinting = false
 	_tps_current_anim = &""
 	if equipment_rig != null:
@@ -773,8 +798,20 @@ func fire_handgun() -> void:
 	if _tps_muzzle_light != null:
 		_tps_muzzle_light.visible = true
 		_tps_muzzle_timer = 0.06
-	add_camera_punch(0.24)
-	rotate_look(0.0, deg_to_rad(2.8))
+	_trigger_handgun_muzzle_flash()
+	if not GameManager.third_person_camera:
+		# Sentakan recoil ke atas yang terasa tegas saat mode FPS (kamera/kepala mendongak & memantul balik)
+		add_camera_punch(0.30)
+		_fps_recoil_pitch = minf(_fps_recoil_pitch + deg_to_rad(5.8), deg_to_rad(14.0))
+		_fps_recoil_pitch_vel = deg_to_rad(42.0)
+		_fps_recoil_roll = (-1.0 if randf() < 0.5 else 1.0) * deg_to_rad(randf_range(1.6, 2.6))
+		_fps_recoil_kick_y = 0.045
+		_fps_recoil_kick_z = 0.055
+		_fps_recoil_fov = 2.6
+		rotate_look(randf_range(-0.008, 0.008), deg_to_rad(2.2))
+	else:
+		add_camera_punch(0.24)
+		rotate_look(0.0, deg_to_rad(2.8))
 	if camera != null:
 		var origin: Vector3 = camera.global_position
 		var forward: Vector3 = -camera.global_transform.basis.z
@@ -1148,15 +1185,35 @@ func _physics_process(delta: float) -> void:
 	_land_dip = lerpf(_land_dip, 0.0, 1.0 - exp(-11.0 * delta))
 	var bob_x: float = (cos(_bob_time * 0.5) * move_bob_amp * 0.45 * cam_feel_scale) if is_moving else 0.0
 	var strafe_roll: float = -input_vec.x * deg_to_rad(1.45) * cam_feel_scale if is_moving else 0.0
-	head.position = Vector3(shake_x + bob_x, _current_cam_height + bob_y * cam_feel_scale - _land_dip * cam_feel_scale + shake_y, 0.0)
-	head.rotation.z = lerpf(head.rotation.z, shake_roll + strafe_roll, 1.0 - exp(-12.0 * delta))
+	if not GameManager.third_person_camera:
+		var rec_accel: float = -165.0 * _fps_recoil_pitch - 22.0 * _fps_recoil_pitch_vel
+		_fps_recoil_pitch_vel += rec_accel * delta
+		_fps_recoil_pitch += _fps_recoil_pitch_vel * delta
+		if absf(_fps_recoil_pitch) < 0.0005 and absf(_fps_recoil_pitch_vel) < 0.005:
+			_fps_recoil_pitch = 0.0
+			_fps_recoil_pitch_vel = 0.0
+		_fps_recoil_roll = lerpf(_fps_recoil_roll, 0.0, 1.0 - exp(-15.0 * delta))
+		_fps_recoil_kick_y = lerpf(_fps_recoil_kick_y, 0.0, 1.0 - exp(-14.0 * delta))
+		_fps_recoil_kick_z = lerpf(_fps_recoil_kick_z, 0.0, 1.0 - exp(-16.0 * delta))
+		_fps_recoil_fov = lerpf(_fps_recoil_fov, 0.0, 1.0 - exp(-14.0 * delta))
+	else:
+		_fps_recoil_pitch = 0.0
+		_fps_recoil_pitch_vel = 0.0
+		_fps_recoil_roll = 0.0
+		_fps_recoil_kick_y = 0.0
+		_fps_recoil_kick_z = 0.0
+		_fps_recoil_fov = 0.0
+	_update_muzzle_flash(delta)
+	head.position = Vector3(shake_x + bob_x, _current_cam_height + bob_y * cam_feel_scale - _land_dip * cam_feel_scale + shake_y + _fps_recoil_kick_y, 0.0)
+	head.rotation.x = clampf(_pitch + _fps_recoil_pitch, deg_to_rad(-78.0), deg_to_rad(84.0))
+	head.rotation.z = lerpf(head.rotation.z, shake_roll + strafe_roll + _fps_recoil_roll, 1.0 - exp(-12.0 * delta))
 	_fl_lag_yaw = lerpf(_fl_lag_yaw, 0.0, 1.0 - exp(-10.5 * delta))
 	_fl_lag_pitch = lerpf(_fl_lag_pitch, 0.0, 1.0 - exp(-10.5 * delta))
 	if flashlight != null:
 		flashlight.rotation.y = _fl_lag_yaw * cam_feel_scale
 		flashlight.rotation.x = _fl_lag_pitch * cam_feel_scale
 	if camera != null and not input_locked and GameManager.state == GameManager.GameState.PLAYING:
-		var target_fov: float = _base_fov + (5.5 if sprinting else (-1.8 if is_sneaking else 0.0))
+		var target_fov: float = _base_fov + (5.5 if sprinting else (-1.8 if is_sneaking else 0.0)) + _fps_recoil_fov
 		if GameManager.third_person_camera:
 			target_fov = (_base_fov - 10.0) if is_handgun_equipped() else (_base_fov + (4.0 if sprinting else (-2.5 if is_sneaking else 0.0)))
 		camera.fov = lerpf(camera.fov, target_fov, 1.0 - exp(-8.0 * delta))
@@ -1478,7 +1535,7 @@ func _update_camera_perspective_blend(delta: float, input_vec: Vector2, is_movin
 	if _tps_blend > 0.001:
 		_update_tps_camera_and_anim(delta, input_vec, is_moving, sprinting)
 	elif camera != null:
-		camera.position = Vector3(0.0, 0.0, -0.06)
+		camera.position = Vector3(0.0, 0.0, -0.06 + _fps_recoil_kick_z)
 
 
 func _ensure_tps_model() -> void:
@@ -2155,3 +2212,191 @@ func _update_tps_camera_and_anim(delta: float, input_vec: Vector2, is_moving: bo
 		_tps_anim.play(desired_anim, 0.16)
 		_tps_current_anim = desired_anim
 	_tps_anim.speed_scale = anim_speed
+
+
+func _ensure_muzzle_flash_materials() -> void:
+	if _muzzle_star_mat != null and _muzzle_jet_mat != null:
+		return
+	var star_img: Image = Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	for y: int in range(64):
+		var ny: float = (float(y) + 0.5) / 32.0 - 1.0
+		for x: int in range(64):
+			var nx: float = (float(x) + 0.5) / 32.0 - 1.0
+			var r: float = sqrt(nx * nx + ny * ny)
+			var ang: float = atan2(ny, nx)
+			var spikes: float = 0.50 + 0.34 * pow(absf(cos(ang * 3.5)), 2.2) + 0.16 * pow(absf(sin(ang * 2.5 + 0.55)), 2.6)
+			var nr: float = r / maxf(spikes, 0.05)
+			if nr >= 1.0:
+				star_img.set_pixel(x, y, Color(0.0, 0.0, 0.0, 0.0))
+			else:
+				var core: float = clampf(1.0 - r / 0.32, 0.0, 1.0)
+				var glow: float = pow(clampf(1.0 - nr, 0.0, 1.0), 1.45)
+				var col: Color = Color(0.98, 0.34, 0.04, glow).lerp(Color(1.0, 0.78, 0.22, glow), clampf(1.0 - nr * 1.15, 0.0, 1.0))
+				col = col.lerp(Color(1.0, 0.99, 0.90, 1.0), core * core)
+				col.a = clampf(glow * 1.15 + core * 0.5, 0.0, 1.0)
+				star_img.set_pixel(x, y, col)
+	var star_tex: ImageTexture = ImageTexture.create_from_image(star_img)
+	_muzzle_star_mat = StandardMaterial3D.new()
+	_muzzle_star_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_muzzle_star_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_muzzle_star_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_muzzle_star_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_muzzle_star_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	_muzzle_star_mat.albedo_texture = star_tex
+	_muzzle_star_mat.albedo_color = Color(1.0, 0.95, 0.82, 1.0)
+
+	var jet_img: Image = Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	for y: int in range(64):
+		var v: float = (float(y) + 0.5) / 32.0 - 1.0
+		for x: int in range(64):
+			var u: float = (float(x) + 0.5) / 64.0
+			var env: float = pow(sin(clampf(u, 0.0, 1.0) * PI), 0.72) * (1.0 - 0.35 * u)
+			env *= (0.86 + 0.14 * sin(u * 15.0 + 0.4))
+			var nv: float = absf(v) / maxf(env, 0.02)
+			if nv >= 1.0 or u >= 0.99:
+				jet_img.set_pixel(x, y, Color(0.0, 0.0, 0.0, 0.0))
+			else:
+				var a: float = pow(1.0 - nv, 1.35) * (1.0 - pow(u, 2.2))
+				var hot: float = clampf((1.0 - u * 1.9) * (1.0 - nv * 0.8), 0.0, 1.0)
+				var mid: float = clampf(1.0 - u * 1.1, 0.0, 1.0)
+				var col: Color = Color(0.95, 0.28, 0.03, a).lerp(Color(1.0, 0.68, 0.16, a), mid)
+				col = col.lerp(Color(1.0, 0.98, 0.86, 1.0), hot * hot)
+				col.a = clampf(a * 1.25, 0.0, 1.0)
+				jet_img.set_pixel(x, y, col)
+	var jet_tex: ImageTexture = ImageTexture.create_from_image(jet_img)
+	_muzzle_jet_mat = StandardMaterial3D.new()
+	_muzzle_jet_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_muzzle_jet_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_muzzle_jet_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_muzzle_jet_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_muzzle_jet_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	_muzzle_jet_mat.albedo_texture = jet_tex
+	_muzzle_jet_mat.albedo_color = Color(1.0, 0.94, 0.78, 1.0)
+
+
+func _create_muzzle_flash_node(forward_axis: Vector3) -> Node3D:
+	_ensure_muzzle_flash_materials()
+	var root: Node3D = Node3D.new()
+	root.name = "MuzzleFlashVFX"
+	root.visible = false
+	var fwd: Vector3 = forward_axis.normalized()
+	var up_ref: Vector3 = Vector3.UP if absf(fwd.dot(Vector3.UP)) < 0.95 else Vector3.RIGHT
+	var side_a: Vector3 = fwd.cross(up_ref).normalized()
+	var side_b: Vector3 = fwd.cross(side_a).normalized()
+
+	var mesh: ArrayMesh = ArrayMesh.new()
+	# Surface 0: 3 sirip api memanjang ke depan moncong senjata
+	var st_jet: SurfaceTool = SurfaceTool.new()
+	st_jet.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var jet_len: float = 0.27
+	var jet_half_w: float = 0.105
+	for i: int in range(3):
+		var ang: float = float(i) * (PI / 3.0)
+		var dir_w: Vector3 = side_a * cos(ang) + side_b * sin(ang)
+		var p0: Vector3 = -dir_w * jet_half_w
+		var p1: Vector3 = dir_w * jet_half_w
+		var p2: Vector3 = fwd * jet_len + dir_w * jet_half_w
+		var p3: Vector3 = fwd * jet_len - dir_w * jet_half_w
+		st_jet.set_uv(Vector2(0.0, 0.0))
+		st_jet.add_vertex(p0)
+		st_jet.set_uv(Vector2(0.0, 1.0))
+		st_jet.add_vertex(p1)
+		st_jet.set_uv(Vector2(1.0, 1.0))
+		st_jet.add_vertex(p2)
+		st_jet.set_uv(Vector2(0.0, 0.0))
+		st_jet.add_vertex(p0)
+		st_jet.set_uv(Vector2(1.0, 1.0))
+		st_jet.add_vertex(p2)
+		st_jet.set_uv(Vector2(1.0, 0.0))
+		st_jet.add_vertex(p3)
+	st_jet.commit(mesh)
+	mesh.surface_set_material(0, _muzzle_jet_mat)
+
+	# Surface 1: kilatan bintang api terang di ujung laras (terlihat jelas dari FPS & TPS)
+	var st_star: SurfaceTool = SurfaceTool.new()
+	st_star.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var star_specs: Array[Vector3] = [
+		Vector3(0.024, 0.115, 0.0),
+		Vector3(0.062, 0.082, 0.52),
+	]
+	for spec: Vector3 in star_specs:
+		var z_off: float = spec.x
+		var hs: float = spec.y
+		var rot_a: float = spec.z
+		var ax: Vector3 = side_a * cos(rot_a) + side_b * sin(rot_a)
+		var ay: Vector3 = -side_a * sin(rot_a) + side_b * cos(rot_a)
+		var c: Vector3 = fwd * z_off
+		var q0: Vector3 = c - ax * hs - ay * hs
+		var q1: Vector3 = c + ax * hs - ay * hs
+		var q2: Vector3 = c + ax * hs + ay * hs
+		var q3: Vector3 = c - ax * hs + ay * hs
+		st_star.set_uv(Vector2(0.0, 0.0))
+		st_star.add_vertex(q0)
+		st_star.set_uv(Vector2(1.0, 0.0))
+		st_star.add_vertex(q1)
+		st_star.set_uv(Vector2(1.0, 1.0))
+		st_star.add_vertex(q2)
+		st_star.set_uv(Vector2(0.0, 0.0))
+		st_star.add_vertex(q0)
+		st_star.set_uv(Vector2(1.0, 1.0))
+		st_star.add_vertex(q2)
+		st_star.set_uv(Vector2(0.0, 1.0))
+		st_star.add_vertex(q3)
+	st_star.commit(mesh)
+	mesh.surface_set_material(1, _muzzle_star_mat)
+
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	root.add_child(mi)
+	return root
+
+
+func _trigger_handgun_muzzle_flash() -> void:
+	_muzzle_flash_timer = MUZZLE_FLASH_DURATION
+	if not GameManager.third_person_camera:
+		if (_fps_muzzle_flash == null or not is_instance_valid(_fps_muzzle_flash)) and equipment_rig != null:
+			var fps_light: Node = equipment_rig.find_child("HandgunMuzzleLight", true, false)
+			if fps_light is Node3D:
+				_fps_muzzle_flash = _create_muzzle_flash_node(Vector3(0.0, 0.0, 1.0))
+				(fps_light as Node3D).add_child(_fps_muzzle_flash)
+		if _fps_muzzle_flash != null and is_instance_valid(_fps_muzzle_flash):
+			var p_node: Node3D = _fps_muzzle_flash.get_parent() as Node3D
+			var parent_sc: float = p_node.global_transform.basis.get_scale().x if p_node != null else 0.00105
+			_fps_muzzle_base_scale = (1.0 / maxf(parent_sc, 0.0001)) * randf_range(0.90, 1.22)
+			_fps_muzzle_flash.rotation = Vector3(0.0, 0.0, randf() * TAU)
+			_fps_muzzle_flash.scale = Vector3.ONE * _fps_muzzle_base_scale
+			_fps_muzzle_flash.visible = true
+		if _tps_muzzle_flash != null and is_instance_valid(_tps_muzzle_flash):
+			_tps_muzzle_flash.visible = false
+	else:
+		if (_tps_muzzle_flash == null or not is_instance_valid(_tps_muzzle_flash)) and _tps_muzzle_light != null and is_instance_valid(_tps_muzzle_light):
+			_tps_muzzle_flash = _create_muzzle_flash_node(Vector3(1.0, 0.0, 0.0))
+			_tps_muzzle_light.add_child(_tps_muzzle_flash)
+		if _tps_muzzle_flash != null and is_instance_valid(_tps_muzzle_flash):
+			var tps_sc: float = _tps_muzzle_light.global_transform.basis.get_scale().x if _tps_muzzle_light != null else 0.00090
+			_tps_muzzle_base_scale = (1.0 / maxf(tps_sc, 0.0001)) * randf_range(0.92, 1.25)
+			_tps_muzzle_flash.rotation = Vector3(randf() * TAU, 0.0, 0.0)
+			_tps_muzzle_flash.scale = Vector3.ONE * _tps_muzzle_base_scale
+			_tps_muzzle_flash.visible = true
+		if _fps_muzzle_flash != null and is_instance_valid(_fps_muzzle_flash):
+			_fps_muzzle_flash.visible = false
+
+
+func _update_muzzle_flash(delta: float) -> void:
+	if _muzzle_flash_timer <= 0.0:
+		return
+	_muzzle_flash_timer = maxf(0.0, _muzzle_flash_timer - delta)
+	if _muzzle_flash_timer <= 0.0:
+		if _fps_muzzle_flash != null and is_instance_valid(_fps_muzzle_flash):
+			_fps_muzzle_flash.visible = false
+		if _tps_muzzle_flash != null and is_instance_valid(_tps_muzzle_flash):
+			_tps_muzzle_flash.visible = false
+		return
+	var frac: float = _muzzle_flash_timer / MUZZLE_FLASH_DURATION
+	var pulse: float = 0.62 + 0.48 * sqrt(frac)
+	if _fps_muzzle_flash != null and is_instance_valid(_fps_muzzle_flash) and _fps_muzzle_flash.visible:
+		_fps_muzzle_flash.scale = Vector3.ONE * (_fps_muzzle_base_scale * pulse)
+	if _tps_muzzle_flash != null and is_instance_valid(_tps_muzzle_flash) and _tps_muzzle_flash.visible:
+		_tps_muzzle_flash.scale = Vector3.ONE * (_tps_muzzle_base_scale * pulse)
