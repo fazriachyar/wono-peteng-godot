@@ -103,7 +103,9 @@ var _tps_peak_fall_speed: float = 0.0
 var _tps_idle_alt_timer: float = 6.0
 var _tps_mesh_yaw_offset: float = 0.0
 var _tps_cam_query: PhysicsRayQueryParameters3D = null
-var _tps_cam_dist_cur: float = 2.15
+var _tps_cam_dist_cur: float = 1.28
+var _tps_cam_right_cur: float = 0.44
+var _tps_cam_up_cur: float = 0.02
 
 
 func _ready() -> void:
@@ -1396,7 +1398,7 @@ func _sync_camera_perspective() -> void:
 		if not is_tps:
 			camera.position = Vector3(0.0, 0.0, -0.06)
 	if interact_ray != null:
-		interact_ray.target_position = Vector3(0.0, 0.0, -5.8 if is_tps else -3.6)
+		interact_ray.target_position = Vector3(0.0, 0.0, -4.6 if is_tps else -3.6)
 	if is_tps:
 		_sync_tps_equipment_visibility()
 
@@ -1584,59 +1586,60 @@ func _build_tps_equipment_attachments() -> void:
 	r_anchor.scale = inv_scale
 	_tps_right_att.add_child(r_anchor)
 
+	# Transform khusus tulang mixamorig:RightHand pada bima_tps.glb (terkalibrasi langsung dari geometri glTF)
 	var eq_defs: Array[Dictionary] = [
 		{
 			"key": EquipmentRig.RightEquip.FLASHLIGHT,
 			"path": EquipmentRig.FLASHLIGHT_PATH,
-			"pos": equipment_rig.flashlight_offset_pos if equipment_rig != null else Vector3(0.032, 0.084, 0.054),
-			"rot": equipment_rig.flashlight_offset_rot_deg if equipment_rig != null else Vector3(-54.6, 83.2, 0.0),
-			"sc": equipment_rig.flashlight_offset_scale if equipment_rig != null else Vector3(0.00285, 0.00285, 0.00285),
-			"model_off": Vector3.ZERO,
+			"pos": Vector3(0.008, 0.078, 0.032),
+			"rot": Vector3(-10.41, 90.0, 90.0),
+			"sc": Vector3(0.0024, 0.0024, 0.0024),
+			"model_off": Vector3(0.0, 0.0, -8.0),
 			"pivot_rot": Vector3.ZERO,
 		},
 		{
 			"key": EquipmentRig.RightEquip.HANDGUN,
 			"path": EquipmentRig.HANDGUN_PATH,
-			"pos": equipment_rig.handgun_offset_pos if equipment_rig != null else Vector3(0.015, 0.082, 0.036),
-			"rot": equipment_rig.handgun_offset_rot_deg if equipment_rig != null else Vector3(-84.8, -118.2, 35.0),
-			"sc": equipment_rig.handgun_offset_scale if equipment_rig != null else Vector3(0.00105, 0.00105, 0.00105),
-			"model_off": Vector3.ZERO,
+			"pos": Vector3(0.018, 0.082, 0.028),
+			"rot": Vector3(-1.59, -98.32, 97.15),
+			"sc": Vector3(0.00090, 0.00090, 0.00090),
+			"model_off": Vector3(391.74, 3.57, 8.0),
 			"pivot_rot": Vector3.ZERO,
 		},
 		{
 			"key": EquipmentRig.RightEquip.AXE,
 			"path": EquipmentRig.AXE_PATH,
-			"pos": equipment_rig.axe_offset_pos if equipment_rig != null else Vector3(0.015, 0.082, 0.036),
-			"rot": equipment_rig.axe_offset_rot_deg if equipment_rig != null else Vector3(-90.0, 180.0, 0.0),
-			"sc": equipment_rig.axe_offset_scale if equipment_rig != null else Vector3(1.12, 1.12, 1.12),
-			"model_off": equipment_rig.axe_model_offset if equipment_rig != null else Vector3(-0.055, -0.015, 0.035),
+			"pos": Vector3(0.010, 0.078, 0.032),
+			"rot": Vector3(-73.74, -90.0, -90.0),
+			"sc": Vector3(1.05, 1.05, 1.05),
+			"model_off": Vector3(-0.16, -0.015, 0.035),
 			"pivot_rot": Vector3.ZERO,
 		},
 		{
 			"key": EquipmentRig.RightEquip.GOLOK,
 			"path": EquipmentRig.GOLOK_PATH,
-			"pos": equipment_rig.golok_offset_pos if equipment_rig != null else Vector3(0.015, 0.082, 0.036),
-			"rot": equipment_rig.golok_offset_rot_deg if equipment_rig != null else Vector3(-90.0, 180.0, 0.0),
-			"sc": equipment_rig.golok_offset_scale if equipment_rig != null else Vector3(0.086, 0.086, 0.086),
-			"model_off": equipment_rig.golok_model_offset if equipment_rig != null else Vector3(2.1292, -0.1436, -0.8275),
-			"pivot_rot": equipment_rig.golok_pivot_rot_deg if equipment_rig != null else Vector3(180.0, -148.35, 0.0),
+			"pos": Vector3(0.010, 0.078, 0.032),
+			"rot": Vector3(-44.17, -90.0, 90.0),
+			"sc": Vector3(0.105, 0.105, 0.105),
+			"model_off": Vector3(2.05, -0.144, -0.78),
+			"pivot_rot": Vector3.ZERO,
 		},
 		{
 			"key": EquipmentRig.RightEquip.KAYU_SAKTI,
 			"path": EquipmentRig.KAYU_SAKTI_PATH,
-			"pos": equipment_rig.kayu_sakti_offset_pos if equipment_rig != null else Vector3(0.015, 0.082, 0.036),
-			"rot": equipment_rig.kayu_sakti_offset_rot_deg if equipment_rig != null else Vector3(-90.0, 180.0, 0.0),
-			"sc": equipment_rig.kayu_sakti_offset_scale if equipment_rig != null else Vector3(0.105, 0.105, 0.105),
-			"model_off": equipment_rig.kayu_sakti_model_offset if equipment_rig != null else Vector3(-1.3627, 0.0046, 0.0363),
+			"pos": Vector3(0.010, 0.078, 0.032),
+			"rot": Vector3(73.74, 90.0, 90.0),
+			"sc": Vector3(0.125, 0.125, 0.125),
+			"model_off": Vector3(1.45, -0.01, 0.04),
 			"pivot_rot": Vector3.ZERO,
 		},
 		{
 			"key": EquipmentRig.RightEquip.BELATI_KARAT,
 			"path": EquipmentRig.BELATI_KARAT_PATH,
-			"pos": equipment_rig.belati_karat_offset_pos if equipment_rig != null else Vector3(0.015, 0.082, 0.036),
-			"rot": equipment_rig.belati_karat_offset_rot_deg if equipment_rig != null else Vector3(-90.0, 180.0, 0.0),
-			"sc": equipment_rig.belati_karat_offset_scale if equipment_rig != null else Vector3(0.22, 0.22, 0.22),
-			"model_off": equipment_rig.belati_karat_model_offset if equipment_rig != null else Vector3(-0.59, 0.0, 0.0),
+			"pos": Vector3(0.010, 0.078, 0.032),
+			"rot": Vector3(-73.74, -90.0, -90.0),
+			"sc": Vector3(0.205, 0.205, 0.205),
+			"model_off": Vector3(-0.56, 0.0, 0.0),
 			"pivot_rot": Vector3.ZERO,
 		},
 	]
@@ -1670,7 +1673,7 @@ func _build_tps_equipment_attachments() -> void:
 		_tps_sockets[int(ed["key"])] = holder
 		if int(ed["key"]) == EquipmentRig.RightEquip.FLASHLIGHT:
 			_tps_flashlight_muzzle = Marker3D.new()
-			_tps_flashlight_muzzle.position = Vector3(0.0, 0.0, 14.0)
+			_tps_flashlight_muzzle.position = Vector3(0.0, 0.0, 54.0)
 			holder.add_child(_tps_flashlight_muzzle)
 		elif int(ed["key"]) == EquipmentRig.RightEquip.HANDGUN:
 			_tps_muzzle_light = OmniLight3D.new()
@@ -1678,6 +1681,7 @@ func _build_tps_equipment_attachments() -> void:
 			_tps_muzzle_light.light_energy = 5.5
 			_tps_muzzle_light.omni_range = 6.5
 			_tps_muzzle_light.shadow_enabled = false
+			_tps_muzzle_light.position = Vector3(187.5, -53.7, 1.3)
 			_tps_muzzle_light.visible = false
 			holder.add_child(_tps_muzzle_light)
 
@@ -1717,16 +1721,19 @@ func _update_tps_camera_and_anim(delta: float, input_vec: Vector2, is_moving: bo
 		if _tps_muzzle_timer <= 0.0 and _tps_muzzle_light != null:
 			_tps_muzzle_light.visible = false
 
-	# 1. Kamera Over-the-Shoulder (Resident Evil 4 Remake framing + anti-clipping dinding)
+	# 1. Kamera Over-the-Shoulder rapat (Resident Evil 4 Remake framing + anti-clipping dinding)
 	var aiming_pistol: bool = is_handgun_equipped()
-	var desired_right: float = 0.56 if aiming_pistol else 0.52
-	var desired_up: float = 0.08 if aiming_pistol else (0.04 if is_sneaking else 0.14)
-	var desired_dist: float = 1.38 if aiming_pistol else (1.85 if is_sneaking else (2.38 if sprinting else 2.15))
+	var desired_right: float = 0.46 if aiming_pistol else (0.42 if is_sneaking else 0.44)
+	var desired_up: float = -0.02 if aiming_pistol else (0.06 if is_sneaking else 0.02)
+	var desired_dist: float = 0.92 if aiming_pistol else (1.18 if is_sneaking else (1.48 if sprinting else 1.28))
 
 	if camera != null and head != null:
+		var smooth_k: float = 1.0 - exp(-10.0 * delta)
+		_tps_cam_right_cur = lerpf(_tps_cam_right_cur, desired_right, smooth_k)
+		_tps_cam_up_cur = lerpf(_tps_cam_up_cur, desired_up, smooth_k)
 		var pivot_global: Vector3 = head.global_position
 		var cam_basis: Basis = head.global_transform.basis
-		var local_offset: Vector3 = Vector3(desired_right, desired_up, desired_dist)
+		var local_offset: Vector3 = Vector3(_tps_cam_right_cur, _tps_cam_up_cur, desired_dist)
 		var desired_global: Vector3 = pivot_global + cam_basis * local_offset
 		var clipped_dist: float = desired_dist
 		var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
@@ -1744,12 +1751,12 @@ func _update_tps_camera_and_anim(delta: float, input_vec: Vector2, is_moving: bo
 				var total_len: float = pivot_global.distance_to(desired_global)
 				var hit_len: float = pivot_global.distance_to(hit_pos)
 				if total_len > 0.01:
-					var frac: float = clampf((hit_len - 0.24) / total_len, 0.18, 1.0)
+					var frac: float = clampf((hit_len - 0.22) / total_len, 0.22, 1.0)
 					clipped_dist = desired_dist * frac
-		var pull_rate: float = 22.0 if clipped_dist < _tps_cam_dist_cur else 9.0
+		var pull_rate: float = 22.0 if clipped_dist < _tps_cam_dist_cur else 10.0
 		_tps_cam_dist_cur = lerpf(_tps_cam_dist_cur, clipped_dist, 1.0 - exp(-pull_rate * delta))
 		var scale_ratio: float = _tps_cam_dist_cur / maxf(desired_dist, 0.01)
-		camera.position = Vector3(desired_right * scale_ratio, desired_up * scale_ratio, _tps_cam_dist_cur)
+		camera.position = Vector3(_tps_cam_right_cur * scale_ratio, _tps_cam_up_cur * scale_ratio, _tps_cam_dist_cur)
 
 	# 2. Orientasi tubuh RE4 Remake:
 	# - Saat membidik pistol: tubuh terkunci lurus menghadap kamera untuk 8-way strafe/backpedal.

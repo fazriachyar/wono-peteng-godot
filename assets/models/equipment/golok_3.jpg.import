@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dr1fud86iqey2"
-path="res://.godot/imported/golok_3.jpg-799512ab1d13d2e49898f4db0d6b6b85.ctex"
+path.s3tc="res://.godot/imported/golok_3.jpg-799512ab1d13d2e49898f4db0d6b6b85.s3tc.ctex"
+path.etc2="res://.godot/imported/golok_3.jpg-799512ab1d13d2e49898f4db0d6b6b85.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7f0a215922777d4e86bb4539237c6a6b"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/equipment/golok_3.jpg"
-dest_files=["res://.godot/imported/golok_3.jpg-799512ab1d13d2e49898f4db0d6b6b85.ctex"]
+dest_files=["res://.godot/imported/golok_3.jpg-799512ab1d13d2e49898f4db0d6b6b85.s3tc.ctex", "res://.godot/imported/golok_3.jpg-799512ab1d13d2e49898f4db0d6b6b85.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -43,4 +45,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

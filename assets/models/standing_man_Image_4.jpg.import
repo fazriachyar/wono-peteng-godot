@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b1gpb66yfh45c"
-path="res://.godot/imported/standing_man_Image_4.jpg-53ba0f1c2e25f3a9be2386023673ae94.ctex"
+path.s3tc="res://.godot/imported/standing_man_Image_4.jpg-53ba0f1c2e25f3a9be2386023673ae94.s3tc.ctex"
+path.etc2="res://.godot/imported/standing_man_Image_4.jpg-53ba0f1c2e25f3a9be2386023673ae94.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "69425350a3287864b61f65b6a85564ab"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/standing_man_Image_4.jpg"
-dest_files=["res://.godot/imported/standing_man_Image_4.jpg-53ba0f1c2e25f3a9be2386023673ae94.ctex"]
+dest_files=["res://.godot/imported/standing_man_Image_4.jpg-53ba0f1c2e25f3a9be2386023673ae94.s3tc.ctex", "res://.godot/imported/standing_man_Image_4.jpg-53ba0f1c2e25f3a9be2386023673ae94.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -43,4 +45,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

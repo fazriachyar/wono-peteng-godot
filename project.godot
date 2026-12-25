@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Wono Peteng"
 config/description="3D Survival Horror Hutan Indonesia — 7 Chapter Playable (v0.5.2)"
-config/version="1.3.22"
+config/version="1.3.23"
 run/main_scene="res://scenes/main.tscn"
 run/max_fps=60
 run/max_fps.mobile=30
@@ -345,8 +345,6 @@ use_item={
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
-renderer/rendering_method.macos="mobile"
-rendering_device/driver.macos="metal"
 textures/vram_compression/import_s3tc_bptc=true
 textures/vram_compression/import_etc2_astc=true
 lights_and_shadows/directional_shadow/size=2048
