@@ -1172,7 +1172,7 @@ func _physics_process(delta: float) -> void:
 		var target_body_z: float = 0.08 + (0.14 if sprinting else 0.0) + look_down_t * 0.11
 		_character_root.position.z = lerpf(_character_root.position.z, target_body_z, 1.0 - exp(-12.0 * delta))
 	_update_camera_perspective_blend(delta, input_vec, is_moving, sprinting)
-	elif equipment_rig != null:
+	if not GameManager.third_person_camera and equipment_rig != null:
 		equipment_rig.update_animation(delta, is_moving, sprinting, _pitch, bob_y, is_sneaking, not is_on_floor())
 
 	# Flashlight sync & burst flicker (baterai lemah <20% + interferensi entitas horor mendekat)
