@@ -3749,6 +3749,9 @@ static func play_npc_animation(anim_player: AnimationPlayer, preferred: String, 
 	if anim_list.is_empty():
 		return
 	var pref_low: String = preferred.to_lower()
+	# Semua kondisi berbicara (cutscene & dialog NPC) memakai animasi idle natural agar tidak stay di pose talking
+	if pref_low.contains("talking"):
+		pref_low = "sitting_idle" if pref_low.begins_with("sitting") else "idle"
 	var chosen: String = ""
 	for a: String in anim_list:
 		var alow: String = a.to_lower()
