@@ -802,7 +802,7 @@ func trigger_interact() -> void:
 				if is_npc_talk:
 					pass
 				elif is_door_or_gate:
-					_play_tps_action("door_interact", 0.65, 1.85, 0.35)
+					_play_tps_action("door_interact", 0.96, 1.55, 0.42)
 				elif is_pickup_item:
 					var horiz_spd_now: float = Vector2(velocity.x, velocity.z).length()
 					var moving_now: bool = horiz_spd_now > 0.75 or _virtual_move.length() > 0.22
@@ -812,7 +812,7 @@ func trigger_interact() -> void:
 					else:
 						_play_tps_action("pickup", 1.55, 2.90, 0.62)
 				else:
-					_play_tps_action("door_interact", 0.72, 1.55, 0.38)
+					_play_tps_action("door_interact", 0.85, 1.65, 0.38)
 		var prev_target: Interactable = _current_target
 		_current_target.interact()
 		_trigger_haptic(22 if is_chop else 12)
@@ -1466,50 +1466,68 @@ func _ensure_tps_model() -> void:
 	_build_tps_equipment_attachments()
 
 
-func _tps_norm_bone_key(bname: String) -> String:
-	var s: String = bname.to_lower()
-	for ch: String in [":", "_", "-", " ", "."]:
-		s = s.replace(ch, "")
-	return s
-
-
-func _tps_rel_basis_quat(root: Node, target: Node3D) -> Quaternion:
-	var b: Basis = Basis.IDENTITY
-	var cur: Node = target
-	while cur != null and cur != root:
-		if cur is Node3D:
-			b = (cur as Node3D).transform.basis.orthonormalized() * b
-		cur = cur.get_parent()
-	return b.get_rotation_quaternion().normalized()
-
-
 func _attach_tps_shared_interact_anim() -> void:
 	if _tps_anim == null or _tps_skeleton == null or _tps_model == null:
 		return
 	if _tps_anim.has_animation(&"door_interact"):
 		return
-	var ual_path: String = "res://assets/models/npcs/npc_shared_anims.glb"
-	if not ResourceLoader.exists(ual_path):
+	var door_glb_path: String = "res://assets/models/bima_open_door.glb"
+	if not ResourceLoader.exists(door_glb_path):
 		return
-	var packed: PackedScene = ResourceLoader.load(ual_path) as PackedScene
+	var packed: PackedScene = ResourceLoader.load(door_glb_path) as PackedScene
 	if packed == null:
 		return
 	var tmp: Node = packed.instantiate()
 	if tmp == null:
 		return
 	var src_ap: AnimationPlayer = null
-	var src_skel: Skeleton3D = null
 	var st: Array[Node] = [tmp]
 	while not st.is_empty():
 		var c: Node = st.pop_back()
 		if c is AnimationPlayer and src_ap == null:
 			src_ap = c as AnimationPlayer
-		elif c is Skeleton3D and src_skel == null:
-			src_skel = c as Skeleton3D
+			break
 		for ch: Node in c.get_children():
 			st.append(ch)
-	if src_ap == null or src_skel == null or not src_ap.has_animation_library(""):
+	if src_ap == null:
 		tmp.free()
+		return
+	var src_list: PackedStringArray = src_ap.get_animation_list()
+	if src_list.is_empty():
+		tmp.free()
+		return
+	var src_anim: Animation = src_ap.get_animation(src_list[0])
+	if src_anim == null:
+		tmp.free()
+		return
+	var ap_root: Node = _tps_anim.get_node_or_null(_tps_anim.root_node)
+	if ap_root == null:
+		tmp.free()
+		return
+	var dst_skel_path: NodePath = ap_root.get_path_to(_tps_skeleton)
+	var anim: Animation = Animation.new()
+	anim.length = src_anim.length
+	anim.loop_mode = Animation.LOOP_NONE
+	for t: int in range(src_anim.get_track_count()):
+		if src_anim.track_get_type(t) != Animation.TYPE_ROTATION_3D:
+			continue
+		var tpath: NodePath = src_anim.track_get_path(t)
+		if tpath.get_subname_count() < 1:
+			continue
+		var bn: String = String(tpath.get_subname(0))
+		if _tps_skeleton.find_bone(bn) < 0:
+			continue
+		var nt: int = anim.add_track(Animation.TYPE_ROTATION_3D)
+		anim.track_set_path(nt, NodePath(String(dst_skel_path) + ":" + bn))
+		anim.track_set_interpolation_type(nt, src_anim.track_get_interpolation_type(t))
+		for k: int in range(src_anim.track_get_key_count(t)):
+			var kt: float = src_anim.track_get_key_time(t, k)
+			var q_val: Quaternion = src_anim.track_get_key_value(t, k) as Quaternion
+			anim.rotation_track_insert_key(nt, kt, q_val.normalized())
+	var dst_lib: AnimationLibrary = _tps_anim.get_animation_library("")
+	if dst_lib != null:
+		dst_lib.add_animation(&"door_interact", anim)
+	tmp.free()
 		return
 	var src_lib: AnimationLibrary = src_ap.get_animation_library("")
 	if not src_lib.has_animation("Interact"):
