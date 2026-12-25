@@ -2044,14 +2044,14 @@ static func _spawn_rock_formation(
 
 # Slot model & tekstur gore Mini Boss 3 Bioma Bab 2 (siap diganti ke .glb rig baru per bioma kapan saja)
 const CH2_MINIBOSS_MODEL_PATHS: Dictionary = {
-	1: "res://assets/models/creepy_monster.glb",
-	2: "res://assets/models/creepy_monster.glb",
-	3: "res://assets/models/creepy_monster.glb",
+	1: "res://assets/models/monsters/miniboss_jurang_wood.glb",
+	2: "res://assets/models/monsters/miniboss_rawa_swamp.glb",
+	3: "res://assets/models/monsters/miniboss_rimba_pembalak.glb",
 }
 const CH2_MINIBOSS_GORE_TEXTURES: Dictionary = {
-	1: "res://assets/textures/monsters/miniboss_jurang_akar_gore.jpg",
-	2: "res://assets/textures/monsters/miniboss_rawa_kabut_gore.jpg",
-	3: "res://assets/textures/monsters/miniboss_rimba_pembalak_gore.jpg",
+	1: "",
+	2: "",
+	3: "",
 }
 static var _monster_scene_cache: Dictionary = {}
 static var _monster_gore_mat_cache: Dictionary = {}
@@ -3677,6 +3677,9 @@ static func _adapt_ual_library_for_skeleton(src_lib: AnimationLibrary, dst_skel:
 
 static func ensure_shared_npc_animations(anim_player: AnimationPlayer) -> void:
 	if anim_player == null or anim_player.has_animation_library("ual"):
+		return
+	# Model monster rig baru & NPC rig mandiri Mixamo sudah membawa animasi lengkap sendiri
+	if anim_player.has_animation("mutant_idle") or anim_player.has_animation("Idle_Talking"):
 		return
 	if not _shared_ual_loaded:
 		_shared_ual_loaded = true

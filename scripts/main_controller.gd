@@ -4445,7 +4445,7 @@ func _spawn_ch2_biome_miniboss(zone_i: int) -> void:
 	var mz: float = 36.0
 	var mx_off: float = 5.5
 	var max_hp: float = 150.0
-	var sc: float = 1.16
+	var sc: float = 0.96
 	var sp_p: float = 2.3
 	var sp_c: float = 4.0
 	var dmg: float = 22.0
@@ -4454,7 +4454,7 @@ func _spawn_ch2_biome_miniboss(zone_i: int) -> void:
 		mz = 28.0
 		mx_off = -6.0
 		max_hp = 155.0
-		sc = 1.15
+		sc = 0.95
 		sp_p = 2.2
 		sp_c = 3.9
 		dmg = 22.0
@@ -4463,7 +4463,7 @@ func _spawn_ch2_biome_miniboss(zone_i: int) -> void:
 		mz = 30.0
 		mx_off = 6.5
 		max_hp = 170.0
-		sc = 1.18
+		sc = 0.98
 		sp_p = 2.4
 		sp_c = 4.15
 		dmg = 24.0
