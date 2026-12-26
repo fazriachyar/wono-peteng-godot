@@ -7000,15 +7000,15 @@ func _update_day4_kalirejo_companions(delta: float) -> void:
 		if p_pos.z >= 50.0 and not bool(_day4_banter_played.get("b1", false)):
 			_day4_banter_played["b1"] = true
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_walk_banter_1.ogg", -1.5)
-			GameManager.push_notification("Obrolan di Gang Kampung", "Jaka: "Lumayan adem juga ya gang Desa Kalirejo ini..."  Bima: "Untung kalian mau ikut nemenin."", 15.0)
+			GameManager.push_notification("Obrolan di Gang Kampung", "Jaka: \"Lumayan adem juga ya gang Desa Kalirejo ini...\"  Bima: \"Untung kalian mau ikut nemenin.\"", 15.0)
 		elif p_pos.z >= 72.0 and not bool(_day4_banter_played.get("b2", false)):
 			_day4_banter_played["b2"] = true
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_walk_banter_2.ogg", -1.5)
-			GameManager.push_notification("Obrolan di Gang Kampung", "Sari: "Pernah dengar warga cerita soal Dukuh Sela nggak?"  Bima: "Di buku log pos memang ada beberapa catatan aneh di jalur utara."", 18.5)
+			GameManager.push_notification("Obrolan di Gang Kampung", "Sari: \"Pernah dengar warga cerita soal Dukuh Sela nggak?\"  Bima: \"Di buku log pos memang ada beberapa catatan aneh di jalur utara.\"", 18.5)
 		elif p_pos.z >= 110.0 and not bool(_day4_banter_played.get("b3", false)):
 			_day4_banter_played["b3"] = true
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_walk_banter_3.ogg", -1.5)
-			GameManager.push_notification("Menuju Hamparan Sawah", "Jaka: "Wah, di ujung gang langsung hamparan sawah luas ya."  Sari: "Tapi kabut di lereng atas Gunung Sela dari siang tadi nggak kunjung hilang."", 16.5)
+			GameManager.push_notification("Menuju Hamparan Sawah", "Jaka: \"Wah, di ujung gang langsung hamparan sawah luas ya.\"  Sari: \"Tapi kabut di lereng atas Gunung Sela dari siang tadi nggak kunjung hilang.\"", 16.5)
 
 		# Teguran Jaka / Sari jika pemain menjauh dari arah objektif gang warga
 		_day4_offroute_cd = maxf(0.0, _day4_offroute_cd - delta)
@@ -7030,7 +7030,7 @@ func _update_day4_kalirejo_companions(delta: float) -> void:
 				_day4_offroute_toggle += 1
 				if (_day4_offroute_toggle % 2) == 1:
 					AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_offroute_jaka.ogg", -1.0)
-					GameManager.push_notification("Jaka Mengingatkan", ""Eh Mas Bima, kayaknya bukan lewat sini deh! Tadi Pak Slamet bilang masuk gang warga ke arah selatan."", 7.0)
+					GameManager.push_notification("Jaka Mengingatkan", "\"Eh Mas Bima, kayaknya bukan lewat sini deh! Tadi Pak Slamet bilang masuk gang warga ke arah selatan.\"", 7.0)
 				else:
 					AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_offroute_sari.ogg", -1.0)
-					GameManager.push_notification("Sari Mengingatkan", ""Mas Bima, kita agak kejauhan dari arah tujuan nih. Ayo balik ke gang kampung, petani pompa airnya ada di sawah belakang."", 7.5)
+					GameManager.push_notification("Sari Mengingatkan", "\"Mas Bima, kita agak kejauhan dari arah tujuan nih. Ayo balik ke gang kampung, petani pompa airnya ada di sawah belakang.\"", 7.5)
