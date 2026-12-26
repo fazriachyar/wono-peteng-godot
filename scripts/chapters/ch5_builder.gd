@@ -1828,128 +1828,52 @@ static func _build_kalirejo_living_landscape(
 	var sr_b: MeshInstance3D = ChapterHelpers.spawn_box(saung, "RoofB", Vector3(0.0, 2.86, 0.82), Vector3(4.2, 0.16, 2.2), roof_mat, false)
 	sr_b.rotation_degrees.x = 22.0
 
-	# --- 4. GUNUNG STRATOVOLCANO JAWA MEGAH DI CAKRAWALA + DUSUN DESA SELA DI KAKI LERENG BAWAH ---
-	var m_st: SurfaceTool = SurfaceTool.new()
-	m_st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var cols_m: int = 88
-	var rows_m: int = 42
-	var x_min_m: float = -270.0
-	var x_max_m: float = 294.0
-	var z_min_m: float = 216.0
-	var z_max_m: float = 358.0
-	var m_pts: Array[Vector3] = []
-	for rz: int in range(rows_m + 1):
-		var zm: float = lerpf(z_min_m, z_max_m, float(rz) / float(rows_m))
-		for cx: int in range(cols_m + 1):
-			var xm: float = lerpf(x_min_m, x_max_m, float(cx) / float(cols_m))
-			m_pts.append(Vector3(xm, _gunung_sela_height(xm, zm), zm))
-	var stride_m: int = cols_m + 1
-	for rz: int in range(rows_m):
-		for cx: int in range(cols_m):
-			var i0: int = rz * stride_m + cx
-			var i1: int = i0 + 1
-			var i2: int = i0 + stride_m
-			var i3: int = i2 + 1
-			m_st.add_vertex(m_pts[i0])
-			m_st.add_vertex(m_pts[i1])
-			m_st.add_vertex(m_pts[i2])
-			m_st.add_vertex(m_pts[i1])
-			m_st.add_vertex(m_pts[i3])
-			m_st.add_vertex(m_pts[i2])
-	m_st.generate_normals()
+	# --- 4. PANORAMA GUNUNG SELA & DUSUN KAKI GUNUNG FOTOREALISTIS (CURVED 2K MATTE-PAINTING BACKDROP, 1 DRAW CALL!) ---
+	var v_st: SurfaceTool = SurfaceTool.new()
+	v_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var segs_v: int = 32
+	var arc_rad: float = deg_to_rad(132.0)
+	var v_radius: float = 168.0
+	var v_center: Vector3 = Vector3(gx_end, 0.0, 146.0)
+	var y_bot: float = -4.0
+	var y_top: float = 152.0
+	for vi: int in range(segs_v):
+		var u0: float = float(vi) / float(segs_v)
+		var u1: float = float(vi + 1) / float(segs_v)
+		var a0: float = lerpf(-arc_rad * 0.5, arc_rad * 0.5, u0)
+		var a1: float = lerpf(-arc_rad * 0.5, arc_rad * 0.5, u1)
+		var p0_xz: Vector3 = Vector3(v_center.x + sin(a0) * v_radius, 0.0, v_center.z + cos(a0) * v_radius)
+		var p1_xz: Vector3 = Vector3(v_center.x + sin(a1) * v_radius, 0.0, v_center.z + cos(a1) * v_radius)
+		var n0: Vector3 = Vector3(-sin(a0), 0.0, -cos(a0))
+		var n1: Vector3 = Vector3(-sin(a1), 0.0, -cos(a1))
+		var b0: Vector3 = Vector3(p0_xz.x, y_bot, p0_xz.z)
+		var b1: Vector3 = Vector3(p1_xz.x, y_bot, p1_xz.z)
+		var t0: Vector3 = Vector3(p0_xz.x, y_top, p0_xz.z)
+		var t1: Vector3 = Vector3(p1_xz.x, y_top, p1_xz.z)
+		# UV.x: 0 = left (-X) when facing +Z from sawah, 1 = right (+X); UV.y: 1 = bottom, 0 = top
+		v_st.set_normal(n0); v_st.set_uv(Vector2(1.0 - u0, 1.0)); v_st.add_vertex(b0)
+		v_st.set_normal(n1); v_st.set_uv(Vector2(1.0 - u1, 1.0)); v_st.add_vertex(b1)
+		v_st.set_normal(n1); v_st.set_uv(Vector2(1.0 - u1, 0.0)); v_st.add_vertex(t1)
+		v_st.set_normal(n0); v_st.set_uv(Vector2(1.0 - u0, 1.0)); v_st.add_vertex(b0)
+		v_st.set_normal(n1); v_st.set_uv(Vector2(1.0 - u1, 0.0)); v_st.add_vertex(t1)
+		v_st.set_normal(n0); v_st.set_uv(Vector2(1.0 - u0, 0.0)); v_st.add_vertex(t0)
+
 	var m_mat: ShaderMaterial = ShaderMaterial.new()
 	m_mat.shader = ResourceLoader.load("res://shaders/distant_mountain.gdshader") as Shader
-	if ResourceLoader.exists("res://assets/textures/cliff_rock_dark.png"):
-		m_mat.set_shader_parameter("rock_tex", ResourceLoader.load("res://assets/textures/cliff_rock_dark.png"))
-	if ResourceLoader.exists("res://assets/textures/mossy_bark.png"):
-		m_mat.set_shader_parameter("forest_tex", ResourceLoader.load("res://assets/textures/mossy_bark.png"))
-	m_mat.set_shader_parameter("peak_xz", Vector2(12.0, 294.0))
-	m_mat.set_shader_parameter("peak_height", 94.0)
+	if ResourceLoader.exists("res://assets/textures/gunung_sela_vista_alpha.png"):
+		m_mat.set_shader_parameter("vista_tex", ResourceLoader.load("res://assets/textures/gunung_sela_vista_alpha.png"))
 	m_mat.set_shader_parameter("is_daytime", 1.0 if is_ch1_day_mode else 0.0)
+	m_mat.set_shader_parameter("alpha_scissor_threshold", 0.35)
+	m_mat.set_shader_parameter("day_haze_color", Color(0.46, 0.62, 0.76))
+	m_mat.set_shader_parameter("day_haze_mix", 0.22)
+	m_mat.set_shader_parameter("exposure_scale", 0.92)
 	var m_mi: MeshInstance3D = MeshInstance3D.new()
 	m_mi.name = "GunungSelaDistantPeak"
-	m_mi.mesh = m_st.commit()
+	m_mi.mesh = v_st.commit()
 	m_mi.material_override = m_mat
 	m_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	m_mi.visibility_range_end = 0.0
 	land.add_child(m_mi)
-
-	# Siluet Dusun Desa Sela menapak alami di kaki lereng bawah gunung di balik pepohonan (seperti foto referensi!)
-	var sela_roof_xforms: Array[Transform3D] = []
-	var sela_wall_xforms: Array[Transform3D] = []
-	var sela_xzs: Array[Vector2] = [
-		Vector2(10.0, 212.0), Vector2(3.5, 213.5), Vector2(16.8, 213.0),
-		Vector2(-4.0, 214.5), Vector2(23.5, 214.0), Vector2(7.0, 217.5),
-		Vector2(14.0, 218.0), Vector2(29.0, 215.5), Vector2(-10.5, 216.0),
-		Vector2(20.0, 219.0), Vector2(0.5, 218.5), Vector2(35.0, 216.5),
-	]
-	for si: int in range(sela_xzs.size()):
-		var sxz: Vector2 = sela_xzs[si]
-		var sy: float = maxf(0.0, _gunung_sela_height(sxz.x, sxz.y))
-		var sc_s: float = 1.45 if si == 0 else rng.randf_range(0.95, 1.28)
-		var rot_s: Basis = Basis(Vector3.UP, rng.randf_range(-0.28, 0.28)).scaled(Vector3(sc_s, sc_s, sc_s))
-		sela_wall_xforms.append(Transform3D(rot_s, Vector3(sxz.x, sy + 1.05 * sc_s, sxz.y)))
-		sela_roof_xforms.append(Transform3D(rot_s, Vector3(sxz.x, sy + 2.55 * sc_s, sxz.y)))
-	# Kubah masjid putih kecil khas desa Jawa di kaki gunung
-	var dome_mat: StandardMaterial3D = StandardMaterial3D.new()
-	dome_mat.albedo_color = Color(0.84, 0.87, 0.90) if is_ch1_day_mode else Color(0.24, 0.26, 0.28)
-	dome_mat.roughness = 0.42
-	dome_mat.metallic = 0.28
-	dome_mat.disable_fog = true
-	var dome_mesh: SphereMesh = SphereMesh.new()
-	dome_mesh.radius = 1.65
-	dome_mesh.height = 2.6
-	dome_mesh.radial_segments = 12
-	dome_mesh.rings = 8
-	var dome_mi: MeshInstance3D = MeshInstance3D.new()
-	dome_mi.name = "DistantDesaSelaMosqueDome"
-	dome_mi.mesh = dome_mesh
-	dome_mi.material_override = dome_mat
-	dome_mi.position = Vector3(13.5, maxf(0.0, _gunung_sela_height(13.5, 215.0)) + 4.8, 215.0)
-	dome_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	dome_mi.visibility_range_end = 0.0
-	land.add_child(dome_mi)
-
-	var sw_mesh: BoxMesh = BoxMesh.new()
-	sw_mesh.size = Vector3(2.8, 1.8, 2.4)
-	var sw_mm: MultiMesh = MultiMesh.new()
-	sw_mm.transform_format = MultiMesh.TRANSFORM_3D
-	sw_mm.mesh = sw_mesh
-	sw_mm.instance_count = sela_wall_xforms.size()
-	for i: int in range(sela_wall_xforms.size()):
-		sw_mm.set_instance_transform(i, sela_wall_xforms[i])
-	var sw_mat: StandardMaterial3D = StandardMaterial3D.new()
-	sw_mat.albedo_color = Color(0.56, 0.58, 0.56) if is_ch1_day_mode else Color(0.18, 0.17, 0.16)
-	sw_mat.roughness = 0.94
-	sw_mat.disable_fog = true
-	var sw_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	sw_mmi.name = "DistantDesaSelaWallsMM"
-	sw_mmi.multimesh = sw_mm
-	sw_mmi.material_override = sw_mat
-	sw_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	sw_mmi.visibility_range_end = 0.0
-	land.add_child(sw_mmi)
-
-	var sr_mesh: PrismMesh = PrismMesh.new()
-	sr_mesh.size = Vector3(3.4, 1.55, 3.0)
-	var sr_mm: MultiMesh = MultiMesh.new()
-	sr_mm.transform_format = MultiMesh.TRANSFORM_3D
-	sr_mm.mesh = sr_mesh
-	sr_mm.instance_count = sela_roof_xforms.size()
-	for i: int in range(sela_roof_xforms.size()):
-		sr_mm.set_instance_transform(i, sela_roof_xforms[i])
-	var sr_mat: StandardMaterial3D = StandardMaterial3D.new()
-	sr_mat.albedo_color = Color(0.42, 0.30, 0.25) if is_ch1_day_mode else Color(0.14, 0.10, 0.09)
-	sr_mat.roughness = 0.92
-	sr_mat.disable_fog = true
-	var sr_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	sr_mmi.name = "DistantDesaSelaRoofsMM"
-	sr_mmi.multimesh = sr_mm
-	sr_mmi.material_override = sr_mat
-	sr_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	sr_mmi.visibility_range_end = 0.0
-	land.add_child(sr_mmi)
-
 
 static func _build_kalirejo_village_life_props(
 	hq_root: Node3D,
