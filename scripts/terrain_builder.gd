@@ -687,6 +687,32 @@ static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 	body.add_child(col)
 	mi.add_child(body)
 
+	# Dinding tak terlihat (invisible wall) berjarak 2 meter dari tepi ujung map di 4 sisi (termasuk ending map)
+	var edge_walls: StaticBody3D = StaticBody3D.new()
+	edge_walls.name = "MapEdgeInvisibleWalls"
+	edge_walls.collision_layer = 1
+	edge_walls.collision_mask = 0
+	var wall_inset: float = 2.0
+	var wall_limit: float = maxf(10.0, half_extent - wall_inset)
+	var wall_thickness: float = 2.0
+	var wall_height: float = 160.0
+	var wall_span: float = wall_limit * 2.0 + wall_thickness * 2.0
+	var wall_specs: Array[Dictionary] = [
+		{"name": "WallNorth", "pos": Vector3(0.0, 20.0, -(wall_limit + wall_thickness * 0.5)), "size": Vector3(wall_span, wall_height, wall_thickness)},
+		{"name": "WallSouth", "pos": Vector3(0.0, 20.0, wall_limit + wall_thickness * 0.5), "size": Vector3(wall_span, wall_height, wall_thickness)},
+		{"name": "WallWest", "pos": Vector3(-(wall_limit + wall_thickness * 0.5), 20.0, 0.0), "size": Vector3(wall_thickness, wall_height, wall_span)},
+		{"name": "WallEast", "pos": Vector3(wall_limit + wall_thickness * 0.5, 20.0, 0.0), "size": Vector3(wall_thickness, wall_height, wall_span)},
+	]
+	for ws: Dictionary in wall_specs:
+		var wcol: CollisionShape3D = CollisionShape3D.new()
+		wcol.name = str(ws["name"])
+		var wbox: BoxShape3D = BoxShape3D.new()
+		wbox.size = ws["size"] as Vector3
+		wcol.shape = wbox
+		wcol.position = ws["pos"] as Vector3
+		edge_walls.add_child(wcol)
+	mi.add_child(edge_walls)
+
 	return mi
 
 

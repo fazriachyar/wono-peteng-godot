@@ -11,6 +11,7 @@ extends StaticBody3D
 @export var interact_radius: float = 3.2
 
 var used: bool = false
+static var last_interacted_node: Interactable = null
 
 
 func _ready() -> void:
@@ -179,6 +180,7 @@ func interact() -> void:
 		return
 
 	if not action_id.is_empty():
+		Interactable.last_interacted_node = self
 		var success: bool = QuestManager.handle_story_action(action_id)
 		if success:
 			GameManager.trigger_haptic(14, 0.28)
@@ -213,6 +215,9 @@ func interact() -> void:
 			if one_shot:
 				used = true
 			if disappear_on_use:
-				visible = false
-				collision_layer = 0
-				queue_free()
+				if has_meta("defer_hide_after_cutscene") and bool(get_meta("defer_hide_after_cutscene", false)):
+					collision_layer = 0
+				else:
+					visible = false
+					collision_layer = 0
+					queue_free()

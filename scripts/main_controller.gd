@@ -174,6 +174,7 @@ var _intro_bima_anim: AnimationPlayer = null
 
 var _story_cs_active: bool = false
 var _story_cs_id: String = ""
+var _cs_deferred_hide_item: Interactable = null
 var _story_cs_time: float = 0.0
 var _story_cs_duration: float = 5.0
 var _story_cs_voice_played: bool = false
@@ -1956,10 +1957,26 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_spawn_day2_darma_apparition(Vector3(0.0, darma_y, -34.0), Vector3(2.4, darma_y, -13.5))
 			subtitle = "Bima: \"Kabel antenanya ketarik lepas. Eh, tunggu! Siapa tuh yang berdiri di balik kabut?! Hei!! ...Kok langsung hilang?!\""
 		"first_item_mushroom", "first_item_berry", "first_item_honey", "first_item_resin":
-			_story_cs_cam_start = p_pos + Vector3(0.0, 1.55, 0.0) - fwd * 1.6 + side * 0.9
-			_story_cs_cam_end = p_pos + Vector3(0.0, 1.25, 0.0) + fwd * 0.2 - side * 0.7
-			_story_cs_look_start = p_pos + Vector3(0.0, 0.55, 0.0) + fwd * 1.4
-			_story_cs_look_end = p_pos + Vector3(0.0, 0.45, 0.0) + fwd * 1.5
+			if is_instance_valid(Interactable.last_interacted_node):
+				_cs_deferred_hide_item = Interactable.last_interacted_node
+				_cs_deferred_hide_item.set_meta("defer_hide_after_cutscene", true)
+				_cs_deferred_hide_item.visible = true
+				_cs_deferred_hide_item.collision_layer = 0
+				var item_pos: Vector3 = _cs_deferred_hide_item.global_position
+				var item_y_off: float = 0.16 if cutscene_id == "first_item_mushroom" else 0.56
+				var to_item: Vector3 = item_pos - p_pos
+				to_item.y = 0.0
+				var item_dir: Vector3 = to_item.normalized() if to_item.length_squared() > 0.01 else fwd
+				var item_side: Vector3 = Vector3(-item_dir.z, 0.0, item_dir.x)
+				_story_cs_cam_start = item_pos + Vector3(0.0, item_y_off + 0.95, 0.0) - item_dir * 1.85 + item_side * 0.85
+				_story_cs_cam_end = item_pos + Vector3(0.0, item_y_off + 0.55, 0.0) - item_dir * 1.15 - item_side * 0.65
+				_story_cs_look_start = item_pos + Vector3(0.0, item_y_off, 0.0)
+				_story_cs_look_end = item_pos + Vector3(0.0, item_y_off - 0.04, 0.0)
+			else:
+				_story_cs_cam_start = p_pos + Vector3(0.0, 1.55, 0.0) - fwd * 1.6 + side * 0.9
+				_story_cs_cam_end = p_pos + Vector3(0.0, 1.25, 0.0) + fwd * 0.2 - side * 0.7
+				_story_cs_look_start = p_pos + Vector3(0.0, 0.55, 0.0) + fwd * 1.4
+				_story_cs_look_end = p_pos + Vector3(0.0, 0.45, 0.0) + fwd * 1.5
 			match cutscene_id:
 				"first_item_mushroom":
 					_story_cs_duration = 7.6
@@ -3645,6 +3662,17 @@ func _finish_story_cutscene() -> void:
 	_clear_story_bima()
 	_clear_day2_darma_apparition()
 	_cs_ch4_bima_anim = null
+	if is_instance_valid(_cs_deferred_hide_item):
+		var deferred_it: Interactable = _cs_deferred_hide_item
+		_cs_deferred_hide_item = null
+		if deferred_it.has_meta("defer_hide_after_cutscene"):
+			deferred_it.remove_meta("defer_hide_after_cutscene")
+		deferred_it.visible = false
+		deferred_it.collision_layer = 0
+		if deferred_it.disappear_on_use:
+			deferred_it.queue_free()
+	else:
+		_cs_deferred_hide_item = null
 	if mobile_hud.has_method("hide_cutscene_choices"):
 		mobile_hud.call("hide_cutscene_choices")
 	if mobile_hud.has_method("set_cutscene_fade"):
@@ -5428,8 +5456,9 @@ func _sync_ch1_day_props() -> void:
 		for c: Node in fg_group.get_children():
 			if c is Interactable:
 				var it_f: Interactable = c as Interactable
+				var keep_for_cs: bool = (_story_cs_active and _story_cs_id.begins_with("first_item_") and it_f == _cs_deferred_hide_item)
 				var active_f: bool = (day == 3 and not it_f.used and fg_idx < QuestManager.ch1_forage_collected.size() and not QuestManager.ch1_forage_collected[fg_idx])
-				it_f.visible = active_f
+				it_f.visible = active_f or keep_for_cs
 				it_f.collision_layer = 4 if active_f else 0
 				fg_idx += 1
 
