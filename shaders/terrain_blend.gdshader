@@ -55,7 +55,7 @@ void fragment() {
 
 	// Steep slope -> automatic mossy volcanic rock outcrop
 	float slope = 1.0 - clamp(v_world_normal.y, 0.0, 1.0);
-	float rock_w = smoothstep(0.16, 0.42, slope) * (1.0 - road_w);
+	float rock_w = smoothstep(0.16, 0.42, slope) * (1.0 - road_w) * (1.0 - trail_w * 0.88);
 
 	vec2 base_uv = v_world_pos.xz * detail_scale;
 	vec3 forest_col;

@@ -78,8 +78,8 @@ static func _dist_seg_2d(p: Vector2, a: Vector2, b: Vector2) -> float:
 static func ch2_trail_x(z: float) -> float:
 	# Jalur setapak berliku panjang (~170-190m); variasi kelok-kelok berubah tiap loop P.T.
 	var mask_south: float = smoothstep(-104.0, -82.0, z)
-	var north_start: float = 42.0 if ch2_biome == 0 else 64.0
-	var north_end: float = 57.0 if ch2_biome == 0 else 80.0
+	var north_start: float = 42.0 if ch2_biome == 0 else 48.0
+	var north_end: float = 57.0 if ch2_biome == 0 else 78.0
 	var mask_north: float = 1.0 - smoothstep(north_start, north_end, z)
 	var env_mask: float = mask_south * mask_north
 
@@ -96,6 +96,12 @@ static func ch2_trail_x(z: float) -> float:
 		+ sin(z * 0.092 - phase_a * 0.5) * 3.8
 	) * flip
 	return curve * env_mask
+
+
+static func ch2_trail_perp_dist(x: float, z: float) -> float:
+	var tx: float = ch2_trail_x(z)
+	var dtx_dz: float = ch2_trail_x(z + 0.5) - ch2_trail_x(z - 0.5)
+	return absf(x - tx) / sqrt(1.0 + dtx_dz * dtx_dz)
 
 
 static func ch2_fork_trail_dist(x: float, z: float) -> float:
@@ -241,12 +247,12 @@ static func ch1_mountain_trail_profile_y(z: float) -> float:
 static func height_at(x: float, z: float, is_ch2: bool) -> float:
 	_ensure_noise()
 	if is_ch2:
-		var trail_dist: float = absf(x - ch2_trail_x(z))
+		var trail_dist: float = ch2_trail_perp_dist(x, z)
 		if ch2_biome == 0:
 			trail_dist = minf(trail_dist, ch2_fork_trail_dist(x, z))
 
 		var has_cave: bool = (ch2_biome != 0)
-		var cave_flat: float = (smoothstep(74.0, 82.0, z) * (1.0 - smoothstep(15.5, 22.0, absf(x)))) if has_cave else 0.0
+		var cave_flat: float = (smoothstep(64.0, 80.0, z) * (1.0 - smoothstep(15.5, 22.0, absf(x)))) if has_cave else 0.0
 		var spawn_flat: float = 1.0 - smoothstep(4.0, 11.0, Vector2(x, z + 109.0).length())
 		var off_path: float = smoothstep(1.6, 5.2, trail_dist)
 		var path_factor: float = mix_f(0.28, 1.0, off_path)
@@ -257,7 +263,7 @@ static func height_at(x: float, z: float, is_ch2: bool) -> float:
 		var biome_offset: float = 0.0
 		if ch2_biome == 1:
 			# Jurang Akar Keramat: tebing jurang curam mengapit kedua sisi jalur
-			var ravine_wall: float = smoothstep(22.0, 58.0, absf(x - ch2_trail_x(z))) * 15.0
+			var ravine_wall: float = smoothstep(22.0, 58.0, trail_dist) * 15.0
 			biome_offset += ravine_wall * (1.0 - cave_flat * 0.95) * (1.0 - spawn_flat * 0.9)
 		elif ch2_biome == 2:
 			# Rawa Lembah Kabut: cekungan lembah rawa datar & tergenang air di z = -55..62
@@ -492,15 +498,18 @@ static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 			var trail_w: float = 0.0
 			var dist_from_trail: float = absf(x)
 			if is_ch2:
-				dist_from_trail = absf(x - ch2_trail_x(z))
+				dist_from_trail = ch2_trail_perp_dist(x, z)
 				var fork_d: float = ch2_fork_trail_dist(x, z)
 				if ch2_biome == 0:
 					dist_from_trail = minf(dist_from_trail, fork_d)
 					if z > -115.0 and z < 94.0:
-						trail_w = (1.0 - smoothstep(1.15, 2.65, dist_from_trail)) * 0.88
+						trail_w = (1.0 - smoothstep(1.35, 3.0, dist_from_trail)) * 0.90
 				else:
-					if z > -115.0 and z < 83.0:
-						trail_w = (1.0 - smoothstep(1.1, 2.5, dist_from_trail)) * 0.86
+					if z > -115.0 and z < 86.0:
+						var cave_end_fade: float = 1.0 - smoothstep(82.0, 86.0, z)
+						trail_w = (1.0 - smoothstep(1.45, 3.15, dist_from_trail)) * 0.90 * cave_end_fade
+						var cave_mouth_d: float = Vector2(x, z - 80.5).length()
+						trail_w = maxf(trail_w, (1.0 - smoothstep(2.6, 5.4, cave_mouth_d)) * 0.86 * cave_end_fade)
 					if ch2_biome == 3:
 						var camp_d: float = Vector2(x - (ch2_trail_x(-6.0) + 9.5), z + 6.0).length()
 						trail_w = maxf(trail_w, (1.0 - smoothstep(5.0, 11.5, camp_d)) * 0.82)

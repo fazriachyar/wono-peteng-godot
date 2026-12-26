@@ -1,1 +1,1 @@
-fix(v384 / v1.3.100): tahan item consumable tetap tampil selama cutscene penemuan pertama & tambah invisible wall 2m dari tepi map (termasuk ending map)
+fix(v385 / v1.3.101): perbaiki jalur tanah Jurang Akar menuju gua (jarak tegak lurus, transisi landai & shader lereng tidak hapus trail) + kumulatif v384

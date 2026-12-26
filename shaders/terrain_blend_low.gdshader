@@ -17,7 +17,7 @@ void vertex() {
 	vec3 wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	v_uv = wp.xz * detail_scale;
 	float slope = 1.0 - clamp(wn.y, 0.0, 1.0);
-	v_rock_w = smoothstep(0.16, 0.42, slope) * (1.0 - clamp(COLOR.b, 0.0, 1.0));
+	v_rock_w = smoothstep(0.16, 0.42, slope) * (1.0 - clamp(COLOR.b, 0.0, 1.0)) * (1.0 - clamp(COLOR.r, 0.0, 1.0) * 0.88);
 }
 
 void fragment() {
