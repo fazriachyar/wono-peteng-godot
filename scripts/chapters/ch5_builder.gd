@@ -2100,15 +2100,15 @@ static func _build_kalirejo_living_landscape(
 	ug_rng.seed = 44781
 	var fern_xforms: Array[Transform3D] = []
 	var fern_count: int = 280 if is_low else 560
-	for fi: int in range(fern_count):
-		var is_front_band: bool = (fi < int(float(fern_count) * 0.65))
-		var fx: float = ug_rng.randf_range(-115.0, 125.0) if is_front_band else ug_rng.randf_range(-155.0, 165.0)
-		var fz: float = ug_rng.randf_range(191.2, 216.0) if is_front_band else ug_rng.randf_range(216.0, 244.0)
-		var fy: float = _kalirejo_foothill_height(fx, fz)
-		var fsc_w: float = ug_rng.randf_range(1.15, 2.25)
-		var fsc_h: float = fsc_w * ug_rng.randf_range(0.82, 1.18)
-		var fb: Basis = Basis(Vector3.UP, ug_rng.randf_range(0.0, TAU)).scaled(Vector3(fsc_w, fsc_h, fsc_w))
-		fern_xforms.append(Transform3D(fb, Vector3(fx, fy - 0.14, fz)))
+	for ug_i: int in range(fern_count):
+		var is_front_band: bool = (ug_i < int(float(fern_count) * 0.65))
+		var ug_x: float = ug_rng.randf_range(-115.0, 125.0) if is_front_band else ug_rng.randf_range(-155.0, 165.0)
+		var ug_z: float = ug_rng.randf_range(191.2, 216.0) if is_front_band else ug_rng.randf_range(216.0, 244.0)
+		var ug_y: float = _kalirejo_foothill_height(ug_x, ug_z)
+		var ug_sw: float = ug_rng.randf_range(1.15, 2.25)
+		var ug_sh: float = ug_sw * ug_rng.randf_range(0.82, 1.18)
+		var ug_b: Basis = Basis(Vector3.UP, ug_rng.randf_range(0.0, TAU)).scaled(Vector3(ug_sw, ug_sh, ug_sw))
+		fern_xforms.append(Transform3D(ug_b, Vector3(ug_x, ug_y - 0.14, ug_z)))
 	if not fern_xforms.is_empty():
 		var fern_mat: ShaderMaterial = ShaderMaterial.new()
 		fern_mat.shader = ResourceLoader.load(grass_sh_path) as Shader
