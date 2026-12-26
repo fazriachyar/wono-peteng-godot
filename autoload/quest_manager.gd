@@ -2381,48 +2381,6 @@ func is_action_available(action_id: String) -> bool:
 			return GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV
 		"harvest_mushroom", "forage_mushroom":
 			return true
-		"ch2_armory_key":
-			if ch2_armory_key_found:
-				return false
-			if not is_armory_secret_unlocked():
-				GameManager.push_notification("Kotak Besi Berkarat", "Terkunci rapat oleh segel dinas lama.", 3.0)
-				return false
-			ch2_armory_key_found = true
-			AudioManager.play_sfx("res://assets/audio/sfx/ch4_lever_clank.ogg", -6.0, 0.05)
-			_add_log("Rahasia Regu 1996 - Kunci Lemari Senjata", "Menemukan Kunci Gembok Lemari Senjata Pos Induk di ceruk tersembunyi Jurang Akar. Hanya bisa dibuka saat darurat di Ruang Arsip Pos Induk (Bab 5).")
-			GameManager.push_notification("Item Rahasia Didapat!", "Kunci Lemari Senjata Regu 1996 disimpan ke tas.", 4.6)
-			inventory_updated.emit()
-			quest_updated.emit()
-			return true
-		"ch5_armory_locker":
-			if ch5_handgun_found:
-				return false
-			if not ch2_armory_key_found:
-				AudioManager.play_sfx("res://assets/audio/sfx/door_locked.ogg", -6.0, 0.05)
-				GameManager.push_notification("Lemari Senjata Terkunci", "Gembok baja Regu 1996. Butuh kunci khusus yang hilang di Jurang Akar.", 4.0)
-				return false
-			if not GameManager.ch5_archive_1966_found:
-				AudioManager.play_sfx("res://assets/audio/sfx/door_locked.ogg", -6.0, 0.05)
-				GameManager.push_notification("Kunci Elektronik Aktif", "Kunci darurat lemari hanya terlepas otomatis bila listrik Pos Induk padam!", 4.2)
-				return false
-			ch5_handgun_found = true
-			AudioManager.play_sfx("res://assets/audio/sfx/sfx_handgun_rack.ogg", -4.0, 0.04)
-			_add_log("Rahasia Regu 1996 - Pistol Dinas (Kosong)", "Mengambil Pistol Dinas Polhut 1996 (HK USP 9mm) dari lemari besi saat listrik padam. Magasinnya kosong; cari amunisi sisa milik Pak Darma di dekat Pendopo Petilasan.")
-			GameManager.push_notification("Pistol Dinas Polhut 1996 (Kosong)", "Masuk ke Equipment! Cari magasin 9mm Pak Darma di gerbang Bab 7 untuk menggunakannya.", 5.2)
-			inventory_updated.emit()
-			quest_updated.emit()
-			return true
-		"ch7_pickup_handgun_ammo":
-			if ch7_handgun_ammo_found or not ch5_handgun_found:
-				return false
-			ch7_handgun_ammo_found = true
-			handgun_ammo = 5
-			AudioManager.play_sfx("res://assets/audio/sfx/sfx_handgun_rack.ogg", -3.0, 0.03)
-			_add_log("Warisan Regu 1996 - Pistol Siap Pakai", "Menemukan magasin 9mm berisi 5 peluru di tas lapangan Pak Darma. Pistol Dinas Polhut 1996 kini siap digunakan di Pendopo Petilasan!")
-			GameManager.push_notification("Pistol Dinas Siap! (5 Peluru)", "Gunakan tombol Pistol di HUD (atau tombol 3) untuk menembak Penunggu & Boss!", 5.5)
-			inventory_updated.emit()
-			quest_updated.emit()
-			return true
 		"day4_shop_warung":
 			return (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV) or GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5
 		"ch1_bus_to_office":
@@ -3275,6 +3233,55 @@ func handle_story_action(action_id: String) -> bool:
 			_add_log("Buku Log Terakhir & Peta Dukuh Sela", "Di balik sampul Buku Log Terakhir terselip Peta Jalur Rahasia menuju Desa Kosong Dukuh Sela lewat Jembatan Jurang Kabut! (Tersimpan di HP -> Arsip Foto)")
 			GameManager.horror_pulse.emit(0.7)
 			GameManager.cutscene_requested.emit("clue_final_log")
+
+		# === RAHASIA SENJATA REGU 1996 (CH2 -> CH5 -> CH7) ===
+		"ch2_armory_key":
+			if ch2_armory_key_found:
+				return false
+			if not is_armory_secret_unlocked():
+				GameManager.push_notification("Kotak Besi Berkarat", "Terkunci rapat oleh segel dinas lama.", 3.0)
+				return false
+			ch2_armory_key_found = true
+			AudioManager.play_sfx("res://assets/audio/sfx/ch4_lever_clank.ogg", -6.0, 0.05)
+			_add_log("Rahasia Regu 1996 - Kunci Lemari Senjata", "Menemukan Kunci Gembok Lemari Senjata Pos Induk di ceruk tersembunyi Jurang Akar. Hanya bisa dibuka saat darurat di Ruang Arsip Pos Induk (Bab 5).")
+			GameManager.push_notification("Item Rahasia Didapat!", "Kunci Lemari Senjata Regu 1996 disimpan ke tas.", 4.6)
+			inventory_updated.emit()
+			quest_updated.emit()
+			GameManager.save_game()
+			return true
+
+		"ch5_armory_locker":
+			if ch5_handgun_found:
+				return false
+			if not ch2_armory_key_found:
+				AudioManager.play_sfx("res://assets/audio/sfx/door_lock.ogg", -6.0, 0.05)
+				GameManager.push_notification("Lemari Senjata Terkunci", "Gembok baja Regu 1996. Butuh kunci khusus yang hilang di Jurang Akar.", 4.0)
+				return false
+			if not GameManager.ch5_archive_1966_found:
+				AudioManager.play_sfx("res://assets/audio/sfx/door_lock.ogg", -6.0, 0.05)
+				GameManager.push_notification("Kunci Elektronik Aktif", "Kunci darurat lemari hanya terlepas otomatis bila listrik Pos Induk padam!", 4.2)
+				return false
+			ch5_handgun_found = true
+			AudioManager.play_sfx("res://assets/audio/sfx/sfx_handgun_rack.ogg", -4.0, 0.04)
+			_add_log("Rahasia Regu 1996 - Pistol Dinas (Kosong)", "Mengambil Pistol Dinas Polhut 1996 (HK USP 9mm) dari lemari besi saat listrik padam. Magasinnya kosong; cari amunisi sisa milik Pak Darma di dekat Pendopo Petilasan.")
+			GameManager.push_notification("Pistol Dinas Polhut 1996 (Kosong)", "Masuk ke Equipment! Cari magasin 9mm Pak Darma di gerbang Bab 7 untuk menggunakannya.", 5.2)
+			inventory_updated.emit()
+			quest_updated.emit()
+			GameManager.save_game()
+			return true
+
+		"ch7_pickup_handgun_ammo":
+			if ch7_handgun_ammo_found or not ch5_handgun_found:
+				return false
+			ch7_handgun_ammo_found = true
+			handgun_ammo = 5
+			AudioManager.play_sfx("res://assets/audio/sfx/sfx_handgun_rack.ogg", -3.0, 0.03)
+			_add_log("Warisan Regu 1996 - Pistol Siap Pakai", "Menemukan magasin 9mm berisi 5 peluru di tas lapangan Pak Darma. Pistol Dinas Polhut 1996 kini siap digunakan di Pendopo Petilasan!")
+			GameManager.push_notification("Pistol Dinas Siap! (5 Peluru)", "Gunakan tombol Pistol di HUD (atau tombol 3) untuk menembak Penunggu & Boss!", 5.5)
+			inventory_updated.emit()
+			quest_updated.emit()
+			GameManager.save_game()
+			return true
 
 		"ch2_exit_gate":
 			if ch2_final_log_found:
