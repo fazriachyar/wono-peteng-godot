@@ -3033,7 +3033,9 @@ func handle_story_action(action_id: String) -> bool:
 				return false
 			GameManager.cutscene_requested.emit("ch1_bus_to_desa")
 		"npc_talk_slamet":
-			if GameManager.current_day >= 5:
+			if GameManager.world_phase == GameManager.WorldPhase.UNEASY:
+				GameManager.push_notification("Pak Slamet - Penjaga Warung", "\"Warung hari ini sepi banget, Mas Bima. Banyak tetangga milih ngunci pintu sejak subuh gara-gara kabut dingin dari Gunung Sela nggak turun-turun.\"", 9.5)
+			elif GameManager.current_day >= 5:
 				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warung_slamet_d5.ogg", -1.0)
 				GameManager.push_notification("Pak Slamet - Penjaga Warung", "\"Eh, Mas Bima balik lagi. Dua anak muda yang kemarin ngobrol sama Mas di sini, pagi-pagi buta tadi sudah jalan ke arah hutan lho. Katanya mau nyari kenalan di utara.\"", 11.6)
 				if ch1_day5_darma_desk_checked and not ch1_day5_warned_sari_jaka:
@@ -3047,7 +3049,9 @@ func handle_story_action(action_id: String) -> bool:
 			_activate_titipan_if_new("slamet_resin", "Titipan Pak Slamet", "Pak Slamet butuh 2 Getah Pinus untuk penerangan warung. Cek tab Titipan di Warung.")
 			return true
 		"npc_talk_karno":
-			if GameManager.current_day >= 5:
+			if GameManager.world_phase == GameManager.WorldPhase.UNEASY:
+				GameManager.push_notification("Bu Ratna - Warga Kalirejo", "\"Dari tadi burung di sawah nggak ada yang bunyi, Mas. Saya cuma ambil air sebentar di sumur, habis ini langsung masuk rumah.\"", 9.0)
+			elif GameManager.current_day >= 5:
 				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_karno_d5.ogg", -1.0)
 				GameManager.push_notification("Bu Ratna - Warga Kalirejo", "\"Semalam hujannya deras banget ya, Mas, tapi anehnya suara dari arah hutan malah kedengaran sampai sini. Pagi ini desa jadi kerasa lebih sepi.\"", 10.8)
 			else:
@@ -3056,7 +3060,9 @@ func handle_story_action(action_id: String) -> bool:
 			_activate_titipan_if_new("ratna_herbal", "Titipan Bu Ratna", "Bu Ratna mencari 2 Jamur Hutan segar untuk racikan jamu. Serahkan di tab Titipan Warung.")
 			return true
 		"npc_talk_teguh":
-			if GameManager.current_day >= 5:
+			if GameManager.world_phase == GameManager.WorldPhase.UNEASY:
+				GameManager.push_notification("Mbak Rini - Warga Kalirejo", "\"Mas Bima, kemarin sore warga dekat sawah dengar suara kentongan dari arah utara padahal di sini nggak ada yang mukul. Desa mendadak sepi banget.\"", 9.5)
+			elif GameManager.current_day >= 5:
 				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_teguh_d5.ogg", -1.0)
 				GameManager.push_notification("Mbak Rini - Warga Kalirejo", "\"Lho, Mas Bima mau ke Kantor Dinas ya? Tadi pagi saya lihat Pak Hendra sudah masuk duluan, mukanya kelihatan buru-buru banget.\"", 7.5)
 			else:
@@ -3064,7 +3070,9 @@ func handle_story_action(action_id: String) -> bool:
 				GameManager.push_notification("Mbak Rini - Warga Kalirejo", "\"Kata sopir bus sih, tiap sore dekat tikungan hutan selalu ada orang berdiri diam aja di pinggir jalan, Mas.\"", 9.4)
 			return true
 		"npc_talk_wiro":
-			if GameManager.current_day >= 5:
+			if GameManager.world_phase == GameManager.WorldPhase.UNEASY:
+				GameManager.push_notification("Mbah Wiro - Sesepuh Kalirejo", "\"Sudah mulai datang tandanya, Le. Langitnya berat, anginnya diam. Sebelum matahari tenggelam, jangan lengah di batas utara.\"", 10.0)
+			elif GameManager.current_day >= 5:
 				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_wiro_d5.ogg", -1.0)
 				GameManager.push_notification("Mbah Wiro - Sesepuh Kalirejo", "\"Anginnya hari ini beda, Le. Orang luar yang masuk ke utara biasanya cuma lewat sebentar... kalau terlalu lama di dalam, jalan pulangnya suka muter sendiri.\"", 18.8)
 			else:
@@ -3073,7 +3081,9 @@ func handle_story_action(action_id: String) -> bool:
 			_activate_titipan_if_new("wiro_patok", "Titipan Mbah Wiro", "Mbah Wiro berpesan agar Bima memeriksa catatan lama Pos Sektor IV. Klaim Minyak Gosok di tab Titipan Warung.")
 			return true
 		"npc_talk_udin":
-			if GameManager.current_day >= 5:
+			if GameManager.world_phase == GameManager.WorldPhase.UNEASY:
+				GameManager.push_notification("Mbak Tari - Penumpang Bus Desa", "\"Sopir bus tadi bilang mungkin besok nggak berani lewat jalur hutan lagi, Mas. Kabutnya makin tebal tiap sore.\"", 8.8)
+			elif GameManager.current_day >= 5:
 				AudioManager.play_voice("res://assets/audio/voices/voice_npc_sopir_udin_d5.ogg", -1.0)
 				GameManager.push_notification("Mbak Tari - Penumpang Bus Desa", "\"Saya baru turun dari bus pagi tadi, Mas. Di jalan dekat pos sektor kabutnya masih tebal, sopirnya sampai pelan banget bawanya.\"", 9.2)
 			else:

@@ -2377,6 +2377,17 @@ static func _build_kalirejo_village_life_props(
 	caping_mi.position = Vector3(0.0, 2.08, 0.0)
 	scarecrow.add_child(caping_mi)
 
+	# Optimasi Android Draw Calls: matikan shadow & batasi jarak render prop kecil di sepanjang gang kampung
+	for lp_ch: Node in life.get_children():
+		if lp_ch is MeshInstance3D:
+			var lp_mi: MeshInstance3D = lp_ch as MeshInstance3D
+			lp_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if lp_mi.name.begins_with("GangPole_"):
+				lp_mi.visibility_range_end = 64.0
+			else:
+				lp_mi.visibility_range_end = 42.0
+			lp_mi.visibility_range_end_margin = 4.0
+
 
 static func _spawn_kalirejo_living_npcs(hq_root: Node3D) -> void:
 	# Reaksi keramaian Desa Kalirejo terhadap WorldPhase: ALIVE (16 warga), UNEASY/Hari 6 (6 warga cemas), SILENT/Hari 7+ (desa kosong senyap)

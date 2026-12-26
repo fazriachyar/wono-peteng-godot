@@ -456,31 +456,32 @@ static func build_house(
 			WorldBuilder._spawn_box(h, "SideShedPostB", Vector3(shed_x - 0.80, fy + 1.05, -1.80), Vector3(0.14, 2.15, 0.14), wood_m, true)
 			var s_roof: MeshInstance3D = WorldBuilder._spawn_box(h, "SideShedRoof", Vector3(shed_x, fy + 2.24, -0.4), Vector3(2.15, 0.10, 3.45), mc["roof_tin"], false)
 			s_roof.rotation_degrees.z = 14.0
-			WorldBuilder._spawn_box(h, "SideShedBench", Vector3(shed_x - 0.22, fy + 0.24, -0.4), Vector3(0.50, 0.46, 2.00), wood_m, true)
+			WorldBuilder._spawn_box(h, "SideShedBench", Vector3(shed_x - 0.22, fy + 0.36, -0.4), Vector3(0.38, 0.06, 1.48), wood_m, true)
 
 	_spawn_lightweight_pendant(h, "PorchPendant", Vector3(main_door_x, fy + hw - 0.46, half_d + porch_d * 0.46), fy + hw - 0.04, mc["shade"], bulb_m)
 	_spawn_lightweight_pendant(interior_root, "HallPendant", Vector3(main_door_x * 0.5, fy + hw - 0.48, bd * 0.14), fy + hw - 0.04, mc["shade"], bulb_m)
 
-	_apply_house_cull(interior_root, 18.0, true)
+	_apply_house_cull(interior_root, 15.5, true)
 	for ch_node: Node in h.get_children():
 		if ch_node == interior_root:
 			continue
 		if ch_node is MeshInstance3D:
 			var mi: MeshInstance3D = ch_node as MeshInstance3D
 			var nm: String = mi.name
-			if nm.begins_with("Stair") or nm.begins_with("BackStair") or nm.begins_with("CeilingBeam") or nm.begins_with("PorchRail") or nm.begins_with("BalconyRail"):
+			if nm.begins_with("Stair") or nm.begins_with("BackStair") or nm.begins_with("CeilingBeam") or nm.begins_with("PorchRail") or nm.begins_with("BalconyRail") or nm.begins_with("SideShed"):
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				mi.visibility_range_end = 34.0
-				mi.visibility_range_end_margin = 4.0
+				mi.visibility_range_end = 26.0
+				mi.visibility_range_end_margin = 3.5
 			elif nm == "Foundation" or nm == "MainFloor" or nm.begins_with("Ceiling") or nm.begins_with("Part") or nm.begins_with("Floor2"):
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				mi.visibility_range_end = 48.0
-				mi.visibility_range_end_margin = 5.0
+				mi.visibility_range_end = 38.0
+				mi.visibility_range_end_margin = 4.0
 			else:
-				mi.visibility_range_end = 62.0
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mi.visibility_range_end = 56.0
 				mi.visibility_range_end_margin = 6.0
 		else:
-			_apply_house_cull(ch_node, 46.0, true)
+			_apply_house_cull(ch_node, 36.0, true)
 	return h
 
 
@@ -590,7 +591,10 @@ static func build_ruko(
 	WorldBuilder._spawn_box(interior_root, "RukoWardrobe2F", Vector3(-half_w + 0.48, f2_y + 0.96, 1.65), Vector3(0.54, 1.92, 0.95), mc["kitchen_cab"], true)
 
 	_apply_house_cull(interior_root, 18.0, true)
-	_apply_house_cull(r, 62.0, false)
+	for r_ch: Node in r.get_children():
+		if r_ch == interior_root:
+			continue
+		_apply_house_cull(r_ch, 62.0, true)
 	return r
 
 
@@ -641,7 +645,7 @@ static func build_roadside_warung(
 	w_node.add_child(lbl)
 	# Meja saji + bangku panjang pelanggan
 	WorldBuilder._spawn_box(w_node, "Counter", Vector3(0.0, fy + 0.46, -0.65), Vector3(bw * 0.68, 0.92, 0.76), mc["wood_teak"], true)
-	WorldBuilder._spawn_box(w_node, "Bench", Vector3(0.0, fy + 0.24, 0.95), Vector3(bw * 0.64, 0.46, 0.45), mc["table_wood"], true)
+	WorldBuilder._spawn_box(w_node, "Bench", Vector3(0.0, fy + 0.36, 0.95), Vector3(bw * 0.56, 0.06, 0.38), mc["table_wood"], true)
 	_apply_house_cull(w_node, 56.0, true)
 	return w_node
 
