@@ -549,7 +549,7 @@ static func _build_rail_multimeshes(parent: Node3D, sleeper_mat: Material, rail_
 	weed_mat.albedo_color = Color(0.24, 0.30, 0.18)
 	weed_mat.roughness = 0.94
 	weed_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var leaf_tex: Texture2D = ChapterHelpers.load_tex_fallback("res://assets/textures/jungle_leaf_alpha.png", "")
+	var leaf_tex: Texture2D = ChapterHelpers.load_tex_fallback("res://assets/textures/tropical_fern_bush_alpha.png", "res://assets/textures/jungle_leaf_alpha.png")
 	if leaf_tex != null:
 		weed_mat.albedo_texture = leaf_tex
 		weed_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR

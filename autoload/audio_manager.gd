@@ -309,12 +309,18 @@ func _apply_bgm_volumes_with_duck() -> void:
 	if _music_fade_player != null and _music_fade_player.playing:
 		_music_fade_player.volume_db = _music_fade_base_db + bgm_off + _fade_weight_db(m_out)
 
+	var wp_amb_atten: float = 0.0
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.get_night_factor() < 0.35:
+		if GameManager.world_phase == GameManager.WorldPhase.SILENT:
+			wp_amb_atten = -9.5
+		elif GameManager.world_phase == GameManager.WorldPhase.UNEASY:
+			wp_amb_atten = -4.5
 	var a_in: float = sin(_ambient_fade_progress * PI * 0.5)
 	var a_out: float = cos(_ambient_fade_progress * PI * 0.5)
 	if _ambient_player != null:
-		_ambient_player.volume_db = _ambient_base_db + bgm_off + indoor_atten + _fade_weight_db(a_in)
+		_ambient_player.volume_db = _ambient_base_db + bgm_off + indoor_atten + wp_amb_atten + _fade_weight_db(a_in)
 	if _ambient_fade_player != null and _ambient_fade_player.playing:
-		_ambient_fade_player.volume_db = _ambient_fade_base_db + bgm_off + indoor_atten + _fade_weight_db(a_out)
+		_ambient_fade_player.volume_db = _ambient_fade_base_db + bgm_off + indoor_atten + wp_amb_atten + _fade_weight_db(a_out)
 
 	if _indoor_detail_player != null:
 		if _indoor_factor > 0.04 and GameManager.audio_bgm_vol > 0.01:
@@ -590,6 +596,8 @@ func stop_bio_audio() -> void:
 
 
 func update_bio_audio(tension_norm: float, fatigue_norm: float, active: bool) -> void:
+	if GameManager.is_peaceful_daytime():
+		tension_norm = 0.0
 	if not active or GameManager.audio_sfx_vol <= 0.01:
 		stop_bio_audio()
 		return

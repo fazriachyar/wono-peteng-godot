@@ -113,6 +113,9 @@ static func build(parent: Node3D) -> Dictionary:
 		13.5
 	)
 
+	# 9c. Belukar Pakis Tropis 3-Plane & Batu Vulkanik Berlumut sepanjang Jalur Jurang Kabut (2 Draw Calls!)
+	_build_ch2b_trail_foliage(root, moss_rock_mat)
+
 	# 10. Gapura Batu Desa Kosong Dukuh Sela di ujung utara (z = -78.0, x = 0.0)
 	var gate_y: float = TerrainBuilder.height_at(0.0, -78.0, false)
 	_build_dukuh_sela_gapura(root, Vector3(0.0, gate_y, -78.0), moss_rock_mat, wood_mat, glow_torch, house_lights)
@@ -598,3 +601,111 @@ static func _emissive_mat(col: Color, energy: float) -> StandardMaterial3D:
 	mat.emission_energy_multiplier = energy
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	return mat
+
+static func _build_ch2b_trail_foliage(parent: Node3D, rock_mat: StandardMaterial3D) -> void:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 22891
+	var is_low: bool = GameManager.quality_low or GameManager.gfx_low_fx
+
+	# 1) MultiMesh Pakis Tropis 3-Plane di tepi jalur selatan & utara jurang
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for a_deg: float in [0.0, 60.0, 120.0]:
+		var b: Basis = Basis(Vector3.UP, deg_to_rad(a_deg))
+		var p0: Vector3 = b * Vector3(-0.82, 0.0, 0.0)
+		var p1: Vector3 = b * Vector3(0.82, 0.0, 0.0)
+		var p2: Vector3 = b * Vector3(0.72, 1.24, 0.10)
+		var p3: Vector3 = b * Vector3(-0.72, 1.24, -0.10)
+		st.set_uv(Vector2(0, 1)); st.add_vertex(p0)
+		st.set_uv(Vector2(1, 1)); st.add_vertex(p1)
+		st.set_uv(Vector2(1, 0)); st.add_vertex(p2)
+		st.set_uv(Vector2(0, 1)); st.add_vertex(p0)
+		st.set_uv(Vector2(1, 0)); st.add_vertex(p2)
+		st.set_uv(Vector2(0, 0)); st.add_vertex(p3)
+	st.generate_normals()
+	var f_mat: StandardMaterial3D = StandardMaterial3D.new()
+	f_mat.albedo_color = Color(0.32, 0.38, 0.28)
+	f_mat.roughness = 0.94
+	f_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var f_tex_path: String = "res://assets/textures/tropical_fern_bush_alpha.png" if ResourceLoader.exists("res://assets/textures/tropical_fern_bush_alpha.png") else "res://assets/textures/jungle_leaf_alpha.png"
+	if ResourceLoader.exists(f_tex_path):
+		f_mat.albedo_texture = ResourceLoader.load(f_tex_path) as Texture2D
+		f_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		f_mat.alpha_scissor_threshold = 0.36
+
+	var fern_xforms: Array[Transform3D] = []
+	var f_target: int = 85 if is_low else 150
+	for fi: int in range(f_target):
+		var is_south: bool = (fi % 2 == 0)
+		var fz: float = rng.randf_range(22.5, 90.0) if is_south else rng.randf_range(-75.5, -22.5)
+		var side_f: float = -1.0 if (rng.randf() < 0.5) else 1.0
+		var fx: float = TerrainBuilder.ch2b_trail_x(fz) + side_f * rng.randf_range(2.6, 11.5)
+		var fy: float = TerrainBuilder.height_at(fx, fz, false)
+		var fsc: float = rng.randf_range(0.85, 1.65)
+		var fb: Basis = Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(fsc, fsc * rng.randf_range(0.82, 1.18), fsc))
+		fern_xforms.append(Transform3D(fb, Vector3(fx, fy - 0.10, fz)))
+	var f_mm: MultiMesh = MultiMesh.new()
+	f_mm.transform_format = MultiMesh.TRANSFORM_3D
+	f_mm.mesh = st.commit()
+	f_mm.instance_count = fern_xforms.size()
+	for i: int in range(fern_xforms.size()):
+		f_mm.set_instance_transform(i, fern_xforms[i])
+	var f_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	f_mmi.name = "Ch2BFernUndergrowthMM"
+	f_mmi.multimesh = f_mm
+	f_mmi.material_override = f_mat
+	f_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	f_mmi.visibility_range_end = 52.0
+	parent.add_child(f_mmi)
+
+	# 2) MultiMesh Batu Vulkanik Berlumut di tepi jalur jurang (1 Draw Call)
+	var rst: SurfaceTool = SurfaceTool.new()
+	rst.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var r_pts: Array[Vector3] = []
+	var r_uvs: Array[Vector2] = []
+	for rr: int in range(6):
+		var rv: float = float(rr) / 5.0
+		var rphi: float = rv * PI
+		for rs: int in range(9):
+			var ru: float = float(rs) / 8.0
+			var rth: float = ru * TAU
+			var rdisp: float = 0.85 + 0.14 * sin(rth * 2.0 + rphi * 3.0) + 0.09 * cos(rth * 3.0 - rphi * 2.0)
+			r_pts.append(Vector3(sin(rphi) * cos(rth) * rdisp, cos(rphi) * rdisp * 0.68 + 0.25, sin(rphi) * sin(rth) * rdisp))
+			r_uvs.append(Vector2(ru * 2.0, rv * 2.0))
+	for rr2: int in range(5):
+		for rs2: int in range(8):
+			var i0: int = rr2 * 9 + rs2
+			var i1: int = i0 + 1
+			var i2: int = i0 + 9
+			var i3: int = i2 + 1
+			rst.set_uv(r_uvs[i0]); rst.add_vertex(r_pts[i0])
+			rst.set_uv(r_uvs[i1]); rst.add_vertex(r_pts[i1])
+			rst.set_uv(r_uvs[i2]); rst.add_vertex(r_pts[i2])
+			rst.set_uv(r_uvs[i1]); rst.add_vertex(r_pts[i1])
+			rst.set_uv(r_uvs[i3]); rst.add_vertex(r_pts[i3])
+			rst.set_uv(r_uvs[i2]); rst.add_vertex(r_pts[i2])
+	rst.generate_normals()
+	var b_xforms: Array[Transform3D] = []
+	var b_target: int = 28 if is_low else 48
+	for bi: int in range(b_target):
+		var is_s: bool = (bi % 2 == 0)
+		var bz: float = rng.randf_range(22.5, 88.0) if is_s else rng.randf_range(-74.0, -22.5)
+		var side_b: float = -1.0 if (rng.randf() < 0.5) else 1.0
+		var bx: float = TerrainBuilder.ch2b_trail_x(bz) + side_b * rng.randf_range(3.0, 12.0)
+		var by: float = TerrainBuilder.height_at(bx, bz, false)
+		var bb: Basis = Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(rng.randf_range(0.55, 1.45), rng.randf_range(0.35, 0.90), rng.randf_range(0.55, 1.35)))
+		b_xforms.append(Transform3D(bb, Vector3(bx, by - 0.14, bz)))
+	var b_mm: MultiMesh = MultiMesh.new()
+	b_mm.transform_format = MultiMesh.TRANSFORM_3D
+	b_mm.mesh = rst.commit()
+	b_mm.instance_count = b_xforms.size()
+	for bi2: int in range(b_xforms.size()):
+		b_mm.set_instance_transform(bi2, b_xforms[bi2])
+	var b_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	b_mmi.name = "Ch2BMossyBouldersMM"
+	b_mmi.multimesh = b_mm
+	b_mmi.material_override = rock_mat
+	b_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	b_mmi.visibility_range_end = 56.0
+	parent.add_child(b_mmi)
+

@@ -198,7 +198,7 @@ static func _build_outer_ring_multimesh(hub: Node3D, banyan_mat: Material, stone
 	fern_mat.albedo_color = Color(0.16, 0.22, 0.14)
 	fern_mat.roughness = 0.92
 	fern_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var leaf_tex: Texture2D = ChapterHelpers.load_tex_fallback("res://assets/textures/jungle_leaf_alpha.png", "")
+	var leaf_tex: Texture2D = ChapterHelpers.load_tex_fallback("res://assets/textures/tropical_fern_bush_alpha.png", "res://assets/textures/jungle_leaf_alpha.png")
 	if leaf_tex != null:
 		fern_mat.albedo_texture = leaf_tex
 		fern_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR

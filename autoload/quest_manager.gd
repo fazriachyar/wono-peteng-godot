@@ -4937,11 +4937,11 @@ func buy_warung_item(item_id: String, price: int, label: String, is_upgrade: boo
 		return false
 	if not is_upgrade and base_stock < 99:
 		if get_warung_stock_remaining(item_id, base_stock) <= 0:
-			AudioManager.play_sfx("res://assets/audio/sfx/door_locked.ogg", -10.0, 0.05)
+			AudioManager.play_sfx("res://assets/audio/sfx/door_lock.ogg", -10.0, 0.05)
 			GameManager.push_notification("Stok Habis", "Persediaan %s di warung sedang kosong." % label, 2.8)
 			return false
 	if rupiah < price:
-		AudioManager.play_sfx("res://assets/audio/sfx/door_locked.ogg", -10.0, 0.05)
+		AudioManager.play_sfx("res://assets/audio/sfx/door_lock.ogg", -10.0, 0.05)
 		GameManager.push_notification("Uang Tidak Cukup", "Saldo %s. Butuh %s untuk %s." % [format_rupiah(rupiah), format_rupiah(price), label], 3.0)
 		return false
 	rupiah -= price
