@@ -1,10 +1,10 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_disabled;
 
-// Ultra-light alpha-tested foliage card shader for mode HEMAT (Mali-G57 / low-end Android).
+// Ultra-light PBR-calibrated alpha-tested foliage card shader for mode HEMAT (low-end Android).
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap, repeat_disable;
-uniform vec4 tint_color : source_color = vec4(0.58, 0.64, 0.45, 1.0);
-uniform vec4 dry_tint_color : source_color = vec4(0.70, 0.64, 0.44, 1.0);
+uniform vec4 tint_color : source_color = vec4(0.28, 0.36, 0.22, 1.0);
+uniform vec4 dry_tint_color : source_color = vec4(0.38, 0.35, 0.20, 1.0);
 uniform float alpha_scissor_threshold : hint_range(0.1, 0.9) = 0.42;
 uniform float mip_bias : hint_range(-0.5, 2.5) = 0.35;
 uniform float wind_strength : hint_range(0.0, 0.5) = 0.10;
@@ -28,7 +28,7 @@ void vertex() {
 	VERTEX.x += sin(phase) * wind_strength * 0.65 * (h * h);
 
 	float dry_mix = 0.5 + 0.5 * sin(world_origin.x * 0.15 + world_origin.z * 0.12);
-	v_tint = mix(tint_color.rgb, dry_tint_color.rgb, dry_mix * 0.36) * COLOR.rgb * mix(0.64, 1.0, h);
+	v_tint = mix(tint_color.rgb, dry_tint_color.rgb, dry_mix * 0.36) * COLOR.rgb * mix(0.36, 1.0, h);
 }
 
 void fragment() {
@@ -37,5 +37,5 @@ void fragment() {
 	ALPHA_SCISSOR_THRESHOLD = alpha_scissor_threshold;
 	vec3 raw_col = tex.rgb * v_tint;
 	float lum = dot(raw_col, vec3(0.2126, 0.7152, 0.0722));
-	ALBEDO = mix(vec3(lum), raw_col, 0.82);
+	ALBEDO = mix(vec3(lum), raw_col, 0.86);
 }
