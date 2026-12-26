@@ -1085,9 +1085,7 @@ func _is_excluded_for_grass(x: float, z: float, is_ch2: bool) -> bool:
 			return true
 	else:
 		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV:
-			if (z >= 16.5 and z <= 32.5) or (absf(x) <= 80.0 and z >= -56.0 and z <= 202.0):
-				return true
-			return false
+			return TerrainBuilder.is_in_kalirejo_building_or_path(x, z, 0.45)
 		if TerrainBuilder.is_ch3_village:
 			if TerrainBuilder.ch3_road_dist(x, z) < 2.45:
 				return true
@@ -1122,9 +1120,7 @@ func _is_excluded_for_grass(x: float, z: float, is_ch2: bool) -> bool:
 				return true
 			return false
 		if TerrainBuilder.active_chapter == 5:
-			if (z >= 16.5 and z <= 32.5) or (absf(x) <= 80.0 and z >= -56.0 and z <= 202.0):
-				return true
-			return false
+			return TerrainBuilder.is_in_kalirejo_building_or_path(x, z, 0.45)
 		if TerrainBuilder.active_chapter == 7:
 			if Vector2(x, z).length() < 34.0:
 				return true

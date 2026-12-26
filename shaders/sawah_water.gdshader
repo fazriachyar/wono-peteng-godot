@@ -6,9 +6,9 @@ render_mode blend_mix, diffuse_burley, specular_schlick_ggx;
 // - Realistic Fresnel sky/cloud reflection vs dark muddy paddy floor
 // - Concentric splash ripples around bamboo irrigation spout (pancuran air)
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_enable;
-uniform vec3 mud_color : source_color = vec3(0.11, 0.14, 0.08);
-uniform vec3 sky_horizon_color : source_color = vec3(0.68, 0.80, 0.88);
-uniform vec3 sky_zenith_color : source_color = vec3(0.32, 0.56, 0.82);
+uniform vec3 mud_color : source_color = vec3(0.06, 0.09, 0.05);
+uniform vec3 sky_horizon_color : source_color = vec3(0.28, 0.42, 0.56);
+uniform vec3 sky_zenith_color : source_color = vec3(0.12, 0.27, 0.46);
 uniform float uv_scale = 26.0;
 uniform float flow_speed = 0.022;
 uniform float normal_depth : hint_range(0.0, 1.5) = 0.42;
@@ -54,7 +54,7 @@ void fragment() {
 		* cos(v_world_pos.z * 0.038 - TIME * 0.06 + n_pert.z * 2.5);
 	float cloud_m = smoothstep(0.15, 0.78, cloud_p * 0.5 + 0.5);
 	vec3 sky_refl = mix(sky_zenith_color, sky_horizon_color, clamp(fresnel * 1.15, 0.0, 1.0));
-	sky_refl = mix(sky_refl, vec3(0.92, 0.94, 0.96), cloud_m * 0.38);
+	sky_refl = mix(sky_refl, vec3(0.56, 0.62, 0.68), cloud_m * 0.32);
 	sky_refl *= mix(0.18, 1.0, is_daytime);
 
 	vec3 base_mud = mud_color * mix(0.28, 1.0, is_daytime);
@@ -66,6 +66,6 @@ void fragment() {
 	NORMAL_MAP = n_blend;
 	NORMAL_MAP_DEPTH = normal_depth;
 	ROUGHNESS = mix(0.11, 0.03, fresnel) + foam * 0.45;
-	METALLIC = mix(0.18, 0.42, fresnel) * (1.0 - foam);
-	SPECULAR = 0.88;
+	METALLIC = mix(0.10, 0.26, fresnel) * (1.0 - foam);
+	SPECULAR = 0.44;
 }

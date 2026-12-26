@@ -555,6 +555,9 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 		"bark": dark_wood_mat,
 	}
 	var vhb: GDScript = load("res://scripts/world/village_house_builder.gd") as GDScript
+	TerrainBuilder.kalirejo_building_pads.clear()
+	TerrainBuilder.kalirejo_building_pads.append(Vector4(0.0, 40.5, 6.2, 4.4)) # Warung Kalirejo utama
+	TerrainBuilder.kalirejo_building_pads.append(Vector4(15.2, 31.8, 2.2, 2.0)) # Pos Kamling
 	var placed_buildings: Array[Vector3] = [
 		Vector3(0.0, 40.5, 6.8), # Warung Kalirejo utama
 	]
@@ -576,6 +579,7 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 			float(rk["w"]), float(rk["d"]), not is_ch1_day_mode
 		)
 		placed_buildings.append(Vector3(rx, rz, maxf(float(rk["w"]), float(rk["d"])) * 0.62 + 1.2))
+		TerrainBuilder.kalirejo_building_pads.append(Vector4(rx, rz - 0.8, float(rk["w"]) * 0.54, float(rk["d"]) * 0.55 + 1.8))
 
 	var warung_specs: Array[Dictionary] = [
 		{"name": "WarungKopiBarat", "x": -25.8, "z": 40.2, "yaw": 180.0, "sign": "WARUNG KOPI & MIE", "awn": 1, "w": 6.6, "d": 5.0},
@@ -591,6 +595,7 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 			float(ws["w"]), float(ws["d"])
 		)
 		placed_buildings.append(Vector3(wx, wz, maxf(float(ws["w"]), float(ws["d"])) * 0.62 + 1.0))
+		TerrainBuilder.kalirejo_building_pads.append(Vector4(wx, wz, float(ws["w"]) * 0.54, float(ws["d"]) * 0.55 + 0.6))
 
 	# B) Gapura Masuk Gang Kampung Kalirejo (x = 10.5, z = 36.8) menuju jalan tanah berkelok ke dalam kampung
 	var gap_y: float = TerrainBuilder.height_at(10.5, 36.8, false)
@@ -635,6 +640,7 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 			bw_w, bd_w, bh_w, kalirejo_house_mats, not is_ch1_day_mode
 		)
 		placed_buildings.append(Vector3(hx_w, z_cursor_w, maxf(bw_w, bd_w) * 0.62 + 1.5))
+		TerrainBuilder.kalirejo_building_pads.append(Vector4(hx_w + 0.6, z_cursor_w, bd_w * 0.55 + 1.8, bw_w * 0.55 + 0.6))
 		z_cursor_w += kampung_rng.randf_range(10.6, 12.2) if (var_w == 4 or var_w == 0) else kampung_rng.randf_range(9.8, 11.4)
 		if z_cursor_w > 132.5:
 			break
@@ -656,6 +662,7 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 			bw_e, bd_e, bh_e, kalirejo_house_mats, not is_ch1_day_mode
 		)
 		placed_buildings.append(Vector3(hx_e, z_cursor_e, maxf(bw_e, bd_e) * 0.62 + 1.5))
+		TerrainBuilder.kalirejo_building_pads.append(Vector4(hx_e - 0.6, z_cursor_e, bd_e * 0.55 + 1.8, bw_e * 0.55 + 0.6))
 		z_cursor_e += kampung_rng.randf_range(10.6, 12.2) if (var_e == 4 or var_e == 0) else kampung_rng.randf_range(9.8, 11.4)
 		if z_cursor_e > 133.5:
 			break
@@ -675,6 +682,7 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 			kalirejo_house_mats, not is_ch1_day_mode
 		)
 		placed_buildings.append(Vector3(bx_h, bz_h, 6.8))
+		TerrainBuilder.kalirejo_building_pads.append(Vector4(bx_h + 0.5, bz_h, 5.2, 4.8))
 
 	# Sumur timba komunal di tepi gang tengah kampung
 	var well_z: float = 78.0
@@ -686,6 +694,7 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 	WorldBuilder._spawn_box(hq_root, "KalirejoWellBeam", Vector3(well_x, well_k_y + 2.48, well_z), Vector3(1.80, 0.12, 0.14), dark_wood_mat, false)
 	WorldBuilder._spawn_box(hq_root, "KalirejoWellRoof", Vector3(well_x, well_k_y + 2.72, well_z), Vector3(2.15, 0.12, 1.75), ch5_roof_w, false)
 	placed_buildings.append(Vector3(well_x, well_z, 3.0))
+	TerrainBuilder.kalirejo_building_pads.append(Vector4(well_x, well_z, 1.4, 1.4))
 
 	# D) Pohon Pekarangan, Pagar Bambu Halaman, Hamparan Sawah Luas (Air + Padi MultiMesh + Saung) & Gunung Sela di Kejauhan
 	_build_kalirejo_living_landscape(hq_root, placed_buildings, is_ch1_day_mode, bark_mat, dark_wood_mat, wood_mat, ch5_roof_w)
@@ -1677,8 +1686,9 @@ static func _build_kalirejo_living_landscape(
 	paddy_mat.set_shader_parameter("wind_strength", 0.14)
 	paddy_mat.set_shader_parameter("wind_speed", 2.15)
 	paddy_mat.set_shader_parameter("backlight_strength", 0.14)
-	paddy_mat.set_shader_parameter("fade_start", 72.0)
-	paddy_mat.set_shader_parameter("fade_end", 108.0)
+	paddy_mat.set_shader_parameter("player_pos", Vector3(0.0, 0.0, 166.0))
+	paddy_mat.set_shader_parameter("fade_start", 115.0)
+	paddy_mat.set_shader_parameter("fade_end", 155.0)
 	paddy_mat.set_shader_parameter("cloud_shadow_strength", 0.0)
 
 	var paddy_xforms: Array[Transform3D] = []
@@ -1726,7 +1736,7 @@ static func _build_kalirejo_living_landscape(
 	if not paddy_xforms.is_empty():
 		var p_mm: MultiMesh = MultiMesh.new()
 		p_mm.transform_format = MultiMesh.TRANSFORM_3D
-		p_mm.mesh = _build_crossed_paddy_mesh(0.32, 0.68)
+		p_mm.mesh = _build_crossed_paddy_mesh(0.36, 0.80)
 		p_mm.instance_count = paddy_xforms.size()
 		for i: int in range(paddy_xforms.size()):
 			p_mm.set_instance_transform(i, paddy_xforms[i])

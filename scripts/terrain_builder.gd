@@ -174,6 +174,32 @@ static func ch3_road_dist(x: float, z: float) -> float:
 	return sqrt(d2)
 
 
+static var kalirejo_building_pads: Array[Vector4] = []
+
+
+static func is_in_kalirejo_building_or_path(x: float, z: float, margin: float = 0.45) -> bool:
+	# Jalan raya aspal utama
+	if z >= 18.2 and z <= 29.8:
+		return true
+	# Gedung Kantor Dinas, halaman depan paving, & parkiran utara
+	if absf(x) <= 23.8 and z >= -48.0 and z <= 20.5:
+		return true
+	# Zebra cross, Halte bus & pelataran Warung Kalirejo
+	if x >= -8.0 and x <= 6.8 and z >= 28.0 and z <= 45.2:
+		return true
+	# Jalan setapak tanah berkelok Gang Kampung Kalirejo (hanya badan jalan selebar ~2.25m dari tengah!)
+	if z >= 29.0 and z <= 141.5 and absf(x - kalirejo_gang_x(z)) < 2.25:
+		return true
+	# Cekungan air sawah (padi sudah punya MultiMesh sendiri; pematang tetap ditumbuhi rumput bahu!)
+	if z >= 141.2 and z <= 192.5 and absf(x) <= 70.0:
+		return true
+	# Tapak seluruh Ruko, Warung, Pos Kamling, Gapura, Sumur, & 24 Rumah Warga
+	for p: Vector4 in kalirejo_building_pads:
+		if absf(x - p.x) <= p.z + margin and absf(z - p.y) <= p.w + margin:
+			return true
+	return false
+
+
 static func kalirejo_gang_x(z: float) -> float:
 	var fade: float = smoothstep(36.0, 48.0, z)
 	return 10.5 + (sin((z - 40.0) * 0.062) * 4.2 + cos((z - 40.0) * 0.031) * 2.0) * fade
@@ -353,7 +379,12 @@ static func height_at(x: float, z: float, is_ch2: bool) -> float:
 			var rim_north: float = smoothstep(-68.0, -165.0, z) * 16.0
 			var rim_hq: float = maxf(rim_side, rim_north)
 			var base_h: float = (w_hq + rim_hq) * hq_road_flat * hq_flat * (1.0 - sawah_mask)
-			return base_h - sawah_mask * 0.24
+			# Undulasi mikro halus di pekarangan luar bangunan & jalan tanah agar tanah tidak tampak rata buatan
+			var yard_wave: float = 0.0
+			if z > 45.0 and z < 137.0 and absf(x) < 58.0 and absf(x - kalirejo_gang_x(z)) > 3.0:
+				var micro_y: float = _noise_micro.get_noise_2d(x * 0.65, z * 0.65) * 0.18
+				yard_wave = micro_y * smoothstep(3.0, 6.5, absf(x - kalirejo_gang_x(z)))
+			return base_h + yard_wave - sawah_mask * 0.24
 		# Chapter 1 Masif (220x220m): Pos Sektor IV datar di (0, 0), jalan aspal di z = 52,
 		# gerbang Hutan Larangan jauh di utara (z = -78), dikelilingi lembah & perbukitan luas
 		var dx: float = maxf(absf(x) - 7.2, 0.0)
