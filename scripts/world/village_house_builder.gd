@@ -89,6 +89,24 @@ static func _get_cached_mats() -> Dictionary:
 	if ResourceLoader.exists("res://assets/textures/warung_kopi_menu.png"):
 		warung_menu.albedo_texture = ResourceLoader.load("res://assets/textures/warung_kopi_menu.png") as Texture2D
 
+	var sign_tex_map: Dictionary = {
+		"sign_toko_kelontong": "res://assets/textures/sign_toko_kelontong.png",
+		"sign_kios_tani": "res://assets/textures/sign_kios_tani.png",
+		"sign_toko_sembako": "res://assets/textures/sign_toko_sembako.png",
+		"sign_warung_konter": "res://assets/textures/sign_warung_konter.png",
+		"sign_warung_kopi": "res://assets/textures/sign_warung_kopi.png",
+		"sign_bengkel_ban": "res://assets/textures/sign_bengkel_ban.png",
+	}
+	var sign_mats: Dictionary = {}
+	for sk: String in sign_tex_map.keys():
+		var sm: StandardMaterial3D = StandardMaterial3D.new()
+		sm.albedo_color = Color(0.96, 0.96, 0.95)
+		sm.roughness = 0.78
+		var spath: String = str(sign_tex_map[sk])
+		if ResourceLoader.exists(spath):
+			sm.albedo_texture = ResourceLoader.load(spath) as Texture2D
+		sign_mats[sk] = sm
+
 	var lpg_green: StandardMaterial3D = StandardMaterial3D.new()
 	lpg_green.albedo_color = Color(0.46, 0.72, 0.44)
 	lpg_green.roughness = 0.36
@@ -123,6 +141,12 @@ static func _get_cached_mats() -> Dictionary:
 
 	_mat_cache = {
 		"toko_etalase": toko_etalase,
+		"sign_toko_kelontong": sign_mats["sign_toko_kelontong"],
+		"sign_kios_tani": sign_mats["sign_kios_tani"],
+		"sign_toko_sembako": sign_mats["sign_toko_sembako"],
+		"sign_warung_konter": sign_mats["sign_warung_konter"],
+		"sign_warung_kopi": sign_mats["sign_warung_kopi"],
+		"sign_bengkel_ban": sign_mats["sign_bengkel_ban"],
 		"bengkel_rack": bengkel_rack,
 		"warung_menu": warung_menu,
 		"lpg_green": lpg_green,
@@ -601,19 +625,25 @@ static func build_ruko(
 	WorldBuilder._spawn_box(r, "FrontPierR", Vector3(half_w - front_pier_w * 0.5, fy + hw1 * 0.5, half_d), Vector3(front_pier_w, hw1, wt), wall_m, true)
 	WorldBuilder._spawn_box(r, "FrontHeader", Vector3(0.0, fy + 2.88, half_d), Vector3(3.8, 0.94, wt), wall_m, true)
 
-	# Kanopi warna ruko + Papan Nama Toko 3D
+	# Kanopi warna ruko + Papan Nama Toko 3D bertekstur Gemini (menggantikan kotak polos + Label3D)
 	var awn: MeshInstance3D = WorldBuilder._spawn_box(r, "RukoAwning", Vector3(0.0, fy + 2.75, half_d + porch_d * 0.62), Vector3(bw + 0.30, 0.10, porch_d + 0.55), awn_m, false)
 	awn.rotation_degrees.x = 16.0
-	WorldBuilder._spawn_box(r, "SignBoard", Vector3(0.0, fy + hw1 + 0.56, half_d + porch_d + 0.04), Vector3(bw * 0.86, 0.72, 0.08), awn_m, false)
-	var lbl: Label3D = Label3D.new()
-	lbl.name = "ShopSignLabel"
-	lbl.text = sign_text
-	lbl.font_size = 36
-	lbl.pixel_size = 0.0082
-	lbl.modulate = Color(0.98, 0.96, 0.90)
-	lbl.outline_size = 8
-	lbl.position = Vector3(0.0, fy + hw1 + 0.56, half_d + porch_d + 0.11)
-	r.add_child(lbl)
+	var ruko_sign_mat: Material = _pick_shop_sign_mat(mc, sign_text)
+	var sb_w: float = minf(bw * 0.84, 5.2)
+	var sb_h: float = 1.24
+	WorldBuilder._spawn_box(r, "SignBoard", Vector3(0.0, fy + hw1 + 0.62, half_d + porch_d + 0.04), Vector3(sb_w + 0.10, sb_h + 0.10, 0.09), mc["wood_beam"], false)
+	if ruko_sign_mat != null:
+		_spawn_textured_panel(r, "ShopSignFace", Vector3(0.0, fy + hw1 + 0.62, half_d + porch_d + 0.095), Vector2(sb_w, sb_h), 0.0, ruko_sign_mat)
+	else:
+		var lbl: Label3D = Label3D.new()
+		lbl.name = "ShopSignLabel"
+		lbl.text = sign_text
+		lbl.font_size = 36
+		lbl.pixel_size = 0.0082
+		lbl.modulate = Color(0.98, 0.96, 0.90)
+		lbl.outline_size = 8
+		lbl.position = Vector3(0.0, fy + hw1 + 0.62, half_d + porch_d + 0.11)
+		r.add_child(lbl)
 
 	# Lantai 2 Ruko + Balkon + Tangga Dalam Sisi Kanan
 	var f2_y: float = fy + hw1 + 0.14
@@ -729,17 +759,23 @@ static func build_roadside_warung(
 		WorldBuilder._spawn_box(w_node, "Post_%d" % int(px * 10), Vector3(px, fy + 1.38, half_d - 0.15), Vector3(0.16, 2.76, 0.16), mc["wood_beam"], true)
 	var roof: MeshInstance3D = WorldBuilder._spawn_box(w_node, "Roof", Vector3(0.0, fy + 3.05, 0.25), Vector3(bw + 0.85, 0.14, bd + 1.25), mc["roof_tin"], false)
 	roof.rotation_degrees.x = 12.0
-	# Spanduk / Papan Nama Warung
-	WorldBuilder._spawn_box(w_node, "Banner", Vector3(0.0, fy + 2.85, half_d + 0.38), Vector3(bw * 0.78, 0.72, 0.08), awn_m, false)
-	var lbl: Label3D = Label3D.new()
-	lbl.name = "WarungSignLabel"
-	lbl.text = sign_text
-	lbl.font_size = 34
-	lbl.pixel_size = 0.0080
-	lbl.modulate = Color(0.98, 0.96, 0.90)
-	lbl.outline_size = 7
-	lbl.position = Vector3(0.0, fy + 2.85, half_d + 0.44)
-	w_node.add_child(lbl)
+	# Spanduk / Papan Nama Warung bertekstur Gemini
+	var warung_sign_mat: Material = _pick_shop_sign_mat(mc, sign_text)
+	var wb_w: float = minf(bw * 0.76, 4.4)
+	var wb_h: float = 1.08
+	WorldBuilder._spawn_box(w_node, "Banner", Vector3(0.0, fy + 2.92, half_d + 0.38), Vector3(wb_w + 0.10, wb_h + 0.10, 0.08), mc["wood_beam"], false)
+	if warung_sign_mat != null:
+		_spawn_textured_panel(w_node, "WarungSignFace", Vector3(0.0, fy + 2.92, half_d + 0.43), Vector2(wb_w, wb_h), 0.0, warung_sign_mat)
+	else:
+		var lbl: Label3D = Label3D.new()
+		lbl.name = "WarungSignLabel"
+		lbl.text = sign_text
+		lbl.font_size = 34
+		lbl.pixel_size = 0.0080
+		lbl.modulate = Color(0.98, 0.96, 0.90)
+		lbl.outline_size = 7
+		lbl.position = Vector3(0.0, fy + 2.92, half_d + 0.44)
+		w_node.add_child(lbl)
 	# Meja saji + bangku panjang pelanggan (berkaki agar tidak melayang!)
 	WorldBuilder._spawn_box(w_node, "Counter", Vector3(0.0, fy + 0.46, -0.65), Vector3(bw * 0.68, 0.92, 0.76), mc["wood_teak"], true)
 	WorldBuilder._spawn_box(w_node, "Bench", Vector3(0.0, fy + 0.44, 0.95), Vector3(bw * 0.56, 0.06, 0.38), mc["table_wood"], true)
@@ -775,6 +811,23 @@ static func build_roadside_warung(
 
 	_apply_house_cull(w_node, 56.0, true)
 	return w_node
+
+
+static func _pick_shop_sign_mat(mc: Dictionary, sign_text: String) -> Material:
+	var up: String = sign_text.to_upper()
+	if up.contains("KELONTONG"):
+		return mc.get("sign_toko_kelontong", null) as Material
+	if up.contains("TANI") or up.contains("PUPUK"):
+		return mc.get("sign_kios_tani", null) as Material
+	if up.contains("SEMBAKO"):
+		return mc.get("sign_toko_sembako", null) as Material
+	if up.contains("KONTER"):
+		return mc.get("sign_warung_konter", null) as Material
+	if up.contains("BENGKEL") or up.contains("BAN"):
+		return mc.get("sign_bengkel_ban", null) as Material
+	if up.contains("KOPI") or up.contains("MIE"):
+		return mc.get("sign_warung_kopi", null) as Material
+	return null
 
 
 static func _spawn_textured_panel(parent: Node3D, node_name: String, pos: Vector3, sz: Vector2, yaw_deg: float, mat: Material) -> MeshInstance3D:

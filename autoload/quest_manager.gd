@@ -82,6 +82,7 @@ var ch1_torn_pages_found: bool = false
 var ch1_day6_slept: bool = false
 var ch1_day4_desa_visited: bool = false
 var ch1_day4_village_clues: Dictionary = {}
+var _npc_talk_cycle: Dictionary = {}
 var ch1_busi_collected: bool = false
 var ch1_busi_installed: bool = false
 var ch1_day5_warned_sari_jaka: bool = false
@@ -278,6 +279,7 @@ func reset_all() -> void:
 	ch1_day6_slept = false
 	ch1_day4_desa_visited = false
 	ch1_day4_village_clues.clear()
+	_npc_talk_cycle.clear()
 	ch1_busi_collected = false
 	ch1_busi_installed = false
 	ch1_day5_warned_sari_jaka = false
@@ -3118,16 +3120,20 @@ func handle_story_action(action_id: String) -> bool:
 				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warung_slamet_d6.ogg", -1.0)
 				GameManager.push_notification("Pak Slamet - Penjaga Warung", "\"Warung hari ini sepi banget, Mas Bima. Banyak tetangga milih ngunci pintu sejak subuh gara-gara kabut dingin dari Gunung Sela nggak turun-turun.\"", 11.4)
 			elif GameManager.current_day >= 5:
-				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warung_slamet_d5.ogg", -1.0)
-				GameManager.push_notification("Pak Slamet - Penjaga Warung", "\"Eh, Mas Bima balik lagi. Dua anak muda yang kemarin ngobrol sama Mas di sini, pagi-pagi buta tadi sudah jalan ke arah hutan lho. Katanya mau nyari kenalan di utara.\"", 11.6)
+				_play_npc_variant("slamet_d5", "Pak Slamet - Penjaga Warung", [
+					["res://assets/audio/voices/voice_npc_warung_slamet_d5.ogg", "\"Eh, Mas Bima pagi-pagi sudah turun lagi, mau ke Kantor Dinas ya? Tadi subuh dua anak muda teman Mas yang kemarin itu sempat mampir beli air, terus langsung jalan ke arah utara. Katanya mau cari jejak Pak Darma. Hati-hati ya Mas, hawanya hari ini dingin banget.\"", 18.5],
+					["res://assets/audio/voices/voice_npc_warung_slamet_v2.ogg", "\"Kalau mau kopi hitam atau teh hangat buat bekal di jalan, bilang saja ya Mas Bima. Belakangan ini pembeli dari arah atas memang lagi sepi, paling cuma warga sekitar sini yang mampir.\"", 12.0],
+				])
 				if ch1_day5_darma_desk_checked and not ch1_day5_warned_sari_jaka:
 					ch1_day5_warned_sari_jaka = true
 					AchievementManager.unlock("good_neighbor")
 					_add_log("Hari 5 - Titip Pesan untuk Jaka & Sari", "Bima menitip pesan peringatan lewat Pak Slamet di warung agar Jaka dan Sari segera kembali jika turun dari arah hutan.")
 					quest_updated.emit()
 			else:
-				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warung_slamet.ogg", -1.0)
-				GameManager.push_notification("Pak Slamet - Penjaga Warung", "\"Wis dua mingguan ini orang Dukuh Sela nggak ada yang turun belanja ke warung, Mas. Tumben banget lho.\"", 6.8)
+				_play_npc_variant("slamet_d4", "Pak Slamet - Penjaga Warung", [
+					["res://assets/audio/voices/voice_npc_warung_slamet.ogg", "\"Wis dua mingguan ini orang Dukuh Sela nggak ada yang turun belanja ke warung, Mas. Tumben banget lho.\"", 6.8],
+					["res://assets/audio/voices/voice_npc_warung_slamet_v2.ogg", "\"Kalau mau kopi hitam atau teh hangat buat bekal di jalan, bilang saja ya Mas Bima. Belakangan ini pembeli dari arah atas memang lagi sepi, paling cuma warga sekitar sini yang mampir.\"", 12.0],
+				])
 			_activate_titipan_if_new("slamet_resin", "Titipan Pak Slamet", "Pak Slamet butuh 2 Getah Pinus untuk penerangan warung. Cek tab Titipan di Warung.")
 			return true
 		"npc_talk_karno":
@@ -3135,11 +3141,15 @@ func handle_story_action(action_id: String) -> bool:
 				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_karno_d6.ogg", -1.0)
 				GameManager.push_notification("Bu Ratna - Warga Kalirejo", "\"Dari tadi burung di sawah nggak ada yang bunyi, Mas. Saya cuma ambil air sebentar di sumur, habis ini langsung masuk rumah.\"", 7.6)
 			elif GameManager.current_day >= 5:
-				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_karno_d5.ogg", -1.0)
-				GameManager.push_notification("Bu Ratna - Warga Kalirejo", "\"Semalam hujannya deras banget ya, Mas, tapi anehnya suara dari arah hutan malah kedengaran sampai sini. Pagi ini desa jadi kerasa lebih sepi.\"", 10.8)
+				_play_npc_variant("karno_d5", "Bu Ratna - Warga Kalirejo", [
+					["res://assets/audio/voices/voice_npc_warga_karno_d5.ogg", "\"Pagi, Mas Bima, mau menghadap ke Kantor Dinas ya? Semalam hujannya deras banget sampai subuh, tapi anehnya suara dari arah hutan utara malah kedengaran sampai teras rumah. Pagi ini warga jadi agak malas keluar.\"", 17.0],
+					["res://assets/audio/voices/voice_kalirejo_bu_ratna_v2.ogg", "\"Habis hujan begini udara dari Gunung Sela langsung turun dingin, Mas. Kalau jaga di pos atas jangan lupa pakai jaket tebal ya, angin malamnya suka masuk sampai ke tulang.\"", 11.7],
+				])
 			else:
-				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_karno.ogg", -1.0)
-				GameManager.push_notification("Bu Ratna - Warga Kalirejo", "\"Sejak truk-truk kayu liar sering lewat ke utara, kabut dari hutan kok jadi sering banget turun sampai jalan aspal ya, Mas.\"", 8.2)
+				_play_npc_variant("karno_d4", "Bu Ratna - Warga Kalirejo", [
+					["res://assets/audio/voices/voice_npc_warga_karno.ogg", "\"Sejak truk-truk kayu liar sering lewat ke utara, kabut dari hutan kok jadi sering banget turun sampai jalan aspal ya, Mas.\"", 8.2],
+					["res://assets/audio/voices/voice_kalirejo_bu_ratna_v2.ogg", "\"Habis hujan begini udara dari Gunung Sela langsung turun dingin, Mas. Kalau jaga di pos atas jangan lupa pakai jaket tebal ya, angin malamnya suka masuk sampai ke tulang.\"", 11.7],
+				])
 			_activate_titipan_if_new("ratna_herbal", "Titipan Bu Ratna", "Bu Ratna mencari 2 Jamur Hutan segar untuk racikan jamu. Serahkan di tab Titipan Warung.")
 			return true
 		"npc_talk_teguh":
@@ -3147,22 +3157,30 @@ func handle_story_action(action_id: String) -> bool:
 				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_teguh_d6.ogg", -1.0)
 				GameManager.push_notification("Mbak Rini - Warga Kalirejo", "\"Mas Bima, kemarin sore warga dekat sawah dengar suara kentongan dari arah utara padahal di sini nggak ada yang mukul. Desa mendadak sepi banget.\"", 9.8)
 			elif GameManager.current_day >= 5:
-				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_teguh_d5.ogg", -1.0)
-				GameManager.push_notification("Mbak Rini - Warga Kalirejo", "\"Lho, Mas Bima mau ke Kantor Dinas ya? Tadi pagi saya lihat Pak Hendra sudah masuk duluan, mukanya kelihatan buru-buru banget.\"", 7.5)
+				_play_npc_variant("teguh_d5", "Mbak Rini - Warga Kalirejo", [
+					["res://assets/audio/voices/voice_npc_warga_teguh_d5.ogg", "\"Lho, Mas Bima mau ke Kantor Dinas ya? Tadi pagi saya lihat Pak Hendra sudah masuk duluan dari jalan depan, mukanya kelihatan serius dan buru-buru banget. Masuk saja Mas, pintunya sudah dibuka dari tadi kok.\"", 12.3],
+					["res://assets/audio/voices/voice_kalirejo_mbak_rini_v2.ogg", "\"Desa Kalirejo biasanya ramai tiap pagi, Mas, tapi seminggu terakhir warga jarang ada yang mau lewat dekat perbatasan hutan. Katanya suasananya kerasa beda sejak kabut sering turun.\"", 12.5],
+				])
 			else:
-				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_teguh.ogg", -1.0)
-				GameManager.push_notification("Mbak Rini - Warga Kalirejo", "\"Kata sopir bus sih, tiap sore dekat tikungan hutan selalu ada orang berdiri diam aja di pinggir jalan, Mas.\"", 9.4)
+				_play_npc_variant("teguh_d4", "Mbak Rini - Warga Kalirejo", [
+					["res://assets/audio/voices/voice_npc_warga_teguh.ogg", "\"Kata sopir bus sih, tiap sore dekat tikungan hutan selalu ada orang berdiri diam aja di pinggir jalan, Mas.\"", 9.4],
+					["res://assets/audio/voices/voice_kalirejo_mbak_rini_v2.ogg", "\"Desa Kalirejo biasanya ramai tiap pagi, Mas, tapi seminggu terakhir warga jarang ada yang mau lewat dekat perbatasan hutan. Katanya suasananya kerasa beda sejak kabut sering turun.\"", 12.5],
+				])
 			return true
 		"npc_talk_wiro":
 			if GameManager.world_phase == GameManager.WorldPhase.UNEASY:
 				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_wiro_d6.ogg", -1.0)
 				GameManager.push_notification("Mbah Wiro - Sesepuh Kalirejo", "\"Sudah mulai datang tandanya, Le. Langitnya berat, anginnya diam. Sebelum matahari tenggelam, jangan lengah di batas utara.\"", 15.4)
 			elif GameManager.current_day >= 5:
-				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_wiro_d5.ogg", -1.0)
-				GameManager.push_notification("Mbah Wiro - Sesepuh Kalirejo", "\"Anginnya hari ini beda, Le. Orang luar yang masuk ke utara biasanya cuma lewat sebentar... kalau terlalu lama di dalam, jalan pulangnya suka muter sendiri.\"", 18.8)
+				_play_npc_variant("wiro_d5", "Mbah Wiro - Sesepuh Kalirejo", [
+					["res://assets/audio/voices/voice_npc_warga_wiro_d5.ogg", "\"Mau ke Kantor Dinas ya, Le? Angin pagi ini beda rasanya. Orang luar yang nekat masuk hutan utara sehabis hujan biasanya cuma lewat sebentar, tapi kalau terlalu jauh ke dalam, jalan pulangnya suka muter sendiri. Jaga diri baik-baik, Le.\"", 24.0],
+					["res://assets/audio/voices/voice_npc_warga_wiro_v2.ogg", "\"Kalau dengar suara memanggil dari balik kabut di dekat patok tua, jangan pernah dijawab ya, Le. Cukup jalan terus dan jangan menoleh ke belakang.\"", 15.5],
+				])
 			else:
-				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_wiro.ogg", -1.0)
-				GameManager.push_notification("Mbah Wiro - Sesepuh Kalirejo", "\"Dari tahun 66, patok Wono Peteng itu nggak boleh digeser, Le. Kalau dilanggar, kabutnya pasti nagih.\"", 14.8)
+				_play_npc_variant("wiro_d4", "Mbah Wiro - Sesepuh Kalirejo", [
+					["res://assets/audio/voices/voice_npc_warga_wiro.ogg", "\"Dari tahun 66, patok Wono Peteng itu nggak boleh digeser, Le. Kalau dilanggar, kabutnya pasti nagih.\"", 14.8],
+					["res://assets/audio/voices/voice_npc_warga_wiro_v2.ogg", "\"Kalau dengar suara memanggil dari balik kabut di dekat patok tua, jangan pernah dijawab ya, Le. Cukup jalan terus dan jangan menoleh ke belakang.\"", 15.5],
+				])
 			_activate_titipan_if_new("wiro_patok", "Titipan Mbah Wiro", "Mbah Wiro berpesan agar Bima memeriksa catatan lama Pos Sektor IV. Klaim Minyak Gosok di tab Titipan Warung.")
 			return true
 		"npc_talk_udin":
@@ -3170,11 +3188,15 @@ func handle_story_action(action_id: String) -> bool:
 				AudioManager.play_voice("res://assets/audio/voices/voice_npc_sopir_udin_d6.ogg", -1.0)
 				GameManager.push_notification("Mbak Tari - Penumpang Bus Desa", "\"Sopir bus tadi bilang mungkin besok nggak berani lewat jalur hutan lagi, Mas. Kabutnya makin tebal tiap sore.\"", 6.8)
 			elif GameManager.current_day >= 5:
-				AudioManager.play_voice("res://assets/audio/voices/voice_npc_sopir_udin_d5.ogg", -1.0)
-				GameManager.push_notification("Mbak Tari - Penumpang Bus Desa", "\"Saya baru turun dari bus pagi tadi, Mas. Di jalan dekat pos sektor kabutnya masih tebal, sopirnya sampai pelan banget bawanya.\"", 9.2)
+				_play_npc_variant("udin_d5", "Mbak Tari - Penumpang Bus Desa", [
+					["res://assets/audio/voices/voice_npc_sopir_udin_d5.ogg", "\"Pagi, Mas Bima. Saya baru turun dari bus pertama tadi, di tikungan dekat pos sektor kabutnya masih tebal banget sampai sopirnya jalan pelan-pelan. Kalau nanti urusan di Kantor Dinas sudah selesai, usahakan naik bus sebelum sore ya Mas.\"", 15.2],
+					["res://assets/audio/voices/voice_kalirejo_mbak_tari_v2.ogg", "\"Bus jalur sini kadang datang sedikit lebih cepat kalau langit mulai mendung, Mas. Enaknya nunggu di halte agak awal saja biar nggak ketinggalan.\"", 9.7],
+				])
 			else:
-				AudioManager.play_voice("res://assets/audio/voices/voice_npc_sopir_udin.ogg", -1.0)
-				GameManager.push_notification("Mbak Tari - Penumpang Bus Desa", "\"Bus terakhir lewat sebelum maghrib, Mas. Katanya dulu mesin bus pernah mati mendadak pas lewat depan hutan.\"", 7.6)
+				_play_npc_variant("udin_d4", "Mbak Tari - Penumpang Bus Desa", [
+					["res://assets/audio/voices/voice_npc_sopir_udin.ogg", "\"Bus terakhir lewat sebelum maghrib, Mas. Katanya dulu mesin bus pernah mati mendadak pas lewat depan hutan.\"", 7.6],
+					["res://assets/audio/voices/voice_kalirejo_mbak_tari_v2.ogg", "\"Bus jalur sini kadang datang sedikit lebih cepat kalau langit mulai mendung, Mas. Enaknya nunggu di halte agak awal saja biar nggak ketinggalan.\"", 9.7],
+				])
 			return true
 		"npc_talk_dimas":
 			if ch1_day5_office_visited:
@@ -3228,68 +3250,150 @@ func handle_story_action(action_id: String) -> bool:
 				GameManager.push_notification("Batas Jalan Dukuh Sela", "Bima: \"Jadi ini jalan tanah penghubung dari Kalirejo ke Dukuh Sela. Sementara dipalang warga karena rawan longsor dan kabut tebal dari Gunung Sela.\"", 7.5)
 			return true
 		"npc_talk_bu_ratna":
-			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_bu_ratna.ogg", -1.0)
-			GameManager.push_notification("Bu Ratna (Warga Kalirejo)", "\"Siang, Mas petugas baru. Kopi di warung Pak Slamet sini paling enak se-Kalirejo, lho. Kalau sore mendung sudah turun dari utara, jangan pulang kemalaman ya Mas.\"", 12.8)
+			if GameManager.current_day >= 5:
+				_play_npc_variant("bu_ratna_d5", "Bu Ratna (Warga Kalirejo)", [
+					["res://assets/audio/voices/voice_npc_warga_karno_d5.ogg", "\"Pagi, Mas Bima, mau menghadap ke Kantor Dinas ya? Semalam hujannya deras banget sampai subuh, tapi anehnya suara dari arah hutan utara malah kedengaran sampai teras rumah. Pagi ini warga jadi agak malas keluar.\"", 17.0],
+					["res://assets/audio/voices/voice_kalirejo_bu_ratna_v2.ogg", "\"Habis hujan begini udara dari Gunung Sela langsung turun dingin, Mas. Kalau jaga di pos atas jangan lupa pakai jaket tebal ya, angin malamnya suka masuk sampai ke tulang.\"", 11.7],
+				])
+			else:
+				_play_npc_variant("bu_ratna", "Bu Ratna (Warga Kalirejo)", [
+					["res://assets/audio/voices/voice_kalirejo_bu_ratna.ogg", "\"Siang, Mas petugas baru. Kopi di warung Pak Slamet sini paling enak se-Kalirejo, lho. Kalau sore mendung sudah turun dari utara, jangan pulang kemalaman ya Mas.\"", 12.8],
+					["res://assets/audio/voices/voice_kalirejo_bu_ratna_v2.ogg", "\"Habis hujan begini udara dari Gunung Sela langsung turun dingin, Mas. Kalau jaga di pos atas jangan lupa pakai jaket tebal ya, angin malamnya suka masuk sampai ke tulang.\"", 11.7],
+				])
 			return true
 		"npc_talk_mbak_rini":
-			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_mbak_rini.ogg", -1.0)
-			GameManager.push_notification("Mbak Rini (Warga Kalirejo)", "\"Eh, Mas Bima ya yang baru dinas di pos atas? Hati-hati ya Mas, akhir-akhir ini anjing kampung sering menggonggong ke arah jalan hutan setiap menjelang magrib.\"", 11.2)
+			if GameManager.current_day >= 5:
+				_play_npc_variant("mbak_rini_d5", "Mbak Rini (Warga Kalirejo)", [
+					["res://assets/audio/voices/voice_npc_warga_teguh_d5.ogg", "\"Lho, Mas Bima mau ke Kantor Dinas ya? Tadi pagi saya lihat Pak Hendra sudah masuk duluan dari jalan depan, mukanya kelihatan serius dan buru-buru banget. Masuk saja Mas, pintunya sudah dibuka dari tadi kok.\"", 12.3],
+					["res://assets/audio/voices/voice_kalirejo_mbak_rini_v2.ogg", "\"Desa Kalirejo biasanya ramai tiap pagi, Mas, tapi seminggu terakhir warga jarang ada yang mau lewat dekat perbatasan hutan. Katanya suasananya kerasa beda sejak kabut sering turun.\"", 12.5],
+				])
+			else:
+				_play_npc_variant("mbak_rini", "Mbak Rini (Warga Kalirejo)", [
+					["res://assets/audio/voices/voice_kalirejo_mbak_rini.ogg", "\"Eh, Mas Bima ya yang baru dinas di pos atas? Hati-hati ya Mas, akhir-akhir ini anjing kampung sering menggonggong ke arah jalan hutan setiap menjelang magrib.\"", 11.2],
+					["res://assets/audio/voices/voice_kalirejo_mbak_rini_v2.ogg", "\"Desa Kalirejo biasanya ramai tiap pagi, Mas, tapi seminggu terakhir warga jarang ada yang mau lewat dekat perbatasan hutan. Katanya suasananya kerasa beda sejak kabut sering turun.\"", 12.5],
+				])
 			return true
 		"npc_talk_mbak_tari":
-			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_mbak_tari.ogg", -1.0)
-			GameManager.push_notification("Mbak Tari (Penumpang Bus Desa)", "\"Siang, Mas. Kalau mau naik bus sore arah Pos Sektor Empat, usahakan jangan lewat jam empat sore ya, soalnya sopirnya suka ngebut kalau langit utara sudah mulai berkabut.\"", 12.0)
+			if GameManager.current_day >= 5:
+				_play_npc_variant("mbak_tari_d5", "Mbak Tari (Penumpang Bus Desa)", [
+					["res://assets/audio/voices/voice_npc_sopir_udin_d5.ogg", "\"Pagi, Mas Bima. Saya baru turun dari bus pertama tadi, di tikungan dekat pos sektor kabutnya masih tebal banget sampai sopirnya jalan pelan-pelan. Kalau nanti urusan di Kantor Dinas sudah selesai, usahakan naik bus sebelum sore ya Mas.\"", 15.2],
+					["res://assets/audio/voices/voice_kalirejo_mbak_tari_v2.ogg", "\"Bus jalur sini kadang datang sedikit lebih cepat kalau langit mulai mendung, Mas. Enaknya nunggu di halte agak awal saja biar nggak ketinggalan.\"", 9.7],
+				])
+			else:
+				_play_npc_variant("mbak_tari", "Mbak Tari (Penumpang Bus Desa)", [
+					["res://assets/audio/voices/voice_kalirejo_mbak_tari.ogg", "\"Siang, Mas. Kalau mau naik bus sore arah Pos Sektor Empat, usahakan jangan lewat jam empat sore ya, soalnya sopirnya suka ngebut kalau langit utara sudah mulai berkabut.\"", 12.0],
+					["res://assets/audio/voices/voice_kalirejo_mbak_tari_v2.ogg", "\"Bus jalur sini kadang datang sedikit lebih cepat kalau langit mulai mendung, Mas. Enaknya nunggu di halte agak awal saja biar nggak ketinggalan.\"", 9.7],
+				])
 			return true
 		"npc_talk_pak_hendro":
-			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_pak_hendro.ogg", -1.0)
-			GameManager.push_notification("Pak Hendro (Pemilik Toko Kelontong)", "\"Selamat siang, Mas Polhut. Kalau butuh baterai senter atau perlengkapan rumah tangga, toko kelontong saya buka sampai sore kok, asal belum turun hujan lebat.\"", 11.0)
+			_play_npc_variant("pak_hendro", "Pak Hendro (Pemilik Toko Kelontong)", [
+				["res://assets/audio/voices/voice_kalirejo_pak_hendro_v2.ogg", "\"Stok baterai, korek, sama mie instan di toko saya masih lengkap kok, Mas. Kalau habis dari Kantor Dinas mau mampir belanja buat bekal di pos, silakan saja.\"", 9.1] if GameManager.current_day >= 5 else ["res://assets/audio/voices/voice_kalirejo_pak_hendro.ogg", "\"Selamat siang, Mas Polhut. Kalau butuh baterai senter atau perlengkapan rumah tangga, toko kelontong saya buka sampai sore kok, asal belum turun hujan lebat.\"", 11.0],
+				["res://assets/audio/voices/voice_kalirejo_pak_hendro.ogg", "\"Selamat siang, Mas Polhut. Kalau butuh baterai senter atau perlengkapan rumah tangga, toko kelontong saya buka sampai sore kok, asal belum turun hujan lebat.\"", 11.0] if GameManager.current_day >= 5 else ["res://assets/audio/voices/voice_kalirejo_pak_hendro_v2.ogg", "\"Stok baterai, korek, sama mie instan di toko saya masih lengkap kok, Mas. Kalau habis dari Kantor Dinas mau mampir belanja buat bekal di pos, silakan saja.\"", 9.1],
+			])
 			return true
 		"npc_talk_mas_agus":
-			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_mas_agus.ogg", -1.0)
-			GameManager.push_notification("Mas Agus (Warung Kopi Barat)", "\"Wih, polhut baru ya, Mas? Santai dulu, ngopi di sini dulu kalau capek. Jalan ke arah pos hutan sekarang lumayan licin habis hujan semalam.\"", 10.2)
+			_play_npc_variant("mas_agus", "Mas Agus (Warung Kopi Barat)", [
+				["res://assets/audio/voices/voice_kalirejo_mas_agus_v2.ogg", "\"Wah, sibuk terus nih Mas Polhut bolak-balik pos sama desa. Kalau sempat mampir ngopi dulu, gorengannya baru mateng tuh hangat-hangat.\"", 8.8] if GameManager.current_day >= 5 else ["res://assets/audio/voices/voice_kalirejo_mas_agus.ogg", "\"Wih, polhut baru ya, Mas? Santai dulu, ngopi di sini dulu kalau capek. Jalan ke arah pos hutan sekarang lumayan licin habis hujan semalam.\"", 10.2],
+				["res://assets/audio/voices/voice_kalirejo_mas_agus.ogg", "\"Wih, polhut baru ya, Mas? Santai dulu, ngopi di sini dulu kalau capek. Jalan ke arah pos hutan sekarang lumayan licin habis hujan semalam.\"", 10.2] if GameManager.current_day >= 5 else ["res://assets/audio/voices/voice_kalirejo_mas_agus_v2.ogg", "\"Wah, sibuk terus nih Mas Polhut bolak-balik pos sama desa. Kalau sempat mampir ngopi dulu, gorengannya baru mateng tuh hangat-hangat.\"", 8.8],
+			])
 			return true
 		"npc_talk_bang_dedi":
-			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_bang_dedi.ogg", -1.0)
-			GameManager.push_notification("Bang Dedi (Montir Bengkel Desa)", "\"Waduh, kalau busi motor saya banyak, Mas, tapi busi genset dua tak yang pendek itu kebetulan kosong. Coba tanya petani pompa air di sawah belakang, biasanya mereka punya stok.\"", 11.5)
+			if GameManager.current_day >= 5:
+				AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_bang_dedi_v2.ogg", -1.0)
+				GameManager.push_notification("Bang Dedi (Montir Bengkel Desa)", "\"Kalau motor dinas atau genset pos ada kendala lagi, kabari saya saja ya Mas. Kemarin habis hujan banyak warga sini juga motornya mogok kena air.\"", 8.6)
+			else:
+				_play_npc_variant("bang_dedi", "Bang Dedi (Montir Bengkel Desa)", [
+					["res://assets/audio/voices/voice_kalirejo_bang_dedi.ogg", "\"Waduh, kalau busi motor saya banyak, Mas, tapi busi genset dua tak yang pendek itu kebetulan kosong. Coba tanya petani pompa air di sawah belakang, biasanya mereka punya stok.\"", 11.5],
+					["res://assets/audio/voices/voice_kalirejo_bang_dedi_v2.ogg", "\"Kalau motor dinas atau genset pos ada kendala lagi, kabari saya saja ya Mas. Kemarin habis hujan banyak warga sini juga motornya mogok kena air.\"", 8.6],
+				])
 			return true
 		"npc_talk_bu_yanti":
-			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_bu_yanti.ogg", -1.0)
-			GameManager.push_notification("Bu Yanti (Warga Belanja Sembako)", "\"Halo Mas Polhut, lagi belanja kebutuhan pos ya? Tadi pagi saya sempat beli minyak sama beras buat stok, takutnya malam ini hujan deras banget.\"", 10.5)
+			_play_npc_variant("bu_yanti", "Bu Yanti (Warga Belanja Sembako)", [
+				["res://assets/audio/voices/voice_kalirejo_bu_yanti_v2.ogg", "\"Harga beras di toko sembako sini masih aman kok, Mas, cuma kiriman sayur dari arah Dukuh Sela memang sudah lama nggak turun lagi.\"", 7.2] if GameManager.current_day >= 5 else ["res://assets/audio/voices/voice_kalirejo_bu_yanti.ogg", "\"Halo Mas Polhut, lagi belanja kebutuhan pos ya? Tadi pagi saya sempat beli minyak sama beras buat stok, takutnya malam ini hujan deras banget.\"", 10.5],
+				["res://assets/audio/voices/voice_kalirejo_bu_yanti.ogg", "\"Halo Mas Polhut, lagi belanja kebutuhan pos ya? Tadi pagi saya sempat beli minyak sama beras buat stok, takutnya malam ini hujan deras banget.\"", 10.5] if GameManager.current_day >= 5 else ["res://assets/audio/voices/voice_kalirejo_bu_yanti_v2.ogg", "\"Harga beras di toko sembako sini masih aman kok, Mas, cuma kiriman sayur dari arah Dukuh Sela memang sudah lama nggak turun lagi.\"", 7.2],
+			])
 			return true
 		"npc_talk_pak_budi":
-			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_pak_budi.ogg", -1.0)
-			GameManager.push_notification("Pak Budi (Warga Gang Kampung)", "\"Mari, Mas, jalan terus saja ikutin gang tanah ini. Warga sini jarang naik ke hutan utara, paling cuma petugas kehutanan sama rombongan peneliti yang kadang lewat.\"", 12.0)
+			_play_npc_variant("pak_budi", "Pak Budi (Warga Gang Kampung)", [
+				["res://assets/audio/voices/voice_kalirejo_pak_budi_v2.ogg", "\"Semalam sempat hujan angin cukup kencang di gang sini, Mas. Untung pohon-pohon besar di belakang rumah warga nggak ada yang tumbang.\"", 8.5] if GameManager.current_day >= 5 else ["res://assets/audio/voices/voice_kalirejo_pak_budi.ogg", "\"Mari, Mas, jalan terus saja ikutin gang tanah ini. Warga sini jarang naik ke hutan utara, paling cuma petugas kehutanan sama rombongan peneliti yang kadang lewat.\"", 12.0],
+				["res://assets/audio/voices/voice_kalirejo_pak_budi.ogg", "\"Mari, Mas, jalan terus saja ikutin gang tanah ini. Warga sini jarang naik ke hutan utara, paling cuma petugas kehutanan sama rombongan peneliti yang kadang lewat.\"", 12.0] if GameManager.current_day >= 5 else ["res://assets/audio/voices/voice_kalirejo_pak_budi_v2.ogg", "\"Semalam sempat hujan angin cukup kencang di gang sini, Mas. Untung pohon-pohon besar di belakang rumah warga nggak ada yang tumbang.\"", 8.5],
+			])
 			return true
 		"npc_talk_mbah_suro":
-			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_mbah_suro.ogg", -1.0)
-			GameManager.push_notification("Mbah Suro (Sesepuh Gang)", "\"Pelan-pelan saja, Le. Dulu waktu saya masih muda, hutan di utara itu tenang. Baru belakangan ini hawanya sering turun dingin sampai ke desa.\"", 18.8)
+			_play_npc_variant("mbah_suro", "Mbah Suro (Sesepuh Gang)", [
+				["res://assets/audio/voices/voice_kalirejo_mbah_suro_v2.ogg", "\"Anak muda zaman sekarang memang berani-berani ya, Le. Dulu orang tua di sini kalau melihat kabut turun dari Gunung Sela pasti langsung menyalakan lampu teras sebelum sore.\"", 17.0] if GameManager.current_day >= 5 else ["res://assets/audio/voices/voice_kalirejo_mbah_suro.ogg", "\"Pelan-pelan saja, Le. Dulu waktu saya masih muda, hutan di utara itu tenang. Baru belakangan ini hawanya sering turun dingin sampai ke desa.\"", 18.8],
+				["res://assets/audio/voices/voice_kalirejo_mbah_suro.ogg", "\"Pelan-pelan saja, Le. Dulu waktu saya masih muda, hutan di utara itu tenang. Baru belakangan ini hawanya sering turun dingin sampai ke desa.\"", 18.8] if GameManager.current_day >= 5 else ["res://assets/audio/voices/voice_kalirejo_mbah_suro_v2.ogg", "\"Anak muda zaman sekarang memang berani-berani ya, Le. Dulu orang tua di sini kalau melihat kabut turun dari Gunung Sela pasti langsung menyalakan lampu teras sebelum sore.\"", 17.0],
+			])
 			return true
 		"npc_talk_mbak_lastri":
-			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_mbak_lastri.ogg", -1.0)
-			GameManager.push_notification("Mbak Lastri (Tetangga Sumur)", "\"Mari, Mas, Mbak, silakan lewat. Sumur sini airnya langsung dari mata air kaki bukit, jadi kalau hawa gunung lagi dingin, airnya langsung kerasa kayak es.\"", 10.8)
+			if GameManager.current_day >= 5:
+				AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_mbak_lastri_v2.ogg", -1.0)
+				GameManager.push_notification("Mbak Lastri (Tetangga Sumur)", "\"Pagi ini air sumur kerasa lebih dingin dari biasanya, Mas. Padahal mataharinya sempat keluar sebentar, tapi angin dari kaki gunung masih terasa lembap.\"", 9.6)
+			else:
+				_play_npc_variant("mbak_lastri", "Mbak Lastri (Tetangga Sumur)", [
+					["res://assets/audio/voices/voice_kalirejo_mbak_lastri.ogg", "\"Mari, Mas, Mbak, silakan lewat. Sumur sini airnya langsung dari mata air kaki bukit, jadi kalau hawa gunung lagi dingin, airnya langsung kerasa kayak es.\"", 10.8],
+					["res://assets/audio/voices/voice_kalirejo_mbak_lastri_v2.ogg", "\"Pagi ini air sumur kerasa lebih dingin dari biasanya, Mas. Padahal mataharinya sempat keluar sebentar, tapi angin dari kaki gunung masih terasa lembap.\"", 9.6],
+				])
 			return true
 		"npc_talk_mas_dani":
-			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_mas_dani.ogg", -1.0)
-			GameManager.push_notification("Mas Dani (Pemuda Kampung)", "\"Eh, Mas Bima sama teman-temannya mau ke sawah ya? Lurus dikit lagi sudah kelihatan saung bambunya kok, Mas Pardi tadi lewat sini bawa kotak perkakas.\"", 9.0)
+			if GameManager.current_day >= 5:
+				AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_mas_dani_v2.ogg", -1.0)
+				GameManager.push_notification("Mas Dani (Pemuda Kampung)", "\"Lagi patroli sampai ke gang sini ya, Mas Bima? Tadi pagi jalan setapak di belakang sawah kelihatan agak licin bekas hujan semalam, hati-hati kalau lewat sana.\"", 9.2)
+			else:
+				_play_npc_variant("mas_dani", "Mas Dani (Pemuda Kampung)", [
+					["res://assets/audio/voices/voice_kalirejo_mas_dani.ogg", "\"Eh, Mas Bima sama teman-temannya mau ke sawah ya? Lurus dikit lagi sudah kelihatan saung bambunya kok, Mas Pardi tadi lewat sini bawa kotak perkakas.\"", 9.0],
+					["res://assets/audio/voices/voice_kalirejo_mas_dani_v2.ogg", "\"Lagi patroli sampai ke gang sini ya, Mas Bima? Tadi pagi jalan setapak di belakang sawah kelihatan agak licin bekas hujan semalam, hati-hati kalau lewat sana.\"", 9.2],
+				])
 			return true
 		"npc_talk_pak_eko":
-			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_pak_eko.ogg", -1.0)
-			GameManager.push_notification("Pak Eko (Warga Ujung Gang)", "\"Siang, Mas. Kalau mau ke pematang sawah, hati-hati jalannya agak becek di dekat saluran irigasi. Semoga cepat ketemu busi cadangannya ya.\"", 10.0)
+			if GameManager.current_day >= 5:
+				AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_pak_eko_v2.ogg", -1.0)
+				GameManager.push_notification("Pak Eko (Warga Ujung Gang)", "\"Saluran irigasi di pinggir sawah tadi pagi penuh banget habis hujan deras, Mas. Untung tanggul jalannya masih kuat jadi masih enak dilewati.\"", 10.9)
+			else:
+				_play_npc_variant("pak_eko", "Pak Eko (Warga Ujung Gang)", [
+					["res://assets/audio/voices/voice_kalirejo_pak_eko.ogg", "\"Siang, Mas. Kalau mau ke pematang sawah, hati-hati jalannya agak becek di dekat saluran irigasi. Semoga cepat ketemu busi cadangannya ya.\"", 10.0],
+					["res://assets/audio/voices/voice_kalirejo_pak_eko_v2.ogg", "\"Saluran irigasi di pinggir sawah tadi pagi penuh banget habis hujan deras, Mas. Untung tanggul jalannya masih kuat jadi masih enak dilewati.\"", 10.9],
+				])
 			return true
 		"npc_talk_bu_ningsih":
-			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_bu_ningsih.ogg", -1.0)
-			GameManager.push_notification("Bu Ningsih (Warga Lincak)", "\"Mari mampir duduk dulu, Mas, Mbak. Siang-siang begini angin dari sawah enak banget buat istirahat sebentar di lincak teras.\"", 9.8)
+			if GameManager.current_day >= 5:
+				AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_bu_ningsih_v2.ogg", -1.0)
+				GameManager.push_notification("Bu Ningsih (Warga Lincak)", "\"Mari, Mas Bima, silakan lewat. Kalau sedang ada urusan di desa atau di Kantor Dinas, jangan lupa istirahat sebentar ya, kelihatannya jadwal dinasnya padat terus.\"", 13.0)
+			else:
+				_play_npc_variant("bu_ningsih", "Bu Ningsih (Warga Lincak)", [
+					["res://assets/audio/voices/voice_kalirejo_bu_ningsih.ogg", "\"Mari mampir duduk dulu, Mas, Mbak. Siang-siang begini angin dari sawah enak banget buat istirahat sebentar di lincak teras.\"", 9.8],
+					["res://assets/audio/voices/voice_kalirejo_bu_ningsih_v2.ogg", "\"Mari, Mas Bima, silakan lewat. Kalau sedang ada urusan di desa atau di Kantor Dinas, jangan lupa istirahat sebentar ya, kelihatannya jadwal dinasnya padat terus.\"", 13.0],
+				])
 			return true
 		"npc_talk_bu_minah":
-			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_bu_minah.ogg", -1.0)
-			GameManager.push_notification("Bu Minah (Lincak Dekat Sawah)", "\"Sudah dekat sawah kok, Mas, tinggal lurus sedikit ke selatan. Kalau mau cari Mas Pardi, biasanya dia lagi cek saluran pompa air di pematang sana.\"", 11.0)
+			if GameManager.current_day >= 5:
+				AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_bu_minah_v2.ogg", -1.0)
+				GameManager.push_notification("Bu Minah (Lincak Dekat Sawah)", "\"Dari pagi tadi kabut tipis di lereng Gunung Sela belum juga naik sepenuhnya, Mas. Biasanya kalau jam segini sudah terang bersih.\"", 8.2)
+			else:
+				_play_npc_variant("bu_minah", "Bu Minah (Lincak Dekat Sawah)", [
+					["res://assets/audio/voices/voice_kalirejo_bu_minah.ogg", "\"Sudah dekat sawah kok, Mas, tinggal lurus sedikit ke selatan. Kalau mau cari Mas Pardi, biasanya dia lagi cek saluran pompa air di pematang sana.\"", 11.0],
+					["res://assets/audio/voices/voice_kalirejo_bu_minah_v2.ogg", "\"Dari pagi tadi kabut tipis di lereng Gunung Sela belum juga naik sepenuhnya, Mas. Biasanya kalau jam segini sudah terang bersih.\"", 8.2],
+				])
 			return true
 		"npc_talk_pak_tarno":
-			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_pak_tarno.ogg", -1.0)
-			GameManager.push_notification("Pak Tarno (Petani Saung Sawah)", "\"Mari, Mas, Mbak, istirahat dulu di saung kalau capek. Mas Pardi yang pegang pompa air ada di pematang sebelah sana lagi ngecek aliran air.\"", 11.4)
+			if GameManager.current_day >= 5:
+				AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_pak_tarno_v2.ogg", -1.0)
+				GameManager.push_notification("Pak Tarno (Petani Saung Sawah)", "\"Sawah hari ini sepi, Mas, banyak petani yang cuma ngecek saluran air sebentar lalu pulang. Katanya mau siap-siap takut sore turun hujan lagi.\"", 12.0)
+			else:
+				_play_npc_variant("pak_tarno", "Pak Tarno (Petani Saung Sawah)", [
+					["res://assets/audio/voices/voice_kalirejo_pak_tarno.ogg", "\"Mari, Mas, Mbak, istirahat dulu di saung kalau capek. Mas Pardi yang pegang pompa air ada di pematang sebelah sana lagi ngecek aliran air.\"", 11.4],
+					["res://assets/audio/voices/voice_kalirejo_pak_tarno_v2.ogg", "\"Sawah hari ini sepi, Mas, banyak petani yang cuma ngecek saluran air sebentar lalu pulang. Katanya mau siap-siap takut sore turun hujan lagi.\"", 12.0],
+				])
 			return true
 		"npc_talk_kang_ujang":
-			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_kang_ujang.ogg", -1.0)
-			GameManager.push_notification("Kang Ujang (Petani Saung)", "\"Wah, ramai nih bertiga jalan ke sawah! Kalau mau lihat Gunung Sela paling jelas memang dari saung sini, Mas. Cuma sore ini mendungnya turun cepat banget.\"", 11.6)
+			if GameManager.current_day >= 5:
+				AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_kang_ujang_v2.ogg", -1.0)
+				GameManager.push_notification("Kang Ujang (Petani Saung)", "\"Hati-hati ya Mas kalau jalan sampai dekat perbatasan Dukuh Sela. Dari kemarin sore angin dari balik pepohonan sana dinginnya nggak biasa.\"", 8.8)
+			else:
+				_play_npc_variant("kang_ujang", "Kang Ujang (Petani Saung)", [
+					["res://assets/audio/voices/voice_kalirejo_kang_ujang.ogg", "\"Wah, ramai nih bertiga jalan ke sawah! Kalau mau lihat Gunung Sela paling jelas memang dari saung sini, Mas. Cuma sore ini mendungnya turun cepat banget.\"", 11.6],
+					["res://assets/audio/voices/voice_kalirejo_kang_ujang_v2.ogg", "\"Hati-hati ya Mas kalau jalan sampai dekat perbatasan Dukuh Sela. Dari kemarin sore angin dari balik pepohonan sana dinginnya nggak biasa.\"", 8.8],
+				])
 			return true
 		"day4_talk_sari_jaka":
 			if GameManager.current_day == 5 and ch1_day5_darma_desk_checked and not ch1_day5_warned_sari_jaka:
@@ -5554,3 +5658,15 @@ func complete_keypad_puzzle(puzzle_id: String) -> void:
 			GameManager.push_notification("Brankas Arsip Terbuka!", "Sandi 9611 benar! Baca Berkas Asli Perjanjian 1966 di meja sekarang.", 6.5)
 			quest_updated.emit()
 			GameManager.save_game()
+
+
+func _play_npc_variant(npc_key: String, speaker: String, variants: Array) -> void:
+	if variants.is_empty():
+		return
+	var idx: int = int(_npc_talk_cycle.get(npc_key, 0)) % variants.size()
+	_npc_talk_cycle[npc_key] = idx + 1
+	var entry: Array = variants[idx] as Array
+	if entry.size() < 3:
+		return
+	AudioManager.play_voice(str(entry[0]), -1.0)
+	GameManager.push_notification(speaker, str(entry[1]), float(entry[2]))

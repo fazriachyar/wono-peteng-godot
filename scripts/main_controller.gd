@@ -2148,12 +2148,12 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 		"ch1_day5_office_arrival":
 			_story_cs_duration = 7.6
 			var oy5_arr: float = TerrainBuilder.height_at(0.0, 0.0, false) + 0.32
-			var b_arr_pos: Vector3 = Vector3(-0.2, oy5_arr, 10.6)
+			var b_arr_pos: Vector3 = Vector3(0.15, oy5_arr, 10.35)
 			_spawn_story_bima(b_arr_pos, atan2(-1.55 - b_arr_pos.x, 7.78 - b_arr_pos.z), "idle")
-			_story_cs_cam_start = Vector3(0.95, oy5_arr + 1.62, 11.45)
-			_story_cs_cam_end = Vector3(-1.35, oy5_arr + 1.64, 10.75)
-			_story_cs_look_start = Vector3(-1.35, oy5_arr + 1.40, 7.78)
-			_story_cs_look_end = Vector3(1.15, oy5_arr + 1.40, 7.25)
+			_story_cs_cam_start = Vector3(1.15, oy5_arr + 1.58, 11.10)
+			_story_cs_cam_end = Vector3(-0.45, oy5_arr + 1.58, 10.75)
+			_story_cs_look_start = Vector3(-1.35, oy5_arr + 1.38, 7.85)
+			_story_cs_look_end = Vector3(1.15, oy5_arr + 1.38, 7.30)
 			if _ch1_sub_npcs.has("nita") and _ch1_sub_npcs["nita"] is Dictionary:
 				WorldBuilder.play_npc_animation(_ch1_sub_npcs["nita"].get("anim", null) as AnimationPlayer, "Idle_Talking")
 			if _ch1_sub_npcs.has("hendra") and _ch1_sub_npcs["hendra"] is Dictionary:
@@ -2163,12 +2163,12 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 		"ch1_day5_hendra_office":
 			_story_cs_duration = 49.0
 			var oy5: float = TerrainBuilder.height_at(0.0, 0.0, false) + 0.32
-			var b_hen_pos: Vector3 = Vector3(1.25, oy5, 9.45)
+			var b_hen_pos: Vector3 = Vector3(0.45, oy5, 9.25)
 			_spawn_story_bima(b_hen_pos, atan2(1.45 - b_hen_pos.x, 7.2 - b_hen_pos.z), "idle")
-			_story_cs_cam_start = Vector3(-0.85, oy5 + 1.65, 9.85)
-			_story_cs_cam_end = Vector3(3.35, oy5 + 1.60, 9.55)
-			_story_cs_look_start = Vector3(1.40, oy5 + 1.42, 7.35)
-			_story_cs_look_end = Vector3(1.35, oy5 + 1.40, 8.15)
+			_story_cs_cam_start = Vector3(-0.55, oy5 + 1.58, 9.85)
+			_story_cs_cam_end = Vector3(1.75, oy5 + 1.56, 10.25)
+			_story_cs_look_start = Vector3(1.35, oy5 + 1.40, 7.35)
+			_story_cs_look_end = Vector3(0.95, oy5 + 1.40, 8.10)
 			if _ch1_sub_npcs.has("hendra") and _ch1_sub_npcs["hendra"] is Dictionary:
 				var h_cs_nd: Node3D = _ch1_sub_npcs["hendra"].get("node", null) as Node3D
 				if is_instance_valid(h_cs_nd):
@@ -2189,10 +2189,10 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			subtitle = "Bima: \"Tunggu... di berkas ini nama Pak Darma nggak ada di daftar cuti. Terus ini tulisan tangannya: cek laci nakas pos. Eh, ada langkah kaki! Cepat balik ke halte!\""
 		"ch1_day4_halte_farewell":
 			_story_cs_duration = 47.4
-			var hy_fw: float = _kalirejo_surface_y(-3.6, 31.3)
-			var b_fw_pos: Vector3 = Vector3(-4.25, _kalirejo_surface_y(-4.25, 31.05), 31.05)
-			var j_fw_pos: Vector3 = Vector3(-2.85, _kalirejo_surface_y(-2.85, 31.35), 31.35)
-			var s_fw_pos: Vector3 = Vector3(-3.35, _kalirejo_surface_y(-3.35, 32.10), 32.10)
+			var hy_fw: float = _kalirejo_surface_y(-4.1, 27.9)
+			var b_fw_pos: Vector3 = Vector3(-4.85, _kalirejo_surface_y(-4.85, 27.85), 27.85)
+			var j_fw_pos: Vector3 = Vector3(-3.35, _kalirejo_surface_y(-3.35, 27.95), 27.95)
+			var s_fw_pos: Vector3 = Vector3(-3.85, _kalirejo_surface_y(-3.85, 28.45), 28.45)
 			_spawn_story_bima(b_fw_pos, atan2(j_fw_pos.x - b_fw_pos.x, j_fw_pos.z - b_fw_pos.z), "idle")
 			if _ch1_sub_npcs.has("jaka") and _ch1_sub_npcs["jaka"] is Dictionary:
 				var j_fw_nd: Node3D = _ch1_sub_npcs["jaka"].get("node", null) as Node3D
@@ -2206,10 +2206,10 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 					s_fw_nd.position = s_fw_pos
 					s_fw_nd.rotation.y = atan2(b_fw_pos.x - s_fw_pos.x, b_fw_pos.z - s_fw_pos.z)
 				WorldBuilder.play_npc_animation(_ch1_sub_npcs["sari"].get("anim", null) as AnimationPlayer, "idle")
-			_story_cs_cam_start = Vector3(-5.95, hy_fw + 1.58, 32.85)
-			_story_cs_cam_end = Vector3(-2.15, hy_fw + 1.56, 29.85)
-			_story_cs_look_start = Vector3(-3.45, hy_fw + 1.38, 31.45)
-			_story_cs_look_end = Vector3(-3.85, hy_fw + 1.40, 31.30)
+			_story_cs_cam_start = Vector3(-5.65, hy_fw + 1.56, 25.65)
+			_story_cs_cam_end = Vector3(-2.45, hy_fw + 1.56, 25.75)
+			_story_cs_look_start = Vector3(-4.05, hy_fw + 1.38, 28.05)
+			_story_cs_look_end = Vector3(-4.15, hy_fw + 1.38, 28.05)
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_farewell_jaka.ogg", -1.0)
 			subtitle = "Jaka: \"Bim, kita sampai sini dulu ya. Makasih banyak tadi sudah ditemani sampai ke sawah. Aku sama Sari mau cari penginapan dulu di sekitar Kalirejo, sekalian cari info lain soal Pak Darma. Kamu hati-hati ya di jalan, sebentar lagi bus sore lewat tuh.\""
 		"ch1_bus_return_post":
