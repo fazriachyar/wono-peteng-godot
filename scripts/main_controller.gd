@@ -1986,7 +1986,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_bus_depart.ogg", -1.2)
 			subtitle = "Bima: \"Beres. Busi cadangan genset di pos udah habis nih. Mumpung masih siang, ke halte dulu deh naik bus ke Warung Kalirejo cari gantinya.\""
 		"ch1_day4_desa_meet":
-			_story_cs_duration = 26.5
+			_story_cs_duration = 55.0
 			var wy4: float = TerrainBuilder.height_at(0.0, 40.5, false) + 0.24
 			_spawn_story_bima(Vector3(0.0, TerrainBuilder.height_at(0.0, 34.4, false), 34.4), 0.0, "idle")
 			_story_cs_cam_start = Vector3(-3.6, wy4 + 1.72, 33.4)
@@ -1995,6 +1995,8 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_end = Vector3(0.0, wy4 + 1.38, 36.2)
 			if _ch1_sub_npcs.has("jaka") and _ch1_sub_npcs["jaka"] is Dictionary:
 				WorldBuilder.play_npc_animation(_ch1_sub_npcs["jaka"].get("anim", null) as AnimationPlayer, "talking")
+			if _ch1_sub_npcs.has("sari") and _ch1_sub_npcs["sari"] is Dictionary:
+				WorldBuilder.play_npc_animation(_ch1_sub_npcs["sari"].get("anim", null) as AnimationPlayer, "idle")
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_desa_meet.ogg", -1.0)
 			subtitle = "Jaka: \"Eh, permisi Mas, petugas baru di Pos Sektor Empat, ya? Kebetulan banget ketemu di sini. Aku Jaka, ini temanku Sari.\""
 		"ch1_bus_to_office":
@@ -2981,7 +2983,7 @@ func _update_story_cutscene(delta: float) -> void:
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_bima_desa_reply.ogg", -1.0)
 			if mobile_hud.has_method("set_cutscene_subtitle"):
 				mobile_hud.call("set_cutscene_subtitle", "Bima: \"Oh, iya Mas, aku Bima. Ini lagi nyari busi cadangan buat genset pos, tapi stok di warung ternyata lagi kosong.\"")
-		if _story_cs_time >= 15.6 and _story_cs_beat < 2:
+		if _story_cs_time >= 15.8 and _story_cs_beat < 2:
 			_story_cs_beat = 2
 			if is_instance_valid(_story_bima_anim):
 				WorldBuilder.play_npc_animation(_story_bima_anim, "idle")
@@ -2989,7 +2991,25 @@ func _update_story_cutscene(delta: float) -> void:
 				WorldBuilder.play_npc_animation(_ch1_sub_npcs["jaka"].get("anim", null) as AnimationPlayer, "talking")
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_jaka_busi.ogg", -1.0)
 			if mobile_hud.has_method("set_cutscene_subtitle"):
-				mobile_hud.call("set_cutscene_subtitle", "Jaka: \"Lho, cari busi genset? Di mobilku ada satu cadangan nggak kepake, ambil aja Mas. Tapi boleh tanya dikit nggak soal petugas sebelum Mas, Pak Darma?\"")
+				mobile_hud.call("set_cutscene_subtitle", "Jaka: \"Lho, cari busi genset? Di mobilku ada satu cadangan nggak kepake, ambil aja Mas. Oh ya, mumpung ketemu, Sari dari tadi nyari info soal petugas sebelum Mas, Pak Darma.\"")
+		if _story_cs_time >= 27.0 and _story_cs_beat < 3:
+			_story_cs_beat = 3
+			if _ch1_sub_npcs.has("jaka") and _ch1_sub_npcs["jaka"] is Dictionary:
+				WorldBuilder.play_npc_animation(_ch1_sub_npcs["jaka"].get("anim", null) as AnimationPlayer, "idle")
+			if _ch1_sub_npcs.has("sari") and _ch1_sub_npcs["sari"] is Dictionary:
+				WorldBuilder.play_npc_animation(_ch1_sub_npcs["sari"].get("anim", null) as AnimationPlayer, "talking")
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_sari_darma.ogg", -1.0)
+			if mobile_hud.has_method("set_cutscene_subtitle"):
+				mobile_hud.call("set_cutscene_subtitle", "Sari: \"Halo Mas Bima, aku Sari. Maaf langsung nanya, sebelumnya aku sempat janji ketemu Pak Darma buat wawancara riset soal Dukuh Sela, tapi beliau mendadak hilang tanpa kabar. Mas Bima tahu beliau sekarang di mana?\"")
+		if _story_cs_time >= 41.5 and _story_cs_beat < 4:
+			_story_cs_beat = 4
+			if _ch1_sub_npcs.has("sari") and _ch1_sub_npcs["sari"] is Dictionary:
+				WorldBuilder.play_npc_animation(_ch1_sub_npcs["sari"].get("anim", null) as AnimationPlayer, "idle")
+			if is_instance_valid(_story_bima_anim):
+				WorldBuilder.play_npc_animation(_story_bima_anim, "talking")
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_bima_darma_unknown.ogg", -1.0)
+			if mobile_hud.has_method("set_cutscene_subtitle"):
+				mobile_hud.call("set_cutscene_subtitle", "Bima: \"Waduh, jujur aku sendiri belum terlalu kenal sama Pak Darma, Mbak. Dari pertama aku masuk dinas di Pos Sektor Empat, belum pernah ketemu beliau sama sekali. Nanti aku coba tanyain langsung ke Pak Hendra di kantor dinas.\"")
 	elif _story_cs_id == "ch1_day5_hendra_office":
 		menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, ease_t)
 		menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, ease_t), Vector3.UP)
