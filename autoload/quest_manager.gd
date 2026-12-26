@@ -1265,8 +1265,8 @@ func get_active_objective_data() -> Dictionary:
 			return _make_obj(
 				"day2_supply",
 				"Kardus Paket Suplai",
-				"[Hari 2] Cek pinggir jalan aspal selatan — terdengar klakson mobil kurir suplai.",
-				"Terdengar suara klakson mobil dari arah jalan raya selatan. Kemungkinan kurir baru saja menurunkan paket suplai di tepi jalan aspal KM 14.",
+				"[Hari 2] Cek pinggir jalan aspal selatan - pesan kurir logistik masuk: paket suplai sudah diturunkan.",
+				"Pesan singkat dari kurir logistik baru saja masuk ke HP: kardus paket suplai sudah diletakkan di tepi jalan aspal KM 14 selatan.",
 				"Tepi utara jalan aspal selatan",
 				"",
 				Vector2(4.4, 47.4)

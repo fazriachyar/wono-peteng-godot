@@ -1910,7 +1910,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_cam_end = Vector3(-2.15, fy + 1.32, -3.65)
 			_story_cs_look_start = Vector3(-2.55, fy + 1.06, -4.56)
 			_story_cs_look_end = Vector3(-2.55, fy + 1.08, -4.56)
-			subtitle = "Bima: \"Ah, mantap! Lumayan bikin melek. Tugas yang udah kelar... duduk santai bentar deh sambil nunggu sore.\""
+			subtitle = "Bima: \"Ah, mantap! Lumayan bikin melek. Tugas siang udah kelar... duduk santai bentar deh sambil nunggu sore.\""
 		"day1_lock_door":
 			_story_cs_duration = 6.0
 			_set_main_door_locked_closed()
@@ -1938,22 +1938,25 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_spawn_day2_darma_apparition(Vector3(0.0, darma_y, -34.0), Vector3(2.4, darma_y, -13.5))
 			subtitle = "Bima: \"Kabel antenanya ketarik lepas. Eh, tunggu! Siapa tuh yang berdiri di balik kabut?! Hei!! ...Kok langsung hilang?!\""
 		"first_item_mushroom", "first_item_berry", "first_item_honey", "first_item_resin":
-			_story_cs_duration = 6.2
 			_story_cs_cam_start = p_pos + Vector3(0.0, 1.55, 0.0) - fwd * 1.6 + side * 0.9
 			_story_cs_cam_end = p_pos + Vector3(0.0, 1.25, 0.0) + fwd * 0.2 - side * 0.7
 			_story_cs_look_start = p_pos + Vector3(0.0, 0.55, 0.0) + fwd * 1.4
 			_story_cs_look_end = p_pos + Vector3(0.0, 0.45, 0.0) + fwd * 1.5
 			match cutscene_id:
 				"first_item_mushroom":
+					_story_cs_duration = 7.6
 					AudioManager.play_voice("res://assets/audio/voices/voice_bima_first_mushroom.ogg", -1.2)
 					subtitle = "Bima: \"Eh, ada jamur liar tumbuh di sini! Kayaknya jenis yang aman dimakan nih, lumayan banget buat nambah stok makanan.\""
 				"first_item_berry":
+					_story_cs_duration = 7.0
 					AudioManager.play_voice("res://assets/audio/voices/voice_bima_first_berry.ogg", -1.2)
 					subtitle = "Bima: \"Wah, ada semak berry hutan. Masih segar-segar lagi, lumayan buat ganjel lapar nanti.\""
 				"first_item_honey":
+					_story_cs_duration = 9.9
 					AudioManager.play_voice("res://assets/audio/voices/voice_bima_first_honey.ogg", -1.2)
 					subtitle = "Bima: \"Lho, ada sarang madu liar di batang pohon ini? Aman kayaknya, lebahnya udah nggak ada. Ini bagus banget buat balikin tenaga.\""
 				"first_item_resin":
+					_story_cs_duration = 9.6
 					AudioManager.play_voice("res://assets/audio/voices/voice_bima_first_resin.ogg", -1.2)
 					subtitle = "Bima: \"Oh, getah pinus! Lumayan banget nih buat bahan bakar darurat atau jaga-jaga kalau baterai senter mepet. Ambil dulu deh.\""
 		"day3_genset_sabotaged":
@@ -2065,7 +2068,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 				"sleep_to_day7":
 					subtitle = "HARI KE-7 — Tepat seminggu Bima terkurung di Pos Sektor IV..."
 		"day3_looting_done":
-			_story_cs_duration = 8.8
+			_story_cs_duration = 14.1
 			var bl_pos: Vector3 = Vector3(p_pos.x, TerrainBuilder.height_at(p_pos.x, p_pos.z, false), p_pos.z)
 			_spawn_story_bima(bl_pos, player.rotation.y + PI, "talking")
 			_story_cs_cam_start = bl_pos + Vector3(0.0, 1.52, 0.0) - fwd * 2.4 + side * 1.1
@@ -2221,7 +2224,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_farewell_jaka.ogg", -1.0)
 			subtitle = "Jaka: \"Bim, kita sampai sini dulu ya. Makasih banyak tadi sudah ditemani sampai ke sawah. Aku sama Sari mau cari penginapan dulu di sekitar Kalirejo, sekalian cari info lain soal Pak Darma. Kamu hati-hati ya di jalan, sebentar lagi bus sore lewat tuh.\""
 		"ch1_bus_return_post":
-			_story_cs_duration = 5.2
+			_story_cs_duration = 8.7
 			var hy_r: float = TerrainBuilder.height_at(-4.2, 29.8, false)
 			_ch1_transit_bus = _build_intro_bus()
 			_ch1_transit_bus.position = Vector3(-24.0, TerrainBuilder.height_at(-24.0, 25.8, false) + 0.06, 25.8)
@@ -2230,20 +2233,21 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_cam_end = Vector3(1.2, hy_r + 1.72, 30.4)
 			_story_cs_look_start = Vector3(-4.5, hy_r + 1.4, 25.8)
 			_story_cs_look_end = Vector3(-1.8, hy_r + 1.4, 25.8)
-			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_bus_return.ogg", -1.0)
-			subtitle = "Bima: \"Nah, bus arah balik udah datang. Pulang ke pos dulu deh sebelum kesorean.\""
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day5_bus_return.ogg", -1.0)
+			subtitle = "Bima: \"Akhirnya bus arah balik datang juga. Harus cepat pulang ke pos sebelum Pak Hendra sadar aku tadi bongkar meja Pak Darma.\""
 		"ch1_day6_halte_note":
-			_story_cs_duration = 21.5
+			_story_cs_duration = 23.5
 			var hy6: float = TerrainBuilder.height_at(-2.2, 58.6, false)
 			_story_cs_cam_start = Vector3(-5.0, hy6 + 1.65, 55.2)
 			_story_cs_cam_end = Vector3(-1.2, hy6 + 1.32, 57.1)
 			_story_cs_look_start = Vector3(-2.2, hy6 + 0.95, 58.9)
 			_story_cs_look_end = Vector3(-2.2, hy6 + 0.65, 59.0)
-			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day6_halte_note.ogg", -1.0)
 			if QuestManager.ch1_day5_warned_sari_jaka:
-				subtitle = "Bima: \"Benar saja... Mas Jaka menepati janjinya meninggalkan catatan di halte sebelum mereka masuk jalur utara. Bus juga nggak mungkin bisa lewat kalau jalannya ketutup begini. Balik ke pos dulu deh, siapin bekal darurat di dapur.\""
+				AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day6_halte_note_warned.ogg", -1.0)
+				subtitle = "Bima: \"Benar saja, Mas Jaka menepati janjinya ninggalin catatan di halte sebelum mereka masuk jalur utara. Jalan aspal buntu total, bus nggak mungkin lewat. Aku harus coba memotong lewat jalur setapak di kiri belakang pos ke Desa Kalirejo, cari bantuan warga.\""
 			else:
-				subtitle = "Bima: \"Lho, ini kan tas sama catatan punyanya Mas Jaka? Mereka nekat cari jalur masuk ke utara?! Bus juga nggak mungkin bisa lewat kalau jalannya ketutup begini. Balik ke pos dulu deh, siapin bekal darurat di dapur.\""
+				AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day6_halte_note.ogg", -1.0)
+				subtitle = "Bima: \"Lho, ini kan tas sama catatan punyanya Mas Jaka? Mereka nekat cari jalur masuk ke utara? Jalan aspal buntu total, bus nggak mungkin lewat. Aku harus coba memotong lewat jalur setapak di kiri belakang pos ke Desa Kalirejo, cari bantuan warga.\""
 		"ch1_day7_halte_fog":
 			_story_cs_duration = 8.0
 			var hy7: float = TerrainBuilder.height_at(-2.2, 58.6, false)
@@ -3376,7 +3380,7 @@ func _update_story_cutscene(delta: float) -> void:
 	elif _story_cs_id == "ch1_day6_halte_note":
 		menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, ease_t)
 		menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, ease_t), Vector3.UP)
-		if _story_cs_time >= 14.3 and _story_cs_beat < 1:
+		if _story_cs_time >= 16.3 and _story_cs_beat < 1:
 			_story_cs_beat = 1
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day6_jaka_note.ogg", -1.0)
 			if mobile_hud.has_method("set_cutscene_subtitle"):

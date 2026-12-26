@@ -144,15 +144,14 @@ func _setup_audio_buses() -> void:
 	if master_idx >= 0:
 		var has_limiter: bool = false
 		for ei: int in range(AudioServer.get_bus_effect_count(master_idx)):
-			if AudioServer.get_bus_effect(master_idx, ei) is AudioEffectLimiter:
+			if AudioServer.get_bus_effect(master_idx, ei) is AudioEffectHardLimiter:
 				has_limiter = true
 				break
 		if not has_limiter:
-			var limiter: AudioEffectLimiter = AudioEffectLimiter.new()
-			limiter.ceiling_db = -0.8
-			limiter.threshold_db = -2.0
-			limiter.soft_clip_db = 2.0
-			limiter.soft_clip_ratio = 10.0
+			var limiter: AudioEffectHardLimiter = AudioEffectHardLimiter.new()
+			limiter.ceiling_db = -1.0
+			limiter.pre_gain_db = 0.0
+			limiter.release = 0.1
 			AudioServer.add_bus_effect(master_idx, limiter)
 
 	var bgm_idx: int = _ensure_bus(BUS_BGM, BUS_MASTER)
