@@ -596,6 +596,8 @@ func get_chapter_title() -> String:
 				return Loc.tf("chapter.1_desa", [GameManager.current_day])
 			if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS:
 				return Loc.tf("chapter.1_kantor", [GameManager.current_day])
+			if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.JALUR_SETAPAK_KALIREJO:
+				return "Hari %d · Jalur Setapak Kalirejo" % GameManager.current_day
 			return Loc.tf("chapter.1_post", [GameManager.current_day])
 		_:
 			if GameManager.ch2_day_patrol_mode:
@@ -1637,6 +1639,26 @@ func get_active_objective_data() -> Dictionary:
 				"",
 				Vector2(-2.2, 58.0)
 			)
+		if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.JALUR_SETAPAK_KALIREJO:
+			if not ch1_day6_kalirejo_checked:
+				return _make_obj(
+					"day6_trail_enter_kalirejo",
+					"Pintu Pematang Sawah Kalirejo",
+					"[Hari 6] Susuri jalur setapak hutan turun lembah kali dan naik punggung bukit menuju Desa Kalirejo.",
+					"Ikuti patok-patok kayu jalur setapak gunung ke arah selatan. Lewati jembatan kayu lembah kali dan punggung bukit untuk tembus di pematang sawah Desa Kalirejo.",
+					"Ujung selatan Jalur Setapak Kalirejo",
+					"",
+					Vector2(TerrainBuilder.ch1_mountain_trail_x(87.5), 87.5)
+				)
+			return _make_obj(
+				"day6_trail_return_post",
+				"Jalur Naik ke Pos Sektor IV",
+				"[Hari 6] Susuri jalur setapak hutan mendaki kembali ke Pos Sektor IV.",
+				"Ikuti patok kayu jalur setapak ke arah utara melewati punggung bukit dan jembatan lembah kali untuk kembali ke Pos Sektor IV.",
+				"Ujung utara Jalur Setapak Kalirejo",
+				"",
+				Vector2(TerrainBuilder.ch1_mountain_trail_x(-87.5), -87.5)
+			)
 		if not ch1_day6_kalirejo_visited:
 			return _make_obj(
 				"day6_walk_to_kalirejo",
@@ -2555,6 +2577,10 @@ func is_action_available(action_id: String) -> bool:
 			return day == 6 and ch1_day3_genset_checked and not ch1_road_checked
 		"day6_walk_to_kalirejo":
 			return day == 6 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV and ch1_day6_halte_note_found and not ch1_day6_returned_post
+		"day6_trail_enter_kalirejo":
+			return day == 6 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.JALUR_SETAPAK_KALIREJO
+		"day6_trail_return_post":
+			return day == 6 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.JALUR_SETAPAK_KALIREJO
 		"day6_knock_house_1":
 			return day == 6 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA and not ch1_day6_houses_checked.has("house_1")
 		"day6_knock_house_2":
@@ -2572,13 +2598,13 @@ func is_action_available(action_id: String) -> bool:
 		"npc_talk_slamet", "npc_talk_karno", "npc_talk_teguh", "npc_talk_wiro", "npc_talk_udin", "npc_talk_dimas", "npc_talk_agus", "kalirejo_quest_sumur", "kalirejo_quest_lincak", "kalirejo_quest_sawah", "npc_talk_bu_ratna", "npc_talk_mbak_rini", "npc_talk_mbak_tari", "npc_talk_pak_hendro", "npc_talk_mas_agus", "npc_talk_bang_dedi", "npc_talk_bu_yanti", "npc_talk_pak_budi", "npc_talk_mbah_suro", "npc_talk_mbak_lastri", "npc_talk_mas_dani", "npc_talk_pak_eko", "npc_talk_bu_ningsih", "npc_talk_bu_minah", "npc_talk_pak_tarno", "npc_talk_kang_ujang", "kalirejo_sela_road_sign", "kalirejo_house_loot_rupiah", "kalirejo_house_loot_bandage", "kalirejo_house_loot_battery":
 			return true
 		"day4_talk_sari_jaka":
-			return (day == 4 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA and not ch1_day4_desa_visited) or (day == 5 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV and ch1_day5_darma_desk_checked and not ch1_day5_warned_sari_jaka)
+			return (day == 4 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA and not ch1_day4_desa_visited) or (day == 5 and (GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA or GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS) and ch1_day5_darma_desk_checked and not ch1_day5_warned_sari_jaka)
 		"inspect_notice_board":
 			return GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV
 		"harvest_mushroom", "forage_mushroom":
 			return true
 		"day4_shop_warung":
-			return (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV) or GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5
+			return (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and (GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA or GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS)) or GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5
 		"ch1_bus_to_office":
 			return day == 5 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV and ch1_day5_antenna_checked and not ch1_day5_office_visited
 		"day5_talk_hendra_office":
@@ -3608,10 +3634,32 @@ func handle_story_action(action_id: String) -> bool:
 		"day6_walk_to_kalirejo":
 			if GameManager.current_day != 6 or not ch1_day6_halte_note_found or ch1_day6_returned_post:
 				return false
+			GameManager.ch1_trail_from_kalirejo = false
+			GameManager.hour_of_day = clampf(GameManager.hour_of_day + 0.10, 10.5, 16.5)
+			GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
+			GameManager.set_ch1_sub_zone(GameManager.Ch1SubZone.JALUR_SETAPAK_KALIREJO)
+			quest_updated.emit()
+			GameManager.save_game()
+			return true
+		"day6_trail_enter_kalirejo":
+			if GameManager.current_day != 6 or GameManager.ch1_sub_zone != GameManager.Ch1SubZone.JALUR_SETAPAK_KALIREJO:
+				return false
 			ch1_day6_kalirejo_visited = true
-			GameManager.hour_of_day = clampf(GameManager.hour_of_day + 0.35, 10.5, 16.5)
+			GameManager.hour_of_day = clampf(GameManager.hour_of_day + 0.25, 10.5, 16.5)
 			GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
 			GameManager.set_ch1_sub_zone(GameManager.Ch1SubZone.DESA_PENYANGGA)
+			quest_updated.emit()
+			GameManager.save_game()
+			return true
+		"day6_trail_return_post":
+			if GameManager.current_day != 6 or GameManager.ch1_sub_zone != GameManager.Ch1SubZone.JALUR_SETAPAK_KALIREJO:
+				return false
+			if ch1_day6_kalirejo_checked:
+				ch1_day6_returned_post = true
+			GameManager.ch1_return_from_shortcut = true
+			GameManager.hour_of_day = clampf(GameManager.hour_of_day + 0.25, 10.5, 16.5)
+			GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
+			GameManager.set_ch1_sub_zone(GameManager.Ch1SubZone.POS_SEKTOR_IV)
 			quest_updated.emit()
 			GameManager.save_game()
 			return true
@@ -3648,11 +3696,10 @@ func handle_story_action(action_id: String) -> bool:
 		"day6_return_post_shortcut":
 			if GameManager.current_day != 6 or not ch1_day6_kalirejo_checked or ch1_day6_returned_post:
 				return false
-			ch1_day6_returned_post = true
-			GameManager.ch1_return_from_shortcut = true
-			GameManager.hour_of_day = clampf(GameManager.hour_of_day + 0.45, 11.5, 17.5)
+			GameManager.ch1_trail_from_kalirejo = true
+			GameManager.hour_of_day = clampf(GameManager.hour_of_day + 0.10, 11.0, 16.5)
 			GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
-			GameManager.set_ch1_sub_zone(GameManager.Ch1SubZone.POS_SEKTOR_IV)
+			GameManager.set_ch1_sub_zone(GameManager.Ch1SubZone.JALUR_SETAPAK_KALIREJO)
 			quest_updated.emit()
 			GameManager.save_game()
 			return true

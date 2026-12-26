@@ -239,7 +239,7 @@ func _update_camera_far() -> void:
 	var is_mob_cam: bool = OS.has_feature("android") or OS.has_feature("mobile")
 	var base_far: float = 62.0 if GameManager.gfx_low_fx else (96.0 if GameManager.quality_low else (112.0 if is_mob_cam else 150.0))
 	var in_kalirejo_vista: bool = (
-		(GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV)
+		(GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and (GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA or GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS))
 		or GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5
 	)
 	camera.far = maxf(base_far, 920.0) if in_kalirejo_vista else base_far

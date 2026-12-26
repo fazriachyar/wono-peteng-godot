@@ -547,22 +547,38 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	else:
 		if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA:
 			if GameManager.current_day == 6:
-				# Hari 6 (UNEASY): Bima memotong jalan kaki lewat hutan & muncul di pematang sawah kaki Gunung Sela menghadap utara ke Desa Kalirejo!
+				# Hari 6 (UNEASY): Bima memotong jalan kaki lewat jalur hutan & muncul di pematang sawah kaki Gunung Sela menghadap utara ke Desa Kalirejo!
 				var d6_rx: float = TerrainBuilder.kalirejo_gang_x(140.0) + sin((187.5 - 140.0) * 0.085) * 1.45
-				player.teleport_to(Vector3(d6_rx, 0.24, 187.5), PI)
-				GameManager.push_notification("Pematang Sawah Kaki Gunung Sela", "Bima: \"Akhirnya tembus ke pematang sawah Kalirejo lewat kaki Gunung Sela. Kok sepi banget ya... Coba datangi rumah-rumah warga di dalam gang.\"", 7.5)
+				var d6_ry: float = TerrainBuilder.height_at(d6_rx, 187.5, false)
+				player.teleport_to(Vector3(d6_rx, d6_ry + 0.14, 187.5), PI)
+				GameManager.push_notification("Pematang Sawah Kaki Gunung Sela", "Bima: \"Akhirnya tembus ke pematang sawah Kalirejo lewat jalur gunung. Kok sepi banget ya... Coba datangi rumah-rumah warga di dalam gang.\"", 7.5)
 			else:
 				var dy_s: float = TerrainBuilder.height_at(0.0, 28.0, false)
 				player.teleport_to(Vector3(0.0, dy_s + 0.14, 28.0), PI)
 		elif GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS:
 			var oy_s: float = TerrainBuilder.height_at(0.0, 20.0, false)
 			player.teleport_to(Vector3(0.0, oy_s + 0.14, 20.0), 0.0)
+		elif GameManager.ch1_sub_zone == GameManager.Ch1SubZone.JALUR_SETAPAK_KALIREJO:
+			if GameManager.ch1_trail_from_kalirejo:
+				GameManager.ch1_trail_from_kalirejo = false
+				var mts_x: float = TerrainBuilder.ch1_mountain_trail_x(82.5)
+				var mts_y: float = TerrainBuilder.height_at(mts_x, 82.5, false)
+				player.teleport_to(Vector3(mts_x, mts_y + 0.16, 82.5), PI)
+				GameManager.push_notification("Jalur Setapak Gunung (Arah Pos)", "Bima: \"Lumayan nanjak lagi baliknya lewat punggung bukit... Ayo cepat sampai pos sebelum hari gelap.\"", 6.5)
+			else:
+				var mtn_x: float = TerrainBuilder.ch1_mountain_trail_x(-82.5)
+				var mtn_y: float = TerrainBuilder.height_at(mtn_x, -82.5, false)
+				player.teleport_to(Vector3(mtn_x, mtn_y + 0.16, -82.5), 0.0)
+				GameManager.push_notification("Jalur Setapak Gunung ke Kalirejo", "Bima: \"Jalan setapaknya lumayan curam turun ke lembah kali, habis itu naik bukit lagi ke arah pematang sawah Kalirejo. Ikuti saja patok kayunya.\"", 7.5)
 		elif GameManager.ch1_return_from_shortcut:
 			GameManager.ch1_return_from_shortcut = false
 			var rsc_z: float = TerrainBuilder.ch1_shortcut_z(-5.5)
 			var rsc_y: float = TerrainBuilder.height_at(-5.5, rsc_z, false)
 			player.teleport_to(Vector3(-5.5, rsc_y + 0.14, rsc_z), -PI * 0.5)
-			GameManager.push_notification("Kembali ke Pos Sektor IV", "Bima: \"Warga Kalirejo semua mengunci pintu. Nggak ada bantuan dari luar... Aku harus cepat kemas bekal darurat di dapur pos.\"", 6.5)
+			if QuestManager.ch1_day6_kalirejo_checked:
+				GameManager.push_notification("Kembali ke Pos Sektor IV", "Bima: \"Warga Kalirejo semua mengunci pintu. Nggak ada bantuan dari luar... Aku harus cepat kemas bekal darurat di dapur pos.\"", 6.5)
+			else:
+				GameManager.push_notification("Kembali ke Pos Sektor IV", "Bima: \"Balik lagi ke belakang pos. Kalau mau cek kondisi Kalirejo, jalan setapaknya masih di sini.\"", 5.5)
 		elif GameManager.ch1_return_at_north_gate:
 			GameManager.ch1_return_at_north_gate = false
 			var ngy: float = TerrainBuilder.height_at(0.0, -72.0, false)
@@ -1574,7 +1590,7 @@ func _update_atmosphere(_delta: float) -> void:
 	env.fog_light_color = Color(0.03, 0.035, 0.04) if in_cave else night_fog_col.lerp(day_fog_col, day_factor).lerp(sunset_fog_col, sunset_factor * 0.75)
 
 	var is_kalirejo_vista: bool = (not in_menu and (
-		(GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV)
+		(GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and (GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA or GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS))
 		or GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5
 	))
 	var kalirejo_day_fog: float = 0.0046 if is_silent_wp else (0.0028 if is_uneasy_wp else 0.00145)
@@ -5909,7 +5925,7 @@ func _spawn_road_puddles(chapter: GameManager.ChapterId, is_ch2: bool) -> void:
 	if not ResourceLoader.exists("res://shaders/rain_puddle.gdshader"):
 		return
 	var spots: Array[Array] = []
-	var is_kalirejo: bool = (chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV) or chapter == GameManager.ChapterId.CHAPTER_5
+	var is_kalirejo: bool = (chapter == GameManager.ChapterId.CHAPTER_1 and (GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA or GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS)) or chapter == GameManager.ChapterId.CHAPTER_5
 	if is_kalirejo:
 		spots = [
 			[Vector2(-16.0, 23.6), Vector2(3.8, 2.3), 0.2],
@@ -5920,6 +5936,12 @@ func _spawn_road_puddles(chapter: GameManager.ChapterId, is_ch2: bool) -> void:
 			[Vector2(4.8, 17.5), Vector2(2.8, 1.9), -0.4],
 			[Vector2(-11.0, 32.5), Vector2(3.4, 2.2), 0.15],
 			[Vector2(8.5, 32.8), Vector2(3.1, 2.0), -0.35],
+		]
+	elif chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.JALUR_SETAPAK_KALIREJO:
+		spots = [
+			[Vector2(TerrainBuilder.ch1_mountain_trail_x(-22.0), -22.0), Vector2(2.6, 1.8), 0.2],
+			[Vector2(TerrainBuilder.ch1_mountain_trail_x(6.0), 6.0), Vector2(2.8, 1.9), -0.3],
+			[Vector2(TerrainBuilder.ch1_mountain_trail_x(62.0), 62.0), Vector2(2.4, 1.6), 0.35],
 		]
 	elif chapter == GameManager.ChapterId.CHAPTER_1:
 		spots = [
@@ -6709,6 +6731,8 @@ func _get_current_location_label() -> String:
 				return "Warung & Desa Kalirejo"
 			if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS:
 				return "Kantor Dinas Kehutanan"
+			if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.JALUR_SETAPAK_KALIREJO:
+				return "Jalur Setapak Gunung ke Kalirejo"
 			if absf(p.x) <= 6.2 and p.z >= -6.5 and p.z <= 6.5:
 				return "Di Dalam Pos Sektor IV"
 			if p.z > 42.0:

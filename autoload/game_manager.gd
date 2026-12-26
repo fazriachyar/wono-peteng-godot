@@ -29,6 +29,7 @@ enum Ch1SubZone {
 	POS_SEKTOR_IV = 0,
 	DESA_PENYANGGA = 1,
 	KANTOR_DINAS = 2,
+	JALUR_SETAPAK_KALIREJO = 3,
 }
 
 enum Difficulty {
@@ -79,6 +80,7 @@ var difficulty: Difficulty = Difficulty.NORMAL
 var current_chapter: ChapterId = ChapterId.CHAPTER_1
 var ch2_zone: ForestZone = ForestZone.LOOP_FOREST
 var ch1_sub_zone: Ch1SubZone = Ch1SubZone.POS_SEKTOR_IV
+var ch1_trail_from_kalirejo: bool = false
 var ch2_loop_count: int = 0
 var ch2_loop_target: int = 3
 var ch2_locked_branch: String = ""
@@ -678,11 +680,13 @@ func load_game_from_slot(slot: int) -> bool:
 			current_chapter = ChapterId.CHAPTER_2B
 		_:
 			current_chapter = ChapterId.CHAPTER_1
-	match clampi(int(data.get("ch1_sub_zone", 0)), 0, 2):
+	match clampi(int(data.get("ch1_sub_zone", 0)), 0, 3):
 		1:
 			ch1_sub_zone = Ch1SubZone.DESA_PENYANGGA
 		2:
 			ch1_sub_zone = Ch1SubZone.KANTOR_DINAS
+		3:
+			ch1_sub_zone = Ch1SubZone.JALUR_SETAPAK_KALIREJO
 		_:
 			ch1_sub_zone = Ch1SubZone.POS_SEKTOR_IV
 	match clampi(int(data.get("ch2_zone", 0)), 0, 3):
@@ -1516,6 +1520,8 @@ func get_ch1_sub_zone_name() -> String:
 			return "Warung & Desa Kalirejo"
 		Ch1SubZone.KANTOR_DINAS:
 			return "Kantor Dinas Kehutanan"
+		Ch1SubZone.JALUR_SETAPAK_KALIREJO:
+			return "Jalur Setapak Kalirejo"
 		_:
 			return "Pos Pengawasan Sektor IV"
 

@@ -166,6 +166,13 @@ static func get_chapter_landmarks() -> Array[Dictionary]:
 				{"name": "Kantor Dinas Kehutanan", "pos": Vector2(0.0, 0.0)},
 				{"name": "Halaman & Bus Dinas", "pos": Vector2(0.0, 14.0)},
 			]
+		if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.JALUR_SETAPAK_KALIREJO:
+			return [
+				{"name": "Jalur Naik ke Pos Sektor IV", "pos": Vector2(TerrainBuilder.ch1_mountain_trail_x(-87.0), -87.0)},
+				{"name": "Jembatan Lembah Kali", "pos": Vector2(TerrainBuilder.ch1_mountain_trail_x(-8.0), -8.0)},
+				{"name": "Punggung Bukit Selatan", "pos": Vector2(TerrainBuilder.ch1_mountain_trail_x(50.0), 50.0)},
+				{"name": "Pintu Pematang Sawah Kalirejo", "pos": Vector2(TerrainBuilder.ch1_mountain_trail_x(87.0), 87.0)},
+			]
 		return [
 			{"name": "Pos Sektor IV", "pos": Vector2(0.0, 0.0)},
 			{"name": "Jalan Aspal KM 14", "pos": Vector2(0.0, 52.0)},
@@ -222,6 +229,10 @@ func _world_to_map(wx: float, wz: float, map_rect: Rect2, is_ch2: bool) -> Vecto
 			var nxk: float = clampf((wx + 35.0) / 70.0, 0.03, 0.97)
 			var nzk: float = clampf((wz + 35.0) / 70.0, 0.03, 0.97)
 			return Vector2(map_rect.position.x + nxk * map_rect.size.x, map_rect.position.y + nzk * map_rect.size.y)
+		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.JALUR_SETAPAK_KALIREJO:
+			var nxm: float = clampf((wx + 55.0) / 110.0, 0.03, 0.97)
+			var nzm: float = clampf((wz + 96.0) / 192.0, 0.03, 0.97)
+			return Vector2(map_rect.position.x + nxm * map_rect.size.x, map_rect.position.y + nzm * map_rect.size.y)
 		# Chapter 1: x in [-65..+65], z in [-92..+72] (Utara = -Z di atas peta)
 		var nx: float = clampf((wx + 65.0) / 130.0, 0.03, 0.97)
 		var nz: float = clampf((wz + 92.0) / 164.0, 0.03, 0.97)
@@ -379,6 +390,18 @@ func _draw() -> void:
 		draw_rect(Rect2(kd_p - Vector2(16.0, 11.0), Vector2(32.0, 22.0)), Color(0.30, 0.42, 0.38, 0.92), true)
 		draw_rect(Rect2(kd_p - Vector2(16.0, 11.0), Vector2(32.0, 22.0)), Color(0.85, 0.78, 0.52, 0.90), false, 1.2)
 		draw_line(_world_to_map(-30.0, 18.0, map_rect, false), _world_to_map(30.0, 18.0, map_rect, false), Color(0.32, 0.35, 0.38, 0.95), 6.0)
+	elif not is_ch2 and GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.JALUR_SETAPAK_KALIREJO:
+		# Aliran kali pegunungan melintang di z = -8
+		draw_line(_world_to_map(-50.0, -8.0, map_rect, false), _world_to_map(50.0, -8.0, map_rect, false), Color(0.22, 0.48, 0.62, 0.78), 5.0)
+		# Jalan setapak berliku utara (-87) -> selatan (+87)
+		var mt_pts: PackedVector2Array = PackedVector2Array()
+		for mti: int in range(36):
+			var mtz: float = lerpf(-87.0, 87.0, float(mti) / 35.0)
+			mt_pts.append(_world_to_map(TerrainBuilder.ch1_mountain_trail_x(mtz), mtz, map_rect, false))
+		draw_polyline(mt_pts, Color(0.62, 0.49, 0.32, 0.92), 3.0, true)
+		# Jembatan kayu di lembah kali
+		var bx_mt: float = TerrainBuilder.ch1_mountain_trail_x(-8.0)
+		draw_line(_world_to_map(bx_mt, -14.5, map_rect, false), _world_to_map(bx_mt, -1.5, map_rect, false), Color(0.92, 0.70, 0.34, 0.98), 4.5)
 	elif not is_ch2:
 		# Jalan Raya Aspal KM 14 (z = 52)
 		var r_left: Vector2 = _world_to_map(-62.0, 52.0, map_rect, false)
@@ -493,6 +516,8 @@ func _get_active_zone_title() -> String:
 				return "DESA KALIREJO (BAB 1)"
 			if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS:
 				return "KANTOR DINAS KEHUTANAN (BAB 1)"
+			if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.JALUR_SETAPAK_KALIREJO:
+				return "JALUR SETAPAK KALIREJO (BAB 1)"
 			return "POS SEKTOR IV (BAB 1)"
 		GameManager.ChapterId.CHAPTER_2B:
 			return "JALUR JURANG KABUT (BAB 2B)"

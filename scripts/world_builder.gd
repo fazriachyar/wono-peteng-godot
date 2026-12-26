@@ -206,6 +206,8 @@ static func build_chapter(chapter: GameManager.ChapterId, parent: Node3D) -> Dic
 				res = build_ch1_desa_penyangga(parent)
 			elif GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS:
 				res = build_ch1_kantor_dinas(parent)
+			elif GameManager.ch1_sub_zone == GameManager.Ch1SubZone.JALUR_SETAPAK_KALIREJO:
+				res = build_ch1_kalirejo_trail(parent)
 			else:
 				res = build_chapter_1(parent)
 		GameManager.ChapterId.CHAPTER_2:
@@ -636,9 +638,11 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	d6_sc_group.name = "Day6ForestShortcutGroup"
 	d6_sc_group.visible = (GameManager.current_day >= 6)
 	parent.add_child(d6_sc_group)
-	var sc_wood_mat: StandardMaterial3D = StandardMaterial3D.new()
-	sc_wood_mat.albedo_color = Color(0.24, 0.18, 0.13)
-	sc_wood_mat.roughness = 0.92
+	var sc_wood_mat: StandardMaterial3D = _make_mat(
+		"res://assets/textures/house_wood_beam.png",
+		"res://assets/textures/house_wood_beam_normal.png",
+		Color(0.86, 0.80, 0.72), 0.88, 0.0, Vector3(1.0, 1.0, 1.0)
+	)
 	var sc_start_z: float = TerrainBuilder.ch1_shortcut_z(-3.6)
 	var sc_start_y: float = TerrainBuilder.height_at(-3.6, sc_start_z, false)
 	_spawn_box(d6_sc_group, "ShortcutSmallPost", Vector3(-3.6, sc_start_y + 0.46, sc_start_z + 1.15), Vector3(0.08, 0.94, 0.08), sc_wood_mat, true)
@@ -4926,3 +4930,155 @@ static func _spawn_day3_biome_patok(
 		root, "PatokInteract", prompt, action_id,
 		Vector3(0.0, 0.95, 0.0), Vector3(1.15, 1.85, 1.15), true, false
 	)
+
+
+static func build_ch1_kalirejo_trail(parent: Node3D) -> Dictionary:
+	# Sub-zona Jalur Setapak Hutan Gunung (Hari 6): Pos Sektor IV (utara z=-88) <-> Desa Kalirejo (selatan z=+88)
+	# Nuansa hutan gunung mirip Hutan Larangan (turun gunung -> lembah kali & jembatan kayu -> naik punggung bukit -> turun landai ke sawah), tanpa monster/jumpscare.
+	var root: Node3D = Node3D.new()
+	root.name = "Ch1KalirejoTrailRoot"
+	parent.add_child(root)
+
+	var wood_beam_mat: StandardMaterial3D = _make_mat(
+		"res://assets/textures/house_wood_beam.png",
+		"res://assets/textures/house_wood_beam_normal.png",
+		Color(0.84, 0.78, 0.70), 0.88, 0.0, Vector3(1.0, 1.0, 1.0)
+	)
+	var bridge_plank_mat: StandardMaterial3D = _make_mat(
+		"res://assets/textures/bridge_wood_planks.png",
+		"res://assets/textures/bridge_wood_planks_normal.png",
+		Color(0.86, 0.80, 0.72), 0.86, 0.0, Vector3(2.0, 4.0, 1.0)
+	)
+	var bark_mat: StandardMaterial3D = _make_mat(
+		"res://assets/textures/mossy_bark.png",
+		"res://assets/textures/mossy_bark_normal.png",
+		Color(0.84, 0.86, 0.78), 0.92, 0.0, Vector3(1.5, 1.5, 1.0)
+	)
+	var boulder_mat: StandardMaterial3D = _make_mat(
+		"res://assets/textures/mossy_boulder.png",
+		"res://assets/textures/mossy_boulder_normal.png",
+		Color(0.86, 0.88, 0.84), 0.90, 0.0, Vector3(1.4, 1.4, 1.0)
+	)
+	var ribbon_mat: StandardMaterial3D = StandardMaterial3D.new()
+	ribbon_mat.albedo_color = Color(0.82, 0.42, 0.14)
+	ribbon_mat.roughness = 0.75
+
+	# 1) Aliran kali pegunungan di lembah (z = -8.0) & Jembatan Kayu Penghubung
+	var bx_center: float = TerrainBuilder.ch1_mountain_trail_x(-8.0)
+	var stream_mi: MeshInstance3D = MeshInstance3D.new()
+	stream_mi.name = "MountainStreamWater"
+	var stream_mesh: PlaneMesh = PlaneMesh.new()
+	stream_mesh.size = Vector2(46.0, 8.2)
+	stream_mi.mesh = stream_mesh
+	var stream_mat: StandardMaterial3D = StandardMaterial3D.new()
+	var water_tex: Texture2D = load("res://assets/textures/river_water.png") as Texture2D
+	if water_tex != null:
+		stream_mat.albedo_texture = water_tex
+	stream_mat.albedo_color = Color(0.28, 0.44, 0.48, 0.82)
+	stream_mat.roughness = 0.16
+	stream_mat.metallic = 0.08
+	stream_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	stream_mat.uv1_scale = Vector3(10.0, 2.5, 1.0)
+	stream_mi.material_override = stream_mat
+	stream_mi.position = Vector3(bx_center, 0.56, -8.0)
+	root.add_child(stream_mi)
+
+	# Dek jembatan kayu melintang di atas alur kali (z = -14.8 .. -1.2)
+	var bridge_y: float = 1.46
+	var bridge_len: float = 13.6
+	var bridge_w: float = 2.65
+	_spawn_box(root, "TrailBridgeDeck", Vector3(bx_center, bridge_y, -8.0), Vector3(bridge_w, 0.20, bridge_len), bridge_plank_mat, true)
+	# Ramp pendek di kedua ujung jembatan agar langkah naik-turun mulus
+	var ramp_n: MeshInstance3D = _spawn_box(root, "TrailBridgeRampN", Vector3(bx_center, bridge_y - 0.08, -15.35), Vector3(bridge_w, 0.16, 1.6), bridge_plank_mat, true)
+	ramp_n.rotation_degrees.x = -7.0
+	var ramp_s: MeshInstance3D = _spawn_box(root, "TrailBridgeRampS", Vector3(bx_center, bridge_y - 0.08, -0.65), Vector3(bridge_w, 0.16, 1.6), bridge_plank_mat, true)
+	ramp_s.rotation_degrees.x = 7.0
+	# Balok penyangga bawah & pagar kayu kiri-kanan jembatan
+	for side_s: float in [-1.0, 1.0]:
+		var rx_b: float = bx_center + side_s * (bridge_w * 0.48)
+		_spawn_box(root, "TrailBridgeBeam_%d" % int(side_s + 2.0), Vector3(rx_b, bridge_y - 0.22, -8.0), Vector3(0.20, 0.24, bridge_len + 0.6), wood_beam_mat, false)
+		_spawn_box(root, "TrailBridgeRailTop_%d" % int(side_s + 2.0), Vector3(rx_b, bridge_y + 0.95, -8.0), Vector3(0.10, 0.10, bridge_len), wood_beam_mat, true)
+		_spawn_box(root, "TrailBridgeRailMid_%d" % int(side_s + 2.0), Vector3(rx_b, bridge_y + 0.50, -8.0), Vector3(0.08, 0.08, bridge_len), wood_beam_mat, false)
+		for pi: int in range(5):
+			var pz_b: float = lerpf(-14.2, -1.8, float(pi) / 4.0)
+			_spawn_box(root, "TrailBridgePost_%d_%d" % [int(side_s + 2.0), pi], Vector3(rx_b, bridge_y + 0.10, pz_b), Vector3(0.14, 1.85, 0.14), wood_beam_mat, true)
+
+	# 2) Balok anak tangga tanah-kayu di segmen turunan curam (utara) dan tanjakan punggung bukit (selatan)
+	var step_zs: Array[float] = [-64.0, -58.0, -52.0, -46.0, -40.0, -34.0, -28.0, 16.0, 22.0, 28.0, 34.0, 40.0, 46.0, 62.0, 68.0, 74.0]
+	for si: int in range(step_zs.size()):
+		var sz_st: float = step_zs[si]
+		var sx_st: float = TerrainBuilder.ch1_mountain_trail_x(sz_st)
+		var sy_st: float = TerrainBuilder.height_at(sx_st, sz_st, false)
+		var dx_st: float = TerrainBuilder.ch1_mountain_trail_x(sz_st + 1.5) - TerrainBuilder.ch1_mountain_trail_x(sz_st - 1.5)
+		var yaw_st: float = atan2(dx_st, 3.0)
+		var step_mi: MeshInstance3D = _spawn_box(root, "TrailLogStep_%d" % si, Vector3(sx_st, sy_st + 0.04, sz_st), Vector3(2.15, 0.14, 0.24), bark_mat, false)
+		step_mi.rotation.y = yaw_st
+
+	# 3) Patok kayu penunjuk jalur + pita kain oranye penanda setiap ~14m di tepi jalan setapak
+	for ki: int in range(12):
+		var kz: float = lerpf(-78.0, 78.0, float(ki) / 11.0)
+		if absf(kz + 8.0) < 8.0:
+			continue
+		var side_k: float = 1.65 if (ki % 2 == 0) else -1.65
+		var kx: float = TerrainBuilder.ch1_mountain_trail_x(kz) + side_k
+		var ky: float = TerrainBuilder.height_at(kx, kz, false)
+		_spawn_box(root, "TrailGuideStake_%d" % ki, Vector3(kx, ky + 0.42, kz), Vector3(0.09, 0.88, 0.09), wood_beam_mat, false)
+		_spawn_box(root, "TrailGuideRibbon_%d" % ki, Vector3(kx, ky + 0.72, kz), Vector3(0.11, 0.14, 0.11), ribbon_mat, false)
+
+	# 4) Batu besar berlumut di tepi koridor hutan (di luar lebar jalan)
+	var rock_zs: Array[float] = [-72.0, -55.0, -37.0, -19.0, -10.5, -5.5, 4.0, 24.0, 44.0, 60.0, 76.0]
+	for ri: int in range(rock_zs.size()):
+		var rz: float = rock_zs[ri]
+		var rside: float = -3.4 if (ri % 2 == 0) else 3.5
+		var rx: float = TerrainBuilder.ch1_mountain_trail_x(rz) + rside
+		var ry: float = TerrainBuilder.height_at(rx, rz, false)
+		var rsz: float = 1.15 + float(ri % 3) * 0.42
+		var rmi: MeshInstance3D = _spawn_box(root, "TrailMossBoulder_%d" % ri, Vector3(rx, ry + rsz * 0.32, rz), Vector3(rsz * 1.2, rsz * 0.85, rsz), boulder_mat, true)
+		rmi.rotation_degrees = Vector3(float((ri * 11) % 14) - 7.0, float((ri * 37) % 180), float((ri * 9) % 12) - 6.0)
+
+	# 5) Gerbang Patok Utara (Kembali ke Pos Sektor IV, z = -87.5)
+	var nx_gate: float = TerrainBuilder.ch1_mountain_trail_x(-87.5)
+	var ny_gate: float = TerrainBuilder.height_at(nx_gate, -87.5, false)
+	_spawn_box(root, "TrailNorthPostL", Vector3(nx_gate - 1.55, ny_gate + 0.90, -87.5), Vector3(0.14, 1.85, 0.14), wood_beam_mat, true)
+	_spawn_box(root, "TrailNorthPostR", Vector3(nx_gate + 1.55, ny_gate + 0.90, -87.5), Vector3(0.14, 1.85, 0.14), wood_beam_mat, true)
+	_spawn_box(root, "TrailNorthSignBoard", Vector3(nx_gate + 1.55, ny_gate + 1.48, -87.38), Vector3(0.76, 0.34, 0.06), wood_beam_mat, false)
+	var lbl_n: Label3D = Label3D.new()
+	lbl_n.name = "TrailNorthSignLabel"
+	lbl_n.text = "Pos Sektor IV
+(Naik ke Atas)"
+	lbl_n.font_size = 18
+	lbl_n.pixel_size = 0.0034
+	lbl_n.modulate = Color(0.92, 0.88, 0.76)
+	lbl_n.outline_size = 4
+	lbl_n.outline_modulate = Color(0.08, 0.08, 0.08)
+	lbl_n.position = Vector3(nx_gate + 1.55, ny_gate + 1.48, -87.32)
+	root.add_child(lbl_n)
+	_spawn_invisible_interactable(
+		root, "Day6TrailReturnPostObj", "Kembali ke Pos Sektor IV", "day6_trail_return_post",
+		Vector3(nx_gate, ny_gate + 1.15, -87.5), Vector3(3.4, 2.5, 2.8), false, false
+	)
+
+	# 6) Gerbang Patok Selatan (Turun ke Pematang Sawah Desa Kalirejo, z = +87.5)
+	var sx_gate: float = TerrainBuilder.ch1_mountain_trail_x(87.5)
+	var sy_gate: float = TerrainBuilder.height_at(sx_gate, 87.5, false)
+	_spawn_box(root, "TrailSouthPostL", Vector3(sx_gate - 1.55, sy_gate + 0.90, 87.5), Vector3(0.14, 1.85, 0.14), wood_beam_mat, true)
+	_spawn_box(root, "TrailSouthPostR", Vector3(sx_gate + 1.55, sy_gate + 0.90, 87.5), Vector3(0.14, 1.85, 0.14), wood_beam_mat, true)
+	_spawn_box(root, "TrailSouthSignBoard", Vector3(sx_gate - 1.55, sy_gate + 1.48, 87.38), Vector3(0.84, 0.34, 0.06), wood_beam_mat, false)
+	var lbl_s: Label3D = Label3D.new()
+	lbl_s.name = "TrailSouthSignLabel"
+	lbl_s.text = "Desa Kalirejo
+(Pematang Sawah)"
+	lbl_s.font_size = 18
+	lbl_s.pixel_size = 0.0034
+	lbl_s.modulate = Color(0.92, 0.88, 0.76)
+	lbl_s.outline_size = 4
+	lbl_s.outline_modulate = Color(0.08, 0.08, 0.08)
+	lbl_s.position = Vector3(sx_gate - 1.55, sy_gate + 1.48, 87.32)
+	lbl_s.rotation_degrees.y = 180.0
+	root.add_child(lbl_s)
+	_spawn_invisible_interactable(
+		root, "Day6TrailEnterKalirejoObj", "Turun ke Pematang Sawah Desa Kalirejo", "day6_trail_enter_kalirejo",
+		Vector3(sx_gate, sy_gate + 1.15, 87.5), Vector3(3.4, 2.5, 2.8), false, false
+	)
+
+	return {"house_lights": [], "guardian": null}

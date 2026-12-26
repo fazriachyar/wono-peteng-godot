@@ -371,7 +371,8 @@ func populate_forest(is_ch2: bool) -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = (202602 + TerrainBuilder.ch2_variant * 131 + TerrainBuilder.ch2_biome * 977) if is_ch2 else 202601
 
-	var half_extent: float = 128.0 if (not is_ch2 and TerrainBuilder.active_chapter == 4) else (122.0 if (is_ch2 or TerrainBuilder.active_chapter == 8) else 104.0)
+	var is_ch1_mtrail_f: bool = (not is_ch2) and GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.JALUR_SETAPAK_KALIREJO
+	var half_extent: float = 128.0 if (not is_ch2 and TerrainBuilder.active_chapter == 4) else (122.0 if (is_ch2 or is_ch1_mtrail_f or TerrainBuilder.active_chapter == 8) else 104.0)
 	var is_low: bool = GameManager.gfx_low_fx
 	var is_mobile: bool = GameManager.quality_low
 	var is_mob_os_pop: bool = OS.has_feature("android") or OS.has_feature("mobile")
@@ -722,8 +723,9 @@ func _start_grass_job(cur_xz: Vector2, immediate: bool) -> void:
 	_grass_job_center = cur_xz
 	_grass_job_cell = cell
 	_grass_job_r2 = r * r
-	var is_kalirejo_g: bool = (not _current_is_ch2) and ((GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV) or TerrainBuilder.active_chapter == 5)
-	_grass_job_half_extent = 196.0 if is_kalirejo_g else (128.0 if (not _current_is_ch2 and TerrainBuilder.active_chapter == 4) else (122.0 if (_current_is_ch2 or TerrainBuilder.active_chapter == 8) else 104.0))
+	var is_kalirejo_g: bool = (not _current_is_ch2) and ((GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and (GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA or GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS)) or TerrainBuilder.active_chapter == 5)
+	var is_mtrail_g: bool = (not _current_is_ch2) and GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.JALUR_SETAPAK_KALIREJO
+	_grass_job_half_extent = 196.0 if is_kalirejo_g else (128.0 if (not _current_is_ch2 and TerrainBuilder.active_chapter == 4) else (122.0 if (_current_is_ch2 or is_mtrail_g or TerrainBuilder.active_chapter == 8) else 104.0))
 	_grass_job_min_gx = int(floorf((cur_xz.x - r) / cell))
 	_grass_job_max_gx = int(ceilf((cur_xz.x + r) / cell))
 	_grass_job_gz = int(floorf((cur_xz.y - r) / cell))
@@ -849,8 +851,9 @@ func _start_grass_far_job(far_xz: Vector2, near_xz: Vector2, immediate: bool) ->
 	_grass_far_job_cell = cell
 	_grass_far_job_r2 = r * r
 	_grass_far_job_inner_r2 = _dyn_grass_far_inner * _dyn_grass_far_inner
-	var is_kalirejo_fg: bool = (not _current_is_ch2) and ((GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV) or TerrainBuilder.active_chapter == 5)
-	_grass_far_job_half_extent = 196.0 if is_kalirejo_fg else (128.0 if (not _current_is_ch2 and TerrainBuilder.active_chapter == 4) else (122.0 if (_current_is_ch2 or TerrainBuilder.active_chapter == 8) else 104.0))
+	var is_kalirejo_fg: bool = (not _current_is_ch2) and ((GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and (GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA or GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS)) or TerrainBuilder.active_chapter == 5)
+	var is_mtrail_fg: bool = (not _current_is_ch2) and GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.JALUR_SETAPAK_KALIREJO
+	_grass_far_job_half_extent = 196.0 if is_kalirejo_fg else (128.0 if (not _current_is_ch2 and TerrainBuilder.active_chapter == 4) else (122.0 if (_current_is_ch2 or is_mtrail_fg or TerrainBuilder.active_chapter == 8) else 104.0))
 	_grass_far_job_min_gx = int(floorf((far_xz.x - r) / cell))
 	_grass_far_job_max_gx = int(ceilf((far_xz.x + r) / cell))
 	_grass_far_job_gz = int(floorf((far_xz.y - r) / cell))
@@ -1057,9 +1060,13 @@ func _road_edge_height_factor(wx: float, wz: float, is_ch2: bool) -> float:
 		d_edge = absf(wx) - 3.6
 	elif TerrainBuilder.active_chapter == 6:
 		d_edge = absf(wx) - 4.2
+	elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.JALUR_SETAPAK_KALIREJO:
+		d_edge = absf(wx - TerrainBuilder.ch1_mountain_trail_x(wz)) - 1.55
 	elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV:
 		if wz > -80.0 and wz < 63.0:
 			d_edge = absf(wx) - 2.30
+		if wx <= -2.0 and wx >= -49.0:
+			d_edge = minf(d_edge, absf(wz - TerrainBuilder.ch1_shortcut_z(wx)) - 1.75)
 	if d_edge >= 2.1:
 		return 1.0
 	return lerpf(0.50, 1.0, smoothstep(0.0, 2.0, maxf(d_edge, 0.0)))
@@ -1086,7 +1093,15 @@ func _is_excluded_for_grass(x: float, z: float, is_ch2: bool) -> bool:
 		if absf(x) > 106.0 or z < -118.0 or z > 122.0:
 			return true
 	else:
-		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV:
+		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.JALUR_SETAPAK_KALIREJO:
+			var mt_d: float = absf(x - TerrainBuilder.ch1_mountain_trail_x(z))
+			var edge_jmt: float = sin(z * 0.50) * 0.20 + cos(z * 1.20) * 0.10
+			if z > -94.0 and z < 94.0 and mt_d < (1.65 + edge_jmt):
+				return true
+			if absf(z + 8.0) < 4.5:
+				return true
+			return absf(x) > 106.0 or absf(z) > 112.0
+		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and (GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA or GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS):
 			return TerrainBuilder.is_in_kalirejo_building_or_path(x, z, 0.45)
 		if TerrainBuilder.is_ch3_village:
 			if TerrainBuilder.ch3_road_dist(x, z) < 2.45:
@@ -1149,6 +1164,8 @@ func _is_excluded_for_grass(x: float, z: float, is_ch2: bool) -> bool:
 			return true
 		if x > 2.2 and x < 10.6 and z > 10.8 and z < 20.8:
 			return true
+		if x <= -2.0 and x >= -49.0 and absf(z - TerrainBuilder.ch1_shortcut_z(x)) < 1.85:
+			return true
 	return false
 
 
@@ -1188,7 +1205,18 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 		if absf(x) > 108.0 or z < -118.0 or z > 124.0:
 			return true
 	else:
-		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV:
+		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.JALUR_SETAPAK_KALIREJO:
+			var mt_td: float = absf(x - TerrainBuilder.ch1_mountain_trail_x(z))
+			if z > -94.0 and z < 94.0 and mt_td < 3.25:
+				return true
+			if absf(z + 8.0) < 5.2 and absf(x - TerrainBuilder.ch1_mountain_trail_x(-8.0)) < 16.0:
+				return true
+			if Vector2(x - TerrainBuilder.ch1_mountain_trail_x(-87.0), z + 87.0).length() < 5.5:
+				return true
+			if Vector2(x - TerrainBuilder.ch1_mountain_trail_x(87.0), z - 87.0).length() < 5.5:
+				return true
+			return absf(x) > 108.0 or absf(z) > 114.0
+		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and (GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA or GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS):
 			if (z >= 16.5 and z <= 32.5) or (absf(x) <= 80.0 and z >= -56.0 and z <= 202.0):
 				return true
 			return absf(x) > 125.0 or z < -85.0 or z > 135.0
@@ -1274,6 +1302,8 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 		if z < -72.0 and z > -84.0 and absf(x) < 6.5:
 			return true
 		if _dist_point_to_segment_2d(Vector2(x, z), Vector2(6.4, 15.8), Vector2(-0.3, 1.2)) < 3.8:
+			return true
+		if x <= -2.0 and x >= -49.5 and absf(z - TerrainBuilder.ch1_shortcut_z(x)) < 3.6:
 			return true
 	return false
 

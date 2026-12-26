@@ -212,6 +212,32 @@ static func ch1_shortcut_z(x: float) -> float:
 	return lerpf(-44.0, -54.0, t) + sin((-x - 3.0) * 0.14) * 2.4
 
 
+static func ch1_mountain_trail_x(z: float) -> float:
+	return sin(z * 0.048) * 9.5 + cos(z * 0.023 + 0.6) * 4.2
+
+
+static func ch1_mountain_trail_profile_y(z: float) -> float:
+	# Profil elevasi jalur hutan gunung Pos Sektor IV (utara z=-90) <-> Desa Kalirejo (selatan z=+90):
+	# Turun gunung (+11.5m -> +1.4m), lembah kali (z=-8, cekungan sungai +0.05m), naik punggung bukit (+9.0m), turun landai ke sawah (+3.0m)
+	var base_y: float = 0.0
+	if z < -72.0:
+		base_y = 11.5
+	elif z < -20.0:
+		var t_down: float = smoothstep(-72.0, -20.0, z)
+		base_y = lerpf(11.5, 1.4, t_down)
+	elif z < 8.0:
+		base_y = 1.4
+	elif z < 52.0:
+		var t_up: float = smoothstep(8.0, 52.0, z)
+		base_y = lerpf(1.4, 9.0, t_up)
+	else:
+		var t_end: float = smoothstep(52.0, 88.0, z)
+		base_y = lerpf(9.0, 3.0, t_end)
+	# Cekungan alur sungai pegunungan di sekitar z = -8.0 (dilewati jembatan kayu)
+	var stream_dip: float = (1.0 - smoothstep(2.2, 6.2, absf(z + 8.0))) * 1.35
+	return base_y - stream_dip
+
+
 static func height_at(x: float, z: float, is_ch2: bool) -> float:
 	_ensure_noise()
 	if is_ch2:
@@ -370,7 +396,20 @@ static func height_at(x: float, z: float, is_ch2: bool) -> float:
 			var swamp_n: float = _noise_hills.get_noise_2d(x * 0.7, z * 0.7) * 1.15 + _noise_micro.get_noise_2d(x, z) * 0.25 - 0.35
 			var rim6: float = smoothstep(76.0, 104.0, maxf(absf(x), absf(z))) * 15.0
 			return flat6 * swamp_n + rim6
-		if (active_chapter == 1 and ch1_sub_zone_id != 0) or active_chapter == 5:
+		if active_chapter == 1 and ch1_sub_zone_id == 3:
+			var tx_mt: float = ch1_mountain_trail_x(z)
+			var d_mt: float = absf(x - tx_mt)
+			var prof_y: float = ch1_mountain_trail_profile_y(z)
+			var off_mt: float = smoothstep(2.0, 6.5, d_mt)
+			var canyon_wall: float = smoothstep(3.0, 28.0, d_mt) * 11.5
+			# Di alur kali (z ~ -8), jaga cekungan sungai mengalir melintang timur-barat tanpa tertutup dinding tebing
+			var stream_corridor: float = 1.0 - smoothstep(3.5, 9.0, absf(z + 8.0))
+			canyon_wall *= (1.0 - stream_corridor * 0.82)
+			var hills_mt: float = (_noise_hills.get_noise_2d(x * 0.85, z * 0.85) * 4.2 + _noise_micro.get_noise_2d(x, z) * 0.55) * off_mt
+			var end_wall: float = smoothstep(92.0, 118.0, absf(z)) * 12.0
+			var side_outer: float = smoothstep(46.0, 108.0, absf(x)) * 10.0
+			return prof_y + canyon_wall + hills_mt + end_wall + side_outer
+		if (active_chapter == 1 and (ch1_sub_zone_id == 1 or ch1_sub_zone_id == 2)) or active_chapter == 5:
 			# Kompleks terpadu Kantor Dinas / Pos Induk + Jalan Raya (z=24) + Ruko & Gang Kampung Kalirejo (z=36..140) + Hamparan Sawah (z=142..194)
 			var hq_road_flat: float = smoothstep(0.0, 4.5, maxf(absf(z - 24.0) - 5.5, 0.0))
 			var dx_hq: float = maxf(absf(x) - 56.0, 0.0)
@@ -415,8 +454,9 @@ static func height_at(x: float, z: float, is_ch2: bool) -> float:
 
 static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 	_ensure_noise()
-	var is_kalirejo_hq: bool = (not is_ch2) and ((active_chapter == 1 and ch1_sub_zone_id != 0) or active_chapter == 5)
-	var half_extent: float = 200.0 if is_kalirejo_hq else (140.0 if (not is_ch2 and active_chapter == 4) else (130.0 if (is_ch2 or active_chapter == 8) else 110.0))
+	var is_kalirejo_hq: bool = (not is_ch2) and ((active_chapter == 1 and (ch1_sub_zone_id == 1 or ch1_sub_zone_id == 2)) or active_chapter == 5)
+	var is_ch1_mtrail: bool = (not is_ch2) and active_chapter == 1 and ch1_sub_zone_id == 3
+	var half_extent: float = 200.0 if is_kalirejo_hq else (140.0 if (not is_ch2 and active_chapter == 4) else (130.0 if (is_ch2 or is_ch1_mtrail or active_chapter == 8) else 110.0))
 	var subdivisions: int = 128 if is_kalirejo_hq else 112
 	var verts_per_side: int = subdivisions + 1
 	var step: float = (half_extent * 2.0) / float(subdivisions)
@@ -512,6 +552,11 @@ static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 						d6_min = minf(d6_min, absf(x))
 					dist_from_trail = d6_min
 					trail_w = (1.0 - smoothstep(3.5, 10.5, d6_min)) * 0.85
+				elif active_chapter == 1 and ch1_sub_zone_id == 3:
+					var d_mt_c: float = absf(x - ch1_mountain_trail_x(z))
+					dist_from_trail = d_mt_c
+					if z > -92.0 and z < 92.0:
+						trail_w = 1.0 - smoothstep(1.35, 2.85, d_mt_c)
 				else:
 					if z > -80.0 and z < 63.0:
 						trail_w = 1.0 - smoothstep(1.6, 3.2, absf(x))
@@ -533,12 +578,12 @@ static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 			moss_w *= (1.0 - trail_w * 0.85)
 
 			var road_w: float = 0.0
-			if not is_ch2 and not is_ch3_village and active_chapter < 4:
+			if not is_ch2 and not is_ch3_village and active_chapter < 4 and not is_ch1_mtrail:
 				road_w = 1.0 - smoothstep(3.4, 4.4, absf(z - 52.0))
 
 			# Area terbuka lebih terang; kedalaman hutan & dalam gua lebih teduh alami
 			var deep_forest: float = smoothstep(2.6, 10.5, dist_from_trail) * (1.0 - road_w)
-			if not is_ch2:
+			if not is_ch2 and not is_ch1_mtrail:
 				var yard_open: float = 1.0 - smoothstep(6.5, 11.5, Vector2(x, z).length())
 				deep_forest *= (1.0 - yard_open)
 			elif ch2_biome != 0 and z >= 80.0 and absf(x) < 20.0:
