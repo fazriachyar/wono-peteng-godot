@@ -3561,7 +3561,8 @@ func _finish_story_cutscene() -> void:
 				j_nd_f.rotation.y = atan2(-1.55 - 0.35, 36.6 - 36.55)
 			var j_in_f: Interactable = _ch1_sub_npcs["jaka"].get("interact", null) as Interactable
 			if j_in_f != null:
-				j_in_f.enabled = false
+				j_in_f.visible = false
+				j_in_f.collision_layer = 0
 			WorldBuilder.play_npc_animation(_ch1_sub_npcs["jaka"].get("anim", null) as AnimationPlayer, "idle")
 		if _ch1_sub_npcs.has("sari") and _ch1_sub_npcs["sari"] is Dictionary:
 			var s_nd_f: Node3D = _ch1_sub_npcs["sari"].get("node", null) as Node3D
@@ -3570,7 +3571,8 @@ func _finish_story_cutscene() -> void:
 				s_nd_f.rotation.y = atan2(-1.55 - 1.35, 36.6 - 36.85)
 			var s_in_f: Interactable = _ch1_sub_npcs["sari"].get("interact", null) as Interactable
 			if s_in_f != null:
-				s_in_f.enabled = false
+				s_in_f.visible = false
+				s_in_f.collision_layer = 0
 			WorldBuilder.play_npc_animation(_ch1_sub_npcs["sari"].get("anim", null) as AnimationPlayer, "idle")
 		if _ch1_sub_npcs.has("slamet") and _ch1_sub_npcs["slamet"] is Dictionary:
 			WorldBuilder.play_npc_animation(_ch1_sub_npcs["slamet"].get("anim", null) as AnimationPlayer, "Idle_FoldArms")

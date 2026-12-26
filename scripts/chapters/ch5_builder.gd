@@ -727,10 +727,12 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 			if already_met_d4:
 				var j_int: Interactable = jaka_d.get("interact", null) as Interactable
 				if j_int != null:
-					j_int.enabled = false
+					j_int.visible = false
+					j_int.collision_layer = 0
 				var s_int: Interactable = sari_d.get("interact", null) as Interactable
 				if s_int != null:
-					s_int.enabled = false
+					s_int.visible = false
+					s_int.collision_layer = 0
 			ch1_sub_npcs["jaka"] = jaka_d
 			ch1_sub_npcs["sari"] = sari_d
 
