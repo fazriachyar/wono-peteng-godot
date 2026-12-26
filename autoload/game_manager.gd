@@ -1541,16 +1541,29 @@ func start_debug_ch1_sub_zone(target_zone: Ch1SubZone, slot: int = -1) -> void:
 	QuestManager.ch1_day2_slept = true
 	QuestManager.ch1_day3_waited_d3_night = true
 	QuestManager.ch1_day3_d3_radio_done = true
+	QuestManager.ch1_day2_supply_notified = true
+	for i_yl: int in range(QuestManager.ch1_yard_logs_cleared.size()):
+		QuestManager.ch1_yard_logs_cleared[i_yl] = true
+	for i_pt: int in range(QuestManager.ch1_patok_checked.size()):
+		QuestManager.ch1_patok_checked[i_pt] = true
+	for i_pl: int in range(QuestManager.ch1_patrol_logs_cleared.size()):
+		QuestManager.ch1_patrol_logs_cleared[i_pl] = true
+	for i_fg: int in range(QuestManager.ch1_forage_collected.size()):
+		QuestManager.ch1_forage_collected[i_fg] = true
+	for i_ex: int in range(QuestManager.ch1_extra_logs_cleared.size()):
+		QuestManager.ch1_extra_logs_cleared[i_ex] = true
 	QuestManager.ch1_day3_slept = true
 	QuestManager.ch1_day4_coffee_done = true
-	if QuestManager.ch1_extra_logs_cleared.size() >= 5:
-		QuestManager.ch1_extra_logs_cleared[3] = true
-		QuestManager.ch1_extra_logs_cleared[4] = true
 	if target_zone == Ch1SubZone.KANTOR_DINAS:
 		current_day = 5
 		hour_of_day = 11.50
 		horror_tension = 0.42
 		QuestManager.ch1_day4_desa_visited = true
+		QuestManager.ch1_day4_village_clues["sumur"] = true
+		QuestManager.ch1_day4_village_clues["lincak"] = true
+		QuestManager.ch1_day4_village_clues["sawah"] = true
+		QuestManager.ch1_busi_collected = true
+		QuestManager.ch1_busi_installed = true
 		QuestManager.ch1_day4_returned_post = true
 		QuestManager.ch1_day4_waited_rain = true
 		QuestManager.ch1_day4_rain_genset_checked = true
