@@ -564,12 +564,14 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 				var mts_x: float = TerrainBuilder.ch1_mountain_trail_x(82.5)
 				var mts_y: float = TerrainBuilder.height_at(mts_x, 82.5, false)
 				player.teleport_to(Vector3(mts_x, mts_y + 0.16, 82.5), PI)
-				GameManager.push_notification("Jalur Setapak Gunung (Arah Pos)", "Bima: \"Lumayan nanjak lagi baliknya lewat punggung bukit... Ayo cepat sampai pos sebelum hari gelap.\"", 6.5)
+				AudioManager.play_voice("res://assets/audio/voice/voice_ch1_day6_trail_return.ogg", 0.0)
+				GameManager.push_notification("Jalur Setapak Gunung (Arah Pos)", "Bima: \"Lumayan nanjak lagi baliknya lewat punggung bukit sama lembah kali. Aku harus cepat sampai pos sebelum hari mulai gelap.\"", 9.5)
 			else:
 				var mtn_x: float = TerrainBuilder.ch1_mountain_trail_x(-82.5)
 				var mtn_y: float = TerrainBuilder.height_at(mtn_x, -82.5, false)
 				player.teleport_to(Vector3(mtn_x, mtn_y + 0.16, -82.5), 0.0)
-				GameManager.push_notification("Jalur Setapak Gunung ke Kalirejo", "Bima: \"Jalan setapaknya lumayan curam turun ke lembah kali, habis itu naik bukit lagi ke arah pematang sawah Kalirejo. Ikuti saja patok kayunya.\"", 7.5)
+				AudioManager.play_voice("res://assets/audio/voice/voice_ch1_day6_trail_outbound.ogg", 0.0)
+				GameManager.push_notification("Jalur Setapak Gunung ke Kalirejo", "Bima: \"Jalan setapaknya lumayan curam turun ke lembah kali, habis itu naik punggung bukit lagi ke arah pematang sawah Kalirejo. Aku ikuti saja patok-patok kayunya.\"", 11.0)
 		elif GameManager.ch1_return_from_shortcut:
 			GameManager.ch1_return_from_shortcut = false
 			var rsc_z: float = TerrainBuilder.ch1_shortcut_z(-5.5)

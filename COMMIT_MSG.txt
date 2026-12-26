@@ -1,6 +1,6 @@
-feat(ch1): add playable mountain forest trail sub-zone for Day 6 Pos-Kalirejo walk (v1.3.96)
+feat(ch1): Day 6 mountain forest trail with organic 3D nature models, PBR textures, and Bima voicelines (v1.3.97)
 
-- Add Ch1SubZone.JALUR_SETAPAK_KALIREJO (enum 3) with elevation contour: downhill from Pos (+11.5m) to mountain stream valley (+1.4m) with textured wooden bridge, uphill ridge climb (+9.0m), and gentle descent (+3.0m) toward Kalirejo rice paddies (and reverse climb on return).
-- Exclude Pos-side Day 6 shortcut corridor from tree and grass spawning in forest_spawner.gd.
-- Apply PBR wood beam texture to Day6ForestShortcutGroup signposts and fix hardcoded y=0.24 Kalirejo paddy spawn height.
-- Add GPS map rendering, objective waypoints, save/load support, and safe bidirectional traversal without horror monsters or jumpscares.
+- Add playable Ch1SubZone.JALUR_SETAPAK_KALIREJO sub-zone (downhill from Pos, mountain stream valley + textured wooden bridge, uphill ridge, gentle descent to Kalirejo paddy, and reverse climb on return).
+- Upgrade trail environment with organic .glb models (nat_mossy_boulder_a/b, nat_rotting_fallen_log, nat_buttress_stump) and PBR textures with normal maps (bridge_wood_planks, house_wood_beam, mossy_bark, fabric_canvas, river_water) with zero flat materials.
+- Add 2 new Bima (Achird id-ID, -16 LUFS) voicelines for outbound and return mountain trail walks.
+- Fix Day 6 shortcut tree/grass exclusion, textured shortcut posts, and Kalirejo paddy spawn height.

@@ -4959,9 +4959,11 @@ static func build_ch1_kalirejo_trail(parent: Node3D) -> Dictionary:
 		"res://assets/textures/mossy_boulder_normal.png",
 		Color(0.86, 0.88, 0.84), 0.90, 0.0, Vector3(1.4, 1.4, 1.0)
 	)
-	var ribbon_mat: StandardMaterial3D = StandardMaterial3D.new()
-	ribbon_mat.albedo_color = Color(0.82, 0.42, 0.14)
-	ribbon_mat.roughness = 0.75
+	var ribbon_mat: StandardMaterial3D = _make_mat(
+		"res://assets/textures/fabric_canvas.png",
+		"res://assets/textures/fabric_canvas_normal.png",
+		Color(0.86, 0.42, 0.14), 0.84, 0.0, Vector3(1.0, 1.0, 1.0)
+	)
 
 	# 1) Aliran kali pegunungan di lembah (z = -8.0) & Jembatan Kayu Penghubung
 	var bx_center: float = TerrainBuilder.ch1_mountain_trail_x(-8.0)
@@ -5025,16 +5027,33 @@ static func build_ch1_kalirejo_trail(parent: Node3D) -> Dictionary:
 		_spawn_box(root, "TrailGuideStake_%d" % ki, Vector3(kx, ky + 0.42, kz), Vector3(0.09, 0.88, 0.09), wood_beam_mat, false)
 		_spawn_box(root, "TrailGuideRibbon_%d" % ki, Vector3(kx, ky + 0.72, kz), Vector3(0.11, 0.14, 0.11), ribbon_mat, false)
 
-	# 4) Batu besar berlumut di tepi koridor hutan (di luar lebar jalan)
+	# 4) Batu besar berlumut, batang tumbang & tunggul akar 3D organik (.glb) di tepi koridor hutan
 	var rock_zs: Array[float] = [-72.0, -55.0, -37.0, -19.0, -10.5, -5.5, 4.0, 24.0, 44.0, 60.0, 76.0]
 	for ri: int in range(rock_zs.size()):
 		var rz: float = rock_zs[ri]
 		var rside: float = -3.4 if (ri % 2 == 0) else 3.5
 		var rx: float = TerrainBuilder.ch1_mountain_trail_x(rz) + rside
 		var ry: float = TerrainBuilder.height_at(rx, rz, false)
-		var rsz: float = 1.15 + float(ri % 3) * 0.42
-		var rmi: MeshInstance3D = _spawn_box(root, "TrailMossBoulder_%d" % ri, Vector3(rx, ry + rsz * 0.32, rz), Vector3(rsz * 1.2, rsz * 0.85, rsz), boulder_mat, true)
-		rmi.rotation_degrees = Vector3(float((ri * 11) % 14) - 7.0, float((ri * 37) % 180), float((ri * 9) % 12) - 6.0)
+		var rsc: float = 0.95 + float(ri % 3) * 0.32
+		var rock_glb: String = "res://assets/models/nature/nat_mossy_boulder_a.glb" if (ri % 2 == 0) else "res://assets/models/nature/nat_mossy_boulder_b.glb"
+		if not _try_spawn_glb(root, rock_glb, Vector3(rx, ry - 0.12, rz), Vector3.ONE * rsc, float((ri * 37) % 360)):
+			_spawn_box(root, "TrailMossBoulder_%d" % ri, Vector3(rx, ry + 0.45, rz), Vector3(1.3, 0.9, 1.1), boulder_mat, true)
+
+	var log_zs: Array[float] = [-62.0, -30.0, 14.0, 38.0, 66.0]
+	for li: int in range(log_zs.size()):
+		var lz: float = log_zs[li]
+		var lside: float = 4.2 if (li % 2 == 0) else -4.2
+		var lx: float = TerrainBuilder.ch1_mountain_trail_x(lz) + lside
+		var ly: float = TerrainBuilder.height_at(lx, lz, false)
+		_try_spawn_glb(root, "res://assets/models/nature/nat_rotting_fallen_log.glb", Vector3(lx, ly - 0.08, lz), Vector3.ONE * (0.95 + float(li % 2) * 0.25), float((li * 53 + 25) % 360))
+
+	var stump_zs: Array[float] = [-48.0, -2.0, 30.0, 56.0]
+	for sti: int in range(stump_zs.size()):
+		var stz: float = stump_zs[sti]
+		var stside: float = -4.6 if (sti % 2 == 0) else 4.6
+		var stx: float = TerrainBuilder.ch1_mountain_trail_x(stz) + stside
+		var sty: float = TerrainBuilder.height_at(stx, stz, false)
+		_try_spawn_glb(root, "res://assets/models/nature/nat_buttress_stump.glb", Vector3(stx, sty - 0.10, stz), Vector3.ONE * 1.05, float((sti * 71) % 360))
 
 	# 5) Gerbang Patok Utara (Kembali ke Pos Sektor IV, z = -87.5)
 	var nx_gate: float = TerrainBuilder.ch1_mountain_trail_x(-87.5)
