@@ -1,1 +1,1 @@
-fix(day5): sambungkan cutscene kedatangan Kantor Dinas & selaraskan framing + marker Pak Hendra (v1.3.80)
+feat(benchmark): tambah popup pilih scene spesifik & check all sebelum menjalankan benchmark (v1.3.81)

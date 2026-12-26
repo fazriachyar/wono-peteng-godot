@@ -34,12 +34,19 @@ var _peak_gpu_c: float = -1.0
 var _peak_thermal_status: int = -1
 var _peak_headroom: float = -1.0
 
+var _last_selected_ids: PackedStringArray = PackedStringArray()
+
 # UI Nodes
 var _hud_bar: PanelContainer = null
 var _stage_lbl: Label = null
 var _metrics_lbl: Label = null
 var _progress_bar: ProgressBar = null
+var _picker_overlay: Control = null
+var _picker_checks: Dictionary = {}
+var _picker_count_lbl: Label = null
+var _picker_start_btn: Button = null
 var _result_overlay: Control = null
+var _result_title_lbl: Label = null
 var _result_box: TextEdit = null
 var _copy_btn: Button = null
 var _path_lbl: Label = null
@@ -56,51 +63,11 @@ func setup(main_node: Node) -> void:
 	_main = main_node
 
 
-func start_benchmark() -> void:
-	if active or _main == null:
-		return
-	active = true
-	visible = true
-	_stage_results.clear()
-	_last_report_text = ""
-	_last_saved_paths = PackedStringArray()
-	_result_overlay.visible = false
-	_hud_bar.visible = true
-	_peak_bat_c = -1.0
-	_peak_cpu_c = -1.0
-	_peak_gpu_c = -1.0
-	_peak_thermal_status = -1
-	_peak_headroom = -1.0
-	_thermal_start = DeviceThermalMonitor.force_refresh().duplicate()
-	_thermal_end = _thermal_start.duplicate()
-	_track_thermal_peaks(_thermal_start)
-
-	# Simpan state lama agar save/progress pemain tidak berubah
-	_saved_state = {
-		"state": GameManager.state,
-		"chapter": GameManager.current_chapter,
-		"day": GameManager.current_day,
-		"hour": GameManager.hour_of_day,
-		"flashlight_on": GameManager.flashlight_on,
-		"ch1_sub_zone": GameManager.ch1_sub_zone,
-		"ch2_zone": GameManager.ch2_zone,
-		"health": GameManager.health,
-		"stamina": GameManager.stamina,
-		"mouse_mode": Input.get_mouse_mode(),
-	}
-
-	if not GameManager.is_touch_mode():
-		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
-
-	# Hentikan cutscene / audio sementara agar tidak mengganggu pengukuran
-	AudioManager.stop_voice()
-	if _main.mobile_hud != null and _main.mobile_hud.has_method("set_benchmark_mode"):
-		_main.mobile_hud.call("set_benchmark_mode", true)
-
-	_stages = [
+func _get_all_stage_defs() -> Array[Dictionary]:
+	return [
 		{
 			"id": "indoor_pos",
-			"name": "1/14 Bab 1: Indoor Pos Sektor IV",
+			"name": "Bab 1: Indoor Pos Sektor IV",
 			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_1,
 			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
@@ -111,7 +78,7 @@ func start_benchmark() -> void:
 		},
 		{
 			"id": "forest_grass",
-			"name": "2/14 Bab 1: Hutan Terbuka & Rumput Siang",
+			"name": "Bab 1: Hutan Terbuka & Rumput Siang",
 			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_1,
 			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
@@ -122,7 +89,7 @@ func start_benchmark() -> void:
 		},
 		{
 			"id": "night_rain",
-			"name": "3/14 Bab 1: Malam Hujan Deras + Kabut",
+			"name": "Bab 1: Malam Hujan Deras + Kabut",
 			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_1,
 			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
@@ -133,7 +100,7 @@ func start_benchmark() -> void:
 		},
 		{
 			"id": "ch1_kalirejo",
-			"name": "4/14 Bab 1: Desa Kalirejo & Kantor Dinas",
+			"name": "Bab 1: Desa Kalirejo & Kantor Dinas",
 			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_1,
 			"sub_zone": GameManager.Ch1SubZone.DESA_PENYANGGA,
@@ -144,7 +111,7 @@ func start_benchmark() -> void:
 		},
 		{
 			"id": "ch2_forest",
-			"name": "5/14 Bab 2: Hutan Larangan (Kabut Pekat)",
+			"name": "Bab 2: Hutan Larangan (Kabut Pekat)",
 			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_2,
 			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
@@ -156,7 +123,7 @@ func start_benchmark() -> void:
 		},
 		{
 			"id": "ch2_jurang",
-			"name": "6/14 Bab 2: Bioma Jurang Akar",
+			"name": "Bab 2: Bioma Jurang Akar",
 			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_2,
 			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
@@ -168,7 +135,7 @@ func start_benchmark() -> void:
 		},
 		{
 			"id": "ch2_rawa",
-			"name": "7/14 Bab 2: Bioma Rawa Kabut",
+			"name": "Bab 2: Bioma Rawa Kabut",
 			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_2,
 			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
@@ -180,7 +147,7 @@ func start_benchmark() -> void:
 		},
 		{
 			"id": "ch2_pembalak",
-			"name": "8/14 Bab 2: Bioma Rimba Pembalak",
+			"name": "Bab 2: Bioma Rimba Pembalak",
 			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_2,
 			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
@@ -192,7 +159,7 @@ func start_benchmark() -> void:
 		},
 		{
 			"id": "ch2b_bridge",
-			"name": "9/14 Bab 2B: Ngarai & Jembatan Gantung",
+			"name": "Bab 2B: Ngarai & Jembatan Gantung",
 			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_2B,
 			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
@@ -203,7 +170,7 @@ func start_benchmark() -> void:
 		},
 		{
 			"id": "ch3_village",
-			"name": "10/14 Bab 3: Desa Tua Dukuh Sela",
+			"name": "Bab 3: Desa Tua Dukuh Sela",
 			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_3,
 			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
@@ -214,7 +181,7 @@ func start_benchmark() -> void:
 		},
 		{
 			"id": "ch4_station",
-			"name": "11/14 Bab 4: Stasiun Loko Tua & Depo Rel",
+			"name": "Bab 4: Stasiun Loko Tua & Depo Rel",
 			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_4,
 			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
@@ -225,7 +192,7 @@ func start_benchmark() -> void:
 		},
 		{
 			"id": "ch5_hq",
-			"name": "12/14 Bab 5: Pos Induk Kehutanan",
+			"name": "Bab 5: Pos Induk Kehutanan",
 			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_5,
 			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
@@ -236,7 +203,7 @@ func start_benchmark() -> void:
 		},
 		{
 			"id": "ch6_swamp",
-			"name": "13/14 Bab 6: Rawa Paku Bumi & Petilasan",
+			"name": "Bab 6: Rawa Paku Bumi & Petilasan",
 			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_6,
 			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
@@ -247,7 +214,7 @@ func start_benchmark() -> void:
 		},
 		{
 			"id": "ch7_sanctum",
-			"name": "14/14 Bab 7: Jantung Wono Peteng (Pendopo)",
+			"name": "Bab 7: Jantung Wono Peteng (Pendopo)",
 			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_7,
 			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
@@ -258,6 +225,129 @@ func start_benchmark() -> void:
 		},
 	]
 
+
+func open_benchmark_picker() -> void:
+	if active or _main == null:
+		return
+	visible = true
+	_hud_bar.visible = false
+	_result_overlay.visible = false
+	_picker_overlay.visible = true
+	if not GameManager.is_touch_mode():
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	_refresh_picker_summary()
+
+
+func _close_picker() -> void:
+	_picker_overlay.visible = false
+	if not _saved_state.is_empty():
+		_finish_and_restore()
+	else:
+		visible = false
+
+
+func _set_all_picker_checks(checked: bool) -> void:
+	for sid_k: Variant in _picker_checks.keys():
+		var cb: CheckBox = _picker_checks[sid_k] as CheckBox
+		if cb != null:
+			cb.button_pressed = checked
+	_refresh_picker_summary()
+
+
+func _get_checked_stage_ids() -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	for sdef: Dictionary in _get_all_stage_defs():
+		var sid: String = str(sdef["id"])
+		var cb: CheckBox = _picker_checks.get(sid, null) as CheckBox
+		if cb != null and cb.button_pressed:
+			out.append(sid)
+	return out
+
+
+func _refresh_picker_summary() -> void:
+	var all_defs: Array[Dictionary] = _get_all_stage_defs()
+	var selected: PackedStringArray = _get_checked_stage_ids()
+	var count: int = selected.size()
+	var total: int = all_defs.size()
+	var est_sec: int = int(roundf(float(count) * (7.0 + WARMUP_SEC)))
+	if _picker_count_lbl != null:
+		if count == 0:
+			_picker_count_lbl.text = "Belum ada scene dipilih (pilih minimal 1 scene atau klik Pilih Semua)"
+		elif count == total:
+			_picker_count_lbl.text = "Semua scene dipilih (%d/%d) | Estimasi durasi ~%d detik" % [count, total, est_sec]
+		else:
+			_picker_count_lbl.text = "%d dari %d scene dipilih | Estimasi durasi ~%d detik" % [count, total, est_sec]
+	if _picker_start_btn != null:
+		_picker_start_btn.disabled = (count == 0)
+		_picker_start_btn.text = "MULAI BENCHMARK (%d SCENE)" % count if count > 0 else "PILIH MINIMAL 1 SCENE"
+
+
+func start_benchmark(selected_ids: PackedStringArray = PackedStringArray()) -> void:
+	if active or _main == null:
+		return
+	var all_defs: Array[Dictionary] = _get_all_stage_defs()
+	var chosen_defs: Array[Dictionary] = []
+	if selected_ids.is_empty():
+		for d: Dictionary in all_defs:
+			chosen_defs.append(d.duplicate())
+	else:
+		var allow_map: Dictionary = {}
+		for sid: String in selected_ids:
+			allow_map[sid] = true
+		for d: Dictionary in all_defs:
+			if allow_map.has(str(d["id"])):
+				chosen_defs.append(d.duplicate())
+	if chosen_defs.is_empty():
+		return
+
+	_last_selected_ids = PackedStringArray()
+	var total_sel: int = chosen_defs.size()
+	for ci: int in range(total_sel):
+		var st_d: Dictionary = chosen_defs[ci]
+		_last_selected_ids.append(str(st_d["id"]))
+		st_d["name"] = "%d/%d %s" % [ci + 1, total_sel, str(st_d["name"])]
+
+	active = true
+	visible = true
+	_stage_results.clear()
+	_last_report_text = ""
+	_last_saved_paths = PackedStringArray()
+	_picker_overlay.visible = false
+	_result_overlay.visible = false
+	_hud_bar.visible = true
+	_peak_bat_c = -1.0
+	_peak_cpu_c = -1.0
+	_peak_gpu_c = -1.0
+	_peak_thermal_status = -1
+	_peak_headroom = -1.0
+	_thermal_start = DeviceThermalMonitor.force_refresh().duplicate()
+	_thermal_end = _thermal_start.duplicate()
+	_track_thermal_peaks(_thermal_start)
+
+	# Simpan state lama sekali saja agar save/progress pemain tidak berubah meski ulangi beberapa kali
+	if _saved_state.is_empty():
+		_saved_state = {
+			"state": GameManager.state,
+			"chapter": GameManager.current_chapter,
+			"day": GameManager.current_day,
+			"hour": GameManager.hour_of_day,
+			"flashlight_on": GameManager.flashlight_on,
+			"ch1_sub_zone": GameManager.ch1_sub_zone,
+			"ch2_zone": GameManager.ch2_zone,
+			"health": GameManager.health,
+			"stamina": GameManager.stamina,
+			"mouse_mode": Input.get_mouse_mode(),
+		}
+
+	if not GameManager.is_touch_mode():
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+	# Hentikan cutscene / audio sementara agar tidak mengganggu pengukuran
+	AudioManager.stop_voice()
+	if _main.mobile_hud != null and _main.mobile_hud.has_method("set_benchmark_mode"):
+		_main.mobile_hud.call("set_benchmark_mode", true)
+
+	_stages = chosen_defs
 	_stage_idx = -1
 	_advance_stage()
 
@@ -352,7 +442,7 @@ func _advance_stage() -> void:
 	GameManager.horror_tension = 0.25 if (sid.begins_with("ch2_") or sid == "ch6_swamp" or sid == "ch7_sanctum") else 0.0
 
 	var target_chap: GameManager.ChapterId = st["chapter"] as GameManager.ChapterId
-	if bool(st["rebuild"]) or GameManager.current_chapter != target_chap or sub_changed or ch2_zone_changed:
+	if _stage_idx == 0 or bool(st["rebuild"]) or GameManager.current_chapter != target_chap or sub_changed or ch2_zone_changed:
 		GameManager.current_chapter = target_chap
 		_main.call("_rebuild_world", target_chap)
 
@@ -598,6 +688,9 @@ func _complete_benchmark() -> void:
 		_path_lbl.text = "Gagal menulis file .txt (gunakan tombol Salin Hasil di bawah)."
 	else:
 		_path_lbl.text = "Tersimpan ke:\n" + "\n".join(_last_saved_paths)
+	if _result_title_lbl != null:
+		var all_cnt_t: int = _get_all_stage_defs().size()
+		_result_title_lbl.text = "HASIL BENCHMARK SEMUA MAP - WONO PETENG" if _stage_results.size() >= all_cnt_t else ("HASIL BENCHMARK (%d/%d SCENE) - WONO PETENG" % [_stage_results.size(), all_cnt_t])
 	_copy_btn.text = "SALIN HASIL (CLIPBOARD)"
 	_result_overlay.visible = true
 
@@ -619,7 +712,9 @@ func _build_report_text() -> String:
 
 	var lines: PackedStringArray = PackedStringArray()
 	lines.append("============================================================")
-	lines.append("WONO PETENG - LAPORAN BENCHMARK SEMUA MAP (GLES3)")
+	var all_count: int = _get_all_stage_defs().size()
+	var rep_scope: String = "SEMUA MAP" if _stage_results.size() >= all_count else ("%d/%d SCENE PILIHAN" % [_stage_results.size(), all_count])
+	lines.append("WONO PETENG - LAPORAN BENCHMARK %s (GLES3)" % rep_scope)
 	lines.append("============================================================")
 	lines.append("Waktu Uji     : %s" % ts_str)
 	lines.append("Versi Game    : v%s (Godot %s | %s)" % [app_ver, godot_ver, RenderingServer.get_current_rendering_method()])
@@ -819,6 +914,7 @@ func _track_thermal_peaks(snap: Dictionary) -> void:
 
 func _finish_and_restore() -> void:
 	visible = false
+	_picker_overlay.visible = false
 	_result_overlay.visible = false
 	_hud_bar.visible = false
 
@@ -832,6 +928,7 @@ func _finish_and_restore() -> void:
 		GameManager.stamina = float(_saved_state.get("stamina", 100.0))
 		GameManager.current_chapter = GameManager.ChapterId.CHAPTER_1
 		GameManager.set_state(GameManager.GameState.MAIN_MENU)
+		_saved_state.clear()
 
 	if _main != null:
 		_main.call("_rebuild_world", GameManager.ChapterId.CHAPTER_1)
@@ -932,6 +1029,135 @@ func _build_ui() -> void:
 	cancel_btn.pressed.connect(cancel_benchmark)
 	hb.add_child(cancel_btn)
 
+	# 1B. Popup Pilih Scene Benchmark (Pilih Spesifik atau Check All)
+	_picker_overlay = ColorRect.new()
+	_picker_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_picker_overlay.color = Color(0.02, 0.025, 0.03, 0.88)
+	_picker_overlay.visible = false
+	add_child(_picker_overlay)
+
+	var p_center: CenterContainer = CenterContainer.new()
+	p_center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_picker_overlay.add_child(p_center)
+
+	var p_card: PanelContainer = PanelContainer.new()
+	p_card.custom_minimum_size = Vector2(680, 500)
+	var p_card_sb: StyleBoxFlat = StyleBoxFlat.new()
+	p_card_sb.bg_color = Color(0.06, 0.065, 0.075, 0.96)
+	p_card_sb.border_color = Color(1.0, 1.0, 1.0, 0.18)
+	p_card_sb.set_border_width_all(1)
+	p_card_sb.set_corner_radius_all(14)
+	p_card_sb.set_content_margin_all(18)
+	p_card.add_theme_stylebox_override("panel", p_card_sb)
+	p_center.add_child(p_card)
+
+	var pvb: VBoxContainer = VBoxContainer.new()
+	pvb.add_theme_constant_override("separation", 10)
+	p_card.add_child(pvb)
+
+	var p_title: Label = Label.new()
+	p_title.text = "PILIH SCENE BENCHMARK - WONO PETENG"
+	p_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	p_title.add_theme_font_size_override("font_size", 17)
+	p_title.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99))
+	pvb.add_child(p_title)
+
+	_picker_count_lbl = Label.new()
+	_picker_count_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_picker_count_lbl.add_theme_font_size_override("font_size", 12)
+	_picker_count_lbl.add_theme_color_override("font_color", Color(0.72, 0.76, 0.81))
+	pvb.add_child(_picker_count_lbl)
+
+	var quick_row: HBoxContainer = HBoxContainer.new()
+	quick_row.add_theme_constant_override("separation", 10)
+	pvb.add_child(quick_row)
+
+	var btn_all: Button = Button.new()
+	btn_all.text = "PILIH SEMUA (CHECK ALL)"
+	btn_all.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn_all.custom_minimum_size = Vector2(0, 38)
+	btn_all.add_theme_font_size_override("font_size", 12)
+	_style_clean_button(btn_all, false)
+	btn_all.pressed.connect(func() -> void: _set_all_picker_checks(true))
+	quick_row.add_child(btn_all)
+
+	var btn_none: Button = Button.new()
+	btn_none.text = "HAPUS PILIHAN (UNCHECK ALL)"
+	btn_none.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn_none.custom_minimum_size = Vector2(0, 38)
+	btn_none.add_theme_font_size_override("font_size", 12)
+	_style_clean_button(btn_none, false)
+	btn_none.pressed.connect(func() -> void: _set_all_picker_checks(false))
+	quick_row.add_child(btn_none)
+
+	var sc_panel: PanelContainer = PanelContainer.new()
+	sc_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc_panel.custom_minimum_size = Vector2(0, 290)
+	var sc_sb: StyleBoxFlat = StyleBoxFlat.new()
+	sc_sb.bg_color = Color(0.035, 0.04, 0.048, 0.96)
+	sc_sb.border_color = Color(1.0, 1.0, 1.0, 0.12)
+	sc_sb.set_border_width_all(1)
+	sc_sb.set_corner_radius_all(8)
+	sc_sb.set_content_margin_all(10)
+	sc_panel.add_theme_stylebox_override("panel", sc_sb)
+	pvb.add_child(sc_panel)
+
+	var sc: ScrollContainer = ScrollContainer.new()
+	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc_panel.add_child(sc)
+
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 2
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 6)
+	sc.add_child(grid)
+
+	_picker_checks.clear()
+	var all_stage_defs: Array[Dictionary] = _get_all_stage_defs()
+	for s_idx: int in range(all_stage_defs.size()):
+		var sdef: Dictionary = all_stage_defs[s_idx]
+		var sid_str: String = str(sdef["id"])
+		var cb: CheckBox = CheckBox.new()
+		cb.text = "%d. %s" % [s_idx + 1, str(sdef["name"])]
+		cb.button_pressed = true
+		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cb.custom_minimum_size = Vector2(0, 38)
+		cb.add_theme_font_size_override("font_size", 12)
+		cb.add_theme_color_override("font_color", Color(0.90, 0.92, 0.95))
+		cb.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0))
+		cb.add_theme_color_override("font_pressed_color", Color(0.96, 0.98, 1.0))
+		cb.toggled.connect(func(_pressed: bool) -> void: _refresh_picker_summary())
+		grid.add_child(cb)
+		_picker_checks[sid_str] = cb
+
+	var p_btn_row: HBoxContainer = HBoxContainer.new()
+	p_btn_row.add_theme_constant_override("separation", 10)
+	pvb.add_child(p_btn_row)
+
+	_picker_start_btn = Button.new()
+	_picker_start_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_picker_start_btn.custom_minimum_size = Vector2(0, 44)
+	_picker_start_btn.add_theme_font_size_override("font_size", 13)
+	_style_clean_button(_picker_start_btn, true)
+	_picker_start_btn.pressed.connect(func() -> void:
+		var chosen: PackedStringArray = _get_checked_stage_ids()
+		if not chosen.is_empty():
+			start_benchmark(chosen)
+	)
+	p_btn_row.add_child(_picker_start_btn)
+
+	var p_cancel_btn: Button = Button.new()
+	p_cancel_btn.text = "BATAL"
+	p_cancel_btn.custom_minimum_size = Vector2(120, 44)
+	p_cancel_btn.add_theme_font_size_override("font_size", 13)
+	_style_clean_button(p_cancel_btn, false)
+	p_cancel_btn.pressed.connect(_close_picker)
+	p_btn_row.add_child(p_cancel_btn)
+
+	_refresh_picker_summary()
+
 	# 2. Popup Hasil Benchmark + Export .txt + Salin ke Clipboard
 	_result_overlay = ColorRect.new()
 	_result_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -958,12 +1184,12 @@ func _build_ui() -> void:
 	cvb.add_theme_constant_override("separation", 10)
 	card.add_child(cvb)
 
-	var title: Label = Label.new()
-	title.text = "HASIL BENCHMARK SEMUA MAP - WONO PETENG"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 17)
-	title.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99))
-	cvb.add_child(title)
+	_result_title_lbl = Label.new()
+	_result_title_lbl.text = "HASIL BENCHMARK SEMUA MAP - WONO PETENG"
+	_result_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_result_title_lbl.add_theme_font_size_override("font_size", 17)
+	_result_title_lbl.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99))
+	cvb.add_child(_result_title_lbl)
 
 	_path_lbl = Label.new()
 	_path_lbl.text = ""
@@ -1004,14 +1230,25 @@ func _build_ui() -> void:
 	)
 	btn_row.add_child(_copy_btn)
 
+	var pick_btn: Button = Button.new()
+	pick_btn.text = "PILIH SCENE"
+	pick_btn.custom_minimum_size = Vector2(124, 44)
+	pick_btn.add_theme_font_size_override("font_size", 13)
+	_style_clean_button(pick_btn, false)
+	pick_btn.pressed.connect(func() -> void:
+		_result_overlay.visible = false
+		open_benchmark_picker()
+	)
+	btn_row.add_child(pick_btn)
+
 	var retry_btn: Button = Button.new()
 	retry_btn.text = "ULANGI"
-	retry_btn.custom_minimum_size = Vector2(110, 44)
+	retry_btn.custom_minimum_size = Vector2(104, 44)
 	retry_btn.add_theme_font_size_override("font_size", 13)
 	_style_clean_button(retry_btn, false)
 	retry_btn.pressed.connect(func() -> void:
 		_result_overlay.visible = false
-		start_benchmark()
+		start_benchmark(_last_selected_ids)
 	)
 	btn_row.add_child(retry_btn)
 

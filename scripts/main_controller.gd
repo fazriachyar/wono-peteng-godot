@@ -1117,7 +1117,7 @@ func _cleanup_intro_cutscene() -> void:
 
 func _on_benchmark_requested() -> void:
 	if _benchmark_runner != null:
-		_benchmark_runner.start_benchmark()
+		_benchmark_runner.open_benchmark_picker()
 
 
 func _process(delta: float) -> void:
