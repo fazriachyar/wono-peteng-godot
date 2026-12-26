@@ -1510,6 +1510,12 @@ func _update_atmosphere(_delta: float) -> void:
 			var day_mist_boost: float = 1.0 + clampf(float(GameManager.current_day - 2) * 0.12, 0.0, 0.45)
 			base_fog += morning_mist * 0.022 * day_mist_boost
 			env.fog_light_color = env.fog_light_color.lerp(Color(0.46, 0.52, 0.56), morning_mist * 0.62)
+		# Monolog pagi Hari ke-5 (tanpa cutscene) menjelaskan alasan Bima harus ke Kantor Dinas menemui Pak Hendra soal Pak Darma
+		if GameManager.current_day == 5 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV and not QuestManager.ch1_day5_office_visited and not QuestManager.ch1_day5_office_monologue_done:
+			if GameManager.state == GameManager.GameState.PLAYING and not _intro_active and not _story_cs_active and (_title_card == null or not _title_card.is_active()) and not AudioManager.is_voice_playing():
+				QuestManager.ch1_day5_office_monologue_done = true
+				AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day5_office_plan.ogg", -1.2)
+				GameManager.push_notification("Gumaman Bima", "\"Oh iya, mumpung pagi ini masih ada bus, habis cek antena aku harus ke kantor dinas deh. Kemarin aku janji sama Sari dan Jaka mau tanyain langsung ke Pak Hendra soal Pak Darma.\"", 11.5)
 	var ch2_drizzle: float = 0.0
 	if is_ch2 and not in_menu and not in_cave and GameManager.ch2_zone == GameManager.ForestZone.LOOP_FOREST and GameManager.ch2_loop_count == 0:
 		# Gerimis sisa badai Hari 7 di pintu masuk Hutan Larangan (z=-108), lalu reda mendadak saat masuk lebih dalam (z>=-58)

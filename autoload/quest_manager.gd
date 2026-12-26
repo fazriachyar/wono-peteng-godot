@@ -97,6 +97,7 @@ var armory_secret_hint_logged: bool = false
 var ch1_day4_returned_post: bool = false
 var ch1_day5_office_visited: bool = false
 var ch1_day5_nita_greeted: bool = false
+var ch1_day5_office_monologue_done: bool = false
 var ch1_day5_darma_desk_checked: bool = false
 var ch1_day5_returned_post: bool = false
 var ch1_day6_halte_note_found: bool = false
@@ -287,6 +288,7 @@ func reset_all() -> void:
 	ch1_day4_returned_post = false
 	ch1_day5_office_visited = false
 	ch1_day5_nita_greeted = false
+	ch1_day5_office_monologue_done = false
 	ch1_day5_darma_desk_checked = false
 	ch1_day5_returned_post = false
 	ch1_day6_halte_note_found = false
