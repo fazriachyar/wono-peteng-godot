@@ -158,7 +158,8 @@ func interact() -> void:
 
 	if not consumable_id.is_empty():
 		QuestManager.add_consumable(consumable_id, 1)
-		var pl_c: Array[Node] = get_tree().get_nodes_in_group("player")
+		var st_c: SceneTree = get_tree()
+		var pl_c: Array[Node] = st_c.get_nodes_in_group("player") if st_c != null else []
 		if not pl_c.is_empty() and pl_c[0].has_method("play_body_action"):
 			pl_c[0].call("play_body_action", "PickUp_Table", 0.72)
 		var cid_l: String = consumable_id.to_lower()
@@ -181,10 +182,16 @@ func interact() -> void:
 		var success: bool = QuestManager.handle_story_action(action_id)
 		if success:
 			GameManager.trigger_haptic(14, 0.28)
+			# Jika aksi memicu pindah bab/zona (mis. masuk Hutan Larangan), node ini bisa langsung dilepas dari SceneTree
+			if not is_inside_tree():
+				return
+			var st_a: SceneTree = get_tree()
+			if st_a == null:
+				return
 			var npc_holder: Node3D = get_parent() as Node3D
 			if npc_holder != null and npc_holder.is_in_group("dynamic_npc"):
 				npc_holder.set_meta("talk_timer", 7.2)
-				var pl_nodes: Array[Node] = get_tree().get_nodes_in_group("player")
+				var pl_nodes: Array[Node] = st_a.get_nodes_in_group("player")
 				if not pl_nodes.is_empty() and pl_nodes[0] is Node3D:
 					var to_pl: Vector3 = (pl_nodes[0] as Node3D).global_position - npc_holder.global_position
 					if to_pl.length_squared() > 0.01:
@@ -192,7 +199,7 @@ func interact() -> void:
 				var ap_npc: AnimationPlayer = WorldBuilder._find_animation_player(npc_holder)
 				if ap_npc != null:
 					WorldBuilder.play_npc_animation(ap_npc, str(npc_holder.get_meta("talk_anim", "Idle_Talking")), true)
-			var pl_a: Array[Node] = get_tree().get_nodes_in_group("player")
+			var pl_a: Array[Node] = st_a.get_nodes_in_group("player")
 			if not pl_a.is_empty() and pl_a[0].has_method("play_body_action") and not action_id.begins_with("npc_talk_"):
 				var aid_l: String = action_id.to_lower()
 				if aid_l.contains("desk") or aid_l.contains("arsip") or aid_l.contains("chest") or aid_l.contains("laci") or aid_l.contains("kotak"):
