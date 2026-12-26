@@ -35,6 +35,9 @@ var _idle_time: float = 0.0
 var _step_timer: float = 0.0
 var _virtual_move: Vector2 = Vector2.ZERO
 var _virtual_sprint: bool = false
+var sprint_disabled: bool = false
+var _tps_world_body_yaw: float = 0.0
+var _tps_body_yaw_ready: bool = false
 const AXE_ATTACK_COOLDOWN: float = 1.25
 const GOLOK_ATTACK_COOLDOWN: float = 0.52
 const KAYU_SAKTI_ATTACK_COOLDOWN: float = 0.85
@@ -911,6 +914,8 @@ func teleport_to(pos: Vector3, yaw_rad: float = 0.0) -> void:
 	global_position = pos
 	velocity = Vector3.ZERO
 	rotation.y = yaw_rad
+	_tps_world_body_yaw = yaw_rad
+	_tps_body_yaw_ready = true
 	_pitch = 0.0
 	head.rotation.x = 0.0
 	if equipment_rig != null:
@@ -1069,7 +1074,7 @@ func _physics_process(delta: float) -> void:
 	if _phone_open:
 		input_vec = Vector2.ZERO
 
-	var wants_sprint: bool = (Input.is_action_pressed("sprint") or _virtual_sprint) and input_vec.length() > 0.25
+	var wants_sprint: bool = (not sprint_disabled) and (Input.is_action_pressed("sprint") or _virtual_sprint) and input_vec.length() > 0.25
 	if GameManager.stamina <= 2.0:
 		_stamina_exhausted = true
 	elif GameManager.stamina >= 18.0:
@@ -2137,15 +2142,19 @@ func _update_tps_camera_and_anim(delta: float, input_vec: Vector2, is_moving: bo
 	# - Saat eksplorasi bebas (jalan/lari/jongkok tanpa pistol): tubuh berputar halus mengikuti arah gerak
 	#   agar tidak pernah moonwalk atau memakai pose pistol saat mundur/strafe!
 	if _tps_model != null:
-		var target_yaw_off: float = 0.0
+		if not _tps_body_yaw_ready:
+			_tps_world_body_yaw = rotation.y
+			_tps_body_yaw_ready = true
 		if aiming_pistol or _tps_action_timer > 0.0:
-			target_yaw_off = 0.0
+			_tps_world_body_yaw = lerp_angle(_tps_world_body_yaw, rotation.y, 1.0 - exp(-14.0 * delta))
 		elif is_moving and not is_sneaking:
-			target_yaw_off = atan2(-input_vec.x, -input_vec.y)
+			var move_yaw_off: float = atan2(-input_vec.x, -input_vec.y)
+			_tps_world_body_yaw = lerp_angle(_tps_world_body_yaw, rotation.y + move_yaw_off, 1.0 - exp(-11.0 * delta))
 		elif is_moving and is_sneaking:
-			# Saat jongkok menyamping, jaga menghadap depan (sedikit condong ke arah gerak)
-			target_yaw_off = clampf(-input_vec.x * deg_to_rad(24.0), -0.45, 0.45)
-		_tps_mesh_yaw_offset = lerp_angle(_tps_mesh_yaw_offset, target_yaw_off, 1.0 - exp(-11.0 * delta))
+			var sneak_yaw_off: float = clampf(-input_vec.x * deg_to_rad(24.0), -0.45, 0.45)
+			_tps_world_body_yaw = lerp_angle(_tps_world_body_yaw, rotation.y + sneak_yaw_off, 1.0 - exp(-11.0 * delta))
+		# Jika diam (tidak ada input WASD/analog) dan tidak membidik pistol, tubuh Bima tetap diam di orientasi dunia terakhir
+		_tps_mesh_yaw_offset = wrapf(_tps_world_body_yaw - rotation.y, -PI, PI)
 		_tps_model.rotation.y = PI + _tps_mesh_yaw_offset
 
 	# 3. State Machine Animasi Full-Body (30 klip Action Adventure + Pistol + Combat, tempo sinkron kecepatan gerak)
