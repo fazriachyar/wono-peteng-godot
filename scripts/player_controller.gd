@@ -1361,6 +1361,36 @@ func _apply_polhut_uniform() -> void:
 			stack.append(child)
 
 
+func _is_point_inside_interactable_bounds(item: Interactable, world_pos: Vector3, margin: float = 0.24) -> bool:
+	for child: Node in item.get_children():
+		if child is CollisionShape3D:
+			var cs: CollisionShape3D = child as CollisionShape3D
+			if cs.shape == null:
+				continue
+			var lp: Vector3 = cs.to_local(world_pos)
+			if cs.shape is BoxShape3D:
+				var he: Vector3 = (cs.shape as BoxShape3D).size * 0.5 + Vector3(margin, margin, margin)
+				if absf(lp.x) <= he.x and absf(lp.y) <= he.y and absf(lp.z) <= he.z:
+					return true
+			elif cs.shape is SphereShape3D:
+				var rad: float = (cs.shape as SphereShape3D).radius + margin
+				if lp.length_squared() <= rad * rad:
+					return true
+			elif cs.shape is CapsuleShape3D:
+				var cap: CapsuleShape3D = cs.shape as CapsuleShape3D
+				var rad_c: float = cap.radius + margin
+				var hh_c: float = cap.height * 0.5 + margin
+				if (lp.x * lp.x + lp.z * lp.z) <= rad_c * rad_c and absf(lp.y) <= hh_c:
+					return true
+			elif cs.shape is CylinderShape3D:
+				var cyl: CylinderShape3D = cs.shape as CylinderShape3D
+				var rad_y: float = cyl.radius + margin
+				var hh_y: float = cyl.height * 0.5 + margin
+				if (lp.x * lp.x + lp.z * lp.z) <= rad_y * rad_y and absf(lp.y) <= hh_y:
+					return true
+	return false
+
+
 func _has_line_of_sight(item: Interactable) -> bool:
 	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	if space_state == null:
@@ -1384,9 +1414,11 @@ func _has_line_of_sight(item: Interactable) -> bool:
 	if hit.is_empty():
 		return true
 	var hit_pos: Vector3 = hit.get("position", to_pos)
-	# Jika mengenai dinding/penghalang sebelum mencapai objek (toleransi lebih longgar untuk arca/gong besar), tolak interaksi!
-	var los_tol: float = 1.05 if (item.action_id == "ch6_guardian_left" or item.action_id == "ch6_guardian_right" or item.action_id == "ch7_ritual_gong") else 0.35
-	if from_pos.distance_to(hit_pos) < dist - los_tol:
+	# Jika titik tabrak Layer 1 jatuh di dalam kotak/batas collider milik interactable itu sendiri
+	# (mis. tiang lentera, altar, gong, arca dwarapala, patok, meja), itu prop miliknya sendiri, bukan dinding!
+	if _is_point_inside_interactable_bounds(item, hit_pos, 0.24):
+		return true
+	if from_pos.distance_to(hit_pos) < dist - 0.35:
 		return false
 	return true
 
@@ -1406,7 +1438,8 @@ func _update_interact_target() -> void:
 		var col: Object = interact_ray.get_collider()
 		if col is Interactable:
 			var cand: Interactable = col as Interactable
-			if cand.can_interact() and _has_line_of_sight(cand):
+			# interact_ray sudah memakai mask Layer 1 + Layer 3, jadi direct hit menjamin tidak ada dinding penghalang
+			if cand.can_interact():
 				best = cand
 
 	if best == null:
