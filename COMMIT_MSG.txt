@@ -1,1 +1,1 @@
-fix(day6): pindahkan jalur setapak pintas ke kiri belakang Pos Sektor IV dengan tanda kecil (v1.3.83)
+fix(quest): perbaiki indentasi flag Day 6 di quest_manager.gd (v1.3.84)

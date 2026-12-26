@@ -3354,9 +3354,6 @@ func handle_story_action(action_id: String) -> bool:
 			if GameManager.current_day != 6 or not ch1_road_checked or ch1_day6_halte_note_found:
 				return false
 			ch1_day6_halte_note_found = true
-		ch1_day6_kalirejo_visited = true
-		ch1_day6_kalirejo_checked = true
-		ch1_day6_returned_post = true
 			AchievementManager.check_archivist()
 			GameManager.horror_tension = minf(1.0, GameManager.horror_tension + 0.12)
 			_add_log("Hari 6 — Catatan Jaka di Halte", "Bus berhenti beroperasi total. Di bangku halte ditemukan tas kain & catatan Jaka: ia dan Sari nekat masuk lewat jalan setapak utara mencari Pak Darma sebelum jalan tertutup.")
@@ -5393,6 +5390,9 @@ func seed_debug_prerequisites_for(chapter: GameManager.ChapterId, sub_zone: Game
 		ch1_day3_genset_checked = true
 		ch1_road_checked = true
 		ch1_day6_halte_note_found = true
+		ch1_day6_kalirejo_visited = true
+		ch1_day6_kalirejo_checked = true
+		ch1_day6_returned_post = true
 		ch1_day3_supplies_packed = true
 		ch1_torn_pages_found = true
 		ch1_day6_slept = true
