@@ -1114,8 +1114,10 @@ static func _build_kalirejo_hq_detailing(
 			var bo: Vector3 = b_off[0] as Vector3
 			var bs: Vector3 = b_off[1] as Vector3
 			bush_clusters.append(Transform3D(Basis.from_scale(bs), Vector3(eg_x + bo.x, base_y + bo.y, 16.8 + bo.z)))
-	ChapterHelpers.spawn_box(det, "EastParkBench", Vector3(10.8, base_y + 0.48, 17.6), Vector3(2.2, 0.10, 0.54), wood_mat, true)
-	ChapterHelpers.spawn_box(det, "EastParkBenchBack", Vector3(10.8, base_y + 0.82, 17.36), Vector3(2.2, 0.42, 0.08), wood_mat, false)
+	ChapterHelpers.spawn_box(det, "EastParkBench", Vector3(10.8, base_y + 0.38, 17.6), Vector3(1.65, 0.055, 0.40), wood_mat, true)
+	ChapterHelpers.spawn_box(det, "EastParkBenchBack", Vector3(10.8, base_y + 0.70, 17.42), Vector3(1.65, 0.34, 0.055), wood_mat, false)
+	ChapterHelpers.spawn_box(det, "EastParkBenchLegL", Vector3(10.12, base_y + 0.18, 17.6), Vector3(0.07, 0.36, 0.34), dark_wood_mat, false)
+	ChapterHelpers.spawn_box(det, "EastParkBenchLegR", Vector3(11.48, base_y + 0.18, 17.6), Vector3(0.07, 0.36, 0.34), dark_wood_mat, false)
 
 	# --- E. KORIDOR JALAN RAYA (Tiang Listrik, Lampu Jalan, Kabel Gantung, & Plang Arah) ---
 	var pole_xs: Array[float] = [-42.0, -26.0, -10.0, 10.0, 26.0, 42.0]
@@ -1261,6 +1263,48 @@ static func _build_kalirejo_hq_detailing(
 	det.add_child(rail_mmi)
 
 	return det
+
+
+static func _build_mossy_boulder_mesh() -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rings: int = 5
+	var segs: int = 8
+	var pts: Array[Vector3] = []
+	var uvs: Array[Vector2] = []
+	for r: int in range(rings + 1):
+		var v: float = float(r) / float(rings)
+		var phi: float = v * PI
+		var sp: float = sin(phi)
+		var cp: float = cos(phi)
+		for s: int in range(segs + 1):
+			var u: float = float(s) / float(segs)
+			var theta: float = u * TAU
+			var nx: float = sp * cos(theta)
+			var ny: float = cp
+			var nz: float = sp * sin(theta)
+			# Deterministic volcanic rock angularity
+			var disp: float = 0.84 + 0.14 * sin(theta * 2.0 + phi * 3.0) + 0.10 * cos(theta * 3.0 - phi * 2.0)
+			var ry: float = ny * disp * 0.72
+			if ry < -0.35:
+				ry = -0.35 + (ry + 0.35) * 0.35
+			pts.append(Vector3(nx * disp, ry + 0.30, nz * disp))
+			uvs.append(Vector2(u * 2.0, v * 2.0))
+	var stride: int = segs + 1
+	for r: int in range(rings):
+		for s: int in range(segs):
+			var i0: int = r * stride + s
+			var i1: int = i0 + 1
+			var i2: int = i0 + stride
+			var i3: int = i2 + 1
+			st.set_uv(uvs[i0]); st.add_vertex(pts[i0])
+			st.set_uv(uvs[i1]); st.add_vertex(pts[i1])
+			st.set_uv(uvs[i2]); st.add_vertex(pts[i2])
+			st.set_uv(uvs[i1]); st.add_vertex(pts[i1])
+			st.set_uv(uvs[i3]); st.add_vertex(pts[i3])
+			st.set_uv(uvs[i2]); st.add_vertex(pts[i2])
+	st.generate_normals()
+	return st.commit()
 
 
 static func _kalirejo_foothill_height(x: float, z: float) -> float:
@@ -1889,13 +1933,21 @@ static func _build_kalirejo_living_landscape(
 			fh_st.set_uv(fh_uvs[i3]); fh_st.add_vertex(fh_pts[i3])
 			fh_st.set_uv(fh_uvs[i2]); fh_st.add_vertex(fh_pts[i2])
 	fh_st.generate_normals()
+	fh_st.generate_tangents()
 	var fh_mat: ShaderMaterial = ShaderMaterial.new()
 	fh_mat.shader = m_shader
 	fh_mat.set_shader_parameter("use_baked_maps", false)
+	var fh_floor_ok: bool = ResourceLoader.exists("res://assets/textures/foothill_jungle_floor.png")
+	fh_mat.set_shader_parameter("use_world_floor_detail", fh_floor_ok)
+	if fh_floor_ok:
+		fh_mat.set_shader_parameter("floor_tex", ResourceLoader.load("res://assets/textures/foothill_jungle_floor.png"))
+	if ResourceLoader.exists("res://assets/textures/foothill_jungle_floor_normal.png"):
+		fh_mat.set_shader_parameter("floor_normal_tex", ResourceLoader.load("res://assets/textures/foothill_jungle_floor_normal.png"))
 	if rock_tex_res != null:
 		fh_mat.set_shader_parameter("rock_tex", rock_tex_res)
 	if for_tex_res != null:
 		fh_mat.set_shader_parameter("forest_tex", for_tex_res)
+	fh_mat.set_shader_parameter("normal_strength", 0.95)
 	fh_mat.set_shader_parameter("forest_color", Color(0.095, 0.185, 0.085))
 	fh_mat.set_shader_parameter("highland_grass_color", Color(0.15, 0.22, 0.10))
 	fh_mat.set_shader_parameter("rock_color", Color(0.22, 0.24, 0.26))
@@ -2043,6 +2095,115 @@ static func _build_kalirejo_living_landscape(
 			hc_mmi.visibility_range_end = 620.0
 			land.add_child(hc_mmi)
 
+	# D) Detailing Dasar Kaki Gunung (z = 190.4..242m): Belukar Pakis Tropis + Alang-Alang Tanggul + Batu Vulkanik Berlumut (3 Draw Calls!)
+	var ug_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	ug_rng.seed = 44781
+	var fern_xforms: Array[Transform3D] = []
+	var fern_count: int = 280 if is_low else 560
+	for fi: int in range(fern_count):
+		var is_front_band: bool = (fi < int(float(fern_count) * 0.65))
+		var fx: float = ug_rng.randf_range(-115.0, 125.0) if is_front_band else ug_rng.randf_range(-155.0, 165.0)
+		var fz: float = ug_rng.randf_range(191.2, 216.0) if is_front_band else ug_rng.randf_range(216.0, 244.0)
+		var fy: float = _kalirejo_foothill_height(fx, fz)
+		var fsc_w: float = ug_rng.randf_range(1.15, 2.25)
+		var fsc_h: float = fsc_w * ug_rng.randf_range(0.82, 1.18)
+		var fb: Basis = Basis(Vector3.UP, ug_rng.randf_range(0.0, TAU)).scaled(Vector3(fsc_w, fsc_h, fsc_w))
+		fern_xforms.append(Transform3D(fb, Vector3(fx, fy - 0.14, fz)))
+	if not fern_xforms.is_empty():
+		var fern_mat: ShaderMaterial = ShaderMaterial.new()
+		fern_mat.shader = ResourceLoader.load(grass_sh_path) as Shader
+		fern_mat.set_shader_parameter("low_quality", is_low)
+		var fern_tex_path: String = "res://assets/textures/tropical_fern_bush_alpha.png" if ResourceLoader.exists("res://assets/textures/tropical_fern_bush_alpha.png") else weed_tex_path
+		if ResourceLoader.exists(fern_tex_path):
+			fern_mat.set_shader_parameter("albedo_texture", ResourceLoader.load(fern_tex_path))
+		fern_mat.set_shader_parameter("tint_color", Color(0.58, 0.64, 0.54, 1.0) if is_ch1_day_mode else Color(0.22, 0.28, 0.20, 1.0))
+		fern_mat.set_shader_parameter("dry_tint_color", Color(0.62, 0.58, 0.42, 1.0) if is_ch1_day_mode else Color(0.24, 0.26, 0.18, 1.0))
+		fern_mat.set_shader_parameter("alpha_scissor_threshold", 0.36)
+		fern_mat.set_shader_parameter("mip_bias", 0.15)
+		fern_mat.set_shader_parameter("saturation", 0.86)
+		fern_mat.set_shader_parameter("wind_strength", 0.05)
+		fern_mat.set_shader_parameter("wind_speed", 1.35)
+		fern_mat.set_shader_parameter("backlight_strength", 0.04)
+		fern_mat.set_shader_parameter("player_pos", Vector3(0.0, 0.0, 166.0))
+		fern_mat.set_shader_parameter("fade_start", 175.0)
+		fern_mat.set_shader_parameter("fade_end", 245.0)
+		fern_mat.set_shader_parameter("cloud_shadow_strength", 0.0)
+		var f_mm: MultiMesh = MultiMesh.new()
+		f_mm.transform_format = MultiMesh.TRANSFORM_3D
+		f_mm.mesh = _build_crossed_paddy_mesh(1.18, 1.38)
+		f_mm.instance_count = fern_xforms.size()
+		for i: int in range(fern_xforms.size()):
+			f_mm.set_instance_transform(i, fern_xforms[i])
+		var f_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		f_mmi.name = "KalirejoFoothillUndergrowthMM"
+		f_mmi.multimesh = f_mm
+		f_mmi.material_override = fern_mat
+		f_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		f_mmi.visibility_range_end = 240.0
+		land.add_child(f_mmi)
+
+	# Alang-alang / rumput liar tinggi di bibir tanggul perbatasan sawah & kaki bukit (z = 190.4..209m)
+	var bank_grass_xforms: Array[Transform3D] = []
+	var bg_count: int = 200 if is_low else 420
+	for bgi: int in range(bg_count):
+		var bgx: float = ug_rng.randf_range(-115.0, 125.0)
+		var bgz: float = ug_rng.randf_range(190.4, 209.5)
+		var bgy: float = _kalirejo_foothill_height(bgx, bgz)
+		var bgsc: float = ug_rng.randf_range(1.15, 2.05)
+		var bgb: Basis = Basis(Vector3.UP, ug_rng.randf_range(0.0, TAU)).scaled(Vector3(bgsc, bgsc * ug_rng.randf_range(0.85, 1.25), bgsc))
+		bank_grass_xforms.append(Transform3D(bgb, Vector3(bgx, bgy - 0.12, bgz)))
+	if not bank_grass_xforms.is_empty():
+		var bg_mat: ShaderMaterial = dike_weed_mat.duplicate() as ShaderMaterial
+		bg_mat.set_shader_parameter("tint_color", Color(0.24, 0.31, 0.17, 1.0) if is_ch1_day_mode else Color(0.12, 0.18, 0.10, 1.0))
+		bg_mat.set_shader_parameter("dry_tint_color", Color(0.36, 0.33, 0.18, 1.0) if is_ch1_day_mode else Color(0.16, 0.18, 0.10, 1.0))
+		bg_mat.set_shader_parameter("fade_start", 155.0)
+		bg_mat.set_shader_parameter("fade_end", 220.0)
+		var bg_mm: MultiMesh = MultiMesh.new()
+		bg_mm.transform_format = MultiMesh.TRANSFORM_3D
+		bg_mm.mesh = _build_crossed_paddy_mesh(0.68, 1.05)
+		bg_mm.instance_count = bank_grass_xforms.size()
+		for i: int in range(bank_grass_xforms.size()):
+			bg_mm.set_instance_transform(i, bank_grass_xforms[i])
+		var bg_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		bg_mmi.name = "KalirejoFoothillGrassMM"
+		bg_mmi.multimesh = bg_mm
+		bg_mmi.material_override = bg_mat
+		bg_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		bg_mmi.visibility_range_end = 215.0
+		land.add_child(bg_mmi)
+
+	# Batu vulkanik berlumut 3D tersebar di tanggul & sela akar kaki bukit (1 Draw Call)
+	var boulder_xforms: Array[Transform3D] = []
+	var bld_count: int = 45 if is_low else 85
+	for bi2: int in range(bld_count):
+		var blx: float = ug_rng.randf_range(-115.0, 125.0)
+		var blz: float = ug_rng.randf_range(191.0, 226.0)
+		var bly: float = _kalirejo_foothill_height(blx, blz)
+		var sx_b: float = ug_rng.randf_range(0.75, 2.25)
+		var sy_b: float = ug_rng.randf_range(0.50, 1.35)
+		var sz_b: float = ug_rng.randf_range(0.70, 2.10)
+		var blb: Basis = (Basis(Vector3.UP, ug_rng.randf_range(0.0, TAU)) * Basis(Vector3.RIGHT, ug_rng.randf_range(-0.18, 0.18))).scaled(Vector3(sx_b, sy_b, sz_b))
+		boulder_xforms.append(Transform3D(blb, Vector3(blx, bly - 0.18, blz)))
+	if not boulder_xforms.is_empty():
+		var bld_mat: StandardMaterial3D = StandardMaterial3D.new()
+		if rock_tex_res != null:
+			bld_mat.albedo_texture = rock_tex_res
+		bld_mat.albedo_color = Color(0.38, 0.42, 0.35) if is_ch1_day_mode else Color(0.20, 0.23, 0.20)
+		bld_mat.roughness = 0.94
+		var bld_mm: MultiMesh = MultiMesh.new()
+		bld_mm.transform_format = MultiMesh.TRANSFORM_3D
+		bld_mm.mesh = _build_mossy_boulder_mesh()
+		bld_mm.instance_count = boulder_xforms.size()
+		for i: int in range(boulder_xforms.size()):
+			bld_mm.set_instance_transform(i, boulder_xforms[i])
+		var bld_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		bld_mmi.name = "KalirejoFoothillBouldersMM"
+		bld_mmi.multimesh = bld_mm
+		bld_mmi.material_override = bld_mat
+		bld_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		bld_mmi.visibility_range_end = 225.0
+		land.add_child(bld_mmi)
+
 static func _build_kalirejo_village_life_props(
 	hq_root: Node3D,
 	is_ch1_day_mode: bool,
@@ -2131,9 +2292,11 @@ static func _build_kalirejo_village_life_props(
 		var side_b: float = -1.0 if (bni % 2 == 0) else 1.0
 		var bx: float = TerrainBuilder.kalirejo_gang_x(bz) + side_b * 4.15
 		var by: float = TerrainBuilder.height_at(bx, bz, false)
-		ChapterHelpers.spawn_box(life, "LincakTop_%d" % bni, Vector3(bx, by + 0.48, bz), Vector3(0.72, 0.10, 2.05), wood_mat, true)
-		ChapterHelpers.spawn_box(life, "LincakLegA_%d" % bni, Vector3(bx, by + 0.24, bz - 0.78), Vector3(0.62, 0.48, 0.10), dark_wood_mat, false)
-		ChapterHelpers.spawn_box(life, "LincakLegB_%d" % bni, Vector3(bx, by + 0.24, bz + 0.78), Vector3(0.62, 0.48, 0.10), dark_wood_mat, false)
+		ChapterHelpers.spawn_box(life, "LincakTop_%d" % bni, Vector3(bx, by + 0.365, bz), Vector3(0.38, 0.055, 1.38), wood_mat, true)
+		ChapterHelpers.spawn_box(life, "LincakFrame_%d" % bni, Vector3(bx, by + 0.315, bz), Vector3(0.28, 0.045, 1.22), dark_wood_mat, false)
+		for lxi: float in [-0.13, 0.13]:
+			for lzi: float in [-0.56, 0.56]:
+				ChapterHelpers.spawn_box(life, "LincakLeg_%d_%d_%d" % [bni, int(lxi * 100), int(lzi * 100)], Vector3(bx + lxi, by + 0.175, bz + lzi), Vector3(0.06, 0.35, 0.06), dark_wood_mat, false)
 
 	# --- 4. POT TANAMAN, BATU PIJAKAN, & SEMAK TROPIS RIMBUN DI TEPI HALAMAN (MultiMesh 1 draw call!) ---
 	var shrub_xforms: Array[Transform3D] = []
@@ -2163,7 +2326,7 @@ static func _build_kalirejo_village_life_props(
 		var sh_mat: ShaderMaterial = ShaderMaterial.new()
 		sh_mat.shader = ResourceLoader.load(sh_sh_path) as Shader
 		sh_mat.set_shader_parameter("low_quality", is_low)
-		var sh_tex_path: String = "res://assets/textures/shrub_bush_alpha.png" if ResourceLoader.exists("res://assets/textures/shrub_bush_alpha.png") else "res://assets/textures/grass_tuft_alpha.png"
+		var sh_tex_path: String = "res://assets/textures/tropical_fern_bush_alpha.png" if ResourceLoader.exists("res://assets/textures/tropical_fern_bush_alpha.png") else "res://assets/textures/grass_tuft_alpha.png"
 		if ResourceLoader.exists(sh_tex_path):
 			sh_mat.set_shader_parameter("albedo_texture", ResourceLoader.load(sh_tex_path))
 		sh_mat.set_shader_parameter("tint_color", Color(0.36, 0.52, 0.24, 1.0) if is_ch1_day_mode else Color(0.14, 0.22, 0.12, 1.0))
@@ -2232,9 +2395,9 @@ static func _spawn_kalirejo_living_npcs(hq_root: Node3D) -> void:
 		{"name": "NPC_GangChat2A", "glb": "res://assets/models/npcs/npc_phantom_village.glb", "x": TerrainBuilder.kalirejo_gang_x(102.0) + 2.3, "z": 102.0, "y_off": 0.0, "yaw": -75.0, "anim": "Idle_Talking", "pool": PackedStringArray(["Idle_Talking", "Idle", "Yes"]), "talk": "Idle_Talking", "prompt": "Sapa Pemuda Kampung", "act": "npc_talk_teguh"},
 		{"name": "NPC_GangChat2B", "glb": "res://assets/models/npcs/npc_warga_1.glb", "x": TerrainBuilder.kalirejo_gang_x(102.8) + 1.0, "z": 102.8, "y_off": 0.0, "yaw": 105.0, "anim": "Idle_FoldArms", "pool": PackedStringArray(["Idle_FoldArms", "Yes", "Idle"]), "talk": "Idle_Talking", "prompt": "Sapa Warga Ujung Gang", "act": "npc_talk_udin"},
 		# C) Warga Duduk Santai di Lincak/Bangku Halaman (3 warga)
-		{"name": "NPC_LincakSit1", "glb": "res://assets/models/npcs/npc_phantom_swamp.glb", "x": TerrainBuilder.kalirejo_gang_x(62.0) + 4.0, "z": 62.0, "y_off": 0.0, "yaw": -90.0, "anim": "Sitting_Idle", "pool": PackedStringArray(["Sitting_Idle", "Sitting_Talking"]), "talk": "Sitting_Talking", "prompt": "Sapa Warga Santai di Lincak", "act": "npc_talk_karno"},
-		{"name": "NPC_LincakSit2", "glb": "res://assets/models/npcs/npc_warga_3.glb", "x": TerrainBuilder.kalirejo_gang_x(84.5) + 4.0, "z": 84.5, "y_off": 0.0, "yaw": -90.0, "anim": "Sitting_Idle", "pool": PackedStringArray(["Sitting_Idle", "Sitting_Talking"]), "talk": "Sitting_Talking", "prompt": "Sapa Mbah yang Istirahat di Teras", "act": "npc_talk_wiro"},
-		{"name": "NPC_LincakSit3", "glb": "res://assets/models/npcs/npc_warga_2.glb", "x": TerrainBuilder.kalirejo_gang_x(121.0) - 4.0, "z": 121.0, "y_off": 0.0, "yaw": 90.0, "anim": "Sitting_Idle", "pool": PackedStringArray(["Sitting_Idle", "Sitting_Talking"]), "talk": "Sitting_Talking", "prompt": "Sapa Ibu di Dekat Sawah", "act": "npc_talk_karno"},
+		{"name": "NPC_LincakSit1", "glb": "res://assets/models/npcs/npc_phantom_swamp.glb", "x": TerrainBuilder.kalirejo_gang_x(62.0) + 4.02, "z": 62.0, "y_off": 0.02, "yaw": -90.0, "anim": "Sitting_Idle", "pool": PackedStringArray(["Sitting_Idle", "Sitting_Talking"]), "talk": "Sitting_Talking", "prompt": "Sapa Warga Santai di Lincak", "act": "npc_talk_karno"},
+		{"name": "NPC_LincakSit2", "glb": "res://assets/models/npcs/npc_warga_3.glb", "x": TerrainBuilder.kalirejo_gang_x(84.5) + 4.02, "z": 84.5, "y_off": 0.02, "yaw": -90.0, "anim": "Sitting_Idle", "pool": PackedStringArray(["Sitting_Idle", "Sitting_Talking"]), "talk": "Sitting_Talking", "prompt": "Sapa Mbah yang Istirahat di Teras", "act": "npc_talk_wiro"},
+		{"name": "NPC_LincakSit3", "glb": "res://assets/models/npcs/npc_warga_2.glb", "x": TerrainBuilder.kalirejo_gang_x(121.0) - 4.02, "z": 121.0, "y_off": 0.02, "yaw": 90.0, "anim": "Sitting_Idle", "pool": PackedStringArray(["Sitting_Idle", "Sitting_Talking"]), "talk": "Sitting_Talking", "prompt": "Sapa Ibu di Dekat Sawah", "act": "npc_talk_karno"},
 		# D) Petani di Sawah & Saung Sawah (3 petani!)
 		{"name": "NPC_PetaniSaung1", "glb": "res://assets/models/npcs/npc_warga_1.glb", "x": gx_end + 7.9, "z": 141.6, "y_off": 0.56, "yaw": 25.0, "anim": "Sitting_Idle", "pool": PackedStringArray(["Sitting_Idle", "Sitting_Talking"]), "talk": "Sitting_Talking", "prompt": "Sapa Petani di Saung Sawah", "act": "npc_talk_teguh"},
 		{"name": "NPC_PetaniSaung2", "glb": "res://assets/models/npcs/npc_phantom_bridge.glb", "x": gx_end + 9.1, "z": 141.8, "y_off": 0.56, "yaw": -45.0, "anim": "Idle_Talking", "pool": PackedStringArray(["Idle_Talking", "Idle_FoldArms", "Yes"]), "talk": "Idle_Talking", "prompt": "Sapa Petani Istirahat di Saung", "act": "npc_talk_slamet"},
