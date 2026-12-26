@@ -1621,11 +1621,11 @@ func get_active_objective_data() -> Dictionary:
 			return _make_obj(
 				"day6_walk_to_kalirejo",
 				"Jalur Setapak Pintas Hutan",
-				"[Hari 6] Jalan aspal buntu! Jalan kaki menyusuri jalur setapak hutan selatan untuk memotong ke Desa Kalirejo.",
-				"Pohon tumbang menutup jalan raya total. Susuri jalur setapak pintas di selatan Halte Sektor IV menembus hutan ke arah pematang sawah Desa Kalirejo untuk mencari bantuan warga.",
-				"Hutan selatan belakang Halte Sektor IV",
+				"[Hari 6] Jalan aspal buntu! Jalan kaki menyusuri jalur setapak kiri belakang pos untuk memotong ke Desa Kalirejo.",
+				"Pohon tumbang menutup jalan raya total. Cari tanda kecil jalur setapak di sebelah kiri belakang Pos Sektor IV (sebelum Gerbang Hutan Larangan) untuk memotong jalan ke pematang sawah Desa Kalirejo.",
+				"Hutan kiri belakang Pos Sektor IV",
 				"",
-				Vector2(TerrainBuilder.ch1_shortcut_x(92.0), 92.0)
+				Vector2(-46.0, TerrainBuilder.ch1_shortcut_z(-46.0))
 			)
 		if not ch1_day6_kalirejo_checked:
 			var h_cnt: int = ch1_day6_houses_checked.size()

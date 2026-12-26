@@ -631,7 +631,7 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 		rb_inter.visible = (GameManager.current_day >= 6)
 		rb_inter.collision_layer = 4 if GameManager.current_day >= 6 else 0
 
-	# e1b) Hari 6: Jalur Setapak Pintas Hutan di selatan Halte (z = 61..92) untuk berjalan kaki memotong ke Desa Kalirejo!
+	# e1b) Hari 6: Jalur Setapak Pintas Hutan di sebelah kiri belakang Pos Sektor IV (x = -3..-46, z ~ -44..-54), tanda kecil saja!
 	var d6_sc_group: Node3D = Node3D.new()
 	d6_sc_group.name = "Day6ForestShortcutGroup"
 	d6_sc_group.visible = (GameManager.current_day >= 6)
@@ -639,33 +639,33 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	var sc_wood_mat: StandardMaterial3D = StandardMaterial3D.new()
 	sc_wood_mat.albedo_color = Color(0.24, 0.18, 0.13)
 	sc_wood_mat.roughness = 0.92
-	var sc_start_x: float = TerrainBuilder.ch1_shortcut_x(61.5)
-	var sc_start_y: float = TerrainBuilder.height_at(sc_start_x, 61.5, false)
-	_spawn_box(d6_sc_group, "ShortcutStartPost", Vector3(sc_start_x + 1.55, sc_start_y + 0.85, 61.5), Vector3(0.11, 1.75, 0.11), sc_wood_mat, true)
-	_spawn_box(d6_sc_group, "ShortcutStartBoard", Vector3(sc_start_x + 1.55, sc_start_y + 1.48, 61.46), Vector3(1.18, 0.48, 0.05), sc_wood_mat, false)
+	var sc_start_z: float = TerrainBuilder.ch1_shortcut_z(-3.6)
+	var sc_start_y: float = TerrainBuilder.height_at(-3.6, sc_start_z, false)
+	_spawn_box(d6_sc_group, "ShortcutSmallPost", Vector3(-3.6, sc_start_y + 0.46, sc_start_z + 1.15), Vector3(0.08, 0.94, 0.08), sc_wood_mat, true)
+	_spawn_box(d6_sc_group, "ShortcutSmallSign", Vector3(-3.55, sc_start_y + 0.80, sc_start_z + 1.15), Vector3(0.04, 0.24, 0.52), sc_wood_mat, false)
 	var sc_lbl: Label3D = Label3D.new()
-	sc_lbl.name = "ShortcutStartLabel"
-	sc_lbl.text = "JALUR SETAPAK\nPINTAS KALIREJO"
-	sc_lbl.font_size = 22
-	sc_lbl.pixel_size = 0.0040
-	sc_lbl.modulate = Color(0.90, 0.88, 0.78)
-	sc_lbl.outline_size = 5
+	sc_lbl.name = "ShortcutSmallLabel"
+	sc_lbl.text = "Pintas\nKalirejo"
+	sc_lbl.font_size = 16
+	sc_lbl.pixel_size = 0.0032
+	sc_lbl.modulate = Color(0.86, 0.83, 0.74)
+	sc_lbl.outline_size = 4
 	sc_lbl.outline_modulate = Color(0.08, 0.08, 0.08)
-	sc_lbl.position = Vector3(sc_start_x + 1.55, sc_start_y + 1.48, 61.42)
-	sc_lbl.rotation_degrees.y = 180.0
+	sc_lbl.position = Vector3(-3.52, sc_start_y + 0.80, sc_start_z + 1.15)
+	sc_lbl.rotation_degrees.y = 90.0
 	d6_sc_group.add_child(sc_lbl)
-	for sci: int in range(7):
-		var scz: float = lerpf(64.5, 89.5, float(sci) / 6.0)
-		var scx: float = TerrainBuilder.ch1_shortcut_x(scz) + (1.35 if (sci % 2 == 0) else -1.35)
+	for sci: int in range(6):
+		var scx: float = lerpf(-9.5, -41.0, float(sci) / 5.0)
+		var scz: float = TerrainBuilder.ch1_shortcut_z(scx) + (1.25 if (sci % 2 == 0) else -1.25)
 		var scy: float = TerrainBuilder.height_at(scx, scz, false)
-		_spawn_box(d6_sc_group, "ShortcutStake_%d" % sci, Vector3(scx, scy + 0.42, scz), Vector3(0.10, 0.88, 0.10), sc_wood_mat, false)
-	var sc_end_x: float = TerrainBuilder.ch1_shortcut_x(92.0)
-	var sc_end_y: float = TerrainBuilder.height_at(sc_end_x, 92.0, false)
-	_spawn_box(d6_sc_group, "ShortcutEndPostL", Vector3(sc_end_x - 1.45, sc_end_y + 0.65, 92.0), Vector3(0.12, 1.35, 0.12), sc_wood_mat, false)
-	_spawn_box(d6_sc_group, "ShortcutEndPostR", Vector3(sc_end_x + 1.45, sc_end_y + 0.65, 92.0), Vector3(0.12, 1.35, 0.12), sc_wood_mat, false)
+		_spawn_box(d6_sc_group, "ShortcutStake_%d" % sci, Vector3(scx, scy + 0.28, scz), Vector3(0.07, 0.58, 0.07), sc_wood_mat, false)
+	var sc_end_z: float = TerrainBuilder.ch1_shortcut_z(-46.0)
+	var sc_end_y: float = TerrainBuilder.height_at(-46.0, sc_end_z, false)
+	_spawn_box(d6_sc_group, "ShortcutEndPostL", Vector3(-46.0, sc_end_y + 0.36, sc_end_z - 1.25), Vector3(0.08, 0.74, 0.08), sc_wood_mat, false)
+	_spawn_box(d6_sc_group, "ShortcutEndPostR", Vector3(-46.0, sc_end_y + 0.36, sc_end_z + 1.25), Vector3(0.08, 0.74, 0.08), sc_wood_mat, false)
 	var sc_inter: Interactable = _spawn_invisible_interactable(
 		d6_sc_group, "Day6ShortcutToKalirejoObj", "Terobos Jalan Setapak Tembus Sawah Kalirejo", "day6_walk_to_kalirejo",
-		Vector3(sc_end_x, sc_end_y + 1.1, 92.0), Vector3(3.4, 2.4, 2.6), false, false
+		Vector3(-46.0, sc_end_y + 1.1, sc_end_z), Vector3(2.8, 2.4, 3.4), false, false
 	)
 	sc_inter.visible = (GameManager.current_day >= 6)
 	sc_inter.collision_layer = 4 if GameManager.current_day >= 6 else 0

@@ -1,1 +1,1 @@
-feat(day6): jalur setapak pintas hutan ke sawah kaki Gunung Sela & ketuk rumah warga Kalirejo UNEASY (v1.3.82)
+fix(day6): pindahkan jalur setapak pintas ke kiri belakang Pos Sektor IV dengan tanda kecil (v1.3.83)

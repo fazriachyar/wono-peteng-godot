@@ -559,9 +559,9 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 			player.teleport_to(Vector3(0.0, oy_s + 0.14, 20.0), 0.0)
 		elif GameManager.ch1_return_from_shortcut:
 			GameManager.ch1_return_from_shortcut = false
-			var rsc_x: float = TerrainBuilder.ch1_shortcut_x(62.5)
-			var rsc_y: float = TerrainBuilder.height_at(rsc_x, 62.5, false)
-			player.teleport_to(Vector3(rsc_x, rsc_y + 0.14, 62.5), 0.0)
+			var rsc_z: float = TerrainBuilder.ch1_shortcut_z(-5.5)
+			var rsc_y: float = TerrainBuilder.height_at(-5.5, rsc_z, false)
+			player.teleport_to(Vector3(-5.5, rsc_y + 0.14, rsc_z), -PI * 0.5)
 			GameManager.push_notification("Kembali ke Pos Sektor IV", "Bima: \"Warga Kalirejo semua mengunci pintu. Nggak ada bantuan dari luar... Aku harus cepat kemas bekal darurat di dapur pos.\"", 6.5)
 		elif GameManager.ch1_return_at_north_gate:
 			GameManager.ch1_return_at_north_gate = false
@@ -1182,7 +1182,7 @@ func _process(delta: float) -> void:
 		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV and GameManager.current_day == 6:
 			if QuestManager.ch1_day6_halte_note_found and not QuestManager.ch1_day6_returned_post:
 				var p_sc: Vector3 = player.global_position
-				if p_sc.z >= 90.5 and absf(p_sc.x - TerrainBuilder.ch1_shortcut_x(p_sc.z)) <= 4.2:
+				if p_sc.x <= -44.5 and absf(p_sc.z - TerrainBuilder.ch1_shortcut_z(p_sc.x)) <= 4.2:
 					QuestManager.handle_story_action("day6_walk_to_kalirejo")
 		_update_ch1_night_anomaly(delta)
 		_update_ambient_micro_events(delta)
