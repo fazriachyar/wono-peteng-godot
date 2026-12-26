@@ -327,7 +327,7 @@ static func build(world_root: Node3D) -> void:
 	ChapterHelpers.spawn_glb(lever_pivot, "LeverArmMesh", "res://assets/models/ch4/ch4_rail_lever_arm.glb", Vector3.ZERO, Vector3.ZERO, Vector3.ONE, ch4_overrides)
 	ChapterHelpers.spawn_interactable(
 		sig_box, "Ch4LeverSwitchObj", "Tarik Tuas Pemindah Jalur Rel", "ch4_lever_switch",
-		Vector3(0.8, 1.05, -0.9), Vector3(0.95, 1.35, 0.95), null, true, false
+		Vector3(0.8, 1.05, -0.9), Vector3(0.95, 1.35, 0.95), null, false, false
 	)
 	refs["lever_pivot"] = lever_pivot
 

@@ -321,7 +321,7 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 	else:
 		ChapterHelpers.spawn_interactable(
 			bldg, "Ch5Archive1966Obj", "Buka Brankas Berkas Perjanjian 1966", "ch5_archive_1966",
-			Vector3(-8.2, 1.24, -6.5), Vector3(0.58, 0.18, 0.42), doc_mat, true, false
+			Vector3(-8.2, 1.24, -6.5), Vector3(0.58, 0.18, 0.42), doc_mat, false, false
 		)
 		if not QuestManager.ch5_handgun_found:
 			var lmat: StandardMaterial3D = StandardMaterial3D.new()
