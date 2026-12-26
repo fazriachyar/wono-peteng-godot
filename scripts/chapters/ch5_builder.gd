@@ -1287,36 +1287,40 @@ static func _gunung_sela_height(x: float, z: float) -> float:
 
 
 static func _build_crossed_paddy_mesh(half_w: float, height: float) -> ArrayMesh:
+	# 3-plane star curved rice clump mesh (12 tris/rumpun): pangkal batang ramping keluar dari air, daun atas mekar melengkung organik
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for q: int in range(2):
-		var ang: float = float(q) * (PI * 0.5) + 0.35
+	var mid_y: float = height * 0.46
+	var n: Vector3 = Vector3(0.0, 1.0, 0.0)
+	for q: int in range(3):
+		var ang: float = float(q) * (PI / 3.0) + 0.22
 		var right: Vector3 = Vector3(cos(ang), 0.0, sin(ang))
 		var fwd: Vector3 = Vector3(-right.z, 0.0, right.x)
-		var flare: Vector3 = fwd * 0.10
-		var b0: Vector3 = -right * half_w + Vector3(0.0, -0.04, 0.0)
-		var b1: Vector3 = right * half_w + Vector3(0.0, -0.04, 0.0)
-		var t0: Vector3 = -right * half_w + Vector3(0.0, height, 0.0) + flare
-		var t1: Vector3 = right * half_w + Vector3(0.0, height, 0.0) + flare
-		var n: Vector3 = Vector3(0.0, 1.0, 0.0)
-		st.set_normal(n)
-		st.set_uv(Vector2(0.0, 1.0))
-		st.add_vertex(b0)
-		st.set_normal(n)
-		st.set_uv(Vector2(1.0, 1.0))
-		st.add_vertex(b1)
-		st.set_normal(n)
-		st.set_uv(Vector2(1.0, 0.0))
-		st.add_vertex(t1)
-		st.set_normal(n)
-		st.set_uv(Vector2(0.0, 1.0))
-		st.add_vertex(b0)
-		st.set_normal(n)
-		st.set_uv(Vector2(1.0, 0.0))
-		st.add_vertex(t1)
-		st.set_normal(n)
-		st.set_uv(Vector2(0.0, 0.0))
-		st.add_vertex(t0)
+		var mid_flare: Vector3 = fwd * (half_w * 0.10)
+		var top_flare: Vector3 = fwd * (half_w * 0.28)
+		var hw_bot: float = half_w * 0.88
+		var hw_mid: float = half_w * 1.02
+		var hw_top: float = half_w * 1.16
+		var b0: Vector3 = -right * hw_bot + Vector3(0.0, -0.06, 0.0)
+		var b1: Vector3 = right * hw_bot + Vector3(0.0, -0.06, 0.0)
+		var m0: Vector3 = -right * hw_mid + Vector3(0.0, mid_y, 0.0) + mid_flare
+		var m1: Vector3 = right * hw_mid + Vector3(0.0, mid_y, 0.0) + mid_flare
+		var t0: Vector3 = -right * hw_top + Vector3(0.0, height, 0.0) + top_flare
+		var t1: Vector3 = right * hw_top + Vector3(0.0, height, 0.0) + top_flare
+		# Lower segment (submerged base -> mid stems)
+		st.set_normal(n); st.set_uv(Vector2(0.0, 1.0)); st.add_vertex(b0)
+		st.set_normal(n); st.set_uv(Vector2(1.0, 1.0)); st.add_vertex(b1)
+		st.set_normal(n); st.set_uv(Vector2(1.0, 0.52)); st.add_vertex(m1)
+		st.set_normal(n); st.set_uv(Vector2(0.0, 1.0)); st.add_vertex(b0)
+		st.set_normal(n); st.set_uv(Vector2(1.0, 0.52)); st.add_vertex(m1)
+		st.set_normal(n); st.set_uv(Vector2(0.0, 0.52)); st.add_vertex(m0)
+		# Upper segment (mid stems -> arching leaves & drooping panicles)
+		st.set_normal(n); st.set_uv(Vector2(0.0, 0.52)); st.add_vertex(m0)
+		st.set_normal(n); st.set_uv(Vector2(1.0, 0.52)); st.add_vertex(m1)
+		st.set_normal(n); st.set_uv(Vector2(1.0, 0.0)); st.add_vertex(t1)
+		st.set_normal(n); st.set_uv(Vector2(0.0, 0.52)); st.add_vertex(m0)
+		st.set_normal(n); st.set_uv(Vector2(1.0, 0.0)); st.add_vertex(t1)
+		st.set_normal(n); st.set_uv(Vector2(0.0, 0.0)); st.add_vertex(t0)
 	return st.commit()
 
 
@@ -1674,72 +1678,70 @@ static func _build_kalirejo_living_landscape(
 		var arc_mi: MeshInstance3D = ChapterHelpers.spawn_box(land, "WaterArc_%d" % wi_s, Vector3(wx_s, wy_s, 148.5), Vector3(0.22, 0.08, 0.09), stream_mat, false)
 		arc_mi.rotation_degrees.z = -24.0 - wt_s * 48.0
 
-	# D) Rumpun Padi Rapat & Alami (Alpha-Cutout Wind Grass Shader + grass_tuft_alpha.png = 1 draw call!)
-	var grass_sh_path: String = "res://shaders/wind_grass_card_low.gdshader" if is_low else "res://shaders/wind_grass_card.gdshader"
+	# D) Rumpun Padi Sawah Asli (Shader Khusus paddy_rice.gdshader + paddy_rice_clump_alpha.png = 1 draw call!)
 	var paddy_mat: ShaderMaterial = ShaderMaterial.new()
-	paddy_mat.shader = ResourceLoader.load(grass_sh_path) as Shader
+	paddy_mat.shader = ResourceLoader.load("res://shaders/paddy_rice.gdshader") as Shader
 	paddy_mat.set_shader_parameter("low_quality", is_low)
-	if ResourceLoader.exists("res://assets/textures/grass_tuft_alpha.png"):
-		paddy_mat.set_shader_parameter("albedo_texture", ResourceLoader.load("res://assets/textures/grass_tuft_alpha.png"))
-	paddy_mat.set_shader_parameter("tint_color", Color(0.46, 0.68, 0.20, 1.0) if is_ch1_day_mode else Color(0.16, 0.26, 0.10, 1.0))
-	paddy_mat.set_shader_parameter("dry_tint_color", Color(0.58, 0.74, 0.24, 1.0) if is_ch1_day_mode else Color(0.20, 0.28, 0.12, 1.0))
-	paddy_mat.set_shader_parameter("alpha_scissor_threshold", 0.42)
-	paddy_mat.set_shader_parameter("mip_bias", 0.85)
-	paddy_mat.set_shader_parameter("saturation", 0.92)
-	paddy_mat.set_shader_parameter("wind_strength", 0.14)
-	paddy_mat.set_shader_parameter("wind_speed", 2.15)
-	paddy_mat.set_shader_parameter("backlight_strength", 0.14)
-	paddy_mat.set_shader_parameter("player_pos", Vector3(0.0, 0.0, 166.0))
+	var paddy_tex_path: String = "res://assets/textures/paddy_rice_clump_alpha.png" if ResourceLoader.exists("res://assets/textures/paddy_rice_clump_alpha.png") else "res://assets/textures/grass_tuft_alpha.png"
+	if ResourceLoader.exists(paddy_tex_path):
+		paddy_mat.set_shader_parameter("albedo_texture", ResourceLoader.load(paddy_tex_path))
+	paddy_mat.set_shader_parameter("fresh_tint", Color(0.84, 0.96, 0.72, 1.0))
+	paddy_mat.set_shader_parameter("golden_tint", Color(0.98, 0.92, 0.62, 1.0))
+	paddy_mat.set_shader_parameter("alpha_scissor_threshold", 0.36)
+	paddy_mat.set_shader_parameter("mip_bias", 0.05)
+	paddy_mat.set_shader_parameter("wind_strength", 0.16)
+	paddy_mat.set_shader_parameter("wind_speed", 1.65)
+	paddy_mat.set_shader_parameter("backlight_strength", 0.28)
+	paddy_mat.set_shader_parameter("is_daytime", 1.0 if is_ch1_day_mode else 0.0)
+	paddy_mat.set_shader_parameter("field_center", Vector3(0.0, 0.0, 166.0))
 	paddy_mat.set_shader_parameter("fade_start", 115.0)
 	paddy_mat.set_shader_parameter("fade_end", 155.0)
-	paddy_mat.set_shader_parameter("cloud_shadow_strength", 0.0)
 
+	# Pola tanam Jajar Legowo rapat (alur air tipis tiap 5 baris, rumpun saling menyentuh membentuk hamparan hijau rimbun)
 	var paddy_xforms: Array[Transform3D] = []
 	var prng: RandomNumberGenerator = RandomNumberGenerator.new()
 	prng.seed = 77312
-	var pz: float = 142.2
-	while pz <= 189.8:
+	var step_x: float = 0.78 if is_low else 0.62
+	var step_z: float = 0.74 if is_low else 0.58
+	var pz: float = 142.0
+	var row_idx: int = 0
+	while pz <= 190.2:
 		var near_cross: bool = false
 		for cdi2: int in range(cross_dike_zs.size()):
 			var cz_l: float = cross_dike_zs[cdi2]
-			if absf(pz - cz_l) < 1.65:
+			if absf(pz - cz_l) < 1.38:
 				near_cross = true
 				break
 		if not near_cross:
 			var main_x_at_z: float = gx_end + sin((pz - 140.0) * 0.085) * 1.45
 			var px: float = -64.0
+			var col_idx: int = 0
 			while px <= 64.0:
-				var near_ns: bool = absf(px - main_x_at_z) < 1.75
+				var near_ns: bool = absf(px - main_x_at_z) < 1.48
 				if not near_ns:
 					for sdi2: int in range(side_dike_xs.size()):
 						var sx_l: float = side_dike_xs[sdi2] + sin(pz * 0.07 + float(sdi2)) * 0.95
-						if absf(px - sx_l) < 1.35:
+						if absf(px - sx_l) < 1.18:
 							near_ns = true
 							break
 				if not near_ns:
-					var jx: float = px + prng.randf_range(-0.14, 0.14)
-					var jz: float = pz + prng.randf_range(-0.14, 0.14)
-					var sc_p: float = prng.randf_range(0.76, 1.12)
-					var pb: Basis = Basis(Vector3.UP, prng.randf_range(0.0, TAU)).scaled(Vector3(sc_p, sc_p * prng.randf_range(0.88, 1.18), sc_p))
+					var jx: float = px + prng.randf_range(-0.11, 0.11)
+					var jz: float = pz + prng.randf_range(-0.11, 0.11)
+					var sc_w: float = prng.randf_range(0.92, 1.24)
+					var sc_h: float = prng.randf_range(0.90, 1.22)
+					var tilt_x: float = prng.randf_range(-0.07, 0.07)
+					var tilt_z: float = prng.randf_range(-0.07, 0.07)
+					var pb: Basis = (Basis(Vector3.UP, prng.randf_range(0.0, TAU)) * Basis(Vector3.RIGHT, tilt_x) * Basis(Vector3.FORWARD, tilt_z)).scaled(Vector3(sc_w, sc_h, sc_w))
 					paddy_xforms.append(Transform3D(pb, Vector3(jx, -0.15, jz)))
-				px += 0.84
-		pz += 0.78
-
-	# Tambahkan rumput liar rimbun di kedua bahu pematang utama agar tanah pematang menyatu alami dengan sawah!
-	for gi: int in range(130):
-		var gz_d: float = lerpf(140.0, 191.0, float(gi) / 129.0)
-		var gx_d: float = gx_end + sin((gz_d - 140.0) * 0.085) * 1.45
-		for side_g: float in [-1.0, 1.0]:
-			var off_g: float = side_g * prng.randf_range(0.55, 1.08)
-			var sc_g: float = prng.randf_range(0.58, 0.92)
-			var gb: Basis = Basis(Vector3.UP, prng.randf_range(0.0, TAU)).scaled(Vector3(sc_g, sc_g * 0.78, sc_g))
-			dike_grass_xforms.append(Transform3D(gb, Vector3(gx_d + off_g, 0.03, gz_d + prng.randf_range(-0.2, 0.2))))
-	paddy_xforms.append_array(dike_grass_xforms)
+				col_idx += 1
+				px += step_x + (0.28 if (col_idx % 5 == 0) else 0.0)
+		row_idx += 1
+		pz += step_z
 
 	if not paddy_xforms.is_empty():
 		var p_mm: MultiMesh = MultiMesh.new()
 		p_mm.transform_format = MultiMesh.TRANSFORM_3D
-		p_mm.mesh = _build_crossed_paddy_mesh(0.36, 0.80)
+		p_mm.mesh = _build_crossed_paddy_mesh(0.40, 0.90)
 		p_mm.instance_count = paddy_xforms.size()
 		for i: int in range(paddy_xforms.size()):
 			p_mm.set_instance_transform(i, paddy_xforms[i])
@@ -1748,8 +1750,62 @@ static func _build_kalirejo_living_landscape(
 		p_mmi.multimesh = p_mm
 		p_mmi.material_override = paddy_mat
 		p_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		p_mmi.visibility_range_end = 112.0
+		p_mmi.visibility_range_end = 118.0
 		land.add_child(p_mmi)
+
+	# D2) Rumput Liar Bahu Pematang Sawah (terpisah dari padi agar warna & tinggi organik menutupi tepi tanah pematang!)
+	var grass_sh_path: String = "res://shaders/wind_grass_card_low.gdshader" if is_low else "res://shaders/wind_grass_card.gdshader"
+	var dike_weed_mat: ShaderMaterial = ShaderMaterial.new()
+	dike_weed_mat.shader = ResourceLoader.load(grass_sh_path) as Shader
+	dike_weed_mat.set_shader_parameter("low_quality", is_low)
+	var weed_tex_path: String = "res://assets/textures/tropical_grass_tuft_alpha.png" if ResourceLoader.exists("res://assets/textures/tropical_grass_tuft_alpha.png") else "res://assets/textures/grass_tuft_alpha.png"
+	if ResourceLoader.exists(weed_tex_path):
+		dike_weed_mat.set_shader_parameter("albedo_texture", ResourceLoader.load(weed_tex_path))
+	dike_weed_mat.set_shader_parameter("tint_color", Color(0.56, 0.64, 0.40, 1.0) if is_ch1_day_mode else Color(0.18, 0.24, 0.14, 1.0))
+	dike_weed_mat.set_shader_parameter("dry_tint_color", Color(0.68, 0.62, 0.38, 1.0) if is_ch1_day_mode else Color(0.22, 0.24, 0.14, 1.0))
+	dike_weed_mat.set_shader_parameter("alpha_scissor_threshold", 0.36)
+	dike_weed_mat.set_shader_parameter("mip_bias", 0.18)
+	dike_weed_mat.set_shader_parameter("saturation", 0.86)
+	dike_weed_mat.set_shader_parameter("wind_strength", 0.08)
+	dike_weed_mat.set_shader_parameter("wind_speed", 1.75)
+	dike_weed_mat.set_shader_parameter("backlight_strength", 0.15)
+	dike_weed_mat.set_shader_parameter("player_pos", Vector3(0.0, 0.0, 166.0))
+	dike_weed_mat.set_shader_parameter("fade_start", 95.0)
+	dike_weed_mat.set_shader_parameter("fade_end", 130.0)
+	dike_weed_mat.set_shader_parameter("cloud_shadow_strength", 0.0)
+
+	for gi: int in range(180):
+		var gz_d: float = lerpf(139.8, 191.2, float(gi) / 179.0)
+		var gx_d: float = gx_end + sin((gz_d - 140.0) * 0.085) * 1.45
+		for side_g: float in [-1.0, 1.0]:
+			var off_g: float = side_g * prng.randf_range(0.62, 0.96)
+			var sc_g: float = prng.randf_range(0.54, 0.86)
+			var gb: Basis = Basis(Vector3.UP, prng.randf_range(0.0, TAU)).scaled(Vector3(sc_g, sc_g * prng.randf_range(0.55, 0.80), sc_g))
+			dike_grass_xforms.append(Transform3D(gb, Vector3(gx_d + off_g, -0.04, gz_d + prng.randf_range(-0.18, 0.18))))
+	for cdi3: int in range(cross_dike_zs.size()):
+		var cz_w: float = cross_dike_zs[cdi3]
+		for cj2: int in range(44):
+			var cx_w: float = lerpf(-58.0, 58.0, float(cj2) / 43.0)
+			var cz_cur: float = cz_w + sin(cx_w * 0.055 + float(cdi3) * 1.3) * 0.75
+			var off_z: float = (1.0 if (cj2 % 2 == 0) else -1.0) * prng.randf_range(0.45, 0.72)
+			var sc_c: float = prng.randf_range(0.52, 0.82)
+			var cb: Basis = Basis(Vector3.UP, prng.randf_range(0.0, TAU)).scaled(Vector3(sc_c, sc_c * 0.62, sc_c))
+			dike_grass_xforms.append(Transform3D(cb, Vector3(cx_w, -0.05, cz_cur + off_z)))
+
+	if not dike_grass_xforms.is_empty():
+		var dw_mm: MultiMesh = MultiMesh.new()
+		dw_mm.transform_format = MultiMesh.TRANSFORM_3D
+		dw_mm.mesh = _build_crossed_paddy_mesh(0.36, 0.56)
+		dw_mm.instance_count = dike_grass_xforms.size()
+		for i: int in range(dike_grass_xforms.size()):
+			dw_mm.set_instance_transform(i, dike_grass_xforms[i])
+		var dw_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		dw_mmi.name = "KalirejoDikeWeedsMM"
+		dw_mmi.multimesh = dw_mm
+		dw_mmi.material_override = dike_weed_mat
+		dw_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		dw_mmi.visibility_range_end = 92.0
+		land.add_child(dw_mmi)
 
 	# E) Saung Sawah bambu di tepi sawah
 	var saung: Node3D = Node3D.new()

@@ -124,7 +124,7 @@ func _ensure_resources() -> void:
 	var grass_shader: Shader = ResourceLoader.load(grass_shader_path) as Shader
 	var card_shader_path: String = "res://shaders/wind_grass_card_low.gdshader" if is_low else "res://shaders/wind_grass_card.gdshader"
 	var card_shader: Shader = ResourceLoader.load(card_shader_path) as Shader
-	var grass_card_tex: Texture2D = ResourceLoader.load("res://assets/textures/grass_tuft_alpha.png") as Texture2D if ResourceLoader.exists("res://assets/textures/grass_tuft_alpha.png") else null
+	var grass_card_tex: Texture2D = ResourceLoader.load("res://assets/textures/tropical_grass_tuft_alpha.png") as Texture2D if ResourceLoader.exists("res://assets/textures/tropical_grass_tuft_alpha.png") else (ResourceLoader.load("res://assets/textures/grass_tuft_alpha.png") as Texture2D if ResourceLoader.exists("res://assets/textures/grass_tuft_alpha.png") else null)
 	var shrub_card_tex: Texture2D = ResourceLoader.load("res://assets/textures/shrub_broadleaf_alpha.png") as Texture2D if ResourceLoader.exists("res://assets/textures/shrub_broadleaf_alpha.png") else null
 	var flower_card_tex: Texture2D = ResourceLoader.load("res://assets/textures/wildflower_tuft_alpha.png") as Texture2D if ResourceLoader.exists("res://assets/textures/wildflower_tuft_alpha.png") else null
 
@@ -133,14 +133,14 @@ func _ensure_resources() -> void:
 	_grass_mat.set_shader_parameter("low_quality", is_low)
 	if grass_card_tex != null:
 		_grass_mat.set_shader_parameter("albedo_texture", grass_card_tex)
-	_grass_mat.set_shader_parameter("tint_color", Color(0.45, 0.49, 0.36, 1.0))
-	_grass_mat.set_shader_parameter("dry_tint_color", Color(0.55, 0.50, 0.34, 1.0))
-	_grass_mat.set_shader_parameter("alpha_scissor_threshold", 0.44)
-	_grass_mat.set_shader_parameter("mip_bias", 1.20)
-	_grass_mat.set_shader_parameter("saturation", 0.68)
+	_grass_mat.set_shader_parameter("tint_color", Color(0.58, 0.64, 0.44, 1.0))
+	_grass_mat.set_shader_parameter("dry_tint_color", Color(0.70, 0.63, 0.42, 1.0))
+	_grass_mat.set_shader_parameter("alpha_scissor_threshold", 0.36)
+	_grass_mat.set_shader_parameter("mip_bias", 0.20)
+	_grass_mat.set_shader_parameter("saturation", 0.84)
 	_grass_mat.set_shader_parameter("wind_strength", 0.10)
 	_grass_mat.set_shader_parameter("wind_speed", 1.85)
-	_grass_mat.set_shader_parameter("backlight_strength", 0.07)
+	_grass_mat.set_shader_parameter("backlight_strength", 0.14)
 	_grass_mat.set_shader_parameter("fade_start", maxf(6.5, _dyn_grass_radius - 2.4))
 	_grass_mat.set_shader_parameter("fade_end", _dyn_grass_radius - 0.2)
 	_grass_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_low else 0.42)
@@ -1439,8 +1439,8 @@ func _build_crossed_card_mesh(quad_count: int, half_w: float, height: float, top
 
 
 func _build_grass_clump_mesh() -> ArrayMesh:
-	# 2 gently-tilted offset alpha-cards (4 tris/rumpun): sudut ~18 derajat agar berdiri natural & tidak tampak seperti strip gelap pipih di bahu jalan!
-	return _build_crossed_card_mesh(2, 0.58, 0.54, 0.18, 0.04)
+	# 3 crossed tropical grass alpha-cards (6 tris/rumpun): siluet 360 derajat rimbun & tajam tanpa tampak pipih dari sudut manapun!
+	return _build_crossed_card_mesh(3, 0.54, 0.48, 0.15, 0.03)
 
 
 func _build_grass_far_lod_mesh() -> ArrayMesh:

@@ -1,25 +1,24 @@
 shader_type spatial;
 render_mode cull_disabled;
 
-// Soft photorealistic alpha-tested foliage card shader for Android GLES3.
-// - Positive mipmap bias (mip_bias) softens 1px grass tips to eliminate grainy/sandy aliasing without TAA.
-// - Calibrated dark muted-olive albedo + desaturation keeps night scenes genuinely dark & horror-realistic.
-// - Strong upward terrain-normal blending hides crossed-card seams for a soft meadow look.
+// Crisp photorealistic alpha-tested foliage card shader for Android GLES3.
+// - Low mipmap bias (mip_bias = 0.22) keeps individual tropical grass blades sharp & natural.
+// - Balanced root darkening & upward normal blending keeps grass lush in daytime and dark at night.
 uniform bool low_quality = false;
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap, repeat_disable;
-uniform vec4 tint_color : source_color = vec4(0.46, 0.50, 0.39, 1.0);
-uniform vec4 dry_tint_color : source_color = vec4(0.56, 0.52, 0.36, 1.0);
-uniform float alpha_scissor_threshold : hint_range(0.1, 0.9) = 0.44;
-uniform float mip_bias : hint_range(0.0, 2.5) = 1.15;
-uniform float saturation : hint_range(0.2, 1.2) = 0.68;
+uniform vec4 tint_color : source_color = vec4(0.58, 0.64, 0.45, 1.0);
+uniform vec4 dry_tint_color : source_color = vec4(0.70, 0.64, 0.44, 1.0);
+uniform float alpha_scissor_threshold : hint_range(0.1, 0.9) = 0.38;
+uniform float mip_bias : hint_range(-0.5, 2.5) = 0.22;
+uniform float saturation : hint_range(0.2, 1.2) = 0.84;
 uniform float wind_strength : hint_range(0.0, 0.5) = 0.10;
 uniform float wind_speed : hint_range(0.1, 4.0) = 1.85;
-uniform float roughness_value : hint_range(0.0, 1.0) = 0.94;
-uniform float backlight_strength : hint_range(0.0, 0.6) = 0.07;
+uniform float roughness_value : hint_range(0.0, 1.0) = 0.86;
+uniform float backlight_strength : hint_range(0.0, 0.6) = 0.14;
 
 uniform vec3 player_pos = vec3(0.0, 0.0, 0.0);
-uniform float fade_start : hint_range(4.0, 60.0) = 14.0;
-uniform float fade_end : hint_range(8.0, 70.0) = 16.5;
+uniform float fade_start : hint_range(4.0, 160.0) = 14.0;
+uniform float fade_end : hint_range(8.0, 180.0) = 16.5;
 
 uniform sampler2D cloud_shadow_tex : filter_linear_mipmap, repeat_enable;
 uniform float cloud_shadow_strength : hint_range(0.0, 0.75) = 0.42;
@@ -58,13 +57,12 @@ void vertex() {
 }
 
 void fragment() {
-	// Positive mipmap bias softens razor-sharp 1px blades so alpha-scissor looks soft instead of sandy
 	vec4 tex = texture(albedo_texture, UV, mip_bias);
 	ALPHA = tex.a;
-	ALPHA_SCISSOR_THRESHOLD = low_quality ? max(alpha_scissor_threshold, 0.50) : alpha_scissor_threshold;
+	ALPHA_SCISSOR_THRESHOLD = low_quality ? max(alpha_scissor_threshold, 0.46) : alpha_scissor_threshold;
 
-	vec3 tint = mix(tint_color.rgb, dry_tint_color.rgb, v_dry_mix * 0.42);
-	float root_ground = mix(0.50, 1.0, smoothstep(0.0, 0.48, v_height));
+	vec3 tint = mix(tint_color.rgb, dry_tint_color.rgb, v_dry_mix * 0.38);
+	float root_ground = mix(0.64, 1.0, smoothstep(0.0, 0.42, v_height));
 	vec3 raw_col = tex.rgb * tint * COLOR.rgb * root_ground;
 	float lum = dot(raw_col, vec3(0.2126, 0.7152, 0.0722));
 	vec3 base_col = mix(vec3(lum), raw_col, saturation);
@@ -79,12 +77,12 @@ void fragment() {
 			cloud_shade = 1.0 - smoothstep(0.42, 0.78, cloud_sample) * cloud_shadow_strength;
 		}
 		ALBEDO = base_col * cloud_shade;
-		BACKLIGHT = base_col * backlight_strength * smoothstep(0.25, 1.0, v_height) * cloud_shade;
+		BACKLIGHT = base_col * backlight_strength * smoothstep(0.22, 1.0, v_height) * cloud_shade;
 	}
 
-	NORMAL = normalize(mix(vec3(0.0, 1.0, 0.0), FRONT_FACING ? NORMAL : -NORMAL, 0.22));
-	AO = mix(0.42, 1.0, smoothstep(0.0, 0.55, v_height));
-	AO_LIGHT_AFFECT = 0.58;
+	NORMAL = normalize(mix(vec3(0.0, 1.0, 0.0), FRONT_FACING ? NORMAL : -NORMAL, 0.24));
+	AO = mix(0.60, 1.0, smoothstep(0.0, 0.48, v_height));
+	AO_LIGHT_AFFECT = 0.50;
 	ROUGHNESS = roughness_value;
-	SPECULAR = 0.04;
+	SPECULAR = 0.08;
 }
