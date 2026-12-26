@@ -2408,101 +2408,6 @@ func is_action_available(action_id: String) -> bool:
 			return day == 4 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV and get_day4_extra_log_count() >= 2 and not ch1_day4_desa_visited
 		"npc_talk_slamet", "npc_talk_karno", "npc_talk_teguh", "npc_talk_wiro", "npc_talk_udin", "npc_talk_dimas", "npc_talk_agus", "kalirejo_quest_sumur", "kalirejo_quest_lincak", "kalirejo_quest_sawah", "npc_talk_bu_ratna", "npc_talk_mbak_rini", "npc_talk_mbak_tari", "npc_talk_pak_hendro", "npc_talk_mas_agus", "npc_talk_bang_dedi", "npc_talk_bu_yanti", "npc_talk_pak_budi", "npc_talk_mbah_suro", "npc_talk_mbak_lastri", "npc_talk_mas_dani", "npc_talk_pak_eko", "npc_talk_bu_ningsih", "npc_talk_bu_minah", "npc_talk_pak_tarno", "npc_talk_kang_ujang":
 			return true
-		"kalirejo_quest_sumur":
-			if GameManager.current_day == 4:
-				AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_q_sumur.ogg", -1.0)
-				GameManager.push_notification("Ibu Warga di Sumur Kampung", "\"Oh, Mas Bima polhut baru sama teman-temannya ya? Kalau cari Mas Pardi yang punya mesin pompa air sawah, barusan lewat sini kok, tadi sempat ngobrol sama Mbah Wiro di lincak teras depan. Oh iya, dua minggu lalu Pak Darma juga sempat lewat gang sini buru-buru bawa tas lapangan.\"", 19.5)
-				if not bool(ch1_day4_village_clues.get("sumur", false)):
-					ch1_day4_village_clues["sumur"] = true
-					_add_log("Busi Genset & Jejak Pak Darma - Sumur Kampung", "Ibu warga di sumur mengarahkan Bima, Jaka, dan Sari ke Mbah Wiro di lincak teras untuk mencari Mas Pardi (petani pompa air), sekaligus menyebut Pak Darma sempat lewat gang kampung dua minggu lalu.")
-					quest_updated.emit()
-					GameManager.save_game()
-				return true
-			return handle_story_action("npc_talk_karno")
-		"kalirejo_quest_lincak":
-			if GameManager.current_day == 4:
-				AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_q_lincak.ogg", -1.0)
-				GameManager.push_notification("Mbah di Lincak Teras", "\"Iya, Le, tadi petani pompa airnya baru saja jalan ke selatan menuju pematang sawah belakang. Bilang saja butuh busi cadangan buat pos hutan. Kalau soal Pak Darma, dulu beliau sering mampir sini, katanya patok batas tua di balik sawah sana bergeser.\"", 29.5)
-				if not bool(ch1_day4_village_clues.get("lincak", false)):
-					ch1_day4_village_clues["lincak"] = true
-					_add_log("Busi Genset & Jejak Pak Darma - Lincak Teras", "Mbah di lincak teras memastikan petani pompa air baru saja turun ke pematang sawah belakang, dan mengingat Pak Darma pernah bercerita soal patok batas tua di balik sawah yang bergeser.")
-					quest_updated.emit()
-					GameManager.save_game()
-				return true
-			return handle_story_action("npc_talk_wiro")
-		"kalirejo_quest_sawah":
-			if GameManager.current_day == 4 and not ch1_busi_collected:
-				GameManager.cutscene_requested.emit("ch1_day4_sawah_meet")
-				return true
-			if GameManager.current_day == 4:
-				AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_q_sawah.ogg", -1.0)
-				GameManager.push_notification("Mas Pardi (Petani Pompa Air)", "\"Wah, butuh busi genset buat Pos Sektor Empat ya, Mas? Untung di tas perkakas pompa airku masih ada satu busi dua tak baru, ambil saja buat jaga-jaga badai malam ini. Hati-hati ya Mas, Mbak, kemarin magrib kabut turun cepat banget dari kaki Gunung Sela.\"", 16.5)
-				return true
-			return handle_story_action("npc_talk_slamet")
-		"npc_talk_bu_ratna":
-			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_bu_ratna.ogg", -1.0)
-			GameManager.push_notification("Bu Ratna (Warga Kalirejo)", "\"Siang, Mas petugas baru. Kopi di warung Pak Slamet sini paling enak se-Kalirejo, lho. Kalau sore mendung sudah turun dari utara, jangan pulang kemalaman ya Mas.\"", 12.8)
-			return true
-		"npc_talk_mbak_rini":
-			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_mbak_rini.ogg", -1.0)
-			GameManager.push_notification("Mbak Rini (Warga Kalirejo)", "\"Eh, Mas Bima ya yang baru dinas di pos atas? Hati-hati ya Mas, akhir-akhir ini anjing kampung sering menggonggong ke arah jalan hutan setiap menjelang magrib.\"", 11.2)
-			return true
-		"npc_talk_mbak_tari":
-			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_mbak_tari.ogg", -1.0)
-			GameManager.push_notification("Mbak Tari (Penumpang Bus Desa)", "\"Siang, Mas. Kalau mau naik bus sore arah Pos Sektor Empat, usahakan jangan lewat jam empat sore ya, soalnya sopirnya suka ngebut kalau langit utara sudah mulai berkabut.\"", 12.0)
-			return true
-		"npc_talk_pak_hendro":
-			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_pak_hendro.ogg", -1.0)
-			GameManager.push_notification("Pak Hendro (Pemilik Toko Kelontong)", "\"Selamat siang, Mas Polhut. Kalau butuh baterai senter atau perlengkapan rumah tangga, toko kelontong saya buka sampai sore kok, asal belum turun hujan lebat.\"", 11.0)
-			return true
-		"npc_talk_mas_agus":
-			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_mas_agus.ogg", -1.0)
-			GameManager.push_notification("Mas Agus (Warung Kopi Barat)", "\"Wih, polhut baru ya, Mas? Santai dulu, ngopi di sini dulu kalau capek. Jalan ke arah pos hutan sekarang lumayan licin habis hujan semalam.\"", 10.2)
-			return true
-		"npc_talk_bang_dedi":
-			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_bang_dedi.ogg", -1.0)
-			GameManager.push_notification("Bang Dedi (Montir Bengkel Desa)", "\"Waduh, kalau busi motor saya banyak, Mas, tapi busi genset dua tak yang pendek itu kebetulan kosong. Coba tanya petani pompa air di sawah belakang, biasanya mereka punya stok.\"", 11.5)
-			return true
-		"npc_talk_bu_yanti":
-			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_bu_yanti.ogg", -1.0)
-			GameManager.push_notification("Bu Yanti (Warga Belanja Sembako)", "\"Halo Mas Polhut, lagi belanja kebutuhan pos ya? Tadi pagi saya sempat beli minyak sama beras buat stok, takutnya malam ini hujan deras banget.\"", 10.5)
-			return true
-		"npc_talk_pak_budi":
-			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_pak_budi.ogg", -1.0)
-			GameManager.push_notification("Pak Budi (Warga Gang Kampung)", "\"Mari, Mas, jalan terus saja ikutin gang tanah ini. Warga sini jarang naik ke hutan utara, paling cuma petugas kehutanan sama rombongan peneliti yang kadang lewat.\"", 12.0)
-			return true
-		"npc_talk_mbah_suro":
-			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_mbah_suro.ogg", -1.0)
-			GameManager.push_notification("Mbah Suro (Sesepuh Gang)", "\"Pelan-pelan saja, Le. Dulu waktu saya masih muda, hutan di utara itu tenang. Baru belakangan ini hawanya sering turun dingin sampai ke desa.\"", 18.8)
-			return true
-		"npc_talk_mbak_lastri":
-			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_mbak_lastri.ogg", -1.0)
-			GameManager.push_notification("Mbak Lastri (Tetangga Sumur)", "\"Mari, Mas, Mbak, silakan lewat. Sumur sini airnya langsung dari mata air kaki bukit, jadi kalau hawa gunung lagi dingin, airnya langsung kerasa kayak es.\"", 10.8)
-			return true
-		"npc_talk_mas_dani":
-			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_mas_dani.ogg", -1.0)
-			GameManager.push_notification("Mas Dani (Pemuda Kampung)", "\"Eh, Mas Bima sama teman-temannya mau ke sawah ya? Lurus dikit lagi sudah kelihatan saung bambunya kok, Mas Pardi tadi lewat sini bawa kotak perkakas.\"", 9.0)
-			return true
-		"npc_talk_pak_eko":
-			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_pak_eko.ogg", -1.0)
-			GameManager.push_notification("Pak Eko (Warga Ujung Gang)", "\"Siang, Mas. Kalau mau ke pematang sawah, hati-hati jalannya agak becek di dekat saluran irigasi. Semoga cepat ketemu busi cadangannya ya.\"", 10.0)
-			return true
-		"npc_talk_bu_ningsih":
-			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_bu_ningsih.ogg", -1.0)
-			GameManager.push_notification("Bu Ningsih (Warga Lincak)", "\"Mari mampir duduk dulu, Mas, Mbak. Siang-siang begini angin dari sawah enak banget buat istirahat sebentar di lincak teras.\"", 9.8)
-			return true
-		"npc_talk_bu_minah":
-			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_bu_minah.ogg", -1.0)
-			GameManager.push_notification("Bu Minah (Lincak Dekat Sawah)", "\"Sudah dekat sawah kok, Mas, tinggal lurus sedikit ke selatan. Kalau mau cari Mas Pardi, biasanya dia lagi cek saluran pompa air di pematang sana.\"", 11.0)
-			return true
-		"npc_talk_pak_tarno":
-			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_pak_tarno.ogg", -1.0)
-			GameManager.push_notification("Pak Tarno (Petani Saung Sawah)", "\"Mari, Mas, Mbak, istirahat dulu di saung kalau capek. Mas Pardi yang pegang pompa air ada di pematang sebelah sana lagi ngecek aliran air.\"", 11.4)
-			return true
-		"npc_talk_kang_ujang":
-			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_kang_ujang.ogg", -1.0)
-			GameManager.push_notification("Kang Ujang (Petani Saung)", "\"Wah, ramai nih bertiga jalan ke sawah! Kalau mau lihat Gunung Sela paling jelas memang dari saung sini, Mas. Cuma sore ini mendungnya turun cepat banget.\"", 11.6)
-			return true
 		"day4_talk_sari_jaka":
 			return (day == 4 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA and not ch1_day4_desa_visited) or (day == 5 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV and ch1_day5_darma_desk_checked and not ch1_day5_warned_sari_jaka)
 		"inspect_notice_board":
@@ -3234,6 +3139,101 @@ func handle_story_action(action_id: String) -> bool:
 		"npc_talk_agus":
 			AudioManager.play_voice("res://assets/audio/voices/voice_npc_staf_agus.ogg", -1.0)
 			GameManager.push_notification("Pak Agus - Staf Radio Polhut", "\"Sst, Mas Bima... semalam frekuensi Sektor Empat sempat nangkap suara mirip Pak Darma dari arah Dukuh Sela. Hati-hati ya.\"", 11.4)
+			return true
+		"kalirejo_quest_sumur":
+			if GameManager.current_day == 4:
+				AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_q_sumur.ogg", -1.0)
+				GameManager.push_notification("Ibu Warga di Sumur Kampung", "\"Oh, Mas Bima polhut baru sama teman-temannya ya? Kalau cari Mas Pardi yang punya mesin pompa air sawah, barusan lewat sini kok, tadi sempat ngobrol sama Mbah Wiro di lincak teras depan. Oh iya, dua minggu lalu Pak Darma juga sempat lewat gang sini buru-buru bawa tas lapangan.\"", 19.5)
+				if not bool(ch1_day4_village_clues.get("sumur", false)):
+					ch1_day4_village_clues["sumur"] = true
+					_add_log("Busi Genset & Jejak Pak Darma - Sumur Kampung", "Ibu warga di sumur mengarahkan Bima, Jaka, dan Sari ke Mbah Wiro di lincak teras untuk mencari Mas Pardi (petani pompa air), sekaligus menyebut Pak Darma sempat lewat gang kampung dua minggu lalu.")
+					quest_updated.emit()
+					GameManager.save_game()
+				return true
+			return handle_story_action("npc_talk_karno")
+		"kalirejo_quest_lincak":
+			if GameManager.current_day == 4:
+				AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_q_lincak.ogg", -1.0)
+				GameManager.push_notification("Mbah di Lincak Teras", "\"Iya, Le, tadi petani pompa airnya baru saja jalan ke selatan menuju pematang sawah belakang. Bilang saja butuh busi cadangan buat pos hutan. Kalau soal Pak Darma, dulu beliau sering mampir sini, katanya patok batas tua di balik sawah sana bergeser.\"", 29.5)
+				if not bool(ch1_day4_village_clues.get("lincak", false)):
+					ch1_day4_village_clues["lincak"] = true
+					_add_log("Busi Genset & Jejak Pak Darma - Lincak Teras", "Mbah di lincak teras memastikan petani pompa air baru saja turun ke pematang sawah belakang, dan mengingat Pak Darma pernah bercerita soal patok batas tua di balik sawah yang bergeser.")
+					quest_updated.emit()
+					GameManager.save_game()
+				return true
+			return handle_story_action("npc_talk_wiro")
+		"kalirejo_quest_sawah":
+			if GameManager.current_day == 4 and not ch1_busi_collected:
+				GameManager.cutscene_requested.emit("ch1_day4_sawah_meet")
+				return true
+			if GameManager.current_day == 4:
+				AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_q_sawah.ogg", -1.0)
+				GameManager.push_notification("Mas Pardi (Petani Pompa Air)", "\"Wah, butuh busi genset buat Pos Sektor Empat ya, Mas? Untung di tas perkakas pompa airku masih ada satu busi dua tak baru, ambil saja buat jaga-jaga badai malam ini. Hati-hati ya Mas, Mbak, kemarin magrib kabut turun cepat banget dari kaki Gunung Sela.\"", 16.5)
+				return true
+			return handle_story_action("npc_talk_slamet")
+		"npc_talk_bu_ratna":
+			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_bu_ratna.ogg", -1.0)
+			GameManager.push_notification("Bu Ratna (Warga Kalirejo)", "\"Siang, Mas petugas baru. Kopi di warung Pak Slamet sini paling enak se-Kalirejo, lho. Kalau sore mendung sudah turun dari utara, jangan pulang kemalaman ya Mas.\"", 12.8)
+			return true
+		"npc_talk_mbak_rini":
+			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_mbak_rini.ogg", -1.0)
+			GameManager.push_notification("Mbak Rini (Warga Kalirejo)", "\"Eh, Mas Bima ya yang baru dinas di pos atas? Hati-hati ya Mas, akhir-akhir ini anjing kampung sering menggonggong ke arah jalan hutan setiap menjelang magrib.\"", 11.2)
+			return true
+		"npc_talk_mbak_tari":
+			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_mbak_tari.ogg", -1.0)
+			GameManager.push_notification("Mbak Tari (Penumpang Bus Desa)", "\"Siang, Mas. Kalau mau naik bus sore arah Pos Sektor Empat, usahakan jangan lewat jam empat sore ya, soalnya sopirnya suka ngebut kalau langit utara sudah mulai berkabut.\"", 12.0)
+			return true
+		"npc_talk_pak_hendro":
+			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_pak_hendro.ogg", -1.0)
+			GameManager.push_notification("Pak Hendro (Pemilik Toko Kelontong)", "\"Selamat siang, Mas Polhut. Kalau butuh baterai senter atau perlengkapan rumah tangga, toko kelontong saya buka sampai sore kok, asal belum turun hujan lebat.\"", 11.0)
+			return true
+		"npc_talk_mas_agus":
+			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_mas_agus.ogg", -1.0)
+			GameManager.push_notification("Mas Agus (Warung Kopi Barat)", "\"Wih, polhut baru ya, Mas? Santai dulu, ngopi di sini dulu kalau capek. Jalan ke arah pos hutan sekarang lumayan licin habis hujan semalam.\"", 10.2)
+			return true
+		"npc_talk_bang_dedi":
+			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_bang_dedi.ogg", -1.0)
+			GameManager.push_notification("Bang Dedi (Montir Bengkel Desa)", "\"Waduh, kalau busi motor saya banyak, Mas, tapi busi genset dua tak yang pendek itu kebetulan kosong. Coba tanya petani pompa air di sawah belakang, biasanya mereka punya stok.\"", 11.5)
+			return true
+		"npc_talk_bu_yanti":
+			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_bu_yanti.ogg", -1.0)
+			GameManager.push_notification("Bu Yanti (Warga Belanja Sembako)", "\"Halo Mas Polhut, lagi belanja kebutuhan pos ya? Tadi pagi saya sempat beli minyak sama beras buat stok, takutnya malam ini hujan deras banget.\"", 10.5)
+			return true
+		"npc_talk_pak_budi":
+			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_pak_budi.ogg", -1.0)
+			GameManager.push_notification("Pak Budi (Warga Gang Kampung)", "\"Mari, Mas, jalan terus saja ikutin gang tanah ini. Warga sini jarang naik ke hutan utara, paling cuma petugas kehutanan sama rombongan peneliti yang kadang lewat.\"", 12.0)
+			return true
+		"npc_talk_mbah_suro":
+			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_mbah_suro.ogg", -1.0)
+			GameManager.push_notification("Mbah Suro (Sesepuh Gang)", "\"Pelan-pelan saja, Le. Dulu waktu saya masih muda, hutan di utara itu tenang. Baru belakangan ini hawanya sering turun dingin sampai ke desa.\"", 18.8)
+			return true
+		"npc_talk_mbak_lastri":
+			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_mbak_lastri.ogg", -1.0)
+			GameManager.push_notification("Mbak Lastri (Tetangga Sumur)", "\"Mari, Mas, Mbak, silakan lewat. Sumur sini airnya langsung dari mata air kaki bukit, jadi kalau hawa gunung lagi dingin, airnya langsung kerasa kayak es.\"", 10.8)
+			return true
+		"npc_talk_mas_dani":
+			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_mas_dani.ogg", -1.0)
+			GameManager.push_notification("Mas Dani (Pemuda Kampung)", "\"Eh, Mas Bima sama teman-temannya mau ke sawah ya? Lurus dikit lagi sudah kelihatan saung bambunya kok, Mas Pardi tadi lewat sini bawa kotak perkakas.\"", 9.0)
+			return true
+		"npc_talk_pak_eko":
+			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_pak_eko.ogg", -1.0)
+			GameManager.push_notification("Pak Eko (Warga Ujung Gang)", "\"Siang, Mas. Kalau mau ke pematang sawah, hati-hati jalannya agak becek di dekat saluran irigasi. Semoga cepat ketemu busi cadangannya ya.\"", 10.0)
+			return true
+		"npc_talk_bu_ningsih":
+			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_bu_ningsih.ogg", -1.0)
+			GameManager.push_notification("Bu Ningsih (Warga Lincak)", "\"Mari mampir duduk dulu, Mas, Mbak. Siang-siang begini angin dari sawah enak banget buat istirahat sebentar di lincak teras.\"", 9.8)
+			return true
+		"npc_talk_bu_minah":
+			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_bu_minah.ogg", -1.0)
+			GameManager.push_notification("Bu Minah (Lincak Dekat Sawah)", "\"Sudah dekat sawah kok, Mas, tinggal lurus sedikit ke selatan. Kalau mau cari Mas Pardi, biasanya dia lagi cek saluran pompa air di pematang sana.\"", 11.0)
+			return true
+		"npc_talk_pak_tarno":
+			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_pak_tarno.ogg", -1.0)
+			GameManager.push_notification("Pak Tarno (Petani Saung Sawah)", "\"Mari, Mas, Mbak, istirahat dulu di saung kalau capek. Mas Pardi yang pegang pompa air ada di pematang sebelah sana lagi ngecek aliran air.\"", 11.4)
+			return true
+		"npc_talk_kang_ujang":
+			AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_kang_ujang.ogg", -1.0)
+			GameManager.push_notification("Kang Ujang (Petani Saung)", "\"Wah, ramai nih bertiga jalan ke sawah! Kalau mau lihat Gunung Sela paling jelas memang dari saung sini, Mas. Cuma sore ini mendungnya turun cepat banget.\"", 11.6)
 			return true
 		"day4_talk_sari_jaka":
 			if GameManager.current_day == 5 and ch1_day5_darma_desk_checked and not ch1_day5_warned_sari_jaka:
