@@ -1,1 +1,1 @@
-v1.3.36: Tambah efek api muzzle flash pistol (FPS & TPS) + sentakan recoil ke atas saat mode FPS
+feat: tambah patok bahu jalan sawah, tugu batas, papan arah & portal Dukuh Sela (v1.3.79)

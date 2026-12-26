@@ -1925,6 +1925,84 @@ static func _build_kalirejo_living_landscape(
 	var sr_b: MeshInstance3D = ChapterHelpers.spawn_box(saung, "RoofB", Vector3(0.0, 2.86, 0.82), Vector3(4.2, 0.16, 2.2), roof_mat, false)
 	sr_b.rotation_degrees.x = 22.0
 
+	# F) Patok Bahu Jalan Tanah Sawah (1 draw call MultiMesh) & Tugu Batas Desa Kalirejo - Dukuh Sela (z = 190.5)
+	var post_xforms: Array[Transform3D] = []
+	for pi_r: int in range(7):
+		var pz_r: float = lerpf(143.5, 187.0, float(pi_r) / 6.0)
+		var px_c: float = gx_end + sin((pz_r - 140.0) * 0.085) * 1.45
+		for side_p: float in [-1.0, 1.0]:
+			if side_p > 0.0 and absf(pz_r - 148.5) < 2.2:
+				continue
+			var tilt_p: float = side_p * prng.randf_range(0.02, 0.08)
+			var pb_r: Basis = Basis(Vector3.UP, prng.randf_range(0.0, TAU)) * Basis(Vector3.FORWARD, tilt_p)
+			post_xforms.append(Transform3D(pb_r, Vector3(px_c + side_p * 2.06, 0.34, pz_r)))
+	if not post_xforms.is_empty():
+		var rp_mm: MultiMesh = MultiMesh.new()
+		rp_mm.transform_format = MultiMesh.TRANSFORM_3D
+		var rp_mesh: BoxMesh = BoxMesh.new()
+		rp_mesh.size = Vector3(0.11, 0.76, 0.11)
+		rp_mm.mesh = rp_mesh
+		rp_mm.instance_count = post_xforms.size()
+		for i: int in range(post_xforms.size()):
+			rp_mm.set_instance_transform(i, post_xforms[i])
+		var rp_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		rp_mmi.name = "SawahRoadPostsMM"
+		rp_mmi.multimesh = rp_mm
+		rp_mmi.material_override = dark_wood_mat
+		rp_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		rp_mmi.visibility_range_end = 78.0
+		land.add_child(rp_mmi)
+
+	var border_root: Node3D = Node3D.new()
+	border_root.name = "KalirejoSelaBorder"
+	var road_x_end: float = gx_end + sin((190.5 - 140.0) * 0.085) * 1.45
+	border_root.position = Vector3(road_x_end, 0.11, 190.5)
+	land.add_child(border_root)
+	var stone_border_mat: StandardMaterial3D = StandardMaterial3D.new()
+	stone_border_mat.albedo_color = Color(0.55, 0.54, 0.50) if is_ch1_day_mode else Color(0.24, 0.24, 0.22)
+	stone_border_mat.roughness = 0.92
+	for bs_side: float in [-2.28, 2.28]:
+		var bs_tag: String = "W" if bs_side < 0.0 else "E"
+		ChapterHelpers.spawn_box(border_root, "BorderPillar_" + bs_tag, Vector3(bs_side, 0.72, 0.0), Vector3(0.62, 1.56, 0.62), stone_border_mat, true)
+		ChapterHelpers.spawn_box(border_root, "BorderCap_" + bs_tag, Vector3(bs_side, 1.54, 0.0), Vector3(0.76, 0.18, 0.76), stone_border_mat, false)
+	# Portal bambu penghalang batas peta menuju perbukitan Dukuh Sela
+	var barrier_bar: MeshInstance3D = ChapterHelpers.spawn_box(border_root, "SelaRoadBarrier", Vector3(0.0, 0.96, 0.85), Vector3(4.90, 0.13, 0.13), wood_mat, false)
+	barrier_bar.rotation_degrees.z = -1.8
+	for bleg_x: float in [-2.18, 2.18]:
+		ChapterHelpers.spawn_box(border_root, "BarrierLeg_%d" % int(bleg_x * 10), Vector3(bleg_x, 0.52, 0.85), Vector3(0.12, 1.12, 0.12), dark_wood_mat, true)
+	var border_col: StaticBody3D = StaticBody3D.new()
+	border_col.name = "SelaRoadStopperCol"
+	border_col.collision_layer = 1
+	border_col.collision_mask = 0
+	var border_cs: CollisionShape3D = CollisionShape3D.new()
+	var border_bx: BoxShape3D = BoxShape3D.new()
+	border_bx.size = Vector3(5.6, 2.6, 0.50)
+	border_cs.shape = border_bx
+	border_cs.position = Vector3(0.0, 1.20, 0.95)
+	border_col.add_child(border_cs)
+	border_root.add_child(border_col)
+	# Papan penunjuk arah kayu tua menghadap utara (-Z) ke arah Desa Kalirejo
+	ChapterHelpers.spawn_box(border_root, "SelaSignPost", Vector3(2.15, 0.98, -1.15), Vector3(0.11, 2.05, 0.11), dark_wood_mat, true)
+	var sign_board_mat: StandardMaterial3D = StandardMaterial3D.new()
+	sign_board_mat.albedo_color = Color(0.20, 0.25, 0.19) if is_ch1_day_mode else Color(0.10, 0.13, 0.10)
+	sign_board_mat.roughness = 0.86
+	ChapterHelpers.spawn_box(border_root, "SelaSignBoard", Vector3(2.15, 1.62, -1.18), Vector3(1.42, 0.72, 0.06), sign_board_mat, false)
+	var sign_lbl: Label3D = Label3D.new()
+	sign_lbl.name = "SelaSignLabel"
+	sign_lbl.text = "DUKUH SELA  3 KM\nKAWASAN HUTAN LINDUNG\nJALAN RAWAN LONGSOR"
+	sign_lbl.font_size = 24
+	sign_lbl.pixel_size = 0.0042
+	sign_lbl.modulate = Color(0.92, 0.90, 0.82) if is_ch1_day_mode else Color(0.55, 0.54, 0.48)
+	sign_lbl.outline_size = 6
+	sign_lbl.outline_modulate = Color(0.08, 0.08, 0.08)
+	sign_lbl.position = Vector3(2.15, 1.62, -1.225)
+	sign_lbl.rotation_degrees.y = 180.0
+	border_root.add_child(sign_lbl)
+	ChapterHelpers.spawn_interactable(
+		border_root, "SelaBorderSignInteract", "Periksa Papan Arah & Portal Dukuh Sela", "kalirejo_sela_road_sign",
+		Vector3(2.15, 1.32, -1.35), Vector3(1.4, 1.6, 1.2), sign_board_mat, false, false
+	)
+
 	# --- 4. PARALLAX 3D AAA: LAYER 2 PERBUKITAN KAKI GUNUNG + LAYER 3 GUNUNG SELA 3D EROSI HIDROLIK ---
 	var m_shader: Shader = ResourceLoader.load("res://shaders/distant_mountain.gdshader") as Shader
 	var rock_tex_res: Texture2D = ResourceLoader.load("res://assets/textures/cliff_rock_dark.png") as Texture2D if ResourceLoader.exists("res://assets/textures/cliff_rock_dark.png") else null
