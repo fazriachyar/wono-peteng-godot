@@ -1264,25 +1264,32 @@ static func _build_kalirejo_hq_detailing(
 
 
 static func _gunung_sela_height(x: float, z: float) -> float:
-	# Siluet Gunung Sela yang tajam & berbatu (terinspirasi pegunungan karst/vulkanik Jawa)
-	var edge_z: float = smoothstep(206.0, 228.0, z) * (1.0 - smoothstep(310.0, 326.0, z))
+	# Siluet Stratovolcano Jawa megah & melebar penuh cakrawala (ala Gunung Sindoro/Sumbing/Merbabu sesuai foto referensi)
+	var edge_z: float = smoothstep(216.0, 236.0, z) * (1.0 - smoothstep(340.0, 358.0, z))
 	if edge_z <= 0.001:
 		return -1.5
-	# Puncak tanduk barat-tengah yang curam + punggungan pelana atas (lokasi Desa Sela) + bahu timur
-	var d_horn: float = Vector2((x + 12.0) / 36.0, (z - 266.0) / 28.0).length()
-	var h_horn: float = pow(maxf(0.0, 1.0 - d_horn), 1.45) * 76.0
-	var d_saddle: float = Vector2((x - 14.0) / 48.0, (z - 268.0) / 32.0).length()
-	var h_saddle: float = pow(maxf(0.0, 1.0 - d_saddle), 1.25) * 58.0
-	var d_east: float = Vector2((x - 74.0) / 56.0, (z - 278.0) / 38.0).length()
-	var h_east: float = pow(maxf(0.0, 1.0 - d_east), 1.35) * 42.0
-	var d_west: float = Vector2((x + 76.0) / 58.0, (z - 278.0) / 38.0).length()
-	var h_west: float = pow(maxf(0.0, 1.0 - d_west), 1.35) * 38.0
-	var base_peak: float = maxf(maxf(h_horn, h_saddle), maxf(h_east, h_west))
-	# Ridged noise tajam agar tebing & punggungan gunung terlihat realistis (bukan kubah mulus!)
-	var r1: float = (1.0 - absf(sin(x * 0.072 + z * 0.048))) * 6.5
-	var r2: float = (1.0 - absf(cos(x * 0.145 - z * 0.095))) * 3.2
-	var r3: float = sin(x * 0.26 + z * 0.19) * 1.4
-	var raw_h: float = (base_peak + (r1 + r2 + r3) * clampf(base_peak / 28.0, 0.15, 1.0)) * edge_z
+	var dx: float = x - 12.0
+	var dz: float = z - 294.0
+	# Kerucut gunung berapi lebar dengan lereng cekung-landai alami
+	var r: float = Vector2(dx / 245.0, dz / 74.0).length()
+	var cone: float = pow(maxf(0.0, 1.0 - r), 1.38) * 104.0
+	# Kaldera puncak agak datar/berlekuk alami (bukan puncak jarum lancip!)
+	var crater_flat: float = 92.5 + sin(dx * 0.11) * 1.8 - smoothstep(0.0, 0.065, 0.065 - r) * 3.2
+	var base_peak: float = minf(cone, crater_flat) if cone > 86.0 else cone
+	# Smooth shoulder transition di dekat bibir kaldera
+	if cone > 80.0:
+		var t_cap: float = smoothstep(80.0, 96.0, cone)
+		base_peak = lerpf(cone, crater_flat, t_cap)
+	# Alur erosi lembah vulkanik radial yang turun memancar dari puncak
+	var theta: float = atan2(dz, dx)
+	var rad_m: float = maxf(Vector2(dx, dz).length(), 1.0)
+	var gully: float = (
+		sin(theta * 15.0 + sin(rad_m * 0.025) * 0.8) * 2.4
+		+ sin(theta * 29.0 - cos(rad_m * 0.04) * 0.6) * 1.15
+		+ sin(theta * 47.0 + rad_m * 0.03) * 0.45
+	)
+	var gully_mask: float = smoothstep(6.0, 26.0, base_peak) * (1.0 - smoothstep(84.0, 94.0, base_peak) * 0.45)
+	var raw_h: float = (base_peak + gully * gully_mask) * edge_z
 	return maxf(-1.5, raw_h - 1.5)
 
 
@@ -1821,15 +1828,15 @@ static func _build_kalirejo_living_landscape(
 	var sr_b: MeshInstance3D = ChapterHelpers.spawn_box(saung, "RoofB", Vector3(0.0, 2.86, 0.82), Vector3(4.2, 0.16, 2.2), roof_mat, false)
 	sr_b.rotation_degrees.x = 22.0
 
-	# --- 4. GUNUNG SELA FOTOREALISTIS DI KEJAUHAN + DESA SELA MENAPAK RAPI DI PUNGGUNGAN ATAS ---
+	# --- 4. GUNUNG STRATOVOLCANO JAWA MEGAH DI CAKRAWALA + DUSUN DESA SELA DI KAKI LERENG BAWAH ---
 	var m_st: SurfaceTool = SurfaceTool.new()
 	m_st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var cols_m: int = 44
-	var rows_m: int = 24
-	var x_min_m: float = -165.0
-	var x_max_m: float = 175.0
-	var z_min_m: float = 206.0
-	var z_max_m: float = 326.0
+	var cols_m: int = 88
+	var rows_m: int = 42
+	var x_min_m: float = -270.0
+	var x_max_m: float = 294.0
+	var z_min_m: float = 216.0
+	var z_max_m: float = 358.0
 	var m_pts: Array[Vector3] = []
 	for rz: int in range(rows_m + 1):
 		var zm: float = lerpf(z_min_m, z_max_m, float(rz) / float(rows_m))
@@ -1856,6 +1863,8 @@ static func _build_kalirejo_living_landscape(
 		m_mat.set_shader_parameter("rock_tex", ResourceLoader.load("res://assets/textures/cliff_rock_dark.png"))
 	if ResourceLoader.exists("res://assets/textures/mossy_bark.png"):
 		m_mat.set_shader_parameter("forest_tex", ResourceLoader.load("res://assets/textures/mossy_bark.png"))
+	m_mat.set_shader_parameter("peak_xz", Vector2(12.0, 294.0))
+	m_mat.set_shader_parameter("peak_height", 94.0)
 	m_mat.set_shader_parameter("is_daytime", 1.0 if is_ch1_day_mode else 0.0)
 	var m_mi: MeshInstance3D = MeshInstance3D.new()
 	m_mi.name = "GunungSelaDistantPeak"
@@ -1865,22 +1874,41 @@ static func _build_kalirejo_living_landscape(
 	m_mi.visibility_range_end = 0.0
 	land.add_child(m_mi)
 
-	# Siluet Desa Sela menapak langsung di kontur punggungan pelana Gunung Sela (_gunung_sela_height - 0.85, NOL MELAYANG!)
+	# Siluet Dusun Desa Sela menapak alami di kaki lereng bawah gunung di balik pepohonan (seperti foto referensi!)
 	var sela_roof_xforms: Array[Transform3D] = []
 	var sela_wall_xforms: Array[Transform3D] = []
 	var sela_xzs: Array[Vector2] = [
-		Vector2(12.0, 263.0), Vector2(6.5, 262.0), Vector2(17.5, 263.5),
-		Vector2(2.0, 260.5), Vector2(22.5, 262.0), Vector2(9.2, 258.5),
-		Vector2(15.0, 258.0), Vector2(26.8, 260.0), Vector2(4.8, 256.0),
-		Vector2(19.5, 256.5), Vector2(12.2, 254.0), Vector2(24.0, 257.0),
+		Vector2(10.0, 212.0), Vector2(3.5, 213.5), Vector2(16.8, 213.0),
+		Vector2(-4.0, 214.5), Vector2(23.5, 214.0), Vector2(7.0, 217.5),
+		Vector2(14.0, 218.0), Vector2(29.0, 215.5), Vector2(-10.5, 216.0),
+		Vector2(20.0, 219.0), Vector2(0.5, 218.5), Vector2(35.0, 216.5),
 	]
 	for si: int in range(sela_xzs.size()):
 		var sxz: Vector2 = sela_xzs[si]
-		var sy: float = _gunung_sela_height(sxz.x, sxz.y) - 0.85
-		var sc_s: float = 1.25 if si == 0 else rng.randf_range(0.75, 1.05)
-		var rot_s: Basis = Basis(Vector3.UP, rng.randf_range(-0.35, 0.35)).scaled(Vector3(sc_s, sc_s, sc_s))
-		sela_wall_xforms.append(Transform3D(rot_s, Vector3(sxz.x, sy + 0.9 * sc_s, sxz.y)))
-		sela_roof_xforms.append(Transform3D(rot_s, Vector3(sxz.x, sy + 2.25 * sc_s, sxz.y)))
+		var sy: float = maxf(0.0, _gunung_sela_height(sxz.x, sxz.y))
+		var sc_s: float = 1.45 if si == 0 else rng.randf_range(0.95, 1.28)
+		var rot_s: Basis = Basis(Vector3.UP, rng.randf_range(-0.28, 0.28)).scaled(Vector3(sc_s, sc_s, sc_s))
+		sela_wall_xforms.append(Transform3D(rot_s, Vector3(sxz.x, sy + 1.05 * sc_s, sxz.y)))
+		sela_roof_xforms.append(Transform3D(rot_s, Vector3(sxz.x, sy + 2.55 * sc_s, sxz.y)))
+	# Kubah masjid putih kecil khas desa Jawa di kaki gunung
+	var dome_mat: StandardMaterial3D = StandardMaterial3D.new()
+	dome_mat.albedo_color = Color(0.84, 0.87, 0.90) if is_ch1_day_mode else Color(0.24, 0.26, 0.28)
+	dome_mat.roughness = 0.42
+	dome_mat.metallic = 0.28
+	dome_mat.disable_fog = true
+	var dome_mesh: SphereMesh = SphereMesh.new()
+	dome_mesh.radius = 1.65
+	dome_mesh.height = 2.6
+	dome_mesh.radial_segments = 12
+	dome_mesh.rings = 8
+	var dome_mi: MeshInstance3D = MeshInstance3D.new()
+	dome_mi.name = "DistantDesaSelaMosqueDome"
+	dome_mi.mesh = dome_mesh
+	dome_mi.material_override = dome_mat
+	dome_mi.position = Vector3(13.5, maxf(0.0, _gunung_sela_height(13.5, 215.0)) + 4.8, 215.0)
+	dome_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	dome_mi.visibility_range_end = 0.0
+	land.add_child(dome_mi)
 
 	var sw_mesh: BoxMesh = BoxMesh.new()
 	sw_mesh.size = Vector3(2.8, 1.8, 2.4)
