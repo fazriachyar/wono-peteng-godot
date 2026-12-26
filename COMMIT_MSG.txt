@@ -1,8 +1,7 @@
-fix(ch1-audio): revise mismatched Chapter 1 voicelines, cutscene durations & Godot 4.8 HardLimiter (v1.3.94)
+fix(ch1): fix Day 4 Kalirejo sequence/spark-plug lore, Day 5 warning save, Day 6 guards & Rupiah HUD sync (v1.3.95)
 
-- Day 1: fix typo in day1_coffee subtitle ("Tugas siang udah kelar")
-- Day 2: align day2_supply objective text with SMS courier notification in day2_antenna
-- Day 3: regenerate voice_ch1_day3_looting_done.ogg (Bima Achird) to direct player to daytime Hutan Larangan patrol first; fix clipped cutscene durations on first_item_mushroom/berry/honey/resin
-- Day 5: add tense voice_ch1_day5_bus_return.ogg for ch1_bus_return_post replacing casual Day 4 bus audio
-- Day 6: regenerate voice_ch1_day6_halte_note.ogg and add voice_ch1_day6_halte_note_warned.ogg directing Bima to Kalirejo forest shortcut instead of kitchen, synced with Jaka note timing
-- AudioManager: migrate deprecated AudioEffectLimiter to Godot 4.8 AudioEffectHardLimiter (-1.0 dBTP)
+- Day 4: guard kalirejo_quest_sumur/lincak/sawah on ch1_day4_desa_visited so sawah cutscene with Jaka & Sari cannot trigger before meeting them at Warung Pak Slamet
+- Day 4: fix start_genset spark plug log/notification to credit Mas Pardi (Desa Kalirejo) instead of Jaka
+- Day 4-6: emit inventory_updated on kalirejo_house_loot_rupiah so Rupiah balance refreshes immediately
+- Day 5: call GameManager.save_game() after warning Sari & Jaka so ch1_day5_warned_sari_jaka persists on reload
+- Day 6: align pack_emergency_supplies guard with ch1_day6_returned_post and update check_road_blocked repeat prompt to match Halte -> Kalirejo flow

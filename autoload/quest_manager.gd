@@ -2918,8 +2918,8 @@ func handle_story_action(action_id: String) -> bool:
 					ch1_busi_installed = true
 					AchievementManager.unlock("mechanic")
 					inventory_updated.emit()
-					_add_log("Hari 4 — Genset & Busi Cadangan", "Busi Genset Cadangan dari Jaka berhasil dipasang! Mesin genset stabil kembali di bawah hujan deras. Segera masuk & lapor HT!")
-					GameManager.push_notification("Busi Cadangan Terpasang!", "Genset kembali stabil berkat busi dari Jaka. Cepat masuk & lapor lewat Radio HT!", 5.5)
+					_add_log("Hari 4 - Genset & Busi Cadangan", "Busi Genset Cadangan dari Mas Pardi berhasil dipasang! Mesin genset stabil kembali di bawah hujan deras. Segera masuk & lapor HT!")
+					GameManager.push_notification("Busi Cadangan Terpasang!", "Genset kembali stabil berkat busi dari Mas Pardi di Desa Kalirejo. Cepat masuk & lapor lewat Radio HT!", 5.5)
 				else:
 					_add_log("Hari 4 — Genset di Tengah Hujan", "Berhasil menstabilkan genset di bawah guyuran hujan deras. Segera masuk ke pos & lapor HT!")
 					GameManager.push_notification("Genset Stabil Kembali!", "Lampu pos kembali menyala terang. Cepat masuk & lapor lewat Radio HT!", 5.5)
@@ -3182,7 +3182,8 @@ func handle_story_action(action_id: String) -> bool:
 				GameManager.push_notification("Jalan Aspal", "Cek dulu kenapa genset pos mati mendadak pagi ini.", 4.0)
 				return false
 			if ch1_road_checked:
-				GameManager.push_notification("Jalan Tertutup", "Pohon raksasa tumbang & kabut tebal menutup jalan keluar. Kumpulkan bekal darurat di dapur!", 4.5)
+				var d6_next_msg: String = "Periksa tas & catatan Jaka di bangku Halte Sektor IV." if not ch1_day6_halte_note_found else ("Susuri jalur setapak kiri belakang pos untuk memotong ke Desa Kalirejo." if not ch1_day6_returned_post else "Kumpulkan bekal darurat di dapur pos!")
+				GameManager.push_notification("Jalan Tertutup", "Pohon raksasa tumbang & kabut tebal menutup jalan keluar. " + d6_next_msg, 4.5)
 				return false
 			ch1_road_checked = true
 			GameManager.hour_of_day = minf(GameManager.hour_of_day + 0.12, 15.5)
@@ -3191,8 +3192,8 @@ func handle_story_action(action_id: String) -> bool:
 			GameManager.cutscene_requested.emit("day3_road_blocked")
 
 		"pack_emergency_supplies":
-			if not ch1_road_checked:
-				GameManager.push_notification("Rak Dapur", "Cek akses jalan aspal keluar dulu sebelum mengambil bekal darurat.", 4.0)
+			if not ch1_day6_returned_post:
+				GameManager.push_notification("Rak Dapur", "Periksa dulu kondisi jalan keluar, catatan di halte, dan cari bantuan ke Desa Kalirejo lewat jalur setapak.", 4.5)
 				return false
 			if ch1_day3_supplies_packed:
 				return false
@@ -3324,6 +3325,9 @@ func handle_story_action(action_id: String) -> bool:
 			GameManager.push_notification("Pak Agus - Staf Radio Polhut", "\"Sst, Mas Bima... semalam frekuensi Sektor Empat sempat nangkap suara mirip Pak Darma dari arah Dukuh Sela. Hati-hati ya.\"", 11.4)
 			return true
 		"kalirejo_quest_sumur":
+			if GameManager.current_day == 4 and not ch1_day4_desa_visited:
+				GameManager.push_notification("Ke Warung Pak Slamet Dulu", "Tanyakan dulu stok busi cadangan genset di Warung Pak Slamet dekat halte.", 4.2)
+				return false
 			if GameManager.current_day == 4:
 				AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_q_sumur.ogg", -1.0)
 				GameManager.push_notification("Ibu Warga di Sumur Kampung", "\"Oh, Mas Bima polhut baru sama teman-temannya ya? Kalau cari Mas Pardi yang punya mesin pompa air sawah, barusan lewat sini kok, tadi sempat ngobrol sama Mbah Wiro di lincak teras depan. Oh iya, dua minggu lalu Pak Darma juga sempat lewat gang sini buru-buru bawa tas lapangan.\"", 19.5)
@@ -3335,6 +3339,9 @@ func handle_story_action(action_id: String) -> bool:
 				return true
 			return handle_story_action("npc_talk_karno")
 		"kalirejo_quest_lincak":
+			if GameManager.current_day == 4 and not ch1_day4_desa_visited:
+				GameManager.push_notification("Ke Warung Pak Slamet Dulu", "Tanyakan dulu stok busi cadangan genset di Warung Pak Slamet dekat halte.", 4.2)
+				return false
 			if GameManager.current_day == 4:
 				AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_q_lincak.ogg", -1.0)
 				GameManager.push_notification("Mbah di Lincak Teras", "\"Iya, Le, tadi petani pompa airnya baru saja jalan ke selatan menuju pematang sawah belakang. Bilang saja butuh busi cadangan buat pos hutan. Kalau soal Pak Darma, dulu beliau sering mampir sini, katanya patok batas tua di balik sawah sana bergeser.\"", 29.5)
@@ -3346,6 +3353,9 @@ func handle_story_action(action_id: String) -> bool:
 				return true
 			return handle_story_action("npc_talk_wiro")
 		"kalirejo_quest_sawah":
+			if GameManager.current_day == 4 and not ch1_day4_desa_visited:
+				GameManager.push_notification("Ke Warung Pak Slamet Dulu", "Mampir dulu ke Warung Pak Slamet di dekat halte untuk menanyakan stok busi genset.", 4.2)
+				return false
 			if GameManager.current_day == 4 and not ch1_busi_collected:
 				GameManager.cutscene_requested.emit("ch1_day4_sawah_meet")
 				return true
@@ -3365,6 +3375,7 @@ func handle_story_action(action_id: String) -> bool:
 		"kalirejo_house_loot_rupiah":
 			var loot_rp: int = (randi() % 3 + 1) * 5000
 			rupiah += loot_rp
+			inventory_updated.emit()
 			AudioManager.play_sfx("res://assets/audio/sfx/flashlight_click.ogg", -6.0, 0.08)
 			GameManager.push_notification("Uang Receh Ditemukan", "Menemukan uang cadangan Rp %d di rumah warga (Saldo: Rp %d)." % [loot_rp, rupiah], 3.8)
 			return true
@@ -3533,6 +3544,7 @@ func handle_story_action(action_id: String) -> bool:
 				_add_log("Hari 5 — Peringatan ke Jaka & Sari", "Bima menceritakan Foto 1996 dan kebohongan Pak Hendra. Sari & Jaka berjanji meninggalkan catatan di Halte Sektor IV jika mereka bergerak ke utara sebelum jalan ditutup.")
 				GameManager.push_notification("Jaka & Sari Diperingatkan", "Mereka akan meninggalkan catatan di Halte bila segera menuju Dukuh Sela.", 4.8)
 				quest_updated.emit()
+				GameManager.save_game()
 				return true
 			if ch1_day4_desa_visited:
 				return false
