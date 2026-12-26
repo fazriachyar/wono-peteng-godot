@@ -1171,6 +1171,7 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 	var cave_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/cave_rock_wet.png", Color(0.82, 0.84, 0.82), 0.84, 0.26)
 	var bark_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/mossy_bark.png", Color(0.86, 0.84, 0.78), 0.94, 0.45)
 
+	GameManager.sync_ch2_biome_progression()
 	var zone: GameManager.ForestZone = GameManager.ch2_zone
 	var loop_idx: int = GameManager.ch2_loop_count
 	var is_loop_forest: bool = (zone == GameManager.ForestZone.LOOP_FOREST)

@@ -674,6 +674,7 @@ func load_game_from_slot(slot: int) -> bool:
 	QuestManager.reset_all()
 	if data.has("quests") and data["quests"] is Dictionary:
 		QuestManager.deserialize(data["quests"])
+	sync_ch2_biome_progression()
 
 	pending_loaded_snapshot = {
 		"slot": slot,
@@ -1001,7 +1002,38 @@ func reset_forest_loop_state() -> void:
 	ch2_cave_biome = 0
 
 
+func sync_ch2_biome_progression() -> void:
+	if current_chapter != ChapterId.CHAPTER_2:
+		return
+	var clean_visited: Array[int] = []
+	for v: int in ch2_visited_biomes:
+		if v >= 1 and v <= 3 and not clean_visited.has(v):
+			clean_visited.append(v)
+	ch2_visited_biomes = clean_visited
+
+	if QuestManager.ch2_clue_jurang and not ch2_visited_biomes.has(int(ForestZone.JURANG_AKAR)):
+		ch2_visited_biomes.append(int(ForestZone.JURANG_AKAR))
+	if QuestManager.ch2_clue_rawa and not ch2_visited_biomes.has(int(ForestZone.RAWA_KABUT)):
+		ch2_visited_biomes.append(int(ForestZone.RAWA_KABUT))
+	if QuestManager.ch2_clue_pembalak and not ch2_visited_biomes.has(int(ForestZone.RIMBA_PEMBALAK)):
+		ch2_visited_biomes.append(int(ForestZone.RIMBA_PEMBALAK))
+
+	var cur_zone_int: int = int(ch2_zone)
+	if cur_zone_int >= 1 and cur_zone_int <= 3 and not ch2_visited_biomes.has(cur_zone_int):
+		ch2_visited_biomes.append(cur_zone_int)
+
+	if ch2_cave_biome < 0 or ch2_cave_biome > 3:
+		ch2_cave_biome = 0
+
+	if ch2_visited_biomes.size() >= 3 and ch2_cave_biome == 0:
+		if cur_zone_int >= 1 and cur_zone_int <= 3:
+			ch2_cave_biome = cur_zone_int
+		else:
+			ch2_cave_biome = ch2_visited_biomes[ch2_visited_biomes.size() - 1]
+
+
 func return_to_forest_crossroads() -> void:
+	sync_ch2_biome_progression()
 	ch1_sub_zone = Ch1SubZone.POS_SEKTOR_IV
 	ch2_zone = ForestZone.LOOP_FOREST
 	ch2_loop_count = 0
@@ -1030,6 +1062,10 @@ func get_forest_zone_name() -> String:
 
 
 func _pick_target_biome_from_branch(branch: String) -> ForestZone:
+	sync_ch2_biome_progression()
+	# Jika semua 3 bioma sudah dikunjungi dan Buku Log Gua belum ditemukan, arahkan langsung ke bioma Gua Labirin
+	if ch2_visited_biomes.size() >= 3 and ch2_cave_biome >= 1 and ch2_cave_biome <= 3 and not QuestManager.ch2_final_log_found:
+		return ch2_cave_biome as ForestZone
 	var desired: ForestZone = ForestZone.RAWA_KABUT
 	match branch:
 		"right":
@@ -1049,6 +1085,7 @@ func _pick_target_biome_from_branch(branch: String) -> ForestZone:
 func choose_forest_branch(dir: String) -> void:
 	if current_chapter != ChapterId.CHAPTER_2 or ch2_zone != ForestZone.LOOP_FOREST:
 		return
+	sync_ch2_biome_progression()
 	if ch2_locked_branch.is_empty():
 		ch2_locked_branch = dir
 		if ch2_visited_biomes.is_empty():
@@ -1061,12 +1098,7 @@ func choose_forest_branch(dir: String) -> void:
 
 	if ch2_loop_count >= ch2_loop_target:
 		ch2_zone = _pick_target_biome_from_branch(ch2_locked_branch)
-		var zone_int: int = int(ch2_zone)
-		if not ch2_visited_biomes.has(zone_int):
-			ch2_visited_biomes.append(zone_int)
-		# Gua Labirin Petilasan HANYA muncul di bioma KE-3 (terakhir yang dikunjungi!)
-		if ch2_visited_biomes.size() >= 3 and ch2_cave_biome == 0:
-			ch2_cave_biome = zone_int
+		sync_ch2_biome_progression()
 
 		var arrive_voice: String = "res://assets/audio/voices/voice_bima_enter_forest.ogg"
 		var arrive_line: String = "\"Kabutnya pekat banget... tanahnya berlumpur dan berbau amis. Senter pun hampir tidak tembus ke depan.\""

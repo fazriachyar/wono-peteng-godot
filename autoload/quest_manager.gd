@@ -3241,6 +3241,7 @@ func handle_story_action(action_id: String) -> bool:
 			if ch2_clue_pembalak:
 				return false
 			ch2_clue_pembalak = true
+			GameManager.sync_ch2_biome_progression()
 			AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -5.0, 0.04)
 			_add_log("Catatan Kamp Pembalak", "Para pembalak menebang pohon batas keramat, lalu diteror tiap kali langit tiba-tiba gelap pekat & kabut turun.")
 			GameManager.cutscene_requested.emit("clue_pembalak")
@@ -3249,6 +3250,7 @@ func handle_story_action(action_id: String) -> bool:
 			if ch2_clue_jurang:
 				return false
 			ch2_clue_jurang = true
+			GameManager.sync_ch2_biome_progression()
 			AudioManager.play_voice("res://assets/audio/voices/voice_darma_ch2_tape.ogg")
 			_add_log("Lencana & Peringatan Pak Darma", "Peringatan Pak Darma: Matikan senter & diam saat langit mendadak gelap; mengendap-endaplah di dalam gua!")
 			GameManager.cutscene_requested.emit("clue_jurang")
@@ -3257,6 +3259,7 @@ func handle_story_action(action_id: String) -> bool:
 			if ch2_clue_rawa:
 				return false
 			ch2_clue_rawa = true
+			GameManager.sync_ch2_biome_progression()
 			AudioManager.play_sfx("res://assets/audio/sfx/ht_button_beep.ogg", -4.0, 0.02)
 			AudioManager.play_voice("res://assets/audio/voices/voice_darma_ch2_rawa_tape.ogg")
 			_add_log("Tas Lapangan & Repeater Pak Darma", "Rekaman terakhir menyebut Pak Darma berlari ke Gua Labirin Petilasan membawa Buku Log Terakhir.")
