@@ -81,6 +81,7 @@ var ch1_day3_supplies_packed: bool = false
 var ch1_torn_pages_found: bool = false
 var ch1_day6_slept: bool = false
 var ch1_day4_desa_visited: bool = false
+var ch1_day4_village_clues: Dictionary = {}
 var ch1_busi_collected: bool = false
 var ch1_busi_installed: bool = false
 var ch1_day5_warned_sari_jaka: bool = false
@@ -272,6 +273,7 @@ func reset_all() -> void:
 	ch1_torn_pages_found = false
 	ch1_day6_slept = false
 	ch1_day4_desa_visited = false
+	ch1_day4_village_clues.clear()
 	ch1_busi_collected = false
 	ch1_busi_installed = false
 	ch1_day5_warned_sari_jaka = false
@@ -1386,21 +1388,52 @@ func get_active_objective_data() -> Dictionary:
 			if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA:
 				return _make_obj(
 					"day4_talk_sari_jaka",
-					"Jaka & Sari (Warung Desa)",
-					"[Hari 4] Temui Jaka & Sari di Warung Desa Kalirejo untuk ambil busi genset & bertukar kabar.",
-					"Kamu sudah tiba di Desa Kalirejo. Hampiri Jaka dan Sari di depan warung untuk mengambil suku cadang genset sekaligus menanyakan kabar Pak Darma.",
-					"Depan Warung Desa Kalirejo (seberang selatan jalan raya)",
+					"Warung Desa Kalirejo",
+					"[Hari 4] Hampiri Warung Pak Slamet untuk mencari busi genset cadangan.",
+					"Kamu sudah tiba di Desa Kalirejo. Hampiri Warung Pak Slamet di seberang halte untuk menanyakan stok busi cadangan genset.",
+					"Warung Desa Kalirejo (seberang selatan jalan raya)",
 					"",
-					Vector2(0.0, 36.2)
+					Vector2(-1.5, 36.8)
 				)
 			return _make_obj(
 				"ch1_bus_to_desa",
 				"Halte Bus Sektor IV KM 14",
-				"[Hari 4] Jalan ke Halte KM 14 & naik bus ke Warung Desa Kalirejo ambil busi genset.",
+				"[Hari 4] Jalan ke Halte KM 14 & naik bus ke Warung Desa Kalirejo cari busi genset.",
 				"Busi cadangan genset habis. Mumpung masih siang, jalan ke Halte Sektor IV di pinggir jalan aspal selatan dan naik bus antar-desa ke Desa Kalirejo.",
 				"Halte Sektor IV (jalan aspal selatan)",
 				"",
 				Vector2(-2.2, 58.0)
+			)
+		if not ch1_day4_returned_post and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA and not ch1_busi_collected:
+			var v_cnt: int = get_day4_village_clue_count()
+			if not bool(ch1_day4_village_clues.get("sumur", false)):
+				return _make_obj(
+					"kalirejo_quest_sumur",
+					"Ibu Warga di Sumur Kampung",
+					"[Hari 4] Cari busi genset bersama Jaka & Sari (%d/3): Tanya ibu di Sumur Kampung." % v_cnt,
+					"Stok busi warung kosong. Masuk ke gang warga bersama Jaka & Sari, lalu tanya ibu di sumur komunal di mana petani pompa air berada.",
+					"Sumur Kampung (tengah gang Desa Kalirejo)",
+					"",
+					Vector2(TerrainBuilder.kalirejo_gang_x(78.0) - 3.5, 78.0)
+				)
+			if not bool(ch1_day4_village_clues.get("lincak", false)):
+				return _make_obj(
+					"kalirejo_quest_lincak",
+					"Mbah di Lincak Teras",
+					"[Hari 4] Cari busi genset bersama Jaka & Sari (%d/3): Tanya Mbah di Lincak Teras." % v_cnt,
+					"Petani pompa air baru saja lewat dan mengobrol dengan Mbah di lincak teras. Lanjutkan jalan bersama Jaka & Sari untuk menanyakan arahnya.",
+					"Lincak Teras (sisi timur gang Desa Kalirejo)",
+					"",
+					Vector2(TerrainBuilder.kalirejo_gang_x(84.5) + 4.0, 84.5)
+				)
+			return _make_obj(
+				"kalirejo_quest_sawah",
+				"Petani Pompa Air (Pematang Sawah)",
+				"[Hari 4] Cari busi genset bersama Jaka & Sari (%d/3): Ambil busi dari petani sawah." % v_cnt,
+				"Petani pompa air sudah turun ke pematang sawah belakang kampung. Jalan sampai ujung selatan gang bersama Jaka & Sari untuk mendapatkan busi genset cadangan.",
+				"Pematang & Saung Sawah (ujung selatan Desa Kalirejo)",
+				"",
+				Vector2(TerrainBuilder.kalirejo_gang_x(140.0), 148.5)
 			)
 		if not ch1_day4_returned_post:
 			return _make_obj(
@@ -2373,8 +2406,45 @@ func is_action_available(action_id: String) -> bool:
 			return day == 6 and ch1_day3_supplies_packed and not ch1_torn_pages_found
 		"ch1_bus_to_desa":
 			return day == 4 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV and get_day4_extra_log_count() >= 2 and not ch1_day4_desa_visited
-		"npc_talk_slamet", "npc_talk_karno", "npc_talk_teguh", "npc_talk_wiro", "npc_talk_udin", "npc_talk_dimas", "npc_talk_agus":
+		"npc_talk_slamet", "npc_talk_karno", "npc_talk_teguh", "npc_talk_wiro", "npc_talk_udin", "npc_talk_dimas", "npc_talk_agus", "kalirejo_quest_sumur", "kalirejo_quest_lincak", "kalirejo_quest_sawah":
 			return true
+		"kalirejo_quest_sumur":
+			if GameManager.current_day == 4:
+				AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_q_sumur.ogg", -1.0)
+				GameManager.push_notification("Ibu Warga di Sumur Kampung", "\"Oh, Mas Bima polhut baru sama teman-temannya ya? Kalau cari Mas Pardi yang punya mesin pompa air sawah, barusan lewat sini kok, tadi sempat ngobrol sama Mbah Wiro di lincak teras depan. Oh iya, dua minggu lalu Pak Darma juga sempat lewat gang sini buru-buru bawa tas lapangan.\"", 19.5)
+				if not bool(ch1_day4_village_clues.get("sumur", false)):
+					ch1_day4_village_clues["sumur"] = true
+					_add_log("Busi Genset & Jejak Pak Darma - Sumur Kampung", "Ibu warga di sumur mengarahkan Bima, Jaka, dan Sari ke Mbah Wiro di lincak teras untuk mencari Mas Pardi (petani pompa air), sekaligus menyebut Pak Darma sempat lewat gang kampung dua minggu lalu.")
+					quest_updated.emit()
+					GameManager.save_game()
+				return true
+			return handle_story_action("npc_talk_karno")
+		"kalirejo_quest_lincak":
+			if GameManager.current_day == 4:
+				AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_q_lincak.ogg", -1.0)
+				GameManager.push_notification("Mbah di Lincak Teras", "\"Iya, Le, tadi petani pompa airnya baru saja jalan ke selatan menuju pematang sawah belakang. Bilang saja butuh busi cadangan buat pos hutan. Kalau soal Pak Darma, dulu beliau sering mampir sini, katanya patok batas tua di balik sawah sana bergeser.\"", 29.5)
+				if not bool(ch1_day4_village_clues.get("lincak", false)):
+					ch1_day4_village_clues["lincak"] = true
+					_add_log("Busi Genset & Jejak Pak Darma - Lincak Teras", "Mbah di lincak teras memastikan petani pompa air baru saja turun ke pematang sawah belakang, dan mengingat Pak Darma pernah bercerita soal patok batas tua di balik sawah yang bergeser.")
+					quest_updated.emit()
+					GameManager.save_game()
+				return true
+			return handle_story_action("npc_talk_wiro")
+		"kalirejo_quest_sawah":
+			if GameManager.current_day == 4:
+				AudioManager.play_voice("res://assets/audio/voices/voice_kalirejo_q_sawah.ogg", -1.0)
+				GameManager.push_notification("Petani Pompa Air (Pematang Sawah)", "\"Wah, butuh busi genset buat Pos Sektor Empat ya, Mas? Untung di tas perkakas pompa airku masih ada satu busi dua tak baru, ambil saja buat jaga-jaga badai malam ini. Hati-hati ya Mas, Mbak, kemarin magrib kabut turun cepat banget dari kaki Gunung Sela.\"", 16.5)
+				if not bool(ch1_day4_village_clues.get("sawah", false)) or not ch1_busi_collected:
+					ch1_day4_village_clues["sawah"] = true
+					ch1_busi_collected = true
+					inventory_updated.emit()
+					grant_patrol_stipend("day4_kalirejo_survey", 15000, "Tanda Terima Kasih Warga Kalirejo")
+					_add_log("Busi Genset Didapat - Pematang Sawah", "Petani pompa air di pematang sawah memberikan satu busi 2-tak cadangan untuk genset Pos Sektor IV, dan memperingatkan Bima, Jaka, serta Sari soal kabut cepat dari kaki Gunung Sela.")
+					GameManager.push_notification("Item Kunci Didapat!", "Busi Genset Cadangan masuk ke Inventory HP. Kembali ke Halte Bus Desa Kalirejo sebelum badai turun!", 6.0)
+					quest_updated.emit()
+					GameManager.save_game()
+				return true
+			return handle_story_action("npc_talk_slamet")
 		"day4_talk_sari_jaka":
 			return (day == 4 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA and not ch1_day4_desa_visited) or (day == 5 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV and ch1_day5_darma_desk_checked and not ch1_day5_warned_sari_jaka)
 		"inspect_notice_board":
@@ -3117,13 +3187,6 @@ func handle_story_action(action_id: String) -> bool:
 				return true
 			if ch1_day4_desa_visited:
 				return false
-			ch1_day4_desa_visited = true
-			ch1_busi_collected = true
-			grant_patrol_stipend("day4_transport", 25000, "Uang Transport Dinas (Hari 4)")
-			add_consumable("herb", 1)
-			inventory_updated.emit()
-			_add_log("Hari 4 — Warung Desa Kalirejo", "Bertemu Jaka & Sari di Desa Kalirejo. Busi genset cadangan masuk ke Inventory HP, nomor HP Sari & Jaka tersimpan. Sari mencari Pak Darma yang mendadak hilang sebelum wawancara soal Dukuh Sela.")
-			GameManager.push_notification("Item Kunci Didapat", "Busi Genset Cadangan disimpan ke Inventory (Equipment HP).", 4.2)
 			GameManager.cutscene_requested.emit("ch1_day4_desa_meet")
 		"inspect_notice_board":
 			ch1_notice_board_inspected = true
@@ -3159,6 +3222,9 @@ func handle_story_action(action_id: String) -> bool:
 			return true
 		"ch1_bus_return_post":
 			if GameManager.current_day == 4 and ch1_day4_desa_visited and not ch1_day4_returned_post:
+				if not ch1_busi_collected:
+					GameManager.push_notification("Busi Genset Belum Didapat", "Stok warung kosong! Ikuti petunjuk Pak Slamet bersama Jaka & Sari menyusuri gang kampung menuju petani pompa air di pematang sawah dulu.", 5.2)
+					return false
 				ch1_day4_returned_post = true
 				GameManager.hour_of_day = clampf(GameManager.hour_of_day + 0.75, 14.0, 17.5)
 				GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
@@ -4361,6 +4427,7 @@ func serialize() -> Dictionary:
 		"ch1_day5_slept": ch1_day5_slept,
 		"ch1_day6_slept": ch1_day6_slept,
 		"ch1_day4_desa_visited": ch1_day4_desa_visited,
+		"ch1_day4_village_clues": ch1_day4_village_clues,
 		"ch1_busi_collected": ch1_busi_collected,
 		"ch1_busi_installed": ch1_busi_installed,
 		"ch1_day5_warned_sari_jaka": ch1_day5_warned_sari_jaka,
@@ -4563,6 +4630,7 @@ func deserialize(data: Dictionary) -> void:
 	ch1_day5_slept = bool(data.get("ch1_day5_slept", false))
 	ch1_day6_slept = bool(data.get("ch1_day6_slept", false))
 	ch1_day4_desa_visited = bool(data.get("ch1_day4_desa_visited", false))
+	ch1_day4_village_clues = data.get("ch1_day4_village_clues", {}).duplicate() if data.get("ch1_day4_village_clues") is Dictionary else {}
 	ch1_busi_collected = bool(data.get("ch1_busi_collected", false))
 	ch1_busi_installed = bool(data.get("ch1_busi_installed", false))
 	ch1_day5_warned_sari_jaka = bool(data.get("ch1_day5_warned_sari_jaka", false))
@@ -4735,6 +4803,25 @@ func grant_patrol_stipend(stipend_key: String, amount: int, reason: String) -> v
 	_add_log(reason, "Menerima %s untuk kebutuhan operasional lapangan di Desa Kalirejo." % format_rupiah(amount))
 	GameManager.push_notification(reason, "Saldo +%s (Total: %s)." % [format_rupiah(amount), format_rupiah(rupiah)], 4.0)
 	inventory_updated.emit()
+
+
+func get_day4_village_clue_count() -> int:
+	var cnt: int = 0
+	for k: String in ["sumur", "lincak", "sawah"]:
+		if bool(ch1_day4_village_clues.get(k, false)):
+			cnt += 1
+	return cnt
+
+func mark_day4_desa_meet_done() -> void:
+	if ch1_day4_desa_visited:
+		return
+	ch1_day4_desa_visited = true
+	grant_patrol_stipend("day4_transport", 25000, "Uang Transport Dinas (Hari 4)")
+	add_consumable("herb", 1)
+	inventory_updated.emit()
+	_add_log("Hari 4 - Warung Desa Kalirejo", "Stok busi genset di Warung Pak Slamet kosong, sehingga Pak Slamet mengarahkan ke petani pompa air di sawah belakang kampung. Jaka & Sari yang mendengar soal Pak Darma ikut menemani Bima berkeliling gang warga.")
+	quest_updated.emit()
+	GameManager.save_game()
 
 
 func _activate_titipan_if_new(titipan_id: String, title: String, desc: String) -> void:

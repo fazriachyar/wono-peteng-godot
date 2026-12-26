@@ -707,20 +707,30 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 		var wiro_porch_y: float = TerrainBuilder.height_at(18.5, 40.8, false) + 0.30
 		var west_porch_y: float = TerrainBuilder.height_at(-16.5, 40.8, false) + 0.30
 		var halte_pad_y: float = ch5_hy + 0.16
-		# Jaka & Sari bukan warga Desa Kalirejo — hanya mampir di Warung pada Hari 4
+		# Jaka & Sari bukan warga Desa Kalirejo — pada Hari 4 berada di pinggir timur warung sedang mengobrol sebelum menyaut ke Bima
 		if GameManager.current_day == 4:
-			var jaka_pos: Vector3 = Vector3(-1.35, warung_floor_y, 36.85)
-			var sari_pos: Vector3 = Vector3(1.35, warung_floor_y, 36.85)
+			var already_met_d4: bool = QuestManager.ch1_day4_desa_visited
+			var jaka_pos: Vector3 = Vector3(0.35, TerrainBuilder.height_at(0.35, 36.55, false), 36.55) if already_met_d4 else Vector3(3.45, TerrainBuilder.height_at(3.45, 37.6, false), 37.6)
+			var sari_pos: Vector3 = Vector3(1.35, TerrainBuilder.height_at(1.35, 36.85, false), 36.85) if already_met_d4 else Vector3(4.55, TerrainBuilder.height_at(4.55, 37.95, false), 37.95)
+			var jaka_yaw_d4: float = -150.0 if already_met_d4 else 75.0
+			var sari_yaw_d4: float = -135.0 if already_met_d4 else -105.0
 			var jaka_d: Dictionary = WorldBuilder._spawn_animated_npc(
 				hq_root, "NPC_Jaka_Desa", "res://assets/models/npcs/npc_jaka.glb",
-				jaka_pos, 162.0, "idle",
+				jaka_pos, jaka_yaw_d4, "idle" if already_met_d4 else "talking",
 				"Bicara dengan Jaka & Sari (Warung Desa Kalirejo)", "day4_talk_sari_jaka", 1.0, "jaka_desa"
 			)
 			var sari_d: Dictionary = WorldBuilder._spawn_animated_npc(
 				hq_root, "NPC_Sari_Desa", "res://assets/models/npcs/npc_sari.glb",
-				sari_pos, -162.0, "idle",
+				sari_pos, sari_yaw_d4, "idle",
 				"Bicara dengan Sari & Jaka (Warung Desa Kalirejo)", "day4_talk_sari_jaka", 1.0, "sari_desa"
 			)
+			if already_met_d4:
+				var j_int: Interactable = jaka_d.get("interact", null) as Interactable
+				if j_int != null:
+					j_int.enabled = false
+				var s_int: Interactable = sari_d.get("interact", null) as Interactable
+				if s_int != null:
+					s_int.enabled = false
 			ch1_sub_npcs["jaka"] = jaka_d
 			ch1_sub_npcs["sari"] = sari_d
 
@@ -748,6 +758,8 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 				c_def["pos"] as Vector3, float(c_def["yaw"]), str(c_def["anim"]),
 				str(c_def["prompt"]), str(c_def["act"]), 1.0, ""
 			)
+			if str(c_def["name"]) == "NPC_PakSlamet_Warung":
+				ch1_sub_npcs["slamet"] = nd
 			ChapterHelpers.configure_dynamic_npc(nd, c_def["pool"] as PackedStringArray, str(c_def["talk"]))
 			var inter_c: Interactable = nd.get("interact", null) as Interactable
 			if inter_c != null:
@@ -2408,18 +2420,18 @@ static func _spawn_kalirejo_living_npcs(hq_root: Node3D) -> void:
 		# B) Pasangan Warga Ngobrol di Sepanjang Gang Tanah (6 warga)
 		{"name": "NPC_GangChat1A", "glb": "res://assets/models/npcs/npc_warga_1.glb", "x": TerrainBuilder.kalirejo_gang_x(58.0) - 2.2, "z": 58.0, "y_off": 0.0, "yaw": 80.0, "anim": "Idle_Talking", "pool": PackedStringArray(["Idle_Talking", "Yes", "Idle"]), "talk": "Idle_Talking", "prompt": "Sapa Bapak Warga Kampung", "act": "npc_talk_teguh"},
 		{"name": "NPC_GangChat1B", "glb": "res://assets/models/npcs/npc_warga_3.glb", "x": TerrainBuilder.kalirejo_gang_x(58.5) - 0.8, "z": 58.6, "y_off": 0.0, "yaw": -105.0, "anim": "Idle_FoldArms", "pool": PackedStringArray(["Idle_FoldArms", "Yes", "Idle_Talking"]), "talk": "Idle_Talking", "prompt": "Sapa Sesepuh Gang Kampung", "act": "npc_talk_wiro"},
-		{"name": "NPC_SumurIbuA", "glb": "res://assets/models/npcs/npc_warga_2.glb", "x": TerrainBuilder.kalirejo_gang_x(78.0) - 3.6, "z": 77.6, "y_off": 0.0, "yaw": -85.0, "anim": "Interact", "pool": PackedStringArray(["Interact", "Idle_Talking", "Yes"]), "talk": "Idle_Talking", "prompt": "Sapa Ibu di Sumur Kampung", "act": "npc_talk_karno"},
-		{"name": "NPC_SumurIbuB", "glb": "res://assets/models/npcs/npc_resepsionis.glb", "x": TerrainBuilder.kalirejo_gang_x(78.0) - 3.4, "z": 79.1, "y_off": 0.0, "yaw": -135.0, "anim": "Idle_Talking", "pool": PackedStringArray(["Idle_Talking", "Idle", "Yes"]), "talk": "Idle_Talking", "prompt": "Sapa Tetangga di Dekat Sumur", "act": "npc_talk_karno"},
+		{"name": "NPC_SumurIbuA", "glb": "res://assets/models/npcs/npc_warga_2.glb", "x": TerrainBuilder.kalirejo_gang_x(78.0) - 3.6, "z": 77.6, "y_off": 0.0, "yaw": -85.0, "anim": "Interact", "pool": PackedStringArray(["Interact", "Idle_Talking", "Yes"]), "talk": "Idle_Talking", "prompt": "Sapa Ibu di Sumur Kampung", "act": "kalirejo_quest_sumur"},
+		{"name": "NPC_SumurIbuB", "glb": "res://assets/models/npcs/npc_resepsionis.glb", "x": TerrainBuilder.kalirejo_gang_x(78.0) - 3.4, "z": 79.1, "y_off": 0.0, "yaw": -135.0, "anim": "Idle_Talking", "pool": PackedStringArray(["Idle_Talking", "Idle", "Yes"]), "talk": "Idle_Talking", "prompt": "Sapa Tetangga di Dekat Sumur", "act": "kalirejo_quest_sumur"},
 		{"name": "NPC_GangChat2A", "glb": "res://assets/models/npcs/npc_phantom_village.glb", "x": TerrainBuilder.kalirejo_gang_x(102.0) + 2.3, "z": 102.0, "y_off": 0.0, "yaw": -75.0, "anim": "Idle_Talking", "pool": PackedStringArray(["Idle_Talking", "Idle", "Yes"]), "talk": "Idle_Talking", "prompt": "Sapa Pemuda Kampung", "act": "npc_talk_teguh"},
 		{"name": "NPC_GangChat2B", "glb": "res://assets/models/npcs/npc_warga_1.glb", "x": TerrainBuilder.kalirejo_gang_x(102.8) + 1.0, "z": 102.8, "y_off": 0.0, "yaw": 105.0, "anim": "Idle_FoldArms", "pool": PackedStringArray(["Idle_FoldArms", "Yes", "Idle"]), "talk": "Idle_Talking", "prompt": "Sapa Warga Ujung Gang", "act": "npc_talk_udin"},
 		# C) Warga Duduk Santai di Lincak/Bangku Halaman (3 warga)
 		{"name": "NPC_LincakSit1", "glb": "res://assets/models/npcs/npc_phantom_swamp.glb", "x": TerrainBuilder.kalirejo_gang_x(62.0) + 4.02, "z": 62.0, "y_off": 0.02, "yaw": -90.0, "anim": "Sitting_Idle", "pool": PackedStringArray(["Sitting_Idle", "Sitting_Talking"]), "talk": "Sitting_Talking", "prompt": "Sapa Warga Santai di Lincak", "act": "npc_talk_karno"},
-		{"name": "NPC_LincakSit2", "glb": "res://assets/models/npcs/npc_warga_3.glb", "x": TerrainBuilder.kalirejo_gang_x(84.5) + 4.02, "z": 84.5, "y_off": 0.02, "yaw": -90.0, "anim": "Sitting_Idle", "pool": PackedStringArray(["Sitting_Idle", "Sitting_Talking"]), "talk": "Sitting_Talking", "prompt": "Sapa Mbah yang Istirahat di Teras", "act": "npc_talk_wiro"},
+		{"name": "NPC_LincakSit2", "glb": "res://assets/models/npcs/npc_warga_3.glb", "x": TerrainBuilder.kalirejo_gang_x(84.5) + 4.02, "z": 84.5, "y_off": 0.02, "yaw": -90.0, "anim": "Sitting_Idle", "pool": PackedStringArray(["Sitting_Idle", "Sitting_Talking"]), "talk": "Sitting_Talking", "prompt": "Sapa Mbah yang Istirahat di Teras", "act": "kalirejo_quest_lincak"},
 		{"name": "NPC_LincakSit3", "glb": "res://assets/models/npcs/npc_warga_2.glb", "x": TerrainBuilder.kalirejo_gang_x(121.0) - 4.02, "z": 121.0, "y_off": 0.02, "yaw": 90.0, "anim": "Sitting_Idle", "pool": PackedStringArray(["Sitting_Idle", "Sitting_Talking"]), "talk": "Sitting_Talking", "prompt": "Sapa Ibu di Dekat Sawah", "act": "npc_talk_karno"},
 		# D) Petani di Sawah & Saung Sawah (3 petani!)
-		{"name": "NPC_PetaniSaung1", "glb": "res://assets/models/npcs/npc_warga_1.glb", "x": gx_end + 7.9, "z": 141.6, "y_off": 0.56, "yaw": 25.0, "anim": "Sitting_Idle", "pool": PackedStringArray(["Sitting_Idle", "Sitting_Talking"]), "talk": "Sitting_Talking", "prompt": "Sapa Petani di Saung Sawah", "act": "npc_talk_teguh"},
-		{"name": "NPC_PetaniSaung2", "glb": "res://assets/models/npcs/npc_phantom_bridge.glb", "x": gx_end + 9.1, "z": 141.8, "y_off": 0.56, "yaw": -45.0, "anim": "Idle_Talking", "pool": PackedStringArray(["Idle_Talking", "Idle_FoldArms", "Yes"]), "talk": "Idle_Talking", "prompt": "Sapa Petani Istirahat di Saung", "act": "npc_talk_slamet"},
-		{"name": "NPC_PetaniPematang", "glb": "res://assets/models/npcs/npc_warga_3.glb", "x": gx_end + sin((148.5 - 140.0) * 0.085) * 1.45 - 0.15, "z": 148.5, "y_off": 0.10, "yaw": 95.0, "anim": "Interact", "pool": PackedStringArray(["Interact", "Idle", "Idle_FoldArms"]), "talk": "Idle_Talking", "prompt": "Sapa Petani yang Mengatur Air Sawah", "act": "npc_talk_wiro"},
+		{"name": "NPC_PetaniSaung1", "glb": "res://assets/models/npcs/npc_warga_1.glb", "x": gx_end + 7.9, "z": 141.6, "y_off": 0.56, "yaw": 25.0, "anim": "Sitting_Idle", "pool": PackedStringArray(["Sitting_Idle", "Sitting_Talking"]), "talk": "Sitting_Talking", "prompt": "Sapa Petani di Saung Sawah", "act": "kalirejo_quest_sawah"},
+		{"name": "NPC_PetaniSaung2", "glb": "res://assets/models/npcs/npc_phantom_bridge.glb", "x": gx_end + 9.1, "z": 141.8, "y_off": 0.56, "yaw": -45.0, "anim": "Idle_Talking", "pool": PackedStringArray(["Idle_Talking", "Idle_FoldArms", "Yes"]), "talk": "Idle_Talking", "prompt": "Sapa Petani Istirahat di Saung", "act": "kalirejo_quest_sawah"},
+		{"name": "NPC_PetaniPematang", "glb": "res://assets/models/npcs/npc_warga_3.glb", "x": gx_end + sin((148.5 - 140.0) * 0.085) * 1.45 - 0.15, "z": 148.5, "y_off": 0.10, "yaw": 95.0, "anim": "Interact", "pool": PackedStringArray(["Interact", "Idle", "Idle_FoldArms"]), "talk": "Idle_Talking", "prompt": "Sapa Petani yang Mengatur Air Sawah", "act": "kalirejo_quest_sawah"},
 	]
 	for cd: Dictionary in crowd_defs:
 		if active_wp == int(GameManager.WorldPhase.UNEASY) and not uneasy_keep.has(str(cd["name"])):

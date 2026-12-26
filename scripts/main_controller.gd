@@ -85,6 +85,7 @@ var _ch2_fork_visits: int = 0
 var _ch2_in_fork_zone: bool = false
 var _ch1_hendra: Dictionary = {}
 var _ch1_sub_npcs: Dictionary = {}
+var _day4_companion_anim_state: Dictionary = {}
 var _ch1_transit_bus: Node3D = null
 var _genset_obj: Node3D = null
 var _fuel_obj: Interactable = null
@@ -349,6 +350,7 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	_ch4_lorry_tween = null
 	_ch1_hendra = {}
 	_ch1_sub_npcs = {}
+	_day4_companion_anim_state.clear()
 	_ch1_transit_bus = null
 	_genset_obj = null
 	_fuel_obj = null
@@ -1124,6 +1126,7 @@ func _process(delta: float) -> void:
 	var fatigue_bio: float = clampf((28.0 - GameManager.stamina) / 28.0, 0.0, 1.0)
 	AudioManager.update_bio_audio(tension_bio, fatigue_bio, not tc_on)
 	if not tc_on:
+		_update_day4_kalirejo_companions(delta)
 		_update_ch1_night_anomaly(delta)
 		_update_ambient_micro_events(delta)
 
@@ -2019,19 +2022,28 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_bus_depart.ogg", -1.2)
 			subtitle = "Bima: \"Beres. Busi cadangan genset di pos udah habis nih. Mumpung masih siang, ke halte dulu deh naik bus ke Warung Kalirejo cari gantinya.\""
 		"ch1_day4_desa_meet":
-			_story_cs_duration = 55.0
+			_story_cs_duration = 71.5
 			var wy4: float = TerrainBuilder.height_at(0.0, 40.5, false) + 0.24
-			_spawn_story_bima(Vector3(0.0, TerrainBuilder.height_at(0.0, 34.4, false), 34.4), 0.0, "idle")
-			_story_cs_cam_start = Vector3(-3.6, wy4 + 1.72, 33.4)
-			_story_cs_cam_end = Vector3(3.6, wy4 + 1.66, 33.6)
-			_story_cs_look_start = Vector3(0.0, wy4 + 1.38, 36.5)
-			_story_cs_look_end = Vector3(0.0, wy4 + 1.38, 36.2)
+			_spawn_story_bima(Vector3(-0.6, TerrainBuilder.height_at(-0.6, 30.8, false), 30.8), atan2(-0.95, 5.8), "walk")
+			_story_cs_cam_start = Vector3(2.8, wy4 + 2.05, 29.2)
+			_story_cs_cam_end = Vector3(2.5, wy4 + 1.72, 33.0)
+			_story_cs_look_start = Vector3(-0.8, wy4 + 1.35, 34.5)
+			_story_cs_look_end = Vector3(0.2, wy4 + 1.35, 37.8)
 			if _ch1_sub_npcs.has("jaka") and _ch1_sub_npcs["jaka"] is Dictionary:
+				var j_nd_s: Node3D = _ch1_sub_npcs["jaka"].get("node", null) as Node3D
+				if is_instance_valid(j_nd_s):
+					j_nd_s.position = Vector3(3.45, TerrainBuilder.height_at(3.45, 37.6, false), 37.6)
+					j_nd_s.rotation.y = deg_to_rad(75.0)
 				WorldBuilder.play_npc_animation(_ch1_sub_npcs["jaka"].get("anim", null) as AnimationPlayer, "talking")
 			if _ch1_sub_npcs.has("sari") and _ch1_sub_npcs["sari"] is Dictionary:
+				var s_nd_s: Node3D = _ch1_sub_npcs["sari"].get("node", null) as Node3D
+				if is_instance_valid(s_nd_s):
+					s_nd_s.position = Vector3(4.55, TerrainBuilder.height_at(4.55, 37.95, false), 37.95)
+					s_nd_s.rotation.y = deg_to_rad(-105.0)
 				WorldBuilder.play_npc_animation(_ch1_sub_npcs["sari"].get("anim", null) as AnimationPlayer, "idle")
-			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_desa_meet.ogg", -1.0)
-			subtitle = "Jaka: \"Eh, permisi Mas, petugas baru di Pos Sektor Empat, ya? Kebetulan banget ketemu di sini. Aku Jaka, ini temanku Sari.\""
+			if _ch1_sub_npcs.has("slamet") and _ch1_sub_npcs["slamet"] is Dictionary:
+				WorldBuilder.play_npc_animation(_ch1_sub_npcs["slamet"].get("anim", null) as AnimationPlayer, "Idle_FoldArms")
+			subtitle = "Bima berjalan menuju Warung Desa Kalirejo untuk mencari busi cadangan genset..."
 		"ch1_bus_to_office":
 			_story_cs_duration = 10.8
 			var hy_b5: float = TerrainBuilder.height_at(-2.2, 58.0, false)
@@ -3019,44 +3031,117 @@ func _update_story_cutscene(delta: float) -> void:
 		if _story_cs_time >= (_story_cs_duration - 1.2) and mobile_hud.has_method("set_cutscene_fade"):
 			mobile_hud.call("set_cutscene_fade", clampf((_story_cs_time - (_story_cs_duration - 1.2)) / 1.1, 0.0, 1.0))
 	elif _story_cs_id == "ch1_day4_desa_meet":
-		menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, ease_t)
-		menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, ease_t), Vector3.UP)
-		if _story_cs_time >= 7.6 and _story_cs_beat < 1:
+		var wy4_u: float = TerrainBuilder.height_at(0.0, 40.5, false) + 0.24
+		var j_nd_u: Node3D = _ch1_sub_npcs["jaka"].get("node", null) as Node3D if (_ch1_sub_npcs.has("jaka") and _ch1_sub_npcs["jaka"] is Dictionary) else null
+		var s_nd_u: Node3D = _ch1_sub_npcs["sari"].get("node", null) as Node3D if (_ch1_sub_npcs.has("sari") and _ch1_sub_npcs["sari"] is Dictionary) else null
+		var j_an_u: AnimationPlayer = _ch1_sub_npcs["jaka"].get("anim", null) as AnimationPlayer if (_ch1_sub_npcs.has("jaka") and _ch1_sub_npcs["jaka"] is Dictionary) else null
+		var s_an_u: AnimationPlayer = _ch1_sub_npcs["sari"].get("anim", null) as AnimationPlayer if (_ch1_sub_npcs.has("sari") and _ch1_sub_npcs["sari"] is Dictionary) else null
+		var sl_an_u: AnimationPlayer = _ch1_sub_npcs["slamet"].get("anim", null) as AnimationPlayer if (_ch1_sub_npcs.has("slamet") and _ch1_sub_npcs["slamet"] is Dictionary) else null
+		# Fase 0 (0.0 - 3.4s): Bima berjalan dari tepi jalan menuju depan Warung Pak Slamet
+		if _story_cs_time < 3.4:
+			var wt_d4: float = clampf(_story_cs_time / 3.4, 0.0, 1.0)
+			var we_d4: float = wt_d4 * wt_d4 * (3.0 - 2.0 * wt_d4)
+			var bx_d4: float = lerpf(-0.6, -1.55, we_d4)
+			var bz_d4: float = lerpf(30.8, 36.6, we_d4)
+			if is_instance_valid(_story_bima):
+				_story_bima.position = Vector3(bx_d4, TerrainBuilder.height_at(bx_d4, bz_d4, false), bz_d4)
+				_story_bima.rotation.y = atan2(-0.95, 5.8)
+			menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, we_d4)
+			menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, we_d4), Vector3.UP)
+		else:
+			# Kamera dinamis: menyorot obrolan Bima & Pak Slamet, lalu bergeser ke trio bersama Jaka & Sari
+			var cam_t_d4: float = clampf((_story_cs_time - 3.4) / 67.0, 0.0, 1.0)
+			var cam_pos_d4: Vector3 = Vector3(2.5, wy4_u + 1.72, 33.0).lerp(Vector3(-2.6, wy4_u + 1.66, 33.4), cam_t_d4)
+			var look_pos_d4: Vector3 = Vector3(-1.3, wy4_u + 1.38, 38.2).lerp(Vector3(0.35, wy4_u + 1.38, 36.7), clampf((_story_cs_time - 28.0) / 8.0, 0.0, 1.0))
+			menu_camera.global_position = cam_pos_d4
+			menu_camera.look_at(look_pos_d4, Vector3.UP)
+		# Beat 1 (3.4s): Bima tiba di depan warung & bertanya ke Pak Slamet
+		if _story_cs_time >= 3.4 and _story_cs_beat < 1:
 			_story_cs_beat = 1
-			if _ch1_sub_npcs.has("jaka") and _ch1_sub_npcs["jaka"] is Dictionary:
-				WorldBuilder.play_npc_animation(_ch1_sub_npcs["jaka"].get("anim", null) as AnimationPlayer, "idle")
+			if is_instance_valid(_story_bima):
+				_story_bima.position = Vector3(-1.55, TerrainBuilder.height_at(-1.55, 36.6, false), 36.6)
+				_story_bima.rotation.y = atan2(-1.9 - (-1.55), 39.2 - 36.6)
 			if is_instance_valid(_story_bima_anim):
 				WorldBuilder.play_npc_animation(_story_bima_anim, "talking")
-			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_bima_desa_reply.ogg", -1.0)
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_bima_warung.ogg", -1.0)
 			if mobile_hud.has_method("set_cutscene_subtitle"):
-				mobile_hud.call("set_cutscene_subtitle", "Bima: \"Oh, iya Mas, aku Bima. Ini lagi nyari busi cadangan buat genset pos, tapi stok di warung ternyata lagi kosong.\"")
-		if _story_cs_time >= 15.8 and _story_cs_beat < 2:
+				mobile_hud.call("set_cutscene_subtitle", "Bima: \"Permisi, Pak Slamet. Saya Bima, polhut baru yang gantiin Pak Darma di Pos Sektor Empat. Mau cari busi cadangan buat genset dua tak di pos, punya stok nggak ya Pak? Malam ini takutnya hujan badai.\"")
+		# Beat 2 (14.6s): Pak Slamet menjawab stok kosong & mengarahkan ke petani pompa air di gang warga
+		if _story_cs_time >= 14.6 and _story_cs_beat < 2:
 			_story_cs_beat = 2
 			if is_instance_valid(_story_bima_anim):
 				WorldBuilder.play_npc_animation(_story_bima_anim, "idle")
-			if _ch1_sub_npcs.has("jaka") and _ch1_sub_npcs["jaka"] is Dictionary:
-				WorldBuilder.play_npc_animation(_ch1_sub_npcs["jaka"].get("anim", null) as AnimationPlayer, "talking")
-			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_jaka_busi.ogg", -1.0)
+			if sl_an_u != null:
+				WorldBuilder.play_npc_animation(sl_an_u, "Idle_Talking")
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_slamet_warung.ogg", -1.0)
 			if mobile_hud.has_method("set_cutscene_subtitle"):
-				mobile_hud.call("set_cutscene_subtitle", "Jaka: \"Lho, cari busi genset? Di mobilku ada satu cadangan nggak kepake, ambil aja Mas. Oh ya, mumpung ketemu, Sari dari tadi nyari info soal petugas sebelum Mas, Pak Darma.\"")
-		if _story_cs_time >= 27.0 and _story_cs_beat < 3:
+				mobile_hud.call("set_cutscene_subtitle", "Pak Slamet: \"Waduh, kebetulan busi genset di warung lagi kosong, Mas Bima. Kalau butuh hari ini, coba masuk aja ke gang warga di belakang warung. Ada petani pompa air di pematang sawah selatan yang biasanya nyimpen busi cadangan.\"")
+		# Jaka & Sari menoleh ke arah Bima saat mendengar nama Pak Darma
+		if _story_cs_time >= 16.5 and _story_cs_time < 30.7:
+			if is_instance_valid(j_nd_u):
+				j_nd_u.rotation.y = lerp_angle(j_nd_u.rotation.y, atan2(-1.55 - j_nd_u.position.x, 36.6 - j_nd_u.position.z), minf(1.0, delta * 3.5))
+			if is_instance_valid(s_nd_u):
+				s_nd_u.rotation.y = lerp_angle(s_nd_u.rotation.y, atan2(-1.55 - s_nd_u.position.x, 36.6 - s_nd_u.position.z), minf(1.0, delta * 3.0))
+		# Beat 3 (30.7s): Jaka menyaut dari pinggir warung lalu berjalan mendekat bersama Sari
+		if _story_cs_time >= 30.7 and _story_cs_beat < 3:
 			_story_cs_beat = 3
-			if _ch1_sub_npcs.has("jaka") and _ch1_sub_npcs["jaka"] is Dictionary:
-				WorldBuilder.play_npc_animation(_ch1_sub_npcs["jaka"].get("anim", null) as AnimationPlayer, "idle")
-			if _ch1_sub_npcs.has("sari") and _ch1_sub_npcs["sari"] is Dictionary:
-				WorldBuilder.play_npc_animation(_ch1_sub_npcs["sari"].get("anim", null) as AnimationPlayer, "talking")
-			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_sari_darma.ogg", -1.0)
+			if sl_an_u != null:
+				WorldBuilder.play_npc_animation(sl_an_u, "Idle_FoldArms")
+			if j_an_u != null:
+				WorldBuilder.play_npc_animation(j_an_u, "walk")
+			if s_an_u != null:
+				WorldBuilder.play_npc_animation(s_an_u, "walk")
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_jaka_saut.ogg", -1.0)
 			if mobile_hud.has_method("set_cutscene_subtitle"):
-				mobile_hud.call("set_cutscene_subtitle", "Sari: \"Halo Mas Bima, aku Sari. Maaf langsung nanya, sebelumnya aku sempat janji ketemu Pak Darma buat wawancara riset soal Dukuh Sela, tapi beliau mendadak hilang tanpa kabar. Mas Bima tahu beliau sekarang di mana?\"")
-		if _story_cs_time >= 41.5 and _story_cs_beat < 4:
-			_story_cs_beat = 4
-			if _ch1_sub_npcs.has("sari") and _ch1_sub_npcs["sari"] is Dictionary:
-				WorldBuilder.play_npc_animation(_ch1_sub_npcs["sari"].get("anim", null) as AnimationPlayer, "idle")
+				mobile_hud.call("set_cutscene_subtitle", "Jaka: \"Eh, sebentar Mas! Maaf nimbrung ya, tadi nggak sengaja denger. Mas polhut baru yang gantiin Pak Darma di Pos Sektor Empat? Kebetulan banget! Aku Jaka, ini temanku Sari.\"")
+		# Animasi jalan Jaka & Sari mendekat dari pinggir timur warung (30.7s - 33.9s)
+		if _story_cs_time >= 30.7 and _story_cs_time < 33.9:
+			var mt_d4: float = clampf((_story_cs_time - 30.7) / 3.2, 0.0, 1.0)
+			var me_d4: float = mt_d4 * mt_d4 * (3.0 - 2.0 * mt_d4)
+			if is_instance_valid(j_nd_u):
+				var jx_d4: float = lerpf(3.45, 0.35, me_d4)
+				var jz_d4: float = lerpf(37.6, 36.55, me_d4)
+				j_nd_u.position = Vector3(jx_d4, TerrainBuilder.height_at(jx_d4, jz_d4, false), jz_d4)
+				j_nd_u.rotation.y = atan2(0.35 - 3.45, 36.55 - 37.6)
+			if is_instance_valid(s_nd_u):
+				var sx_d4: float = lerpf(4.55, 1.35, me_d4)
+				var sz_d4: float = lerpf(37.95, 36.85, me_d4)
+				s_nd_u.position = Vector3(sx_d4, TerrainBuilder.height_at(sx_d4, sz_d4, false), sz_d4)
+				s_nd_u.rotation.y = atan2(1.35 - 4.55, 36.85 - 37.95)
+			if is_instance_valid(_story_bima):
+				_story_bima.rotation.y = lerp_angle(_story_bima.rotation.y, atan2(0.8 - (-1.55), 36.7 - 36.6), minf(1.0, delta * 4.5))
+		elif _story_cs_time >= 33.9 and _story_cs_beat == 3:
+			_story_cs_beat = 31
+			if is_instance_valid(j_nd_u):
+				j_nd_u.position = Vector3(0.35, TerrainBuilder.height_at(0.35, 36.55, false), 36.55)
+				j_nd_u.rotation.y = atan2(-1.55 - 0.35, 36.6 - 36.55)
+			if is_instance_valid(s_nd_u):
+				s_nd_u.position = Vector3(1.35, TerrainBuilder.height_at(1.35, 36.85, false), 36.85)
+				s_nd_u.rotation.y = atan2(-1.55 - 1.35, 36.6 - 36.85)
+			if j_an_u != null:
+				WorldBuilder.play_npc_animation(j_an_u, "talking")
+			if s_an_u != null:
+				WorldBuilder.play_npc_animation(s_an_u, "idle")
+		# Beat 4 (42.0s): Sari memperkenalkan diri & minta ikut menemani keliling kampung mencari Pak Darma
+		if _story_cs_time >= 42.0 and _story_cs_beat < 40:
+			_story_cs_beat = 40
+			if j_an_u != null:
+				WorldBuilder.play_npc_animation(j_an_u, "idle")
+			if s_an_u != null:
+				WorldBuilder.play_npc_animation(s_an_u, "talking")
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_sari_ikut.ogg", -1.0)
+			if mobile_hud.has_method("set_cutscene_subtitle"):
+				mobile_hud.call("set_cutscene_subtitle", "Sari: \"Halo Mas Bima. Maaf langsung nanya, aku ada janji wawancara riset Dukuh Sela sama Pak Darma, tapi beliau mendadak hilang tanpa kabar. Sekalian Mas cari busi ke gang warga, boleh kami ikut nemenin keliling kampung? Siapa tahu warga ada yang lihat beliau.\"")
+		# Beat 5 (59.5s): Bima menyetujui & mengajak mereka bertiga masuk gang warga
+		if _story_cs_time >= 59.5 and _story_cs_beat < 50:
+			_story_cs_beat = 50
+			if s_an_u != null:
+				WorldBuilder.play_npc_animation(s_an_u, "idle")
 			if is_instance_valid(_story_bima_anim):
 				WorldBuilder.play_npc_animation(_story_bima_anim, "talking")
-			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_bima_darma_unknown.ogg", -1.0)
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_bima_ajak.ogg", -1.0)
 			if mobile_hud.has_method("set_cutscene_subtitle"):
-				mobile_hud.call("set_cutscene_subtitle", "Bima: \"Waduh, jujur aku sendiri belum terlalu kenal sama Pak Darma, Mbak. Dari pertama aku masuk dinas di Pos Sektor Empat, belum pernah ketemu beliau sama sekali. Nanti aku coba tanyain langsung ke Pak Hendra di kantor dinas.\"")
+				mobile_hud.call("set_cutscene_subtitle", "Bima: \"Wah, aku sendiri juga belum pernah ketemu Pak Darma sejak masuk dinas. Boleh banget, Mbak Sari, Mas Jaka. Ayo kita jalan bareng masuk gang warga, sekalian tanya di mana petani pompa airnya.\"")
 	elif _story_cs_id == "ch1_day5_hendra_office":
 		menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, ease_t)
 		menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, ease_t), Vector3.UP)
@@ -3450,16 +3535,39 @@ func _finish_story_cutscene() -> void:
 				TitleCardHelper.get_date_for_day(GameManager.current_day),
 				"13:15 WIB",
 				"Perbatasan Selatan Sektor IV",
-				Callable()
+				Callable(self, "_start_day4_desa_arrival_cutscene")
 			)
+		else:
+			_start_day4_desa_arrival_cutscene()
 	elif finished_id == "ch1_day4_desa_meet":
 		if _ch1_sub_npcs.has("jaka") and _ch1_sub_npcs["jaka"] is Dictionary:
+			var j_nd_f: Node3D = _ch1_sub_npcs["jaka"].get("node", null) as Node3D
+			if is_instance_valid(j_nd_f):
+				j_nd_f.position = Vector3(0.35, TerrainBuilder.height_at(0.35, 36.55, false), 36.55)
+				j_nd_f.rotation.y = atan2(-1.55 - 0.35, 36.6 - 36.55)
+			var j_in_f: Interactable = _ch1_sub_npcs["jaka"].get("interact", null) as Interactable
+			if j_in_f != null:
+				j_in_f.enabled = false
 			WorldBuilder.play_npc_animation(_ch1_sub_npcs["jaka"].get("anim", null) as AnimationPlayer, "idle")
 		if _ch1_sub_npcs.has("sari") and _ch1_sub_npcs["sari"] is Dictionary:
+			var s_nd_f: Node3D = _ch1_sub_npcs["sari"].get("node", null) as Node3D
+			if is_instance_valid(s_nd_f):
+				s_nd_f.position = Vector3(1.35, TerrainBuilder.height_at(1.35, 36.85, false), 36.85)
+				s_nd_f.rotation.y = atan2(-1.55 - 1.35, 36.6 - 36.85)
+			var s_in_f: Interactable = _ch1_sub_npcs["sari"].get("interact", null) as Interactable
+			if s_in_f != null:
+				s_in_f.enabled = false
 			WorldBuilder.play_npc_animation(_ch1_sub_npcs["sari"].get("anim", null) as AnimationPlayer, "idle")
+		if _ch1_sub_npcs.has("slamet") and _ch1_sub_npcs["slamet"] is Dictionary:
+			WorldBuilder.play_npc_animation(_ch1_sub_npcs["slamet"].get("anim", null) as AnimationPlayer, "Idle_FoldArms")
 		if _ch1_sub_npcs.has("hendra") and _ch1_sub_npcs["hendra"] is Dictionary:
 			WorldBuilder.play_npc_animation(_ch1_sub_npcs["hendra"].get("anim", null) as AnimationPlayer, "idle")
-		GameManager.push_notification("Kontak Baru & Pesan HP", "Nomor Sari & Jaka tersimpan di aplikasi Pesan HP. Kembali ke halte untuk naik bus sore ke Pos Sektor IV!", 6.0)
+		if player != null:
+			var py_d4: float = TerrainBuilder.height_at(-1.1, 36.2, false)
+			player.teleport_to(Vector3(-1.1, py_d4 + 0.14, 36.2), PI)
+		_day4_companion_anim_state.clear()
+		QuestManager.mark_day4_desa_meet_done()
+		GameManager.push_notification("Keliling Kampung Bersama Jaka & Sari", "Jaka & Sari ikut menemanimu masuk gang warga! Ikuti petunjuk Pak Slamet mencari petani pompa air di pematang sawah.", 6.5)
 	elif finished_id == "ch1_bus_to_office":
 		if is_instance_valid(_ch1_transit_bus):
 			_ch1_transit_bus.queue_free()
@@ -6695,3 +6803,77 @@ func _update_phantom_apparitions(delta: float) -> void:
 			var tw: Tween = ph.create_tween()
 			tw.tween_property(ph, "scale", Vector3(0.05, 1.35, 0.05), 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 			tw.tween_callback(ph.queue_free)
+
+
+func _start_day4_desa_arrival_cutscene() -> void:
+	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_1:
+		return
+	if GameManager.ch1_sub_zone != GameManager.Ch1SubZone.DESA_PENYANGGA:
+		return
+	if GameManager.current_day != 4 or QuestManager.ch1_day4_desa_visited:
+		return
+	_start_story_cutscene("ch1_day4_desa_meet")
+
+
+func _update_day4_kalirejo_companions(delta: float) -> void:
+	if player == null:
+		return
+	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_1:
+		return
+	if GameManager.ch1_sub_zone != GameManager.Ch1SubZone.DESA_PENYANGGA:
+		return
+	if GameManager.current_day != 4 or not QuestManager.ch1_day4_desa_visited or QuestManager.ch1_day4_returned_post:
+		return
+	var p_pos: Vector3 = player.global_position
+	var fwd: Vector3 = -player.global_transform.basis.z
+	fwd.y = 0.0
+	if fwd.length_squared() < 0.001:
+		fwd = Vector3(0.0, 0.0, 1.0)
+	else:
+		fwd = fwd.normalized()
+	var right: Vector3 = Vector3(fwd.z, 0.0, -fwd.x)
+	var specs: Array[Dictionary] = [
+		{"key": "jaka", "back": 1.85, "side": -1.15},
+		{"key": "sari", "back": 2.15, "side": 1.15},
+	]
+	for sp: Dictionary in specs:
+		var ck: String = str(sp["key"])
+		if not _ch1_sub_npcs.has(ck) or not (_ch1_sub_npcs[ck] is Dictionary):
+			continue
+		var c_node: Node3D = _ch1_sub_npcs[ck].get("node", null) as Node3D
+		var c_anim: AnimationPlayer = _ch1_sub_npcs[ck].get("anim", null) as AnimationPlayer
+		if not is_instance_valid(c_node):
+			continue
+		var tgt: Vector3 = p_pos - fwd * float(sp["back"]) + right * float(sp["side"])
+		var dx: float = tgt.x - c_node.position.x
+		var dz: float = tgt.z - c_node.position.z
+		var dist_sq: float = dx * dx + dz * dz
+		var cur_st: String = str(_day4_companion_anim_state.get(ck, "idle"))
+		if dist_sq > 324.0:
+			var ny_tp: float = TerrainBuilder.height_at(tgt.x, tgt.z, false)
+			c_node.position = Vector3(tgt.x, ny_tp, tgt.z)
+			if cur_st != "idle":
+				_day4_companion_anim_state[ck] = "idle"
+				WorldBuilder.play_npc_animation(c_anim, "idle")
+			continue
+		var stop_r: float = 0.82 if cur_st == "walk" else 1.45
+		if dist_sq > stop_r * stop_r:
+			var dist: float = sqrt(dist_sq)
+			var spd: float = clampf(dist * 1.45, 1.85, 4.35)
+			var step_d: float = minf(dist, spd * delta)
+			var nx: float = c_node.position.x + (dx / dist) * step_d
+			var nz: float = c_node.position.z + (dz / dist) * step_d
+			var ny: float = TerrainBuilder.height_at(nx, nz, false)
+			c_node.position = Vector3(nx, ny, nz)
+			c_node.rotation.y = lerp_angle(c_node.rotation.y, atan2(dx, dz), minf(1.0, delta * 7.5))
+			if cur_st != "walk":
+				_day4_companion_anim_state[ck] = "walk"
+				WorldBuilder.play_npc_animation(c_anim, "walk")
+		else:
+			var pdx: float = p_pos.x - c_node.position.x
+			var pdz: float = p_pos.z - c_node.position.z
+			if pdx * pdx + pdz * pdz > 0.04:
+				c_node.rotation.y = lerp_angle(c_node.rotation.y, atan2(pdx, pdz), minf(1.0, delta * 4.0))
+			if cur_st != "idle":
+				_day4_companion_anim_state[ck] = "idle"
+				WorldBuilder.play_npc_animation(c_anim, "idle")
