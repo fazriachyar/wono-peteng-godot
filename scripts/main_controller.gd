@@ -2995,6 +2995,8 @@ func _update_story_cutscene(delta: float) -> void:
 		menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, ease_t), Vector3.UP)
 		if _story_cs_time >= 14.0 and _story_cs_beat < 1:
 			_story_cs_beat = 1
+			if _ch1_sub_npcs.has("hendra") and _ch1_sub_npcs["hendra"] is Dictionary:
+				WorldBuilder.play_npc_animation(_ch1_sub_npcs["hendra"].get("anim", null) as AnimationPlayer, "idle")
 			if is_instance_valid(_story_bima_anim):
 				WorldBuilder.play_npc_animation(_story_bima_anim, "talking")
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day5_hendra_b1.ogg", -1.0)
@@ -3002,6 +3004,10 @@ func _update_story_cutscene(delta: float) -> void:
 				mobile_hud.call("set_cutscene_subtitle", "Bima: \"Maaf Pak, kemarin di Desa Kalirejo warga dan peneliti bernama Sari bilang Pak Darma menghilang tanpa kabar, dan saya seperti dengar suara beliau di HT.\"")
 		if _story_cs_time >= 26.0 and _story_cs_beat < 2:
 			_story_cs_beat = 2
+			if is_instance_valid(_story_bima_anim):
+				WorldBuilder.play_npc_animation(_story_bima_anim, "idle")
+			if _ch1_sub_npcs.has("hendra") and _ch1_sub_npcs["hendra"] is Dictionary:
+				WorldBuilder.play_npc_animation(_ch1_sub_npcs["hendra"].get("anim", null) as AnimationPlayer, "talking")
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day5_hendra_b2.ogg", -1.0)
 			if mobile_hud.has_method("set_cutscene_subtitle"):
 				mobile_hud.call("set_cutscene_subtitle", "Pak Hendra: \"Kamu terlalu banyak mendengar cerita mistis warga. Pak Darma sedang cuti berobat, berkas cutinya saya sendiri yang tanda tangani.\"")
@@ -3384,6 +3390,8 @@ func _finish_story_cutscene() -> void:
 			WorldBuilder.play_npc_animation(_ch1_sub_npcs["jaka"].get("anim", null) as AnimationPlayer, "idle")
 		if _ch1_sub_npcs.has("sari") and _ch1_sub_npcs["sari"] is Dictionary:
 			WorldBuilder.play_npc_animation(_ch1_sub_npcs["sari"].get("anim", null) as AnimationPlayer, "idle")
+		if _ch1_sub_npcs.has("hendra") and _ch1_sub_npcs["hendra"] is Dictionary:
+			WorldBuilder.play_npc_animation(_ch1_sub_npcs["hendra"].get("anim", null) as AnimationPlayer, "idle")
 		GameManager.push_notification("Kontak Baru & Pesan HP", "Nomor Sari & Jaka tersimpan di aplikasi Pesan HP. Kembali ke halte untuk naik bus sore ke Pos Sektor IV!", 6.0)
 	elif finished_id == "ch1_bus_to_office":
 		if is_instance_valid(_ch1_transit_bus):
@@ -3838,7 +3846,7 @@ func _sync_ch3_npcs() -> void:
 			s_int.collision_layer = 4 if (show_sari and not QuestManager.ch3_talked_sari) else 0
 		if show_sari:
 			var s_anim: AnimationPlayer = _ch3_npcs["sari"].get("anim", null) as AnimationPlayer
-			WorldBuilder.play_npc_animation(s_anim, "talking" if QuestManager.ch3_talked_sari else "crouching_idle")
+			WorldBuilder.play_npc_animation(s_anim, "idle" if QuestManager.ch3_talked_sari else "crouching_idle")
 	if _ch3_npcs.has("jaka") and _ch3_npcs["jaka"] is Dictionary:
 		var j_node: Node3D = _ch3_npcs["jaka"].get("node", null) as Node3D
 		var j_int: Interactable = _ch3_npcs["jaka"].get("interact", null) as Interactable
@@ -3940,7 +3948,7 @@ func _sync_ch4_props(instant: bool = false) -> void:
 				"shelter_anim": "idle" if QuestManager.ch4_talked_darma else "disappointed",
 				"shelter_action": "ch4_talk_darma", "shelter_prompt": "Koordinasi dengan Pak Darma",
 				"tunnel_pos": Vector3(-4.5, TerrainBuilder.height_at(-4.5, -57.2, false), -57.2), "tunnel_yaw": 150.0,
-				"tunnel_anim": "talking",
+				"tunnel_anim": "idle",
 				"tunnel_action": "ch4_tunnel_talk_darma", "tunnel_prompt": "Bicara dengan Pak Darma (Terowongan Terbuka)",
 			},
 		]
@@ -4075,7 +4083,7 @@ func _sync_ch5_props() -> void:
 			if QuestManager.ch5_pendopo_key_received and GameManager.ch5_hendra_fate == "redeemed":
 				anim_name = "idle"
 			elif QuestManager.ch5_hendra_confessed:
-				anim_name = "talking"
+				anim_name = "idle"
 			WorldBuilder.play_npc_animation(h_anim, anim_name)
 
 
@@ -6510,13 +6518,20 @@ func _update_dynamic_npcs(delta: float) -> void:
 
 		var talk_t: float = float(npc.get_meta("talk_timer", 0.0))
 		if talk_t > 0.0:
-			talk_t -= delta
+			var voice_active: bool = AudioManager.is_voice_playing()
+			if voice_active:
+				talk_t = maxf(talk_t - delta, 0.35)
+			elif talk_t < 6.6:
+				talk_t = 0.0
+			else:
+				talk_t -= delta
 			npc.set_meta("talk_timer", maxf(0.0, talk_t))
 			if talk_t <= 0.0:
 				npc.set_meta("target_yaw", float(npc.get_meta("base_yaw", npc.rotation.y)))
 				var pool_r: PackedStringArray = npc.get_meta("anim_pool", PackedStringArray(["Idle"])) as PackedStringArray
-				if ap_cull != null and not pool_r.is_empty():
-					WorldBuilder.play_npc_animation(ap_cull, pool_r[0], true)
+				var idle_back: String = "Sitting_Idle" if is_seated else (pool_r[0] if not pool_r.is_empty() else "Idle")
+				if ap_cull != null:
+					WorldBuilder.play_npc_animation(ap_cull, idle_back, true)
 				npc.set_meta("pose_timer", randf_range(7.0, 13.0))
 			continue
 

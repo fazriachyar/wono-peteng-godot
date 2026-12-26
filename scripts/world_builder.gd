@@ -3749,10 +3749,13 @@ static func play_npc_animation(anim_player: AnimationPlayer, preferred: String, 
 	if anim_list.is_empty():
 		return
 	var pref_low: String = preferred.to_lower()
-	# Semua kondisi berbicara (cutscene & dialog NPC) memakai animasi idle natural agar tidak stay di pose talking
-	if pref_low.contains("talking"):
-		pref_low = "sitting_idle" if pref_low.begins_with("sitting") else "idle"
 	var chosen: String = ""
+	if pref_low == "talking" or pref_low == "talking_2":
+		for a: String in anim_list:
+			var alow: String = a.to_lower()
+			if alow == pref_low or alow == "ual/idle_talking" or alow == "ual/idle_talking_loop" or alow == "idle_talking":
+				chosen = a
+				break
 	for a: String in anim_list:
 		var alow: String = a.to_lower()
 		if alow == pref_low or alow == "ual/" + pref_low or alow == "ual/" + pref_low + "_loop":
@@ -4440,7 +4443,7 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 	npcs["sari"] = _spawn_animated_npc(
 		parent, "NPC_Sari", "res://assets/models/npcs/npc_sari.glb",
 		sari_pos, 55.0,
-		"talking" if QuestManager.ch3_talked_sari else "crouching_idle",
+		"idle" if QuestManager.ch3_talked_sari else "crouching_idle",
 		"Bicara dengan Sari", "ch3_talk_sari", 0.96, "sari"
 	)
 
