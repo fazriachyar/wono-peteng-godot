@@ -3820,7 +3820,7 @@ func _build_phone_case_board() -> void:
 		{
 			"found": GameManager.ch5_archive_1966_found,
 			"title": "Berkas Asli Perjanjian 1966",
-			"detail": "Dokumen resmi membuka fakta pembukaan lahan 1966 yang memicu siklus 1966 -> 1981 -> 1996 -> 2011 -> 2026.",
+			"detail": "Dokumen resmi membuka fakta pembukaan lahan 1966 yang memicu siklus 1966, 1981, 1996, 2011, hingga 2026.",
 			"hint": "Temukan berkas terkunci di Pos Induk Kehutanan (Bab 5)."
 		},
 		{
@@ -5801,7 +5801,7 @@ func _collect_unified_archive_items() -> Array[Dictionary]:
 	if QuestManager.ch1_day5_darma_desk_checked or GameManager.has_profile_evidence("photo_1996"):
 		items.append({"title": "Foto Polhut 1996", "desc": "Foto kenangan 14-08-1996: Pak Hendra, Pak Darma & 3 petugas Sektor IV di depan Pos Polisi Hutan.", "photo": "res://assets/textures/photo_1996_polhut.png", "kind": "photo"})
 	if QuestManager.ch2_final_log_found or GameManager.has_profile_evidence("map_sela"):
-		items.append({"title": "Peta Jalur Rahasia Dukuh Sela", "desc": "Peta lusuh dari balik Buku Log Terakhir Pak Darma: Gua Labirin -> Perbukitan Pinus -> Jembatan Jurang Kabut -> Dukuh Sela.", "photo": "res://assets/textures/map_dukuh_sela.png", "kind": "photo"})
+		items.append({"title": "Peta Jalur Rahasia Dukuh Sela", "desc": "Peta lusuh dari balik Buku Log Terakhir Pak Darma: Gua Labirin, Perbukitan Pinus, Jembatan Jurang Kabut, hingga Dukuh Sela.", "photo": "res://assets/textures/map_dukuh_sela.png", "kind": "photo"})
 	if QuestManager.ch1_notice_board_inspected or GameManager.has_profile_evidence("notice_board"):
 		items.append({"title": "Papan Info Pos Sektor IV", "desc": "Peta Patroli Sektor IV, Jadwal Piket Polhut, Frekuensi Darurat Radio HT CH-04, serta catatan inventaris senjata dinas Polhut 1996.", "photo": "res://assets/textures/pos_sektor4_notice_board.png", "kind": "photo"})
 	if QuestManager.ch1_logbook_read or GameManager.has_profile_evidence("logbook"):
@@ -5821,7 +5821,7 @@ func _collect_unified_archive_items() -> Array[Dictionary]:
 	if QuestManager.ch4_clue_depot_log or QuestManager.ch4_clue_carriage_note:
 		items.append({"title": "Log Stasiun Loko Tua", "desc": "Jalur rel kayu tua pernah dipakai mengevakuasi pekerja kehutanan saat insiden besar 1996.", "photo": "", "kind": "note"})
 	if GameManager.ch5_archive_1966_found or GameManager.has_profile_evidence("archive_1966"):
-		items.append({"title": "Berkas Asli Perjanjian 1966", "desc": "Dokumen rahasia 3 Patok Paku Bumi, 18 nama warga Dukuh Sela yang dicoret, dan siklus 1966 -> 1981 -> 1996 -> 2011 -> 2026.", "photo": "", "kind": "dossier"})
+		items.append({"title": "Berkas Asli Perjanjian 1966", "desc": "Dokumen rahasia 3 Patok Paku Bumi, 18 nama warga Dukuh Sela yang dicoret, dan siklus 1966, 1981, 1996, 2011, hingga 2026.", "photo": "", "kind": "dossier"})
 	if QuestManager.ch5_handgun_found:
 		items.append({"title": "Pistol Dinas Polhut 1996", "desc": "HK USP 9mm dinas lama berhasil diamankan dari brankas gelap saat pemadaman listrik di Pos Induk.", "photo": "", "kind": "handgun"})
 	if QuestManager.ch7_handgun_ammo_found:

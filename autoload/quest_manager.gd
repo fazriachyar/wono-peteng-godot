@@ -922,7 +922,7 @@ func get_active_objective_data() -> Dictionary:
 				"ch2b_bridge",
 				"Jembatan Gantung Jurang Kabut",
 				"Ikuti jalur hutan berliku menuju Jembatan Gantung Jurang Kabut.",
-				"Buka Peta Dukuh Sela di HP -> Arsip Foto bila perlu. Susuri jalur hutan pinus berliku ke utara hingga mencapai Jembatan Gantung kayu di atas Jurang Kabut, lalu seberangi pelan-pelan.",
+				"Buka Peta Dukuh Sela di menu Arsip Foto HP bila perlu. Susuri jalur hutan pinus berliku ke utara hingga mencapai Jembatan Gantung kayu di atas Jurang Kabut, lalu seberangi pelan-pelan.",
 				"Jembatan Gantung Utara (Jurang Kabut)",
 				"",
 				Vector2(0.0, 18.0)
@@ -1734,7 +1734,7 @@ func get_active_objective_data() -> Dictionary:
 			"Jalur Rahasia Dukuh Sela",
 			"Keluar pelan dari gua dan ikuti Peta Rahasia Dukuh Sela lewat Gerbang Selatan!",
 			"Buku Log Terakhir & Peta Jalur Rahasia Dukuh Sela telah ditemukan! Mengendap keluar dari Gua Labirin lalu menuju Gerbang Selatan untuk memasuki Jalur Jurang Kabut menuju Dukuh Sela.",
-			"Gerbang Selatan (-Z) -> Jalur Jurang Kabut",
+			"Gerbang Selatan menuju Jalur Jurang Kabut",
 			"",
 			Vector2(0.0, -114.0)
 		)
@@ -3034,7 +3034,8 @@ func handle_story_action(action_id: String) -> bool:
 			GameManager.cutscene_requested.emit("ch1_bus_to_desa")
 		"npc_talk_slamet":
 			if GameManager.world_phase == GameManager.WorldPhase.UNEASY:
-				GameManager.push_notification("Pak Slamet - Penjaga Warung", "\"Warung hari ini sepi banget, Mas Bima. Banyak tetangga milih ngunci pintu sejak subuh gara-gara kabut dingin dari Gunung Sela nggak turun-turun.\"", 9.5)
+				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warung_slamet_d6.ogg", -1.0)
+				GameManager.push_notification("Pak Slamet - Penjaga Warung", "\"Warung hari ini sepi banget, Mas Bima. Banyak tetangga milih ngunci pintu sejak subuh gara-gara kabut dingin dari Gunung Sela nggak turun-turun.\"", 11.4)
 			elif GameManager.current_day >= 5:
 				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warung_slamet_d5.ogg", -1.0)
 				GameManager.push_notification("Pak Slamet - Penjaga Warung", "\"Eh, Mas Bima balik lagi. Dua anak muda yang kemarin ngobrol sama Mas di sini, pagi-pagi buta tadi sudah jalan ke arah hutan lho. Katanya mau nyari kenalan di utara.\"", 11.6)
@@ -3050,7 +3051,8 @@ func handle_story_action(action_id: String) -> bool:
 			return true
 		"npc_talk_karno":
 			if GameManager.world_phase == GameManager.WorldPhase.UNEASY:
-				GameManager.push_notification("Bu Ratna - Warga Kalirejo", "\"Dari tadi burung di sawah nggak ada yang bunyi, Mas. Saya cuma ambil air sebentar di sumur, habis ini langsung masuk rumah.\"", 9.0)
+				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_karno_d6.ogg", -1.0)
+				GameManager.push_notification("Bu Ratna - Warga Kalirejo", "\"Dari tadi burung di sawah nggak ada yang bunyi, Mas. Saya cuma ambil air sebentar di sumur, habis ini langsung masuk rumah.\"", 7.6)
 			elif GameManager.current_day >= 5:
 				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_karno_d5.ogg", -1.0)
 				GameManager.push_notification("Bu Ratna - Warga Kalirejo", "\"Semalam hujannya deras banget ya, Mas, tapi anehnya suara dari arah hutan malah kedengaran sampai sini. Pagi ini desa jadi kerasa lebih sepi.\"", 10.8)
@@ -3061,7 +3063,8 @@ func handle_story_action(action_id: String) -> bool:
 			return true
 		"npc_talk_teguh":
 			if GameManager.world_phase == GameManager.WorldPhase.UNEASY:
-				GameManager.push_notification("Mbak Rini - Warga Kalirejo", "\"Mas Bima, kemarin sore warga dekat sawah dengar suara kentongan dari arah utara padahal di sini nggak ada yang mukul. Desa mendadak sepi banget.\"", 9.5)
+				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_teguh_d6.ogg", -1.0)
+				GameManager.push_notification("Mbak Rini - Warga Kalirejo", "\"Mas Bima, kemarin sore warga dekat sawah dengar suara kentongan dari arah utara padahal di sini nggak ada yang mukul. Desa mendadak sepi banget.\"", 9.8)
 			elif GameManager.current_day >= 5:
 				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_teguh_d5.ogg", -1.0)
 				GameManager.push_notification("Mbak Rini - Warga Kalirejo", "\"Lho, Mas Bima mau ke Kantor Dinas ya? Tadi pagi saya lihat Pak Hendra sudah masuk duluan, mukanya kelihatan buru-buru banget.\"", 7.5)
@@ -3071,7 +3074,8 @@ func handle_story_action(action_id: String) -> bool:
 			return true
 		"npc_talk_wiro":
 			if GameManager.world_phase == GameManager.WorldPhase.UNEASY:
-				GameManager.push_notification("Mbah Wiro - Sesepuh Kalirejo", "\"Sudah mulai datang tandanya, Le. Langitnya berat, anginnya diam. Sebelum matahari tenggelam, jangan lengah di batas utara.\"", 10.0)
+				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_wiro_d6.ogg", -1.0)
+				GameManager.push_notification("Mbah Wiro - Sesepuh Kalirejo", "\"Sudah mulai datang tandanya, Le. Langitnya berat, anginnya diam. Sebelum matahari tenggelam, jangan lengah di batas utara.\"", 15.4)
 			elif GameManager.current_day >= 5:
 				AudioManager.play_voice("res://assets/audio/voices/voice_npc_warga_wiro_d5.ogg", -1.0)
 				GameManager.push_notification("Mbah Wiro - Sesepuh Kalirejo", "\"Anginnya hari ini beda, Le. Orang luar yang masuk ke utara biasanya cuma lewat sebentar... kalau terlalu lama di dalam, jalan pulangnya suka muter sendiri.\"", 18.8)
@@ -3082,7 +3086,8 @@ func handle_story_action(action_id: String) -> bool:
 			return true
 		"npc_talk_udin":
 			if GameManager.world_phase == GameManager.WorldPhase.UNEASY:
-				GameManager.push_notification("Mbak Tari - Penumpang Bus Desa", "\"Sopir bus tadi bilang mungkin besok nggak berani lewat jalur hutan lagi, Mas. Kabutnya makin tebal tiap sore.\"", 8.8)
+				AudioManager.play_voice("res://assets/audio/voices/voice_npc_sopir_udin_d6.ogg", -1.0)
+				GameManager.push_notification("Mbak Tari - Penumpang Bus Desa", "\"Sopir bus tadi bilang mungkin besok nggak berani lewat jalur hutan lagi, Mas. Kabutnya makin tebal tiap sore.\"", 6.8)
 			elif GameManager.current_day >= 5:
 				AudioManager.play_voice("res://assets/audio/voices/voice_npc_sopir_udin_d5.ogg", -1.0)
 				GameManager.push_notification("Mbak Tari - Penumpang Bus Desa", "\"Saya baru turun dari bus pagi tadi, Mas. Di jalan dekat pos sektor kabutnya masih tebal, sopirnya sampai pelan banget bawanya.\"", 9.2)
@@ -3250,7 +3255,7 @@ func handle_story_action(action_id: String) -> bool:
 			AchievementManager.check_archivist()
 			AudioManager.play_sfx("res://assets/audio/sfx/seal_ritual_drone.ogg", -6.0, 0.0)
 			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch2_final_log.ogg")
-			_add_log("Buku Log Terakhir & Peta Dukuh Sela", "Di balik sampul Buku Log Terakhir terselip Peta Jalur Rahasia menuju Desa Kosong Dukuh Sela lewat Jembatan Jurang Kabut! (Tersimpan di HP -> Arsip Foto)")
+			_add_log("Buku Log Terakhir & Peta Dukuh Sela", "Di balik sampul Buku Log Terakhir terselip Peta Jalur Rahasia menuju Desa Kosong Dukuh Sela lewat Jembatan Jurang Kabut! (Tersimpan di menu Arsip Foto HP)")
 			GameManager.horror_pulse.emit(0.7)
 			GameManager.cutscene_requested.emit("clue_final_log")
 
@@ -3405,7 +3410,7 @@ func handle_story_action(action_id: String) -> bool:
 				return false
 			ch3_clue_sesajen = true
 			AudioManager.play_sfx("res://assets/audio/sfx/ghost_scratch_wood.ogg", -6.0, 0.05)
-			_add_log("Sumur Tua Berlumut", "Jejak sesajen kemenyan dingin dengan goresan angka '15 TAHUN' (1966 -> 1981 -> 1996). Tiga kali pergantian penjaga, dan nama ketiga bukan warga desa.")
+			_add_log("Sumur Tua Berlumut", "Jejak sesajen kemenyan dingin dengan goresan angka '15 TAHUN' (1966, 1981, 1996). Tiga kali pergantian penjaga, dan nama ketiga bukan warga desa.")
 			if is_ch3_clues_done():
 				AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -4.0, 0.04)
 				AudioManager.play_sfx("res://assets/audio/sfx/ghost_knock_door.ogg", -6.0, 0.04)
@@ -4134,11 +4139,11 @@ func handle_story_action(action_id: String) -> bool:
 			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch7_prasasti_1966.ogg", -1.0)
 			_add_log(
 				"Prasasti Asal-Usul Perjanjian 1966",
-				"Pahatan batu di reruntuhan candi mengungkap kebenaran 1966: saat proyek rel kayu menggusur tanah larangan ini, para mandor dan tetua menancapkan 3 Paku Bumi dengan kontrak darah 15 tahunan. Tata cara membuka Altar Segel Inti: Nyalakan 3 Lentera -> Tabuh Gong Perunggu Pendopo -> Nyalakan 2 Kuali Kemenyan pengapit Altar."
+				"Pahatan batu di reruntuhan candi mengungkap kebenaran 1966: saat proyek rel kayu menggusur tanah larangan ini, para mandor dan tetua menancapkan 3 Paku Bumi dengan kontrak darah 15 tahunan. Tata cara membuka Altar Segel Inti: Nyalakan 3 Lentera, tabuh Gong Perunggu Pendopo, lalu nyalakan 2 Kuali Kemenyan pengapit Altar."
 			)
 			GameManager.push_notification(
 				"Prasasti Perjanjian 1966",
-				"Urutan ritual Pendopo: 3 Lentera -> Tabuh Gong Perunggu -> Nyalakan 2 Kuali Kemenyan -> Altar Segel!",
+				"Urutan ritual Pendopo: nyalakan 3 Lentera, tabuh Gong Perunggu, nyalakan 2 Kuali Kemenyan, lalu buka Altar Segel.",
 				7.5
 			)
 

@@ -626,13 +626,13 @@ func start_new_game(play_intro: bool = true, initial_chapter: ChapterId = Chapte
 	if initial_chapter == ChapterId.CHAPTER_2:
 		cutscene_requested.emit("enter_forest")
 	elif initial_chapter == ChapterId.CHAPTER_3:
-		push_notification("Bab 3 — Dukuh Sela", "Selidiki rumah-rumah kosong untuk menemukan 3 petunjuk warga.", 3.5)
+		push_notification("Bab 3 - Dukuh Sela", "Selidiki rumah-rumah kosong untuk menemukan 3 petunjuk warga.", 3.5)
 	elif initial_chapter == ChapterId.CHAPTER_4:
 		push_notification("Bab 4 - Stasiun Loko Tua", "Kalian lolos dari kejaran. Koordinasi dengan Sari, Jaka, dan Pak Darma di dekat Depo Loko Tua, lalu cari jalan keluar lewat terowongan utara.", 6.5)
 	elif initial_chapter == ChapterId.CHAPTER_5:
 		push_notification("Bab 5 - Pos Induk", "Masuki Pos Induk Kehutanan dan telusuri sumber suara statis radio.", 3.5)
 	elif initial_chapter == ChapterId.CHAPTER_6:
-		push_notification("Bab 6 — Rawa Paku Bumi", "Periksa tiga patok keramat di tengah rawa berkabut.", 3.5)
+		push_notification("Bab 6 - Rawa Paku Bumi", "Periksa tiga patok keramat di tengah rawa berkabut.", 3.5)
 
 
 func continue_saved_game() -> bool:
@@ -864,18 +864,18 @@ func transition_to_chapter(new_chapter: ChapterId) -> void:
 		ChapterId.CHAPTER_2:
 			cutscene_requested.emit("enter_forest")
 		ChapterId.CHAPTER_2B:
-			push_notification("Bab 2B — Jalur Jurang Kabut", "Ikuti Peta Dukuh Sela (tersimpan di HP -> Arsip Foto). Seberangi jembatan gantung di atas jurang!", 6.0)
+			push_notification("Bab 2B - Jalur Jurang Kabut", "Ikuti Peta Dukuh Sela yang tersimpan di Arsip Foto HP. Seberangi jembatan gantung di atas jurang.", 6.0)
 		ChapterId.CHAPTER_3:
-			push_notification("Bab 3 — Dukuh Sela", "Selidiki rumah-rumah kosong untuk menemukan 3 petunjuk warga.", 3.5)
+			push_notification("Bab 3 - Dukuh Sela", "Selidiki rumah-rumah kosong untuk menemukan 3 petunjuk warga.", 3.5)
 		ChapterId.CHAPTER_4:
 			var ch4_msg: String = "Kalian lolos dari kejaran. Koordinasi dengan Sari, Jaka, dan Pak Darma di dekat Depo Loko Tua, lalu cari jalan keluar lewat terowongan utara."
 			push_notification("Bab 4 - Stasiun Loko Tua", ch4_msg, 6.5)
 		ChapterId.CHAPTER_5:
 			push_notification("Bab 5 - Pos Induk", "Masuki Pos Induk Kehutanan dan telusuri sumber suara statis radio.", 3.5)
 		ChapterId.CHAPTER_6:
-			push_notification("Bab 6 — Rawa Paku Bumi", "Periksa tiga patok keramat di tengah rawa berkabut.", 3.5)
+			push_notification("Bab 6 - Rawa Paku Bumi", "Periksa tiga patok keramat di tengah rawa berkabut.", 3.5)
 		ChapterId.CHAPTER_7:
-			push_notification("Bab 7 — Jantung Wono Peteng", "Semua jejak dan keputusanmu bermuara di sini. Hadapi kebenaran terakhir.", 6.5)
+			push_notification("Bab 7 - Jantung Wono Peteng", "Semua jejak dan keputusanmu bermuara di sini. Hadapi kebenaran terakhir.", 6.5)
 
 
 func return_to_post_after_ch2() -> void:
