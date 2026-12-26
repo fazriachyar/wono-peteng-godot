@@ -1572,7 +1572,7 @@ func start_debug_ch1_sub_zone(target_zone: Ch1SubZone, slot: int = -1) -> void:
 	if ch1_sub_zone == Ch1SubZone.KANTOR_DINAS:
 		push_notification("Debug — Kantor Dinas (Hari 5)", "Langsung di Kantor Dinas Kehutanan Sektor IV. Temui Pak Hendra & cek meja Pak Darma.", 5.0)
 	else:
-		push_notification("Debug — Desa Kalirejo (Hari 4)", "Langsung di Warung & Desa Kalirejo. Temui Jaka & Sari di warung untuk ambil busi genset.", 5.0)
+		push_notification("Debug - Desa Kalirejo (Hari 4)", "Langsung di Desa Kalirejo. Cutscene kedatangan di Warung Pak Slamet akan segera dimulai.", 4.5)
 
 
 func toggle_third_person_camera() -> bool:

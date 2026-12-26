@@ -576,11 +576,25 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 
 func _on_chapter_changed(new_chapter: GameManager.ChapterId) -> void:
 	_rebuild_world(new_chapter)
+	var need_d4_desa_cs: bool = (
+		new_chapter == GameManager.ChapterId.CHAPTER_1
+		and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA
+		and GameManager.current_day == 4
+		and not QuestManager.ch1_day4_desa_visited
+		and GameManager.state == GameManager.GameState.PLAYING
+		and not _intro_active
+		and not _story_cs_active
+	)
 	if GameManager.state == GameManager.GameState.PLAYING and _title_card != null and not _intro_active and not _story_cs_active:
 		if _last_presented_chapter != int(new_chapter):
 			if _title_card.is_active():
 				_title_card.cancel()
+			if need_d4_desa_cs:
+				_pending_cutscene_after_title_card = "ch1_day4_desa_meet"
 			_present_chapter_title_card(new_chapter, Callable())
+			return
+	if need_d4_desa_cs:
+		call_deferred("_start_day4_desa_arrival_cutscene")
 
 
 func _present_chapter_title_card(chapter: GameManager.ChapterId, after_cb: Callable) -> void:
@@ -6806,6 +6820,8 @@ func _update_phantom_apparitions(delta: float) -> void:
 
 
 func _start_day4_desa_arrival_cutscene() -> void:
+	if _story_cs_active or _intro_active:
+		return
 	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_1:
 		return
 	if GameManager.ch1_sub_zone != GameManager.Ch1SubZone.DESA_PENYANGGA:
