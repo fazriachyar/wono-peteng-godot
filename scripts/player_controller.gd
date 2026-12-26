@@ -136,8 +136,7 @@ func _ready() -> void:
 	safe_margin = 0.02
 	_base_fov = camera.fov
 	camera.near = 0.045
-	var is_mob_cam_r: bool = OS.has_feature("android") or OS.has_feature("mobile")
-	camera.far = 62.0 if GameManager.gfx_low_fx else (96.0 if GameManager.quality_low else (112.0 if is_mob_cam_r else 150.0))
+	_update_camera_far()
 	# Kecualikan Visual Layer 3 (mesh kepala & wajah standing_man) agar kamera FPS tidak terhalang,
 	# namun bayangan tubuh/kepala tetap jatuh di tanah dan tetap terlihat oleh MenuCamera saat cutscene.
 	camera.set_cull_mask_value(3, false)
@@ -231,10 +230,20 @@ func _ready() -> void:
 	call_deferred("_prewarm_equipment_shaders")
 
 
+func _update_camera_far() -> void:
+	if camera == null:
+		return
+	var is_mob_cam: bool = OS.has_feature("android") or OS.has_feature("mobile")
+	var base_far: float = 62.0 if GameManager.gfx_low_fx else (96.0 if GameManager.quality_low else (112.0 if is_mob_cam else 150.0))
+	var in_kalirejo_vista: bool = (
+		(GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV)
+		or GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5
+	)
+	camera.far = maxf(base_far, 285.0) if in_kalirejo_vista else base_far
+
+
 func _on_graphics_settings_changed() -> void:
-	if camera != null:
-		var is_mob_cam_u: bool = OS.has_feature("android") or OS.has_feature("mobile")
-		camera.far = 62.0 if GameManager.gfx_low_fx else (96.0 if GameManager.quality_low else (112.0 if is_mob_cam_u else 150.0))
+	_update_camera_far()
 	_sync_camera_perspective()
 	_apply_flashlight_state()
 
@@ -301,6 +310,7 @@ func _prewarm_equipment_shaders() -> void:
 
 
 func _on_chapter_changed(_new_chapter: GameManager.ChapterId) -> void:
+	_update_camera_far()
 	if GameManager.is_loading_save:
 		return
 	if equipment_rig != null:
@@ -896,6 +906,7 @@ func trigger_interact() -> void:
 
 
 func teleport_to(pos: Vector3, yaw_rad: float = 0.0) -> void:
+	_update_camera_far()
 	_stamina_exhausted = false
 	global_position = pos
 	velocity = Vector3.ZERO

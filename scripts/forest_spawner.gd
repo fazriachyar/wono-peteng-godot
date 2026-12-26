@@ -1085,7 +1085,7 @@ func _is_excluded_for_grass(x: float, z: float, is_ch2: bool) -> bool:
 			return true
 	else:
 		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV:
-			if (z >= 16.5 and z <= 32.5) or (absf(x) <= 52.0 and z >= -56.0 and z <= 70.0):
+			if (z >= 16.5 and z <= 32.5) or (absf(x) <= 80.0 and z >= -56.0 and z <= 202.0):
 				return true
 			return false
 		if TerrainBuilder.is_ch3_village:
@@ -1122,7 +1122,7 @@ func _is_excluded_for_grass(x: float, z: float, is_ch2: bool) -> bool:
 				return true
 			return false
 		if TerrainBuilder.active_chapter == 5:
-			if (z >= 16.5 and z <= 32.5) or (absf(x) <= 52.0 and z >= -56.0 and z <= 70.0):
+			if (z >= 16.5 and z <= 32.5) or (absf(x) <= 80.0 and z >= -56.0 and z <= 202.0):
 				return true
 			return false
 		if TerrainBuilder.active_chapter == 7:
@@ -1191,9 +1191,9 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 			return true
 	else:
 		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV:
-			if (z >= 16.5 and z <= 32.5) or (absf(x) <= 52.0 and z >= -56.0 and z <= 70.0):
+			if (z >= 16.5 and z <= 32.5) or (absf(x) <= 80.0 and z >= -56.0 and z <= 202.0):
 				return true
-			return absf(x) > 80.0 or absf(z) > 80.0
+			return absf(x) > 125.0 or z < -85.0 or z > 135.0
 		if TerrainBuilder.is_ch3_village:
 			if TerrainBuilder.ch3_road_dist(x, z) < 3.6:
 				return true
@@ -1243,9 +1243,9 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 				return true
 			return false
 		if TerrainBuilder.active_chapter == 5:
-			if (z >= 18.0 and z <= 31.0) or (absf(x) < 52.0 and z > -54.0 and z < 70.0):
+			if (z >= 18.0 and z <= 31.0) or (absf(x) < 80.0 and z > -56.0 and z < 202.0):
 				return true
-			if absf(x) > 76.0 or absf(z) > 76.0:
+			if absf(x) > 125.0 or z < -85.0 or z > 135.0:
 				return true
 			return false
 		if TerrainBuilder.active_chapter == 7:

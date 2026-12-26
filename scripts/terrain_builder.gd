@@ -174,6 +174,11 @@ static func ch3_road_dist(x: float, z: float) -> float:
 	return sqrt(d2)
 
 
+static func kalirejo_gang_x(z: float) -> float:
+	var fade: float = smoothstep(36.0, 48.0, z)
+	return 10.5 + (sin((z - 40.0) * 0.062) * 4.2 + cos((z - 40.0) * 0.031) * 2.0) * fade
+
+
 static func height_at(x: float, z: float, is_ch2: bool) -> float:
 	_ensure_noise()
 	if is_ch2:
@@ -333,14 +338,22 @@ static func height_at(x: float, z: float, is_ch2: bool) -> float:
 			var rim6: float = smoothstep(76.0, 104.0, maxf(absf(x), absf(z))) * 15.0
 			return flat6 * swamp_n + rim6
 		if (active_chapter == 1 and ch1_sub_zone_id != 0) or active_chapter == 5:
-			# Kompleks terpadu Kantor Dinas / Pos Induk Bab 5 + Parkiran Utara (-46) + Jalan Raya (z=24) + Halte, Warung & Rumah Warga (selatan)
+			# Kompleks terpadu Kantor Dinas / Pos Induk + Jalan Raya (z=24) + Ruko & Gang Kampung Kalirejo (z=36..140) + Hamparan Sawah (z=142..194)
 			var hq_road_flat: float = smoothstep(0.0, 4.5, maxf(absf(z - 24.0) - 5.5, 0.0))
-			var dx_hq: float = maxf(absf(x) - 48.0, 0.0)
-			var dz_hq: float = maxf(z - 66.0, maxf(-52.0 - z, 0.0))
-			var hq_flat: float = smoothstep(0.0, 8.0, Vector2(dx_hq, dz_hq).length())
+			var dx_hq: float = maxf(absf(x) - 56.0, 0.0)
+			var dz_hq: float = maxf(z - 140.0, maxf(-52.0 - z, 0.0))
+			var hq_flat: float = smoothstep(0.0, 10.0, Vector2(dx_hq, dz_hq).length())
+			# Cekungan sawah dangkal di selatan ujung gang agar tergenang air alami (-0.24 m)
+			var sawah_in_x: float = 1.0 - smoothstep(68.0, 82.0, absf(x))
+			var sawah_in_z: float = smoothstep(138.0, 143.0, z) * (1.0 - smoothstep(190.0, 198.0, z))
+			var sawah_mask: float = sawah_in_x * sawah_in_z
 			var w_hq: float = _noise_hills.get_noise_2d(x * 0.72, z * 0.72) * 2.2 + _noise_micro.get_noise_2d(x, z) * 0.25
-			var rim_hq: float = smoothstep(68.0, 104.0, maxf(absf(x), absf(z))) * 13.0
-			return (w_hq + rim_hq) * hq_road_flat * hq_flat
+			# Bukit tepi hanya di Barat, Timur, dan Utara agar pandangan sawah & Gunung Sela di selatan terbuka lebar
+			var rim_side: float = smoothstep(84.0, 175.0, absf(x)) * 16.0
+			var rim_north: float = smoothstep(-68.0, -165.0, z) * 16.0
+			var rim_hq: float = maxf(rim_side, rim_north)
+			var base_h: float = (w_hq + rim_hq) * hq_road_flat * hq_flat * (1.0 - sawah_mask)
+			return base_h - sawah_mask * 0.24
 		# Chapter 1 Masif (220x220m): Pos Sektor IV datar di (0, 0), jalan aspal di z = 52,
 		# gerbang Hutan Larangan jauh di utara (z = -78), dikelilingi lembah & perbukitan luas
 		var dx: float = maxf(absf(x) - 7.2, 0.0)
@@ -361,8 +374,9 @@ static func height_at(x: float, z: float, is_ch2: bool) -> float:
 
 static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 	_ensure_noise()
-	var half_extent: float = 140.0 if (not is_ch2 and active_chapter == 4) else (130.0 if (is_ch2 or active_chapter == 8) else 110.0)
-	var subdivisions: int = 112
+	var is_kalirejo_hq: bool = (not is_ch2) and ((active_chapter == 1 and ch1_sub_zone_id != 0) or active_chapter == 5)
+	var half_extent: float = 200.0 if is_kalirejo_hq else (140.0 if (not is_ch2 and active_chapter == 4) else (130.0 if (is_ch2 or active_chapter == 8) else 110.0))
+	var subdivisions: int = 128 if is_kalirejo_hq else 112
 	var verts_per_side: int = subdivisions + 1
 	var step: float = (half_extent * 2.0) / float(subdivisions)
 
@@ -439,11 +453,16 @@ static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 					dist_from_trail = minf(minf(d_main, d_east), minf(minf(d_west, d_car), d_sig))
 					trail_w = (1.0 - smoothstep(1.8, 3.8, dist_from_trail)) * 0.90
 					trail_w = maxf(trail_w, (1.0 - smoothstep(6.0, 12.0, Vector2(x + 24.0, z + 4.0).length())) * 0.85)
-				elif active_chapter == 5:
+				elif is_kalirejo_hq:
 					var dx5t: float = maxf(absf(x) - 25.0, 0.0)
 					var dz5t: float = maxf(z - 28.0, maxf(-48.0 - z, 0.0))
 					dist_from_trail = Vector2(dx5t, dz5t).length()
 					trail_w = (1.0 - smoothstep(0.0, 6.0, dist_from_trail)) * 0.85
+					# Jalan tanah berkelok alami masuk Gang Kampung Kalirejo sampai ujung sawah (z=30..144)
+					if z >= 30.0 and z <= 144.0:
+						var gx_lane: float = kalirejo_gang_x(z)
+						var d_gang: float = absf(x - gx_lane)
+						trail_w = maxf(trail_w, (1.0 - smoothstep(1.5, 3.3, d_gang)) * 0.92)
 				elif active_chapter == 6:
 					var d6_min: float = 999.0
 					for pt6: Vector2 in [Vector2(0.0, 56.0), Vector2(-42.0, 10.0), Vector2(0.0, -8.0), Vector2(42.0, 10.0), Vector2(0.0, -64.0)]:

@@ -544,11 +544,7 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 	if is_ch1_day_mode:
 		WorldBuilder._spawn_local_light(ch5_warung, "WarungWarmLight", Vector3(0.0, 3.05, 1.4), Color(1.0, 0.86, 0.56), 2.4, 16.0)
 
-	# 13 Rumah Warga Desa Kalirejo mengikuti pola permukiman kampung Jawa:
-	# - Baris Depan (6 rumah rapat mengapit Warung & jalan raya, jarak antar rumah 3.1-3.3m)
-	# - 2 Gang Kampung Utara-Selatan (Gang Barat x=-10.5, Gang Timur x=10.5 di samping Pos Kamling)
-	# - Gang Tengah Melintang (z=48.8) + Baris Dalam Kampung (7 rumah berhadapan mengapit plataran & sumur bersama)
-	# - Seluruh 13 rumah punya 4 arsitektur berbeda & pintu engsel interaktif yang bisa dimasuki seperti Posko Sektor IV!
+	# === 6B. DERETAN RUKO & WARUNG PINGGIR JALAN + 1 GANG JALAN TANAH KAMPUNG KALIREJO + SAWAH & GUNUNG SELA ===
 	var kalirejo_house_mats: Dictionary = {
 		"wood": wood_mat,
 		"wall": ch5_wall_w,
@@ -558,61 +554,146 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 		"door": wood_mat,
 		"bark": dark_wood_mat,
 	}
-	var kalirejo_house_specs: Array[Dictionary] = [
-		# Baris Depan (menghadap utara ke jalan raya)
-		{"name": "KalirejoDepanBarat3", "x": -40.5, "z": 41.2, "yaw": 180.0, "variant": 3, "w": 7.4, "d": 6.0, "h": 3.15},
-		{"name": "KalirejoDepanBarat2", "x": -29.8, "z": 41.2, "yaw": 180.0, "variant": 1, "w": 7.8, "d": 6.2, "h": 3.25},
-		{"name": "KalirejoDepanBarat1", "x": -18.5, "z": 41.2, "yaw": 180.0, "variant": 0, "w": 8.4, "d": 6.4, "h": 3.30},
-		{"name": "KalirejoDepanTimur1", "x": 18.5, "z": 41.2, "yaw": 180.0, "variant": 2, "w": 8.4, "d": 6.6, "h": 3.35},
-		{"name": "KalirejoDepanTimur2", "x": 29.8, "z": 41.2, "yaw": 180.0, "variant": 0, "w": 7.6, "d": 6.2, "h": 3.22},
-		{"name": "KalirejoDepanTimur3", "x": 40.4, "z": 41.2, "yaw": 180.0, "variant": 1, "w": 7.2, "d": 6.0, "h": 3.20},
-		# Baris Dalam Kampung (menghadap utara ke Gang Tengah & plataran warga)
-		{"name": "KalirejoGangBarat3", "x": -36.5, "z": 58.2, "yaw": 175.0, "variant": 2, "w": 7.4, "d": 6.0, "h": 3.22},
-		{"name": "KalirejoGangBarat2", "x": -25.8, "z": 57.6, "yaw": 180.0, "variant": 3, "w": 7.6, "d": 6.2, "h": 3.16},
-		{"name": "KalirejoGangBarat1", "x": -14.8, "z": 58.4, "yaw": 184.0, "variant": 1, "w": 7.4, "d": 6.0, "h": 3.24},
-		{"name": "KalirejoPlataranTengah", "x": -2.2, "z": 59.0, "yaw": 180.0, "variant": 0, "w": 8.0, "d": 6.4, "h": 3.30},
-		{"name": "KalirejoGangTimur1", "x": 14.6, "z": 58.0, "yaw": 176.0, "variant": 3, "w": 7.4, "d": 6.0, "h": 3.16},
-		{"name": "KalirejoGangTimur2", "x": 26.2, "z": 57.6, "yaw": 182.0, "variant": 1, "w": 7.8, "d": 6.2, "h": 3.26},
-		{"name": "KalirejoGangTimur3", "x": 37.2, "z": 58.5, "yaw": 186.0, "variant": 0, "w": 7.4, "d": 6.0, "h": 3.20},
-	]
 	var vhb: GDScript = load("res://scripts/world/village_house_builder.gd") as GDScript
-	for h_spec: Dictionary in kalirejo_house_specs:
-		var hx: float = float(h_spec["x"])
-		var hz: float = float(h_spec["z"])
-		var rhy: float = TerrainBuilder.height_at(hx, hz, false)
-		vhb.call(
-			"build_house",
-			hq_root,
-			str(h_spec["name"]),
-			Vector3(hx, rhy, hz),
-			float(h_spec["yaw"]),
-			int(h_spec["variant"]),
-			float(h_spec["w"]),
-			float(h_spec["d"]),
-			float(h_spec["h"]),
-			kalirejo_house_mats,
-			not is_ch1_day_mode
-		)
+	var placed_buildings: Array[Vector3] = [
+		Vector3(0.0, 40.5, 6.8), # Warung Kalirejo utama
+	]
 
-	# Jalan setapak paving Gang Kampung (Gang Barat, Gang Timur, Gang Tengah Melintang) & Sumur Kampung di Plataran
-	var gang_y_w: float = TerrainBuilder.height_at(-10.5, 42.0, false)
-	WorldBuilder._spawn_box(hq_root, "GangBaratPath", Vector3(-10.5, gang_y_w + 0.03, 41.5), Vector3(3.2, 0.06, 20.5), conc_mat, true)
-	var gang_y_e: float = TerrainBuilder.height_at(10.5, 42.0, false)
-	WorldBuilder._spawn_box(hq_root, "GangTimurPath", Vector3(10.5, gang_y_e + 0.03, 41.5), Vector3(3.2, 0.06, 20.5), conc_mat, true)
-	var gang_y_m: float = TerrainBuilder.height_at(0.0, 49.4, false)
-	WorldBuilder._spawn_box(hq_root, "GangTengahPath", Vector3(0.0, gang_y_m + 0.03, 49.4), Vector3(84.0, 0.06, 3.0), conc_mat, true)
-	# Sumur timba komunal di plataran tengah kampung (x=6.4, z=54.6)
-	var well_k_y: float = TerrainBuilder.height_at(6.4, 54.6, false)
-	WorldBuilder._spawn_box(hq_root, "KalirejoWellBase", Vector3(6.4, well_k_y + 0.42, 54.6), Vector3(1.55, 0.84, 1.55), conc_mat, true)
-	WorldBuilder._spawn_box(hq_root, "KalirejoWellPostL", Vector3(5.65, well_k_y + 1.45, 54.6), Vector3(0.12, 2.20, 0.12), dark_wood_mat, true)
-	WorldBuilder._spawn_box(hq_root, "KalirejoWellPostR", Vector3(7.15, well_k_y + 1.45, 54.6), Vector3(0.12, 2.20, 0.12), dark_wood_mat, true)
-	WorldBuilder._spawn_box(hq_root, "KalirejoWellBeam", Vector3(6.4, well_k_y + 2.48, 54.6), Vector3(1.80, 0.12, 0.14), dark_wood_mat, false)
-	WorldBuilder._spawn_box(hq_root, "KalirejoWellRoof", Vector3(6.4, well_k_y + 2.72, 54.6), Vector3(2.15, 0.12, 1.75), ch5_roof_w, false)
+	# A) Deretan Ruko 2 Lantai & Warung Pinggir Jalan Raya (z = 40.2..40.8, menghadap utara ke jalan aspal)
+	var ruko_specs: Array[Dictionary] = [
+		{"name": "RukoKelontongBarat", "x": -16.5, "z": 40.8, "yaw": 180.0, "sign": "TOKO KELONTONG MAKMUR", "awn": 0, "w": 7.6, "d": 6.6},
+		{"name": "RukoTaniBarat", "x": -35.8, "z": 40.8, "yaw": 180.0, "sign": "KIOS TANI & PUPUK", "awn": 2, "w": 7.4, "d": 6.4},
+		{"name": "RukoSembakoTimur", "x": 18.5, "z": 40.8, "yaw": 180.0, "sign": "TOKO SEMBAKO WIRO", "awn": 3, "w": 7.8, "d": 6.6},
+		{"name": "RukoKonterTimur", "x": 37.8, "z": 40.8, "yaw": 180.0, "sign": "WARUNG & KONTER JAYA", "awn": 1, "w": 7.4, "d": 6.4},
+	]
+	for rk: Dictionary in ruko_specs:
+		var rx: float = float(rk["x"])
+		var rz: float = float(rk["z"])
+		var ry: float = TerrainBuilder.height_at(rx, rz, false)
+		vhb.call(
+			"build_ruko", hq_root, str(rk["name"]), Vector3(rx, ry, rz),
+			float(rk["yaw"]), str(rk["sign"]), int(rk["awn"]),
+			float(rk["w"]), float(rk["d"]), not is_ch1_day_mode
+		)
+		placed_buildings.append(Vector3(rx, rz, maxf(float(rk["w"]), float(rk["d"])) * 0.62 + 1.2))
+
+	var warung_specs: Array[Dictionary] = [
+		{"name": "WarungKopiBarat", "x": -25.8, "z": 40.2, "yaw": 180.0, "sign": "WARUNG KOPI & MIE", "awn": 1, "w": 6.6, "d": 5.0},
+		{"name": "WarungBengkelTimur", "x": 28.0, "z": 40.2, "yaw": 180.0, "sign": "BENGKEL & TAMBAL BAN", "awn": 0, "w": 6.8, "d": 5.0},
+	]
+	for ws: Dictionary in warung_specs:
+		var wx: float = float(ws["x"])
+		var wz: float = float(ws["z"])
+		var wy_s: float = TerrainBuilder.height_at(wx, wz, false)
+		vhb.call(
+			"build_roadside_warung", hq_root, str(ws["name"]), Vector3(wx, wy_s, wz),
+			float(ws["yaw"]), str(ws["sign"]), int(ws["awn"]),
+			float(ws["w"]), float(ws["d"])
+		)
+		placed_buildings.append(Vector3(wx, wz, maxf(float(ws["w"]), float(ws["d"])) * 0.62 + 1.0))
+
+	# B) Gapura Masuk Gang Kampung Kalirejo (x = 10.5, z = 36.8) menuju jalan tanah berkelok ke dalam kampung
+	var gap_y: float = TerrainBuilder.height_at(10.5, 36.8, false)
+	var gapura: Node3D = Node3D.new()
+	gapura.name = "KalirejoGangGapura"
+	gapura.position = Vector3(10.5, gap_y, 36.8)
+	hq_root.add_child(gapura)
+	ChapterHelpers.spawn_box(gapura, "PostL", Vector3(-2.45, 1.85, 0.0), Vector3(0.32, 3.7, 0.32), conc_mat, true)
+	ChapterHelpers.spawn_box(gapura, "PostR", Vector3(2.45, 1.85, 0.0), Vector3(0.32, 3.7, 0.32), conc_mat, true)
+	ChapterHelpers.spawn_box(gapura, "TopBeam", Vector3(0.0, 3.55, 0.0), Vector3(5.6, 0.42, 0.36), dark_wood_mat, false)
+	ChapterHelpers.spawn_box(gapura, "RoofCap", Vector3(0.0, 3.92, 0.0), Vector3(6.1, 0.18, 0.95), ch5_roof_w, false)
+	var gap_lbl: Label3D = Label3D.new()
+	gap_lbl.name = "GapuraSignLabel"
+	gap_lbl.text = "GANG KAMPUNG KALIREJO"
+	gap_lbl.font_size = 32
+	gap_lbl.pixel_size = 0.0068
+	gap_lbl.modulate = Color(0.98, 0.96, 0.88)
+	gap_lbl.outline_size = 7
+	gap_lbl.position = Vector3(0.0, 3.55, -0.22)
+	gap_lbl.rotation_degrees.y = 180.0
+	gapura.add_child(gap_lbl)
+
+	# C) 24 Rumah Warga Organik di Sepanjang Gang Jalan Tanah (z = 52..133) + variasi 5 arsitektur termasuk rumah 2 lantai & multi-kamar!
+	var kampung_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	kampung_rng.seed = 960412
+	var variant_cycle_w: Array[int] = [0, 4, 2, 1, 3, 0, 4, 2, 3, 1, 4]
+	var variant_cycle_e: Array[int] = [2, 1, 0, 4, 3, 1, 0, 4, 2, 3, 0]
+	var z_cursor_w: float = 53.0
+	for wi: int in range(11):
+		var gx_w: float = TerrainBuilder.kalirejo_gang_x(z_cursor_w)
+		var setback_w: float = 9.4 + kampung_rng.randf_range(0.0, 2.8)
+		var hx_w: float = gx_w - setback_w
+		var yaw_w: float = 90.0 + kampung_rng.randf_range(-6.5, 6.5)
+		var var_w: int = variant_cycle_w[wi]
+		var bw_w: float = kampung_rng.randf_range(7.2, 8.6) if (var_w == 0 or var_w == 4) else kampung_rng.randf_range(6.8, 8.0)
+		var bd_w: float = kampung_rng.randf_range(6.0, 6.9)
+		var bh_w: float = kampung_rng.randf_range(3.12, 3.35)
+		var hy_w: float = TerrainBuilder.height_at(hx_w, z_cursor_w, false)
+		vhb.call(
+			"build_house", hq_root, "KalirejoGangBarat_%02d" % wi,
+			Vector3(hx_w, hy_w, z_cursor_w), yaw_w, var_w,
+			bw_w, bd_w, bh_w, kalirejo_house_mats, not is_ch1_day_mode
+		)
+		placed_buildings.append(Vector3(hx_w, z_cursor_w, maxf(bw_w, bd_w) * 0.62 + 1.5))
+		z_cursor_w += kampung_rng.randf_range(10.6, 12.2) if (var_w == 4 or var_w == 0) else kampung_rng.randf_range(9.8, 11.4)
+		if z_cursor_w > 132.5:
+			break
+
+	var z_cursor_e: float = 57.6
+	for ei: int in range(11):
+		var gx_e: float = TerrainBuilder.kalirejo_gang_x(z_cursor_e)
+		var setback_e: float = 9.4 + kampung_rng.randf_range(0.0, 2.9)
+		var hx_e: float = gx_e + setback_e
+		var yaw_e: float = -90.0 + kampung_rng.randf_range(-6.5, 6.5)
+		var var_e: int = variant_cycle_e[ei]
+		var bw_e: float = kampung_rng.randf_range(7.2, 8.6) if (var_e == 0 or var_e == 4) else kampung_rng.randf_range(6.8, 8.0)
+		var bd_e: float = kampung_rng.randf_range(6.0, 6.9)
+		var bh_e: float = kampung_rng.randf_range(3.12, 3.35)
+		var hy_e: float = TerrainBuilder.height_at(hx_e, z_cursor_e, false)
+		vhb.call(
+			"build_house", hq_root, "KalirejoGangTimur_%02d" % ei,
+			Vector3(hx_e, hy_e, z_cursor_e), yaw_e, var_e,
+			bw_e, bd_e, bh_e, kalirejo_house_mats, not is_ch1_day_mode
+		)
+		placed_buildings.append(Vector3(hx_e, z_cursor_e, maxf(bw_e, bd_e) * 0.62 + 1.5))
+		z_cursor_e += kampung_rng.randf_range(10.6, 12.2) if (var_e == 4 or var_e == 0) else kampung_rng.randf_range(9.8, 11.4)
+		if z_cursor_e > 133.5:
+			break
+
+	# Tambahan 2 rumah belakang di sisi barat (pekarangan dalam) agar perkampungan terasa berlapis & hidup
+	var back_houses: Array[Dictionary] = [
+		{"name": "KalirejoPekaranganBarat_0", "x": -18.5, "z": 62.0, "yaw": 102.0, "variant": 4, "w": 8.2, "d": 6.5, "h": 3.25},
+		{"name": "KalirejoPekaranganBarat_1", "x": -17.2, "z": 78.5, "yaw": 84.0, "variant": 0, "w": 8.0, "d": 6.4, "h": 3.25},
+	]
+	for bh_s: Dictionary in back_houses:
+		var bx_h: float = float(bh_s["x"])
+		var bz_h: float = float(bh_s["z"])
+		var by_h: float = TerrainBuilder.height_at(bx_h, bz_h, false)
+		vhb.call(
+			"build_house", hq_root, str(bh_s["name"]), Vector3(bx_h, by_h, bz_h),
+			float(bh_s["yaw"]), int(bh_s["variant"]), float(bh_s["w"]), float(bh_s["d"]), float(bh_s["h"]),
+			kalirejo_house_mats, not is_ch1_day_mode
+		)
+		placed_buildings.append(Vector3(bx_h, bz_h, 6.8))
+
+	# Sumur timba komunal di tepi gang tengah kampung
+	var well_z: float = 78.0
+	var well_x: float = TerrainBuilder.kalirejo_gang_x(well_z) - 5.2
+	var well_k_y: float = TerrainBuilder.height_at(well_x, well_z, false)
+	WorldBuilder._spawn_box(hq_root, "KalirejoWellBase", Vector3(well_x, well_k_y + 0.42, well_z), Vector3(1.55, 0.84, 1.55), conc_mat, true)
+	WorldBuilder._spawn_box(hq_root, "KalirejoWellPostL", Vector3(well_x - 0.75, well_k_y + 1.45, well_z), Vector3(0.12, 2.20, 0.12), dark_wood_mat, true)
+	WorldBuilder._spawn_box(hq_root, "KalirejoWellPostR", Vector3(well_x + 0.75, well_k_y + 1.45, well_z), Vector3(0.12, 2.20, 0.12), dark_wood_mat, true)
+	WorldBuilder._spawn_box(hq_root, "KalirejoWellBeam", Vector3(well_x, well_k_y + 2.48, well_z), Vector3(1.80, 0.12, 0.14), dark_wood_mat, false)
+	WorldBuilder._spawn_box(hq_root, "KalirejoWellRoof", Vector3(well_x, well_k_y + 2.72, well_z), Vector3(2.15, 0.12, 1.75), ch5_roof_w, false)
+	placed_buildings.append(Vector3(well_x, well_z, 3.0))
+
+	# D) Pohon Pekarangan, Pagar Bambu Halaman, Hamparan Sawah Luas (Air + Padi MultiMesh + Saung) & Gunung Sela di Kejauhan
+	_build_kalirejo_living_landscape(hq_root, placed_buildings, is_ch1_day_mode, bark_mat, dark_wood_mat, wood_mat, ch5_roof_w)
 
 	if is_ch1_day_mode:
 		var warung_floor_y: float = ch5_wy + 0.24
-		var wiro_porch_y: float = TerrainBuilder.height_at(18.5, 41.2, false) + 0.30
-		var west_porch_y: float = TerrainBuilder.height_at(-18.5, 41.2, false) + 0.36
+		var wiro_porch_y: float = TerrainBuilder.height_at(18.5, 40.8, false) + 0.30
+		var west_porch_y: float = TerrainBuilder.height_at(-16.5, 40.8, false) + 0.30
 		var halte_pad_y: float = ch5_hy + 0.16
 		# Jaka & Sari bukan warga Desa Kalirejo — hanya mampir di Warung pada Hari 4
 		if GameManager.current_day == 4:
@@ -1073,10 +1154,10 @@ static func _build_kalirejo_hq_detailing(
 
 	# --- F. DESA KALIREJO (Pos Kamling / Gardu Ronda, Detail Warung, & Halaman Rumah Warga) ---
 	# Pos Kamling / Gardu Ronda di sisi timur seberang halte (x = 11.2, z = 31.8)
-	var ky: float = TerrainBuilder.height_at(11.2, 31.8, false)
+	var ky: float = TerrainBuilder.height_at(15.2, 31.8, false)
 	var kamling: Node3D = Node3D.new()
 	kamling.name = "KalirejoPosKamling"
-	kamling.position = Vector3(11.2, ky, 31.8)
+	kamling.position = Vector3(15.2, ky, 31.8)
 	det.add_child(kamling)
 	ChapterHelpers.spawn_box(kamling, "Deck", Vector3(0.0, 0.42, 0.0), Vector3(3.4, 0.24, 3.0), wood_mat, true)
 	ChapterHelpers.spawn_box(kamling, "BasePlinth", Vector3(0.0, 0.16, 0.0), Vector3(3.2, 0.32, 2.8), conc_mat, true)
@@ -1106,14 +1187,14 @@ static func _build_kalirejo_hq_detailing(
 		var bs: Vector3 = b_off[1] as Vector3
 		bush_clusters.append(Transform3D(Basis.from_scale(bs), Vector3(-6.8 + bo.x, w_plt_y + bo.y, 37.6 + bo.z)))
 
-	# Detail halaman kampung rapat (pot tanaman organik di tepi gang & tumpukan kayu bakar di sela rumah)
-	for hx_d: float in [-40.5, -29.8, -18.5, 29.8, 40.4]:
-		var hy_d: float = TerrainBuilder.height_at(hx_d, 35.1, false)
-		ChapterHelpers.spawn_box(det, "HousePlanter_%d" % int(hx_d), Vector3(hx_d - 3.2, hy_d + 0.28, 35.1), Vector3(0.80, 0.54, 0.80), conc_mat, true)
+	# Detail pot tanaman organik di sisi Ruko & Warung pinggir jalan
+	for hx_d: float in [-31.0, -21.2, 23.4, 33.0]:
+		var hy_d: float = TerrainBuilder.height_at(hx_d, 35.6, false)
+		ChapterHelpers.spawn_box(det, "HousePlanter_%d" % int(hx_d), Vector3(hx_d, hy_d + 0.28, 35.6), Vector3(0.80, 0.54, 0.80), conc_mat, true)
 		for b_off: Array in [[Vector3(0.0, 0.72, 0.0), Vector3(0.78, 0.58, 0.78)], [Vector3(-0.16, 0.64, 0.14), Vector3(0.50, 0.44, 0.50)]]:
 			var bo: Vector3 = b_off[0] as Vector3
 			var bs: Vector3 = b_off[1] as Vector3
-			bush_clusters.append(Transform3D(Basis.from_scale(bs), Vector3(hx_d - 3.2 + bo.x, hy_d + bo.y, 35.1 + bo.z)))
+			bush_clusters.append(Transform3D(Basis.from_scale(bs), Vector3(hx_d + bo.x, hy_d + bo.y, 35.6 + bo.z)))
 	if not bush_clusters.is_empty():
 		var bush_sph: SphereMesh = SphereMesh.new()
 		bush_sph.radius = 0.42
@@ -1133,11 +1214,12 @@ static func _build_kalirejo_hq_detailing(
 		bush_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		bush_mmi.visibility_range_end = 42.0
 		det.add_child(bush_mmi)
-	for gap_x: float in [-25.8, 25.8]:
-		var g_y: float = TerrainBuilder.height_at(gap_x, 38.2, false)
-		ChapterHelpers.spawn_box(det, "ClothesPostL_%d" % int(gap_x), Vector3(gap_x - 1.6, g_y + 1.1, 38.2), Vector3(0.10, 2.2, 0.10), dark_wood_mat, true)
-		ChapterHelpers.spawn_box(det, "ClothesPostR_%d" % int(gap_x), Vector3(gap_x + 1.6, g_y + 1.1, 38.2), Vector3(0.10, 2.2, 0.10), dark_wood_mat, true)
-		ChapterHelpers.spawn_box(det, "ClothesLine_%d" % int(gap_x), Vector3(gap_x, g_y + 2.05, 38.2), Vector3(3.2, 0.03, 0.03), wire_mat, false)
+	for cl_z: float in [64.0, 92.0, 114.0]:
+		var cl_x: float = TerrainBuilder.kalirejo_gang_x(cl_z) + 4.4
+		var g_y: float = TerrainBuilder.height_at(cl_x, cl_z, false)
+		ChapterHelpers.spawn_box(det, "ClothesPostL_%d" % int(cl_z), Vector3(cl_x, g_y + 1.1, cl_z - 1.5), Vector3(0.10, 2.2, 0.10), dark_wood_mat, true)
+		ChapterHelpers.spawn_box(det, "ClothesPostR_%d" % int(cl_z), Vector3(cl_x, g_y + 1.1, cl_z + 1.5), Vector3(0.10, 2.2, 0.10), dark_wood_mat, true)
+		ChapterHelpers.spawn_box(det, "ClothesLine_%d" % int(cl_z), Vector3(cl_x, g_y + 2.05, cl_z), Vector3(0.03, 0.03, 3.0), wire_mat, false)
 
 	# --- G. PALANG HORIZONTAL PAGAR PARKIR UTARA (MultiMesh 1 draw call!) ---
 	var rail_mesh: BoxMesh = BoxMesh.new()
@@ -1167,3 +1249,379 @@ static func _build_kalirejo_hq_detailing(
 	det.add_child(rail_mmi)
 
 	return det
+
+
+static func _build_kalirejo_living_landscape(
+	hq_root: Node3D,
+	placed_buildings: Array[Vector3],
+	is_ch1_day_mode: bool,
+	bark_mat: StandardMaterial3D,
+	dark_wood_mat: StandardMaterial3D,
+	wood_mat: StandardMaterial3D,
+	roof_mat: StandardMaterial3D
+) -> void:
+	var land: Node3D = Node3D.new()
+	land.name = "KalirejoLivingLandscape"
+	hq_root.add_child(land)
+
+	# --- 1. POHON PEKARANGAN KAMPUNG (MultiMesh batang + tajuk rimbun = 2 draw calls untuk ~65 pohon!) ---
+	var canopy_mat: StandardMaterial3D = StandardMaterial3D.new()
+	canopy_mat.albedo_color = Color(0.24, 0.44, 0.19) if is_ch1_day_mode else Color(0.12, 0.22, 0.12)
+	canopy_mat.roughness = 0.90
+	if ResourceLoader.exists("res://assets/textures/mossy_bark.png"):
+		canopy_mat.albedo_texture = ResourceLoader.load("res://assets/textures/mossy_bark.png") as Texture2D
+		canopy_mat.uv1_triplanar = true
+		canopy_mat.uv1_scale = Vector3(1.8, 1.8, 1.8)
+
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 44291
+	var trunk_xforms: Array[Transform3D] = []
+	var canopy_xforms: Array[Transform3D] = []
+	var attempts: int = 0
+	while trunk_xforms.size() < 64 and attempts < 480:
+		attempts += 1
+		var tz: float = rng.randf_range(47.0, 136.0)
+		var gx: float = TerrainBuilder.kalirejo_gang_x(tz)
+		var side: float = -1.0 if (rng.randi() % 2 == 0) else 1.0
+		var tx: float = gx + side * rng.randf_range(4.2, 34.0)
+		if absf(tx) > 54.0:
+			continue
+		if absf(tx - gx) < 3.8:
+			continue
+		var blocked: bool = false
+		for b: Vector3 in placed_buildings:
+			if Vector2(tx - b.x, tz - b.y).length() < b.z + 2.0:
+				blocked = true
+				break
+		if blocked:
+			continue
+		var ty: float = TerrainBuilder.height_at(tx, tz, false)
+		var th: float = rng.randf_range(3.2, 5.4)
+		var tr_rad: float = rng.randf_range(0.85, 1.35)
+		var lean_x: float = rng.randf_range(-0.07, 0.07)
+		var lean_z: float = rng.randf_range(-0.07, 0.07)
+		var t_basis: Basis = Basis.from_euler(Vector3(lean_x, rng.randf_range(0.0, TAU), lean_z)).scaled(Vector3(tr_rad, th / 4.0, tr_rad))
+		trunk_xforms.append(Transform3D(t_basis, Vector3(tx, ty + th * 0.5, tz)))
+		# 3 gumpalan daun rimbun per pohon agar siluet pohon mangga/rambutan organik
+		for ci: int in range(3):
+			var c_off: Vector3 = Vector3(
+				rng.randf_range(-1.1, 1.1),
+				th + rng.randf_range(-0.35, 0.85),
+				rng.randf_range(-1.1, 1.1)
+			)
+			var cs: float = rng.randf_range(1.65, 2.65)
+			var c_basis: Basis = Basis.from_scale(Vector3(cs, cs * rng.randf_range(0.72, 0.92), cs))
+			canopy_xforms.append(Transform3D(c_basis, Vector3(tx, ty, tz) + c_off))
+
+	if not trunk_xforms.is_empty():
+		var tr_mesh: CylinderMesh = CylinderMesh.new()
+		tr_mesh.top_radius = 0.14
+		tr_mesh.bottom_radius = 0.24
+		tr_mesh.height = 4.0
+		tr_mesh.radial_segments = 7
+		var tr_mm: MultiMesh = MultiMesh.new()
+		tr_mm.transform_format = MultiMesh.TRANSFORM_3D
+		tr_mm.mesh = tr_mesh
+		tr_mm.instance_count = trunk_xforms.size()
+		for i: int in range(trunk_xforms.size()):
+			tr_mm.set_instance_transform(i, trunk_xforms[i])
+		var tr_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		tr_mmi.name = "KalirejoYardTrunksMM"
+		tr_mmi.multimesh = tr_mm
+		tr_mmi.material_override = bark_mat
+		tr_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		tr_mmi.visibility_range_end = 95.0
+		land.add_child(tr_mmi)
+
+		var cn_mesh: SphereMesh = SphereMesh.new()
+		cn_mesh.radius = 1.0
+		cn_mesh.height = 1.85
+		cn_mesh.radial_segments = 10
+		cn_mesh.rings = 6
+		var cn_mm: MultiMesh = MultiMesh.new()
+		cn_mm.transform_format = MultiMesh.TRANSFORM_3D
+		cn_mm.mesh = cn_mesh
+		cn_mm.instance_count = canopy_xforms.size()
+		for i: int in range(canopy_xforms.size()):
+			cn_mm.set_instance_transform(i, canopy_xforms[i])
+		var cn_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		cn_mmi.name = "KalirejoYardCanopiesMM"
+		cn_mmi.multimesh = cn_mm
+		cn_mmi.material_override = canopy_mat
+		cn_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cn_mmi.visibility_range_end = 105.0
+		land.add_child(cn_mmi)
+
+	# --- 2. PAGAR BAMBU RENDAH DI TEPI HALAMAN GANG (MultiMesh 1 draw call) ---
+	var fence_xforms: Array[Transform3D] = []
+	var fz: float = 49.0
+	while fz <= 134.0:
+		var gx_f: float = TerrainBuilder.kalirejo_gang_x(fz)
+		var gx_next: float = TerrainBuilder.kalirejo_gang_x(fz + 3.0)
+		var yaw_f: float = atan2(gx_next - gx_f, 3.0)
+		for side_f: float in [-1.0, 1.0]:
+			# Sisakan bukaan jalan masuk halaman rumah warga secara alami
+			if int(fz) % 9 < 3:
+				continue
+			var fx_p: float = gx_f + side_f * 3.15
+			var fy_p: float = TerrainBuilder.height_at(fx_p, fz, false)
+			var fb: Basis = Basis(Vector3.UP, yaw_f)
+			fence_xforms.append(Transform3D(fb, Vector3(fx_p, fy_p + 0.45, fz)))
+		fz += 3.2
+	if not fence_xforms.is_empty():
+		var f_mesh: BoxMesh = BoxMesh.new()
+		f_mesh.size = Vector3(0.10, 0.85, 2.75)
+		var f_mm: MultiMesh = MultiMesh.new()
+		f_mm.transform_format = MultiMesh.TRANSFORM_3D
+		f_mm.mesh = f_mesh
+		f_mm.instance_count = fence_xforms.size()
+		for i: int in range(fence_xforms.size()):
+			f_mm.set_instance_transform(i, fence_xforms[i])
+		var f_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		f_mmi.name = "KalirejoYardFencesMM"
+		f_mmi.multimesh = f_mm
+		f_mmi.material_override = dark_wood_mat
+		f_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		f_mmi.visibility_range_end = 60.0
+		land.add_child(f_mmi)
+
+	# --- 3. HAMPARAN SAWAH LUAS DI UJUNG GANG (z = 140..192, x = -72..+72) ---
+	var gx_end: float = TerrainBuilder.kalirejo_gang_x(140.0)
+	var water_mat: StandardMaterial3D = StandardMaterial3D.new()
+	water_mat.albedo_color = Color(0.24, 0.39, 0.30, 0.88) if is_ch1_day_mode else Color(0.08, 0.13, 0.11, 0.90)
+	water_mat.roughness = 0.09
+	water_mat.metallic = 0.28
+	water_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var water_pm: PlaneMesh = PlaneMesh.new()
+	water_pm.size = Vector2(144.0, 52.0)
+	var water_mi: MeshInstance3D = MeshInstance3D.new()
+	water_mi.name = "KalirejoSawahWater"
+	water_mi.mesh = water_pm
+	water_mi.material_override = water_mat
+	water_mi.position = Vector3(0.0, -0.13, 166.0)
+	water_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	land.add_child(water_mi)
+
+	# Pematang sawah tanah yang bisa dilalui Bima (membagi sawah menjadi petak-petak rapi)
+	var dike_mat: StandardMaterial3D = StandardMaterial3D.new()
+	dike_mat.albedo_color = Color(0.42, 0.36, 0.24) if is_ch1_day_mode else Color(0.20, 0.18, 0.13)
+	dike_mat.roughness = 0.95
+	var dike_xs: Array[float] = [-54.0, -26.0, gx_end, 36.0, 62.0]
+	var dike_zs: Array[float] = [141.0, 158.0, 175.0, 191.0]
+	for dxi: int in range(dike_xs.size()):
+		var dx_d: float = dike_xs[dxi]
+		var dw: float = 1.65 if dxi == 2 else 1.15
+		ChapterHelpers.spawn_box(land, "SawahDikeNS_%d" % dxi, Vector3(dx_d, -0.06, 166.0), Vector3(dw, 0.28, 51.5), dike_mat, true)
+	for dzi: int in range(dike_zs.size()):
+		var dz_d: float = dike_zs[dzi]
+		ChapterHelpers.spawn_box(land, "SawahDikeEW_%d" % dzi, Vector3(0.0, -0.06, dz_d), Vector3(138.0, 0.28, 1.25), dike_mat, true)
+
+	# Rumpun Padi Generatif (MultiMesh 1 draw call, ~2500 rumpun padi hijau-keemasan!)
+	var paddy_st: SurfaceTool = SurfaceTool.new()
+	paddy_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var base_col: Color = Color(0.20, 0.42, 0.14) if is_ch1_day_mode else Color(0.10, 0.20, 0.08)
+	var tip_col: Color = Color(0.62, 0.68, 0.24) if is_ch1_day_mode else Color(0.22, 0.26, 0.12)
+	for bi: int in range(3):
+		var ang: float = float(bi) * PI / 3.0
+		var ca: float = cos(ang)
+		var sa: float = sin(ang)
+		var hw: float = 0.22
+		var bh: float = 0.78
+		var lean: float = 0.12
+		var v0: Vector3 = Vector3(-hw * ca, 0.0, -hw * sa)
+		var v1: Vector3 = Vector3(hw * ca, 0.0, hw * sa)
+		var v2: Vector3 = Vector3(lean * sa, bh, -lean * ca)
+		paddy_st.set_color(base_col)
+		paddy_st.add_vertex(v0)
+		paddy_st.set_color(base_col)
+		paddy_st.add_vertex(v1)
+		paddy_st.set_color(tip_col)
+		paddy_st.add_vertex(v2)
+	paddy_st.generate_normals()
+	var paddy_mesh: ArrayMesh = paddy_st.commit()
+	var paddy_mat: StandardMaterial3D = StandardMaterial3D.new()
+	paddy_mat.vertex_color_use_as_albedo = true
+	paddy_mat.roughness = 0.84
+	paddy_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+	var paddy_xforms: Array[Transform3D] = []
+	var prng: RandomNumberGenerator = RandomNumberGenerator.new()
+	prng.seed = 77312
+	var pz: float = 142.8
+	while pz <= 189.2:
+		var on_dike_z: bool = false
+		for dz_c: float in dike_zs:
+			if absf(pz - dz_c) < 1.35:
+				on_dike_z = true
+				break
+		if not on_dike_z:
+			var px: float = -66.0
+			while px <= 66.0:
+				var on_dike_x: bool = false
+				for dx_c: float in dike_xs:
+					if absf(px - dx_c) < 1.45:
+						on_dike_x = true
+						break
+				if not on_dike_x:
+					var jx: float = px + prng.randf_range(-0.35, 0.35)
+					var jz: float = pz + prng.randf_range(-0.35, 0.35)
+					var sc: float = prng.randf_range(0.85, 1.32)
+					var pb: Basis = Basis(Vector3.UP, prng.randf_range(0.0, TAU)).scaled(Vector3(sc, sc, sc))
+					paddy_xforms.append(Transform3D(pb, Vector3(jx, -0.18, jz)))
+				px += 2.25
+		pz += 1.95
+	if not paddy_xforms.is_empty():
+		var p_mm: MultiMesh = MultiMesh.new()
+		p_mm.transform_format = MultiMesh.TRANSFORM_3D
+		p_mm.mesh = paddy_mesh
+		p_mm.instance_count = paddy_xforms.size()
+		for i: int in range(paddy_xforms.size()):
+			p_mm.set_instance_transform(i, paddy_xforms[i])
+		var p_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		p_mmi.name = "KalirejoPaddyRiceMM"
+		p_mmi.multimesh = p_mm
+		p_mmi.material_override = paddy_mat
+		p_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		p_mmi.visibility_range_end = 115.0
+		land.add_child(p_mmi)
+
+	# Saung Sawah (gubuk bambu peristirahatan petani di tepi sawah)
+	var saung: Node3D = Node3D.new()
+	saung.name = "KalirejoSaungSawah"
+	saung.position = Vector3(gx_end + 8.5, 0.0, 143.2)
+	land.add_child(saung)
+	ChapterHelpers.spawn_box(saung, "SaungDeck", Vector3(0.0, 0.52, 0.0), Vector3(3.4, 0.16, 3.0), wood_mat, true)
+	for spx: float in [-1.45, 1.45]:
+		for spz: float in [-1.25, 1.25]:
+			ChapterHelpers.spawn_box(saung, "Post_%d_%d" % [int(spx * 10), int(spz * 10)], Vector3(spx, 1.32, spz), Vector3(0.14, 2.65, 0.14), dark_wood_mat, true)
+	var sr_f: MeshInstance3D = ChapterHelpers.spawn_box(saung, "RoofF", Vector3(0.0, 2.86, -0.82), Vector3(4.2, 0.16, 2.2), roof_mat, false)
+	sr_f.rotation_degrees.x = -22.0
+	var sr_b: MeshInstance3D = ChapterHelpers.spawn_box(saung, "RoofB", Vector3(0.0, 2.86, 0.82), Vector3(4.2, 0.16, 2.2), roof_mat, false)
+	sr_b.rotation_degrees.x = 22.0
+
+	# --- 4. PEMANDANGAN GUNUNG SELA DI KEJAUHAN DENGAN DESA SELA DI PUNCAKNYA (z = 215..325) ---
+	var m_st: SurfaceTool = SurfaceTool.new()
+	m_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cols_m: int = 28
+	var rows_m: int = 18
+	var x_min_m: float = -165.0
+	var x_max_m: float = 175.0
+	var z_min_m: float = 205.0
+	var z_max_m: float = 325.0
+	var m_pts: Array[Vector3] = []
+	var m_cols: Array[Color] = []
+	for rz: int in range(rows_m + 1):
+		var tz_m: float = float(rz) / float(rows_m)
+		var zm: float = lerpf(z_min_m, z_max_m, tz_m)
+		for cx: int in range(cols_m + 1):
+			var tx_m: float = float(cx) / float(cols_m)
+			var xm: float = lerpf(x_min_m, x_max_m, tx_m)
+			# Puncak utama Gunung Sela di (12, 268) tinggi ~68m + bahu barat (-58, 276) & timur (82, 274)
+			var d_main: float = Vector2((xm - 12.0) / 58.0, (zm - 268.0) / 38.0).length()
+			var d_west: float = Vector2((xm + 62.0) / 54.0, (zm - 278.0) / 36.0).length()
+			var d_east: float = Vector2((xm - 86.0) / 52.0, (zm - 275.0) / 36.0).length()
+			var h_main: float = maxf(0.0, 1.0 - d_main * d_main) * 66.0
+			var h_west: float = maxf(0.0, 1.0 - d_west * d_west) * 44.0
+			var h_east: float = maxf(0.0, 1.0 - d_east * d_east) * 48.0
+			var ridge_n: float = sin(xm * 0.09 + zm * 0.06) * 2.4 + cos(xm * 0.17 - zm * 0.08) * 1.4
+			var edge_fade: float = smoothstep(205.0, 224.0, zm)
+			var ym: float = maxf(-1.5, (maxf(h_main, maxf(h_west, h_east)) + ridge_n) * edge_fade - 1.5)
+			m_pts.append(Vector3(xm, ym, zm))
+			var h_t: float = clampf(ym / 62.0, 0.0, 1.0)
+			var col_low: Color = Color(0.18, 0.34, 0.20) if is_ch1_day_mode else Color(0.07, 0.12, 0.09)
+			var col_hi: Color = Color(0.32, 0.44, 0.48) if is_ch1_day_mode else Color(0.11, 0.15, 0.18)
+			m_cols.append(col_low.lerp(col_hi, h_t))
+	var stride_m: int = cols_m + 1
+	for rz: int in range(rows_m):
+		for cx: int in range(cols_m):
+			var i0: int = rz * stride_m + cx
+			var i1: int = i0 + 1
+			var i2: int = i0 + stride_m
+			var i3: int = i2 + 1
+			m_st.set_color(m_cols[i0])
+			m_st.add_vertex(m_pts[i0])
+			m_st.set_color(m_cols[i1])
+			m_st.add_vertex(m_pts[i1])
+			m_st.set_color(m_cols[i2])
+			m_st.add_vertex(m_pts[i2])
+			m_st.set_color(m_cols[i1])
+			m_st.add_vertex(m_pts[i1])
+			m_st.set_color(m_cols[i3])
+			m_st.add_vertex(m_pts[i3])
+			m_st.set_color(m_cols[i2])
+			m_st.add_vertex(m_pts[i2])
+	m_st.generate_normals()
+	var m_mat: StandardMaterial3D = StandardMaterial3D.new()
+	m_mat.vertex_color_use_as_albedo = true
+	m_mat.roughness = 0.96
+	var m_mi: MeshInstance3D = MeshInstance3D.new()
+	m_mi.name = "GunungSelaDistantPeak"
+	m_mi.mesh = m_st.commit()
+	m_mi.material_override = m_mat
+	m_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m_mi.visibility_range_end = 0.0
+	land.add_child(m_mi)
+
+	# Siluet Desa Sela bertengger di punggungan atas Gunung Sela (14 atap joglo/rumah + menara Langgar + titik cahaya)
+	var sela_roof_xforms: Array[Transform3D] = []
+	var sela_wall_xforms: Array[Transform3D] = []
+	var sela_positions: Array[Vector3] = [
+		Vector3(12.0, 62.5, 261.0), Vector3(6.5, 61.2, 258.5), Vector3(17.8, 61.0, 259.0),
+		Vector3(1.0, 59.4, 256.5), Vector3(23.5, 59.2, 256.8), Vector3(-4.8, 57.2, 255.0),
+		Vector3(28.8, 57.0, 255.2), Vector3(9.0, 58.6, 253.5), Vector3(15.2, 58.5, 253.2),
+		Vector3(3.2, 56.2, 251.8), Vector3(21.0, 56.0, 252.0), Vector3(-9.5, 54.4, 253.0),
+		Vector3(33.5, 54.0, 253.5), Vector3(12.2, 55.2, 249.5),
+	]
+	for si: int in range(sela_positions.size()):
+		var sp: Vector3 = sela_positions[si]
+		var sc_s: float = 1.45 if si == 0 else rng.randf_range(0.85, 1.18)
+		var rot_s: Basis = Basis(Vector3.UP, rng.randf_range(-0.35, 0.35)).scaled(Vector3(sc_s, sc_s, sc_s))
+		sela_wall_xforms.append(Transform3D(rot_s, sp + Vector3(0.0, 0.9 * sc_s, 0.0)))
+		sela_roof_xforms.append(Transform3D(rot_s, sp + Vector3(0.0, 2.35 * sc_s, 0.0)))
+
+	var sw_mesh: BoxMesh = BoxMesh.new()
+	sw_mesh.size = Vector3(3.4, 2.0, 2.8)
+	var sw_mm: MultiMesh = MultiMesh.new()
+	sw_mm.transform_format = MultiMesh.TRANSFORM_3D
+	sw_mm.mesh = sw_mesh
+	sw_mm.instance_count = sela_wall_xforms.size()
+	for i: int in range(sela_wall_xforms.size()):
+		sw_mm.set_instance_transform(i, sela_wall_xforms[i])
+	var sw_mat: StandardMaterial3D = StandardMaterial3D.new()
+	sw_mat.albedo_color = Color(0.76, 0.72, 0.64) if is_ch1_day_mode else Color(0.24, 0.22, 0.20)
+	sw_mat.roughness = 0.92
+	var sw_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	sw_mmi.name = "DistantDesaSelaWallsMM"
+	sw_mmi.multimesh = sw_mm
+	sw_mmi.material_override = sw_mat
+	sw_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sw_mmi.visibility_range_end = 0.0
+	land.add_child(sw_mmi)
+
+	var sr_mesh: PrismMesh = PrismMesh.new()
+	sr_mesh.size = Vector3(4.2, 1.85, 3.6)
+	var sr_mm: MultiMesh = MultiMesh.new()
+	sr_mm.transform_format = MultiMesh.TRANSFORM_3D
+	sr_mm.mesh = sr_mesh
+	sr_mm.instance_count = sela_roof_xforms.size()
+	for i: int in range(sela_roof_xforms.size()):
+		sr_mm.set_instance_transform(i, sela_roof_xforms[i])
+	var sr_mat: StandardMaterial3D = StandardMaterial3D.new()
+	sr_mat.albedo_color = Color(0.56, 0.30, 0.20) if is_ch1_day_mode else Color(0.18, 0.11, 0.09)
+	sr_mat.roughness = 0.88
+	var sr_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	sr_mmi.name = "DistantDesaSelaRoofsMM"
+	sr_mmi.multimesh = sr_mm
+	sr_mmi.material_override = sr_mat
+	sr_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sr_mmi.visibility_range_end = 0.0
+	land.add_child(sr_mmi)
+
+	# 3 titik lampu/lentera kecil hangat di puncak Desa Sela agar siluet desa di puncak gunung langsung terbaca
+	var sela_glow: StandardMaterial3D = StandardMaterial3D.new()
+	sela_glow.albedo_color = Color(1.0, 0.88, 0.56)
+	sela_glow.emission_enabled = true
+	sela_glow.emission = Color(1.0, 0.78, 0.36)
+	sela_glow.emission_energy_multiplier = 2.6
+	for gl_p: Vector3 in [Vector3(12.0, 65.5, 260.0), Vector3(3.2, 58.6, 251.0), Vector3(21.0, 58.4, 251.2)]:
+		ChapterHelpers.spawn_box(land, "DistantSelaLight_%d" % int(gl_p.x), gl_p, Vector3(0.65, 0.65, 0.65), sela_glow, false)
