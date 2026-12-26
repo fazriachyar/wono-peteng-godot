@@ -5200,6 +5200,160 @@ func is_handgun_usable_now() -> bool:
 	return GameManager.current_chapter == GameManager.ChapterId.CHAPTER_7 and ch5_handgun_found and ch7_handgun_ammo_found
 
 
+func seed_debug_prerequisites_for(chapter: GameManager.ChapterId, sub_zone: GameManager.Ch1SubZone = GameManager.Ch1SubZone.POS_SEKTOR_IV) -> void:
+	var is_ch2b: bool = (chapter == GameManager.ChapterId.CHAPTER_2B)
+	var ch_ord: int = int(chapter)
+	if is_ch2b:
+		ch_ord = 2
+	var need_ch1_d1_3: bool = (ch_ord >= 2) or (chapter == GameManager.ChapterId.CHAPTER_1 and sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV)
+	var need_ch1_d4: bool = (ch_ord >= 2) or (chapter == GameManager.ChapterId.CHAPTER_1 and sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS)
+	var need_ch1_all: bool = (ch_ord >= 2)
+
+	if need_ch1_d1_3:
+		ch1_arrived_post = true
+		ch1_hendra_briefed = true
+		ch1_day1_unpacked = true
+		ch1_phone_tutorial_done = true
+		ch1_logbook_read = true
+		ch1_day1_coffee_done = true
+		ch1_day1_waited_dusk = true
+		ch1_fuel_collected = true
+		ch1_genset_running = true
+		ch1_day1_door_locked = true
+		ch1_day1_waited_night = true
+		ch1_day1_radio_done = true
+		ch1_day1_slept = true
+		ch1_axe_collected = true
+		if not quick_slots.has("axe"):
+			quick_slots.append("axe")
+		ch1_day2_door_inspected = true
+		ch1_day2_coffee_done = true
+		ch1_day2_antenna_checked = true
+		ch1_supply_collected = true
+		ch1_day2_supply_notified = true
+		ch1_day2_waited_night = true
+		ch1_day2_radio_done = true
+		ch1_day2_slept = true
+		ch1_day3_waited_d3_night = true
+		ch1_day3_d3_radio_done = true
+		ch1_day3_slept = true
+		ch1_day4_coffee_done = true
+		for i_yl: int in range(ch1_yard_logs_cleared.size()):
+			ch1_yard_logs_cleared[i_yl] = true
+		for i_pt: int in range(ch1_patok_checked.size()):
+			ch1_patok_checked[i_pt] = true
+		for i_pl: int in range(ch1_patrol_logs_cleared.size()):
+			ch1_patrol_logs_cleared[i_pl] = true
+		for i_fg: int in range(ch1_forage_collected.size()):
+			ch1_forage_collected[i_fg] = true
+		for i_ex: int in range(ch1_extra_logs_cleared.size()):
+			ch1_extra_logs_cleared[i_ex] = true
+
+	if need_ch1_d4:
+		ch1_day4_desa_visited = true
+		ch1_day4_village_clues = {"sumur": true, "lincak": true, "sawah": true}
+		ch1_busi_collected = true
+		ch1_busi_installed = true
+		ch1_day4_returned_post = true
+		ch1_day4_waited_rain = true
+		ch1_day4_rain_genset_checked = true
+		ch1_day4_radio_done = true
+		ch1_day4_slept = true
+		ch1_day5_antenna_checked = true
+
+	if need_ch1_all:
+		ch1_day5_office_visited = true
+		ch1_day5_nita_greeted = true
+		ch1_day5_office_monologue_done = true
+		ch1_day5_darma_desk_checked = true
+		ch1_day5_warned_sari_jaka = true
+		ch1_day5_returned_post = true
+		ch1_day5_waited_rain = true
+		ch1_day5_door_locked = true
+		ch1_day5_radio_done = true
+		ch1_day5_slept = true
+		ch1_day3_genset_checked = true
+		ch1_road_checked = true
+		ch1_day6_halte_note_found = true
+		ch1_day3_supplies_packed = true
+		ch1_torn_pages_found = true
+		ch1_day6_slept = true
+		ch1_day7_coffee_done = true
+		ch1_day7_halte_checked = true
+		ch1_day7_gate_checked = true
+		ch1_day3_waited_night = true
+		ch1_day3_radio_done = true
+
+	if is_ch2b or ch_ord >= 3:
+		ch2_clue_pembalak = true
+		ch2_clue_jurang = true
+		ch2_clue_rawa = true
+		ch2_final_log_found = true
+		ch2_golok_collected = true
+		if not quick_slots.has("golok"):
+			quick_slots.append("golok")
+
+	if (not is_ch2b) and ch_ord >= 3:
+		ch2_escaped = true
+		ch2b_hendra_ht_done = true
+
+	if (not is_ch2b) and ch_ord >= 4:
+		ch3_clue_daftar = true
+		ch3_clue_pesan = true
+		ch3_clue_sesajen = true
+		ch3_kentongan_rung = true
+		ch3_kentongan_strikes = 3
+		ch3_kentongan_signal_done = true
+		ch3_kades_box_opened = true
+		ch3_note_klinik_read = true
+		ch3_note_kades_read = true
+		ch3_talked_sari = true
+		ch3_talked_jaka = true
+		ch3_confronted_darma = true
+		ch3_hendra_arrived = true
+
+	if (not is_ch2b) and ch_ord >= 5:
+		ch4_chase_completed = true
+		ch4_talked_sari = true
+		ch4_talked_jaka = true
+		ch4_talked_darma = true
+		ch4_car_inspected = true
+		ch4_clue_depot_log = true
+		ch4_clue_carriage_note = true
+		ch4_signal_unlocked = true
+		ch4_lever_pulled = true
+		ch4_brake_key_taken = true
+		ch4_note_telegraph_read = true
+		ch4_lorry_stage = 3
+		ch4_tunnel_talked_sari = true
+		ch4_tunnel_talked_jaka = true
+		ch4_tunnel_talked_darma = true
+
+	if (not is_ch2b) and ch_ord >= 6:
+		ch5_hendra_confessed = true
+		ch5_archive_key_found = true
+		ch5_clue_lobby_ledger = true
+		ch5_clue_radio_log = true
+		ch5_safe_unlocked = true
+		ch5_blackout_active = false
+		ch5_breaker_restored = true
+		ch5_note_darma_photo_read = true
+		ch5_pendopo_key_received = true
+
+	if (not is_ch2b) and ch_ord >= 7:
+		ch6_clue_camp_1996 = true
+		ch6_clue_boat_1996 = true
+		ch6_note_bagus_dogtag = true
+		ch6_braziers_lit = [true, true, true]
+		ch6_patok_states = ["broken", "broken", "reinforced"]
+		ch6_guardian_left_aligned = true
+		ch6_guardian_right_aligned = true
+		ch6_pursuit_started = true
+
+	inventory_updated.emit()
+	quest_updated.emit()
+
+
 func apply_god_mode_unlocks() -> void:
 	rupiah = 999000
 	for k: String in ALL_CONSUMABLE_KEYS:

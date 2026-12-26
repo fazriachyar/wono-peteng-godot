@@ -574,10 +574,8 @@ func start_new_game(play_intro: bool = true, initial_chapter: ChapterId = Chapte
 	intro_cutscene_pending = play_intro and initial_chapter == ChapterId.CHAPTER_1
 	QuestManager.reset_all()
 	if int(initial_chapter) >= 2:
-		QuestManager.ch1_supply_collected = true
+		QuestManager.seed_debug_prerequisites_for(initial_chapter)
 		var is_ch2b_init: bool = (initial_chapter == ChapterId.CHAPTER_2B)
-		if is_ch2b_init:
-			QuestManager.ch2_final_log_found = true
 		if (not is_ch2b_init) and int(initial_chapter) >= 4:
 			ch3_choice = "save_villagers"
 		if (not is_ch2b_init) and int(initial_chapter) >= 5:
@@ -617,6 +615,7 @@ func start_new_game(play_intro: bool = true, initial_chapter: ChapterId = Chapte
 				current_day = 8
 				hour_of_day = 4.15
 				horror_tension = 0.92
+	sync_world_phase()
 	set_state(GameState.PLAYING)
 	chapter_changed.emit(current_chapter)
 	stats_changed.emit(health, stamina, hunger, flashlight_battery)
@@ -1518,64 +1517,19 @@ func start_debug_ch1_sub_zone(target_zone: Ch1SubZone, slot: int = -1) -> void:
 	reset_forest_loop_state()
 	intro_cutscene_pending = false
 	QuestManager.reset_all()
-	# Tandai prasyarat Hari 1-3 selesai agar interaksi sub-zona Hari 4/5 langsung aktif
-	QuestManager.ch1_arrived_post = true
-	QuestManager.ch1_hendra_briefed = true
-	QuestManager.ch1_day1_unpacked = true
-	QuestManager.ch1_phone_tutorial_done = true
-	QuestManager.ch1_logbook_read = true
-	QuestManager.ch1_day1_coffee_done = true
-	QuestManager.ch1_day1_waited_dusk = true
-	QuestManager.ch1_fuel_collected = true
-	QuestManager.ch1_genset_running = true
-	QuestManager.ch1_day1_door_locked = true
-	QuestManager.ch1_day1_waited_night = true
-	QuestManager.ch1_day1_radio_done = true
-	QuestManager.ch1_day1_slept = true
-	QuestManager.ch1_day2_door_inspected = true
-	QuestManager.ch1_day2_coffee_done = true
-	QuestManager.ch1_day2_antenna_checked = true
-	QuestManager.ch1_supply_collected = true
-	QuestManager.ch1_day2_waited_night = true
-	QuestManager.ch1_day2_radio_done = true
-	QuestManager.ch1_day2_slept = true
-	QuestManager.ch1_day3_waited_d3_night = true
-	QuestManager.ch1_day3_d3_radio_done = true
-	QuestManager.ch1_day2_supply_notified = true
-	for i_yl: int in range(QuestManager.ch1_yard_logs_cleared.size()):
-		QuestManager.ch1_yard_logs_cleared[i_yl] = true
-	for i_pt: int in range(QuestManager.ch1_patok_checked.size()):
-		QuestManager.ch1_patok_checked[i_pt] = true
-	for i_pl: int in range(QuestManager.ch1_patrol_logs_cleared.size()):
-		QuestManager.ch1_patrol_logs_cleared[i_pl] = true
-	for i_fg: int in range(QuestManager.ch1_forage_collected.size()):
-		QuestManager.ch1_forage_collected[i_fg] = true
-	for i_ex: int in range(QuestManager.ch1_extra_logs_cleared.size()):
-		QuestManager.ch1_extra_logs_cleared[i_ex] = true
-	QuestManager.ch1_day3_slept = true
-	QuestManager.ch1_day4_coffee_done = true
+	# Tandai seluruh prasyarat quest sebelumnya secara murni via helper terpusat
 	if target_zone == Ch1SubZone.KANTOR_DINAS:
 		current_day = 5
 		hour_of_day = 11.50
 		horror_tension = 0.42
-		QuestManager.ch1_day4_desa_visited = true
-		QuestManager.ch1_day4_village_clues["sumur"] = true
-		QuestManager.ch1_day4_village_clues["lincak"] = true
-		QuestManager.ch1_day4_village_clues["sawah"] = true
-		QuestManager.ch1_busi_collected = true
-		QuestManager.ch1_busi_installed = true
-		QuestManager.ch1_day4_returned_post = true
-		QuestManager.ch1_day4_waited_rain = true
-		QuestManager.ch1_day4_rain_genset_checked = true
-		QuestManager.ch1_day4_radio_done = true
-		QuestManager.ch1_day4_slept = true
-		QuestManager.ch1_day5_antenna_checked = true
 		ch1_sub_zone = Ch1SubZone.KANTOR_DINAS
 	else:
 		current_day = 4
 		hour_of_day = 13.50
 		horror_tension = 0.35
 		ch1_sub_zone = Ch1SubZone.DESA_PENYANGGA
+	QuestManager.seed_debug_prerequisites_for(ChapterId.CHAPTER_1, ch1_sub_zone)
+	sync_world_phase()
 	set_state(GameState.PLAYING)
 	chapter_changed.emit(current_chapter)
 	stats_changed.emit(health, stamina, hunger, flashlight_battery)
