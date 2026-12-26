@@ -1,1 +1,1 @@
-fix(quest): perbaiki indentasi flag Day 6 di quest_manager.gd (v1.3.84)
+[APK_REQUIRED] v1.3.85 (v369): Cutscene pamitan Jaka & Sari di Halte Hari 4 + voiceline TTS, fix kubus hijau & tekstur tugu/papan Dukuh Sela, detailing 3D & tekstur Gemini ruko/warung Kalirejo

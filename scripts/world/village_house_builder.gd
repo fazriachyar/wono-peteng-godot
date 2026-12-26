@@ -71,7 +71,67 @@ static func _get_cached_mats() -> Dictionary:
 	awning_yellow.albedo_color = Color(0.78, 0.58, 0.16)
 	awning_yellow.roughness = 0.78
 
+	var toko_etalase: StandardMaterial3D = StandardMaterial3D.new()
+	toko_etalase.albedo_color = Color(0.95, 0.94, 0.92)
+	toko_etalase.roughness = 0.72
+	if ResourceLoader.exists("res://assets/textures/toko_etalase_barang.png"):
+		toko_etalase.albedo_texture = ResourceLoader.load("res://assets/textures/toko_etalase_barang.png") as Texture2D
+
+	var bengkel_rack: StandardMaterial3D = StandardMaterial3D.new()
+	bengkel_rack.albedo_color = Color(0.94, 0.93, 0.91)
+	bengkel_rack.roughness = 0.78
+	if ResourceLoader.exists("res://assets/textures/bengkel_tools_rack.png"):
+		bengkel_rack.albedo_texture = ResourceLoader.load("res://assets/textures/bengkel_tools_rack.png") as Texture2D
+
+	var warung_menu: StandardMaterial3D = StandardMaterial3D.new()
+	warung_menu.albedo_color = Color(0.95, 0.94, 0.92)
+	warung_menu.roughness = 0.84
+	if ResourceLoader.exists("res://assets/textures/warung_kopi_menu.png"):
+		warung_menu.albedo_texture = ResourceLoader.load("res://assets/textures/warung_kopi_menu.png") as Texture2D
+
+	var lpg_green: StandardMaterial3D = StandardMaterial3D.new()
+	lpg_green.albedo_color = Color(0.46, 0.72, 0.44)
+	lpg_green.roughness = 0.36
+	lpg_green.metallic = 0.38
+
+	var galon_blue: StandardMaterial3D = StandardMaterial3D.new()
+	galon_blue.albedo_color = Color(0.24, 0.58, 0.78, 0.78)
+	galon_blue.roughness = 0.14
+	galon_blue.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+
+	var rubber_tire: StandardMaterial3D = StandardMaterial3D.new()
+	rubber_tire.albedo_color = Color(0.11, 0.11, 0.12)
+	rubber_tire.roughness = 0.92
+
+	var oil_drum_red: StandardMaterial3D = StandardMaterial3D.new()
+	oil_drum_red.albedo_color = Color(0.62, 0.18, 0.15)
+	oil_drum_red.roughness = 0.44
+	oil_drum_red.metallic = 0.42
+
+	var burlap_sack: StandardMaterial3D = StandardMaterial3D.new()
+	burlap_sack.albedo_color = Color(0.76, 0.68, 0.54)
+	burlap_sack.roughness = 0.94
+
+	var cardboard_box: StandardMaterial3D = StandardMaterial3D.new()
+	cardboard_box.albedo_color = Color(0.64, 0.50, 0.34)
+	cardboard_box.roughness = 0.88
+
+	var thermos_red: StandardMaterial3D = StandardMaterial3D.new()
+	thermos_red.albedo_color = Color(0.76, 0.16, 0.16)
+	thermos_red.roughness = 0.28
+	thermos_red.metallic = 0.18
+
 	_mat_cache = {
+		"toko_etalase": toko_etalase,
+		"bengkel_rack": bengkel_rack,
+		"warung_menu": warung_menu,
+		"lpg_green": lpg_green,
+		"galon_blue": galon_blue,
+		"rubber_tire": rubber_tire,
+		"oil_drum_red": oil_drum_red,
+		"burlap_sack": burlap_sack,
+		"cardboard_box": cardboard_box,
+		"thermos_red": thermos_red,
 		# Dinding plester tembok polos & bata ekspos rumah kampung Indonesia (nol garis strip kantor!)
 		"wall_cream": WorldBuilder._triplanar_mat("res://assets/textures/weathered_wall.png", Color(0.90, 0.86, 0.77), 0.88, 0.42),
 		"wall_sage": WorldBuilder._triplanar_mat("res://assets/textures/village_house_wall.png", Color(0.75, 0.81, 0.73), 0.88, 0.42),
@@ -580,17 +640,54 @@ static func build_ruko(
 	WorldBuilder._spawn_box(r, "RukoRoofSlab", Vector3(0.0, f2_y + hw2 + 0.08, porch_d * 0.5), Vector3(bw + 0.35, 0.18, bd + porch_d + 0.35), conc_m, true)
 	WorldBuilder._spawn_box(r, "RukoParapetF", Vector3(0.0, f2_y + hw2 + 0.48, half_d + porch_d - 0.06), Vector3(bw + 0.24, 0.65, 0.20), wall_m, false)
 
-	# Interior Toko Lantai 1 (etalase, rak dagangan, meja kasir) + Kasur Lantai 2
+	# Interior Toko Lantai 1 (etalase kaca, rak dagangan bertekstur Gemini, meja kasir) + Kasur Lantai 2
 	var interior_root: Node3D = Node3D.new()
 	interior_root.name = "RukoInteriorProps"
 	r.add_child(interior_root)
 	WorldBuilder._spawn_box(interior_root, "ShopCounter", Vector3(-half_w * 0.32, fy + 0.48, 0.35), Vector3(bw * 0.48, 0.96, 0.72), mc["kitchen_cab"], true)
 	WorldBuilder._spawn_box(interior_root, "ShopCounterTop", Vector3(-half_w * 0.32, fy + 0.98, 0.35), Vector3(bw * 0.50, 0.06, 0.78), mc["kitchen_tile"], true)
 	WorldBuilder._spawn_box(interior_root, "ShopShelfL", Vector3(-half_w + 0.38, fy + 1.05, -0.35), Vector3(0.45, 2.10, bd * 0.62), wood_m, true)
+	# Rak dinding belakang penuh dagangan (tekstur Gemini) agar bagian dalam toko terlihat hidup dari jalan
+	WorldBuilder._spawn_box(interior_root, "BackShelfFrame", Vector3(-0.35, fy + 1.15, -half_d + 0.36), Vector3(bw * 0.62, 2.22, 0.36), wood_m, true)
+	_spawn_textured_panel(interior_root, "BackShelfMerch", Vector3(-0.35, fy + 1.15, -half_d + 0.55), Vector2(bw * 0.58, 2.04), 0.0, mc["toko_etalase"])
 	_spawn_bed_set(interior_root, "RukoBed2F", Vector3(-half_w + 0.92, f2_y, -0.45), false, mc["table_wood"], mc["mattress"], mc["blanket_a"], mc["pillow"])
 	WorldBuilder._spawn_box(interior_root, "RukoWardrobe2F", Vector3(-half_w + 0.48, f2_y + 0.96, 1.65), Vector3(0.54, 1.92, 0.95), mc["kitchen_cab"], true)
 
-	_apply_house_cull(interior_root, 18.0, true)
+	# Detailing Teras Depan Ruko (etalase kaca + gas LPG 3kg + galon air + karung beras/pupuk + kardus mie)
+	var porch_root: Node3D = Node3D.new()
+	porch_root.name = "RukoPorchDetails"
+	r.add_child(porch_root)
+	var sign_up: String = sign_text.to_upper()
+	# Etalase depan kiri kaca + pajangan barang Gemini
+	var et_x: float = -half_w + 1.38
+	var et_z: float = half_d + 0.54
+	WorldBuilder._spawn_box(porch_root, "FrontEtalaseBase", Vector3(et_x, fy + 0.28, et_z), Vector3(1.68, 0.56, 0.58), wood_m, true)
+	WorldBuilder._spawn_box(porch_root, "FrontEtalaseGlass", Vector3(et_x, fy + 0.86, et_z), Vector3(1.64, 0.62, 0.54), glass_m, false)
+	WorldBuilder._spawn_box(porch_root, "FrontEtalaseCap", Vector3(et_x, fy + 1.19, et_z), Vector3(1.70, 0.06, 0.60), wood_m, false)
+	_spawn_textured_panel(porch_root, "FrontEtalaseMerch", Vector3(et_x, fy + 0.86, et_z + 0.25), Vector2(1.56, 0.56), 0.0, mc["toko_etalase"])
+	if sign_up.contains("TANI") or sign_up.contains("PUPUK") or sign_up.contains("SEMBAKO"):
+		# Palet kayu & tumpukan karung pupuk / beras di kanan teras
+		var sx: float = half_w - 1.18
+		var sz: float = half_d + 0.58
+		WorldBuilder._spawn_box(porch_root, "SackPallet", Vector3(sx, fy + 0.06, sz), Vector3(1.48, 0.12, 0.86), wood_m, true)
+		for si: int in range(3):
+			WorldBuilder._spawn_box(porch_root, "SackRowA_%d" % si, Vector3(sx - 0.36 + float(si) * 0.36, fy + 0.24, sz), Vector3(0.32, 0.24, 0.64), mc["burlap_sack"], false)
+		for si2: int in range(2):
+			WorldBuilder._spawn_box(porch_root, "SackRowB_%d" % si2, Vector3(sx - 0.18 + float(si2) * 0.36, fy + 0.46, sz), Vector3(0.32, 0.22, 0.62), mc["burlap_sack"], false)
+	else:
+		# Tabung gas LPG 3kg (gas melon hijau) & galon air biru di kanan teras
+		var gx: float = half_w - 0.68
+		var gz: float = half_d + 0.56
+		for gi: int in range(2):
+			_spawn_lpg_cylinder(porch_root, "LPG_%d" % gi, Vector3(gx - float(gi) * 0.36, fy, gz), mc["lpg_green"], mc["wood_beam"])
+		for wi_g: int in range(2):
+			_spawn_water_gallon(porch_root, "Galon_%d" % wi_g, Vector3(gx - 0.78 - float(wi_g) * 0.34, fy, gz + 0.04), mc["galon_blue"], mc["awning_blue"])
+	# Tumpukan kardus mie instan di samping etalase
+	WorldBuilder._spawn_box(porch_root, "CardboardCrate1", Vector3(et_x + 1.15, fy + 0.19, et_z + 0.06), Vector3(0.46, 0.38, 0.36), mc["cardboard_box"], true)
+	WorldBuilder._spawn_box(porch_root, "CardboardCrate2", Vector3(et_x + 1.17, fy + 0.54, et_z + 0.04), Vector3(0.44, 0.34, 0.34), mc["cardboard_box"], false)
+	_apply_house_cull(porch_root, 42.0, true)
+
+	_apply_house_cull(interior_root, 28.0, true)
 	for r_ch: Node in r.get_children():
 		if r_ch == interior_root:
 			continue
@@ -643,11 +740,101 @@ static func build_roadside_warung(
 	lbl.outline_size = 7
 	lbl.position = Vector3(0.0, fy + 2.85, half_d + 0.44)
 	w_node.add_child(lbl)
-	# Meja saji + bangku panjang pelanggan
+	# Meja saji + bangku panjang pelanggan (berkaki agar tidak melayang!)
 	WorldBuilder._spawn_box(w_node, "Counter", Vector3(0.0, fy + 0.46, -0.65), Vector3(bw * 0.68, 0.92, 0.76), mc["wood_teak"], true)
-	WorldBuilder._spawn_box(w_node, "Bench", Vector3(0.0, fy + 0.36, 0.95), Vector3(bw * 0.56, 0.06, 0.38), mc["table_wood"], true)
+	WorldBuilder._spawn_box(w_node, "Bench", Vector3(0.0, fy + 0.44, 0.95), Vector3(bw * 0.56, 0.06, 0.38), mc["table_wood"], true)
+	for blx: float in [-bw * 0.24, bw * 0.24]:
+		WorldBuilder._spawn_box(w_node, "BenchLeg_%d" % int(blx * 10), Vector3(blx, fy + 0.22, 0.95), Vector3(0.08, 0.44, 0.32), mc["wood_beam"], false)
+
+	# Detailing spesifik berdasarkan jenis warung (Bengkel vs Warung Kopi/Makan) dengan tekstur Gemini
+	var w_up: String = sign_text.to_upper()
+	if w_up.contains("BENGKEL") or w_up.contains("BAN"):
+		# Dinding rak perkakas & botol oli (tekstur Gemini bengkel_tools_rack.png)
+		_spawn_textured_panel(w_node, "BengkelToolWall", Vector3(0.0, fy + 1.52, -half_d + 0.24), Vector2(bw * 0.78, 2.02), 0.0, mc["bengkel_rack"])
+		# Tumpukan 3 ban motor 3D di sisi kiri lantai bengkel
+		for ti: int in range(3):
+			_spawn_tire_mesh(w_node, "TireStack_%d" % ti, Vector3(-half_w + 0.92, fy + 0.11 + float(ti) * 0.18, 0.92), mc["rubber_tire"])
+		# Drum oli merah 3D di sisi kanan bengkel
+		_spawn_oil_drum(w_node, "BengkelOilDrum", Vector3(half_w - 0.88, fy, 0.78), mc["oil_drum_red"])
+		# Botol oli kecil berjejer di meja kerja
+		for oi: int in range(4):
+			var o_mat: Material = mc["oil_drum_red"] if (oi % 2 == 0) else mc["awning_yellow"]
+			WorldBuilder._spawn_box(w_node, "OilBottle_%d" % oi, Vector3(-1.2 + float(oi) * 0.26, fy + 1.04, -0.62), Vector3(0.10, 0.22, 0.07), o_mat, false)
+	else:
+		# Papan menu Warung Kopi (tekstur Gemini) + rak sachet jajanan di dinding belakang
+		_spawn_textured_panel(w_node, "WarungMenuBoard", Vector3(-1.28, fy + 1.88, -half_d + 0.24), Vector2(1.52, 1.14), 0.0, mc["warung_menu"])
+		_spawn_textured_panel(w_node, "WarungSnackRack", Vector3(1.18, fy + 1.65, -half_d + 0.24), Vector2(2.20, 1.48), 0.0, mc["toko_etalase"])
+		# Etalase kaca gorengan, termos merah & toples kerupuk di atas meja saji
+		WorldBuilder._spawn_box(w_node, "GorenganCaseBase", Vector3(-0.95, fy + 0.96, -0.60), Vector3(0.92, 0.06, 0.48), mc["wood_beam"], false)
+		WorldBuilder._spawn_box(w_node, "GorenganCaseGlass", Vector3(-0.95, fy + 1.24, -0.60), Vector3(0.88, 0.50, 0.44), mc["glass"], false)
+		_spawn_cylinder_prop(w_node, "TermosKopi", Vector3(0.65, fy + 0.92, -0.58), 0.09, 0.36, mc["thermos_red"])
+		_spawn_cylinder_prop(w_node, "ToplesKerupuk", Vector3(1.08, fy + 0.92, -0.58), 0.13, 0.30, mc["glass"])
+		_spawn_cylinder_prop(w_node, "ToplesLid", Vector3(1.08, fy + 1.22, -0.58), 0.135, 0.04, mc["awning_red"])
+		# Galon air minum di pojok kanan warung
+		_spawn_water_gallon(w_node, "WarungGalon", Vector3(half_w - 0.62, fy, -0.45), mc["galon_blue"], mc["awning_blue"])
+
 	_apply_house_cull(w_node, 56.0, true)
 	return w_node
+
+
+static func _spawn_textured_panel(parent: Node3D, node_name: String, pos: Vector3, sz: Vector2, yaw_deg: float, mat: Material) -> MeshInstance3D:
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.name = node_name
+	var qm: QuadMesh = QuadMesh.new()
+	qm.size = sz
+	mi.mesh = qm
+	mi.material_override = mat
+	mi.position = pos
+	mi.rotation_degrees.y = yaw_deg
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
+
+
+static func _spawn_cylinder_prop(parent: Node3D, node_name: String, base_pos: Vector3, rad: float, h: float, mat: Material) -> MeshInstance3D:
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.name = node_name
+	var cm: CylinderMesh = CylinderMesh.new()
+	cm.top_radius = rad
+	cm.bottom_radius = rad
+	cm.height = h
+	cm.radial_segments = 12
+	cm.rings = 1
+	mi.mesh = cm
+	mi.material_override = mat
+	mi.position = base_pos + Vector3(0.0, h * 0.5, 0.0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
+
+
+static func _spawn_lpg_cylinder(parent: Node3D, prefix: String, base_pos: Vector3, body_mat: Material, collar_mat: Material) -> void:
+	_spawn_cylinder_prop(parent, prefix + "_Body", base_pos, 0.145, 0.34, body_mat)
+	_spawn_cylinder_prop(parent, prefix + "_Collar", base_pos + Vector3(0.0, 0.34, 0.0), 0.085, 0.09, collar_mat)
+
+
+static func _spawn_water_gallon(parent: Node3D, prefix: String, base_pos: Vector3, body_mat: Material, cap_mat: Material) -> void:
+	_spawn_cylinder_prop(parent, prefix + "_Body", base_pos, 0.135, 0.38, body_mat)
+	_spawn_cylinder_prop(parent, prefix + "_Neck", base_pos + Vector3(0.0, 0.38, 0.0), 0.045, 0.09, cap_mat)
+
+
+static func _spawn_oil_drum(parent: Node3D, prefix: String, base_pos: Vector3, drum_mat: Material) -> void:
+	_spawn_cylinder_prop(parent, prefix + "_Body", base_pos, 0.29, 0.88, drum_mat)
+
+
+static func _spawn_tire_mesh(parent: Node3D, node_name: String, pos: Vector3, mat: Material) -> void:
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.name = node_name
+	var tm: TorusMesh = TorusMesh.new()
+	tm.inner_radius = 0.20
+	tm.outer_radius = 0.34
+	tm.rings = 12
+	tm.ring_segments = 8
+	mi.mesh = tm
+	mi.material_override = mat
+	mi.position = pos
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
 
 
 static func _spawn_bed_set(

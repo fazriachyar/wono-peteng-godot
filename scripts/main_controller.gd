@@ -2187,6 +2187,31 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			if mobile_hud != null and mobile_hud.has_method("show_photo_evidence"):
 				mobile_hud.call("show_photo_evidence", "res://assets/textures/photo_1996_polhut.png", "FOTO POLHUT 1996 — Pak Hendra, Pak Darma & Regu Sektor IV (14-08-1996)")
 			subtitle = "Bima: \"Tunggu... di berkas ini nama Pak Darma nggak ada di daftar cuti. Terus ini tulisan tangannya: cek laci nakas pos. Eh, ada langkah kaki! Cepat balik ke halte!\""
+		"ch1_day4_halte_farewell":
+			_story_cs_duration = 47.4
+			var hy_fw: float = _kalirejo_surface_y(-3.6, 31.3)
+			var b_fw_pos: Vector3 = Vector3(-4.25, _kalirejo_surface_y(-4.25, 31.05), 31.05)
+			var j_fw_pos: Vector3 = Vector3(-2.85, _kalirejo_surface_y(-2.85, 31.35), 31.35)
+			var s_fw_pos: Vector3 = Vector3(-3.35, _kalirejo_surface_y(-3.35, 32.10), 32.10)
+			_spawn_story_bima(b_fw_pos, atan2(j_fw_pos.x - b_fw_pos.x, j_fw_pos.z - b_fw_pos.z), "idle")
+			if _ch1_sub_npcs.has("jaka") and _ch1_sub_npcs["jaka"] is Dictionary:
+				var j_fw_nd: Node3D = _ch1_sub_npcs["jaka"].get("node", null) as Node3D
+				if is_instance_valid(j_fw_nd):
+					j_fw_nd.position = j_fw_pos
+					j_fw_nd.rotation.y = atan2(b_fw_pos.x - j_fw_pos.x, b_fw_pos.z - j_fw_pos.z)
+				WorldBuilder.play_npc_animation(_ch1_sub_npcs["jaka"].get("anim", null) as AnimationPlayer, "talking")
+			if _ch1_sub_npcs.has("sari") and _ch1_sub_npcs["sari"] is Dictionary:
+				var s_fw_nd: Node3D = _ch1_sub_npcs["sari"].get("node", null) as Node3D
+				if is_instance_valid(s_fw_nd):
+					s_fw_nd.position = s_fw_pos
+					s_fw_nd.rotation.y = atan2(b_fw_pos.x - s_fw_pos.x, b_fw_pos.z - s_fw_pos.z)
+				WorldBuilder.play_npc_animation(_ch1_sub_npcs["sari"].get("anim", null) as AnimationPlayer, "idle")
+			_story_cs_cam_start = Vector3(-5.95, hy_fw + 1.58, 32.85)
+			_story_cs_cam_end = Vector3(-2.15, hy_fw + 1.56, 29.85)
+			_story_cs_look_start = Vector3(-3.45, hy_fw + 1.38, 31.45)
+			_story_cs_look_end = Vector3(-3.85, hy_fw + 1.40, 31.30)
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_farewell_jaka.ogg", -1.0)
+			subtitle = "Jaka: \"Bim, kita sampai sini dulu ya. Makasih banyak tadi sudah ditemani sampai ke sawah. Aku sama Sari mau cari penginapan dulu di sekitar Kalirejo, sekalian cari info lain soal Pak Darma. Kamu hati-hati ya di jalan, sebentar lagi bus sore lewat tuh.\""
 		"ch1_bus_return_post":
 			_story_cs_duration = 5.2
 			var hy_r: float = TerrainBuilder.height_at(-4.2, 29.8, false)
@@ -3265,6 +3290,27 @@ func _update_story_cutscene(delta: float) -> void:
 				WorldBuilder.play_npc_animation(_ch1_sub_npcs["jaka"].get("anim", null) as AnimationPlayer, "talking")
 			if mobile_hud.has_method("set_cutscene_subtitle"):
 				mobile_hud.call("set_cutscene_subtitle", "Jaka: \"Setuju! Busi udah di tangan nih. Yuk balik ke halte sebelum mendung makin gelap, nanti keburu ketinggalan bus sore!\"")
+	elif _story_cs_id == "ch1_day4_halte_farewell":
+		menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, ease_t)
+		menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, ease_t), Vector3.UP)
+		if _story_cs_time >= 16.8 and _story_cs_beat < 1:
+			_story_cs_beat = 1
+			if _ch1_sub_npcs.has("jaka") and _ch1_sub_npcs["jaka"] is Dictionary:
+				WorldBuilder.play_npc_animation(_ch1_sub_npcs["jaka"].get("anim", null) as AnimationPlayer, "idle")
+			if _ch1_sub_npcs.has("sari") and _ch1_sub_npcs["sari"] is Dictionary:
+				WorldBuilder.play_npc_animation(_ch1_sub_npcs["sari"].get("anim", null) as AnimationPlayer, "talking")
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_farewell_sari.ogg", -1.0)
+			if mobile_hud.has_method("set_cutscene_subtitle"):
+				mobile_hud.call("set_cutscene_subtitle", "Sari: \"Iya Bim, makasih ya. Langitnya sudah mulai gelap, kelihatannya mau turun hujan deras. Besok kalau kamu jadi ke Kantor Dinas, tolong tanyakan ke Pak Hendra soal Pak Darma ya. Nanti kalau ada kabar apa-apa, kita langsung kabari kamu.\"")
+		if _story_cs_time >= 31.7 and _story_cs_beat < 2:
+			_story_cs_beat = 2
+			if _ch1_sub_npcs.has("sari") and _ch1_sub_npcs["sari"] is Dictionary:
+				WorldBuilder.play_npc_animation(_ch1_sub_npcs["sari"].get("anim", null) as AnimationPlayer, "idle")
+			if is_instance_valid(_story_bima_anim):
+				WorldBuilder.play_npc_animation(_story_bima_anim, "talking")
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_farewell_bima.ogg", -1.0)
+			if mobile_hud.has_method("set_cutscene_subtitle"):
+				mobile_hud.call("set_cutscene_subtitle", "Bima: \"Siap Jak, Sar. Kalian juga hati-hati ya di sini. Jangan nekat jalan ke arah perbatasan Gunung Sela kalau sudah sore, kabutnya cepat sekali turun. Besok pagi aku langsung ke Kantor Dinas buat temui Pak Hendra. Aku naik bus dulu ya, sampai ketemu lagi!\"")
 	elif _story_cs_id == "ch1_day5_hendra_office":
 		menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, ease_t)
 		menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, ease_t), Vector3.UP)
@@ -3740,6 +3786,12 @@ func _finish_story_cutscene() -> void:
 		GameManager.push_notification("Kesempatan Investigasi", "Pak Hendra keluar ke ruang arsip belakang. Cepat periksa meja kerja lama Pak Darma di sayap barat-utara ruangan!", 6.0)
 	elif finished_id == "ch1_day5_darma_desk":
 		GameManager.push_notification("Bukti Ditemukan!", "Foto 1996 & memo Pak Darma mengarah ke nakas kamar Pos Sektor IV. Sempatkan peringatkan Sari & Jaka di Warung seberang, atau langsung naik bus pulang!", 6.5)
+	elif finished_id == "ch1_day4_halte_farewell":
+		if _ch1_sub_npcs.has("jaka") and _ch1_sub_npcs["jaka"] is Dictionary:
+			WorldBuilder.play_npc_animation(_ch1_sub_npcs["jaka"].get("anim", null) as AnimationPlayer, "idle")
+		if _ch1_sub_npcs.has("sari") and _ch1_sub_npcs["sari"] is Dictionary:
+			WorldBuilder.play_npc_animation(_ch1_sub_npcs["sari"].get("anim", null) as AnimationPlayer, "idle")
+		call_deferred("_start_story_cutscene", "ch1_bus_return_post")
 	elif finished_id == "ch1_bus_return_post":
 		if is_instance_valid(_ch1_transit_bus):
 			_ch1_transit_bus.queue_free()

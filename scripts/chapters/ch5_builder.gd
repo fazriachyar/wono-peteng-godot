@@ -1959,8 +1959,12 @@ static func _build_kalirejo_living_landscape(
 	border_root.position = Vector3(road_x_end, 0.11, 190.5)
 	land.add_child(border_root)
 	var stone_border_mat: StandardMaterial3D = StandardMaterial3D.new()
-	stone_border_mat.albedo_color = Color(0.55, 0.54, 0.50) if is_ch1_day_mode else Color(0.24, 0.24, 0.22)
+	stone_border_mat.albedo_color = Color(0.92, 0.91, 0.88) if is_ch1_day_mode else Color(0.42, 0.42, 0.40)
 	stone_border_mat.roughness = 0.92
+	if ResourceLoader.exists("res://assets/textures/tugu_batas_stone.png"):
+		stone_border_mat.albedo_texture = ResourceLoader.load("res://assets/textures/tugu_batas_stone.png") as Texture2D
+		stone_border_mat.uv1_triplanar = true
+		stone_border_mat.uv1_scale = Vector3(0.62, 0.62, 0.62)
 	for bs_side: float in [-2.28, 2.28]:
 		var bs_tag: String = "W" if bs_side < 0.0 else "E"
 		ChapterHelpers.spawn_box(border_root, "BorderPillar_" + bs_tag, Vector3(bs_side, 0.72, 0.0), Vector3(0.62, 1.56, 0.62), stone_border_mat, true)
@@ -1981,31 +1985,37 @@ static func _build_kalirejo_living_landscape(
 	border_cs.position = Vector3(0.0, 1.20, 0.95)
 	border_col.add_child(border_cs)
 	border_root.add_child(border_col)
-	# Papan penunjuk arah kayu tua menghadap utara (-Z) ke arah Desa Kalirejo
-	ChapterHelpers.spawn_box(border_root, "SelaSignPost", Vector3(2.15, 0.98, -1.15), Vector3(0.11, 2.05, 0.11), dark_wood_mat, true)
-	var sign_board_mat: StandardMaterial3D = StandardMaterial3D.new()
-	sign_board_mat.albedo_color = Color(0.20, 0.25, 0.19) if is_ch1_day_mode else Color(0.10, 0.13, 0.10)
-	sign_board_mat.roughness = 0.86
-	ChapterHelpers.spawn_box(border_root, "SelaSignBoard", Vector3(2.15, 1.62, -1.18), Vector3(1.42, 0.72, 0.06), sign_board_mat, false)
-	var sign_lbl: Label3D = Label3D.new()
-	sign_lbl.name = "SelaSignLabel"
-	sign_lbl.text = "DUKUH SELA  3 KM\nKAWASAN HUTAN LINDUNG\nJALAN RAWAN LONGSOR"
-	sign_lbl.font_size = 24
-	sign_lbl.pixel_size = 0.0042
-	sign_lbl.modulate = Color(0.92, 0.90, 0.82) if is_ch1_day_mode else Color(0.55, 0.54, 0.48)
-	sign_lbl.outline_size = 6
-	sign_lbl.outline_modulate = Color(0.08, 0.08, 0.08)
-	sign_lbl.position = Vector3(2.15, 1.62, -1.225)
-	sign_lbl.rotation_degrees.y = 180.0
-	border_root.add_child(sign_lbl)
+	# Papan penunjuk arah pelat besi tua menghadap utara (-Z) ke arah Desa Kalirejo (tekstur Gemini)
+	ChapterHelpers.spawn_box(border_root, "SelaSignPostL", Vector3(1.62, 0.98, -1.15), Vector3(0.09, 2.02, 0.09), dark_wood_mat, true)
+	ChapterHelpers.spawn_box(border_root, "SelaSignPostR", Vector3(2.68, 0.98, -1.15), Vector3(0.09, 2.02, 0.09), dark_wood_mat, true)
+	var sign_back_mat: StandardMaterial3D = StandardMaterial3D.new()
+	sign_back_mat.albedo_color = Color(0.18, 0.21, 0.17) if is_ch1_day_mode else Color(0.09, 0.11, 0.09)
+	sign_back_mat.roughness = 0.88
+	sign_back_mat.metallic = 0.25
+	ChapterHelpers.spawn_box(border_root, "SelaSignBoard", Vector3(2.15, 1.62, -1.18), Vector3(1.46, 0.82, 0.06), sign_back_mat, false)
+	var sign_front_mi: MeshInstance3D = MeshInstance3D.new()
+	sign_front_mi.name = "SelaSignFrontFace"
+	var sign_quad: QuadMesh = QuadMesh.new()
+	sign_quad.size = Vector2(1.42, 0.78)
+	sign_front_mi.mesh = sign_quad
+	var sign_face_mat: StandardMaterial3D = StandardMaterial3D.new()
+	sign_face_mat.albedo_color = Color(0.95, 0.95, 0.93) if is_ch1_day_mode else Color(0.48, 0.48, 0.46)
+	sign_face_mat.roughness = 0.82
+	if ResourceLoader.exists("res://assets/textures/sign_dukuh_sela.png"):
+		sign_face_mat.albedo_texture = ResourceLoader.load("res://assets/textures/sign_dukuh_sela.png") as Texture2D
+	sign_front_mi.material_override = sign_face_mat
+	sign_front_mi.position = Vector3(2.15, 1.62, -1.215)
+	sign_front_mi.rotation_degrees.y = 180.0
+	sign_front_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	border_root.add_child(sign_front_mi)
 	ChapterHelpers.spawn_interactable(
 		border_root, "SelaBorderSignInteract", "Periksa Papan Arah & Portal Dukuh Sela", "kalirejo_sela_road_sign",
-		Vector3(2.15, 1.32, -1.35), Vector3(1.4, 1.6, 1.2), sign_board_mat, false, false
+		Vector3(2.15, 1.32, -1.35), Vector3(1.4, 1.6, 1.2), null, false, false
 	)
 	if is_ch1_day_mode and GameManager.current_day == 6:
 		ChapterHelpers.spawn_interactable(
 			border_root, "Day6ShortcutReturnObj", "Kembali ke Pos Sektor IV (Jalur Setapak Kaki Gunung Sela)", "day6_return_post_shortcut",
-			Vector3(0.0, 1.15, -0.35), Vector3(3.2, 2.2, 1.6), sign_board_mat, false, false
+			Vector3(0.0, 1.15, -0.35), Vector3(3.2, 2.2, 1.6), null, false, false
 		)
 		# 3 Pintu Rumah Warga Terkunci Rapat di Gang Kampung Kalirejo (Hari 6 UNEASY)
 		var d6_houses: Array[Dictionary] = [
@@ -2019,7 +2029,7 @@ static func _build_kalirejo_living_landscape(
 			var hy6: float = TerrainBuilder.height_at(hx6, hz6, false)
 			ChapterHelpers.spawn_interactable(
 				land, str(d6h["name"]), str(d6h["prompt"]), str(d6h["act"]),
-				Vector3(hx6, hy6 + 1.15, hz6), Vector3(2.6, 2.2, 2.6), dark_wood_mat, false, false
+				Vector3(hx6, hy6 + 1.15, hz6), Vector3(2.6, 2.2, 2.6), null, false, false
 			)
 
 	# --- 4. PARALLAX 3D AAA: LAYER 2 PERBUKITAN KAKI GUNUNG + LAYER 3 GUNUNG SELA 3D EROSI HIDROLIK ---

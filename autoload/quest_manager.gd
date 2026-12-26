@@ -3342,7 +3342,7 @@ func handle_story_action(action_id: String) -> bool:
 				ch1_day4_returned_post = true
 				GameManager.hour_of_day = clampf(GameManager.hour_of_day + 0.75, 14.0, 17.5)
 				GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
-				GameManager.cutscene_requested.emit("ch1_bus_return_post")
+				GameManager.cutscene_requested.emit("ch1_day4_halte_farewell")
 			elif GameManager.current_day == 5 and ch1_day5_darma_desk_checked and not ch1_day5_returned_post:
 				ch1_day5_returned_post = true
 				GameManager.hour_of_day = clampf(GameManager.hour_of_day + 0.75, 14.0, 17.5)
