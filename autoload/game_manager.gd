@@ -37,6 +37,12 @@ enum Difficulty {
 	NIGHTMARE = 2,
 }
 
+enum WorldPhase {
+	ALIVE = 0,
+	UNEASY = 1,
+	SILENT = 2,
+}
+
 signal state_changed(new_state: GameState)
 signal chapter_changed(new_chapter: ChapterId)
 signal forest_zone_changed(zone: ForestZone, loop_count: int)
@@ -79,6 +85,9 @@ var ch2_loop_seed: int = 0
 var ch2_visited_biomes: Array[int] = []
 var ch2_cave_biome: int = 0
 var ch2_returned_to_post: bool = false
+var world_phase: WorldPhase = WorldPhase.ALIVE
+var ch2_day_patrol_mode: bool = false
+var ch1_return_at_north_gate: bool = false
 var ending_type: String = ""
 var intro_cutscene_pending: bool = false
 
@@ -389,7 +398,9 @@ func _register_gamepad_bindings() -> void:
 
 func get_night_factor() -> float:
 	if current_chapter == ChapterId.CHAPTER_2:
-		return 0.88 # Hutan Larangan selalu malam berkabut pekat
+		if ch2_day_patrol_mode:
+			return 0.0 # Patroli Polhut siang hari di Hutan Larangan: terang alami tanpa horor
+		return 0.88 # Hutan Larangan malam berkabut pekat
 	if current_chapter == ChapterId.CHAPTER_2B:
 		return 0.86 # Jalur Jurang Kabut malam berkabut pekat
 	if hour_of_day >= 19.0 or hour_of_day < 5.0:
@@ -399,6 +410,14 @@ func get_night_factor() -> float:
 	if hour_of_day < 7.0:
 		return clampf(1.0 - (hour_of_day - 5.0) / 2.0, 0.0, 1.0)
 	return 0.0
+
+
+func is_peaceful_daytime() -> bool:
+	if current_chapter == ChapterId.CHAPTER_2 and ch2_day_patrol_mode:
+		return true
+	if current_chapter == ChapterId.CHAPTER_1 and get_night_factor() < 0.35 and world_phase != WorldPhase.SILENT:
+		return true
+	return false
 
 
 func get_formatted_clock() -> String:
@@ -518,6 +537,8 @@ func start_new_game(play_intro: bool = true, initial_chapter: ChapterId = Chapte
 	current_chapter = initial_chapter
 	ch1_sub_zone = Ch1SubZone.POS_SEKTOR_IV
 	ch2_returned_to_post = false
+	world_phase = WorldPhase.ALIVE
+	ch2_day_patrol_mode = false
 	ending_type = ""
 	_segment_fail_counts.clear()
 	ch3_choice = ""
@@ -663,6 +684,8 @@ func load_game_from_slot(slot: int) -> bool:
 				ch2_visited_biomes.append(iv)
 	ch2_cave_biome = int(data.get("ch2_cave_biome", 0))
 	ch2_returned_to_post = bool(data.get("ch2_returned_to_post", false))
+	world_phase = clampi(int(data.get("world_phase", int(WorldPhase.ALIVE))), 0, 2) as WorldPhase
+	ch2_day_patrol_mode = bool(data.get("ch2_day_patrol_mode", false))
 	ending_type = str(data.get("ending_type", ""))
 	ch3_choice = str(data.get("ch3_choice", ""))
 	ch4_ally_saved = bool(data.get("ch4_ally_saved", false))
@@ -738,6 +761,8 @@ func save_game_to_slot(slot: int = -1) -> bool:
 		"ch2_visited_biomes": ch2_visited_biomes,
 		"ch2_cave_biome": ch2_cave_biome,
 		"ch2_returned_to_post": ch2_returned_to_post,
+		"world_phase": int(world_phase),
+		"ch2_day_patrol_mode": ch2_day_patrol_mode,
 		"ending_type": ending_type,
 		"ch3_choice": ch3_choice,
 		"ch4_ally_saved": ch4_ally_saved,
@@ -778,10 +803,15 @@ func transition_to_chapter(new_chapter: ChapterId) -> void:
 	_segment_fail_counts.clear()
 	if int(new_chapter) >= 3:
 		ch2_returned_to_post = false
+		ch2_day_patrol_mode = false
 	match new_chapter:
 		ChapterId.CHAPTER_2:
-			hour_of_day = 21.30
-			horror_tension = 0.72
+			if ch2_day_patrol_mode:
+				hour_of_day = clampf(hour_of_day, 8.0, 15.5)
+				horror_tension = 0.0
+			else:
+				hour_of_day = 21.30
+				horror_tension = 0.72
 			reset_forest_loop_state()
 		ChapterId.CHAPTER_2B:
 			hour_of_day = 22.10
@@ -1449,6 +1479,8 @@ func start_debug_ch1_sub_zone(target_zone: Ch1SubZone, slot: int = -1) -> void:
 	flashlight_on = false
 	current_chapter = ChapterId.CHAPTER_1
 	ch2_returned_to_post = false
+	world_phase = WorldPhase.ALIVE
+	ch2_day_patrol_mode = false
 	ending_type = ""
 	_segment_fail_counts.clear()
 	ch3_choice = ""

@@ -2234,7 +2234,7 @@ func is_action_available(action_id: String) -> bool:
 			"ch2_final_log":
 				return not ch2_final_log_found
 			"ch2_exit_gate":
-				return ch2_final_log_found or GameManager.ch2_zone != GameManager.ForestZone.LOOP_FOREST
+				return ch2_final_log_found or GameManager.ch2_day_patrol_mode or GameManager.ch2_zone != GameManager.ForestZone.LOOP_FOREST
 			_:
 				return false
 
@@ -2398,7 +2398,7 @@ func is_action_available(action_id: String) -> bool:
 		"day7_check_north_gate":
 			return day == 7 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV and ch1_day7_halte_checked and not ch1_day7_gate_checked
 		"enter_chapter_2":
-			return day >= 7 and ch1_day3_radio_done
+			return (day >= 7 and ch1_day3_radio_done) or (ch1_hendra_briefed and GameManager.is_peaceful_daytime() and not GameManager.ch2_returned_to_post)
 		_:
 			return true
 
@@ -3181,6 +3181,15 @@ func handle_story_action(action_id: String) -> bool:
 			if GameManager.ch2_returned_to_post:
 				GameManager.push_notification("Tugas di Pos", "Kamu sudah membawa bukti dari Hutan Larangan. Tentukan keputusan akhir di Radio HT pos!", 5.0)
 				return false
+			# Patroli Polhut siang hari bebas ke Hutan Larangan setelah pengarahan Pak Hendra
+			if ch1_hendra_briefed and GameManager.is_peaceful_daytime() and not (GameManager.current_day >= 7 and GameManager.get_night_factor() >= 0.45):
+				GameManager.ch2_day_patrol_mode = true
+				AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg")
+				_add_log("Patroli Siang Hutan Larangan", "Memasuki kawasan Hutan Larangan di siang hari untuk patroli rutin Polhut. Kembali lewat gerbang utama kapan saja.")
+				GameManager.push_notification("Patroli Polhut — Hutan Larangan", "Kawasan hutan terbuka untuk patroli siang. Kembali ke Pos Sektor IV lewat gerbang kapan saja.", 5.5)
+				GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_2)
+				quest_updated.emit()
+				return true
 			if not is_ch1_gate_unlocked():
 				GameManager.push_notification(
 					"Gerbang Hutan Larangan Terkunci",
@@ -3188,6 +3197,7 @@ func handle_story_action(action_id: String) -> bool:
 					5.0
 				)
 				return false
+			GameManager.ch2_day_patrol_mode = false
 			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg")
 			_add_log("Hutan Larangan", "Memasuki Hutan Larangan untuk mencari petunjuk & Pemancar Darurat Pak Darma.")
 			GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_2)
@@ -3284,6 +3294,18 @@ func handle_story_action(action_id: String) -> bool:
 			return true
 
 		"ch2_exit_gate":
+			if GameManager.ch2_day_patrol_mode:
+				AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.0, 0.05)
+				if GameManager.ch2_zone != GameManager.ForestZone.LOOP_FOREST:
+					GameManager.return_to_forest_crossroads()
+					return true
+				GameManager.ch2_day_patrol_mode = false
+				GameManager.ch1_return_at_north_gate = true
+				GameManager.ch1_sub_zone = GameManager.Ch1SubZone.POS_SEKTOR_IV
+				GameManager.push_notification("Kembali ke Pos Sektor IV", "Patroli siang selesai. Kamu kembali ke halaman Posko Sektor IV.", 4.5)
+				GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_1)
+				quest_updated.emit()
+				return true
 			if ch2_final_log_found:
 				ch2_escaped = true
 				_add_log("Menuju Jalur Jurang Kabut", "Berbekal Peta Rahasia dari Gua Labirin, Bima menembus jalur hutan berliku menuju Jembatan Jurang Kabut dan Dukuh Sela.")

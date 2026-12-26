@@ -335,8 +335,8 @@ static func height_at(x: float, z: float, is_ch2: bool) -> float:
 		if (active_chapter == 1 and ch1_sub_zone_id != 0) or active_chapter == 5:
 			# Kompleks terpadu Kantor Dinas / Pos Induk Bab 5 + Parkiran Utara (-46) + Jalan Raya (z=24) + Halte, Warung & Rumah Warga (selatan)
 			var hq_road_flat: float = smoothstep(0.0, 4.5, maxf(absf(z - 24.0) - 5.5, 0.0))
-			var dx_hq: float = maxf(absf(x) - 44.0, 0.0)
-			var dz_hq: float = maxf(z - 52.0, maxf(-52.0 - z, 0.0))
+			var dx_hq: float = maxf(absf(x) - 48.0, 0.0)
+			var dz_hq: float = maxf(z - 66.0, maxf(-52.0 - z, 0.0))
 			var hq_flat: float = smoothstep(0.0, 8.0, Vector2(dx_hq, dz_hq).length())
 			var w_hq: float = _noise_hills.get_noise_2d(x * 0.72, z * 0.72) * 2.2 + _noise_micro.get_noise_2d(x, z) * 0.25
 			var rim_hq: float = smoothstep(68.0, 104.0, maxf(absf(x), absf(z))) * 13.0

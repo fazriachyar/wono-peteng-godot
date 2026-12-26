@@ -544,70 +544,73 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 	if is_ch1_day_mode:
 		WorldBuilder._spawn_local_light(ch5_warung, "WarungWarmLight", Vector3(0.0, 3.05, 1.4), Color(1.0, 0.86, 0.56), 2.4, 16.0)
 
-	# Mesh dinding segitiga (gable) bersama untuk menutup celah samping atap 4 rumah warga Kalirejo
-	var gable_st: SurfaceTool = SurfaceTool.new()
-	gable_st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var g_pts_r: Array[Vector3] = [
-		Vector3(4.79, 4.10, -4.50),
-		Vector3(4.79, 4.10, 3.10),
-		Vector3(4.79, 4.42, 3.10),
-		Vector3(4.79, 5.88, -0.50),
-		Vector3(4.79, 4.26, -4.50),
+	# 13 Rumah Warga Desa Kalirejo mengikuti pola permukiman kampung Jawa:
+	# - Baris Depan (6 rumah rapat mengapit Warung & jalan raya, jarak antar rumah 3.1-3.3m)
+	# - 2 Gang Kampung Utara-Selatan (Gang Barat x=-10.5, Gang Timur x=10.5 di samping Pos Kamling)
+	# - Gang Tengah Melintang (z=48.8) + Baris Dalam Kampung (7 rumah berhadapan mengapit plataran & sumur bersama)
+	# - Seluruh 13 rumah punya 4 arsitektur berbeda & pintu engsel interaktif yang bisa dimasuki seperti Posko Sektor IV!
+	var kalirejo_house_mats: Dictionary = {
+		"wood": wood_mat,
+		"wall": ch5_wall_w,
+		"roof": ch5_roof_w,
+		"rust": dark_wood_mat,
+		"stone": conc_mat,
+		"door": wood_mat,
+		"bark": dark_wood_mat,
+	}
+	var kalirejo_house_specs: Array[Dictionary] = [
+		# Baris Depan (menghadap utara ke jalan raya)
+		{"name": "KalirejoDepanBarat3", "x": -40.5, "z": 41.2, "yaw": 180.0, "variant": 3, "w": 7.4, "d": 6.0, "h": 3.15},
+		{"name": "KalirejoDepanBarat2", "x": -29.8, "z": 41.2, "yaw": 180.0, "variant": 1, "w": 7.8, "d": 6.2, "h": 3.25},
+		{"name": "KalirejoDepanBarat1", "x": -18.5, "z": 41.2, "yaw": 180.0, "variant": 0, "w": 8.4, "d": 6.4, "h": 3.30},
+		{"name": "KalirejoDepanTimur1", "x": 18.5, "z": 41.2, "yaw": 180.0, "variant": 2, "w": 8.4, "d": 6.6, "h": 3.35},
+		{"name": "KalirejoDepanTimur2", "x": 29.8, "z": 41.2, "yaw": 180.0, "variant": 0, "w": 7.6, "d": 6.2, "h": 3.22},
+		{"name": "KalirejoDepanTimur3", "x": 40.4, "z": 41.2, "yaw": 180.0, "variant": 1, "w": 7.2, "d": 6.0, "h": 3.20},
+		# Baris Dalam Kampung (menghadap utara ke Gang Tengah & plataran warga)
+		{"name": "KalirejoGangBarat3", "x": -36.5, "z": 58.2, "yaw": 175.0, "variant": 2, "w": 7.4, "d": 6.0, "h": 3.22},
+		{"name": "KalirejoGangBarat2", "x": -25.8, "z": 57.6, "yaw": 180.0, "variant": 3, "w": 7.6, "d": 6.2, "h": 3.16},
+		{"name": "KalirejoGangBarat1", "x": -14.8, "z": 58.4, "yaw": 184.0, "variant": 1, "w": 7.4, "d": 6.0, "h": 3.24},
+		{"name": "KalirejoPlataranTengah", "x": -2.2, "z": 59.0, "yaw": 180.0, "variant": 0, "w": 8.0, "d": 6.4, "h": 3.30},
+		{"name": "KalirejoGangTimur1", "x": 14.6, "z": 58.0, "yaw": 176.0, "variant": 3, "w": 7.4, "d": 6.0, "h": 3.16},
+		{"name": "KalirejoGangTimur2", "x": 26.2, "z": 57.6, "yaw": 182.0, "variant": 1, "w": 7.8, "d": 6.2, "h": 3.26},
+		{"name": "KalirejoGangTimur3", "x": 37.2, "z": 58.5, "yaw": 186.0, "variant": 0, "w": 7.4, "d": 6.0, "h": 3.20},
 	]
-	var g_tris_r: Array[Array] = [[0, 1, 2], [0, 2, 3], [0, 3, 4]]
-	for gt: Array in g_tris_r:
-		for gi: int in gt:
-			var gv: Vector3 = g_pts_r[gi]
-			gable_st.set_uv(Vector2((gv.z + 4.50) * 0.25, (gv.y - 4.10) * 0.25))
-			gable_st.add_vertex(gv)
-	var g_pts_l: Array[Vector3] = [
-		Vector3(-4.79, 4.10, -4.50),
-		Vector3(-4.79, 4.10, 3.10),
-		Vector3(-4.79, 4.42, 3.10),
-		Vector3(-4.79, 5.88, -0.50),
-		Vector3(-4.79, 4.26, -4.50),
-	]
-	var g_tris_l: Array[Array] = [[0, 2, 1], [0, 3, 2], [0, 4, 3]]
-	for gt: Array in g_tris_l:
-		for gi: int in gt:
-			var gv: Vector3 = g_pts_l[gi]
-			gable_st.set_uv(Vector2((gv.z + 4.50) * 0.25, (gv.y - 4.10) * 0.25))
-			gable_st.add_vertex(gv)
-	gable_st.generate_normals()
-	var house_gable_mesh: ArrayMesh = gable_st.commit()
+	for h_spec: Dictionary in kalirejo_house_specs:
+		var hx: float = float(h_spec["x"])
+		var hz: float = float(h_spec["z"])
+		var rhy: float = TerrainBuilder.height_at(hx, hz, false)
+		VillageHouseBuilder.build_house(
+			hq_root,
+			str(h_spec["name"]),
+			Vector3(hx, rhy, hz),
+			float(h_spec["yaw"]),
+			int(h_spec["variant"]),
+			float(h_spec["w"]),
+			float(h_spec["d"]),
+			float(h_spec["h"]),
+			kalirejo_house_mats,
+			not is_ch1_day_mode
+		)
 
-	# 4 Rumah Warga Desa Kalirejo di sisi selatan mengapit Warung (menghadap utara ke jalan raya)
-	for hx: float in [-33.0, -18.5, 18.5, 33.0]:
-		var h_node: Node3D = Node3D.new()
-		h_node.name = "HqVillageHouse_%.0f" % hx
-		var rhy: float = TerrainBuilder.height_at(hx, 41.2, false)
-		h_node.position = Vector3(hx, rhy, 41.2)
-		h_node.rotation_degrees.y = 180.0
-		hq_root.add_child(h_node)
-		WorldBuilder._spawn_box(h_node, "Body", Vector3(0.0, 2.1, -0.7), Vector3(9.6, 4.1, 7.6), ch5_wall_w, true)
-		var gable_mi: MeshInstance3D = MeshInstance3D.new()
-		gable_mi.name = "GableWalls"
-		gable_mi.mesh = house_gable_mesh
-		gable_mi.material_override = ch5_wall_w
-		h_node.add_child(gable_mi)
-		WorldBuilder._spawn_box(h_node, "Porch", Vector3(0.0, 0.14, 4.1), Vector3(9.8, 0.28, 2.2), conc_mat, true)
-		WorldBuilder._spawn_textured_quad(h_node, "Facade", Vector3(0.0, 2.12, 3.14), Vector2(9.2, 3.85), 0.0, facade_mat)
-		var roof_f: MeshInstance3D = WorldBuilder._spawn_box(h_node, "RoofFront", Vector3(0.0, 4.85, 2.0), Vector3(11.0, 0.24, 6.2), ch5_roof_w, false)
-		roof_f.rotation_degrees.x = 22.0
-		var roof_b: MeshInstance3D = WorldBuilder._spawn_box(h_node, "RoofBack", Vector3(0.0, 4.85, -3.0), Vector3(11.0, 0.24, 5.6), ch5_roof_w, false)
-		roof_b.rotation_degrees.x = -22.0
-		WorldBuilder._spawn_box(h_node, "RoofRidge", Vector3(0.0, 5.95, -0.5), Vector3(11.1, 0.28, 0.36), dark_wood_mat, false)
-		for p_off: float in [-4.3, -1.6, 1.6, 4.3]:
-			WorldBuilder._spawn_box(h_node, "PorchPost_%.1f" % p_off, Vector3(p_off, 1.85, 5.0), Vector3(0.16, 3.3, 0.16), dark_wood_mat, true)
-		WorldBuilder._spawn_box(h_node, "FenceRail", Vector3(0.0, 0.72, 7.3), Vector3(9.2, 0.10, 0.10), wood_mat, true)
-		WorldBuilder._spawn_box(h_node, "FenceLow", Vector3(0.0, 0.36, 7.3), Vector3(9.2, 0.10, 0.10), wood_mat, false)
-		for fp_x: float in [-4.55, -2.25, 0.0, 2.25, 4.55]:
-			WorldBuilder._spawn_box(h_node, "FencePost_%.0f" % (fp_x * 10.0), Vector3(fp_x, 0.44, 7.3), Vector3(0.14, 0.96, 0.14), dark_wood_mat, true)
+	# Jalan setapak paving Gang Kampung (Gang Barat, Gang Timur, Gang Tengah Melintang) & Sumur Kampung di Plataran
+	var gang_y_w: float = TerrainBuilder.height_at(-10.5, 42.0, false)
+	WorldBuilder._spawn_box(hq_root, "GangBaratPath", Vector3(-10.5, gang_y_w + 0.03, 41.5), Vector3(3.2, 0.06, 20.5), conc_mat, true)
+	var gang_y_e: float = TerrainBuilder.height_at(10.5, 42.0, false)
+	WorldBuilder._spawn_box(hq_root, "GangTimurPath", Vector3(10.5, gang_y_e + 0.03, 41.5), Vector3(3.2, 0.06, 20.5), conc_mat, true)
+	var gang_y_m: float = TerrainBuilder.height_at(0.0, 49.4, false)
+	WorldBuilder._spawn_box(hq_root, "GangTengahPath", Vector3(0.0, gang_y_m + 0.03, 49.4), Vector3(84.0, 0.06, 3.0), conc_mat, true)
+	# Sumur timba komunal di plataran tengah kampung (x=6.4, z=54.6)
+	var well_k_y: float = TerrainBuilder.height_at(6.4, 54.6, false)
+	WorldBuilder._spawn_box(hq_root, "KalirejoWellBase", Vector3(6.4, well_k_y + 0.42, 54.6), Vector3(1.55, 0.84, 1.55), conc_mat, true)
+	WorldBuilder._spawn_box(hq_root, "KalirejoWellPostL", Vector3(5.65, well_k_y + 1.45, 54.6), Vector3(0.12, 2.20, 0.12), dark_wood_mat, true)
+	WorldBuilder._spawn_box(hq_root, "KalirejoWellPostR", Vector3(7.15, well_k_y + 1.45, 54.6), Vector3(0.12, 2.20, 0.12), dark_wood_mat, true)
+	WorldBuilder._spawn_box(hq_root, "KalirejoWellBeam", Vector3(6.4, well_k_y + 2.48, 54.6), Vector3(1.80, 0.12, 0.14), dark_wood_mat, false)
+	WorldBuilder._spawn_box(hq_root, "KalirejoWellRoof", Vector3(6.4, well_k_y + 2.72, 54.6), Vector3(2.15, 0.12, 1.75), ch5_roof_w, false)
 
 	if is_ch1_day_mode:
 		var warung_floor_y: float = ch5_wy + 0.24
-		var wiro_porch_y: float = TerrainBuilder.height_at(18.5, 41.2, false) + 0.28
-		var west_porch_y: float = TerrainBuilder.height_at(-18.5, 41.2, false) + 0.28
+		var wiro_porch_y: float = TerrainBuilder.height_at(18.5, 41.2, false) + 0.30
+		var west_porch_y: float = TerrainBuilder.height_at(-18.5, 41.2, false) + 0.36
 		var halte_pad_y: float = ch5_hy + 0.16
 		# Jaka & Sari bukan warga Desa Kalirejo — hanya mampir di Warung pada Hari 4
 		if GameManager.current_day == 4:
@@ -1101,17 +1104,14 @@ static func _build_kalirejo_hq_detailing(
 		var bs: Vector3 = b_off[1] as Vector3
 		bush_clusters.append(Transform3D(Basis.from_scale(bs), Vector3(-6.8 + bo.x, w_plt_y + bo.y, 37.6 + bo.z)))
 
-	# Detail halaman 4 rumah warga (pot tanaman organik, tumpukan kayu bakar, & tiang jemuran antar rumah)
-	for hx_d: float in [-33.0, -18.5, 18.5, 33.0]:
+	# Detail halaman kampung rapat (pot tanaman organik di tepi gang & tumpukan kayu bakar di sela rumah)
+	for hx_d: float in [-40.5, -29.8, -18.5, 29.8, 40.4]:
 		var hy_d: float = TerrainBuilder.height_at(hx_d, 35.1, false)
-		# Hilangkan pot & semak di depan teras rumah Mbah Wiro (hx_d == 18.5) agar tidak menghalangi/menempel di depan NPC
-		if not is_equal_approx(hx_d, 18.5):
-			ChapterHelpers.spawn_box(det, "HousePlanter_%d" % int(hx_d), Vector3(hx_d - 3.6, hy_d + 0.28, 35.1), Vector3(0.85, 0.56, 0.85), conc_mat, true)
-			for b_off: Array in [[Vector3(0.0, 0.74, 0.0), Vector3(0.82, 0.62, 0.82)], [Vector3(-0.18, 0.66, 0.16), Vector3(0.54, 0.46, 0.54)], [Vector3(0.18, 0.68, -0.16), Vector3(0.56, 0.48, 0.56)]]:
-				var bo: Vector3 = b_off[0] as Vector3
-				var bs: Vector3 = b_off[1] as Vector3
-				bush_clusters.append(Transform3D(Basis.from_scale(bs), Vector3(hx_d - 3.6 + bo.x, hy_d + bo.y, 35.1 + bo.z)))
-		ChapterHelpers.spawn_box(det, "HouseFirewood_%d" % int(hx_d), Vector3(hx_d + 4.1, hy_d + 0.32, 36.4), Vector3(1.15, 0.64, 0.65), bark_mat, true)
+		ChapterHelpers.spawn_box(det, "HousePlanter_%d" % int(hx_d), Vector3(hx_d - 3.2, hy_d + 0.28, 35.1), Vector3(0.80, 0.54, 0.80), conc_mat, true)
+		for b_off: Array in [[Vector3(0.0, 0.72, 0.0), Vector3(0.78, 0.58, 0.78)], [Vector3(-0.16, 0.64, 0.14), Vector3(0.50, 0.44, 0.50)]]:
+			var bo: Vector3 = b_off[0] as Vector3
+			var bs: Vector3 = b_off[1] as Vector3
+			bush_clusters.append(Transform3D(Basis.from_scale(bs), Vector3(hx_d - 3.2 + bo.x, hy_d + bo.y, 35.1 + bo.z)))
 	if not bush_clusters.is_empty():
 		var bush_sph: SphereMesh = SphereMesh.new()
 		bush_sph.radius = 0.42

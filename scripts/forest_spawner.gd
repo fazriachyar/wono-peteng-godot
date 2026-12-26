@@ -1119,7 +1119,7 @@ func _is_excluded_for_grass(x: float, z: float, is_ch2: bool) -> bool:
 				return true
 			return false
 		if TerrainBuilder.active_chapter == 5:
-			if (z >= 16.5 and z <= 32.5) or (absf(x) <= 48.0 and z >= -56.0 and z <= 56.0):
+			if (z >= 16.5 and z <= 32.5) or (absf(x) <= 50.0 and z >= -56.0 and z <= 68.0):
 				return true
 			return false
 		if TerrainBuilder.active_chapter == 7:
@@ -1239,7 +1239,7 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 				return true
 			return false
 		if TerrainBuilder.active_chapter == 5:
-			if (z >= 18.0 and z <= 31.0) or (absf(x) < 46.0 and z > -54.0 and z < 54.0):
+			if (z >= 18.0 and z <= 31.0) or (absf(x) < 50.0 and z > -54.0 and z < 68.0):
 				return true
 			if absf(x) > 76.0 or absf(z) > 76.0:
 				return true

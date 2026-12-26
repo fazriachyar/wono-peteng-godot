@@ -899,8 +899,9 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	# g) Gerbang Hutan Larangan di Utara (z = -78) dengan PALANG MELINTANG KAYU bertekstur Gemini!
 	var gate_y: float = TerrainBuilder.height_at(0.0, -78.0, false)
 	_build_forbidden_gate(parent, Vector3(0.0, gate_y, -78.0), gate_wood_mat, roof_mat, concrete_mat, true)
+	var north_gate_label: String = "Masuk Hutan Larangan (Patroli Polhut)" if GameManager.is_peaceful_daytime() else "Masuk Hutan Larangan"
 	_spawn_invisible_interactable(
-		parent, "ForbiddenGate", "Masuk Hutan Larangan (Chapter 2)", "enter_chapter_2",
+		parent, "ForbiddenGate", north_gate_label, "enter_chapter_2",
 		Vector3(0.0, gate_y + 1.4, -77.1), Vector3(4.6, 2.8, 1.2), false, false
 	)
 	_spawn_local_light(parent, "GateLantern", Vector3(0.0, gate_y + 3.85, -77.3), Color(0.96, 0.34, 0.14), 2.5, 14.0)
@@ -1181,7 +1182,7 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 	if (is_loop_forest and loop_idx == 0) or (not is_loop_forest):
 		_build_forbidden_gate(parent, Vector3(0.0, exit_y, -114.0), gate_wood_mat, roof_mat, rock_mat, false)
 		var is_cave_biome_here: bool = (not is_loop_forest) and (GameManager.ch2_cave_biome == int(zone) and GameManager.ch2_cave_biome != 0)
-		var exit_label: String = "Pulang ke Pos Sektor IV (Camp Polhut)" if QuestManager.ch2_final_log_found else ("Gerbang Selatan (Cari Buku Log di Gua Dulu)" if is_cave_biome_here else ("Kembali ke Persimpangan Hutan Larangan" if not is_loop_forest else "Gerbang Batas Hutan Larangan"))
+		var exit_label: String = "Kembali ke Pos Sektor IV (Selesai Patroli)" if (GameManager.ch2_day_patrol_mode and is_loop_forest) else ("Pulang ke Pos Sektor IV (Camp Polhut)" if QuestManager.ch2_final_log_found else ("Gerbang Selatan (Cari Buku Log di Gua Dulu)" if (is_cave_biome_here and not GameManager.ch2_day_patrol_mode) else ("Kembali ke Persimpangan Hutan Larangan" if not is_loop_forest else "Gerbang Batas Hutan Larangan")))
 		_spawn_invisible_interactable(
 			parent, "ExitGate", exit_label, "ch2_exit_gate",
 			Vector3(0.0, exit_y + 1.3, -113.4), Vector3(4.4, 2.6, 1.2), false, false
@@ -3805,149 +3806,19 @@ static func _build_abandoned_village_house(
 	h_wall: float,
 	mats: Dictionary
 ) -> Node3D:
-	var h: Node3D = Node3D.new()
-	h.name = node_name
-	h.position = pos
-	h.rotation_degrees.y = yaw_deg
-	parent.add_child(h)
-
-	var wood_m: Material = mats["wood"]
-	var wall_m: Material = mats["wall"]
-	var roof_m: Material = mats["roof"]
-	var rust_m: Material = mats["rust"]
-	var stone_m: Material = mats["stone"]
-	var door_m: Material = mats["door"]
-	var bark_m: Material = mats["bark"]
-	var dark_m: Material = mats["dark"]
-	var tarp_m: Material = mats["tarp"]
-
-	# Pondasi batu berlumut + lantai dalam (ENTERABLE — semua rumah warga Dukuh Sela bisa dimasuki!)
-	var found_h: float = 0.46 if variant == 2 else 0.34
-	_spawn_box(h, "Foundation", Vector3(0.0, found_h * 0.5, 0.0), Vector3(w + 0.4, found_h, d + 0.4), stone_m, true)
-
-	# Dinding berongga 4 sisi dengan bukaan pintu lebar 1.28m di sisi depan (+Z)
-	var body_mat: Material = wood_m if (variant == 1 or variant == 3) else wall_m
-	var wt: float = 0.18
-	var door_w: float = 1.28
-	var door_h: float = minf(2.16, h_wall - 0.30)
-	var side_w: float = maxf(0.45, (w - door_w) * 0.5)
-	_spawn_box(h, "WallBack", Vector3(0.0, found_h + h_wall * 0.5, -d * 0.5 + wt * 0.5), Vector3(w, h_wall, wt), body_mat, true)
-	_spawn_box(h, "WallLeft", Vector3(-w * 0.5 + wt * 0.5, found_h + h_wall * 0.5, 0.0), Vector3(wt, h_wall, d), body_mat, true)
-	_spawn_box(h, "WallRight", Vector3(w * 0.5 - wt * 0.5, found_h + h_wall * 0.5, 0.0), Vector3(wt, h_wall, d), body_mat, true)
-	_spawn_box(h, "WallFrontL", Vector3(-(door_w * 0.5 + side_w * 0.5), found_h + h_wall * 0.5, d * 0.5 - wt * 0.5), Vector3(side_w, h_wall, wt), body_mat, true)
-	_spawn_box(h, "WallFrontR", Vector3(door_w * 0.5 + side_w * 0.5, found_h + h_wall * 0.5, d * 0.5 - wt * 0.5), Vector3(side_w, h_wall, wt), body_mat, true)
-	var top_h: float = maxf(0.24, h_wall - door_h)
-	_spawn_box(h, "WallFrontTop", Vector3(0.0, found_h + door_h + top_h * 0.5, d * 0.5 - wt * 0.5), Vector3(door_w + 0.10, top_h, wt), body_mat, true)
-
-	# Pintu engsel interaktif yang benar-benar bisa dibuka & dimasuki + ramp masuk landai
-	_spawn_hinged_door(h, "VillageHouseDoor", "Buka / Tutup Pintu Rumah Warga", Vector3(-door_w * 0.5 + 0.04, found_h, d * 0.5 - wt * 0.5), door_w - 0.08, door_h - 0.04, 0.0, -96.0, door_m, bark_m)
-	if variant != 2:
-		_spawn_walkable_ramp(h, "HouseEntryRamp", Vector3(0.0, -0.06, d * 0.5 + 1.35), Vector3(0.0, found_h + 0.02, d * 0.5 + 0.05), 1.65)
-
-	# Jimat penolak bala (janur & kain merah putih) tergantung di atas pintu rumah warga Dukuh Sela
-	var talisman_root: Node3D = Node3D.new()
-	talisman_root.name = "HouseTalismanProps"
-	h.add_child(talisman_root)
-	_try_spawn_glb(talisman_root, "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", Vector3(0.0, found_h + door_h + 0.08, d * 0.5 + 0.07), Vector3(1.10, 1.10, 1.10), 0.0)
-	# Interior rumah warga bervariasi (dikelompokkan agar culling & shadow-off rekursif memotong 570+ DC tersembunyi di balik dinding!)
-	var interior_root: Node3D = Node3D.new()
-	interior_root.name = "HouseInteriorProps"
-	h.add_child(interior_root)
-	if not _try_spawn_glb(interior_root, "res://assets/models/props_ch3/ch3_bamboo_bale_table.glb", Vector3(-w * 0.22, found_h, -d * 0.22), Vector3(1.02, 1.02, 1.02), 0.12 if variant % 2 == 0 else -0.18):
-		_spawn_box(interior_root, "InnerDipan", Vector3(-w * 0.24, found_h + 0.24, -d * 0.22), Vector3(minf(1.65, w * 0.36), 0.42, minf(1.10, d * 0.30)), wood_m, true)
-	_spawn_invisible_collider(h, "InnerBaleCol", Vector3(-w * 0.22, found_h + 0.25, -d * 0.22), Vector3(1.48, 0.50, 0.62))
-	if not _try_spawn_glb(interior_root, "res://assets/models/props_ch3/ch3_javanese_chair_rattan.glb", Vector3(w * 0.24, found_h, -d * 0.14), Vector3(1.05, 1.05, 1.05), -0.65 + float(variant) * 0.45):
-		_spawn_box(interior_root, "InnerTable", Vector3(w * 0.25, found_h + 0.38, -d * 0.18), Vector3(0.85, 0.72, 0.65), bark_m, true)
-	if variant % 2 == 0:
-		_try_spawn_glb(interior_root, "res://assets/models/props_ch2/ch2_logger_meal_crate.glb", Vector3(w * 0.22, found_h, d * 0.14), Vector3(0.95, 0.95, 0.95), 0.35)
-	else:
-		_try_spawn_glb(interior_root, "res://assets/models/props_ch2/ch2_wooden_tool_crate.glb", Vector3(w * 0.22, found_h, d * 0.14), Vector3(0.82, 0.82, 0.82), -0.28)
-
-	# Kolom kayu sudut tua
-	for sx: float in [-w * 0.5, w * 0.5]:
-		for sz: float in [-d * 0.5, d * 0.5]:
-			_spawn_box(h, "CornerPost_%d_%d" % [int(sx * 10), int(sz * 10)], Vector3(sx, found_h + h_wall * 0.5, sz), Vector3(0.18, h_wall + 0.08, 0.18), bark_m, false)
-
-	# Jendela retak & berpapan silang
-	for side_x: float in [-w * 0.30, w * 0.30]:
-		_spawn_box(h, "WinDark_%d" % int(side_x * 10), Vector3(side_x, found_h + h_wall * 0.58, d * 0.5 + 0.03), Vector3(0.92, 0.90, 0.08), dark_m, false)
-		var plank_a: MeshInstance3D = _spawn_box(h, "WinPlankA_%d" % int(side_x * 10), Vector3(side_x, found_h + h_wall * 0.58 + 0.10, d * 0.5 + 0.085), Vector3(1.14, 0.11, 0.04), wood_m, false)
-		plank_a.rotation_degrees.z = 11.0 if side_x < 0.0 else -14.0
-		if variant == 1 or variant == 2:
-			var plank_b: MeshInstance3D = _spawn_box(h, "WinPlankB_%d" % int(side_x * 10), Vector3(side_x, found_h + h_wall * 0.58 - 0.16, d * 0.5 + 0.095), Vector3(1.08, 0.10, 0.04), wood_m, false)
-			plank_b.rotation_degrees.z = -9.0
-
-	# Variasi arsitektur & atap per variant (0..3) — bukan copy-paste!
-	var roof_y: float = found_h + h_wall
-	match variant:
-		0:
-			# Atap limasan sebagian bolong memperlihatkan kaso kayu patah
-			var rl: MeshInstance3D = _spawn_box(h, "RoofL", Vector3(0.0, roof_y + 0.85, -d * 0.28), Vector3(w + 1.0, 0.18, d * 0.72), roof_m, false)
-			rl.rotation_degrees.x = -26.0
-			var rr_part: MeshInstance3D = _spawn_box(h, "RoofRPart", Vector3(-w * 0.18, roof_y + 0.85, d * 0.28), Vector3(w * 0.68 + 0.4, 0.18, d * 0.72), roof_m, false)
-			rr_part.rotation_degrees.x = 26.0
-			for ri: int in range(3):
-				var rafter: MeshInstance3D = _spawn_box(h, "BrokenRafter_%d" % ri, Vector3(w * 0.22 + float(ri) * 0.34, roof_y + 0.80, d * 0.26), Vector3(0.09, 0.11, d * 0.68), bark_m, false)
-				rafter.rotation_degrees = Vector3(26.0, 0.0, float(ri - 1) * 4.0)
-		1:
-			# Atap pelana seng miring karatan dengan kanopi teras
-			var tin_l: MeshInstance3D = _spawn_box(h, "TinRoofL", Vector3(0.0, roof_y + 0.78, -d * 0.26), Vector3(w + 0.9, 0.12, d * 0.68), rust_m, false)
-			tin_l.rotation_degrees = Vector3(-22.0, 0.0, 1.5)
-			var tin_r: MeshInstance3D = _spawn_box(h, "TinRoofR", Vector3(0.0, roof_y + 0.76, d * 0.32), Vector3(w + 0.9, 0.12, d * 0.78), rust_m, false)
-			tin_r.rotation_degrees = Vector3(20.0, 0.0, -2.0)
-			for px: float in [-w * 0.42, w * 0.42]:
-				_spawn_box(h, "PorchPost_%d" % int(px * 10), Vector3(px, found_h + h_wall * 0.46, d * 0.5 + 1.05), Vector3(0.14, h_wall * 0.92, 0.14), bark_m, true)
-		2:
-			# Rumah panggung kayu lapuk dengan beranda depan & ramp kayu mulus dinaiki
-			_spawn_box(h, "PorchDeck", Vector3(0.0, found_h - 0.08, d * 0.5 + 0.95), Vector3(w + 0.3, 0.16, 1.85), wood_m, true)
-			_spawn_box(h, "BrokenStep", Vector3(0.0, found_h * 0.45, d * 0.5 + 2.05), Vector3(1.6, 0.14, 0.48), wood_m, false)
-			_spawn_walkable_ramp(h, "PorchWoodRamp", Vector3(0.0, -0.06, d * 0.5 + 2.85), Vector3(0.0, found_h + 0.02, d * 0.5 + 1.65), 1.90)
-			var rp_l: MeshInstance3D = _spawn_box(h, "PanggungRoofL", Vector3(0.0, roof_y + 0.95, -d * 0.24), Vector3(w + 1.2, 0.20, d * 0.76), roof_m, false)
-			rp_l.rotation_degrees.x = -28.0
-			var rp_r: MeshInstance3D = _spawn_box(h, "PanggungRoofR", Vector3(0.0, roof_y + 0.88, d * 0.36), Vector3(w + 1.2, 0.20, d * 0.90), roof_m, false)
-			rp_r.rotation_degrees.x = 24.0
-			for px: float in [-w * 0.45, w * 0.45]:
-				_spawn_box(h, "StagePost_%d" % int(px * 10), Vector3(px, found_h + h_wall * 0.46, d * 0.5 + 1.72), Vector3(0.16, h_wall * 0.95, 0.16), bark_m, true)
-		_:
-			# Gubuk bambu/kayu kecil beratap miring tunggal + terpal robek tergantung
-			var mono: MeshInstance3D = _spawn_box(h, "MonoRoof", Vector3(0.0, roof_y + 0.38, 0.05), Vector3(w + 0.85, 0.14, d + 1.05), rust_m if (int(absf(pos.x)) % 2 == 0) else roof_m, false)
-			mono.rotation_degrees = Vector3(14.0, 0.0, -3.5)
-			var tarp: MeshInstance3D = _spawn_box(h, "TornTarp", Vector3(w * 0.22, found_h + 1.85, d * 0.5 + 0.55), Vector3(w * 0.56, 0.04, 1.15), tarp_m, false)
-			tarp.rotation_degrees = Vector3(26.0, 5.0, -8.0)
-
-	# Pagar bambu patah di halaman depan (kecil & ringan)
-	var fence: MeshInstance3D = _spawn_box(h, "BrokenFence", Vector3(-w * 0.38, 0.52, d * 0.5 + 1.95), Vector3(2.2, 0.08, 0.08), bark_m, false)
-	fence.rotation_degrees = Vector3(4.0, 8.0, -14.0)
-	_spawn_box(h, "FencePost", Vector3(-w * 0.38 - 0.9, 0.48, d * 0.5 + 1.95), Vector3(0.10, 0.98, 0.10), bark_m, false)
-
-	# Culling & shadow hygiene rekursif zero-visual-loss untuk Dukuh Sela berkabut pekat:
-	# Interior tertutup dinding & jimat kecil dicull ketat (shadow OFF), cangkang rumah dicocokkan dengan jarak kabut 52m.
-	_apply_ch3_cull(interior_root, 16.0, true)
-	_apply_ch3_cull(talisman_root, 26.0, true)
-	for ch_node: Node in h.get_children():
-		if ch_node == interior_root or ch_node == talisman_root:
-			continue
-		if not (ch_node is MeshInstance3D):
-			if ch_node.name.begins_with("VillageHouseDoor"):
-				_apply_ch3_cull(ch_node, 36.0, true)
-			continue
-		var mi: MeshInstance3D = ch_node as MeshInstance3D
-		var nm: String = mi.name
-		if nm.begins_with("Inner"):
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mi.visibility_range_end = 16.0
-			mi.visibility_range_end_margin = 2.0
-		elif nm.begins_with("CornerPost") or nm.begins_with("Win") or nm.begins_with("Broken") or nm == "FencePost" or nm == "TornTarp":
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mi.visibility_range_end = 36.0
-			mi.visibility_range_end_margin = 4.0
-		elif nm == "Foundation" or nm == "PorchDeck" or nm == "WallFrontTop" or nm == "WallBack" or nm.contains("Roof"):
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mi.visibility_range_end = 46.0
-			mi.visibility_range_end_margin = 4.0
-		else:
-			mi.visibility_range_end = 46.0
-			mi.visibility_range_end_margin = 4.0
+	var is_abandoned_mode: bool = (GameManager.world_phase != GameManager.WorldPhase.ALIVE or GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3)
+	var h: Node3D = VillageHouseBuilder.build_house(
+		parent, node_name, pos, yaw_deg, variant, w, d, h_wall, mats, is_abandoned_mode
+	)
+	if is_abandoned_mode:
+		var talisman_root: Node3D = Node3D.new()
+		talisman_root.name = "HouseTalismanProps"
+		h.add_child(talisman_root)
+		var v: int = abs(variant) % 4
+		var found_h: float = 0.56 if v == 1 else (0.36 if v == 0 else 0.30)
+		var door_h: float = minf(2.14, h_wall - 0.32)
+		_try_spawn_glb(talisman_root, "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", Vector3(0.0, found_h + door_h + 0.08, d * 0.5 + 0.07), Vector3(1.10, 1.10, 1.10), 0.0)
+		_apply_ch3_cull(talisman_root, 26.0, true)
 	return h
 
 
@@ -4261,18 +4132,28 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 	_apply_ch3_cull(gudang, 50.0, true)
 	b_count += 1
 
-	# === #5..#14: 10 RUMAH WARGA KAYU & BAMBU (4 Variasi Bentuk, Rotasi, Ukuran — SEMUA GELAP!) ===
+	# === #5..#20: 16 RUMAH WARGA DUKUH SELA (Pola Kampung Jawa Rapat Beralur Gang Barat & Timur, Semua Bisa Dimasuki) ===
 	var house_specs: Array[Dictionary] = [
-		{"name": "RumahSelatanBarat", "pos": Vector2(-20.0, 42.0), "yaw": 14.0, "var": 0, "w": 6.8, "d": 5.8, "h": 2.9},
-		{"name": "RumahSelatanTimur", "pos": Vector2(22.0, 38.0), "yaw": -165.0, "var": 2, "w": 7.6, "d": 6.2, "h": 3.0},
-		{"name": "RumahTengahBaratA", "pos": Vector2(-26.0, 16.0), "yaw": 82.0, "var": 1, "w": 6.0, "d": 7.4, "h": 2.8},
-		{"name": "RumahTengahBaratB", "pos": Vector2(-56.0, 26.0), "yaw": 42.0, "var": 3, "w": 5.4, "d": 4.8, "h": 2.5},
-		{"name": "RumahTengahTimurA", "pos": Vector2(26.0, 18.0), "yaw": -95.0, "var": 0, "w": 7.0, "d": 5.6, "h": 2.9},
-		{"name": "RumahTengahTimurB", "pos": Vector2(56.0, 22.0), "yaw": -110.0, "var": 1, "w": 6.2, "d": 7.2, "h": 2.85},
-		{"name": "RumahDusunBaratUtara", "pos": Vector2(-42.0, -40.0), "yaw": 30.0, "var": 2, "w": 7.2, "d": 6.0, "h": 3.0},
-		{"name": "RumahUtaraBarat", "pos": Vector2(-20.0, -28.0), "yaw": 108.0, "var": 3, "w": 5.6, "d": 5.0, "h": 2.55},
-		{"name": "RumahUtaraTimur", "pos": Vector2(24.0, -32.0), "yaw": -78.0, "var": 0, "w": 6.8, "d": 5.8, "h": 2.9},
-		{"name": "RumahKebunTimurUtara", "pos": Vector2(52.0, -48.0), "yaw": -145.0, "var": 3, "w": 5.8, "d": 4.8, "h": 2.45},
+		# Klaster Selatan Barat (mengapit jalan utama & Gang Barat)
+		{"name": "RumahSelatanBarat", "pos": Vector2(-20.0, 42.0), "yaw": 82.0, "var": 0, "w": 6.8, "d": 5.8, "h": 2.95},
+		{"name": "RumahGangSelatanBaratA", "pos": Vector2(-20.5, 31.2), "yaw": 90.0, "var": 1, "w": 6.4, "d": 5.6, "h": 2.90},
+		{"name": "RumahGangSelatanBaratB", "pos": Vector2(-33.5, 39.5), "yaw": 88.0, "var": 3, "w": 6.2, "d": 5.4, "h": 2.80},
+		{"name": "RumahGangSelatanBaratC", "pos": Vector2(-34.0, 29.0), "yaw": 94.0, "var": 2, "w": 6.8, "d": 5.6, "h": 3.00},
+		# Klaster Selatan Timur (mengapit jalan utama & Gang Timur)
+		{"name": "RumahSelatanTimur", "pos": Vector2(22.0, 38.0), "yaw": -90.0, "var": 2, "w": 7.2, "d": 6.0, "h": 3.05},
+		{"name": "RumahGangSelatanTimurA", "pos": Vector2(21.5, 27.2), "yaw": -86.0, "var": 0, "w": 6.6, "d": 5.6, "h": 2.95},
+		{"name": "RumahGangSelatanTimurB", "pos": Vector2(34.5, 36.5), "yaw": -92.0, "var": 1, "w": 6.4, "d": 5.4, "h": 2.90},
+		{"name": "RumahGangSelatanTimurC", "pos": Vector2(34.8, 25.8), "yaw": -88.0, "var": 3, "w": 6.2, "d": 5.4, "h": 2.82},
+		# Klaster Tengah (mengapit Balai Desa menuju Langgar Barat & Warung Timur)
+		{"name": "RumahTengahBaratA", "pos": Vector2(-21.5, 16.5), "yaw": 86.0, "var": 2, "w": 6.6, "d": 5.8, "h": 2.98},
+		{"name": "RumahTengahBaratB", "pos": Vector2(-34.5, 14.5), "yaw": 92.0, "var": 0, "w": 6.4, "d": 5.6, "h": 2.92},
+		{"name": "RumahTengahTimurA", "pos": Vector2(21.8, 15.8), "yaw": -94.0, "var": 1, "w": 6.8, "d": 5.6, "h": 2.95},
+		{"name": "RumahTengahTimurB", "pos": Vector2(35.0, 13.5), "yaw": -86.0, "var": 3, "w": 6.2, "d": 5.4, "h": 2.80},
+		# Klaster Utara (mengapit Sumur Tua & jalan utara)
+		{"name": "RumahUtaraBarat", "pos": Vector2(-20.0, -28.0), "yaw": 92.0, "var": 3, "w": 6.2, "d": 5.4, "h": 2.82},
+		{"name": "RumahUtaraBaratB", "pos": Vector2(-20.8, -39.0), "yaw": 84.0, "var": 1, "w": 6.6, "d": 5.6, "h": 2.95},
+		{"name": "RumahUtaraTimur", "pos": Vector2(21.5, -26.5), "yaw": -88.0, "var": 0, "w": 6.8, "d": 5.6, "h": 2.95},
+		{"name": "RumahUtaraTimurB", "pos": Vector2(22.0, -37.8), "yaw": -94.0, "var": 2, "w": 6.6, "d": 5.6, "h": 3.00},
 	]
 	for spec: Dictionary in house_specs:
 		var hp: Vector2 = spec["pos"]

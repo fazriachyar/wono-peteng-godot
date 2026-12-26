@@ -516,17 +516,21 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	elif is_ch2:
 		var sy: float = TerrainBuilder.height_at(0.0, -108.0, true)
 		player.teleport_to(Vector3(0.0, sy + 0.35, -108.0), PI)
-		AudioManager.play_music("res://assets/audio/music/music_ch2_forest.ogg", -14.0)
-		var amb_path: String = "res://assets/audio/sfx/amb_forest_crickets.ogg"
-		match GameManager.ch2_zone:
-			GameManager.ForestZone.JURANG_AKAR:
-				amb_path = "res://assets/audio/sfx/amb_old_wood_creak.ogg"
-			GameManager.ForestZone.RAWA_KABUT:
-				amb_path = "res://assets/audio/sfx/amb_swamp_night.ogg"
-			GameManager.ForestZone.RIMBA_PEMBALAK:
-				amb_path = "res://assets/audio/sfx/amb_bamboo_wind.ogg"
-		AudioManager.play_ambient(amb_path, -13.0)
-		_spawn_ch2_biome_miniboss(int(GameManager.ch2_zone))
+		if GameManager.ch2_day_patrol_mode:
+			AudioManager.play_music("res://assets/audio/music/music_ch1_day.ogg", -16.5)
+			AudioManager.play_ambient("res://assets/audio/sfx/amb_forest_day_alive.ogg", -12.5)
+		else:
+			AudioManager.play_music("res://assets/audio/music/music_ch2_forest.ogg", -14.0)
+			var amb_path: String = "res://assets/audio/sfx/amb_forest_crickets.ogg"
+			match GameManager.ch2_zone:
+				GameManager.ForestZone.JURANG_AKAR:
+					amb_path = "res://assets/audio/sfx/amb_old_wood_creak.ogg"
+				GameManager.ForestZone.RAWA_KABUT:
+					amb_path = "res://assets/audio/sfx/amb_swamp_night.ogg"
+				GameManager.ForestZone.RIMBA_PEMBALAK:
+					amb_path = "res://assets/audio/sfx/amb_bamboo_wind.ogg"
+			AudioManager.play_ambient(amb_path, -13.0)
+			_spawn_ch2_biome_miniboss(int(GameManager.ch2_zone))
 	else:
 		if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA:
 			var dy_s: float = TerrainBuilder.height_at(0.0, 28.0, false)
@@ -534,6 +538,10 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 		elif GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS:
 			var oy_s: float = TerrainBuilder.height_at(0.0, 20.0, false)
 			player.teleport_to(Vector3(0.0, oy_s + 0.14, 20.0), 0.0)
+		elif GameManager.ch1_return_at_north_gate:
+			GameManager.ch1_return_at_north_gate = false
+			var ngy: float = TerrainBuilder.height_at(0.0, -72.0, false)
+			player.teleport_to(Vector3(0.0, ngy + 0.14, -72.0), PI)
 		elif GameManager.ch2_returned_to_post:
 			var ry: float = TerrainBuilder.height_at(0.0, 8.2, false)
 			player.teleport_to(Vector3(0.0, ry + 0.12, 8.2), 0.0)
@@ -543,7 +551,7 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 			player.teleport_to(Vector3(0.0, sy + 0.08, 59.5), 0.0)
 		var is_ch1_night: bool = GameManager.get_night_factor() >= 0.55
 		AudioManager.play_music("res://assets/audio/music/music_ch1_night.ogg" if is_ch1_night else "res://assets/audio/music/music_ch1_day.ogg", -15.5)
-		AudioManager.play_ambient("res://assets/audio/sfx/amb_forest_crickets.ogg" if is_ch1_night else "res://assets/audio/sfx/amb_bamboo_wind.ogg", -15.0)
+		AudioManager.play_ambient("res://assets/audio/sfx/amb_forest_crickets.ogg" if is_ch1_night else "res://assets/audio/sfx/amb_forest_day_alive.ogg", -13.5)
 		var bench_running_ch1: bool = (_benchmark_runner != null and _benchmark_runner.active)
 		if not bench_running_ch1 and GameManager.state == GameManager.GameState.PLAYING and GameManager.intro_cutscene_pending:
 			GameManager.intro_cutscene_pending = false
@@ -1188,18 +1196,21 @@ func _process(delta: float) -> void:
 	# Jumpscare malam (> 20:00) jika keluar dari jalan setapak ke tanah rerumputan!
 	_update_night_grass_jumpscare(delta)
 
-	# Suara horor ambien berkala agar hutan selalu terasa mencekam
-	_ambient_scare_timer -= delta
-	if _ambient_scare_timer <= 0.0:
-		_ambient_scare_timer = randf_range(26.0, 44.0)
-		var scares: Array[String] = [
-			"res://assets/audio/sfx/ghost_whisper_far.ogg",
-			"res://assets/audio/sfx/ghost_knock_door.ogg",
-			"res://assets/audio/sfx/ghost_scratch_wood.ogg",
-			"res://assets/audio/sfx/ghost_footstep_rush.ogg",
-			"res://assets/audio/sfx/kentongan.ogg",
-		]
-		AudioManager.play_sfx(scares[randi() % scares.size()], -12.0, 0.08)
+	# Suara horor ambien berkala — HANYA aktif di malam hari / fase horor (nol horor di siang hari!)
+	if GameManager.is_peaceful_daytime() or GameManager.get_night_factor() < 0.45:
+		_ambient_scare_timer = maxf(_ambient_scare_timer, 15.0)
+	else:
+		_ambient_scare_timer -= delta
+		if _ambient_scare_timer <= 0.0:
+			_ambient_scare_timer = randf_range(26.0, 44.0)
+			var scares: Array[String] = [
+				"res://assets/audio/sfx/ghost_whisper_far.ogg",
+				"res://assets/audio/sfx/ghost_knock_door.ogg",
+				"res://assets/audio/sfx/ghost_scratch_wood.ogg",
+				"res://assets/audio/sfx/ghost_footstep_rush.ogg",
+				"res://assets/audio/sfx/kentongan.ogg",
+			]
+			AudioManager.play_sfx(scares[randi() % scares.size()], -12.0, 0.08)
 
 
 func _get_north_gate_origin() -> Vector3:
@@ -1452,32 +1463,36 @@ func _update_atmosphere(_delta: float) -> void:
 	var sunset_light_col: Color = Color(1.0, 0.58, 0.30)
 	var moon_light_col: Color = Color(0.46, 0.58, 0.78)
 	var active_light_col: Color = moon_light_col.lerp(day_light_col, day_factor).lerp(sunset_light_col, sunset_factor * 0.78)
+	var is_day_patrol: bool = (is_ch2 and GameManager.ch2_day_patrol_mode)
+	var is_peaceful_day: bool = (not in_menu and not in_cave and GameManager.is_peaceful_daytime())
+	if is_peaceful_day:
+		GameManager.horror_tension = 0.0
 	sun_light.light_color = active_light_col
-	sun_light.light_energy = (0.08 if in_cave else (lerpf(0.28, 1.38, day_factor) * (0.55 if (not in_menu and is_ch2) else 1.0)))
+	sun_light.light_energy = (0.08 if in_cave else (lerpf(0.28, 1.44, day_factor) * (0.55 if (not in_menu and is_ch2 and not is_day_patrol) else 1.0)))
 
-	var day_amb: Color = Color(0.46, 0.54, 0.62)
+	var day_amb: Color = Color(0.52, 0.60, 0.66) if is_peaceful_day else Color(0.46, 0.54, 0.62)
 	var sunset_amb: Color = Color(0.48, 0.37, 0.33)
 	var night_amb: Color = Color(0.14, 0.19, 0.28)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR if (in_cave or use_simple_bg) else Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_sky_contribution = 0.0 if (in_cave or use_simple_bg) else lerpf(0.25, 0.62, day_factor)
+	env.ambient_light_sky_contribution = 0.0 if (in_cave or use_simple_bg) else lerpf(0.25, 0.68, day_factor)
 	env.ambient_light_color = Color(0.08, 0.09, 0.10) if in_cave else night_amb.lerp(day_amb, day_factor).lerp(sunset_amb, sunset_factor * 0.65)
-	env.ambient_light_energy = 0.24 if in_cave else lerpf(0.28, 0.68, day_factor)
-	env.fog_sun_scatter = 0.0 if in_cave else lerpf(0.04, 0.14, day_factor)
-	env.fog_aerial_perspective = 0.0 if in_cave else lerpf(0.0, 0.28, day_factor)
-	env.adjustment_contrast = lerpf(1.04, 1.06, day_factor)
-	env.adjustment_saturation = lerpf(0.96, 0.88, day_factor)
-	env.adjustment_brightness = lerpf(1.0, 1.02, day_factor)
+	env.ambient_light_energy = 0.24 if in_cave else lerpf(0.28, 0.78 if is_peaceful_day else 0.68, day_factor)
+	env.fog_sun_scatter = 0.0 if in_cave else lerpf(0.04, 0.18 if is_peaceful_day else 0.14, day_factor)
+	env.fog_aerial_perspective = 0.0 if in_cave else lerpf(0.0, 0.24, day_factor)
+	env.adjustment_contrast = lerpf(1.04, 1.05, day_factor)
+	env.adjustment_saturation = lerpf(0.96, 1.08 if is_peaceful_day else 0.88, day_factor)
+	env.adjustment_brightness = lerpf(1.0, 1.04 if is_peaceful_day else 1.02, day_factor)
 	if _post_fx_mat != null:
-		_post_fx_mat.set_shader_parameter("day_grade_mix", 0.0 if in_cave else day_factor * 0.92)
-		_post_fx_mat.set_shader_parameter("vignette_strength", lerpf(0.18, 0.20, day_factor))
+		_post_fx_mat.set_shader_parameter("day_grade_mix", 0.0 if in_cave else day_factor * (1.0 if is_peaceful_day else 0.92))
+		_post_fx_mat.set_shader_parameter("vignette_strength", lerpf(0.18, 0.05 if is_peaceful_day else 0.20, day_factor))
 		var low_hp_stress: float = clampf((35.0 - GameManager.health) / 35.0, 0.0, 1.0) * 0.72
-		var stress_fx: float = 0.0 if (in_menu or bench_active) else clampf(maxf(GameManager.horror_tension, low_hp_stress), 0.0, 1.0)
+		var stress_fx: float = 0.0 if (in_menu or bench_active or is_peaceful_day) else clampf(maxf(GameManager.horror_tension, low_hp_stress), 0.0, 1.0)
 		_post_fx_mat.set_shader_parameter("tension_amount", stress_fx)
 
-	var day_fog_col: Color = Color(0.32, 0.39, 0.43)
+	var day_fog_col: Color = Color(0.54, 0.66, 0.74) if is_peaceful_day else Color(0.32, 0.39, 0.43)
 	var sunset_fog_col: Color = Color(0.68, 0.44, 0.32)
 	var night_fog_col: Color = Color(0.05, 0.075, 0.11)
-	if is_ch2 and not in_menu:
+	if is_ch2 and not in_menu and not is_day_patrol:
 		match GameManager.ch2_zone:
 			GameManager.ForestZone.JURANG_AKAR:
 				night_fog_col = Color(0.055, 0.062, 0.064)
@@ -1487,7 +1502,7 @@ func _update_atmosphere(_delta: float) -> void:
 				night_fog_col = Color(0.075, 0.07, 0.065)
 	env.fog_light_color = Color(0.03, 0.035, 0.04) if in_cave else night_fog_col.lerp(day_fog_col, day_factor).lerp(sunset_fog_col, sunset_factor * 0.75)
 
-	var base_fog: float = lerpf(0.034, 0.0155, day_factor)
+	var base_fog: float = lerpf(0.034, 0.0068 if is_peaceful_day else 0.0155, day_factor)
 	var is_ch1_play: bool = (not in_menu and GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1)
 	var is_rainy_night: bool = is_ch1_play and (
 		(GameManager.current_day == 4 and active_hour >= 19.5)
@@ -1500,9 +1515,12 @@ func _update_atmosphere(_delta: float) -> void:
 	elif in_cave:
 		base_fog = 0.048 + GameManager.horror_tension * 0.012
 	elif is_ch2:
-		base_fog = 0.040 + GameManager.horror_tension * 0.010
-		if GameManager.ch2_zone == GameManager.ForestZone.RAWA_KABUT:
-			base_fog += 0.012
+		if is_day_patrol:
+			base_fog = 0.0072
+		else:
+			base_fog = 0.040 + GameManager.horror_tension * 0.010
+			if GameManager.ch2_zone == GameManager.ForestZone.RAWA_KABUT:
+				base_fog += 0.012
 	elif is_ch1_play:
 		# Embun pekat di pagi hari (Hari 2 - Hari 7, jam 06:00 - 10:30 WIB)
 		if GameManager.current_day >= 2 and active_hour >= 5.5 and active_hour < 10.5:
@@ -1517,7 +1535,7 @@ func _update_atmosphere(_delta: float) -> void:
 				AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day5_office_plan.ogg", -1.2)
 				GameManager.push_notification("Gumaman Bima", "\"Oh iya, mumpung pagi ini masih ada bus, habis cek antena aku harus ke kantor dinas deh. Kemarin aku janji sama Sari dan Jaka mau tanyain langsung ke Pak Hendra soal Pak Darma.\"", 11.5)
 	var ch2_drizzle: float = 0.0
-	if is_ch2 and not in_menu and not in_cave and GameManager.ch2_zone == GameManager.ForestZone.LOOP_FOREST and GameManager.ch2_loop_count == 0:
+	if is_ch2 and not is_day_patrol and not in_menu and not in_cave and GameManager.ch2_zone == GameManager.ForestZone.LOOP_FOREST and GameManager.ch2_loop_count == 0:
 		# Gerimis sisa badai Hari 7 di pintu masuk Hutan Larangan (z=-108), lalu reda mendadak saat masuk lebih dalam (z>=-58)
 		ch2_drizzle = clampf((-58.0 - player.global_position.z) / 48.0, 0.0, 1.0) * 0.48
 		if not _ch2_rain_fade_voiced and GameManager.state == GameManager.GameState.PLAYING and not _intro_active and not _story_cs_active and (_title_card == null or not _title_card.is_active()) and player.global_position.z >= -78.0:
@@ -2834,7 +2852,7 @@ func _update_story_cutscene(delta: float) -> void:
 				_wait_ambient_switched = true
 				var is_night_t: bool = _wait_target_hour >= 19.0
 				AudioManager.play_music("res://assets/audio/music/music_ch1_night.ogg" if is_night_t else "res://assets/audio/music/music_ch1_day.ogg", -15.5)
-				AudioManager.play_ambient("res://assets/audio/sfx/amb_forest_crickets.ogg" if is_night_t else "res://assets/audio/sfx/amb_bamboo_wind.ogg", -15.0)
+				AudioManager.play_ambient("res://assets/audio/sfx/amb_forest_crickets.ogg" if is_night_t else "res://assets/audio/sfx/amb_forest_day_alive.ogg", -13.5)
 		else:
 			w_fade = clampf(1.0 - (_story_cs_time - 3.7) / 1.7, 0.0, 1.0)
 		if mobile_hud.has_method("set_cutscene_fade"):
@@ -2936,7 +2954,7 @@ func _update_story_cutscene(delta: float) -> void:
 				player.teleport_to(Vector3(2.30, fy + 0.08, -0.25), -PI * 0.5)
 				_sync_ch1_day_props()
 				AudioManager.play_music("res://assets/audio/music/music_ch1_day.ogg", -15.5)
-				AudioManager.play_ambient("res://assets/audio/sfx/amb_bamboo_wind.ogg", -15.0)
+				AudioManager.play_ambient("res://assets/audio/sfx/amb_forest_day_alive.ogg", -13.5)
 				match _story_cs_id:
 					"sleep_to_day2":
 						_set_main_door_ajar_day2()
@@ -3409,7 +3427,7 @@ func _finish_story_cutscene() -> void:
 		GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
 		var is_night_end: bool = _wait_target_hour >= 19.0
 		AudioManager.play_music("res://assets/audio/music/music_ch1_night.ogg" if is_night_end else "res://assets/audio/music/music_ch1_day.ogg", -15.5)
-		AudioManager.play_ambient("res://assets/audio/sfx/amb_forest_crickets.ogg" if is_night_end else "res://assets/audio/sfx/amb_bamboo_wind.ogg", -15.0)
+		AudioManager.play_ambient("res://assets/audio/sfx/amb_forest_crickets.ogg" if is_night_end else "res://assets/audio/sfx/amb_forest_day_alive.ogg", -13.5)
 	elif finished_id == "ch1_bus_to_desa":
 		if is_instance_valid(_ch1_transit_bus):
 			_ch1_transit_bus.queue_free()
@@ -3799,6 +3817,9 @@ func _update_night_grass_jumpscare(delta: float) -> void:
 			_stop_monster_jumpscare()
 		return
 
+	if GameManager.is_peaceful_daytime() or GameManager.get_night_factor() < 0.45:
+		_night_grass_timer = 0.0
+		return
 	var is_ch2: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2)
 	# Di 3 biome Hutan Larangan, nonaktifkan jumpscare rerumputan malam agar pemain bebas eksplorasi & looting
 	if is_ch2 and int(GameManager.ch2_zone) != 0:
@@ -5458,7 +5479,7 @@ func _update_rain_weather(delta: float, rain_intensity: float) -> void:
 		elif GameManager.state == GameManager.GameState.PLAYING:
 			if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1:
 				var is_n: bool = GameManager.get_night_factor() >= 0.55
-				AudioManager.play_ambient("res://assets/audio/sfx/amb_forest_crickets.ogg" if is_n else "res://assets/audio/sfx/amb_bamboo_wind.ogg", -15.0)
+				AudioManager.play_ambient("res://assets/audio/sfx/amb_forest_crickets.ogg" if is_n else "res://assets/audio/sfx/amb_forest_day_alive.ogg", -13.5)
 			elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2:
 				AudioManager.play_ambient("res://assets/audio/sfx/amb_bamboo_wind.ogg", -14.5)
 			elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2B:
@@ -6159,6 +6180,21 @@ func _update_ambient_micro_events(delta: float) -> void:
 	if _intro_active or _story_cs_active or (_ch4_chase != null and _ch4_chase.active):
 		return
 	var ch: GameManager.ChapterId = GameManager.current_chapter
+	# Siang hari yang damai: tidak ada suara horor/bisikan/kentongan, hanya kicau burung alami di tajuk pohon!
+	if GameManager.is_peaceful_daytime() or GameManager.get_night_factor() < 0.45:
+		_ambient_micro_timer -= delta
+		if _ambient_micro_timer > 0.0:
+			return
+		_ambient_micro_timer = randf_range(18.0, 34.0)
+		if AudioManager.is_voice_playing():
+			return
+		var bird_angle: float = randf_range(0.0, TAU)
+		var bird_dist: float = randf_range(10.0, 22.0)
+		var bx: float = player.global_position.x + cos(bird_angle) * bird_dist
+		var bz: float = player.global_position.z + sin(bird_angle) * bird_dist
+		var by: float = player.global_position.y + randf_range(4.5, 9.0)
+		AudioManager.play_sfx_3d("res://assets/audio/sfx/sfx_day_bird_chirp.ogg", Vector3(bx, by, bz), -9.0, 38.0)
+		return
 	var eligible: bool = (
 		(ch == GameManager.ChapterId.CHAPTER_1 and GameManager.current_day >= 2)
 		or ch == GameManager.ChapterId.CHAPTER_2
