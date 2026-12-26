@@ -1263,6 +1263,27 @@ static func _build_kalirejo_hq_detailing(
 	return det
 
 
+static func _kalirejo_foothill_height(x: float, z: float) -> float:
+	# Kontur tanah kaki bukit yang menyambung rapat tepat di tepi ujung sawah (z = 190.5) hingga z = 350.0
+	if z < 190.0 or z > 352.0:
+		return -2.0
+	var vz: float = clampf((z - 190.5) / 159.5, 0.0, 1.0)
+	var ux: float = clampf((x + 340.0) / 700.0, 0.0, 1.0)
+	var x_env: float = smoothstep(0.0, 0.10, ux) * (1.0 - smoothstep(0.90, 1.0, ux))
+	# Transisi tanah datar di tepi sawah (z = 190.5..218) -> perbukitan landai (z = 218..340)
+	var front_rise: float = smoothstep(0.0, 0.045, vz)
+	var hill_rise: float = smoothstep(0.14, 0.44, vz) * (1.0 - smoothstep(0.84, 1.0, vz))
+	var valley_dip: float = 1.0 - 0.50 * exp(-pow((x - 12.0) / 92.0, 2.0))
+	var base_bank: float = front_rise * (0.45 + 1.8 * smoothstep(0.04, 0.20, vz))
+	var h_hill: float = (
+		17.5 * valley_dip
+		+ sin(x * 0.022 + 0.6) * cos(z * 0.028) * 9.5
+		+ sin(x * 0.051 - z * 0.036) * 4.2
+		+ cos(x * 0.095 + z * 0.072) * 1.8
+	) * hill_rise
+	return maxf(-2.0, (base_bank + h_hill) * x_env - 0.25)
+
+
 static func _gunung_sela_height(x: float, z: float) -> float:
 	# Siluet Stratovolcano Jawa megah & melebar penuh cakrawala (ala Gunung Sindoro/Sumbing/Merbabu sesuai foto referensi)
 	var edge_z: float = smoothstep(216.0, 236.0, z) * (1.0 - smoothstep(340.0, 358.0, z))
@@ -1535,14 +1556,14 @@ static func _build_kalirejo_living_landscape(
 		(arch_xforms[yard_count % 3] as Array).append(Transform3D(tb, Vector3(tx, ty - 0.18, tz)))
 		yard_count += 1
 
-	# B) ~92 Pohon sabuk rimba tropis Cosmo Gen di seberang sawah (z = 193..228, x = -115..+115) seperti foto referensi!
-	for bi: int in range(92):
-		var bx: float = lerpf(-112.0, 112.0, float(bi) / 91.0) + rng.randf_range(-2.6, 2.6)
-		var bz: float = rng.randf_range(193.5, 224.0)
-		var by: float = TerrainBuilder.height_at(bx, bz, false)
-		var sc_b: float = rng.randf_range(0.88, 1.42)
+	# B) ~136 Pohon sabuk rimba tropis Cosmo Gen di seberang sawah (menancap kuat di kontur kaki bukit, NOL MELAYANG!)
+	for bi: int in range(136):
+		var bx: float = lerpf(-138.0, 142.0, float(bi) / 135.0) + rng.randf_range(-2.2, 2.2)
+		var bz: float = rng.randf_range(193.2, 225.0)
+		var by: float = _kalirejo_foothill_height(bx, bz)
+		var sc_b: float = rng.randf_range(0.92, 1.48)
 		var bb: Basis = Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(sc_b, sc_b * rng.randf_range(0.92, 1.18), sc_b))
-		(arch_xforms[bi % 3] as Array).append(Transform3D(bb, Vector3(bx, by - 0.35, bz)))
+		(arch_xforms[bi % 3] as Array).append(Transform3D(bb, Vector3(bx, by - 0.65, bz)))
 
 	for ai: int in range(arch_ids.size()):
 		var aid: int = arch_ids[ai]
@@ -1692,13 +1713,14 @@ static func _build_kalirejo_living_landscape(
 	var paddy_tex_path: String = "res://assets/textures/paddy_rice_clump_alpha.png" if ResourceLoader.exists("res://assets/textures/paddy_rice_clump_alpha.png") else "res://assets/textures/grass_tuft_alpha.png"
 	if ResourceLoader.exists(paddy_tex_path):
 		paddy_mat.set_shader_parameter("albedo_texture", ResourceLoader.load(paddy_tex_path))
-	paddy_mat.set_shader_parameter("fresh_tint", Color(0.30, 0.46, 0.20, 1.0))
-	paddy_mat.set_shader_parameter("golden_tint", Color(0.42, 0.46, 0.19, 1.0))
+	paddy_mat.set_shader_parameter("fresh_tint", Color(0.32, 0.39, 0.23, 1.0))
+	paddy_mat.set_shader_parameter("golden_tint", Color(0.42, 0.40, 0.22, 1.0))
+	paddy_mat.set_shader_parameter("saturation", 0.68)
 	paddy_mat.set_shader_parameter("alpha_scissor_threshold", 0.38)
 	paddy_mat.set_shader_parameter("mip_bias", 0.15)
 	paddy_mat.set_shader_parameter("wind_strength", 0.15)
 	paddy_mat.set_shader_parameter("wind_speed", 1.65)
-	paddy_mat.set_shader_parameter("backlight_strength", 0.05)
+	paddy_mat.set_shader_parameter("backlight_strength", 0.04)
 	paddy_mat.set_shader_parameter("is_daytime", 1.0 if is_ch1_day_mode else 0.0)
 	paddy_mat.set_shader_parameter("field_center", Vector3(0.0, 0.0, 166.0))
 	paddy_mat.set_shader_parameter("fade_start", 115.0)
@@ -1833,34 +1855,24 @@ static func _build_kalirejo_living_landscape(
 	var rock_tex_res: Texture2D = ResourceLoader.load("res://assets/textures/cliff_rock_dark.png") as Texture2D if ResourceLoader.exists("res://assets/textures/cliff_rock_dark.png") else null
 	var for_tex_res: Texture2D = ResourceLoader.load("res://assets/textures/mossy_bark.png") as Texture2D if ResourceLoader.exists("res://assets/textures/mossy_bark.png") else null
 
-	# A) Layer 2: Perbukitan Midground 3D (z = 220..348m) menutup garis datar ujung sawah & memberi parallax 3D nyata!
+	# A) Layer 2: Perbukitan Midground 3D (z = 190.5..350m) menyambung rapat dari tepi sawah (NOL celah void!) & memberi parallax 3D nyata!
 	var fh_st: SurfaceTool = SurfaceTool.new()
 	fh_st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var fh_cols: int = 64
-	var fh_rows: int = 20
+	var fh_cols: int = 68
+	var fh_rows: int = 24
 	var fh_xmin: float = -340.0
 	var fh_xmax: float = 360.0
-	var fh_zmin: float = 220.0
-	var fh_zmax: float = 348.0
+	var fh_zmin: float = 190.5
+	var fh_zmax: float = 350.0
 	var fh_pts: Array[Vector3] = []
 	var fh_uvs: Array[Vector2] = []
 	for rz: int in range(fh_rows + 1):
 		var vz: float = float(rz) / float(fh_rows)
 		var zm: float = lerpf(fh_zmin, fh_zmax, vz)
-		var z_env: float = smoothstep(0.0, 0.25, vz) * (1.0 - smoothstep(0.75, 1.0, vz))
 		for cx: int in range(fh_cols + 1):
 			var ux: float = float(cx) / float(fh_cols)
 			var xm: float = lerpf(fh_xmin, fh_xmax, ux)
-			var x_env: float = smoothstep(0.0, 0.12, ux) * (1.0 - smoothstep(0.88, 1.0, ux))
-			# Lembah tengah lebih rendah agar siluet Gunung Sela di belakang terbuka megah, bahu kiri-kanan lebih tinggi
-			var valley_dip: float = 1.0 - 0.52 * exp(-pow((xm - 12.0) / 88.0, 2.0))
-			var h_hill: float = (
-				16.5 * valley_dip
-				+ sin(xm * 0.022 + 0.6) * cos(zm * 0.028) * 9.5
-				+ sin(xm * 0.051 - zm * 0.036) * 4.2
-				+ cos(xm * 0.095 + zm * 0.072) * 1.8
-			)
-			var ym: float = maxf(-2.0, h_hill * z_env * x_env - 1.5)
+			var ym: float = _kalirejo_foothill_height(xm, zm)
 			fh_pts.append(Vector3(xm, ym, zm))
 			fh_uvs.append(Vector2(ux, vz))
 	var fh_stride: int = fh_cols + 1
@@ -1968,6 +1980,68 @@ static func _build_kalirejo_living_landscape(
 	m_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	m_mi.visibility_range_end = 0.0
 	land.add_child(m_mi)
+
+	# C) Hutan Pohon 3D Cosmo Gen di atas Perbukitan Midground & Kaki Lereng Gunung Sela (hanya 2 Draw Calls via MultiMesh!)
+	var hill_tree_xforms: Array[Transform3D] = []
+	var h_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	h_rng.seed = 99124
+	var mid_tree_count: int = 160 if is_low else 290
+	for hti: int in range(mid_tree_count):
+		var hx: float = h_rng.randf_range(-240.0, 250.0)
+		var hz: float = h_rng.randf_range(222.0, 336.0)
+		var hy: float = _kalirejo_foothill_height(hx, hz)
+		if hy < 0.8:
+			continue
+		var hsc: float = h_rng.randf_range(1.45, 2.35)
+		var hb: Basis = Basis(Vector3.UP, h_rng.randf_range(0.0, TAU)).scaled(Vector3(hsc, hsc * h_rng.randf_range(0.92, 1.16), hsc))
+		hill_tree_xforms.append(Transform3D(hb, Vector3(hx, hy - 0.85, hz)))
+	# Tambah pepohonan 3D di kaki lereng bawah Gunung Sela (y = 6..62m) agar kaki gunung rimbun berhutan, bukan warna flat!
+	if h_img != null:
+		var mtn_tree_count: int = 90 if is_low else 185
+		for mti: int in range(mtn_tree_count):
+			var mx: float = h_rng.randf_range(-280.0, 300.0)
+			var mz: float = h_rng.randf_range(342.0, 465.0)
+			var ux_t: float = clampf((mx - m_xmin) / (m_xmax - m_xmin), 0.0, 1.0)
+			var vz_t: float = clampf((mz - m_zmin) / (m_zmax - m_zmin), 0.0, 1.0)
+			var px_t: int = clampi(int(round(ux_t * float(hw_px))), 0, hw_px)
+			var py_t: int = clampi(int(round(vz_t * float(hh_px))), 0, hh_px)
+			var my: float = h_img.get_pixel(px_t, py_t).r * m_peak_h - 2.0
+			if my < 5.0 or my > 64.0:
+				continue
+			var msc: float = h_rng.randf_range(2.35, 3.65)
+			var mb: Basis = Basis(Vector3.UP, h_rng.randf_range(0.0, TAU)).scaled(Vector3(msc, msc * h_rng.randf_range(0.90, 1.15), msc))
+			hill_tree_xforms.append(Transform3D(mb, Vector3(mx, my - 1.35, mz)))
+	if not hill_tree_xforms.is_empty():
+		var ht_path: String = "res://assets/models/trees/tree_arch_3_trunk.res"
+		var hc_path: String = "res://assets/models/trees/tree_arch_3_canopy.res"
+		if ResourceLoader.exists(ht_path):
+			var ht_mm: MultiMesh = MultiMesh.new()
+			ht_mm.transform_format = MultiMesh.TRANSFORM_3D
+			ht_mm.mesh = ResourceLoader.load(ht_path) as ArrayMesh
+			ht_mm.instance_count = hill_tree_xforms.size()
+			for i: int in range(hill_tree_xforms.size()):
+				ht_mm.set_instance_transform(i, hill_tree_xforms[i])
+			var ht_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+			ht_mmi.name = "KalirejoHillForestTrunkMM"
+			ht_mmi.multimesh = ht_mm
+			ht_mmi.material_override = cosmo_trunk_mat
+			ht_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			ht_mmi.visibility_range_end = 560.0
+			land.add_child(ht_mmi)
+		if ResourceLoader.exists(hc_path):
+			var hc_mm: MultiMesh = MultiMesh.new()
+			hc_mm.transform_format = MultiMesh.TRANSFORM_3D
+			hc_mm.mesh = ResourceLoader.load(hc_path) as ArrayMesh
+			hc_mm.instance_count = hill_tree_xforms.size()
+			for i: int in range(hill_tree_xforms.size()):
+				hc_mm.set_instance_transform(i, hill_tree_xforms[i])
+			var hc_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+			hc_mmi.name = "KalirejoHillForestCanopyMM"
+			hc_mmi.multimesh = hc_mm
+			hc_mmi.material_override = cosmo_canopy_mats[2]
+			hc_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			hc_mmi.visibility_range_end = 620.0
+			land.add_child(hc_mmi)
 
 static func _build_kalirejo_village_life_props(
 	hq_root: Node3D,
@@ -2122,7 +2196,11 @@ static func _build_kalirejo_village_life_props(
 	life.add_child(scarecrow)
 	ChapterHelpers.spawn_box(scarecrow, "PoleV", Vector3(0.0, 1.05, 0.0), Vector3(0.08, 2.25, 0.08), dark_wood_mat, false)
 	ChapterHelpers.spawn_box(scarecrow, "PoleH", Vector3(0.0, 1.55, 0.0), Vector3(1.55, 0.07, 0.07), dark_wood_mat, false)
-	ChapterHelpers.spawn_box(scarecrow, "Shirt", Vector3(0.0, 1.32, 0.0), Vector3(0.62, 0.68, 0.22), cloth_mats[1], false)
+	var burlap_mat: StandardMaterial3D = StandardMaterial3D.new()
+	burlap_mat.albedo_color = Color(0.46, 0.40, 0.31)
+	burlap_mat.roughness = 0.94
+	ChapterHelpers.spawn_box(scarecrow, "Shirt", Vector3(0.0, 1.32, 0.0), Vector3(0.56, 0.68, 0.20), burlap_mat, false)
+	ChapterHelpers.spawn_box(scarecrow, "Sleeves", Vector3(0.0, 1.52, 0.0), Vector3(1.18, 0.18, 0.16), burlap_mat, false)
 	ChapterHelpers.spawn_box(scarecrow, "Head", Vector3(0.0, 1.85, 0.0), Vector3(0.28, 0.28, 0.28), conc_mat, false)
 	var caping_mesh: CylinderMesh = CylinderMesh.new()
 	caping_mesh.top_radius = 0.04

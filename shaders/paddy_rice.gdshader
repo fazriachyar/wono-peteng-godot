@@ -2,18 +2,19 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 
 // PBR-calibrated Flooded Paddy Rice Shader (Oryza sativa) for ACES daytime sun & Android GLES3.
-// - Calibrated dark-rich botanical albedo (prevents white/yellow blowout under 1.44 sun + 0.78 ambient).
+// - Natural earthy olive-green desaturation (prevents neon/vibrant green look).
 // - Deep root-to-tip self-shadowing & 3D cross-plane normal shading for lush organic depth.
 // - Diagonal rolling wind waves across the rice field.
 uniform bool low_quality = false;
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap, repeat_disable;
-uniform vec4 fresh_tint : source_color = vec4(0.30, 0.46, 0.20, 1.0);
-uniform vec4 golden_tint : source_color = vec4(0.42, 0.46, 0.19, 1.0);
+uniform vec4 fresh_tint : source_color = vec4(0.32, 0.39, 0.23, 1.0);
+uniform vec4 golden_tint : source_color = vec4(0.42, 0.40, 0.22, 1.0);
+uniform float saturation : hint_range(0.2, 1.2) = 0.68;
 uniform float alpha_scissor_threshold : hint_range(0.1, 0.9) = 0.38;
 uniform float mip_bias : hint_range(-0.5, 1.5) = 0.15;
 uniform float wind_strength : hint_range(0.0, 0.5) = 0.15;
 uniform float wind_speed : hint_range(0.1, 4.0) = 1.65;
-uniform float backlight_strength : hint_range(0.0, 0.4) = 0.05;
+uniform float backlight_strength : hint_range(0.0, 0.4) = 0.04;
 uniform float is_daytime : hint_range(0.0, 1.0) = 1.0;
 
 uniform vec3 field_center = vec3(0.0, 0.0, 166.0);
@@ -44,7 +45,7 @@ void vertex() {
 	VERTEX.z += (primary_sway * 0.62 + cos(wave_travel * 0.85) * 0.35) * sway_amp * bend;
 	VERTEX.y -= abs(primary_sway) * sway_amp * 0.20 * bend;
 
-	// Natural color variation across rice field patches (deep lush green vs slightly warmer green)
+	// Natural color variation across rice field patches (olive-green vs warm ripening straw-green)
 	float p1 = sin(world_origin.x * 0.09 + cos(world_origin.z * 0.07) * 1.4);
 	float p2 = cos(world_origin.x * 0.23 - world_origin.z * 0.19);
 	v_patch_mix = clamp(0.5 + 0.35 * p1 + 0.15 * p2, 0.0, 1.0);
@@ -56,24 +57,24 @@ void fragment() {
 	ALPHA = tex.a;
 	ALPHA_SCISSOR_THRESHOLD = low_quality ? max(alpha_scissor_threshold, 0.45) : alpha_scissor_threshold;
 
-	vec3 day_tint = mix(fresh_tint.rgb, golden_tint.rgb, v_patch_mix * 0.38);
-	vec3 night_tint = vec3(0.14, 0.22, 0.11);
+	vec3 day_tint = mix(fresh_tint.rgb, golden_tint.rgb, v_patch_mix * 0.42);
+	vec3 night_tint = vec3(0.14, 0.20, 0.11);
 	vec3 tint = mix(night_tint, day_tint, is_daytime);
 
-	// Deep waterline & canopy self-shadowing so individual clumps have rich 3D depth instead of flat brightness
 	float root_shadow = mix(0.28, 1.0, smoothstep(0.0, 0.64, v_height));
-	float wave_bright = mix(0.92, 1.05, v_gust_light * v_height);
-	vec3 col = tex.rgb * tint * root_shadow * wave_bright;
+	float wave_bright = mix(0.93, 1.04, v_gust_light * v_height);
+	vec3 raw_col = tex.rgb * tint * root_shadow * wave_bright;
+	float lum = dot(raw_col, vec3(0.2126, 0.7152, 0.0722));
+	vec3 col = mix(vec3(lum), raw_col, saturation);
 
 	ALBEDO = col;
 	if (!low_quality) {
 		BACKLIGHT = col * backlight_strength * smoothstep(0.35, 1.0, v_height) * is_daytime;
 	}
 
-	// Preserve 52% of real blade plane normal so sunlit & shaded sides of every clump read clearly
 	NORMAL = normalize(mix(vec3(0.0, 1.0, 0.0), FRONT_FACING ? NORMAL : -NORMAL, 0.52));
 	AO = mix(0.32, 1.0, smoothstep(0.0, 0.58, v_height));
 	AO_LIGHT_AFFECT = 0.68;
-	ROUGHNESS = mix(0.45, 0.86, smoothstep(0.0, 0.26, v_height));
-	SPECULAR = 0.08;
+	ROUGHNESS = mix(0.48, 0.88, smoothstep(0.0, 0.26, v_height));
+	SPECULAR = 0.06;
 }
