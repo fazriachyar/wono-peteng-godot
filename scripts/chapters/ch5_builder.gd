@@ -2804,8 +2804,8 @@ static func _build_kalirejo_back_footpaths(hq_root: Node3D) -> void:
 	hq_root.add_child(fp_root)
 
 	var path_mat: StandardMaterial3D = StandardMaterial3D.new()
-	if ResourceLoader.exists("res://assets/textures/ground_dirt.png"):
-		path_mat.albedo_texture = ResourceLoader.load("res://assets/textures/ground_dirt.png") as Texture2D
+	if ResourceLoader.exists("res://assets/textures/dirt_path_detail.png"):
+		path_mat.albedo_texture = ResourceLoader.load("res://assets/textures/dirt_path_detail.png") as Texture2D
 		path_mat.albedo_color = Color(0.84, 0.78, 0.70)
 		path_mat.uv1_triplanar = true
 		path_mat.uv1_scale = Vector3(0.45, 0.45, 0.45)

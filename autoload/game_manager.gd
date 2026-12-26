@@ -798,7 +798,7 @@ func save_game_to_slot(slot: int = -1) -> bool:
 		"player_state": p_state,
 		"world_state": w_state,
 		"meta": {
-			"chapter_title": SaveSystemHelper.format_chapter_label(int(current_chapter)),
+			"chapter_title": "Bab 1 - Patroli Hutan Larangan" if (current_chapter == ChapterId.CHAPTER_2 and ch2_day_patrol_mode) else SaveSystemHelper.format_chapter_label(int(current_chapter)),
 			"clock_str": SaveSystemHelper.format_clock_str(current_day, hour_of_day),
 			"location_label": loc_label,
 			"saved_at": SaveSystemHelper.format_timestamp_now(),
@@ -856,6 +856,7 @@ func transition_to_chapter(new_chapter: ChapterId) -> void:
 			hour_of_day = 3.50
 			horror_tension = 0.92
 	sync_world_phase()
+	time_changed.emit(current_day, hour_of_day)
 	chapter_changed.emit(current_chapter)
 	time_changed.emit(current_day, hour_of_day)
 	QuestManager.quest_updated.emit()

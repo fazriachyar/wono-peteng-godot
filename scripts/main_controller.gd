@@ -2073,7 +2073,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_start = bl_pos + Vector3(0.0, 1.38, 0.0)
 			_story_cs_look_end = bl_pos + Vector3(0.0, 1.38, 0.0)
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day3_looting_done.ogg", -1.5)
-			subtitle = "Bima: \"Huh, lumayan. Segini udah cukup buat jaga-jaga. Sekarang tinggal beresin kayu tumbang yang nutupin jalur selatan.\""
+			subtitle = "Bima: \"Huh, lumayan. Segini udah cukup buat jaga-jaga. Mumpung masih siang cerah, aku cek tiga patok batas Hutan Larangan lewat Gerbang Utara dulu, baru nanti beresin kayu tumbang di jalur selatan.\""
 		"ch1_bus_to_desa":
 			_story_cs_duration = 10.2
 			var hy_b4: float = TerrainBuilder.height_at(-2.2, 58.0, false)

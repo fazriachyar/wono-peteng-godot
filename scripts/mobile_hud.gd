@@ -372,6 +372,7 @@ func _ready() -> void:
 	GameManager.horror_pulse.connect(_on_hud_horror_pulse)
 	GameManager.time_changed.connect(_on_time_changed)
 	GameManager.ch1_sub_zone_changed.connect(_on_ch1_sub_zone_changed)
+	GameManager.forest_zone_changed.connect(_on_forest_zone_changed)
 	GameManager.notification_pushed.connect(_on_notification)
 	_logbook_reader = LogbookReader.new()
 	_logbook_reader.name = "LogbookReaderOverlay"
@@ -475,7 +476,7 @@ func open_phone_to_app(app_id: String) -> void:
 	_look_touch_index = -1
 	_phone_panel.visible = true
 	_show_phone_screen(app_id)
-	if app_id == "map" and GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2 and not QuestManager.ch2_final_log_found:
+	if app_id == "map" and GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2 and not GameManager.ch2_day_patrol_mode and not QuestManager.ch2_final_log_found:
 		AudioManager.play_sfx("res://assets/audio/sfx/crt_static.ogg", -9.0, 0.03)
 	else:
 		AudioManager.play_sfx("res://assets/audio/sfx/sms_ringtone.ogg", -15.0, 0.02)
@@ -1221,6 +1222,16 @@ func _format_hud_objective(raw_text: String) -> String:
 func _on_ch1_sub_zone_changed(_new_zone: GameManager.Ch1SubZone) -> void:
 	if _clock_label != null:
 		_clock_label.text = _format_hud_clock_header()
+	if _phone_home_sub != null:
+		_phone_home_sub.text = _format_phone_home_subtitle()
+	_refresh_quest_ui()
+
+
+func _on_forest_zone_changed(_new_zone: GameManager.ForestZone, _loop_count: int) -> void:
+	if _clock_label != null:
+		_clock_label.text = _format_hud_clock_header()
+	if _phone_home_sub != null:
+		_phone_home_sub.text = _format_phone_home_subtitle()
 	_refresh_quest_ui()
 
 
@@ -1365,7 +1376,7 @@ func _refresh_quest_ui() -> void:
 	_objective_label.text = _format_hud_objective(short_text)
 	_quest_btn_label.text = "Quest (%s)" % QuestManager.get_completed_ratio()
 	if _map_btn_label != null:
-		var ch2_err: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2) and not QuestManager.ch2_final_log_found
+		var ch2_err: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2) and not GameManager.ch2_day_patrol_mode and not QuestManager.ch2_final_log_found
 		_map_btn_label.text = Loc.t("hud.map_no_signal") if ch2_err else Loc.t("hud.map_gps_on")
 		_map_btn_label.add_theme_color_override("font_color", Color(1.0, 0.56, 0.48) if ch2_err else Color(0.98, 0.98, 0.98))
 
@@ -1746,7 +1757,7 @@ func _refresh_phone_messages() -> void:
 func _refresh_inventory_ui() -> void:
 	_refresh_ch7_handgun_hud()
 	if _shoulder_fl_hud_btn != null and is_instance_valid(_shoulder_fl_hud_btn):
-		var show_sfl: bool = int(GameManager.current_chapter) >= int(GameManager.ChapterId.CHAPTER_2)
+		var show_sfl: bool = int(GameManager.current_chapter) >= int(GameManager.ChapterId.CHAPTER_2) and not GameManager.ch2_day_patrol_mode
 		_shoulder_fl_hud_btn.visible = show_sfl
 		if show_sfl:
 			var sfl_bd: Color = Color(1.0, 0.92, 0.56, 0.92) if GameManager.flashlight_on else Color(1.0, 1.0, 1.0, 0.28)
@@ -2166,7 +2177,7 @@ void fragment() {
 			_cam_mode_hud_btn.text = "TPS" if GameManager.third_person_camera else "FPS"
 	)
 	_shoulder_fl_hud_btn = _make_circle_icon_btn("res://assets/textures/items/item_flashlight.png", Vector2(54, 54))
-	_shoulder_fl_hud_btn.visible = int(GameManager.current_chapter) >= int(GameManager.ChapterId.CHAPTER_2)
+	_shoulder_fl_hud_btn.visible = int(GameManager.current_chapter) >= int(GameManager.ChapterId.CHAPTER_2) and not GameManager.ch2_day_patrol_mode
 	_shoulder_fl_hud_btn.pressed.connect(func() -> void:
 		if _player != null:
 			_player.toggle_flashlight()
@@ -8636,7 +8647,8 @@ func _on_save_slot_primary(slot: int, occupied: bool) -> void:
 		_close_save_slot_panel()
 		GameManager.set_paused(false)
 		if ok:
-			GameManager.push_notification("Progres Tersimpan", "Slot %d · Bab %d tersimpan tepat di posisimu sekarang." % [slot, int(GameManager.current_chapter)], 3.2)
+			var disp_ch_new: int = 1 if (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2 and GameManager.ch2_day_patrol_mode) else int(GameManager.current_chapter)
+			GameManager.push_notification("Progres Tersimpan", "Slot %d · Bab %d tersimpan tepat di posisimu sekarang." % [slot, disp_ch_new], 3.2)
 	else:
 		if not occupied:
 			return
@@ -8662,7 +8674,8 @@ func _on_save_slot_confirmed(slot: int, action: String) -> void:
 		_close_save_slot_panel()
 		GameManager.set_paused(false)
 		if ok:
-			GameManager.push_notification("Progres Tersimpan", "Slot %d · Bab %d berhasil ditimpa di posisimu sekarang." % [slot, int(GameManager.current_chapter)], 3.2)
+			var disp_ch_ovr: int = 1 if (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2 and GameManager.ch2_day_patrol_mode) else int(GameManager.current_chapter)
+			GameManager.push_notification("Progres Tersimpan", "Slot %d · Bab %d berhasil ditimpa di posisimu sekarang." % [slot, disp_ch_ovr], 3.2)
 
 
 func _on_fana_logo_tapped(logo_rect: TextureRect) -> void:

@@ -1,1 +1,9 @@
-v1.3.87 (v371) [APK_REQUIRED]: Detailing rumah & interior warga Kalirejo bertekstur Gemini, loot acak dalam rumah, fix sumur/lincak/warga penghalang pintu, fix pintu lantai 2, pagar bambu alami & jalan setapak rumah belakang
+fix(ch1): audit & fix Chapter 1 Day 1-7 quest gating, save/load, HUD & missing dirt texture (v1.3.93)
+
+- Day 1: allow pickup_kitchen_axe on Day 2+ if missed on Day 1
+- Day 3: gate clear_extra_log_0..2 & wait_time on ch1_day3_forest_patrol_done; scope daytime Hutan Larangan entry strictly to Day 3 after forage 6/6; align day3_looting_done subtitle & extra_logs description
+- Day 3 HUD & Save: emit time_changed in transition_to_chapter, connect forest_zone_changed in mobile_hud, show Bab 1 label in save metadata & notifications during daytime patrol
+- Day 4: gate ch1_bus_return_post on ch1_busi_collected; fix missing ground_dirt.png -> dirt_path_detail.png in ch5_builder.gd
+- Day 5: serialize & deserialize ch1_day5_nita_greeted and ch1_day5_office_monologue_done
+- Day 6: disable day6_knock_house_1..3 once already knocked to prevent horror_tension spam
+- Day 7: gate brew_coffee & wait_time on ch1_day7_gate_checked; explicitly emit quest_updated & save_game on halte/gate checks

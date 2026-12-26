@@ -598,6 +598,8 @@ func get_chapter_title() -> String:
 				return Loc.tf("chapter.1_kantor", [GameManager.current_day])
 			return Loc.tf("chapter.1_post", [GameManager.current_day])
 		_:
+			if GameManager.ch2_day_patrol_mode:
+				return "Hari %d · %s (Patroli Siang)" % [GameManager.current_day, Loc.tr_story(GameManager.get_forest_zone_name())]
 			return Loc.tf("chapter.2_forest", [Loc.tr_story(GameManager.get_forest_zone_name())])
 
 
@@ -1347,7 +1349,7 @@ func get_active_objective_data() -> Dictionary:
 				"day3_extra_logs",
 				"Kayu Tumbang Susulan #%d" % (e3_i + 1),
 				"[Hari 3] Tebang kayu tumbang baru di jalur selatan pos dengan Kapak (%d/2)." % get_day3_extra_log_count(),
-				"Bekal hutan & resin senter sudah terkumpul! Bersihkan 2 batang kayu baru yang jatuh menghalangi jalur selatan pos dengan Kapak.",
+				"Patroli siang 3 patok Hutan Larangan beres dan bekal hutan sudah terkumpul! Bersihkan 2 batang kayu baru yang jatuh menghalangi jalur selatan pos dengan Kapak.",
 				"Jalur selatan sekitar pos",
 				"",
 				e3_coords[e3_i]
@@ -2433,7 +2435,7 @@ func is_action_available(action_id: String) -> bool:
 		"day1_unpack":
 			return day == 1 and ch1_hendra_briefed and not ch1_day1_unpacked
 		"pickup_kitchen_axe":
-			return not ch1_axe_collected and day == 1
+			return not ch1_axe_collected
 		"pickup_pembalak_golok":
 			return not ch2_golok_collected
 		"pickup_jurang_kayu_sakti":
@@ -2453,7 +2455,7 @@ func is_action_available(action_id: String) -> bool:
 			if day == 4:
 				return not ch1_day4_coffee_done
 			if day == 7:
-				return not ch1_day7_coffee_done
+				return ch1_day7_gate_checked and not ch1_day7_coffee_done
 			return false
 		"wait_time":
 			if day == 1 and ch1_day1_coffee_done and not ch1_day1_waited_dusk:
@@ -2462,13 +2464,13 @@ func is_action_available(action_id: String) -> bool:
 				return true
 			if day == 2 and ch1_supply_collected and not ch1_day2_waited_night:
 				return true
-			if day == 3 and get_day3_extra_log_count() >= 2 and not ch1_day3_waited_d3_night:
+			if day == 3 and ch1_day3_forest_patrol_done and get_day3_extra_log_count() >= 2 and not ch1_day3_waited_d3_night:
 				return true
 			if day == 4 and ch1_day4_returned_post and not ch1_day4_waited_rain:
 				return true
 			if day == 5 and ch1_day5_returned_post and not ch1_day5_waited_rain:
 				return true
-			if day >= 7 and ch1_day7_coffee_done and not ch1_day3_waited_night:
+			if day >= 7 and ch1_day7_gate_checked and ch1_day7_coffee_done and not ch1_day3_waited_night:
 				return true
 			return false
 		"pickup_fuel":
@@ -2525,7 +2527,7 @@ func is_action_available(action_id: String) -> bool:
 			return day == 2 and ch1_day2_coffee_done and get_patrol_log_count() < 4 and pli < ch1_patrol_logs_cleared.size() and not ch1_patrol_logs_cleared[pli]
 		"clear_extra_log_0", "clear_extra_log_1", "clear_extra_log_2":
 			var e3i: int = int(action_id.split("_")[3])
-			return day == 3 and get_ch1_forage_count() >= 6 and get_day3_extra_log_count() < 2 and e3i < ch1_extra_logs_cleared.size() and not ch1_extra_logs_cleared[e3i]
+			return day == 3 and get_ch1_forage_count() >= 6 and ch1_day3_forest_patrol_done and get_day3_extra_log_count() < 2 and e3i < ch1_extra_logs_cleared.size() and not ch1_extra_logs_cleared[e3i]
 		"clear_extra_log_3", "clear_extra_log_4", "clear_extra_log_5":
 			var e4i: int = int(action_id.split("_")[3])
 			return day == 4 and ch1_day4_coffee_done and get_day4_extra_log_count() < 2 and e4i < ch1_extra_logs_cleared.size() and not ch1_extra_logs_cleared[e4i]
@@ -2553,8 +2555,12 @@ func is_action_available(action_id: String) -> bool:
 			return day == 6 and ch1_day3_genset_checked and not ch1_road_checked
 		"day6_walk_to_kalirejo":
 			return day == 6 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV and ch1_day6_halte_note_found and not ch1_day6_returned_post
-		"day6_knock_house_1", "day6_knock_house_2", "day6_knock_house_3":
-			return day == 6 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA
+		"day6_knock_house_1":
+			return day == 6 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA and not ch1_day6_houses_checked.has("house_1")
+		"day6_knock_house_2":
+			return day == 6 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA and not ch1_day6_houses_checked.has("house_2")
+		"day6_knock_house_3":
+			return day == 6 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA and not ch1_day6_houses_checked.has("house_3")
 		"day6_return_post_shortcut":
 			return day == 6 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA and ch1_day6_kalirejo_checked and not ch1_day6_returned_post
 		"pack_emergency_supplies":
@@ -2580,7 +2586,7 @@ func is_action_available(action_id: String) -> bool:
 		"day5_check_darma_desk":
 			return day == 5 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS and ch1_day5_office_visited and not ch1_day5_darma_desk_checked
 		"ch1_bus_return_post":
-			return (day == 4 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA and ch1_day4_desa_visited and not ch1_day4_returned_post) or (day == 5 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS and ch1_day5_darma_desk_checked and not ch1_day5_returned_post)
+			return (day == 4 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA and ch1_day4_desa_visited and ch1_busi_collected and not ch1_day4_returned_post) or (day == 5 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS and ch1_day5_darma_desk_checked and not ch1_day5_returned_post)
 		"day6_check_halte_note":
 			return day == 6 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV and ch1_road_checked and not ch1_day6_halte_note_found
 		"day7_check_halte_fog":
@@ -2588,7 +2594,7 @@ func is_action_available(action_id: String) -> bool:
 		"day7_check_north_gate":
 			return day == 7 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV and ch1_day7_halte_checked and not ch1_day7_gate_checked
 		"enter_chapter_2":
-			return (day >= 7 and ch1_day3_radio_done) or (ch1_hendra_briefed and GameManager.is_peaceful_daytime() and not GameManager.ch2_returned_to_post)
+			return (day >= 7 and ch1_day3_radio_done) or (day == 3 and get_ch1_forage_count() >= 6 and not ch1_day3_forest_patrol_done and GameManager.is_peaceful_daytime() and not GameManager.ch2_returned_to_post)
 		_:
 			return true
 
@@ -2834,7 +2840,7 @@ func handle_story_action(action_id: String) -> bool:
 				GameManager.heal_and_feed(15.0, 45.0, 60.0)
 				AudioManager.play_sfx("res://assets/audio/sfx/kettle_boil.ogg", -3.0, 0.02)
 				GameManager.push_notification("Kopi Pagi Hari 4", "Badan lebih hangat! Genset semalam mulai brebet dan busi cadangan di rak habis - bereskan 2 kayu utara dulu sebelum cari busi ke desa.", 5.5)
-			elif day_c == 7 and not ch1_day7_coffee_done:
+			elif day_c == 7 and ch1_day7_gate_checked and not ch1_day7_coffee_done:
 				ch1_day7_coffee_done = true
 				GameManager.heal_and_feed(25.0, 50.0, 80.0)
 				AudioManager.play_sfx("res://assets/audio/sfx/kettle_boil.ogg", -3.0, 0.02)
@@ -2862,7 +2868,7 @@ func handle_story_action(action_id: String) -> bool:
 				pending_wait_target_hour = maxf(GameManager.hour_of_day + 0.1, 21.00)
 				pending_wait_label = "Bima berjaga di pos hingga malam (21:00)..."
 				_add_log("Hari 2 — Malam", "Berjaga hingga malam (21:00 WIB). Waktunya melapor kejadian aneh hari ini lewat Radio HT.")
-			elif day == 3 and get_day3_extra_log_count() >= 2 and not ch1_day3_waited_d3_night:
+			elif day == 3 and ch1_day3_forest_patrol_done and get_day3_extra_log_count() >= 2 and not ch1_day3_waited_d3_night:
 				ch1_day3_waited_d3_night = true
 				pending_wait_target_hour = maxf(GameManager.hour_of_day + 0.1, 20.50)
 				pending_wait_label = "Bima berjaga di pos hingga malam Hari 3 (20:30)..."
@@ -2879,7 +2885,7 @@ func handle_story_action(action_id: String) -> bool:
 				GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
 				_add_log("Hari 5 — Teror Hujan Malam", "Sosok berseragam Polhut berdiri menatap dari balik pohon di tengah hujan deras! Kunci pintu depan sekarang!")
 				custom_cs = "day5_night_terror"
-			elif day >= 7 and ch1_day7_coffee_done and not ch1_day3_waited_night:
+			elif day >= 7 and ch1_day7_gate_checked and ch1_day7_coffee_done and not ch1_day3_waited_night:
 				ch1_day3_waited_night = true
 				pending_wait_target_hour = maxf(GameManager.hour_of_day + 0.1, 20.25)
 				pending_wait_label = "Bima berjaga dalam gelap hingga malam ketujuh (20:15)..."
@@ -3642,22 +3648,28 @@ func handle_story_action(action_id: String) -> bool:
 			if GameManager.current_day != 7 or ch1_day7_halte_checked:
 				return false
 			ch1_day7_halte_checked = true
-			_add_log("Hari 7 — Halte Mati", "Halte Sektor IV diselimuti kabut tebal tanpa satu pun kendaraan melintas. Tidak ada jalan pulang ke selatan.")
+			_add_log("Hari 7 - Halte Mati", "Halte Sektor IV diselimuti kabut tebal tanpa satu pun kendaraan melintas. Tidak ada jalan pulang ke selatan.")
 			GameManager.cutscene_requested.emit("ch1_day7_halte_fog")
+			quest_updated.emit()
+			GameManager.save_game()
+			return true
 		"day7_check_north_gate":
 			if GameManager.current_day != 7 or not ch1_day7_halte_checked or ch1_day7_gate_checked:
 				return false
 			ch1_day7_gate_checked = true
 			GameManager.horror_tension = minf(1.0, GameManager.horror_tension + 0.14)
-			_add_log("Hari 7 — Gerbang Utara", "Gembok Gerbang Hutan Larangan masih terkunci di siang hari, namun penuh bekas cakaran baru dan suara bisikan dari balik kabut.")
+			_add_log("Hari 7 - Gerbang Utara", "Gembok Gerbang Hutan Larangan masih terkunci di siang hari, namun penuh bekas cakaran baru dan suara bisikan dari balik kabut.")
 			GameManager.cutscene_requested.emit("ch1_day7_gate_check")
+			quest_updated.emit()
+			GameManager.save_game()
+			return true
 
 		"enter_chapter_2":
 			if GameManager.ch2_returned_to_post:
 				GameManager.push_notification("Tugas di Pos", "Kamu sudah membawa bukti dari Hutan Larangan. Tentukan keputusan akhir di Radio HT pos!", 5.0)
 				return false
-			# Patroli Polhut siang hari bebas ke Hutan Larangan setelah pengarahan Pak Hendra
-			if ch1_hendra_briefed and GameManager.is_peaceful_daytime() and not (GameManager.current_day >= 7 and GameManager.get_night_factor() >= 0.45):
+			# Patroli Polhut siang hari ke Hutan Larangan khusus Hari 3 setelah bekal 6/6 terkumpul
+			if GameManager.current_day == 3 and get_ch1_forage_count() >= 6 and not ch1_day3_forest_patrol_done and GameManager.is_peaceful_daytime():
 				var play_d3_enter_cs: bool = (GameManager.current_day == 3 and not ch1_day3_forest_patrol_started)
 				if play_d3_enter_cs:
 					ch1_day3_forest_patrol_started = true
@@ -4887,6 +4899,8 @@ func serialize() -> Dictionary:
 		"armory_secret_hint_logged": armory_secret_hint_logged,
 		"ch1_day4_returned_post": ch1_day4_returned_post,
 		"ch1_day5_office_visited": ch1_day5_office_visited,
+		"ch1_day5_nita_greeted": ch1_day5_nita_greeted,
+		"ch1_day5_office_monologue_done": ch1_day5_office_monologue_done,
 		"ch1_day5_darma_desk_checked": ch1_day5_darma_desk_checked,
 		"ch1_day5_returned_post": ch1_day5_returned_post,
 		"ch1_day6_halte_note_found": ch1_day6_halte_note_found,
@@ -5098,6 +5112,8 @@ func deserialize(data: Dictionary) -> void:
 	armory_secret_hint_logged = bool(data.get("armory_secret_hint_logged", false))
 	ch1_day4_returned_post = bool(data.get("ch1_day4_returned_post", false))
 	ch1_day5_office_visited = bool(data.get("ch1_day5_office_visited", false))
+	ch1_day5_nita_greeted = bool(data.get("ch1_day5_nita_greeted", false))
+	ch1_day5_office_monologue_done = bool(data.get("ch1_day5_office_monologue_done", false))
 	ch1_day5_darma_desk_checked = bool(data.get("ch1_day5_darma_desk_checked", false))
 	ch1_day5_returned_post = bool(data.get("ch1_day5_returned_post", false))
 	ch1_day6_halte_note_found = bool(data.get("ch1_day6_halte_note_found", false))
