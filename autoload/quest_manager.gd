@@ -96,6 +96,7 @@ var handgun_ammo: int = 0
 var armory_secret_hint_logged: bool = false
 var ch1_day4_returned_post: bool = false
 var ch1_day5_office_visited: bool = false
+var ch1_day5_nita_greeted: bool = false
 var ch1_day5_darma_desk_checked: bool = false
 var ch1_day5_returned_post: bool = false
 var ch1_day6_halte_note_found: bool = false
@@ -285,6 +286,7 @@ func reset_all() -> void:
 	armory_secret_hint_logged = false
 	ch1_day4_returned_post = false
 	ch1_day5_office_visited = false
+	ch1_day5_nita_greeted = false
 	ch1_day5_darma_desk_checked = false
 	ch1_day5_returned_post = false
 	ch1_day6_halte_note_found = false
@@ -3119,8 +3121,12 @@ func handle_story_action(action_id: String) -> bool:
 				GameManager.push_notification("Mbak Tari - Penumpang Bus Desa", "\"Bus terakhir lewat sebelum maghrib, Mas. Katanya dulu mesin bus pernah mati mendadak pas lewat depan hutan.\"", 7.6)
 			return true
 		"npc_talk_dimas":
-			AudioManager.play_voice("res://assets/audio/voices/voice_npc_resepsionis_dimas.ogg", -1.0)
-			GameManager.push_notification("Mbak Nita - Resepsionis Dinas", "\"Selamat siang, Mas Bima. Pak Hendra sudah menunggu di ruang kantor sebelah utara. Silakan langsung masuk.\"", 6.4)
+			if ch1_day5_office_visited:
+				AudioManager.play_voice("res://assets/audio/voices/voice_npc_resepsionis_nita_after.ogg", -1.0)
+				GameManager.push_notification("Mbak Nita - Resepsionis Dinas", "\"Pak Hendra baru saja masuk ke ruang arsip belakang, Mas Bima. Silakan tunggu sebentar di lobi ya.\"", 6.2)
+			else:
+				AudioManager.play_voice("res://assets/audio/voices/voice_npc_resepsionis_dimas.ogg", -1.0)
+				GameManager.push_notification("Mbak Nita - Resepsionis Dinas", "\"Selamat siang, Mas Bima. Kebetulan Pak Hendra baru saja keluar dan sedang ada di sebelah sini. Silakan langsung temui beliau ya.\"", 7.5)
 			return true
 		"npc_talk_agus":
 			AudioManager.play_voice("res://assets/audio/voices/voice_npc_staf_agus.ogg", -1.0)

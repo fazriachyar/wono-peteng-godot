@@ -123,3 +123,8 @@ func interact() -> void:
 	if is_open:
 		AchievementManager.record_door_closed()
 	set_door_state(not is_open, false, sneaking)
+	if is_open and bool(get_meta("is_office_main_entrance", false)):
+		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.current_day == 5:
+			if not QuestManager.ch1_day5_office_visited and not QuestManager.ch1_day5_nita_greeted:
+				QuestManager.ch1_day5_nita_greeted = true
+				GameManager.cutscene_requested.emit("ch1_day5_office_arrival")

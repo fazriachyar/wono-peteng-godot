@@ -2011,6 +2011,20 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_end = Vector3(-1.8, hy_b5 + 1.4, 54.6)
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day5_bus_office.ogg", -1.2)
 			subtitle = "Bima: \"Oke, antena aman. Mumpung bus pagi masih jalan, aku ke kantor dinas aja deh. Mau tanya langsung ke Pak Hendra soal Pak Darma.\""
+		"ch1_day5_office_arrival":
+			_story_cs_duration = 7.6
+			var oy5_arr: float = TerrainBuilder.height_at(0.0, 0.0, false) + 0.32
+			_spawn_story_bima(Vector3(-0.2, oy5_arr, 10.6), PI, "idle")
+			_story_cs_cam_start = Vector3(1.15, oy5_arr + 1.62, 11.45)
+			_story_cs_cam_end = Vector3(-2.35, oy5_arr + 1.66, 10.55)
+			_story_cs_look_start = Vector3(-0.55, oy5_arr + 1.40, 7.65)
+			_story_cs_look_end = Vector3(0.25, oy5_arr + 1.40, 7.45)
+			if _ch1_sub_npcs.has("nita") and _ch1_sub_npcs["nita"] is Dictionary:
+				WorldBuilder.play_npc_animation(_ch1_sub_npcs["nita"].get("anim", null) as AnimationPlayer, "Idle_Talking")
+			if _ch1_sub_npcs.has("hendra") and _ch1_sub_npcs["hendra"] is Dictionary:
+				WorldBuilder.play_npc_animation(_ch1_sub_npcs["hendra"].get("anim", null) as AnimationPlayer, "idle")
+			AudioManager.play_voice("res://assets/audio/voices/voice_npc_resepsionis_dimas.ogg", -1.0)
+			subtitle = "Mbak Nita: \"Selamat siang, Mas Bima. Kebetulan Pak Hendra baru saja keluar dan sedang ada di sebelah sini. Silakan langsung temui beliau ya.\""
 		"ch1_day5_hendra_office":
 			_story_cs_duration = 49.0
 			var oy5: float = TerrainBuilder.height_at(0.0, 0.0, false) + 0.32
@@ -3428,6 +3442,12 @@ func _finish_story_cutscene() -> void:
 				"Gedung Administrasi Kehutanan",
 				Callable()
 			)
+	elif finished_id == "ch1_day5_office_arrival":
+		if _ch1_sub_npcs.has("nita") and _ch1_sub_npcs["nita"] is Dictionary:
+			WorldBuilder.play_npc_animation(_ch1_sub_npcs["nita"].get("anim", null) as AnimationPlayer, "Idle")
+		if player != null:
+			var arr_y: float = TerrainBuilder.height_at(-0.2, 10.4, false) + 0.32
+			player.teleport_to(Vector3(-0.2, arr_y, 10.4), PI)
 	elif finished_id == "ch1_day5_hendra_office":
 		if _ch1_sub_npcs.has("hendra") and _ch1_sub_npcs["hendra"] is Dictionary:
 			var h_nd_off: Node3D = _ch1_sub_npcs["hendra"].get("node", null) as Node3D

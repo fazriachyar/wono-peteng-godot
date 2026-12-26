@@ -171,6 +171,7 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 	)
 	if is_ch1_day_mode:
 		main_entrance_door.required_unlock_action = "ch1_day5_office"
+		main_entrance_door.set_meta("is_office_main_entrance", true)
 		north_exit_door.required_unlock_action = "ch1_day5_office"
 		if GameManager.current_day < 5:
 			var closed_paper_mat: StandardMaterial3D = StandardMaterial3D.new()
@@ -662,6 +663,7 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 				"Bicara dengan Mbak Nita (Resepsionis Dinas)", "npc_talk_dimas", 1.0, ""
 			)
 			ChapterHelpers.configure_dynamic_npc(dimas_d, PackedStringArray(["Idle", "Interact", "Yes"]), "Idle_Talking")
+			ch1_sub_npcs["nita"] = dimas_d
 			var inter_dimas: Interactable = dimas_d.get("interact", null) as Interactable
 			if inter_dimas != null:
 				inter_dimas.one_shot = false
