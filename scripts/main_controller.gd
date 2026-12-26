@@ -546,11 +546,23 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 			_spawn_ch2_biome_miniboss(int(GameManager.ch2_zone))
 	else:
 		if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA:
-			var dy_s: float = TerrainBuilder.height_at(0.0, 28.0, false)
-			player.teleport_to(Vector3(0.0, dy_s + 0.14, 28.0), PI)
+			if GameManager.current_day == 6:
+				# Hari 6 (UNEASY): Bima memotong jalan kaki lewat hutan & muncul di pematang sawah kaki Gunung Sela menghadap utara ke Desa Kalirejo!
+				var d6_rx: float = TerrainBuilder.kalirejo_gang_x(140.0) + sin((187.5 - 140.0) * 0.085) * 1.45
+				player.teleport_to(Vector3(d6_rx, 0.24, 187.5), PI)
+				GameManager.push_notification("Pematang Sawah Kaki Gunung Sela", "Bima: \"Akhirnya tembus ke pematang sawah Kalirejo lewat kaki Gunung Sela. Kok sepi banget ya... Coba datangi rumah-rumah warga di dalam gang.\"", 7.5)
+			else:
+				var dy_s: float = TerrainBuilder.height_at(0.0, 28.0, false)
+				player.teleport_to(Vector3(0.0, dy_s + 0.14, 28.0), PI)
 		elif GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS:
 			var oy_s: float = TerrainBuilder.height_at(0.0, 20.0, false)
 			player.teleport_to(Vector3(0.0, oy_s + 0.14, 20.0), 0.0)
+		elif GameManager.ch1_return_from_shortcut:
+			GameManager.ch1_return_from_shortcut = false
+			var rsc_x: float = TerrainBuilder.ch1_shortcut_x(62.5)
+			var rsc_y: float = TerrainBuilder.height_at(rsc_x, 62.5, false)
+			player.teleport_to(Vector3(rsc_x, rsc_y + 0.14, 62.5), 0.0)
+			GameManager.push_notification("Kembali ke Pos Sektor IV", "Bima: \"Warga Kalirejo semua mengunci pintu. Nggak ada bantuan dari luar... Aku harus cepat kemas bekal darurat di dapur pos.\"", 6.5)
 		elif GameManager.ch1_return_at_north_gate:
 			GameManager.ch1_return_at_north_gate = false
 			var ngy: float = TerrainBuilder.height_at(0.0, -72.0, false)
@@ -1166,6 +1178,12 @@ func _process(delta: float) -> void:
 	AudioManager.update_bio_audio(tension_bio, fatigue_bio, not tc_on)
 	if not tc_on:
 		_update_day4_kalirejo_companions(delta)
+	if GameManager.state == GameManager.GameState.PLAYING and not _story_cs_active and not _intro_active and player != null:
+		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV and GameManager.current_day == 6:
+			if QuestManager.ch1_day6_halte_note_found and not QuestManager.ch1_day6_returned_post:
+				var p_sc: Vector3 = player.global_position
+				if p_sc.z >= 90.5 and absf(p_sc.x - TerrainBuilder.ch1_shortcut_x(p_sc.z)) <= 4.2:
+					QuestManager.handle_story_action("day6_walk_to_kalirejo")
 		_update_ch1_night_anomaly(delta)
 		_update_ambient_micro_events(delta)
 
@@ -5250,6 +5268,14 @@ func _sync_ch1_day_props() -> void:
 	var d6_halte: Node3D = world_root.get_node_or_null("Ch1Day6HalteProp") as Node3D
 	if d6_halte != null:
 		d6_halte.visible = (day >= 6)
+	var d6_sc: Node3D = world_root.get_node_or_null("Day6ForestShortcutGroup") as Node3D
+	if d6_sc != null:
+		d6_sc.visible = (day >= 6)
+		for sc_c: Node in d6_sc.get_children():
+			if sc_c is Interactable:
+				var sc_it: Interactable = sc_c as Interactable
+				sc_it.visible = (day >= 6)
+				sc_it.collision_layer = 4 if day >= 6 else 0
 	var gate_broken_d7: bool = (day >= 7 and QuestManager.ch1_day3_radio_done)
 	var d7_gate: Node3D = world_root.get_node_or_null("Ch1Day7GateScratch") as Node3D
 	if d7_gate != null:

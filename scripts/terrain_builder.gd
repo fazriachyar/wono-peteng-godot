@@ -207,6 +207,10 @@ static func kalirejo_gang_x(z: float) -> float:
 	return 10.5 + (sin((z - 40.0) * 0.062) * 4.2 + cos((z - 40.0) * 0.031) * 2.0) * fade
 
 
+static func ch1_shortcut_x(z: float) -> float:
+	return lerpf(3.5, 12.0, clampf((z - 60.0) / 32.0, 0.0, 1.0)) + sin((z - 60.0) * 0.16) * 2.2
+
+
 static func height_at(x: float, z: float, is_ch2: bool) -> float:
 	_ensure_noise()
 	if is_ch2:
@@ -401,8 +405,11 @@ static func height_at(x: float, z: float, is_ch2: bool) -> float:
 		var hills: float = (_noise_hills.get_noise_2d(x * 0.85, z * 0.85) * 6.2 + micro) * path_factor
 		var side_ridge: float = smoothstep(28.0, 98.0, absf(x)) * 12.0
 		var north_ridge: float = smoothstep(-74.0, -104.0, z) * smoothstep(5.5, 22.0, absf(x)) * 11.5
-		var south_ridge: float = smoothstep(68.0, 102.0, z) * 9.5
-		return house_flat * road_flat * spawn_flat * gate_flat * (hills + side_ridge + north_ridge + south_ridge)
+		var shortcut_flat: float = 1.0
+		if z >= 58.0 and z <= 96.0:
+			shortcut_flat = smoothstep(1.9, 5.4, absf(x - ch1_shortcut_x(z)))
+		var south_ridge: float = smoothstep(68.0, 102.0, z) * 9.5 * mix_f(0.16, 1.0, shortcut_flat)
+		return house_flat * road_flat * spawn_flat * gate_flat * (hills * mix_f(0.28, 1.0, shortcut_flat) + side_ridge + north_ridge + south_ridge)
 
 
 static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
@@ -511,6 +518,9 @@ static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 					trail_w = maxf(trail_w, (1.0 - smoothstep(4.5, 8.2, yard_dist)) * 0.72)
 					if z > 55.2 and z < 61.5 and absf(x) < 4.5:
 						trail_w = maxf(trail_w, 0.78)
+					if z >= 58.0 and z <= 94.5:
+						var sc_tw: float = (1.0 - smoothstep(1.1, 2.6, absf(x - ch1_shortcut_x(z)))) * 0.86
+						trail_w = maxf(trail_w, sc_tw)
 
 			var moss_val: float = 0.5 + 0.5 * _noise_moss.get_noise_2d(x, z)
 			var damp_val: float = 0.5 + 0.5 * _noise_damp.get_noise_2d(x, z)

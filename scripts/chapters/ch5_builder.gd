@@ -2002,6 +2002,25 @@ static func _build_kalirejo_living_landscape(
 		border_root, "SelaBorderSignInteract", "Periksa Papan Arah & Portal Dukuh Sela", "kalirejo_sela_road_sign",
 		Vector3(2.15, 1.32, -1.35), Vector3(1.4, 1.6, 1.2), sign_board_mat, false, false
 	)
+	if is_ch1_day_mode and GameManager.current_day == 6:
+		ChapterHelpers.spawn_interactable(
+			border_root, "Day6ShortcutReturnObj", "Kembali ke Pos Sektor IV (Jalur Setapak Kaki Gunung Sela)", "day6_return_post_shortcut",
+			Vector3(0.0, 1.15, -0.35), Vector3(3.2, 2.2, 1.6), sign_board_mat, false, false
+		)
+		# 3 Pintu Rumah Warga Terkunci Rapat di Gang Kampung Kalirejo (Hari 6 UNEASY)
+		var d6_houses: Array[Dictionary] = [
+			{"name": "Day6HouseKnock_1", "z": 116.0, "side": -4.2, "prompt": "Ketuk Pintu Rumah Warga Selatan (Terkunci)", "act": "day6_knock_house_1"},
+			{"name": "Day6HouseKnock_2", "z": 86.0, "side": 4.2, "prompt": "Ketuk Pintu Rumah Warga Tengah Gang (Terkunci)", "act": "day6_knock_house_2"},
+			{"name": "Day6HouseKnock_3", "z": 60.0, "side": -4.2, "prompt": "Ketuk Pintu Rumah Warga Dekat Warung (Terkunci)", "act": "day6_knock_house_3"},
+		]
+		for d6h: Dictionary in d6_houses:
+			var hz6: float = float(d6h["z"])
+			var hx6: float = TerrainBuilder.kalirejo_gang_x(hz6) + float(d6h["side"])
+			var hy6: float = TerrainBuilder.height_at(hx6, hz6, false)
+			ChapterHelpers.spawn_interactable(
+				land, str(d6h["name"]), str(d6h["prompt"]), str(d6h["act"]),
+				Vector3(hx6, hy6 + 1.15, hz6), Vector3(2.6, 2.2, 2.6), dark_wood_mat, false, false
+			)
 
 	# --- 4. PARALLAX 3D AAA: LAYER 2 PERBUKITAN KAKI GUNUNG + LAYER 3 GUNUNG SELA 3D EROSI HIDROLIK ---
 	var m_shader: Shader = ResourceLoader.load("res://shaders/distant_mountain.gdshader") as Shader

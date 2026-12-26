@@ -89,6 +89,7 @@ var ch2_returned_to_post: bool = false
 var world_phase: WorldPhase = WorldPhase.ALIVE
 var ch2_day_patrol_mode: bool = false
 var ch1_return_at_north_gate: bool = false
+var ch1_return_from_shortcut: bool = false
 var ending_type: String = ""
 var intro_cutscene_pending: bool = false
 

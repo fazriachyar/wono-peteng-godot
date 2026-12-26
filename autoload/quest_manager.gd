@@ -102,6 +102,10 @@ var ch1_day5_office_monologue_done: bool = false
 var ch1_day5_darma_desk_checked: bool = false
 var ch1_day5_returned_post: bool = false
 var ch1_day6_halte_note_found: bool = false
+var ch1_day6_kalirejo_visited: bool = false
+var ch1_day6_houses_checked: Dictionary = {}
+var ch1_day6_kalirejo_checked: bool = false
+var ch1_day6_returned_post: bool = false
 var ch1_day7_halte_checked: bool = false
 var ch1_day7_gate_checked: bool = false
 
@@ -294,6 +298,10 @@ func reset_all() -> void:
 	ch1_day5_darma_desk_checked = false
 	ch1_day5_returned_post = false
 	ch1_day6_halte_note_found = false
+	ch1_day6_kalirejo_visited = false
+	ch1_day6_houses_checked.clear()
+	ch1_day6_kalirejo_checked = false
+	ch1_day6_returned_post = false
 	ch1_day7_halte_checked = false
 	ch1_day7_gate_checked = false
 
@@ -1609,12 +1617,46 @@ func get_active_objective_data() -> Dictionary:
 				"",
 				Vector2(-2.2, 58.0)
 			)
+		if not ch1_day6_kalirejo_visited:
+			return _make_obj(
+				"day6_walk_to_kalirejo",
+				"Jalur Setapak Pintas Hutan",
+				"[Hari 6] Jalan aspal buntu! Jalan kaki menyusuri jalur setapak hutan selatan untuk memotong ke Desa Kalirejo.",
+				"Pohon tumbang menutup jalan raya total. Susuri jalur setapak pintas di selatan Halte Sektor IV menembus hutan ke arah pematang sawah Desa Kalirejo untuk mencari bantuan warga.",
+				"Hutan selatan belakang Halte Sektor IV",
+				"",
+				Vector2(TerrainBuilder.ch1_shortcut_x(92.0), 92.0)
+			)
+		if not ch1_day6_kalirejo_checked:
+			var h_cnt: int = ch1_day6_houses_checked.size()
+			var next_hz: float = 116.0 if not ch1_day6_houses_checked.has("house_1") else (86.0 if not ch1_day6_houses_checked.has("house_2") else 60.0)
+			var next_hx: float = TerrainBuilder.kalirejo_gang_x(next_hz) + (-4.2 if next_hz != 86.0 else 4.2)
+			return _make_obj(
+				"day6_check_houses",
+				"Rumah Warga Desa Kalirejo (%d/2)" % mini(h_cnt, 2),
+				"[Hari 6] Desa Kalirejo mendadak sunyi! Susuri pematang sawah masuk gang dan ketuk rumah-rumah warga (%d/2)." % mini(h_cnt, 2),
+				"Kamu tembus di pematang sawah kaki Gunung Sela. Suasana Desa Kalirejo mencekam dan sepi. Datangi dan ketuk pintu rumah warga di sepanjang gang kampung untuk mencari tahu apa yang terjadi.",
+				"Gang Kampung Desa Kalirejo",
+				"",
+				Vector2(next_hx, next_hz)
+			)
+		if not ch1_day6_returned_post:
+			var ret_x6: float = TerrainBuilder.kalirejo_gang_x(140.0) + sin((190.5 - 140.0) * 0.085) * 1.45
+			return _make_obj(
+				"day6_return_post_shortcut",
+				"Jalur Setapak Kaki Gunung Sela",
+				"[Hari 6] Warga mengunci pintu ketakutan! Kembali ke Pos Sektor IV lewat jalur setapak di ujung sawah.",
+				"Seluruh warga Kalirejo mengunci diri di dalam rumah karena kabut dingin Gunung Sela. Kembali ke ujung selatan pematang sawah untuk memotong jalan pulang ke Pos Sektor IV.",
+				"Ujung selatan pematang sawah (Tugu Batas)",
+				"",
+				Vector2(ret_x6, 189.8)
+			)
 		if not ch1_day3_supplies_packed:
 			return _make_obj(
 				"day3_supplies",
 				"Bekal Darurat Dapur",
-				"[Hari 6] Jalan keluar buntu! Kumpulkan bekal darurat (air, herbal & resin) di dapur.",
-				"Pohon raksasa tumbang menutup jalan aspal dan sinyal HP nol bar. Segera kembali ke dapur pos untuk mengemas logistik darurat.",
+				"[Hari 6] Tidak ada bantuan dari desa! Kumpulkan bekal darurat (air, herbal & resin) di dapur.",
+				"Warga Kalirejo mengunci rumah dan jalan raya buntu total. Segera kembali ke dapur pos untuk mengemas logistik darurat.",
 				"Dapur belakang pos",
 				"",
 				Vector2(2.4, -4.55)
@@ -2400,8 +2442,14 @@ func is_action_available(action_id: String) -> bool:
 			return day == 2 and ch1_day2_antenna_checked and not ch1_supply_collected
 		"check_road_blocked":
 			return day == 6 and ch1_day3_genset_checked and not ch1_road_checked
+		"day6_walk_to_kalirejo":
+			return day == 6 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV and ch1_day6_halte_note_found and not ch1_day6_returned_post
+		"day6_knock_house_1", "day6_knock_house_2", "day6_knock_house_3":
+			return day == 6 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA
+		"day6_return_post_shortcut":
+			return day == 6 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA and ch1_day6_kalirejo_checked and not ch1_day6_returned_post
 		"pack_emergency_supplies":
-			return day == 6 and ch1_day6_halte_note_found and not ch1_day3_supplies_packed
+			return day == 6 and ch1_day6_returned_post and not ch1_day3_supplies_packed
 		"read_torn_pages":
 			return day == 6 and ch1_day3_supplies_packed and not ch1_torn_pages_found
 		"ch1_bus_to_desa":
@@ -3306,10 +3354,64 @@ func handle_story_action(action_id: String) -> bool:
 			if GameManager.current_day != 6 or not ch1_road_checked or ch1_day6_halte_note_found:
 				return false
 			ch1_day6_halte_note_found = true
+		ch1_day6_kalirejo_visited = true
+		ch1_day6_kalirejo_checked = true
+		ch1_day6_returned_post = true
 			AchievementManager.check_archivist()
 			GameManager.horror_tension = minf(1.0, GameManager.horror_tension + 0.12)
 			_add_log("Hari 6 — Catatan Jaka di Halte", "Bus berhenti beroperasi total. Di bangku halte ditemukan tas kain & catatan Jaka: ia dan Sari nekat masuk lewat jalan setapak utara mencari Pak Darma sebelum jalan tertutup.")
 			GameManager.cutscene_requested.emit("ch1_day6_halte_note")
+		"day6_walk_to_kalirejo":
+			if GameManager.current_day != 6 or not ch1_day6_halte_note_found or ch1_day6_returned_post:
+				return false
+			ch1_day6_kalirejo_visited = true
+			GameManager.hour_of_day = clampf(GameManager.hour_of_day + 0.35, 10.5, 16.5)
+			GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
+			GameManager.set_ch1_sub_zone(GameManager.Ch1SubZone.DESA_PENYANGGA)
+			quest_updated.emit()
+			GameManager.save_game()
+			return true
+		"day6_knock_house_1":
+			ch1_day6_houses_checked["house_1"] = true
+			GameManager.horror_tension = minf(1.0, GameManager.horror_tension + 0.06)
+			GameManager.push_notification("Rumah Warga Selatan (Terkunci)", "Bima mengetuk pintu kayu... Dari balik jendela tertutup terdengar bisikan gemetar: \"Jangan buka pintu, Mas... kabut dari Gunung Sela sudah turun sejak subuh!\"", 8.0)
+			if ch1_day6_houses_checked.size() >= 2 and not ch1_day6_kalirejo_checked:
+				ch1_day6_kalirejo_checked = true
+				_add_log("Hari 6 - Desa Kalirejo Mengunci Diri", "Bima memotong jalan lewat hutan hingga tembus di pematang sawah kaki Gunung Sela. Hampir seluruh warga Kalirejo mengunci pintu ketakutan; tidak ada bantuan yang bisa diharapkan dari desa.")
+			quest_updated.emit()
+			GameManager.save_game()
+			return true
+		"day6_knock_house_2":
+			ch1_day6_houses_checked["house_2"] = true
+			GameManager.horror_tension = minf(1.0, GameManager.horror_tension + 0.06)
+			GameManager.push_notification("Rumah Warga Tengah Gang (Terkunci)", "Bima mengetuk keras pintu depan... Hanya terdengar suara palang kayu digeser makin rapat dari dalam, lalu sunyi total.", 7.5)
+			if ch1_day6_houses_checked.size() >= 2 and not ch1_day6_kalirejo_checked:
+				ch1_day6_kalirejo_checked = true
+				_add_log("Hari 6 - Desa Kalirejo Mengunci Diri", "Bima memotong jalan lewat hutan hingga tembus di pematang sawah kaki Gunung Sela. Hampir seluruh warga Kalirejo mengunci pintu ketakutan; tidak ada bantuan yang bisa diharapkan dari desa.")
+			quest_updated.emit()
+			GameManager.save_game()
+			return true
+		"day6_knock_house_3":
+			ch1_day6_houses_checked["house_3"] = true
+			GameManager.horror_tension = minf(1.0, GameManager.horror_tension + 0.06)
+			GameManager.push_notification("Rumah Warga Dekat Warung (Terkunci)", "Tidak ada sahutan sama sekali. Tirai jendela tertutup rapat dan teras rumah dingin berembun meski masih siang.", 7.5)
+			if ch1_day6_houses_checked.size() >= 2 and not ch1_day6_kalirejo_checked:
+				ch1_day6_kalirejo_checked = true
+				_add_log("Hari 6 - Desa Kalirejo Mengunci Diri", "Bima memotong jalan lewat hutan hingga tembus di pematang sawah kaki Gunung Sela. Hampir seluruh warga Kalirejo mengunci pintu ketakutan; tidak ada bantuan yang bisa diharapkan dari desa.")
+			quest_updated.emit()
+			GameManager.save_game()
+			return true
+		"day6_return_post_shortcut":
+			if GameManager.current_day != 6 or not ch1_day6_kalirejo_checked or ch1_day6_returned_post:
+				return false
+			ch1_day6_returned_post = true
+			GameManager.ch1_return_from_shortcut = true
+			GameManager.hour_of_day = clampf(GameManager.hour_of_day + 0.45, 11.5, 17.5)
+			GameManager.time_changed.emit(GameManager.current_day, GameManager.hour_of_day)
+			GameManager.set_ch1_sub_zone(GameManager.Ch1SubZone.POS_SEKTOR_IV)
+			quest_updated.emit()
+			GameManager.save_game()
+			return true
 		"day7_check_halte_fog":
 			if GameManager.current_day != 7 or ch1_day7_halte_checked:
 				return false
@@ -4512,6 +4614,10 @@ func serialize() -> Dictionary:
 		"ch1_day5_darma_desk_checked": ch1_day5_darma_desk_checked,
 		"ch1_day5_returned_post": ch1_day5_returned_post,
 		"ch1_day6_halte_note_found": ch1_day6_halte_note_found,
+		"ch1_day6_kalirejo_visited": ch1_day6_kalirejo_visited,
+		"ch1_day6_houses_checked": ch1_day6_houses_checked.duplicate(),
+		"ch1_day6_kalirejo_checked": ch1_day6_kalirejo_checked,
+		"ch1_day6_returned_post": ch1_day6_returned_post,
 		"ch1_day7_halte_checked": ch1_day7_halte_checked,
 		"ch1_day7_gate_checked": ch1_day7_gate_checked,
 		"ch1_day7_coffee_done": ch1_day7_coffee_done,
@@ -4715,6 +4821,10 @@ func deserialize(data: Dictionary) -> void:
 	ch1_day5_darma_desk_checked = bool(data.get("ch1_day5_darma_desk_checked", false))
 	ch1_day5_returned_post = bool(data.get("ch1_day5_returned_post", false))
 	ch1_day6_halte_note_found = bool(data.get("ch1_day6_halte_note_found", false))
+	ch1_day6_kalirejo_visited = bool(data.get("ch1_day6_kalirejo_visited", false))
+	ch1_day6_houses_checked = data.get("ch1_day6_houses_checked", {}).duplicate() if data.get("ch1_day6_houses_checked") is Dictionary else {}
+	ch1_day6_kalirejo_checked = bool(data.get("ch1_day6_kalirejo_checked", false))
+	ch1_day6_returned_post = bool(data.get("ch1_day6_returned_post", false))
 	ch1_day7_halte_checked = bool(data.get("ch1_day7_halte_checked", false))
 	ch1_day7_gate_checked = bool(data.get("ch1_day7_gate_checked", false))
 	ch1_day7_coffee_done = bool(data.get("ch1_day7_coffee_done", false))

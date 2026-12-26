@@ -1,1 +1,1 @@
-feat(benchmark): tambah popup pilih scene spesifik & check all sebelum menjalankan benchmark (v1.3.81)
+feat(day6): jalur setapak pintas hutan ke sawah kaki Gunung Sela & ketuk rumah warga Kalirejo UNEASY (v1.3.82)
