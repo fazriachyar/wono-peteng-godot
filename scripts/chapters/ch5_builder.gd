@@ -2224,7 +2224,7 @@ static func _build_kalirejo_village_life_props(
 	lamp_mat.albedo_color = Color(0.98, 0.94, 0.82)
 	lamp_mat.emission_enabled = true
 	lamp_mat.emission = Color(1.0, 0.88, 0.58)
-	lamp_mat.emission_energy_multiplier = 0.70 if is_ch1_day_mode else 2.2
+	lamp_mat.emission_energy_multiplier = (0.35 if GameManager.world_phase == GameManager.WorldPhase.SILENT else 0.70) if is_ch1_day_mode else 1.85
 	var cloth_mats: Array[StandardMaterial3D] = []
 	for col_c: Color in [
 		Color(0.76, 0.18, 0.18), Color(0.22, 0.44, 0.72),
@@ -2379,7 +2379,14 @@ static func _build_kalirejo_village_life_props(
 
 
 static func _spawn_kalirejo_living_npcs(hq_root: Node3D) -> void:
-	# 16 NPC Warga Aktif di Ruko, Gang Kampung, Sumur, Lincak, Saung Sawah & Pematang agar Desa Kalirejo terasa benar-benar hidup!
+	# Reaksi keramaian Desa Kalirejo terhadap WorldPhase: ALIVE (16 warga), UNEASY/Hari 6 (6 warga cemas), SILENT/Hari 7+ (desa kosong senyap)
+	var active_wp: int = int(GameManager.world_phase)
+	if active_wp == int(GameManager.WorldPhase.SILENT):
+		return
+	var uneasy_keep: PackedStringArray = PackedStringArray([
+		"NPC_PenjagaRukoBarat", "NPC_GangChat1A", "NPC_GangChat1B",
+		"NPC_SumurIbuA", "NPC_LincakSit2", "NPC_PetaniPematang"
+	])
 	var gx_end: float = TerrainBuilder.kalirejo_gang_x(140.0)
 	var crowd_defs: Array[Dictionary] = [
 		# A) Ruko & Warung Pinggir Jalan Raya (4 warga berbelanja & jaga toko)
@@ -2404,6 +2411,8 @@ static func _spawn_kalirejo_living_npcs(hq_root: Node3D) -> void:
 		{"name": "NPC_PetaniPematang", "glb": "res://assets/models/npcs/npc_warga_3.glb", "x": gx_end + sin((148.5 - 140.0) * 0.085) * 1.45 - 0.15, "z": 148.5, "y_off": 0.10, "yaw": 95.0, "anim": "Interact", "pool": PackedStringArray(["Interact", "Idle", "Idle_FoldArms"]), "talk": "Idle_Talking", "prompt": "Sapa Petani yang Mengatur Air Sawah", "act": "npc_talk_wiro"},
 	]
 	for cd: Dictionary in crowd_defs:
+		if active_wp == int(GameManager.WorldPhase.UNEASY) and not uneasy_keep.has(str(cd["name"])):
+			continue
 		var cx: float = float(cd["x"])
 		var cz: float = float(cd["z"])
 		var cy: float = TerrainBuilder.height_at(cx, cz, false) + float(cd["y_off"])

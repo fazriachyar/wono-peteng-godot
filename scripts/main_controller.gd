@@ -1467,8 +1467,11 @@ func _update_atmosphere(_delta: float) -> void:
 	var is_peaceful_day: bool = (not in_menu and not in_cave and GameManager.is_peaceful_daytime())
 	if is_peaceful_day:
 		GameManager.horror_tension = 0.0
-	sun_light.light_color = active_light_col
-	sun_light.light_energy = (0.08 if in_cave else (lerpf(0.28, 1.44, day_factor) * (0.55 if (not in_menu and is_ch2 and not is_day_patrol) else 1.0)))
+	var is_uneasy_wp: bool = (not in_menu and GameManager.world_phase == GameManager.WorldPhase.UNEASY)
+	var is_silent_wp: bool = (not in_menu and GameManager.world_phase == GameManager.WorldPhase.SILENT)
+	var wp_sun_scale: float = 0.76 if (is_silent_wp and day_factor > 0.25) else (0.86 if (is_uneasy_wp and day_factor > 0.25) else 1.0)
+	sun_light.light_color = active_light_col.lerp(Color(0.76, 0.80, 0.84), (0.35 if is_silent_wp else (0.18 if is_uneasy_wp else 0.0)) * day_factor)
+	sun_light.light_energy = (0.08 if in_cave else (lerpf(0.28, 1.44, day_factor) * wp_sun_scale * (0.55 if (not in_menu and is_ch2 and not is_day_patrol) else 1.0)))
 
 	var day_amb: Color = Color(0.52, 0.60, 0.66) if is_peaceful_day else Color(0.46, 0.54, 0.62)
 	var sunset_amb: Color = Color(0.48, 0.37, 0.33)
@@ -1506,7 +1509,8 @@ func _update_atmosphere(_delta: float) -> void:
 		(GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV)
 		or GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5
 	))
-	var day_fog_target: float = 0.00145 if (is_peaceful_day and is_kalirejo_vista) else (0.0042 if is_peaceful_day else 0.0155)
+	var kalirejo_day_fog: float = 0.0046 if is_silent_wp else (0.0028 if is_uneasy_wp else 0.00145)
+	var day_fog_target: float = kalirejo_day_fog if (is_peaceful_day and is_kalirejo_vista) else (0.0042 if is_peaceful_day else (0.0068 if is_kalirejo_vista else 0.0155))
 	var base_fog: float = lerpf(0.034, day_fog_target, day_factor)
 	var is_ch1_play: bool = (not in_menu and GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1)
 	var is_rainy_night: bool = is_ch1_play and (

@@ -47,6 +47,7 @@ signal state_changed(new_state: GameState)
 signal chapter_changed(new_chapter: ChapterId)
 signal forest_zone_changed(zone: ForestZone, loop_count: int)
 signal ch1_sub_zone_changed(new_zone: Ch1SubZone)
+signal world_phase_changed(new_phase: WorldPhase)
 signal stats_changed(health: float, stamina: float, hunger: float, battery: float)
 signal time_changed(day: int, hour: float)
 signal language_changed(lang_code: String)
@@ -227,6 +228,7 @@ func _process(delta: float) -> void:
 	_time_emit_accum += delta
 	if _time_emit_accum >= 0.5:
 		_time_emit_accum = 0.0
+		sync_world_phase()
 		time_changed.emit(current_day, hour_of_day)
 
 	_stats_emit_accum += delta
@@ -418,6 +420,27 @@ func is_peaceful_daytime() -> bool:
 	if current_chapter == ChapterId.CHAPTER_1 and get_night_factor() < 0.35 and world_phase != WorldPhase.SILENT:
 		return true
 	return false
+
+
+func sync_world_phase() -> WorldPhase:
+	var target_phase: WorldPhase = WorldPhase.ALIVE
+	if current_chapter == ChapterId.CHAPTER_2 and ch2_day_patrol_mode:
+		target_phase = WorldPhase.ALIVE
+	elif current_chapter == ChapterId.CHAPTER_1:
+		if current_day >= 7:
+			target_phase = WorldPhase.SILENT
+		elif current_day == 6 or (current_day == 5 and hour_of_day >= 19.0):
+			target_phase = WorldPhase.UNEASY
+		else:
+			target_phase = WorldPhase.ALIVE
+	elif current_chapter == ChapterId.CHAPTER_2 or current_chapter == ChapterId.CHAPTER_2B:
+		target_phase = WorldPhase.UNEASY
+	else:
+		target_phase = WorldPhase.SILENT
+	if target_phase != world_phase:
+		world_phase = target_phase
+		world_phase_changed.emit(world_phase)
+	return world_phase
 
 
 func get_formatted_clock() -> String:
@@ -685,6 +708,7 @@ func load_game_from_slot(slot: int) -> bool:
 	ch2_cave_biome = int(data.get("ch2_cave_biome", 0))
 	ch2_returned_to_post = bool(data.get("ch2_returned_to_post", false))
 	world_phase = clampi(int(data.get("world_phase", int(WorldPhase.ALIVE))), 0, 2) as WorldPhase
+	sync_world_phase()
 	ch2_day_patrol_mode = bool(data.get("ch2_day_patrol_mode", false))
 	ending_type = str(data.get("ending_type", ""))
 	ch3_choice = str(data.get("ch3_choice", ""))
@@ -831,6 +855,7 @@ func transition_to_chapter(new_chapter: ChapterId) -> void:
 		ChapterId.CHAPTER_7:
 			hour_of_day = 3.50
 			horror_tension = 0.92
+	sync_world_phase()
 	chapter_changed.emit(current_chapter)
 	time_changed.emit(current_day, hour_of_day)
 	QuestManager.quest_updated.emit()
@@ -858,6 +883,7 @@ func return_to_post_after_ch2() -> void:
 	current_chapter = ChapterId.CHAPTER_1
 	hour_of_day = 4.45
 	horror_tension = 0.55
+	sync_world_phase()
 	chapter_changed.emit(current_chapter)
 	time_changed.emit(current_day, hour_of_day)
 	save_game()

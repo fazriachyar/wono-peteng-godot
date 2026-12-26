@@ -3827,15 +3827,15 @@ static func _spawn_ch3_abandoned_multimeshes(parent: Node3D, mats: Dictionary) -
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 30133
 
-	# 1) MultiMesh Ilalang/Semak Tinggi Liar (1 draw call!)
+	# 1) MultiMesh Semak Pakis & Ilalang Liar 3-Plane Star (1 draw call, standar visual v347!)
 	var weed_st: SurfaceTool = SurfaceTool.new()
 	weed_st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for a_deg: float in [0.0, 90.0]:
+	for a_deg: float in [0.0, 60.0, 120.0]:
 		var b: Basis = Basis(Vector3.UP, deg_to_rad(a_deg))
-		var p0: Vector3 = b * Vector3(-0.55, 0.0, 0.0)
-		var p1: Vector3 = b * Vector3(0.55, 0.0, 0.0)
-		var p2: Vector3 = b * Vector3(0.45, 1.25, 0.08)
-		var p3: Vector3 = b * Vector3(-0.45, 1.25, -0.08)
+		var p0: Vector3 = b * Vector3(-0.78, 0.0, 0.0)
+		var p1: Vector3 = b * Vector3(0.78, 0.0, 0.0)
+		var p2: Vector3 = b * Vector3(0.68, 1.18, 0.10)
+		var p3: Vector3 = b * Vector3(-0.68, 1.18, -0.10)
 		weed_st.set_uv(Vector2(0, 1)); weed_st.add_vertex(p0)
 		weed_st.set_uv(Vector2(1, 1)); weed_st.add_vertex(p1)
 		weed_st.set_uv(Vector2(1, 0)); weed_st.add_vertex(p2)
@@ -3846,17 +3846,18 @@ static func _spawn_ch3_abandoned_multimeshes(parent: Node3D, mats: Dictionary) -
 	var weed_mesh: ArrayMesh = weed_st.commit()
 
 	var weed_mat: StandardMaterial3D = StandardMaterial3D.new()
-	weed_mat.albedo_color = Color(0.24, 0.30, 0.16)
+	weed_mat.albedo_color = Color(0.36, 0.42, 0.30)
 	weed_mat.roughness = 0.94
 	weed_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	if ResourceLoader.exists("res://assets/textures/jungle_leaf_alpha.png"):
-		weed_mat.albedo_texture = ResourceLoader.load("res://assets/textures/jungle_leaf_alpha.png") as Texture2D
+	var ch3_weed_tex: String = "res://assets/textures/tropical_fern_bush_alpha.png" if ResourceLoader.exists("res://assets/textures/tropical_fern_bush_alpha.png") else "res://assets/textures/jungle_leaf_alpha.png"
+	if ResourceLoader.exists(ch3_weed_tex):
+		weed_mat.albedo_texture = ResourceLoader.load(ch3_weed_tex) as Texture2D
 		weed_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-		weed_mat.alpha_scissor_threshold = 0.35
+		weed_mat.alpha_scissor_threshold = 0.36
 
 	var weed_xforms: Array[Transform3D] = []
 	var tries: int = 0
-	while weed_xforms.size() < 160 and tries < 1000:
+	while weed_xforms.size() < 240 and tries < 1400:
 		tries += 1
 		var wx: float = rng.randf_range(-68.0, 68.0)
 		var wz: float = rng.randf_range(-74.0, 68.0)
@@ -3945,7 +3946,67 @@ static func _spawn_ch3_abandoned_multimeshes(parent: Node3D, mats: Dictionary) -
 	leaf_mmi.visibility_range_end = 34.0
 	parent.add_child(leaf_mmi)
 
-	return {"weeds": weed_mmi, "planks": plank_mmi, "leaves": leaf_mmi}
+	# 4) MultiMesh Batu Vulkanik Berlumut di Bahu Jalan & Tepi Halaman Dukuh Sela (1 draw call!)
+	var rock_st: SurfaceTool = SurfaceTool.new()
+	rock_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var r_rings: int = 5
+	var r_segs: int = 8
+	var r_pts: Array[Vector3] = []
+	var r_uvs: Array[Vector2] = []
+	for rr: int in range(r_rings + 1):
+		var rv: float = float(rr) / float(r_rings)
+		var rphi: float = rv * PI
+		for rs: int in range(r_segs + 1):
+			var ru: float = float(rs) / float(r_segs)
+			var rth: float = ru * TAU
+			var rdisp: float = 0.85 + 0.14 * sin(rth * 2.0 + rphi * 3.0) + 0.09 * cos(rth * 3.0 - rphi * 2.0)
+			r_pts.append(Vector3(sin(rphi) * cos(rth) * rdisp, cos(rphi) * rdisp * 0.68 + 0.25, sin(rphi) * sin(rth) * rdisp))
+			r_uvs.append(Vector2(ru * 2.0, rv * 2.0))
+	var r_str: int = r_segs + 1
+	for rr2: int in range(r_rings):
+		for rs2: int in range(r_segs):
+			var ri0: int = rr2 * r_str + rs2
+			var ri1: int = ri0 + 1
+			var ri2: int = ri0 + r_str
+			var ri3: int = ri2 + 1
+			rock_st.set_uv(r_uvs[ri0]); rock_st.add_vertex(r_pts[ri0])
+			rock_st.set_uv(r_uvs[ri1]); rock_st.add_vertex(r_pts[ri1])
+			rock_st.set_uv(r_uvs[ri2]); rock_st.add_vertex(r_pts[ri2])
+			rock_st.set_uv(r_uvs[ri1]); rock_st.add_vertex(r_pts[ri1])
+			rock_st.set_uv(r_uvs[ri3]); rock_st.add_vertex(r_pts[ri3])
+			rock_st.set_uv(r_uvs[ri2]); rock_st.add_vertex(r_pts[ri2])
+	rock_st.generate_normals()
+	var rock_mat_ch3: StandardMaterial3D = StandardMaterial3D.new()
+	if ResourceLoader.exists("res://assets/textures/cliff_rock_dark.png"):
+		rock_mat_ch3.albedo_texture = ResourceLoader.load("res://assets/textures/cliff_rock_dark.png") as Texture2D
+	rock_mat_ch3.albedo_color = Color(0.28, 0.31, 0.27)
+	rock_mat_ch3.roughness = 0.95
+	var rock_xforms: Array[Transform3D] = []
+	var r_tries: int = 0
+	while rock_xforms.size() < 55 and r_tries < 500:
+		r_tries += 1
+		var rkx: float = rng.randf_range(-62.0, 62.0)
+		var rkz: float = rng.randf_range(-68.0, 64.0)
+		if TerrainBuilder.ch3_road_dist(rkx, rkz) < 2.6:
+			continue
+		var rky: float = TerrainBuilder.height_at(rkx, rkz, false)
+		var rkb: Basis = Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(rng.randf_range(0.45, 1.35), rng.randf_range(0.32, 0.85), rng.randf_range(0.45, 1.25)))
+		rock_xforms.append(Transform3D(rkb, Vector3(rkx, rky - 0.12, rkz)))
+	var rock_mm: MultiMesh = MultiMesh.new()
+	rock_mm.transform_format = MultiMesh.TRANSFORM_3D
+	rock_mm.mesh = rock_st.commit()
+	rock_mm.instance_count = rock_xforms.size()
+	for rki: int in range(rock_xforms.size()):
+		rock_mm.set_instance_transform(rki, rock_xforms[rki])
+	var rock_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	rock_mmi.name = "Ch3MossyBouldersMM"
+	rock_mmi.multimesh = rock_mm
+	rock_mmi.material_override = rock_mat_ch3
+	rock_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rock_mmi.visibility_range_end = 42.0
+	parent.add_child(rock_mmi)
+
+	return {"weeds": weed_mmi, "planks": plank_mmi, "leaves": leaf_mmi, "boulders": rock_mmi}
 
 
 static func _apply_ch3_cull(node: Node, max_dist: float, disable_small_shadow: bool = true) -> void:
