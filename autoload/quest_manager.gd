@@ -2623,6 +2623,8 @@ func is_action_available(action_id: String) -> bool:
 			return (day >= 7 and ch1_day3_radio_done) or (day == 3 and get_ch1_forage_count() >= 6 and not ch1_day3_forest_patrol_done and GameManager.is_peaceful_daytime() and not GameManager.ch2_returned_to_post)
 		"ch2b_hendra_ht":
 			return GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2B and not ch2b_hendra_ht_done
+		"ch6_choose_break_patok", "ch6_choose_reinforce_patok":
+			return GameManager.current_chapter == GameManager.ChapterId.CHAPTER_6 and ch6_pending_patok_idx >= 0
 		_:
 			return true
 
@@ -4429,8 +4431,7 @@ func handle_story_action(action_id: String) -> bool:
 				keypad_puzzle_requested.emit(
 					"ch5_archive_safe",
 					"BRANKAS ARSIP RAHASIA 1966",
-					"Masukkan 4 digit sandi (Tahun Regu + Tahun Tugas Darma).
-" + " | ".join(ch5_hints),
+					"Masukkan 4 digit sandi (Tahun Regu + Tahun Tugas Darma).\n" + " | ".join(ch5_hints),
 					"9611"
 				)
 				return true
@@ -4842,13 +4843,13 @@ func handle_story_action(action_id: String) -> bool:
 				return false
 			var is_sari7: bool = (GameManager.ch3_choice == "save_villagers")
 			if ch7_ally_talked:
-				if not is_sari7 or ch7_boss_defeated:
+				if ch7_boss_defeated:
 					return false
-				AudioManager.play_voice("res://assets/audio/voices/voice_sari_ch3.ogg", -1.2)
+				AudioManager.play_voice("res://assets/audio/voices/voice_ch7_sari_gate.ogg" if is_sari7 else "res://assets/audio/voices/voice_ch7_jaka_gate.ogg", -1.2)
 				GameManager.push_notification(
-					"Sari (Pengingat Taktis)",
-					"\"Kami tadi muter lewat bukit, karena kaki Jaka nggak kuat lewat rawa. Aku jaga jalur belakang. Ingat, sosok-sosok itu nggak tahan cahaya langsung. Sorot matanya, lalu langsung lari ke lentera berikutnya.\"",
-					13.0
+					"Sari (Pengingat Taktis)" if is_sari7 else "Jaka (Pengingat Taktis)",
+					"\"Ingat, sosok-sosok itu nggak tahan cahaya langsung. Sorot matanya, lalu langsung lari ke lentera berikutnya!\"",
+					11.0
 				)
 				return true
 			ch7_ally_talked = true

@@ -1,6 +1,7 @@
-fix(ch2,ch2b): prevent Day 3 patrol biome leak into Ch2 night, guard cave/blackout events, fix exit gate label & missing saves (v1.3.98)
+fix(ch1,ch2b,ch3,ch4,ch5,ch6,ch7): fix clipped cutscene timings, Ch7 wrong ally voiceline, Ch2B fall recovery height & Ch6 gating (v1.3.99)
 
-- Guard GameManager.sync_ch2_biome_progression() when ch2_day_patrol_mode is active so Day 3 daytime patrol never pollutes ch2_visited_biomes or unlocks ch2_cave_biome prematurely; also auto-heal stale saves on Ch2 night entry.
-- Guard _update_cave_stealth() and _update_blackout_fog_event() in main_controller.gd against ch2_day_patrol_mode.
-- Fix misleading Ch2 exit gate prompt label in world_builder.gd when ch2_final_log_found (now accurately points to Jalur Jurang Kabut / Dukuh Sela).
-- Gate ch2b_hendra_ht in QuestManager.is_action_available() and add missing GameManager.save_game() calls on weapon pickups, Day 3 patrol completion, Ch2 night entry, and ch2b_hendra_ht.
+- Extend day1_unpack (6.2s -> 9.0s) and day1_coffee (6.2s -> 8.6s) cutscene durations to match full voiceline lengths.
+- Delay fade-out and extend durations on ch3_cliffhanger (36.6s/38.6s), ch4_chase_victory (49.0s/51.0s), and ch4_chase_fail_sari (17.7s/19.6s) so final dialogue lines never fade out prematurely.
+- Fix ch7_talk_ally repeat reminder playing wrong Ch3 voice_sari_ch3.ogg (now uses voice_ch7_sari_gate.ogg / voice_ch7_jaka_gate.ogg and also works when Jaka is the surviving ally).
+- Replace hardcoded y=2.65 Ch2B chasm fall recovery teleport with TerrainBuilder.height_at(0.0, 20.6, false) + 0.25.
+- Clean up raw multiline string literal in ch5_archive_1966 keypad prompt and gate ch6_choose_break_patok / ch6_choose_reinforce_patok in is_action_available.

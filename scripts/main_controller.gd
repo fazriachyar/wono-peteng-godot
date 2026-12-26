@@ -1907,7 +1907,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			subtitle = "HARI 1 - POS PENGAWASAN SEKTOR IV.\nBima: \"Oh, itu Pos Sektor Empat! Kayaknya Pak Hendra udah nunggu di depan.\""
 		"day1_unpack":
 			_sync_ch1_day_props()
-			_story_cs_duration = 6.2
+			_story_cs_duration = 9.0
 			_story_cs_cam_start = Vector3(1.15, fy + 1.68, 0.15)
 			_story_cs_cam_end = Vector3(2.65, fy + 1.32, 0.45)
 			_story_cs_look_start = Vector3(2.35, fy + 0.42, -0.95)
@@ -1923,7 +1923,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_end = b_pos_c + Vector3(0.0, 1.25, 0.0)
 			subtitle = "Bima: \"Hah, lumayan juga tenaganya. Bikin kopi dulu deh di dapur, biar segeran dikit.\""
 		"day1_coffee":
-			_story_cs_duration = 6.2
+			_story_cs_duration = 8.6
 			_story_cs_cam_start = Vector3(-1.35, fy + 1.58, -3.25)
 			_story_cs_cam_end = Vector3(-2.15, fy + 1.32, -3.65)
 			_story_cs_look_start = Vector3(-2.55, fy + 1.06, -4.56)
@@ -2534,7 +2534,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_end = Vector3(-1.08, fy + 0.98, 2.45)
 			subtitle = "Pak Hendra (Radio HT): \"Bima, dengar saya! Jangan sekali-kali kamu melangkah ke arah Dukuh Sela! Serahkan buku log itu dan tunggu di pos.\""
 		"ch3_cliffhanger":
-			_story_cs_duration = 37.8
+			_story_cs_duration = 38.6
 			_cleanup_story_cs_extras()
 			var yn_m0: float = TerrainBuilder.height_at(0.0, -76.0, false)
 			var m_ch3: Dictionary = WorldBuilder.spawn_creepy_monster(world_root, "Ch3GapuraMonster", Vector3(0.0, yn_m0, -79.0), 0.0, "run", 1.30)
@@ -2549,7 +2549,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_end = Vector3(0.0, yn_m0 + 1.8, -75.0)
 			subtitle = "Sari: \"Bima, lihat ke gerbang utara! Kabutnya makin pekat... ada sesuatu yang gede banget keluar dari sana!\""
 		"ch4_chase_victory":
-			_story_cs_duration = 50.0
+			_story_cs_duration = 51.0
 			_cleanup_story_cs_extras()
 			_sync_ch4_props(true)
 			var vy4: float = TerrainBuilder.height_at(-14.5, 2.2, false)
@@ -2565,7 +2565,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_end = Vector3(0.0, TerrainBuilder.height_at(0.0, 4.0, false) + 1.7, 4.0)
 			subtitle = "Bima: \"Masuk! Merunduk di balik dinding! Matiin semua lampu, jangan ada yang bersuara!\""
 		"ch4_chase_fail_sari":
-			_story_cs_duration = 18.8
+			_story_cs_duration = 19.6
 			_cleanup_story_cs_extras()
 			var fy4: float = TerrainBuilder.height_at(0.0, 42.0, false)
 			var fail_yaw: float = atan2(0.3 - 0.6, 42.5 - 49.5)
@@ -2926,7 +2926,7 @@ func _update_story_cutscene(delta: float) -> void:
 				_cs_monster_node.global_position = Vector3(0.0, TerrainBuilder.height_at(0.0, mz_charge, false), mz_charge)
 			menu_camera.global_position = Vector3(lerpf(0.6, -2.2, bt3), ys_c + 1.85, lerpf(60.5, 57.5, bt3))
 			menu_camera.look_at(Vector3(0.0, ys_c + 1.65, lerpf(70.5, 62.0, bt3)), Vector3.UP)
-			if _story_cs_time >= 35.5 and mobile_hud.has_method("set_cutscene_fade"):
+			if _story_cs_time >= 36.6 and mobile_hud.has_method("set_cutscene_fade"):
 				mobile_hud.call("set_cutscene_fade", clampf((_story_cs_time - 35.5) / 2.0, 0.0, 1.0))
 	elif _story_cs_id == "ch4_chase_victory":
 		var vy_c: float = TerrainBuilder.height_at(-14.5, 2.2, false)
@@ -2981,7 +2981,7 @@ func _update_story_cutscene(delta: float) -> void:
 			var vt2: float = clampf((_story_cs_time - 27.5) / 22.5, 0.0, 1.0)
 			menu_camera.global_position = Vector3(lerpf(-10.2, -11.2, vt2), vy_c + 1.65, lerpf(0.2, 4.8, vt2))
 			menu_camera.look_at(Vector3(-14.5, vy_c + 1.20, 2.2), Vector3.UP)
-			if _story_cs_time >= 48.3 and mobile_hud.has_method("set_cutscene_fade"):
+			if _story_cs_time >= 49.0 and mobile_hud.has_method("set_cutscene_fade"):
 				mobile_hud.call("set_cutscene_fade", clampf((_story_cs_time - 48.3) / 1.7, 0.0, 1.0))
 	elif _story_cs_id == "ch4_chase_fail_sari":
 		var fy_f: float = TerrainBuilder.height_at(0.0, 42.0, false)
@@ -3023,7 +3023,7 @@ func _update_story_cutscene(delta: float) -> void:
 			var sh_f: float = sin(_story_cs_time * 46.0) * 0.22 * (1.0 - ft1 * 0.4)
 			menu_camera.global_position = Vector3(-1.8 + sh_f, fy_f + 1.45, 40.0 + ft1 * 0.6)
 			menu_camera.look_at(Vector3(0.25, fy_f + 1.10, 42.6), Vector3.UP)
-			if _story_cs_time >= 16.6 and mobile_hud.has_method("set_cutscene_fade"):
+			if _story_cs_time >= 17.7 and mobile_hud.has_method("set_cutscene_fade"):
 				mobile_hud.call("set_cutscene_fade", clampf((_story_cs_time - 16.6) / 2.2, 0.0, 1.0))
 	elif _story_cs_id == "ch3_cliffhanger_outro":
 		var out_fade: float = clampf((_story_cs_time - 2.6) / 2.2, 0.0, 1.0)
@@ -6944,7 +6944,7 @@ func _update_ch2b_bridge_and_wind(delta: float) -> void:
 		GameManager.apply_damage(15.0, "Terjatuh ke Jurang Kabut")
 		AudioManager.play_sfx("res://assets/audio/sfx/amb_canyon_wind.ogg", -4.0, 0.08)
 		GameManager.push_notification("Terjatuh ke Jurang Kabut!", "Bima berhasil berpegangan di tepi tebing selatan. Seberangi jembatan gantung dengan hati-hati!", 4.5)
-		player.teleport_to(Vector3(0.0, 2.65, 20.6), 0.0)
+		player.teleport_to(Vector3(0.0, TerrainBuilder.height_at(0.0, 20.6, false) + 0.25, 20.6), 0.0)
 
 
 func _update_dynamic_npcs(delta: float) -> void:
