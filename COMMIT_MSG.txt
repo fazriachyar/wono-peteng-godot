@@ -1,6 +1,6 @@
-feat(ch1): Day 6 mountain forest trail with organic 3D nature models, PBR textures, and Bima voicelines (v1.3.97)
+fix(ch2,ch2b): prevent Day 3 patrol biome leak into Ch2 night, guard cave/blackout events, fix exit gate label & missing saves (v1.3.98)
 
-- Add playable Ch1SubZone.JALUR_SETAPAK_KALIREJO sub-zone (downhill from Pos, mountain stream valley + textured wooden bridge, uphill ridge, gentle descent to Kalirejo paddy, and reverse climb on return).
-- Upgrade trail environment with organic .glb models (nat_mossy_boulder_a/b, nat_rotting_fallen_log, nat_buttress_stump) and PBR textures with normal maps (bridge_wood_planks, house_wood_beam, mossy_bark, fabric_canvas, river_water) with zero flat materials.
-- Add 2 new Bima (Achird id-ID, -16 LUFS) voicelines for outbound and return mountain trail walks.
-- Fix Day 6 shortcut tree/grass exclusion, textured shortcut posts, and Kalirejo paddy spawn height.
+- Guard GameManager.sync_ch2_biome_progression() when ch2_day_patrol_mode is active so Day 3 daytime patrol never pollutes ch2_visited_biomes or unlocks ch2_cave_biome prematurely; also auto-heal stale saves on Ch2 night entry.
+- Guard _update_cave_stealth() and _update_blackout_fog_event() in main_controller.gd against ch2_day_patrol_mode.
+- Fix misleading Ch2 exit gate prompt label in world_builder.gd when ch2_final_log_found (now accurately points to Jalur Jurang Kabut / Dukuh Sela).
+- Gate ch2b_hendra_ht in QuestManager.is_action_available() and add missing GameManager.save_game() calls on weapon pickups, Day 3 patrol completion, Ch2 night entry, and ch2b_hendra_ht.

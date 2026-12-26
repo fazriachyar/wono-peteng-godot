@@ -1225,7 +1225,7 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 	if (is_loop_forest and loop_idx == 0) or (not is_loop_forest):
 		_build_forbidden_gate(parent, Vector3(0.0, exit_y, -114.0), gate_wood_mat, roof_mat, rock_mat, false)
 		var is_cave_biome_here: bool = (not is_loop_forest) and (GameManager.ch2_cave_biome == int(zone) and GameManager.ch2_cave_biome != 0)
-		var exit_label: String = "Kembali ke Pos Sektor IV (Selesai Patroli)" if (GameManager.ch2_day_patrol_mode and is_loop_forest) else ("Pulang ke Pos Sektor IV (Camp Polhut)" if QuestManager.ch2_final_log_found else ("Gerbang Selatan (Cari Buku Log di Gua Dulu)" if (is_cave_biome_here and not GameManager.ch2_day_patrol_mode) else ("Kembali ke Persimpangan Hutan Larangan" if not is_loop_forest else "Gerbang Batas Hutan Larangan")))
+		var exit_label: String = "Kembali ke Pos Sektor IV (Selesai Patroli)" if (GameManager.ch2_day_patrol_mode and is_loop_forest) else ("Keluar Menuju Jalur Jurang Kabut (Dukuh Sela)" if QuestManager.ch2_final_log_found else ("Gerbang Selatan (Cari Buku Log di Gua Dulu)" if (is_cave_biome_here and not GameManager.ch2_day_patrol_mode) else ("Kembali ke Persimpangan Hutan Larangan" if not is_loop_forest else "Gerbang Batas Hutan Larangan")))
 		_spawn_invisible_interactable(
 			parent, "ExitGate", exit_label, "ch2_exit_gate",
 			Vector3(0.0, exit_y + 1.3, -113.4), Vector3(4.4, 2.6, 1.2), false, false

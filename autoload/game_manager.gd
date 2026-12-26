@@ -1064,7 +1064,7 @@ func reset_forest_loop_state() -> void:
 
 
 func sync_ch2_biome_progression() -> void:
-	if current_chapter != ChapterId.CHAPTER_2:
+	if current_chapter != ChapterId.CHAPTER_2 or ch2_day_patrol_mode:
 		return
 	var clean_visited: Array[int] = []
 	for v: int in ch2_visited_biomes:

@@ -4014,6 +4014,9 @@ func _trigger_instant_jumpscare(damage: float, reason: String) -> void:
 
 func _update_cave_stealth(delta: float) -> void:
 	_cave_hit_cooldown = maxf(0.0, _cave_hit_cooldown - delta)
+	if GameManager.ch2_day_patrol_mode:
+		_cave_noise_meter = 0.0
+		return
 	var has_cave_here: bool = (GameManager.ch2_cave_biome == int(GameManager.ch2_zone) and GameManager.ch2_cave_biome != 0)
 	if not has_cave_here:
 		_cave_noise_meter = 0.0
@@ -4049,6 +4052,10 @@ func _update_cave_stealth(delta: float) -> void:
 
 
 func _update_blackout_fog_event(delta: float) -> void:
+	if GameManager.ch2_day_patrol_mode:
+		_blackout_state = 0
+		_blackout_factor = 0.0
+		return
 	var has_cave_here: bool = (GameManager.ch2_cave_biome == int(GameManager.ch2_zone) and GameManager.ch2_cave_biome != 0)
 	var in_cave: bool = has_cave_here and player.global_position.z >= 81.5 and absf(player.global_position.x) < 17.5
 	if in_cave:

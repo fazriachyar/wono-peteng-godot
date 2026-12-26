@@ -2621,6 +2621,8 @@ func is_action_available(action_id: String) -> bool:
 			return day == 7 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV and ch1_day7_halte_checked and not ch1_day7_gate_checked
 		"enter_chapter_2":
 			return (day >= 7 and ch1_day3_radio_done) or (day == 3 and get_ch1_forage_count() >= 6 and not ch1_day3_forest_patrol_done and GameManager.is_peaceful_daytime() and not GameManager.ch2_returned_to_post)
+		"ch2b_hendra_ht":
+			return GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2B and not ch2b_hendra_ht_done
 		_:
 			return true
 
@@ -2735,6 +2737,7 @@ func handle_story_action(action_id: String) -> bool:
 			GameManager.push_notification("Kapak Dinas Diambil", "Kapak Polhut dari dinding dapur kini tersedia di Equipment & slot cepat.", 4.5)
 			inventory_updated.emit()
 			quest_updated.emit()
+			GameManager.save_game()
 			return true
 
 		"pickup_pembalak_golok":
@@ -2747,6 +2750,7 @@ func handle_story_action(action_id: String) -> bool:
 			GameManager.push_notification("Golok Pembalak Diambil", "Golok peninggalan pembalak liar kini tersimpan di ransel.", 4.5)
 			inventory_updated.emit()
 			quest_updated.emit()
+			GameManager.save_game()
 			return true
 
 		"pickup_jurang_kayu_sakti":
@@ -2759,6 +2763,7 @@ func handle_story_action(action_id: String) -> bool:
 			GameManager.push_notification("Kayu Sakti Ditemukan", "Sebatang kayu tua dari ujung Jurang Akar. Terasa hangat di tangan, namun langkah terasa lebih berat.", 5.0)
 			inventory_updated.emit()
 			quest_updated.emit()
+			GameManager.save_game()
 			return true
 
 		"pickup_rawa_belati_karat":
@@ -2771,6 +2776,7 @@ func handle_story_action(action_id: String) -> bool:
 			GameManager.push_notification("Belati Karat Ditemukan", "Belati tua dari dasar Rawa Kabut. Bilahnya berkarat pekat dan terasa perih bila terlalu lama digenggam.", 5.0)
 			inventory_updated.emit()
 			quest_updated.emit()
+			GameManager.save_game()
 			return true
 
 		"clear_yard_log_0", "clear_yard_log_1", "clear_yard_log_2", "clear_yard_log_3", "clear_yard_log_4", "clear_yard_log_5":
@@ -3752,10 +3758,14 @@ func handle_story_action(action_id: String) -> bool:
 				)
 				return false
 			GameManager.ch2_day_patrol_mode = false
+			if not ch2_clue_pembalak and not ch2_clue_jurang and not ch2_clue_rawa and not ch2_final_log_found:
+				GameManager.ch2_visited_biomes.clear()
+				GameManager.ch2_cave_biome = 0
 			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg")
 			_add_log("Hutan Larangan", "Memasuki Hutan Larangan untuk mencari petunjuk & Pemancar Darurat Pak Darma.")
 			GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_2)
 			quest_updated.emit()
+			GameManager.save_game()
 			return true
 
 		# === HARI 3 PATROLI SIANG 3 BIOMA HUTAN LARANGAN ===
@@ -3894,6 +3904,7 @@ func handle_story_action(action_id: String) -> bool:
 				GameManager.ch1_sub_zone = GameManager.Ch1SubZone.POS_SEKTOR_IV
 				GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_1)
 				quest_updated.emit()
+				GameManager.save_game()
 				if completed_d3_now:
 					GameManager.cutscene_requested.emit("ch1_day3_forest_patrol_done")
 				else:
@@ -3924,6 +3935,7 @@ func handle_story_action(action_id: String) -> bool:
 			_add_log("Radio HT Terputus di Jurang Kabut", "Pak Hendra sempat memanggil lewat HT melarang Bima ke Dukuh Sela, tapi sinyal langsung terputus statis di balik kabut jurang.")
 			GameManager.push_notification("Radio HT — Pak Hendra (Statis)", "\"Bima! Jangan ke Dukuh Sela, pulang seka— KRRRKK—\" [Sinyal terputus kabut jurang]", 7.0)
 			quest_updated.emit()
+			GameManager.save_game()
 			return true
 
 		"ch2b_enter_dukuh_sela":
