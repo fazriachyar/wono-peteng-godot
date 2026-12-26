@@ -7012,9 +7012,9 @@ func _update_day4_kalirejo_companions(delta: float) -> void:
 
 		# Teguran Jaka / Sari jika pemain menjauh dari arah objektif gang warga
 		_day4_offroute_cd = maxf(0.0, _day4_offroute_cd - delta)
-		var active_obj: Dictionary = QuestManager.get_active_objective()
+		var active_obj: Dictionary = QuestManager.get_active_objective_data()
 		var obj_id: String = str(active_obj.get("id", ""))
-		var obj_pos2: Vector2 = active_obj.get("pos", Vector2.ZERO) as Vector2
+		var obj_pos2: Vector2 = active_obj.get("target_pos", Vector2.ZERO) as Vector2
 		if obj_id in ["kalirejo_quest_sumur", "kalirejo_quest_lincak", "kalirejo_quest_sawah"]:
 			var obj_dist: float = Vector2(p_pos.x, p_pos.z).distance_to(obj_pos2)
 			if obj_id != _day4_last_obj_id:
