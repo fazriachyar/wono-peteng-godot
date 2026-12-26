@@ -698,6 +698,9 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 
 	# D) Pohon Pekarangan, Pagar Bambu Halaman, Hamparan Sawah Luas (Air + Padi MultiMesh + Saung) & Gunung Sela di Kejauhan
 	_build_kalirejo_living_landscape(hq_root, placed_buildings, is_ch1_day_mode, bark_mat, dark_wood_mat, wood_mat, ch5_roof_w)
+	_build_kalirejo_village_life_props(hq_root, is_ch1_day_mode, dark_wood_mat, wood_mat, conc_mat, bark_mat)
+	if is_ch1_day_mode:
+		_spawn_kalirejo_living_npcs(hq_root)
 
 	if is_ch1_day_mode:
 		var warung_floor_y: float = ch5_wy + 0.24
@@ -1719,8 +1722,8 @@ static func _build_kalirejo_living_landscape(
 					var sc_p: float = prng.randf_range(0.76, 1.12)
 					var pb: Basis = Basis(Vector3.UP, prng.randf_range(0.0, TAU)).scaled(Vector3(sc_p, sc_p * prng.randf_range(0.88, 1.18), sc_p))
 					paddy_xforms.append(Transform3D(pb, Vector3(jx, -0.15, jz)))
-				px += 1.05
-		pz += 0.92
+				px += 0.84
+		pz += 0.78
 
 	# Tambahkan rumput liar rimbun di kedua bahu pematang utama agar tanah pematang menyatu alami dengan sawah!
 	for gi: int in range(130):
@@ -1862,3 +1865,211 @@ static func _build_kalirejo_living_landscape(
 	sr_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sr_mmi.visibility_range_end = 0.0
 	land.add_child(sr_mmi)
+
+
+static func _build_kalirejo_village_life_props(
+	hq_root: Node3D,
+	is_ch1_day_mode: bool,
+	dark_wood_mat: StandardMaterial3D,
+	wood_mat: StandardMaterial3D,
+	conc_mat: StandardMaterial3D,
+	bark_mat: StandardMaterial3D
+) -> void:
+	var life: Node3D = Node3D.new()
+	life.name = "KalirejoVillageLifeProps"
+	hq_root.add_child(life)
+
+	var is_low: bool = GameManager.quality_low or GameManager.gfx_low_fx
+	var wire_mat: StandardMaterial3D = StandardMaterial3D.new()
+	wire_mat.albedo_color = Color(0.10, 0.11, 0.12)
+	wire_mat.roughness = 0.75
+	var lamp_mat: StandardMaterial3D = StandardMaterial3D.new()
+	lamp_mat.albedo_color = Color(0.98, 0.94, 0.82)
+	lamp_mat.emission_enabled = true
+	lamp_mat.emission = Color(1.0, 0.88, 0.58)
+	lamp_mat.emission_energy_multiplier = 0.70 if is_ch1_day_mode else 2.2
+	var cloth_mats: Array[StandardMaterial3D] = []
+	for col_c: Color in [
+		Color(0.76, 0.18, 0.18), Color(0.22, 0.44, 0.72),
+		Color(0.88, 0.84, 0.74), Color(0.24, 0.54, 0.34),
+		Color(0.82, 0.62, 0.20)
+	]:
+		var cm: StandardMaterial3D = StandardMaterial3D.new()
+		cm.albedo_color = col_c
+		cm.roughness = 0.88
+		cloth_mats.append(cm)
+	var pot_mat: StandardMaterial3D = StandardMaterial3D.new()
+	pot_mat.albedo_color = Color(0.62, 0.34, 0.22)
+	pot_mat.roughness = 0.86
+
+	# --- 1. TIANG LISTRIK KAYU, KABEL GANTUNG, & LAMPU GANG KAMPUNG (z = 46..136) ---
+	var pole_zs: Array[float] = [46.0, 64.0, 82.0, 100.0, 118.0, 134.0]
+	var prev_top: Vector3 = Vector3.ZERO
+	for pi: int in range(pole_zs.size()):
+		var pz: float = pole_zs[pi]
+		var side_p: float = -1.0 if (pi % 2 == 0) else 1.0
+		var px: float = TerrainBuilder.kalirejo_gang_x(pz) + side_p * 3.55
+		var py: float = TerrainBuilder.height_at(px, pz, false)
+		ChapterHelpers.spawn_box(life, "GangPole_%d" % pi, Vector3(px, py + 3.0, pz), Vector3(0.16, 6.0, 0.16), dark_wood_mat, true)
+		ChapterHelpers.spawn_box(life, "GangLampArm_%d" % pi, Vector3(px - side_p * 0.55, py + 5.25, pz), Vector3(1.10, 0.07, 0.07), dark_wood_mat, false)
+		ChapterHelpers.spawn_box(life, "GangLampBulb_%d" % pi, Vector3(px - side_p * 1.02, py + 5.12, pz), Vector3(0.24, 0.16, 0.24), lamp_mat, false)
+		var cur_top: Vector3 = Vector3(px, py + 5.75, pz)
+		if pi > 0:
+			var w_mid: Vector3 = (prev_top + cur_top) * 0.5
+			var w_len: float = prev_top.distance_to(cur_top)
+			var w_mi: MeshInstance3D = ChapterHelpers.spawn_box(life, "GangWire_%d" % pi, w_mid, Vector3(0.03, 0.03, w_len), wire_mat, false)
+			if w_len > 0.05:
+				w_mi.basis = Basis.looking_at((cur_top - prev_top) / w_len, Vector3.UP)
+		prev_top = cur_top
+
+	# --- 2. BENDERA KECIL MERAH-PUTIH MELINTANG DI ATAS GANG KAMPUNG (suasana desa Indonesia hidup!) ---
+	for f_idx: int in range(3):
+		var fz: float = [48.5, 76.5, 108.5][f_idx]
+		var gx_f: float = TerrainBuilder.kalirejo_gang_x(fz)
+		var fy: float = TerrainBuilder.height_at(gx_f, fz, false) + 4.35
+		ChapterHelpers.spawn_box(life, "PennantRope_%d" % f_idx, Vector3(gx_f, fy, fz), Vector3(7.6, 0.025, 0.025), wire_mat, false)
+		for bi: int in range(-4, 5):
+			var bx: float = gx_f + float(bi) * 0.78
+			var sag: float = (1.0 - pow(float(bi) / 4.5, 2.0)) * 0.22
+			var f_mat: StandardMaterial3D = cloth_mats[0] if (bi % 2 == 0) else cloth_mats[2]
+			ChapterHelpers.spawn_box(life, "Pennant_%d_%d" % [f_idx, bi + 5], Vector3(bx, fy - 0.16 - sag, fz), Vector3(0.26, 0.28, 0.02), f_mat, false)
+
+	# --- 3. 7 JEMURAN BAJU WARNA-WARNI & 8 BANGKU LINCAK HALAMAN DI SEPANJANG GANG ---
+	var laundry_zs: Array[float] = [56.0, 68.5, 81.0, 93.5, 105.0, 117.0, 127.5]
+	for li: int in range(laundry_zs.size()):
+		var lz: float = laundry_zs[li]
+		var side_l: float = 1.0 if (li % 2 == 0) else -1.0
+		var lx: float = TerrainBuilder.kalirejo_gang_x(lz) + side_l * 4.55
+		var ly: float = TerrainBuilder.height_at(lx, lz, false)
+		ChapterHelpers.spawn_box(life, "JemPostA_%d" % li, Vector3(lx, ly + 0.95, lz - 1.45), Vector3(0.08, 1.9, 0.08), dark_wood_mat, true)
+		ChapterHelpers.spawn_box(life, "JemPostB_%d" % li, Vector3(lx, ly + 0.95, lz + 1.45), Vector3(0.08, 1.9, 0.08), dark_wood_mat, true)
+		ChapterHelpers.spawn_box(life, "JemWire_%d" % li, Vector3(lx, ly + 1.78, lz), Vector3(0.025, 0.025, 2.9), wire_mat, false)
+		for ci: int in range(4):
+			var cz: float = lz - 0.95 + float(ci) * 0.64
+			var c_h: float = 0.62 if (ci % 2 == 0) else 0.78
+			ChapterHelpers.spawn_box(life, "Cloth_%d_%d" % [li, ci], Vector3(lx, ly + 1.75 - c_h * 0.5, cz), Vector3(0.04, c_h, 0.44), cloth_mats[(li + ci) % cloth_mats.size()], false)
+
+	var bench_zs: Array[float] = [53.5, 62.0, 72.5, 84.5, 96.0, 109.5, 121.0, 130.5]
+	for bni: int in range(bench_zs.size()):
+		var bz: float = bench_zs[bni]
+		var side_b: float = -1.0 if (bni % 2 == 0) else 1.0
+		var bx: float = TerrainBuilder.kalirejo_gang_x(bz) + side_b * 4.15
+		var by: float = TerrainBuilder.height_at(bx, bz, false)
+		ChapterHelpers.spawn_box(life, "LincakTop_%d" % bni, Vector3(bx, by + 0.48, bz), Vector3(0.72, 0.10, 2.05), wood_mat, true)
+		ChapterHelpers.spawn_box(life, "LincakLegA_%d" % bni, Vector3(bx, by + 0.24, bz - 0.78), Vector3(0.62, 0.48, 0.10), dark_wood_mat, false)
+		ChapterHelpers.spawn_box(life, "LincakLegB_%d" % bni, Vector3(bx, by + 0.24, bz + 0.78), Vector3(0.62, 0.48, 0.10), dark_wood_mat, false)
+
+	# --- 4. POT TANAMAN, BATU PIJAKAN, & SEMAK TROPIS RIMBUN DI TEPI HALAMAN (MultiMesh 1 draw call!) ---
+	var shrub_xforms: Array[Transform3D] = []
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 88124
+	var sz_cur: float = 44.0
+	while sz_cur <= 137.0:
+		var gx_s: float = TerrainBuilder.kalirejo_gang_x(sz_cur)
+		for side_s: float in [-1.0, 1.0]:
+			var sx: float = gx_s + side_s * rng.randf_range(2.85, 5.4)
+			var sy: float = TerrainBuilder.height_at(sx, sz_cur, false)
+			var sc_s: float = rng.randf_range(0.68, 1.22)
+			shrub_xforms.append(Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(sc_s, sc_s, sc_s)), Vector3(sx, sy - 0.04, sz_cur)))
+		if int(sz_cur) % 12 == 0:
+			var pot_x: float = gx_s - 3.65
+			var pot_y: float = TerrainBuilder.height_at(pot_x, sz_cur, false)
+			ChapterHelpers.spawn_box(life, "YardPot_%d" % int(sz_cur), Vector3(pot_x, pot_y + 0.24, sz_cur), Vector3(0.46, 0.48, 0.46), pot_mat, false)
+			shrub_xforms.append(Transform3D(Basis.from_scale(Vector3(0.55, 0.55, 0.55)), Vector3(pot_x, pot_y + 0.42, sz_cur)))
+			# Tumpukan kayu bakar kecil di seberang pot
+			var fw_x: float = gx_s + 4.85
+			var fw_y: float = TerrainBuilder.height_at(fw_x, sz_cur + 1.5, false)
+			ChapterHelpers.spawn_box(life, "Firewood_%d" % int(sz_cur), Vector3(fw_x, fw_y + 0.24, sz_cur + 1.5), Vector3(0.85, 0.46, 0.65), bark_mat, true)
+		sz_cur += 2.35
+
+	if not shrub_xforms.is_empty():
+		var sh_sh_path: String = "res://shaders/wind_grass_card_low.gdshader" if is_low else "res://shaders/wind_grass_card.gdshader"
+		var sh_mat: ShaderMaterial = ShaderMaterial.new()
+		sh_mat.shader = ResourceLoader.load(sh_sh_path) as Shader
+		sh_mat.set_shader_parameter("low_quality", is_low)
+		var sh_tex_path: String = "res://assets/textures/shrub_bush_alpha.png" if ResourceLoader.exists("res://assets/textures/shrub_bush_alpha.png") else "res://assets/textures/grass_tuft_alpha.png"
+		if ResourceLoader.exists(sh_tex_path):
+			sh_mat.set_shader_parameter("albedo_texture", ResourceLoader.load(sh_tex_path))
+		sh_mat.set_shader_parameter("tint_color", Color(0.36, 0.52, 0.24, 1.0) if is_ch1_day_mode else Color(0.14, 0.22, 0.12, 1.0))
+		sh_mat.set_shader_parameter("dry_tint_color", Color(0.46, 0.56, 0.26, 1.0) if is_ch1_day_mode else Color(0.18, 0.24, 0.14, 1.0))
+		sh_mat.set_shader_parameter("player_pos", Vector3(10.0, 0.0, 90.0))
+		sh_mat.set_shader_parameter("fade_start", 85.0)
+		sh_mat.set_shader_parameter("fade_end", 125.0)
+		sh_mat.set_shader_parameter("cloud_shadow_strength", 0.0)
+		var sh_mm: MultiMesh = MultiMesh.new()
+		sh_mm.transform_format = MultiMesh.TRANSFORM_3D
+		sh_mm.mesh = _build_crossed_paddy_mesh(0.55, 0.92)
+		sh_mm.instance_count = shrub_xforms.size()
+		for i: int in range(shrub_xforms.size()):
+			sh_mm.set_instance_transform(i, shrub_xforms[i])
+		var sh_mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		sh_mmi.name = "KalirejoYardShrubsMM"
+		sh_mmi.multimesh = sh_mm
+		sh_mmi.material_override = sh_mat
+		sh_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sh_mmi.visibility_range_end = 75.0
+		life.add_child(sh_mmi)
+
+	# --- 5. ORANG-ORANGAN SAWAH (SCARECROW) BERCAPING DI TENGAH PETAK SAWAH ---
+	var gx_end: float = TerrainBuilder.kalirejo_gang_x(140.0)
+	var sc_pos: Vector3 = Vector3(gx_end - 8.2, -0.15, 152.5)
+	var scarecrow: Node3D = Node3D.new()
+	scarecrow.name = "SawahScarecrow"
+	scarecrow.position = sc_pos
+	scarecrow.rotation_degrees.y = 18.0
+	life.add_child(scarecrow)
+	ChapterHelpers.spawn_box(scarecrow, "PoleV", Vector3(0.0, 1.05, 0.0), Vector3(0.08, 2.25, 0.08), dark_wood_mat, false)
+	ChapterHelpers.spawn_box(scarecrow, "PoleH", Vector3(0.0, 1.55, 0.0), Vector3(1.55, 0.07, 0.07), dark_wood_mat, false)
+	ChapterHelpers.spawn_box(scarecrow, "Shirt", Vector3(0.0, 1.32, 0.0), Vector3(0.62, 0.68, 0.22), cloth_mats[1], false)
+	ChapterHelpers.spawn_box(scarecrow, "Head", Vector3(0.0, 1.85, 0.0), Vector3(0.28, 0.28, 0.28), conc_mat, false)
+	var caping_mesh: CylinderMesh = CylinderMesh.new()
+	caping_mesh.top_radius = 0.04
+	caping_mesh.bottom_radius = 0.42
+	caping_mesh.height = 0.24
+	caping_mesh.radial_segments = 10
+	var caping_mi: MeshInstance3D = MeshInstance3D.new()
+	caping_mi.name = "CapingHat"
+	caping_mi.mesh = caping_mesh
+	caping_mi.material_override = wood_mat
+	caping_mi.position = Vector3(0.0, 2.08, 0.0)
+	scarecrow.add_child(caping_mi)
+
+
+static func _spawn_kalirejo_living_npcs(hq_root: Node3D) -> void:
+	# 16 NPC Warga Aktif di Ruko, Gang Kampung, Sumur, Lincak, Saung Sawah & Pematang agar Desa Kalirejo terasa benar-benar hidup!
+	var gx_end: float = TerrainBuilder.kalirejo_gang_x(140.0)
+	var crowd_defs: Array[Dictionary] = [
+		# A) Ruko & Warung Pinggir Jalan Raya (4 warga berbelanja & jaga toko)
+		{"name": "NPC_PenjagaRukoBarat", "glb": "res://assets/models/npcs/npc_warung_keeper.glb", "x": -16.5, "z": 38.6, "y_off": 0.30, "yaw": 180.0, "anim": "Idle_FoldArms", "pool": PackedStringArray(["Idle_FoldArms", "Idle", "PickUp_Table"]), "talk": "Idle_Talking", "prompt": "Sapa Pemilik Toko Kelontong", "act": "npc_talk_slamet"},
+		{"name": "NPC_PembeliWarungKopi", "glb": "res://assets/models/npcs/npc_warga_1.glb", "x": -25.4, "z": 36.8, "y_off": 0.0, "yaw": 15.0, "anim": "Idle_Talking", "pool": PackedStringArray(["Idle_Talking", "Idle", "Yes"]), "talk": "Idle_Talking", "prompt": "Sapa Warga di Warung Kopi", "act": "npc_talk_teguh"},
+		{"name": "NPC_MontirBengkel", "glb": "res://assets/models/npcs/npc_sopir_bus.glb", "x": 27.6, "z": 36.9, "y_off": 0.0, "yaw": 170.0, "anim": "Interact", "pool": PackedStringArray(["Interact", "Idle", "Idle_FoldArms"]), "talk": "Idle_Talking", "prompt": "Sapa Montir Bengkel Desa", "act": "npc_talk_udin"},
+		{"name": "NPC_PembeliSembako", "glb": "res://assets/models/npcs/npc_warga_2.glb", "x": 19.6, "z": 36.8, "y_off": 0.30, "yaw": -25.0, "anim": "breathing_idle", "pool": PackedStringArray(["breathing_idle", "Idle", "Yes"]), "talk": "Idle_Talking", "prompt": "Sapa Warga Belanja Sembako", "act": "npc_talk_karno"},
+		# B) Pasangan Warga Ngobrol di Sepanjang Gang Tanah (6 warga)
+		{"name": "NPC_GangChat1A", "glb": "res://assets/models/npcs/npc_warga_1.glb", "x": TerrainBuilder.kalirejo_gang_x(58.0) - 2.2, "z": 58.0, "y_off": 0.0, "yaw": 80.0, "anim": "Idle_Talking", "pool": PackedStringArray(["Idle_Talking", "Yes", "Idle"]), "talk": "Idle_Talking", "prompt": "Sapa Bapak Warga Kampung", "act": "npc_talk_teguh"},
+		{"name": "NPC_GangChat1B", "glb": "res://assets/models/npcs/npc_warga_3.glb", "x": TerrainBuilder.kalirejo_gang_x(58.5) - 0.8, "z": 58.6, "y_off": 0.0, "yaw": -105.0, "anim": "Idle_FoldArms", "pool": PackedStringArray(["Idle_FoldArms", "Yes", "Idle_Talking"]), "talk": "Idle_Talking", "prompt": "Sapa Sesepuh Gang Kampung", "act": "npc_talk_wiro"},
+		{"name": "NPC_SumurIbuA", "glb": "res://assets/models/npcs/npc_warga_2.glb", "x": TerrainBuilder.kalirejo_gang_x(78.0) - 3.6, "z": 77.6, "y_off": 0.0, "yaw": -85.0, "anim": "Interact", "pool": PackedStringArray(["Interact", "Idle_Talking", "Yes"]), "talk": "Idle_Talking", "prompt": "Sapa Ibu di Sumur Kampung", "act": "npc_talk_karno"},
+		{"name": "NPC_SumurIbuB", "glb": "res://assets/models/npcs/npc_resepsionis.glb", "x": TerrainBuilder.kalirejo_gang_x(78.0) - 3.4, "z": 79.1, "y_off": 0.0, "yaw": -135.0, "anim": "Idle_Talking", "pool": PackedStringArray(["Idle_Talking", "Idle", "Yes"]), "talk": "Idle_Talking", "prompt": "Sapa Tetangga di Dekat Sumur", "act": "npc_talk_karno"},
+		{"name": "NPC_GangChat2A", "glb": "res://assets/models/npcs/npc_phantom_village.glb", "x": TerrainBuilder.kalirejo_gang_x(102.0) + 2.3, "z": 102.0, "y_off": 0.0, "yaw": -75.0, "anim": "Idle_Talking", "pool": PackedStringArray(["Idle_Talking", "Idle", "Yes"]), "talk": "Idle_Talking", "prompt": "Sapa Pemuda Kampung", "act": "npc_talk_teguh"},
+		{"name": "NPC_GangChat2B", "glb": "res://assets/models/npcs/npc_warga_1.glb", "x": TerrainBuilder.kalirejo_gang_x(102.8) + 1.0, "z": 102.8, "y_off": 0.0, "yaw": 105.0, "anim": "Idle_FoldArms", "pool": PackedStringArray(["Idle_FoldArms", "Yes", "Idle"]), "talk": "Idle_Talking", "prompt": "Sapa Warga Ujung Gang", "act": "npc_talk_udin"},
+		# C) Warga Duduk Santai di Lincak/Bangku Halaman (3 warga)
+		{"name": "NPC_LincakSit1", "glb": "res://assets/models/npcs/npc_phantom_swamp.glb", "x": TerrainBuilder.kalirejo_gang_x(62.0) + 4.0, "z": 62.0, "y_off": 0.0, "yaw": -90.0, "anim": "Sitting_Idle", "pool": PackedStringArray(["Sitting_Idle", "Sitting_Talking"]), "talk": "Sitting_Talking", "prompt": "Sapa Warga Santai di Lincak", "act": "npc_talk_karno"},
+		{"name": "NPC_LincakSit2", "glb": "res://assets/models/npcs/npc_warga_3.glb", "x": TerrainBuilder.kalirejo_gang_x(84.5) + 4.0, "z": 84.5, "y_off": 0.0, "yaw": -90.0, "anim": "Sitting_Idle", "pool": PackedStringArray(["Sitting_Idle", "Sitting_Talking"]), "talk": "Sitting_Talking", "prompt": "Sapa Mbah yang Istirahat di Teras", "act": "npc_talk_wiro"},
+		{"name": "NPC_LincakSit3", "glb": "res://assets/models/npcs/npc_warga_2.glb", "x": TerrainBuilder.kalirejo_gang_x(121.0) - 4.0, "z": 121.0, "y_off": 0.0, "yaw": 90.0, "anim": "Sitting_Idle", "pool": PackedStringArray(["Sitting_Idle", "Sitting_Talking"]), "talk": "Sitting_Talking", "prompt": "Sapa Ibu di Dekat Sawah", "act": "npc_talk_karno"},
+		# D) Petani di Sawah & Saung Sawah (3 petani!)
+		{"name": "NPC_PetaniSaung1", "glb": "res://assets/models/npcs/npc_warga_1.glb", "x": gx_end + 7.9, "z": 141.6, "y_off": 0.56, "yaw": 25.0, "anim": "Sitting_Idle", "pool": PackedStringArray(["Sitting_Idle", "Sitting_Talking"]), "talk": "Sitting_Talking", "prompt": "Sapa Petani di Saung Sawah", "act": "npc_talk_teguh"},
+		{"name": "NPC_PetaniSaung2", "glb": "res://assets/models/npcs/npc_phantom_bridge.glb", "x": gx_end + 9.1, "z": 141.8, "y_off": 0.56, "yaw": -45.0, "anim": "Idle_Talking", "pool": PackedStringArray(["Idle_Talking", "Idle_FoldArms", "Yes"]), "talk": "Idle_Talking", "prompt": "Sapa Petani Istirahat di Saung", "act": "npc_talk_slamet"},
+		{"name": "NPC_PetaniPematang", "glb": "res://assets/models/npcs/npc_warga_3.glb", "x": gx_end + sin((148.5 - 140.0) * 0.085) * 1.45 - 0.15, "z": 148.5, "y_off": 0.10, "yaw": 95.0, "anim": "Interact", "pool": PackedStringArray(["Interact", "Idle", "Idle_FoldArms"]), "talk": "Idle_Talking", "prompt": "Sapa Petani yang Mengatur Air Sawah", "act": "npc_talk_wiro"},
+	]
+	for cd: Dictionary in crowd_defs:
+		var cx: float = float(cd["x"])
+		var cz: float = float(cd["z"])
+		var cy: float = TerrainBuilder.height_at(cx, cz, false) + float(cd["y_off"])
+		var nd: Dictionary = ChapterHelpers.spawn_npc(
+			hq_root, str(cd["name"]), str(cd["glb"]),
+			Vector3(cx, cy, cz), float(cd["yaw"]), str(cd["anim"]),
+			str(cd["prompt"]), str(cd["act"]), 1.0, ""
+		)
+		ChapterHelpers.configure_dynamic_npc(nd, cd["pool"] as PackedStringArray, str(cd["talk"]))
+		var inter_c: Interactable = nd.get("interact", null) as Interactable
+		if inter_c != null:
+			inter_c.one_shot = false

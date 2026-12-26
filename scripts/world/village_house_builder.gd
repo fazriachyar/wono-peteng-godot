@@ -72,15 +72,15 @@ static func _get_cached_mats() -> Dictionary:
 	awning_yellow.roughness = 0.78
 
 	_mat_cache = {
-		# Dinding plester tembok & bata ekspos Indonesia realistis (bukan papan kayu kuning!)
-		"wall_cream": WorldBuilder._triplanar_mat("res://assets/textures/ch5_office_plaster_80s.jpg", Color(0.88, 0.85, 0.78), 0.88, 0.42),
-		"wall_sage": WorldBuilder._triplanar_mat("res://assets/textures/village_house_wall.png", Color(0.74, 0.80, 0.72), 0.88, 0.42),
-		"wall_sky": WorldBuilder._triplanar_mat("res://assets/textures/ch5_office_wall.png", Color(0.76, 0.82, 0.86), 0.88, 0.42),
-		"wall_peach": WorldBuilder._triplanar_mat("res://assets/textures/ch5_office_plaster_80s.jpg", Color(0.86, 0.76, 0.67), 0.88, 0.42),
-		"wall_butter": WorldBuilder._triplanar_mat("res://assets/textures/ch4_depot_brick_aged.jpg", Color(0.80, 0.64, 0.56), 0.90, 0.50),
+		# Dinding plester tembok polos & bata ekspos rumah kampung Indonesia (nol garis strip kantor!)
+		"wall_cream": WorldBuilder._triplanar_mat("res://assets/textures/weathered_wall.png", Color(0.90, 0.86, 0.77), 0.88, 0.42),
+		"wall_sage": WorldBuilder._triplanar_mat("res://assets/textures/village_house_wall.png", Color(0.75, 0.81, 0.73), 0.88, 0.42),
+		"wall_sky": WorldBuilder._triplanar_mat("res://assets/textures/ch5_office_wall.png", Color(0.77, 0.83, 0.87), 0.88, 0.42),
+		"wall_peach": WorldBuilder._triplanar_mat("res://assets/textures/weathered_wall.png", Color(0.87, 0.75, 0.64), 0.88, 0.42),
+		"wall_butter": WorldBuilder._triplanar_mat("res://assets/textures/ch4_depot_brick_aged.jpg", Color(0.78, 0.60, 0.50), 0.90, 0.50),
 		"wall_weathered": WorldBuilder._triplanar_mat("res://assets/textures/house_wall_ext.png", Color(0.48, 0.47, 0.43), 0.95, 0.36),
-		"wall_int": WorldBuilder._triplanar_mat("res://assets/textures/ch5_office_plaster_80s.jpg", Color(0.88, 0.86, 0.81), 0.86, 0.44),
-		"wall_int_dark": WorldBuilder._triplanar_mat("res://assets/textures/ch5_office_plaster_80s.jpg", Color(0.46, 0.44, 0.41), 0.92, 0.44),
+		"wall_int": WorldBuilder._triplanar_mat("res://assets/textures/weathered_wall.png", Color(0.90, 0.88, 0.82), 0.86, 0.44),
+		"wall_int_dark": WorldBuilder._triplanar_mat("res://assets/textures/weathered_wall.png", Color(0.46, 0.44, 0.41), 0.92, 0.44),
 		"wood_teak": WorldBuilder._triplanar_mat("res://assets/textures/wood_teak.png", Color(0.62, 0.50, 0.38), 0.80, 0.52),
 		"wood_beam": WorldBuilder._triplanar_mat("res://assets/textures/house_wood_beam.png", Color(0.54, 0.46, 0.38), 0.84, 0.45),
 		"wood_aged": WorldBuilder._triplanar_mat("res://assets/textures/village_wood_aged.png", Color(0.66, 0.52, 0.38), 0.88, 0.55),

@@ -722,7 +722,8 @@ func _start_grass_job(cur_xz: Vector2, immediate: bool) -> void:
 	_grass_job_center = cur_xz
 	_grass_job_cell = cell
 	_grass_job_r2 = r * r
-	_grass_job_half_extent = 128.0 if (not _current_is_ch2 and TerrainBuilder.active_chapter == 4) else (122.0 if (_current_is_ch2 or TerrainBuilder.active_chapter == 8) else 104.0)
+	var is_kalirejo_g: bool = (not _current_is_ch2) and ((GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV) or TerrainBuilder.active_chapter == 5)
+	_grass_job_half_extent = 196.0 if is_kalirejo_g else (128.0 if (not _current_is_ch2 and TerrainBuilder.active_chapter == 4) else (122.0 if (_current_is_ch2 or TerrainBuilder.active_chapter == 8) else 104.0))
 	_grass_job_min_gx = int(floorf((cur_xz.x - r) / cell))
 	_grass_job_max_gx = int(ceilf((cur_xz.x + r) / cell))
 	_grass_job_gz = int(floorf((cur_xz.y - r) / cell))
@@ -848,7 +849,8 @@ func _start_grass_far_job(far_xz: Vector2, near_xz: Vector2, immediate: bool) ->
 	_grass_far_job_cell = cell
 	_grass_far_job_r2 = r * r
 	_grass_far_job_inner_r2 = _dyn_grass_far_inner * _dyn_grass_far_inner
-	_grass_far_job_half_extent = 128.0 if (not _current_is_ch2 and TerrainBuilder.active_chapter == 4) else (122.0 if (_current_is_ch2 or TerrainBuilder.active_chapter == 8) else 104.0)
+	var is_kalirejo_fg: bool = (not _current_is_ch2) and ((GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV) or TerrainBuilder.active_chapter == 5)
+	_grass_far_job_half_extent = 196.0 if is_kalirejo_fg else (128.0 if (not _current_is_ch2 and TerrainBuilder.active_chapter == 4) else (122.0 if (_current_is_ch2 or TerrainBuilder.active_chapter == 8) else 104.0))
 	_grass_far_job_min_gx = int(floorf((far_xz.x - r) / cell))
 	_grass_far_job_max_gx = int(ceilf((far_xz.x + r) / cell))
 	_grass_far_job_gz = int(floorf((far_xz.y - r) / cell))
