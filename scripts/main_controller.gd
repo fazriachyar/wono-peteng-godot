@@ -2072,31 +2072,33 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 		"ch1_day4_sawah_meet":
 			_story_cs_duration = 45.5
 			var gx_sw: float = TerrainBuilder.kalirejo_gang_x(140.0)
-			var px_sw: float = gx_sw + sin((148.5 - 140.0) * 0.085) * 1.45 - 0.15
-			var py_sw: float = TerrainBuilder.height_at(px_sw, 148.5, false) + 0.10
-			var b_sw_pos: Vector3 = Vector3(px_sw - 0.25, TerrainBuilder.height_at(px_sw - 0.25, 146.1, false) + 0.06, 146.1)
+			var road_x_sw: float = gx_sw + sin((148.5 - 140.0) * 0.085) * 1.45
+			var px_sw: float = road_x_sw + 1.05
+			var py_sw: float = _kalirejo_surface_y(px_sw, 148.5)
+			var b_sw_pos: Vector3 = Vector3(road_x_sw - 0.15, _kalirejo_surface_y(road_x_sw - 0.15, 146.3), 146.3)
 			_spawn_story_bima(b_sw_pos, atan2(px_sw - b_sw_pos.x, 148.5 - b_sw_pos.z), "talking")
 			if _ch1_sub_npcs.has("jaka") and _ch1_sub_npcs["jaka"] is Dictionary:
 				var j_sw: Node3D = _ch1_sub_npcs["jaka"].get("node", null) as Node3D
 				if is_instance_valid(j_sw):
-					j_sw.position = Vector3(px_sw - 1.55, TerrainBuilder.height_at(px_sw - 1.55, 146.6, false) + 0.06, 146.6)
+					j_sw.position = Vector3(road_x_sw - 1.25, _kalirejo_surface_y(road_x_sw - 1.25, 146.8), 146.8)
 					j_sw.rotation.y = atan2(px_sw - j_sw.position.x, 148.5 - j_sw.position.z)
 				WorldBuilder.play_npc_animation(_ch1_sub_npcs["jaka"].get("anim", null) as AnimationPlayer, "idle")
 			if _ch1_sub_npcs.has("sari") and _ch1_sub_npcs["sari"] is Dictionary:
 				var s_sw: Node3D = _ch1_sub_npcs["sari"].get("node", null) as Node3D
 				if is_instance_valid(s_sw):
-					s_sw.position = Vector3(px_sw + 1.25, TerrainBuilder.height_at(px_sw + 1.25, 146.6, false) + 0.06, 146.6)
+					s_sw.position = Vector3(road_x_sw + 0.95, _kalirejo_surface_y(road_x_sw + 0.95, 146.5), 146.5)
 					s_sw.rotation.y = atan2(px_sw - s_sw.position.x, 148.5 - s_sw.position.z)
 				WorldBuilder.play_npc_animation(_ch1_sub_npcs["sari"].get("anim", null) as AnimationPlayer, "idle")
 			if _ch1_sub_npcs.has("pardi") and _ch1_sub_npcs["pardi"] is Dictionary:
 				var p_sw: Node3D = _ch1_sub_npcs["pardi"].get("node", null) as Node3D
 				if is_instance_valid(p_sw):
+					p_sw.position = Vector3(px_sw, py_sw, 148.5)
 					p_sw.rotation.y = atan2(b_sw_pos.x - p_sw.position.x, b_sw_pos.z - p_sw.position.z)
 				WorldBuilder.play_npc_animation(_ch1_sub_npcs["pardi"].get("anim", null) as AnimationPlayer, "Idle")
-			_story_cs_cam_start = Vector3(px_sw + 2.8, py_sw + 1.75, 144.4)
-			_story_cs_cam_end = Vector3(px_sw - 2.6, py_sw + 1.68, 144.8)
-			_story_cs_look_start = Vector3(px_sw, py_sw + 1.35, 148.0)
-			_story_cs_look_end = Vector3(px_sw - 0.1, py_sw + 1.35, 147.2)
+			_story_cs_cam_start = Vector3(road_x_sw + 2.4, py_sw + 1.75, 144.2)
+			_story_cs_cam_end = Vector3(road_x_sw - 2.6, py_sw + 1.68, 144.6)
+			_story_cs_look_start = Vector3(road_x_sw + 0.55, py_sw + 1.35, 148.0)
+			_story_cs_look_end = Vector3(road_x_sw + 0.15, py_sw + 1.35, 147.2)
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_sawah_bima.ogg", -1.0)
 			subtitle = "Bima: \"Permisi, Mas Pardi? Saya Bima, polhut baru Pos Sektor Empat, ini teman saya Jaka dan Sari. Kata Pak Slamet di warung, Mas punya busi cadangan mesin pompa air dua tak ya? Genset pos lagi butuh banget buat jaga-jaga badai malam ini.\""
 		"ch1_bus_to_office":
@@ -6919,6 +6921,10 @@ func _kalirejo_surface_y(x: float, z: float) -> float:
 	if absf(x) <= 5.95 and z >= 36.2 and z <= 44.4:
 		var warung_slab_y: float = TerrainBuilder.height_at(0.0, 40.5, false) + 0.24
 		return maxf(ty, warung_slab_y)
+	if z >= 138.5 and z <= 194.0:
+		var road_cx: float = TerrainBuilder.kalirejo_gang_x(140.0) + sin((z - 140.0) * 0.085) * 1.45
+		if absf(x - road_cx) <= 2.25:
+			return maxf(ty, 0.11)
 	return ty
 
 

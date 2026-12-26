@@ -187,9 +187,11 @@ static func is_in_kalirejo_building_or_path(x: float, z: float, margin: float = 
 	# Zebra cross, Halte bus & pelataran Warung Kalirejo
 	if x >= -8.0 and x <= 6.8 and z >= 28.0 and z <= 45.2:
 		return true
-	# Jalan setapak tanah berkelok Gang Kampung Kalirejo (hanya badan jalan selebar ~2.25m dari tengah!)
-	if z >= 29.0 and z <= 141.5 and absf(x - kalirejo_gang_x(z)) < 1.85:
-		return true
+	# Jalan setapak tanah berkelok Gang Kampung Kalirejo (melebar mulus di mulut jalan sawah penghubung z=134..141.5)
+	if z >= 29.0 and z <= 141.5:
+		var gang_clear_w: float = lerpf(1.85, 2.25, smoothstep(134.0, 140.5, z))
+		if absf(x - kalirejo_gang_x(z)) < gang_clear_w:
+			return true
 	# Cekungan air sawah (padi sudah punya MultiMesh sendiri; pematang tetap ditumbuhi rumput bahu!)
 	if z >= 141.2 and z <= 192.5 and absf(x) <= 70.0:
 		return true

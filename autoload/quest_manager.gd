@@ -1433,7 +1433,7 @@ func get_active_objective_data() -> Dictionary:
 				"Petani pompa air sudah turun ke pematang sawah belakang kampung. Jalan sampai ujung selatan gang bersama Jaka & Sari untuk mendapatkan busi genset cadangan.",
 				"Pematang & Saung Sawah (ujung selatan Desa Kalirejo)",
 				"",
-				Vector2(TerrainBuilder.kalirejo_gang_x(140.0), 148.5)
+				Vector2(TerrainBuilder.kalirejo_gang_x(140.0) + sin((148.5 - 140.0) * 0.085) * 1.45 + 1.05, 148.5)
 			)
 		if not ch1_day4_returned_post:
 			return _make_obj(

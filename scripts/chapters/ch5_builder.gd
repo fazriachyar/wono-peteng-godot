@@ -1704,7 +1704,9 @@ static func _build_kalirejo_living_landscape(
 
 	# --- 3. HAMPARAN SAWAH FOTOREALISTIS (AIR SHADER FRESNEL + PEMATANG TANAH ORGANIK + PADI RAPAT + PANCURAN BAMBU) ---
 	var gx_end: float = TerrainBuilder.kalirejo_gang_x(140.0)
-	var spout_splash: Vector3 = Vector3(gx_end + 1.85, -0.13, 148.5)
+	var road_x_pardi: float = gx_end + sin((148.5 - 140.0) * 0.085) * 1.45
+	var sp_x: float = road_x_pardi + 1.78
+	var spout_splash: Vector3 = Vector3(sp_x + 1.38, -0.13, 148.5)
 
 	# A) Permukaan Air Sawah dengan shader refleksi langit & riak angin + percikan pancuran bambu
 	var water_mat: ShaderMaterial = ShaderMaterial.new()
@@ -1733,11 +1735,12 @@ static func _build_kalirejo_living_landscape(
 	)
 	var main_dike_pts: Array[Vector3] = []
 	var dike_grass_xforms: Array[Transform3D] = []
-	for di: int in range(18):
-		var dz_m: float = lerpf(139.5, 192.0, float(di) / 17.0)
+	for di: int in range(22):
+		var dz_m: float = lerpf(138.5, 194.0, float(di) / 21.0)
 		var dx_m: float = gx_end + sin((dz_m - 140.0) * 0.085) * 1.45
 		main_dike_pts.append(Vector3(dx_m, 0.0, dz_m))
-	_spawn_organic_pematang(land, "SawahMainDike", main_dike_pts, 1.35, 2.35, dike_mat, true)
+	# Jalan tanah lebar penghubung Desa Kalirejo ke Desa Sela (top 3.8m, bahu dasar 5.4m)
+	_spawn_organic_pematang(land, "SawahMainDike", main_dike_pts, 3.80, 5.40, dike_mat, true)
 
 	# Pematang samping utara-selatan & pematang melintang pembagi petak sawah
 	var side_dike_xs: Array[float] = [-52.0, -24.0, 34.0, 60.0]
@@ -1760,8 +1763,7 @@ static func _build_kalirejo_living_landscape(
 			cpts.append(Vector3(cx_m, 0.0, cz_m))
 		_spawn_organic_pematang(land, "SawahCrossDike_%d" % cdi, cpts, 0.85, 1.75, dike_mat, true)
 
-	# C) Pancuran Air Bambu Tradisional (mengalirkan air ke petak sawah di samping pematang utama seperti foto referensi!)
-	var sp_x: float = gx_end + 0.55
+	# C) Pancuran Air Bambu Tradisional (mengalirkan air ke petak sawah di tepi timur jalan tanah penghubung)
 	var spout_pipe: MeshInstance3D = ChapterHelpers.spawn_box(land, "SawahBambooSpout", Vector3(sp_x + 0.45, 0.34, 148.5), Vector3(1.15, 0.11, 0.11), dark_wood_mat, false)
 	spout_pipe.rotation_degrees.z = -12.0
 	ChapterHelpers.spawn_box(land, "SawahBambooProp", Vector3(sp_x + 0.55, 0.14, 148.5), Vector3(0.08, 0.42, 0.08), dark_wood_mat, false)
@@ -1816,7 +1818,7 @@ static func _build_kalirejo_living_landscape(
 			var px: float = -64.0
 			var col_idx: int = 0
 			while px <= 64.0:
-				var near_ns: bool = absf(px - main_x_at_z) < 1.48
+				var near_ns: bool = absf(px - main_x_at_z) < 2.95
 				if not near_ns:
 					for sdi2: int in range(side_dike_xs.size()):
 						var sx_l: float = side_dike_xs[sdi2] + sin(pz * 0.07 + float(sdi2)) * 0.95
@@ -1874,10 +1876,10 @@ static func _build_kalirejo_living_landscape(
 	dike_weed_mat.set_shader_parameter("cloud_shadow_strength", 0.0)
 
 	for gi: int in range(180):
-		var gz_d: float = lerpf(139.8, 191.2, float(gi) / 179.0)
+		var gz_d: float = lerpf(139.2, 192.5, float(gi) / 179.0)
 		var gx_d: float = gx_end + sin((gz_d - 140.0) * 0.085) * 1.45
 		for side_g: float in [-1.0, 1.0]:
-			var off_g: float = side_g * prng.randf_range(0.62, 0.96)
+			var off_g: float = side_g * prng.randf_range(1.98, 2.62)
 			var sc_g: float = prng.randf_range(0.54, 0.86)
 			var gb: Basis = Basis(Vector3.UP, prng.randf_range(0.0, TAU)).scaled(Vector3(sc_g, sc_g * prng.randf_range(0.55, 0.80), sc_g))
 			dike_grass_xforms.append(Transform3D(gb, Vector3(gx_d + off_g, -0.04, gz_d + prng.randf_range(-0.18, 0.18))))
@@ -1886,6 +1888,9 @@ static func _build_kalirejo_living_landscape(
 		for cj2: int in range(44):
 			var cx_w: float = lerpf(-58.0, 58.0, float(cj2) / 43.0)
 			var cz_cur: float = cz_w + sin(cx_w * 0.055 + float(cdi3) * 1.3) * 0.75
+			var main_x_cw: float = gx_end + sin((cz_cur - 140.0) * 0.085) * 1.45
+			if absf(cx_w - main_x_cw) < 2.35:
+				continue
 			var off_z: float = (1.0 if (cj2 % 2 == 0) else -1.0) * prng.randf_range(0.45, 0.72)
 			var sc_c: float = prng.randf_range(0.52, 0.82)
 			var cb: Basis = Basis(Vector3.UP, prng.randf_range(0.0, TAU)).scaled(Vector3(sc_c, sc_c * 0.62, sc_c))
@@ -2445,7 +2450,7 @@ static func _spawn_kalirejo_living_npcs(hq_root: Node3D, sub_npcs: Dictionary = 
 		# D) Petani di Sawah & Saung Sawah (3 petani!)
 		{"name": "NPC_PetaniSaung1", "glb": "res://assets/models/npcs/npc_pak_tarno_saung.glb", "x": gx_end + 7.9, "z": 141.6, "y_off": 0.56, "yaw": 25.0, "anim": "Sitting_Idle", "pool": PackedStringArray(["Sitting_Idle", "Sitting_Talking"]), "talk": "Sitting_Talking", "prompt": "Sapa Pak Tarno (Petani Saung Sawah)", "act": "npc_talk_pak_tarno"},
 		{"name": "NPC_PetaniSaung2", "glb": "res://assets/models/npcs/npc_kang_ujang_saung.glb", "x": gx_end + 9.1, "z": 141.8, "y_off": 0.56, "yaw": -45.0, "anim": "Idle_Talking", "pool": PackedStringArray(["Idle_Talking", "Idle_FoldArms", "Yes"]), "talk": "Idle_Talking", "prompt": "Sapa Kang Ujang (Petani Saung)", "act": "npc_talk_kang_ujang"},
-		{"name": "NPC_PetaniPematang", "glb": "res://assets/models/npcs/npc_mas_pardi_sawah.glb", "x": gx_end + sin((148.5 - 140.0) * 0.085) * 1.45 - 0.15, "z": 148.5, "y_off": 0.10, "yaw": 95.0, "anim": "Interact", "pool": PackedStringArray(["Interact", "Idle", "Idle_FoldArms"]), "talk": "Idle_Talking", "prompt": "Temui Mas Pardi (Petani Pompa Air)", "act": "kalirejo_quest_sawah"},
+		{"name": "NPC_PetaniPematang", "glb": "res://assets/models/npcs/npc_mas_pardi_sawah.glb", "x": gx_end + sin((148.5 - 140.0) * 0.085) * 1.45 + 1.05, "z": 148.5, "y_off": 0.35, "yaw": -55.0, "anim": "Interact", "pool": PackedStringArray(["Interact", "Idle", "Idle_FoldArms"]), "talk": "Idle_Talking", "prompt": "Temui Mas Pardi (Petani Pompa Air)", "act": "kalirejo_quest_sawah"},
 	]
 	for cd: Dictionary in crowd_defs:
 		if active_wp == int(GameManager.WorldPhase.UNEASY) and not uneasy_keep.has(str(cd["name"])):
