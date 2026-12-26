@@ -831,7 +831,7 @@ func transition_to_chapter(new_chapter: ChapterId) -> void:
 	match new_chapter:
 		ChapterId.CHAPTER_2:
 			if ch2_day_patrol_mode:
-				hour_of_day = clampf(hour_of_day, 8.0, 15.5)
+				hour_of_day = clampf(hour_of_day, 9.5, 14.5)
 				horror_tension = 0.0
 			else:
 				hour_of_day = 21.30

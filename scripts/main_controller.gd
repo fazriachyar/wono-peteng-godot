@@ -618,6 +618,10 @@ func _on_chapter_changed(new_chapter: GameManager.ChapterId) -> void:
 		and not _intro_active
 		and not _story_cs_active
 	)
+	if new_chapter == GameManager.ChapterId.CHAPTER_2 and GameManager.ch2_day_patrol_mode:
+		# Patroli siang Hari 3 masih bagian dari Bab 1: JANGAN tampilkan Title Card BAB 2!
+		_last_presented_chapter = int(GameManager.ChapterId.CHAPTER_1)
+		return
 	if GameManager.state == GameManager.GameState.PLAYING and _title_card != null and not _intro_active and not _story_cs_active:
 		if _last_presented_chapter != int(new_chapter):
 			if _title_card.is_active():
@@ -1473,9 +1477,10 @@ func _update_atmosphere(_delta: float) -> void:
 	_atmo_update_accum = 0.0
 	var in_menu: bool = (GameManager.state == GameManager.GameState.MAIN_MENU) and not bench_active
 	var is_ch2: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2)
+	var is_day_patrol: bool = (is_ch2 and GameManager.ch2_day_patrol_mode)
 	var is_ch3: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3)
 	var is_ch4_plus: bool = (int(GameManager.current_chapter) >= 4 and int(GameManager.current_chapter) <= 7)
-	var has_cave_here: bool = is_ch2 and (GameManager.ch2_cave_biome == int(GameManager.ch2_zone) and GameManager.ch2_cave_biome != 0)
+	var has_cave_here: bool = is_ch2 and not is_day_patrol and (GameManager.ch2_cave_biome == int(GameManager.ch2_zone) and GameManager.ch2_cave_biome != 0)
 	var in_cave: bool = (not in_menu) and has_cave_here and player.global_position.z >= 81.5 and absf(player.global_position.x) < 17.5
 
 	var active_hour: float = 23.4 if in_menu else GameManager.hour_of_day
@@ -1492,11 +1497,11 @@ func _update_atmosphere(_delta: float) -> void:
 
 	var sun_elev: float = sun_dir.y
 	var day_factor: float = clampf((sun_elev + 0.08) / 0.36, 0.0, 1.0)
-	if not in_menu and is_ch2:
+	if not in_menu and is_ch2 and not is_day_patrol:
 		day_factor *= 0.25
 
 	var sunset_factor: float = clampf(1.0 - absf(sun_elev - 0.05) / 0.24, 0.0, 1.0)
-	if not in_menu and is_ch2:
+	if not in_menu and is_ch2 and not is_day_patrol:
 		sunset_factor *= 0.35
 
 	var use_simple_bg: bool = GameManager.gfx_low_fx and not in_menu
@@ -1512,7 +1517,7 @@ func _update_atmosphere(_delta: float) -> void:
 		_sky_mat.set_shader_parameter("moon_dir", moon_dir)
 		_sky_mat.set_shader_parameter("day_factor", day_factor)
 		_sky_mat.set_shader_parameter("sunset_factor", sunset_factor)
-		_sky_mat.set_shader_parameter("cloud_coverage", 0.68 if is_ch2 else 0.64)
+		_sky_mat.set_shader_parameter("cloud_coverage", 0.68 if (is_ch2 and not is_day_patrol) else 0.56)
 
 	var use_moon_light: bool = (sun_elev < -0.02)
 	var light_dir: Vector3 = moon_dir if use_moon_light else sun_dir
@@ -1527,7 +1532,6 @@ func _update_atmosphere(_delta: float) -> void:
 	var sunset_light_col: Color = Color(1.0, 0.58, 0.30)
 	var moon_light_col: Color = Color(0.46, 0.58, 0.78)
 	var active_light_col: Color = moon_light_col.lerp(day_light_col, day_factor).lerp(sunset_light_col, sunset_factor * 0.78)
-	var is_day_patrol: bool = (is_ch2 and GameManager.ch2_day_patrol_mode)
 	var is_peaceful_day: bool = (not in_menu and not in_cave and GameManager.is_peaceful_daytime())
 	if is_peaceful_day:
 		GameManager.horror_tension = 0.0
