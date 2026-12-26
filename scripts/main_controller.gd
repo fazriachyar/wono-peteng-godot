@@ -596,16 +596,30 @@ func _on_chapter_changed(new_chapter: GameManager.ChapterId) -> void:
 		and not _intro_active
 		and not _story_cs_active
 	)
+	var need_d5_office_cs: bool = (
+		new_chapter == GameManager.ChapterId.CHAPTER_1
+		and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS
+		and GameManager.current_day == 5
+		and not QuestManager.ch1_day5_nita_greeted
+		and not QuestManager.ch1_day5_office_visited
+		and GameManager.state == GameManager.GameState.PLAYING
+		and not _intro_active
+		and not _story_cs_active
+	)
 	if GameManager.state == GameManager.GameState.PLAYING and _title_card != null and not _intro_active and not _story_cs_active:
 		if _last_presented_chapter != int(new_chapter):
 			if _title_card.is_active():
 				_title_card.cancel()
 			if need_d4_desa_cs:
 				_pending_cutscene_after_title_card = "ch1_day4_desa_meet"
+			elif need_d5_office_cs:
+				_pending_cutscene_after_title_card = "ch1_day5_office_arrival"
 			_present_chapter_title_card(new_chapter, Callable())
 			return
 	if need_d4_desa_cs:
 		call_deferred("_start_day4_desa_arrival_cutscene")
+	elif need_d5_office_cs:
+		call_deferred("_start_day5_office_arrival_cutscene")
 
 
 func _present_chapter_title_card(chapter: GameManager.ChapterId, after_cb: Callable) -> void:
@@ -2116,11 +2130,12 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 		"ch1_day5_office_arrival":
 			_story_cs_duration = 7.6
 			var oy5_arr: float = TerrainBuilder.height_at(0.0, 0.0, false) + 0.32
-			_spawn_story_bima(Vector3(-0.2, oy5_arr, 10.6), PI, "idle")
-			_story_cs_cam_start = Vector3(1.15, oy5_arr + 1.62, 11.45)
-			_story_cs_cam_end = Vector3(-2.35, oy5_arr + 1.66, 10.55)
-			_story_cs_look_start = Vector3(-0.55, oy5_arr + 1.40, 7.65)
-			_story_cs_look_end = Vector3(0.25, oy5_arr + 1.40, 7.45)
+			var b_arr_pos: Vector3 = Vector3(-0.2, oy5_arr, 10.6)
+			_spawn_story_bima(b_arr_pos, atan2(-1.55 - b_arr_pos.x, 7.78 - b_arr_pos.z), "idle")
+			_story_cs_cam_start = Vector3(0.95, oy5_arr + 1.62, 11.45)
+			_story_cs_cam_end = Vector3(-1.35, oy5_arr + 1.64, 10.75)
+			_story_cs_look_start = Vector3(-1.35, oy5_arr + 1.40, 7.78)
+			_story_cs_look_end = Vector3(1.15, oy5_arr + 1.40, 7.25)
 			if _ch1_sub_npcs.has("nita") and _ch1_sub_npcs["nita"] is Dictionary:
 				WorldBuilder.play_npc_animation(_ch1_sub_npcs["nita"].get("anim", null) as AnimationPlayer, "Idle_Talking")
 			if _ch1_sub_npcs.has("hendra") and _ch1_sub_npcs["hendra"] is Dictionary:
@@ -2130,12 +2145,16 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 		"ch1_day5_hendra_office":
 			_story_cs_duration = 49.0
 			var oy5: float = TerrainBuilder.height_at(0.0, 0.0, false) + 0.32
-			_spawn_story_bima(Vector3(-0.6, oy5, 9.6), PI, "idle")
-			_story_cs_cam_start = Vector3(-3.0, oy5 + 1.65, 9.9)
-			_story_cs_cam_end = Vector3(2.4, oy5 + 1.60, 9.7)
-			_story_cs_look_start = Vector3(-0.6, oy5 + 1.42, 7.2)
-			_story_cs_look_end = Vector3(-0.6, oy5 + 1.40, 7.8)
+			var b_hen_pos: Vector3 = Vector3(1.25, oy5, 9.45)
+			_spawn_story_bima(b_hen_pos, atan2(1.45 - b_hen_pos.x, 7.2 - b_hen_pos.z), "idle")
+			_story_cs_cam_start = Vector3(-0.85, oy5 + 1.65, 9.85)
+			_story_cs_cam_end = Vector3(3.35, oy5 + 1.60, 9.55)
+			_story_cs_look_start = Vector3(1.40, oy5 + 1.42, 7.35)
+			_story_cs_look_end = Vector3(1.35, oy5 + 1.40, 8.15)
 			if _ch1_sub_npcs.has("hendra") and _ch1_sub_npcs["hendra"] is Dictionary:
+				var h_cs_nd: Node3D = _ch1_sub_npcs["hendra"].get("node", null) as Node3D
+				if is_instance_valid(h_cs_nd):
+					h_cs_nd.rotation.y = atan2(b_hen_pos.x - h_cs_nd.position.x, b_hen_pos.z - h_cs_nd.position.z)
 				WorldBuilder.play_npc_animation(_ch1_sub_npcs["hendra"].get("anim", null) as AnimationPlayer, "talking")
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day5_hendra_office.ogg", -1.0)
 			subtitle = "Pak Hendra: \"Loh, Bima? Ada urusan mendadak sampai turun ke kantor? Soal Pak Darma, beliau sedang cuti berobat. Jadi kamu fokus saja jaga pos. Tunggu sebentar ya, saya ambilkan surat tugas di ruangan sebelah.\""
@@ -3680,14 +3699,18 @@ func _finish_story_cutscene() -> void:
 				TitleCardHelper.get_date_for_day(GameManager.current_day),
 				"11:30 WIB",
 				"Gedung Administrasi Kehutanan",
-				Callable()
+				Callable(self, "_start_day5_office_arrival_cutscene")
 			)
+		else:
+			call_deferred("_start_day5_office_arrival_cutscene")
 	elif finished_id == "ch1_day5_office_arrival":
+		QuestManager.ch1_day5_nita_greeted = true
 		if _ch1_sub_npcs.has("nita") and _ch1_sub_npcs["nita"] is Dictionary:
 			WorldBuilder.play_npc_animation(_ch1_sub_npcs["nita"].get("anim", null) as AnimationPlayer, "Idle")
 		if player != null:
 			var arr_y: float = TerrainBuilder.height_at(-0.2, 10.4, false) + 0.32
 			player.teleport_to(Vector3(-0.2, arr_y, 10.4), PI)
+		GameManager.save_game()
 	elif finished_id == "ch1_day5_hendra_office":
 		if _ch1_sub_npcs.has("hendra") and _ch1_sub_npcs["hendra"] is Dictionary:
 			var h_nd_off: Node3D = _ch1_sub_npcs["hendra"].get("node", null) as Node3D
@@ -6916,8 +6939,23 @@ func _start_day4_desa_arrival_cutscene() -> void:
 	_start_story_cutscene("ch1_day4_desa_meet")
 
 
+func _start_day5_office_arrival_cutscene() -> void:
+	if _story_cs_active or _intro_active:
+		return
+	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_1:
+		return
+	if GameManager.ch1_sub_zone != GameManager.Ch1SubZone.KANTOR_DINAS:
+		return
+	if GameManager.current_day != 5 or QuestManager.ch1_day5_nita_greeted or QuestManager.ch1_day5_office_visited:
+		return
+	_start_story_cutscene("ch1_day5_office_arrival")
+
+
 func _kalirejo_surface_y(x: float, z: float) -> float:
 	var ty: float = TerrainBuilder.height_at(x, z, false)
+	if absf(x) <= 12.2 and absf(z) <= 12.2:
+		var office_slab_y: float = TerrainBuilder.height_at(0.0, 0.0, false) + 0.32
+		return maxf(ty, office_slab_y)
 	if absf(x) <= 5.95 and z >= 36.2 and z <= 44.4:
 		var warung_slab_y: float = TerrainBuilder.height_at(0.0, 40.5, false) + 0.24
 		return maxf(ty, warung_slab_y)

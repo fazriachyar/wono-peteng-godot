@@ -1506,7 +1506,7 @@ func get_active_objective_data() -> Dictionary:
 					"Kamu tiba di Kantor Dinas Kehutanan. Masuk ke ruang utama dan tanyakan langsung soal kabar Pak Darma kepada Pak Hendra.",
 					"Lobi / Ruang Utama Kantor Dinas (sisi utara jalan raya)",
 					"",
-					Vector2(-0.6, 7.2)
+					Vector2(1.45, 7.2)
 				)
 			return _make_obj(
 				"ch1_bus_to_office",
