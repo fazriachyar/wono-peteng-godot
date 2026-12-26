@@ -3862,7 +3862,19 @@ static func _spawn_ch3_abandoned_multimeshes(parent: Node3D, mats: Dictionary) -
 		var wz: float = rng.randf_range(-74.0, 68.0)
 		if TerrainBuilder.ch3_road_dist(wx, wz) < 2.2:
 			continue
-		if Vector2(wx + 2.0, wz - 4.0).length() < 7.0:
+		if Vector2(wx + 2.0, wz - 4.0).length() < 8.0 or Vector2(wx + 46.0, wz + 12.0).length() < 7.5 or Vector2(wx - 48.0, wz + 22.0).length() < 7.5 or Vector2(wx, wz + 34.0).length() < 5.0:
+			continue
+		var in_house_pad: bool = false
+		for hp_w: Vector2 in [
+			Vector2(-20.0, 42.0), Vector2(-20.5, 31.2), Vector2(-33.5, 39.5), Vector2(-34.0, 29.0),
+			Vector2(22.0, 38.0), Vector2(21.5, 27.2), Vector2(34.5, 36.5), Vector2(34.8, 25.8),
+			Vector2(-21.5, 16.5), Vector2(-34.5, 14.5), Vector2(21.8, 15.8), Vector2(35.0, 13.5),
+			Vector2(-20.0, -28.0), Vector2(-20.8, -39.0), Vector2(21.5, -26.5), Vector2(22.0, -37.8),
+		]:
+			if Vector2(wx - hp_w.x, wz - hp_w.y).length() < 6.8:
+				in_house_pad = true
+				break
+		if in_house_pad:
 			continue
 		var wy: float = TerrainBuilder.height_at(wx, wz, false)
 		var sc: float = rng.randf_range(0.65, 1.38)

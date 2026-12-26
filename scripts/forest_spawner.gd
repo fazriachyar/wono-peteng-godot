@@ -685,11 +685,14 @@ func _tree_shade_factor(wx: float, wz: float) -> float:
 
 
 const CH3_GRASS_PADS: Array[Vector3] = [
-	Vector3(-2.0, 4.0, 38.44), Vector3(-46.0, -12.0, 23.04), Vector3(48.0, -22.0, 23.04),
-	Vector3(0.0, -34.0, 7.84), Vector3(-7.5, 60.5, 10.24), Vector3(-20.0, 42.0, 19.36),
-	Vector3(22.0, 38.0, 21.16), Vector3(-26.0, 16.0, 21.16), Vector3(-56.0, 26.0, 16.0),
-	Vector3(26.0, 18.0, 19.36), Vector3(56.0, 22.0, 21.16), Vector3(-42.0, -40.0, 21.16),
-	Vector3(-20.0, -28.0, 16.0), Vector3(24.0, -32.0, 19.36), Vector3(52.0, -48.0, 16.0),
+	# Landmark Dukuh Sela (Balai, Langgar, Warung Timur, Sumur Tua, Pos/Gapura)
+	Vector3(-2.0, 4.0, 64.0), Vector3(-46.0, -12.0, 49.0), Vector3(48.0, -22.0, 49.0),
+	Vector3(0.0, -34.0, 25.0), Vector3(-7.5, 60.5, 25.0), Vector3(0.0, 70.0, 49.0), Vector3(0.0, -74.0, 49.0),
+	# 16 Rumah Warga Dukuh Sela (radius kuadrat 49.0 = radius 7.0m agar nol rumput tembus lantai & teras!)
+	Vector3(-20.0, 42.0, 49.0), Vector3(-20.5, 31.2, 49.0), Vector3(-33.5, 39.5, 49.0), Vector3(-34.0, 29.0, 49.0),
+	Vector3(22.0, 38.0, 49.0), Vector3(21.5, 27.2, 49.0), Vector3(34.5, 36.5, 49.0), Vector3(34.8, 25.8, 49.0),
+	Vector3(-21.5, 16.5, 49.0), Vector3(-34.5, 14.5, 49.0), Vector3(21.8, 15.8, 49.0), Vector3(35.0, 13.5, 49.0),
+	Vector3(-20.0, -28.0, 49.0), Vector3(-20.8, -39.0, 49.0), Vector3(21.5, -26.5, 49.0), Vector3(22.0, -37.8, 49.0),
 ]
 var _is_mobile_os_cached: bool = false
 
@@ -1082,7 +1085,7 @@ func _is_excluded_for_grass(x: float, z: float, is_ch2: bool) -> bool:
 			return true
 	else:
 		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV:
-			if (z >= 16.5 and z <= 32.5) or (absf(x) <= 48.0 and z >= -56.0 and z <= 56.0):
+			if (z >= 16.5 and z <= 32.5) or (absf(x) <= 52.0 and z >= -56.0 and z <= 70.0):
 				return true
 			return false
 		if TerrainBuilder.is_ch3_village:
@@ -1119,7 +1122,7 @@ func _is_excluded_for_grass(x: float, z: float, is_ch2: bool) -> bool:
 				return true
 			return false
 		if TerrainBuilder.active_chapter == 5:
-			if (z >= 16.5 and z <= 32.5) or (absf(x) <= 50.0 and z >= -56.0 and z <= 68.0):
+			if (z >= 16.5 and z <= 32.5) or (absf(x) <= 52.0 and z >= -56.0 and z <= 70.0):
 				return true
 			return false
 		if TerrainBuilder.active_chapter == 7:
@@ -1188,19 +1191,20 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 			return true
 	else:
 		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV:
-			if (z >= 16.5 and z <= 32.5) or (absf(x) <= 48.0 and z >= -56.0 and z <= 56.0):
+			if (z >= 16.5 and z <= 32.5) or (absf(x) <= 52.0 and z >= -56.0 and z <= 70.0):
 				return true
-			return absf(x) > 78.0 or absf(z) > 78.0
+			return absf(x) > 80.0 or absf(z) > 80.0
 		if TerrainBuilder.is_ch3_village:
 			if TerrainBuilder.ch3_road_dist(x, z) < 3.6:
 				return true
 			var t_pads: Array[Vector3] = [
-				Vector3(-2.0, 4.0, 12.2), Vector3(-46.0, -12.0, 9.6), Vector3(48.0, -22.0, 9.8),
-				Vector3(0.0, -34.0, 7.2), Vector3(-7.5, 60.5, 7.4), Vector3(0.0, 70.0, 9.2),
-				Vector3(0.0, -74.0, 11.2), Vector3(-20.0, 42.0, 7.6), Vector3(22.0, 38.0, 7.8),
-				Vector3(-26.0, 16.0, 7.6), Vector3(-56.0, 26.0, 7.0), Vector3(26.0, 18.0, 7.6),
-				Vector3(56.0, 22.0, 7.6), Vector3(-42.0, -40.0, 7.8), Vector3(-20.0, -28.0, 7.0),
-				Vector3(24.0, -32.0, 7.6), Vector3(52.0, -48.0, 7.0),
+				Vector3(-2.0, 4.0, 12.2), Vector3(-46.0, -12.0, 9.8), Vector3(48.0, -22.0, 9.8),
+				Vector3(0.0, -34.0, 7.2), Vector3(-7.5, 60.5, 7.4), Vector3(0.0, 70.0, 9.2), Vector3(0.0, -74.0, 11.2),
+				# 16 Rumah Warga Dukuh Sela (radius 8.4m bebas pohon & dahan!)
+				Vector3(-20.0, 42.0, 8.4), Vector3(-20.5, 31.2, 8.4), Vector3(-33.5, 39.5, 8.4), Vector3(-34.0, 29.0, 8.4),
+				Vector3(22.0, 38.0, 8.4), Vector3(21.5, 27.2, 8.4), Vector3(34.5, 36.5, 8.4), Vector3(34.8, 25.8, 8.4),
+				Vector3(-21.5, 16.5, 8.4), Vector3(-34.5, 14.5, 8.4), Vector3(21.8, 15.8, 8.4), Vector3(35.0, 13.5, 8.4),
+				Vector3(-20.0, -28.0, 8.4), Vector3(-20.8, -39.0, 8.4), Vector3(21.5, -26.5, 8.4), Vector3(22.0, -37.8, 8.4),
 			]
 			for tp: Vector3 in t_pads:
 				if Vector2(x - tp.x, z - tp.y).length() < tp.z:
@@ -1239,7 +1243,7 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 				return true
 			return false
 		if TerrainBuilder.active_chapter == 5:
-			if (z >= 18.0 and z <= 31.0) or (absf(x) < 50.0 and z > -54.0 and z < 68.0):
+			if (z >= 18.0 and z <= 31.0) or (absf(x) < 52.0 and z > -54.0 and z < 70.0):
 				return true
 			if absf(x) > 76.0 or absf(z) > 76.0:
 				return true
