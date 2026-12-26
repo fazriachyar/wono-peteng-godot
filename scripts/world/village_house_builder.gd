@@ -72,15 +72,15 @@ static func _get_cached_mats() -> Dictionary:
 	awning_yellow.roughness = 0.78
 
 	_mat_cache = {
-		# Cat plester desa bersih & hangat (memakai house_wall_int.png agar tidak berlumut horor di siang hari!)
-		"wall_cream": WorldBuilder._triplanar_mat("res://assets/textures/house_wall_int.png", Color(0.90, 0.86, 0.76), 0.86, 0.40),
-		"wall_sage": WorldBuilder._triplanar_mat("res://assets/textures/house_wall_int.png", Color(0.72, 0.84, 0.74), 0.86, 0.40),
-		"wall_sky": WorldBuilder._triplanar_mat("res://assets/textures/house_wall_int.png", Color(0.72, 0.82, 0.90), 0.86, 0.40),
-		"wall_peach": WorldBuilder._triplanar_mat("res://assets/textures/house_wall_int.png", Color(0.88, 0.76, 0.64), 0.86, 0.40),
-		"wall_butter": WorldBuilder._triplanar_mat("res://assets/textures/house_wall_int.png", Color(0.90, 0.84, 0.62), 0.86, 0.40),
+		# Dinding plester tembok & bata ekspos Indonesia realistis (bukan papan kayu kuning!)
+		"wall_cream": WorldBuilder._triplanar_mat("res://assets/textures/ch5_office_plaster_80s.jpg", Color(0.88, 0.85, 0.78), 0.88, 0.42),
+		"wall_sage": WorldBuilder._triplanar_mat("res://assets/textures/village_house_wall.png", Color(0.74, 0.80, 0.72), 0.88, 0.42),
+		"wall_sky": WorldBuilder._triplanar_mat("res://assets/textures/ch5_office_wall.png", Color(0.76, 0.82, 0.86), 0.88, 0.42),
+		"wall_peach": WorldBuilder._triplanar_mat("res://assets/textures/ch5_office_plaster_80s.jpg", Color(0.86, 0.76, 0.67), 0.88, 0.42),
+		"wall_butter": WorldBuilder._triplanar_mat("res://assets/textures/ch4_depot_brick_aged.jpg", Color(0.80, 0.64, 0.56), 0.90, 0.50),
 		"wall_weathered": WorldBuilder._triplanar_mat("res://assets/textures/house_wall_ext.png", Color(0.48, 0.47, 0.43), 0.95, 0.36),
-		"wall_int": WorldBuilder._triplanar_mat("res://assets/textures/house_wall_int.png", Color(0.84, 0.82, 0.76), 0.86, 0.42),
-		"wall_int_dark": WorldBuilder._triplanar_mat("res://assets/textures/house_wall_int.png", Color(0.44, 0.42, 0.39), 0.92, 0.42),
+		"wall_int": WorldBuilder._triplanar_mat("res://assets/textures/ch5_office_plaster_80s.jpg", Color(0.88, 0.86, 0.81), 0.86, 0.44),
+		"wall_int_dark": WorldBuilder._triplanar_mat("res://assets/textures/ch5_office_plaster_80s.jpg", Color(0.46, 0.44, 0.41), 0.92, 0.44),
 		"wood_teak": WorldBuilder._triplanar_mat("res://assets/textures/wood_teak.png", Color(0.62, 0.50, 0.38), 0.80, 0.52),
 		"wood_beam": WorldBuilder._triplanar_mat("res://assets/textures/house_wood_beam.png", Color(0.54, 0.46, 0.38), 0.84, 0.45),
 		"wood_aged": WorldBuilder._triplanar_mat("res://assets/textures/village_wood_aged.png", Color(0.66, 0.52, 0.38), 0.88, 0.55),
@@ -227,6 +227,8 @@ static func build_house(
 		)
 		WorldBuilder._spawn_hinged_door(h, "SideDoor", "Pintu Samping Rumah", Vector3(half_w, fy, 0.20 - 0.56), 1.12, door_h - 0.02, -PI * 0.5, 92.0, door_m, wood_m)
 		WorldBuilder._spawn_walkable_ramp(h, "SideDoorRamp", Vector3(half_w + 1.05, -0.05, 0.20), Vector3(half_w + 0.04, fy + 0.01, 0.20), 1.35)
+	elif v == 4:
+		WorldBuilder._spawn_box(h, "WallRightSolid", Vector3(half_w, fy + hw * 0.5, 0.0), Vector3(wt, hw, bd), wall_ext_m, true)
 	else:
 		_build_wall_x_with_openings(
 			h, "WallRight", half_w, fy, hw, wt, -half_d, half_d,
@@ -275,15 +277,32 @@ static func build_house(
 		WorldBuilder._spawn_box(h, "Floor2SlabRFront", Vector3(half_w - 0.72, fy + hw + 0.06, half_d + porch_d * 0.5), Vector3(1.48, 0.16, porch_d + 0.16), floor_m, true)
 		WorldBuilder._spawn_box(h, "Floor2SlabRBack", Vector3(half_w - 0.72, fy + hw + 0.06, -half_d + 0.85), Vector3(1.48, 0.16, 1.75), floor_m, true)
 
-		# Tangga kayu interior di sisi kanan (bisa dinaiki mulus ke Lantai 2!)
+		# Tangga kayu arsitektural utuh (balok stringer miring + anak tangga tertutup + pegangan tangga)
 		var stair_x: float = half_w - 0.68
-		WorldBuilder._spawn_walkable_ramp(h, "InteriorStairRamp", Vector3(stair_x, fy + 0.02, half_d - 0.75), Vector3(stair_x, f2_y + 0.02, -half_d + 1.65), 1.16)
-		for si: int in range(10):
-			var st_t: float = float(si + 1) / 11.0
-			var st_z: float = lerpf(half_d - 0.75, -half_d + 1.65, st_t)
-			var st_y: float = lerpf(fy, f2_y, st_t)
-			WorldBuilder._spawn_box(interior_root, "IntStep_%d" % si, Vector3(stair_x, st_y - 0.06, st_z), Vector3(1.12, 0.08, 0.34), wood_m, false)
-		WorldBuilder._spawn_box(interior_root, "StairRail", Vector3(stair_x - 0.56, f2_y + 0.45, 0.15), Vector3(0.08, 0.90, bd - 2.2), wood_m, true)
+		var st_start: Vector3 = Vector3(stair_x, fy + 0.02, half_d - 0.75)
+		var st_end: Vector3 = Vector3(stair_x, f2_y + 0.02, -half_d + 1.65)
+		WorldBuilder._spawn_walkable_ramp(h, "InteriorStairRamp", st_start, st_end, 1.16)
+		var st_vec: Vector3 = st_end - st_start
+		var st_len: float = st_vec.length()
+		var st_mid: Vector3 = (st_start + st_end) * 0.5
+		var st_basis: Basis = Basis.looking_at(st_vec / maxf(st_len, 0.01), Vector3.UP)
+		for str_s: float in [-0.54, 0.54]:
+			var str_mi: MeshInstance3D = WorldBuilder._spawn_box(interior_root, "StairStringer_%d" % int(str_s * 100), st_mid + Vector3(str_s, -0.14, 0.0), Vector3(0.09, 0.28, st_len + 0.12), wood_m, false)
+			str_mi.basis = st_basis
+		var rail_mi: MeshInstance3D = WorldBuilder._spawn_box(interior_root, "StairHandrail", st_mid + Vector3(-0.54, 0.88, 0.0), Vector3(0.08, 0.09, st_len + 0.10), wood_m, false)
+		rail_mi.basis = st_basis
+		var step_cnt: int = 12
+		var step_rise: float = (f2_y - fy) / float(step_cnt)
+		var step_run: float = absf(st_end.z - st_start.z) / float(step_cnt)
+		for si: int in range(step_cnt):
+			var st_t: float = (float(si) + 0.5) / float(step_cnt)
+			var st_z: float = lerpf(st_start.z, st_end.z, st_t)
+			var st_y: float = fy + step_rise * float(si + 1)
+			WorldBuilder._spawn_box(interior_root, "IntStep_%d" % si, Vector3(stair_x, st_y - 0.04, st_z), Vector3(1.12, 0.08, step_run + 0.06), wood_m, false)
+			WorldBuilder._spawn_box(interior_root, "IntRiser_%d" % si, Vector3(stair_x, st_y - step_rise * 0.5 - 0.02, st_z + step_run * 0.45), Vector3(1.08, step_rise + 0.02, 0.06), wall_int_m, false)
+			if si % 3 == 0:
+				WorldBuilder._spawn_box(interior_root, "StairPost_%d" % si, Vector3(stair_x - 0.54, st_y + 0.44, st_z), Vector3(0.07, 0.90, 0.07), wood_m, false)
+		WorldBuilder._spawn_box(interior_root, "StairGuardTop", Vector3(stair_x - 0.56, f2_y + 0.45, 0.15), Vector3(0.08, 0.90, bd - 2.2), wood_m, true)
 
 		# Dinding Lantai 2 (dengan pintu balkon di depan + jendela samping & belakang)
 		_build_wall_z_with_openings(
@@ -524,15 +543,15 @@ static func build_ruko(
 	# Kanopi warna ruko + Papan Nama Toko 3D
 	var awn: MeshInstance3D = WorldBuilder._spawn_box(r, "RukoAwning", Vector3(0.0, fy + 2.75, half_d + porch_d * 0.62), Vector3(bw + 0.30, 0.10, porch_d + 0.55), awn_m, false)
 	awn.rotation_degrees.x = 16.0
-	WorldBuilder._spawn_box(r, "SignBoard", Vector3(0.0, fy + hw1 + 0.36, half_d + porch_d - 0.10), Vector3(bw * 0.84, 0.68, 0.10), awn_m, false)
+	WorldBuilder._spawn_box(r, "SignBoard", Vector3(0.0, fy + hw1 + 0.56, half_d + porch_d + 0.04), Vector3(bw * 0.86, 0.72, 0.08), awn_m, false)
 	var lbl: Label3D = Label3D.new()
 	lbl.name = "ShopSignLabel"
 	lbl.text = sign_text
-	lbl.font_size = 38
-	lbl.pixel_size = 0.0085
+	lbl.font_size = 36
+	lbl.pixel_size = 0.0082
 	lbl.modulate = Color(0.98, 0.96, 0.90)
 	lbl.outline_size = 8
-	lbl.position = Vector3(0.0, fy + hw1 + 0.36, half_d + porch_d - 0.02)
+	lbl.position = Vector3(0.0, fy + hw1 + 0.56, half_d + porch_d + 0.11)
 	r.add_child(lbl)
 
 	# Lantai 2 Ruko + Balkon + Tangga Dalam Sisi Kanan
