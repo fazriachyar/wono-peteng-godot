@@ -332,7 +332,7 @@ static func build(world_root: Node3D) -> void:
 	_spawn_static_box_collider(sanctum_props, "RitualGongCol", Vector3(-4.6, 1.45, -4.35), Vector3(2.2, 2.2, 0.85))
 	ChapterHelpers.spawn_interactable(
 		hub, "Ch7RitualGongInteract", "Tabuh Gong Perunggu Pendopo (Runtuhkan Perisai Altar)", "ch7_ritual_gong",
-		Vector3(-4.6, 1.35, -4.35), Vector3(2.2, 2.4, 2.0), null, true, false
+		Vector3(-4.6, 1.35, -3.75), Vector3(2.4, 2.4, 2.2), null, true, false
 	)
 	# Kuali pedupaan kemenyan raksasa mengapit Altar Segel & tangga selatan (0 extra OmniLight3D)
 	WorldBuilder._try_spawn_glb(sanctum_props, "res://assets/models/props_ch7/ch7_ancient_incense_cauldron.glb", Vector3(-3.55, 0.36, -1.55), Vector3(1.05, 1.05, 1.05), 0.4)

@@ -1384,8 +1384,9 @@ func _has_line_of_sight(item: Interactable) -> bool:
 	if hit.is_empty():
 		return true
 	var hit_pos: Vector3 = hit.get("position", to_pos)
-	# Jika mengenai dinding/penghalang sebelum mencapai objek (toleransi 0.35m untuk meja/rak), tolak interaksi!
-	if from_pos.distance_to(hit_pos) < dist - 0.35:
+	# Jika mengenai dinding/penghalang sebelum mencapai objek (toleransi lebih longgar untuk arca/gong besar), tolak interaksi!
+	var los_tol: float = 1.05 if (item.action_id == "ch6_guardian_left" or item.action_id == "ch6_guardian_right" or item.action_id == "ch7_ritual_gong") else 0.35
+	if from_pos.distance_to(hit_pos) < dist - los_tol:
 		return false
 	return true
 

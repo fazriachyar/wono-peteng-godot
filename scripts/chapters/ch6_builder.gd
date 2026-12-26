@@ -353,10 +353,10 @@ static func build(world_root: Node3D) -> void:
 	guardian_left_pivot.rotation.y = PI + 0.18
 	gate_root.add_child(guardian_left_pivot)
 	WorldBuilder._try_spawn_glb(guardian_left_pivot, "res://assets/models/props_ch6/ch6_candi_gate_guardian.glb", Vector3.ZERO, Vector3(1.08, 1.08, 1.08), 0.0)
-	_spawn_static_box_collider(gate_root, "NorthGuardianColL", Vector3(-5.1, 1.4, 1.65), Vector3(1.4, 2.6, 1.4))
+	_spawn_static_box_collider(gate_root, "NorthGuardianColL", Vector3(-5.1, 1.4, 1.65), Vector3(1.15, 2.4, 1.15))
 	ChapterHelpers.spawn_interactable(
 		gate_root, "Ch6GuardianLeftInteract", "Putar Arca Dwarapala Kiri Menghadap Gerbang", "ch6_guardian_left",
-		Vector3(-5.1, 1.45, 1.65), Vector3(2.2, 2.8, 2.2), null, true, false
+		Vector3(-5.1, 1.45, 2.35), Vector3(2.4, 2.8, 2.4), null, true, false
 	)
 	var guardian_right_pivot: Node3D = Node3D.new()
 	guardian_right_pivot.name = "NorthGuardianRightPivot"
@@ -364,10 +364,10 @@ static func build(world_root: Node3D) -> void:
 	guardian_right_pivot.rotation.y = PI - 0.18
 	gate_root.add_child(guardian_right_pivot)
 	WorldBuilder._try_spawn_glb(guardian_right_pivot, "res://assets/models/props_ch6/ch6_candi_gate_guardian.glb", Vector3.ZERO, Vector3(1.08, 1.08, 1.08), 0.0)
-	_spawn_static_box_collider(gate_root, "NorthGuardianColR", Vector3(5.1, 1.4, 1.65), Vector3(1.4, 2.6, 1.4))
+	_spawn_static_box_collider(gate_root, "NorthGuardianColR", Vector3(5.1, 1.4, 1.65), Vector3(1.15, 2.4, 1.15))
 	ChapterHelpers.spawn_interactable(
 		gate_root, "Ch6GuardianRightInteract", "Putar Arca Dwarapala Kanan Menghadap Gerbang", "ch6_guardian_right",
-		Vector3(5.1, 1.45, 1.65), Vector3(2.2, 2.8, 2.2), null, true, false
+		Vector3(5.1, 1.45, 2.35), Vector3(2.4, 2.8, 2.4), null, true, false
 	)
 	WorldBuilder._try_spawn_glb(gate_root, "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(-4.2, 0.28, 3.6), Vector3(1.05, 1.05, 1.05), 0.3)
 	WorldBuilder._try_spawn_glb(gate_root, "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(4.2, 0.28, 3.6), Vector3(1.05, 1.05, 1.05), -0.3)
