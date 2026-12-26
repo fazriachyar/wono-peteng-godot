@@ -3058,10 +3058,7 @@ func handle_story_action(action_id: String) -> bool:
 				_add_log("Hari 3 — Suplai Habis", "Embun pagi sangat pekat, stok dapur habis & baterai senter menipis! Looting Berry, Madu & Getah Pinus di hutan sekitar pos.")
 				GameManager.cutscene_requested.emit("sleep_to_day3")
 			elif ch1_day3_d3_radio_done and not ch1_day3_slept:
-				ch1_day3_forest_patrol_started = true
-		ch1_day3_biome_patoks = {"jurang": true, "rawa": true, "rimba": true}
-		ch1_day3_forest_patrol_done = true
-		ch1_day3_slept = true
+				ch1_day3_slept = true
 				GameManager.current_day = 4
 				GameManager.hour_of_day = 7.15
 				GameManager.heal_and_feed(30.0, 15.0, 100.0, 25.0)
@@ -5637,6 +5634,9 @@ func seed_debug_prerequisites_for(chapter: GameManager.ChapterId, sub_zone: Game
 		ch1_day2_slept = true
 		ch1_day3_waited_d3_night = true
 		ch1_day3_d3_radio_done = true
+		ch1_day3_forest_patrol_started = true
+		ch1_day3_biome_patoks = {"jurang": true, "rawa": true, "rimba": true}
+		ch1_day3_forest_patrol_done = true
 		ch1_day3_slept = true
 		ch1_day4_coffee_done = true
 		for i_yl: int in range(ch1_yard_logs_cleared.size()):
