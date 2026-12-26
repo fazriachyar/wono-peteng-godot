@@ -1828,48 +1828,142 @@ static func _build_kalirejo_living_landscape(
 	var sr_b: MeshInstance3D = ChapterHelpers.spawn_box(saung, "RoofB", Vector3(0.0, 2.86, 0.82), Vector3(4.2, 0.16, 2.2), roof_mat, false)
 	sr_b.rotation_degrees.x = 22.0
 
-	# --- 4. PANORAMA GUNUNG SELA & DUSUN KAKI GUNUNG FOTOREALISTIS (CURVED 2K MATTE-PAINTING BACKDROP, 1 DRAW CALL!) ---
-	var v_st: SurfaceTool = SurfaceTool.new()
-	v_st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var segs_v: int = 32
-	var arc_rad: float = deg_to_rad(132.0)
-	var v_radius: float = 168.0
-	var v_center: Vector3 = Vector3(gx_end, 0.0, 146.0)
-	var y_bot: float = -4.0
-	var y_top: float = 152.0
-	for vi: int in range(segs_v):
-		var u0: float = float(vi) / float(segs_v)
-		var u1: float = float(vi + 1) / float(segs_v)
-		var a0: float = lerpf(-arc_rad * 0.5, arc_rad * 0.5, u0)
-		var a1: float = lerpf(-arc_rad * 0.5, arc_rad * 0.5, u1)
-		var p0_xz: Vector3 = Vector3(v_center.x + sin(a0) * v_radius, 0.0, v_center.z + cos(a0) * v_radius)
-		var p1_xz: Vector3 = Vector3(v_center.x + sin(a1) * v_radius, 0.0, v_center.z + cos(a1) * v_radius)
-		var n0: Vector3 = Vector3(-sin(a0), 0.0, -cos(a0))
-		var n1: Vector3 = Vector3(-sin(a1), 0.0, -cos(a1))
-		var b0: Vector3 = Vector3(p0_xz.x, y_bot, p0_xz.z)
-		var b1: Vector3 = Vector3(p1_xz.x, y_bot, p1_xz.z)
-		var t0: Vector3 = Vector3(p0_xz.x, y_top, p0_xz.z)
-		var t1: Vector3 = Vector3(p1_xz.x, y_top, p1_xz.z)
-		# UV.x: 0 = left (-X) when facing +Z from sawah, 1 = right (+X); UV.y: 1 = bottom, 0 = top
-		v_st.set_normal(n0); v_st.set_uv(Vector2(1.0 - u0, 1.0)); v_st.add_vertex(b0)
-		v_st.set_normal(n1); v_st.set_uv(Vector2(1.0 - u1, 1.0)); v_st.add_vertex(b1)
-		v_st.set_normal(n1); v_st.set_uv(Vector2(1.0 - u1, 0.0)); v_st.add_vertex(t1)
-		v_st.set_normal(n0); v_st.set_uv(Vector2(1.0 - u0, 1.0)); v_st.add_vertex(b0)
-		v_st.set_normal(n1); v_st.set_uv(Vector2(1.0 - u1, 0.0)); v_st.add_vertex(t1)
-		v_st.set_normal(n0); v_st.set_uv(Vector2(1.0 - u0, 0.0)); v_st.add_vertex(t0)
+	# --- 4. PARALLAX 3D AAA: LAYER 2 PERBUKITAN KAKI GUNUNG + LAYER 3 GUNUNG SELA 3D EROSI HIDROLIK ---
+	var m_shader: Shader = ResourceLoader.load("res://shaders/distant_mountain.gdshader") as Shader
+	var rock_tex_res: Texture2D = ResourceLoader.load("res://assets/textures/cliff_rock_dark.png") as Texture2D if ResourceLoader.exists("res://assets/textures/cliff_rock_dark.png") else null
+	var for_tex_res: Texture2D = ResourceLoader.load("res://assets/textures/mossy_bark.png") as Texture2D if ResourceLoader.exists("res://assets/textures/mossy_bark.png") else null
 
+	# A) Layer 2: Perbukitan Midground 3D (z = 220..348m) menutup garis datar ujung sawah & memberi parallax 3D nyata!
+	var fh_st: SurfaceTool = SurfaceTool.new()
+	fh_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var fh_cols: int = 64
+	var fh_rows: int = 20
+	var fh_xmin: float = -340.0
+	var fh_xmax: float = 360.0
+	var fh_zmin: float = 220.0
+	var fh_zmax: float = 348.0
+	var fh_pts: Array[Vector3] = []
+	var fh_uvs: Array[Vector2] = []
+	for rz: int in range(fh_rows + 1):
+		var vz: float = float(rz) / float(fh_rows)
+		var zm: float = lerpf(fh_zmin, fh_zmax, vz)
+		var z_env: float = smoothstep(0.0, 0.25, vz) * (1.0 - smoothstep(0.75, 1.0, vz))
+		for cx: int in range(fh_cols + 1):
+			var ux: float = float(cx) / float(fh_cols)
+			var xm: float = lerpf(fh_xmin, fh_xmax, ux)
+			var x_env: float = smoothstep(0.0, 0.12, ux) * (1.0 - smoothstep(0.88, 1.0, ux))
+			# Lembah tengah lebih rendah agar siluet Gunung Sela di belakang terbuka megah, bahu kiri-kanan lebih tinggi
+			var valley_dip: float = 1.0 - 0.52 * exp(-pow((xm - 12.0) / 88.0, 2.0))
+			var h_hill: float = (
+				16.5 * valley_dip
+				+ sin(xm * 0.022 + 0.6) * cos(zm * 0.028) * 9.5
+				+ sin(xm * 0.051 - zm * 0.036) * 4.2
+				+ cos(xm * 0.095 + zm * 0.072) * 1.8
+			)
+			var ym: float = maxf(-2.0, h_hill * z_env * x_env - 1.5)
+			fh_pts.append(Vector3(xm, ym, zm))
+			fh_uvs.append(Vector2(ux, vz))
+	var fh_stride: int = fh_cols + 1
+	for rz: int in range(fh_rows):
+		for cx: int in range(fh_cols):
+			var i0: int = rz * fh_stride + cx
+			var i1: int = i0 + 1
+			var i2: int = i0 + fh_stride
+			var i3: int = i2 + 1
+			fh_st.set_uv(fh_uvs[i0]); fh_st.add_vertex(fh_pts[i0])
+			fh_st.set_uv(fh_uvs[i1]); fh_st.add_vertex(fh_pts[i1])
+			fh_st.set_uv(fh_uvs[i2]); fh_st.add_vertex(fh_pts[i2])
+			fh_st.set_uv(fh_uvs[i1]); fh_st.add_vertex(fh_pts[i1])
+			fh_st.set_uv(fh_uvs[i3]); fh_st.add_vertex(fh_pts[i3])
+			fh_st.set_uv(fh_uvs[i2]); fh_st.add_vertex(fh_pts[i2])
+	fh_st.generate_normals()
+	var fh_mat: ShaderMaterial = ShaderMaterial.new()
+	fh_mat.shader = m_shader
+	fh_mat.set_shader_parameter("use_baked_maps", false)
+	if rock_tex_res != null:
+		fh_mat.set_shader_parameter("rock_tex", rock_tex_res)
+	if for_tex_res != null:
+		fh_mat.set_shader_parameter("forest_tex", for_tex_res)
+	fh_mat.set_shader_parameter("forest_color", Color(0.095, 0.185, 0.085))
+	fh_mat.set_shader_parameter("highland_grass_color", Color(0.15, 0.22, 0.10))
+	fh_mat.set_shader_parameter("rock_color", Color(0.22, 0.24, 0.26))
+	fh_mat.set_shader_parameter("detail_scale", 18.0)
+	var fh_mi: MeshInstance3D = MeshInstance3D.new()
+	fh_mi.name = "KalirejoMidgroundFoothills3D"
+	fh_mi.mesh = fh_st.commit()
+	fh_mi.material_override = fh_mat
+	fh_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fh_mi.visibility_range_end = 0.0
+	land.add_child(fh_mi)
+
+	# B) Layer 3: Gunung Sela 3D Raksasa dari Heightmap Erosi Hidrolik + Baked Normal & Splat Map 1024x1024 (1 Draw Call!)
+	var h_img: Image = null
+	if ResourceLoader.exists("res://assets/textures/gunung_sela_height.png"):
+		var h_tex: Texture2D = ResourceLoader.load("res://assets/textures/gunung_sela_height.png") as Texture2D
+		if h_tex != null:
+			h_img = h_tex.get_image()
+	var m_st: SurfaceTool = SurfaceTool.new()
+	m_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var m_cols: int = 72 if is_low else 92
+	var m_rows: int = 48 if is_low else 64
+	var m_xmin: float = -460.0
+	var m_xmax: float = 490.0
+	var m_zmin: float = 330.0
+	var m_zmax: float = 690.0
+	var m_peak_h: float = 195.0
+	var m_pts: Array[Vector3] = []
+	var m_uvs: Array[Vector2] = []
+	var hw_px: int = h_img.get_width() - 1 if h_img != null else 0
+	var hh_px: int = h_img.get_height() - 1 if h_img != null else 0
+	for rz: int in range(m_rows + 1):
+		var vz: float = float(rz) / float(m_rows)
+		var zm: float = lerpf(m_zmin, m_zmax, vz)
+		var py_i: int = clampi(int(round(vz * float(hh_px))), 0, hh_px)
+		for cx: int in range(m_cols + 1):
+			var ux: float = float(cx) / float(m_cols)
+			var xm: float = lerpf(m_xmin, m_xmax, ux)
+			var ym: float = -2.0
+			if h_img != null:
+				var px_i: int = clampi(int(round(ux * float(hw_px))), 0, hw_px)
+				ym = h_img.get_pixel(px_i, py_i).r * m_peak_h - 2.0
+			else:
+				ym = _gunung_sela_height(xm * 0.5, zm * 0.5)
+			m_pts.append(Vector3(xm, ym, zm))
+			m_uvs.append(Vector2(ux, vz))
+	var m_stride: int = m_cols + 1
+	for rz: int in range(m_rows):
+		for cx: int in range(m_cols):
+			var i0: int = rz * m_stride + cx
+			var i1: int = i0 + 1
+			var i2: int = i0 + m_stride
+			var i3: int = i2 + 1
+			m_st.set_uv(m_uvs[i0]); m_st.add_vertex(m_pts[i0])
+			m_st.set_uv(m_uvs[i1]); m_st.add_vertex(m_pts[i1])
+			m_st.set_uv(m_uvs[i2]); m_st.add_vertex(m_pts[i2])
+			m_st.set_uv(m_uvs[i1]); m_st.add_vertex(m_pts[i1])
+			m_st.set_uv(m_uvs[i3]); m_st.add_vertex(m_pts[i3])
+			m_st.set_uv(m_uvs[i2]); m_st.add_vertex(m_pts[i2])
+	m_st.generate_normals()
+	m_st.generate_tangents()
 	var m_mat: ShaderMaterial = ShaderMaterial.new()
-	m_mat.shader = ResourceLoader.load("res://shaders/distant_mountain.gdshader") as Shader
-	if ResourceLoader.exists("res://assets/textures/gunung_sela_vista_alpha.png"):
-		m_mat.set_shader_parameter("vista_tex", ResourceLoader.load("res://assets/textures/gunung_sela_vista_alpha.png"))
-	m_mat.set_shader_parameter("is_daytime", 1.0 if is_ch1_day_mode else 0.0)
-	m_mat.set_shader_parameter("alpha_scissor_threshold", 0.35)
-	m_mat.set_shader_parameter("day_haze_color", Color(0.46, 0.62, 0.76))
-	m_mat.set_shader_parameter("day_haze_mix", 0.22)
-	m_mat.set_shader_parameter("exposure_scale", 0.92)
+	m_mat.shader = m_shader
+	m_mat.set_shader_parameter("use_baked_maps", true)
+	if ResourceLoader.exists("res://assets/textures/gunung_sela_normal.png"):
+		m_mat.set_shader_parameter("normal_map_tex", ResourceLoader.load("res://assets/textures/gunung_sela_normal.png"))
+	if ResourceLoader.exists("res://assets/textures/gunung_sela_splat.png"):
+		m_mat.set_shader_parameter("splat_tex", ResourceLoader.load("res://assets/textures/gunung_sela_splat.png"))
+	if rock_tex_res != null:
+		m_mat.set_shader_parameter("rock_tex", rock_tex_res)
+	if for_tex_res != null:
+		m_mat.set_shader_parameter("forest_tex", for_tex_res)
+	m_mat.set_shader_parameter("normal_strength", 1.25)
+	m_mat.set_shader_parameter("forest_color", Color(0.11, 0.21, 0.10))
+	m_mat.set_shader_parameter("highland_grass_color", Color(0.17, 0.24, 0.12))
+	m_mat.set_shader_parameter("rock_color", Color(0.24, 0.26, 0.29))
+	m_mat.set_shader_parameter("detail_scale", 24.0)
 	var m_mi: MeshInstance3D = MeshInstance3D.new()
 	m_mi.name = "GunungSelaDistantPeak"
-	m_mi.mesh = v_st.commit()
+	m_mi.mesh = m_st.commit()
 	m_mi.material_override = m_mat
 	m_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	m_mi.visibility_range_end = 0.0

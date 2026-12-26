@@ -239,7 +239,7 @@ func _update_camera_far() -> void:
 		(GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV)
 		or GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5
 	)
-	camera.far = maxf(base_far, 440.0) if in_kalirejo_vista else base_far
+	camera.far = maxf(base_far, 920.0) if in_kalirejo_vista else base_far
 
 
 func _on_graphics_settings_changed() -> void:

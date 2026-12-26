@@ -1502,7 +1502,12 @@ func _update_atmosphere(_delta: float) -> void:
 				night_fog_col = Color(0.075, 0.07, 0.065)
 	env.fog_light_color = Color(0.03, 0.035, 0.04) if in_cave else night_fog_col.lerp(day_fog_col, day_factor).lerp(sunset_fog_col, sunset_factor * 0.75)
 
-	var base_fog: float = lerpf(0.034, 0.0068 if is_peaceful_day else 0.0155, day_factor)
+	var is_kalirejo_vista: bool = (not in_menu and (
+		(GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV)
+		or GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5
+	))
+	var day_fog_target: float = 0.00145 if (is_peaceful_day and is_kalirejo_vista) else (0.0042 if is_peaceful_day else 0.0155)
+	var base_fog: float = lerpf(0.034, day_fog_target, day_factor)
 	var is_ch1_play: bool = (not in_menu and GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1)
 	var is_rainy_night: bool = is_ch1_play and (
 		(GameManager.current_day == 4 and active_hour >= 19.5)
