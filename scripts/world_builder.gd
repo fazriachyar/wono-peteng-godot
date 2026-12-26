@@ -1245,7 +1245,9 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 
 	if zone == GameManager.ForestZone.JURANG_AKAR:
 		_build_jurang_akar_props(parent)
-		if not QuestManager.ch2_armory_key_found:
+		if GameManager.ch2_day_patrol_mode:
+			_spawn_day3_biome_patok(parent, "Day3PatokJurang", "Periksa Patok Batas Sektor IV-A (Jurang Akar)", "day3_patok_jurang", "SEKTOR IV-A\nJURANG AKAR", Vector3(TerrainBuilder.ch2_trail_x(26.0) + 2.4, TerrainBuilder.height_at(TerrainBuilder.ch2_trail_x(26.0) + 2.4, 26.0, true), 26.0), gate_wood_mat, rock_mat)
+		if not GameManager.ch2_day_patrol_mode and not QuestManager.ch2_armory_key_found:
 			var key_z: float = 64.0
 			var key_x: float = TerrainBuilder.ch2_trail_x(key_z) - 4.2
 			var key_y: float = TerrainBuilder.height_at(key_x, key_z, true)
@@ -1259,7 +1261,7 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 			)
 		# Petunjuk Bioma Jurang Akar: Lencana & Catatan Peringatan Pak Darma di pangkal akar raksasa
 		# Rahasia eksplorasi: Kayu Sakti di ujung terpencil Jurang Akar (tanpa petunjuk/lampu penanda)
-		if not QuestManager.ch2_kayu_sakti_collected:
+		if not GameManager.ch2_day_patrol_mode and not QuestManager.ch2_kayu_sakti_collected:
 			var ks_z: float = 78.5
 			var ks_x: float = TerrainBuilder.ch2_trail_x(ks_z) + 10.6
 			var ks_y: float = TerrainBuilder.height_at(ks_x, ks_z, true)
@@ -1280,7 +1282,7 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 						ks_wrap.position = Vector3(0.0, -0.04, 0.0)
 						ks_wrap.add_child(ks_m)
 						ks_int.add_child(ks_wrap)
-		if not QuestManager.ch2_clue_jurang:
+		if not GameManager.ch2_day_patrol_mode and not QuestManager.ch2_clue_jurang:
 			var badge_x: float = TerrainBuilder.ch2_trail_x(18.0) - 2.3
 			var badge_y: float = TerrainBuilder.height_at(badge_x, 18.0, true)
 			_spawn_interactable(
@@ -1290,9 +1292,11 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 			)
 	elif zone == GameManager.ForestZone.RAWA_KABUT:
 		_build_rawa_kabut_props(parent, gate_wood_mat, bark_mat)
+		if GameManager.ch2_day_patrol_mode:
+			_spawn_day3_biome_patok(parent, "Day3PatokRawa", "Periksa Patok Batas Sektor IV-B (Rawa Kabut)", "day3_patok_rawa", "SEKTOR IV-B\nRAWA KABUT", Vector3(TerrainBuilder.ch2_trail_x(28.0) - 2.4, TerrainBuilder.height_at(TerrainBuilder.ch2_trail_x(28.0) - 2.4, 28.0, true), 28.0), gate_wood_mat, rock_mat)
 		# Petunjuk Bioma Rawa Kabut: Tas Lapangan & Repeater HT Pak Darma
 		# Rahasia eksplorasi: Belati Karat tenggelam di ujung danau Rawa Kabut (tanpa clue/cahaya penanda)
-		if not QuestManager.ch2_belati_karat_collected:
+		if not GameManager.ch2_day_patrol_mode and not QuestManager.ch2_belati_karat_collected:
 			var bk_z: float = 56.5
 			var bk_x: float = TerrainBuilder.ch2_trail_x(bk_z) - 11.5
 			var bk_y: float = minf(TerrainBuilder.height_at(bk_x, bk_z, true), -0.58)
@@ -1313,7 +1317,7 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 						bk_wrap.position = Vector3(0.0, -0.06, 0.0)
 						bk_wrap.add_child(bk_m)
 						bk_int.add_child(bk_wrap)
-		if not QuestManager.ch2_clue_rawa:
+		if not GameManager.ch2_day_patrol_mode and not QuestManager.ch2_clue_rawa:
 			var rep_x: float = TerrainBuilder.ch2_trail_x(24.0) + 2.6
 			var rep_y: float = TerrainBuilder.height_at(rep_x, 24.0, true)
 			_spawn_interactable(
@@ -1323,8 +1327,10 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 			)
 	elif zone == GameManager.ForestZone.RIMBA_PEMBALAK:
 		_build_rimba_pembalak_props(parent, bark_mat, gate_wood_mat)
+		if GameManager.ch2_day_patrol_mode:
+			_spawn_day3_biome_patok(parent, "Day3PatokRimba", "Periksa Patok Batas Sektor IV-C (Rimba Pembalak)", "day3_patok_rimba", "SEKTOR IV-C\nRIMBA PEMBALAK", Vector3(TerrainBuilder.ch2_trail_x(18.0) + 2.6, TerrainBuilder.height_at(TerrainBuilder.ch2_trail_x(18.0) + 2.6, 18.0, true), 18.0), gate_wood_mat, rock_mat)
 		# Petunjuk Bioma Rimba Pembalak (Hutan Gundul): Catatan & Rekaman Kamp Pembalak
-		if not QuestManager.ch2_clue_pembalak:
+		if not GameManager.ch2_day_patrol_mode and not QuestManager.ch2_clue_pembalak:
 			var note_z: float = -6.0
 			var note_x: float = TerrainBuilder.ch2_trail_x(note_z) + 6.8
 			var note_y: float = TerrainBuilder.height_at(note_x, note_z, true)
@@ -1345,7 +1351,7 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 				Color(0.86, 0.80, 0.64), "res://assets/models/darma_logbook.glb", true, false
 			)
 		# Senjata Looting Kamp Pembalak: Golok tergeletak di tanah dekat tenda & tunggul catatan
-		if not QuestManager.ch2_golok_collected:
+		if not GameManager.ch2_day_patrol_mode and not QuestManager.ch2_golok_collected:
 			var gx: float = TerrainBuilder.ch2_trail_x(-6.0) + 8.3
 			var gz: float = -4.9
 			var gy: float = TerrainBuilder.height_at(gx, gz, true)
@@ -1383,7 +1389,7 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 
 	# 3. Gua Labirin Petilasan DINAMIS — HANYA muncul di bioma KE-3 (terakhir yang dikunjungi)!
 	#    TANPA hantu patroli berkeliaran; jumpscare dipicu murni jika bergerak tanpa Sneak di dalam gua!
-	var has_cave_here: bool = (GameManager.ch2_cave_biome == int(zone) and GameManager.ch2_cave_biome != 0)
+	var has_cave_here: bool = (not GameManager.ch2_day_patrol_mode) and (GameManager.ch2_cave_biome == int(zone) and GameManager.ch2_cave_biome != 0)
 	if has_cave_here:
 		var cave_y: float = TerrainBuilder.height_at(0.0, 96.0, true)
 		_build_cave_labyrinth(parent, cave_y, cave_mat)
@@ -1475,6 +1481,31 @@ static func _build_pt_loop_forest_props(parent: Node3D, loop_idx: int, rock_mat:
 			rock_mat, true
 		)
 
+
+	if GameManager.ch2_day_patrol_mode:
+		var sign_y: float = TerrainBuilder.height_at(0.0, 62.5, true)
+		var sign_mat: StandardMaterial3D = StandardMaterial3D.new()
+		if ResourceLoader.exists("res://assets/textures/wood_furniture_jati.png"):
+			sign_mat.albedo_texture = ResourceLoader.load("res://assets/textures/wood_furniture_jati.png") as Texture2D
+			sign_mat.albedo_color = Color(0.86, 0.78, 0.66)
+			sign_mat.uv1_triplanar = true
+		else:
+			sign_mat.albedo_color = Color(0.36, 0.25, 0.16)
+		sign_mat.roughness = 0.85
+		_spawn_box(fork_root, "Day3ForkSignPost", Vector3(0.0, sign_y + 1.05, 62.5), Vector3(0.14, 2.15, 0.14), sign_mat, true)
+		_spawn_box(fork_root, "Day3ForkSignBoard", Vector3(0.0, sign_y + 1.88, 62.42), Vector3(1.92, 0.76, 0.08), sign_mat, false)
+		var lbl_f: Label3D = Label3D.new()
+		lbl_f.name = "Day3ForkSignLabel"
+		lbl_f.text = "JALUR PATROLI SEKTOR IV\nKIRI: RIMBA PEMBALAK\nLURUS: RAWA KABUT\nKANAN: JURANG AKAR"
+		lbl_f.font_size = 24
+		lbl_f.pixel_size = 0.0042
+		lbl_f.modulate = Color(0.98, 0.94, 0.82)
+		lbl_f.outline_size = 6
+		lbl_f.outline_modulate = Color(0.10, 0.07, 0.04)
+		lbl_f.position = Vector3(0.0, sign_y + 1.88, 62.36)
+		lbl_f.rotation_degrees = Vector3(0.0, 180.0, 0.0)
+		fork_root.add_child(lbl_f)
+		return
 
 	# Anomali psikologis ala P.T. yang berubah setiap loop (tumpukan batu keramat, lentera mati/merah, batang tumbang di tepi)
 	if loop_idx >= 1:
@@ -4834,3 +4865,64 @@ static func _apply_ch1_detail_cull(node: Node, max_dist: float) -> void:
 					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if ch.get_child_count() > 0:
 			_apply_ch1_detail_cull(ch, max_dist)
+
+
+static func _spawn_day3_biome_patok(
+	parent: Node3D,
+	node_name: String,
+	prompt: String,
+	action_id: String,
+	code_text: String,
+	pos: Vector3,
+	wood_mat: Material,
+	rock_mat: Material
+) -> void:
+	var root: Node3D = Node3D.new()
+	root.name = node_name
+	root.position = pos
+	parent.add_child(root)
+
+	var stone_m: StandardMaterial3D = StandardMaterial3D.new()
+	if ResourceLoader.exists("res://assets/textures/stone_well_mossy.png"):
+		stone_m.albedo_texture = ResourceLoader.load("res://assets/textures/stone_well_mossy.png") as Texture2D
+		stone_m.albedo_color = Color(0.90, 0.90, 0.86)
+		stone_m.uv1_triplanar = true
+	else:
+		stone_m.albedo_color = Color(0.50, 0.52, 0.48)
+	stone_m.roughness = 0.90
+
+	var post_m: StandardMaterial3D = StandardMaterial3D.new()
+	if ResourceLoader.exists("res://assets/textures/wood_furniture_jati.png"):
+		post_m.albedo_texture = ResourceLoader.load("res://assets/textures/wood_furniture_jati.png") as Texture2D
+		post_m.albedo_color = Color(0.88, 0.82, 0.72)
+		post_m.uv1_triplanar = true
+	else:
+		post_m.albedo_color = Color(0.45, 0.32, 0.20)
+	post_m.roughness = 0.82
+
+	var cap_m: StandardMaterial3D = StandardMaterial3D.new()
+	cap_m.albedo_color = Color(0.82, 0.24, 0.14)
+	cap_m.roughness = 0.72
+
+	# Fondasi batu berlumut + tugu patok batas sektor + cat puncak merah-oranye Polhut
+	_spawn_box(root, "PatokBase", Vector3(0.0, 0.14, 0.0), Vector3(0.68, 0.28, 0.68), stone_m, true)
+	_spawn_box(root, "PatokPillar", Vector3(0.0, 0.78, 0.0), Vector3(0.28, 1.18, 0.28), stone_m, true)
+	_spawn_box(root, "PatokCap", Vector3(0.0, 1.40, 0.0), Vector3(0.32, 0.14, 0.32), cap_m, false)
+	_spawn_box(root, "PatokPlaque", Vector3(0.0, 1.05, -0.155), Vector3(0.48, 0.30, 0.04), post_m, false)
+
+	var lbl: Label3D = Label3D.new()
+	lbl.name = "PatokLabel"
+	lbl.text = code_text
+	lbl.font_size = 20
+	lbl.pixel_size = 0.0036
+	lbl.modulate = Color(0.98, 0.96, 0.88)
+	lbl.outline_size = 5
+	lbl.outline_modulate = Color(0.08, 0.06, 0.04)
+	lbl.position = Vector3(0.0, 1.05, -0.185)
+	lbl.rotation_degrees = Vector3(0.0, 180.0, 0.0)
+	root.add_child(lbl)
+
+	_spawn_invisible_interactable(
+		root, "PatokInteract", prompt, action_id,
+		Vector3(0.0, 0.95, 0.0), Vector3(1.15, 1.85, 1.15), true, false
+	)

@@ -1212,8 +1212,12 @@ func _process(delta: float) -> void:
 				_ch2_in_fork_zone = true
 				_ch2_fork_visits += 1
 				if _ch2_fork_visits == 1 and not AudioManager.is_voice_playing():
-					AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch2_fork_1.ogg", -1.2)
-					GameManager.push_notification("Pertigaan Hutan Larangan", "Bima: \"Lho, jalannya bercabang tiga? Di peta dinas nggak ada persimpangan ini. Coba cek satu-satu deh.\"", 4.5)
+					if GameManager.ch2_day_patrol_mode:
+						AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day3_fork_sign.ogg", -1.0)
+						GameManager.push_notification("Pertigaan Jalur Patroli", "Bima: \"Nah, ini pertigaan jalur sektor dalam. Papan penunjuknya masih kebaca jelas. Tinggal susuri satu per satu buat cek kondisi patok batasnya.\"", 6.5)
+					else:
+						AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch2_fork_1.ogg", -1.2)
+						GameManager.push_notification("Pertigaan Hutan Larangan", "Bima: \"Lho, jalannya bercabang tiga? Di peta dinas nggak ada persimpangan ini. Coba cek satu-satu deh.\"", 4.5)
 				elif _ch2_fork_visits == 2 and not AudioManager.is_voice_playing():
 					AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch2_fork_2.ogg", -1.2)
 					GameManager.push_notification("Pertigaan Hutan Larangan", "Bima: \"Balik ke pertigaan lagi. Oke, tinggal cek jalur yang belum aku lewatin.\"", 4.0)
@@ -1235,7 +1239,7 @@ func _process(delta: float) -> void:
 			return
 
 	# Mekanik Stealth/Sneak di Gua Labirin & Event Kabut Gelap Tiba-Tiba (Hutan Larangan Ch 2 & Stasiun Loko Ch 4!)
-	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2:
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2 and not GameManager.ch2_day_patrol_mode:
 		_update_cave_stealth(delta)
 		_update_blackout_fog_event(delta)
 		_update_ch2_monsters(delta)
@@ -2245,6 +2249,26 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_end = Vector3(6.0, hy7 + 1.2, 56.0)
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day7_halte_fog.ogg", -1.0)
 			subtitle = "Bima: \"Makin parah... ujung jalannya aja udah nggak kelihatan. Sekalian cek gerbang utara deh sebelum balik.\""
+		"ch1_day3_forest_patrol_enter":
+			_story_cs_duration = 19.8
+			var py3e: float = TerrainBuilder.height_at(0.0, -104.0, true)
+			_spawn_story_bima(Vector3(0.0, py3e, -104.0), 0.0, "idle")
+			_story_cs_cam_start = Vector3(-2.6, py3e + 1.85, -108.5)
+			_story_cs_cam_end = Vector3(2.4, py3e + 2.05, -101.0)
+			_story_cs_look_start = Vector3(0.0, py3e + 1.45, -104.0)
+			_story_cs_look_end = Vector3(0.0, py3e + 1.55, -86.0)
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day3_patrol_enter.ogg", -1.0)
+			subtitle = "Bima: \"Oke, mumpung siang ini cerah dan kabut belum turun, aku sekalian cek tiga patok batas sektor di dalam Hutan Larangan. Jurang Akar di kanan, Rawa Kabut lurus, sama Rimba Pembalak di kiri. Beres cek semua, langsung balik ke pos.\""
+		"ch1_day3_forest_patrol_done":
+			_story_cs_duration = 10.0
+			var py3d: float = TerrainBuilder.height_at(0.0, -72.0, false)
+			_spawn_story_bima(Vector3(0.0, py3d, -72.0), PI, "idle")
+			_story_cs_cam_start = Vector3(-2.5, py3d + 1.75, -68.2)
+			_story_cs_cam_end = Vector3(2.2, py3d + 1.70, -68.8)
+			_story_cs_look_start = Vector3(0.0, py3d + 1.45, -72.0)
+			_story_cs_look_end = Vector3(0.0, py3d + 1.45, -72.0)
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day3_patrol_return.ogg", -1.0)
+			subtitle = "Bima: \"Alhamdulillah, patroli tiga sektor dalam Hutan Larangan beres tanpa kendala. Tinggal tebang kayu tumbang di jalur selatan pos sebelum sore.\""
 		"ch1_day7_gate_check":
 			_story_cs_duration = 12.6
 			var gy7: float = TerrainBuilder.height_at(0.0, -77.1, false)
@@ -4102,6 +4126,8 @@ func _exit_tree() -> void:
 
 
 func _update_night_grass_jumpscare(delta: float) -> void:
+	if GameManager.ch2_day_patrol_mode:
+		return
 	if _jumpscare_lock_timer > 0.0:
 		_jumpscare_lock_timer = maxf(0.0, _jumpscare_lock_timer - delta)
 		if _jumpscare_lock_timer <= 0.0 and player != null and not _intro_active and not _story_cs_active and (_ch4_chase == null or not _ch4_chase.active):
@@ -6963,7 +6989,7 @@ func _update_dynamic_npcs(delta: float) -> void:
 
 
 func _update_phantom_apparitions(delta: float) -> void:
-	if player == null:
+	if player == null or GameManager.ch2_day_patrol_mode:
 		return
 	_phantom_update_accum += delta
 	if _phantom_update_accum < 0.10:

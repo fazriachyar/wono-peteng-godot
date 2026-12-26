@@ -59,6 +59,9 @@ var ch1_extra_logs_cleared: Array[bool] = [false, false, false, false, false, fa
 var ch1_day3_waited_d3_night: bool = false
 var ch1_day3_d3_radio_done: bool = false
 var ch1_day3_slept: bool = false
+var ch1_day3_forest_patrol_started: bool = false
+var ch1_day3_biome_patoks: Dictionary = {}
+var ch1_day3_forest_patrol_done: bool = false
 
 # === HARI 4: Embun Pekat & Malam Hujan Deras (Tetap Berjaga Cek Genset) ===
 var ch1_day4_coffee_done: bool = false
@@ -259,6 +262,9 @@ func reset_all() -> void:
 	ch1_day3_waited_d3_night = false
 	ch1_day3_d3_radio_done = false
 	ch1_day3_slept = false
+	ch1_day3_forest_patrol_started = false
+	ch1_day3_biome_patoks.clear()
+	ch1_day3_forest_patrol_done = false
 
 	ch1_day4_coffee_done = false
 	ch1_day4_waited_rain = false
@@ -1320,6 +1326,16 @@ func get_active_objective_data() -> Dictionary:
 				"",
 				f_coords[f_idx]
 			)
+		if not ch1_day3_forest_patrol_done and not ch1_day3_slept:
+			return _make_obj(
+				"day3_forest_patrol",
+				"Gerbang Hutan Larangan (Utara)",
+				"[Hari 3] Patroli siang Hutan Larangan: cek 3 patok batas bioma (%d/3)." % ch1_day3_biome_patoks.size(),
+				"Mumpung masih siang cerah dan kabut belum turun, masuk lewat Gerbang Utara untuk mengecek 3 Patok Batas Sektor di Jurang Akar, Rawa Kabut, dan Rimba Pembalak.",
+				"Gerbang Utara (-Z, 76 m dari pos)",
+				"",
+				Vector2(0.0, -76.5)
+			)
 		if get_day3_extra_log_count() < 2 and not ch1_day3_slept:
 			var e3_coords: Array[Vector2] = [Vector2(-5.2, 22.0), Vector2(5.8, 25.5), Vector2(-2.2, 27.0)]
 			var e3_i: int = 0
@@ -1746,6 +1762,89 @@ func get_active_objective_data() -> Dictionary:
 		)
 
 	# === CHAPTER 2: HUTAN LARANGAN & GUA PETILASAN ===
+	if GameManager.ch2_day_patrol_mode:
+		var p_cnt: int = ch1_day3_biome_patoks.size()
+		if p_cnt >= 3:
+			if GameManager.ch2_zone != GameManager.ForestZone.LOOP_FOREST:
+				return _make_obj(
+					"day3_patrol_back_fork",
+					"Gerbang Selatan Bioma",
+					"[Patroli Siang] Semua 3 patok batas selesai dicek! Kembali ke Persimpangan Hutan.",
+					"Ketiga patok batas bioma sudah dicatat. Berjalanlah ke Gerbang Selatan untuk kembali ke persimpangan utama.",
+					"Gerbang Selatan (-Z)",
+					"",
+					Vector2(0.0, -113.4)
+				)
+			return _make_obj(
+				"day3_patrol_return_post",
+				"Gerbang Pulang ke Pos Sektor IV",
+				"[Patroli Siang] Patroli 3 bioma selesai (3/3)! Pulang ke Pos Sektor IV lewat Gerbang Selatan.",
+				"Semua 3 patok batas Hutan Larangan sudah diperiksa di siang hari. Keluar melalui Gerbang Selatan untuk kembali ke Pos Sektor IV.",
+				"Gerbang Batas Hutan Larangan (-Z)",
+				"",
+				Vector2(0.0, -113.4)
+			)
+		if GameManager.ch2_zone == GameManager.ForestZone.LOOP_FOREST:
+			var next_dir_lbl: String = "Kanan: Jurang Akar"
+			var next_dir_pos: Vector2 = Vector2(-24.0, 74.0)
+			if not ch1_day3_biome_patoks.has("jurang"):
+				next_dir_lbl = "Kanan: Jurang Akar"
+				next_dir_pos = Vector2(-24.0, 74.0)
+			elif not ch1_day3_biome_patoks.has("rawa"):
+				next_dir_lbl = "Lurus: Rawa Kabut"
+				next_dir_pos = Vector2(0.0, 84.0)
+			else:
+				next_dir_lbl = "Kiri: Rimba Pembalak"
+				next_dir_pos = Vector2(24.0, 74.0)
+			return _make_obj(
+				"day3_patrol_fork",
+				"Pertigaan Hutan (%s)" % next_dir_lbl,
+				"[Patroli Siang] Cek 3 Patok Batas Hutan Larangan (%d/3) - %s." % [p_cnt, next_dir_lbl],
+				"Ikuti papan penunjuk di pertigaan hutan untuk mengecek patok batas sektor di Jurang Akar (Kanan), Rawa Kabut (Lurus), dan Rimba Pembalak (Kiri).",
+				"Pertigaan Hutan Larangan (+Z)",
+				"",
+				next_dir_pos
+			)
+		if GameManager.ch2_zone == GameManager.ForestZone.JURANG_AKAR and not ch1_day3_biome_patoks.has("jurang"):
+			return _make_obj(
+				"day3_patok_jurang",
+				"Patok Sektor IV-A (Jurang Akar)",
+				"[Patroli Siang] Periksa Patok Batas Sektor IV-A di Jurang Akar (%d/3)." % p_cnt,
+				"Susuri jalur Jurang Akar dan periksa kondisi Patok Batas Sektor IV-A di tepi jalur.",
+				"Tepi jalur Jurang Akar",
+				"",
+				Vector2(TerrainBuilder.ch2_trail_x(26.0) + 2.4, 26.0)
+			)
+		if GameManager.ch2_zone == GameManager.ForestZone.RAWA_KABUT and not ch1_day3_biome_patoks.has("rawa"):
+			return _make_obj(
+				"day3_patok_rawa",
+				"Patok Sektor IV-B (Rawa Kabut)",
+				"[Patroli Siang] Periksa Patok Batas Sektor IV-B di Rawa Kabut (%d/3)." % p_cnt,
+				"Susuri jalur Rawa Kabut dan periksa kondisi Patok Batas Sektor IV-B di tepi rawa.",
+				"Tepi jalur Rawa Kabut",
+				"",
+				Vector2(TerrainBuilder.ch2_trail_x(28.0) - 2.4, 28.0)
+			)
+		if GameManager.ch2_zone == GameManager.ForestZone.RIMBA_PEMBALAK and not ch1_day3_biome_patoks.has("rimba"):
+			return _make_obj(
+				"day3_patok_rimba",
+				"Patok Sektor IV-C (Rimba Pembalak)",
+				"[Patroli Siang] Periksa Patok Batas Sektor IV-C di Rimba Pembalak (%d/3)." % p_cnt,
+				"Susuri jalur Rimba Pembalak dan periksa kondisi Patok Batas Sektor IV-C di tepi hutan.",
+				"Tepi jalur Rimba Pembalak",
+				"",
+				Vector2(TerrainBuilder.ch2_trail_x(18.0) + 2.6, 18.0)
+			)
+		return _make_obj(
+			"day3_patrol_next_biome",
+			"Gerbang Selatan Bioma",
+			"[Patroli Siang] Patok bioma ini beres (%d/3)! Kembali ke Pertigaan untuk cek bioma lain." % p_cnt,
+			"Kembali ke Gerbang Selatan bioma ini untuk masuk ke cabang bioma berikutnya dari Pertigaan Hutan Larangan.",
+			"Gerbang Selatan (-Z)",
+			"",
+			Vector2(0.0, -113.4)
+		)
+
 	if GameManager.ch2_zone == GameManager.ForestZone.LOOP_FOREST:
 		var loop_text: String = "Susuri jalur Hutan Larangan menuju persimpangan tanpa tanda. (Petunjuk: %d/3)" % get_ch2_clue_count()
 		if GameManager.ch2_loop_count > 0:
@@ -2302,16 +2401,22 @@ func is_action_available(action_id: String) -> bool:
 	var is_ch2: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2)
 	if is_ch2:
 		match action_id:
+			"day3_patok_jurang":
+				return GameManager.ch2_day_patrol_mode and not ch1_day3_biome_patoks.has("jurang")
+			"day3_patok_rawa":
+				return GameManager.ch2_day_patrol_mode and not ch1_day3_biome_patoks.has("rawa")
+			"day3_patok_rimba":
+				return GameManager.ch2_day_patrol_mode and not ch1_day3_biome_patoks.has("rimba")
 			"ch2_clue_pembalak":
-				return not ch2_clue_pembalak
+				return not GameManager.ch2_day_patrol_mode and not ch2_clue_pembalak
 			"ch2_armory_key":
-				return is_armory_secret_unlocked() and not ch2_armory_key_found
+				return not GameManager.ch2_day_patrol_mode and is_armory_secret_unlocked() and not ch2_armory_key_found
 			"ch2_clue_jurang":
-				return not ch2_clue_jurang
+				return not GameManager.ch2_day_patrol_mode and not ch2_clue_jurang
 			"ch2_clue_rawa":
-				return not ch2_clue_rawa
+				return not GameManager.ch2_day_patrol_mode and not ch2_clue_rawa
 			"ch2_final_log":
-				return not ch2_final_log_found
+				return not GameManager.ch2_day_patrol_mode and not ch2_final_log_found
 			"ch2_exit_gate":
 				return ch2_final_log_found or GameManager.ch2_day_patrol_mode or GameManager.ch2_zone != GameManager.ForestZone.LOOP_FOREST
 			_:
@@ -2953,7 +3058,10 @@ func handle_story_action(action_id: String) -> bool:
 				_add_log("Hari 3 — Suplai Habis", "Embun pagi sangat pekat, stok dapur habis & baterai senter menipis! Looting Berry, Madu & Getah Pinus di hutan sekitar pos.")
 				GameManager.cutscene_requested.emit("sleep_to_day3")
 			elif ch1_day3_d3_radio_done and not ch1_day3_slept:
-				ch1_day3_slept = true
+				ch1_day3_forest_patrol_started = true
+		ch1_day3_biome_patoks = {"jurang": true, "rawa": true, "rimba": true}
+		ch1_day3_forest_patrol_done = true
+		ch1_day3_slept = true
 				GameManager.current_day = 4
 				GameManager.hour_of_day = 7.15
 				GameManager.heal_and_feed(30.0, 15.0, 100.0, 25.0)
@@ -3553,12 +3661,20 @@ func handle_story_action(action_id: String) -> bool:
 				return false
 			# Patroli Polhut siang hari bebas ke Hutan Larangan setelah pengarahan Pak Hendra
 			if ch1_hendra_briefed and GameManager.is_peaceful_daytime() and not (GameManager.current_day >= 7 and GameManager.get_night_factor() >= 0.45):
+				var play_d3_enter_cs: bool = (GameManager.current_day == 3 and not ch1_day3_forest_patrol_started)
+				if play_d3_enter_cs:
+					ch1_day3_forest_patrol_started = true
 				GameManager.ch2_day_patrol_mode = true
+				GameManager.ch2_zone = GameManager.ForestZone.LOOP_FOREST
+				GameManager.ch2_loop_count = 0
 				AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg")
-				_add_log("Patroli Siang Hutan Larangan", "Memasuki kawasan Hutan Larangan di siang hari untuk patroli rutin Polhut. Kembali lewat gerbang utama kapan saja.")
-				GameManager.push_notification("Patroli Polhut — Hutan Larangan", "Kawasan hutan terbuka untuk patroli siang. Kembali ke Pos Sektor IV lewat gerbang kapan saja.", 5.5)
+				_add_log("Patroli Siang Hutan Larangan", "Memasuki kawasan Hutan Larangan di siang hari untuk mengecek 3 patok batas bioma (Jurang Akar, Rawa Kabut, Rimba Pembalak).")
 				GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_2)
 				quest_updated.emit()
+				if play_d3_enter_cs:
+					GameManager.cutscene_requested.emit("ch1_day3_forest_patrol_enter")
+				else:
+					GameManager.push_notification("Patroli Polhut: Hutan Larangan", "Kawasan hutan terbuka untuk patroli siang. Cek 3 patok batas bioma lalu kembali lewat gerbang.", 5.5)
 				return true
 			if not is_ch1_gate_unlocked():
 				GameManager.push_notification(
@@ -3572,6 +3688,36 @@ func handle_story_action(action_id: String) -> bool:
 			_add_log("Hutan Larangan", "Memasuki Hutan Larangan untuk mencari petunjuk & Pemancar Darurat Pak Darma.")
 			GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_2)
 			quest_updated.emit()
+			return true
+
+		# === HARI 3 PATROLI SIANG 3 BIOMA HUTAN LARANGAN ===
+		"day3_patok_jurang", "day3_patok_rawa", "day3_patok_rimba":
+			var pk_key: String = "jurang" if action_id == "day3_patok_jurang" else ("rawa" if action_id == "day3_patok_rawa" else "rimba")
+			if ch1_day3_biome_patoks.has(pk_key):
+				return false
+			ch1_day3_biome_patoks[pk_key] = true
+			var pk_cnt: int = ch1_day3_biome_patoks.size()
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -6.0, 0.05)
+			var pk_title: String = "Patok Sektor IV-A (Jurang Akar)"
+			var pk_line: String = "Bima: \"Patok Sektor IV-A di Jurang Akar masih berdiri utuh, cat nomornya cuma agak ketutup lumut. Jalurnya masih aman dilewati kalau siang.\""
+			var pk_voice: String = "res://assets/audio/voices/voice_ch1_day3_patok_jurang.ogg"
+			if pk_key == "rawa":
+				pk_title = "Patok Sektor IV-B (Rawa Kabut)"
+				pk_line = "Bima: \"Patok Sektor IV-B di pinggir Rawa Kabut aman. Tanahnya lumayan becek, tapi batas rawanya masih kelihatan jelas.\""
+				pk_voice = "res://assets/audio/voices/voice_ch1_day3_patok_rawa.ogg"
+			elif pk_key == "rimba":
+				pk_title = "Patok Sektor IV-C (Rimba Pembalak)"
+				pk_line = "Bima: \"Patok Sektor IV-C di bekas jalur pembalak masih ada, cuma agak miring sedikit. Bekas tebangan lamanya sudah mulai ketutup semak baru.\""
+				pk_voice = "res://assets/audio/voices/voice_ch1_day3_patok_rimba.ogg"
+			_add_log("Patroli Siang: %s (%d/3)" % [pk_title, pk_cnt], pk_line)
+			if pk_cnt >= 3:
+				AudioManager.play_voice_sequence([pk_voice, "res://assets/audio/voices/voice_ch1_day3_patrol_all_done.ogg"], -1.0)
+				GameManager.push_notification("Semua Patok Batas Dicek (3/3)", pk_line + " Kembali ke Persimpangan lalu pulang ke Pos Sektor IV.", 9.5)
+			else:
+				AudioManager.play_voice(pk_voice, -1.0)
+				GameManager.push_notification("%s (%d/3)" % [pk_title, pk_cnt], pk_line, 8.5)
+			quest_updated.emit()
+			GameManager.save_game()
 			return true
 
 		# === CHAPTER 2 — MURNI PETUNJUK ===
@@ -3668,13 +3814,22 @@ func handle_story_action(action_id: String) -> bool:
 				AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.0, 0.05)
 				if GameManager.ch2_zone != GameManager.ForestZone.LOOP_FOREST:
 					GameManager.return_to_forest_crossroads()
+					quest_updated.emit()
 					return true
+				var completed_d3_now: bool = (GameManager.current_day == 3 and ch1_day3_biome_patoks.size() >= 3 and not ch1_day3_forest_patrol_done)
+				if completed_d3_now:
+					ch1_day3_forest_patrol_done = true
+					grant_patrol_stipend("day3_forest_patrol_3biomes", 25000, "Insentif patroli 3 patok batas Hutan Larangan")
+					_add_log("Patroli 3 Bioma Selesai", "Ketiga patok batas sektor di Jurang Akar, Rawa Kabut, dan Rimba Pembalak selesai diperiksa di siang hari tanpa kendala.")
 				GameManager.ch2_day_patrol_mode = false
 				GameManager.ch1_return_at_north_gate = true
 				GameManager.ch1_sub_zone = GameManager.Ch1SubZone.POS_SEKTOR_IV
-				GameManager.push_notification("Kembali ke Pos Sektor IV", "Patroli siang selesai. Kamu kembali ke halaman Posko Sektor IV.", 4.5)
 				GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_1)
 				quest_updated.emit()
+				if completed_d3_now:
+					GameManager.cutscene_requested.emit("ch1_day3_forest_patrol_done")
+				else:
+					GameManager.push_notification("Kembali ke Pos Sektor IV", "Kamu kembali ke halaman Pos Sektor IV.", 4.5)
 				return true
 			if ch2_final_log_found:
 				ch2_escaped = true
@@ -4704,6 +4859,9 @@ func serialize() -> Dictionary:
 		"ch1_day3_waited_d3_night": ch1_day3_waited_d3_night,
 		"ch1_day3_d3_radio_done": ch1_day3_d3_radio_done,
 		"ch1_day3_slept": ch1_day3_slept,
+		"ch1_day3_forest_patrol_started": ch1_day3_forest_patrol_started,
+		"ch1_day3_biome_patoks": ch1_day3_biome_patoks.duplicate(),
+		"ch1_day3_forest_patrol_done": ch1_day3_forest_patrol_done,
 		"ch1_day4_coffee_done": ch1_day4_coffee_done,
 		"ch1_day4_waited_rain": ch1_day4_waited_rain,
 		"ch1_day4_rain_genset_checked": ch1_day4_rain_genset_checked,
@@ -4911,6 +5069,10 @@ func deserialize(data: Dictionary) -> void:
 	ch1_day3_waited_d3_night = bool(data.get("ch1_day3_waited_d3_night", false))
 	ch1_day3_d3_radio_done = bool(data.get("ch1_day3_d3_radio_done", false))
 	ch1_day3_slept = bool(data.get("ch1_day3_slept", false))
+	ch1_day3_forest_patrol_started = bool(data.get("ch1_day3_forest_patrol_started", false))
+	var raw_d3_patoks: Variant = data.get("ch1_day3_biome_patoks", {})
+	ch1_day3_biome_patoks = (raw_d3_patoks as Dictionary).duplicate() if raw_d3_patoks is Dictionary else {}
+	ch1_day3_forest_patrol_done = bool(data.get("ch1_day3_forest_patrol_done", false))
 	ch1_day4_coffee_done = bool(data.get("ch1_day4_coffee_done", false))
 	ch1_day4_waited_rain = bool(data.get("ch1_day4_waited_rain", false))
 	ch1_day4_rain_genset_checked = bool(data.get("ch1_day4_rain_genset_checked", false))

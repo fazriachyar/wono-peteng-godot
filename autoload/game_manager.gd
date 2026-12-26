@@ -1097,11 +1097,18 @@ func return_to_forest_crossroads() -> void:
 	ch2_locked_branch = ""
 	ch2_loop_seed += 1
 	forest_zone_changed.emit(ch2_zone, ch2_loop_count)
-	push_notification(
-		"Kembali ke Persimpangan Hutan",
-		"Pilih jalur lain di persimpangan untuk melacak sisa petunjuk di bioma lain (%d/3 area ditemukan)." % ch2_visited_biomes.size(),
-		5.5
-	)
+	if ch2_day_patrol_mode:
+		push_notification(
+			"Persimpangan Hutan Larangan (Siang)",
+			"Patok batas diperiksa: %d/3 bioma. Pilih cabang lain atau kembali ke Gerbang Selatan untuk pulang ke pos." % QuestManager.ch1_day3_biome_patoks.size(),
+			5.5
+		)
+	else:
+		push_notification(
+			"Kembali ke Persimpangan Hutan",
+			"Pilih jalur lain di persimpangan untuk melacak sisa petunjuk di bioma lain (%d/3 area ditemukan)." % ch2_visited_biomes.size(),
+			5.5
+		)
 	save_game()
 
 
@@ -1140,6 +1147,24 @@ func _pick_target_biome_from_branch(branch: String) -> ForestZone:
 
 func choose_forest_branch(dir: String) -> void:
 	if current_chapter != ChapterId.CHAPTER_2 or ch2_zone != ForestZone.LOOP_FOREST:
+		return
+	if ch2_day_patrol_mode:
+		# Patroli siang Hari 3: TANPA mekanik tersesat/loop, langsung masuk ke bioma sesuai papan arah!
+		match dir:
+			"right":
+				ch2_zone = ForestZone.JURANG_AKAR
+			"straight":
+				ch2_zone = ForestZone.RAWA_KABUT
+			"left":
+				ch2_zone = ForestZone.RIMBA_PEMBALAK
+			_:
+				ch2_zone = ForestZone.RAWA_KABUT
+		ch2_loop_count = 0
+		ch2_locked_branch = ""
+		AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -8.0, 0.06)
+		push_notification("Patroli Siang: %s" % get_forest_zone_name(), "Susuri jalur %s untuk mengecek Patok Batas Sektor Hutan Larangan." % get_forest_zone_name(), 5.0)
+		forest_zone_changed.emit(ch2_zone, 0)
+		save_game()
 		return
 	sync_ch2_biome_progression()
 	if ch2_locked_branch.is_empty():
