@@ -1305,6 +1305,7 @@ func _on_target_changed(target: Interactable) -> void:
 		_active_interact_ctx = ctx
 		_crosshair_dot.visible = false
 		_center_interact_wrap.visible = true
+		_center_interact_btn.mouse_filter = Control.MOUSE_FILTER_STOP if GameManager.is_touch_mode() else Control.MOUSE_FILTER_IGNORE
 		_center_interact_icon.texture = icon_tex
 
 		# Gaya lingkaran menyala besar di tengah layar seperti referensi UI
@@ -2231,6 +2232,7 @@ void fragment() {
 	_center_interact_btn = Button.new()
 	_center_interact_btn.custom_minimum_size = Vector2(104, 104)
 	_center_interact_btn.focus_mode = Control.FOCUS_NONE
+	_center_interact_btn.mouse_filter = Control.MOUSE_FILTER_STOP if GameManager.is_touch_mode() else Control.MOUSE_FILTER_IGNORE
 	_center_interact_btn.add_theme_stylebox_override("normal", _make_glow_circle_style(Color(0.05, 0.06, 0.08, 0.60), Color(1.0, 1.0, 1.0, 0.88), Color(1.0, 1.0, 1.0, 0.28), 52, 2, 16))
 	_center_interact_btn.button_down.connect(func() -> void:
 		if _player != null:

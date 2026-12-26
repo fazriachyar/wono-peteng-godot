@@ -471,6 +471,14 @@ func add_camera_punch(trauma: float) -> void:
 	_shake_strength = maxf(_shake_strength, clampf(trauma, 0.0, 0.65) * scale_shake)
 
 
+func _input(event: InputEvent) -> void:
+	# Proses mouse-look sebelum GUI hit-test agar tombol HUD di tengah layar (mis. macOS fullscreen/Retina) tidak pernah menelan InputEventMouseMotion
+	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
+		if GameManager.state == GameManager.GameState.PLAYING and not input_locked and not _phone_open:
+			var mm: InputEventMouseMotion = event as InputEventMouseMotion
+			rotate_look(-mm.relative.x * GameManager.look_sensitivity, -mm.relative.y * GameManager.look_sensitivity)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if GameManager.state != GameManager.GameState.PLAYING or input_locked:
 		return
@@ -546,10 +554,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			phone_toggle_requested.emit()
 		return
 
-	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
-		var mm: InputEventMouseMotion = event
-		rotate_look(-mm.relative.x * GameManager.look_sensitivity, -mm.relative.y * GameManager.look_sensitivity)
-	elif event is InputEventMouseButton and not GameManager.is_touch_mode():
+	if event is InputEventMouseButton and not GameManager.is_touch_mode():
 		var mb: InputEventMouseButton = event
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 			if Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED:
