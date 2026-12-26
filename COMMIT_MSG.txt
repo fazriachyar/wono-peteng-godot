@@ -1,1 +1,1 @@
-[APK_REQUIRED] v1.3.86 (v370): 6 papan nama toko Gemini, fix kamera tembus tembok cutscene pamitan Halte & lobi Pak Hendra, regenerasi voiceline warga Hari 5 & variasi dialog seluruh warga Kalirejo
+v1.3.87 (v371) [APK_REQUIRED]: Detailing rumah & interior warga Kalirejo bertekstur Gemini, loot acak dalam rumah, fix sumur/lincak/warga penghalang pintu, fix pintu lantai 2, pagar bambu alami & jalan setapak rumah belakang

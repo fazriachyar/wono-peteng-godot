@@ -44,12 +44,35 @@ static func _get_cached_mats() -> Dictionary:
 	mattress_mat.roughness = 0.92
 
 	var blanket_a: StandardMaterial3D = StandardMaterial3D.new()
-	blanket_a.albedo_color = Color(0.28, 0.48, 0.62)
+	blanket_a.albedo_color = Color(0.92, 0.90, 0.86)
 	blanket_a.roughness = 0.90
+	if ResourceLoader.exists("res://assets/textures/batik_fabric_bed.png"):
+		blanket_a.albedo_texture = ResourceLoader.load("res://assets/textures/batik_fabric_bed.png") as Texture2D
+		blanket_a.uv1_triplanar = true
+		blanket_a.uv1_scale = Vector3(1.15, 1.15, 1.15)
 
 	var blanket_b: StandardMaterial3D = StandardMaterial3D.new()
-	blanket_b.albedo_color = Color(0.62, 0.30, 0.26)
+	blanket_b.albedo_color = Color(0.84, 0.72, 0.64)
 	blanket_b.roughness = 0.90
+	if ResourceLoader.exists("res://assets/textures/batik_fabric_bed.png"):
+		blanket_b.albedo_texture = ResourceLoader.load("res://assets/textures/batik_fabric_bed.png") as Texture2D
+		blanket_b.uv1_triplanar = true
+		blanket_b.uv1_scale = Vector3(1.15, 1.15, 1.15)
+
+	var wall_decor_mat: StandardMaterial3D = StandardMaterial3D.new()
+	wall_decor_mat.albedo_color = Color(0.95, 0.94, 0.92)
+	wall_decor_mat.roughness = 0.80
+	if ResourceLoader.exists("res://assets/textures/wall_decor_kalirejo.png"):
+		wall_decor_mat.albedo_texture = ResourceLoader.load("res://assets/textures/wall_decor_kalirejo.png") as Texture2D
+
+	var stove_metal: StandardMaterial3D = StandardMaterial3D.new()
+	stove_metal.albedo_color = Color(0.22, 0.23, 0.25)
+	stove_metal.roughness = 0.46
+	stove_metal.metallic = 0.55
+
+	var clay_pot_mat: StandardMaterial3D = StandardMaterial3D.new()
+	clay_pot_mat.albedo_color = Color(0.60, 0.34, 0.22)
+	clay_pot_mat.roughness = 0.86
 
 	var pillow_mat: StandardMaterial3D = StandardMaterial3D.new()
 	pillow_mat.albedo_color = Color(0.94, 0.92, 0.88)
@@ -165,21 +188,25 @@ static func _get_cached_mats() -> Dictionary:
 		"wall_weathered": WorldBuilder._triplanar_mat("res://assets/textures/house_wall_ext.png", Color(0.48, 0.47, 0.43), 0.95, 0.36),
 		"wall_int": WorldBuilder._triplanar_mat("res://assets/textures/weathered_wall.png", Color(0.90, 0.88, 0.82), 0.86, 0.44),
 		"wall_int_dark": WorldBuilder._triplanar_mat("res://assets/textures/weathered_wall.png", Color(0.46, 0.44, 0.41), 0.92, 0.44),
-		"wood_teak": WorldBuilder._triplanar_mat("res://assets/textures/wood_teak.png", Color(0.62, 0.50, 0.38), 0.80, 0.52),
+		"wood_teak": WorldBuilder._triplanar_mat("res://assets/textures/wood_furniture_jati.png", Color(0.86, 0.80, 0.74), 0.74, 0.72),
 		"wood_beam": WorldBuilder._triplanar_mat("res://assets/textures/house_wood_beam.png", Color(0.54, 0.46, 0.38), 0.84, 0.45),
 		"wood_aged": WorldBuilder._triplanar_mat("res://assets/textures/village_wood_aged.png", Color(0.66, 0.52, 0.38), 0.88, 0.55),
 		"door_wood": WorldBuilder._triplanar_mat("res://assets/textures/village_door_wood.png", Color(0.58, 0.44, 0.32), 0.78, 0.55),
-		"floor_tile": WorldBuilder._triplanar_mat("res://assets/textures/heritage_tile.png", Color(0.74, 0.72, 0.66), 0.52, 0.55),
+		"floor_tile": WorldBuilder._triplanar_mat("res://assets/textures/kitchen_ceramic_tile.png", Color(0.88, 0.86, 0.82), 0.56, 0.78),
 		"floor_tile_dark": WorldBuilder._triplanar_mat("res://assets/textures/heritage_tile.png", Color(0.42, 0.41, 0.38), 0.72, 0.55),
 		"roof_tile": WorldBuilder._triplanar_mat("res://assets/textures/house_roof_tile.png", Color(0.78, 0.54, 0.40), 0.84, 0.42),
 		"roof_tile_brown": WorldBuilder._triplanar_mat("res://assets/textures/house_roof_tile.png", Color(0.56, 0.42, 0.34), 0.86, 0.42),
 		"roof_tile_dark": WorldBuilder._triplanar_mat("res://assets/textures/house_roof_tile.png", Color(0.44, 0.40, 0.36), 0.90, 0.42),
 		"roof_tin": WorldBuilder._triplanar_mat("res://assets/textures/rusted_metal.png", Color(0.74, 0.70, 0.66), 0.80, 0.40),
-		"concrete": WorldBuilder._triplanar_mat("res://assets/textures/mossy_boulder.png", Color(0.58, 0.57, 0.54), 0.90, 0.48),
-		"table_wood": WorldBuilder._triplanar_mat("res://assets/textures/furniture_table_wood.png", Color(0.74, 0.68, 0.60), 0.66, 0.85),
+		"concrete": WorldBuilder._triplanar_mat("res://assets/textures/stone_well_mossy.png", Color(0.82, 0.81, 0.78), 0.90, 0.62),
+		"table_wood": WorldBuilder._triplanar_mat("res://assets/textures/wood_furniture_jati.png", Color(0.92, 0.88, 0.84), 0.62, 0.95),
 		"chair_rattan": WorldBuilder._triplanar_mat("res://assets/textures/furniture_chair_wood.png", Color(0.76, 0.71, 0.64), 0.74, 1.55),
-		"kitchen_tile": WorldBuilder._triplanar_mat("res://assets/textures/kitchen_counter_tile.png", Color(0.74, 0.73, 0.70), 0.42, 1.30),
-		"kitchen_cab": WorldBuilder._triplanar_mat("res://assets/textures/kitchen_cabinet_wood.png", Color(0.70, 0.65, 0.58), 0.80, 0.90),
+		"kitchen_tile": WorldBuilder._triplanar_mat("res://assets/textures/kitchen_ceramic_tile.png", Color(0.94, 0.93, 0.90), 0.44, 1.25),
+		"kitchen_cab": WorldBuilder._triplanar_mat("res://assets/textures/wood_furniture_jati.png", Color(0.78, 0.72, 0.66), 0.76, 0.85),
+		"wall_decor": wall_decor_mat,
+		"stove_metal": stove_metal,
+		"clay_pot": clay_pot_mat,
+		"bamboo_fence": WorldBuilder._triplanar_mat("res://assets/textures/bamboo_fence_natural.png", Color(0.92, 0.90, 0.86), 0.88, 0.85),
 		"glass": glass_mat,
 		"bulb_on": bulb_on,
 		"bulb_off": bulb_off,
@@ -421,12 +448,14 @@ static func build_house(
 		for bpx: float in [-half_w + 0.22, -1.35, 1.35, half_w - 0.22]:
 			WorldBuilder._spawn_box(h, "BalconyCol_%d" % int(bpx * 10), Vector3(bpx, f2_y + hw2 * 0.5, front_porch_z - 0.14), Vector3(0.18, hw2, 0.18), wood_m, true)
 
-		# Sekat Kamar Tidur Lantai 2 (di sisi kiri lantai 2, dengan pintu kamar!)
-		var p2_x: float = -0.35
-		WorldBuilder._spawn_box(h, "Part2FWall", Vector3(p2_x, f2_y + hw2 * 0.5, 0.95), Vector3(0.18, hw2, half_d - 0.95 + 0.2), wall_int_m, true)
-		WorldBuilder._spawn_box(h, "Part2FBack", Vector3(p2_x, f2_y + hw2 * 0.5, -half_d + 1.15), Vector3(0.18, hw2, 2.30), wall_int_m, true)
-		WorldBuilder._spawn_box(h, "Part2FTop", Vector3(p2_x, f2_y + 2.15 + (hw2 - 2.15) * 0.5, -0.55), Vector3(0.18, hw2 - 2.15, 1.25), wall_int_m, true)
-		WorldBuilder._spawn_hinged_door(h, "BedroomDoor2F", "Pintu Kamar Lantai 2", Vector3(p2_x, f2_y, 0.05), 1.10, 2.12, PI * 0.5, 92.0, door_m, wood_m)
+		# Sekat Kamar Tidur Lantai 2 (x = -0.82 agar 100% bebas dari bukaan Pintu Balkon x = -0.62..+0.62!)
+		var p2_x: float = -0.82
+		_build_wall_x_with_openings(
+			h, "Part2F", p2_x, f2_y, hw2, 0.18, -half_d, half_d,
+			[{"cz": -0.45, "w": 1.16, "sill": 0.0, "h": 2.14, "window": false}],
+			wall_int_m, wood_m, glass_m
+		)
+		WorldBuilder._spawn_hinged_door(h, "BedroomDoor2F", "Pintu Kamar Lantai 2", Vector3(p2_x, f2_y, -0.45 + 0.56), 1.12, 2.12, PI * 0.5, 92.0, door_m, wood_m)
 		_spawn_bed_set(interior_root, "Bed2F", Vector3(-half_w + 0.88, f2_y, 0.45), false, tbl_m, mc["mattress"], mc["blanket_a"], mc["pillow"])
 		WorldBuilder._spawn_box(interior_root, "Wardrobe2F", Vector3(-half_w + 0.48, f2_y + 0.96, -half_d + 0.72), Vector3(0.54, 1.92, 0.92), kit_c, true)
 
@@ -542,6 +571,7 @@ static func build_house(
 			s_roof.rotation_degrees.z = 14.0
 			WorldBuilder._spawn_box(h, "SideShedBench", Vector3(shed_x - 0.22, fy + 0.36, -0.4), Vector3(0.38, 0.06, 1.48), wood_m, true)
 
+	_spawn_house_interior_and_porch_details(h, interior_root, bw, bd, fy, hw, porch_d, main_door_x, mc)
 	_spawn_lightweight_pendant(h, "PorchPendant", Vector3(main_door_x, fy + hw - 0.46, half_d + porch_d * 0.46), fy + hw - 0.04, mc["shade"], bulb_m)
 	_spawn_lightweight_pendant(interior_root, "HallPendant", Vector3(main_door_x * 0.5, fy + hw - 0.48, bd * 0.14), fy + hw - 0.04, mc["shade"], bulb_m)
 
@@ -899,21 +929,59 @@ static func _spawn_bed_set(
 	WorldBuilder._spawn_box(parent, "%sFrame" % prefix, floor_pos + Vector3(0.0, 0.21, 0.0), sz_f, frame_mat, true)
 	WorldBuilder._spawn_box(parent, "%sMattress" % prefix, floor_pos + Vector3(0.0, 0.47, 0.0), sz_m, mattress_mat, false)
 	if not rotated_x:
-		WorldBuilder._spawn_box(parent, "%sHead" % prefix, floor_pos + Vector3(0.0, 0.60, 0.90), Vector3(1.18, 0.76, 0.08), frame_mat, false)
-		WorldBuilder._spawn_box(parent, "%sBlanket" % prefix, floor_pos + Vector3(0.0, 0.545, -0.22), Vector3(1.08, 0.05, 1.14), blanket_mat, false)
-		WorldBuilder._spawn_box(parent, "%sPillow" % prefix, floor_pos + Vector3(0.0, 0.58, 0.60), Vector3(0.66, 0.11, 0.34), pillow_mat, false)
+		WorldBuilder._spawn_box(parent, "%sHead" % prefix, floor_pos + Vector3(0.0, 0.62, 0.90), Vector3(1.18, 0.82, 0.08), frame_mat, false)
+		WorldBuilder._spawn_box(parent, "%sFoot" % prefix, floor_pos + Vector3(0.0, 0.34, -0.92), Vector3(1.16, 0.32, 0.07), frame_mat, false)
+		WorldBuilder._spawn_box(parent, "%sBlanket" % prefix, floor_pos + Vector3(0.0, 0.545, -0.22), Vector3(1.08, 0.055, 1.18), blanket_mat, false)
+		WorldBuilder._spawn_box(parent, "%sPillowL" % prefix, floor_pos + Vector3(-0.24, 0.585, 0.60), Vector3(0.42, 0.11, 0.32), pillow_mat, false)
+		WorldBuilder._spawn_box(parent, "%sPillowR" % prefix, floor_pos + Vector3(0.24, 0.585, 0.60), Vector3(0.42, 0.11, 0.32), pillow_mat, false)
+		# Meja nakas kecil di samping tempat tidur
+		WorldBuilder._spawn_box(parent, "%sNakas" % prefix, floor_pos + Vector3(0.82, 0.26, 0.68), Vector3(0.42, 0.52, 0.42), frame_mat, false)
 
 
 static func _spawn_kitchen_counter(
 	parent: Node3D, prefix: String, floor_pos: Vector3, width_x: float,
 	cab_mat: Material, tile_mat: Material, shelf_mat: Material, along_z: bool = false, length_z: float = 0.62
 ) -> void:
+	var mc: Dictionary = _get_cached_mats()
 	var sx: float = 0.62 if along_z else width_x
 	var sz: float = length_z if along_z else 0.62
 	WorldBuilder._spawn_box(parent, "%sCab" % prefix, floor_pos + Vector3(0.0, 0.40, 0.0), Vector3(sx, 0.80, sz), cab_mat, true)
 	WorldBuilder._spawn_box(parent, "%sTop" % prefix, floor_pos + Vector3(0.0, 0.83, 0.0), Vector3(sx + 0.06, 0.07, sz + 0.06), tile_mat, true)
 	if not along_z:
 		WorldBuilder._spawn_box(parent, "%sShelf" % prefix, floor_pos + Vector3(0.0, 1.62, -0.20), Vector3(width_x * 0.82, 0.06, 0.24), shelf_mat, false)
+		# Kompor 2 tungku + panci + termos air panas di atas meja dapur
+		WorldBuilder._spawn_box(parent, "%sStove" % prefix, floor_pos + Vector3(-0.38, 0.91, 0.0), Vector3(0.62, 0.09, 0.36), mc["stove_metal"], false)
+		_spawn_cylinder_prop(parent, "%sPot" % prefix, floor_pos + Vector3(-0.52, 0.955, 0.0), 0.11, 0.15, mc["stove_metal"])
+		_spawn_cylinder_prop(parent, "%sTermos" % prefix, floor_pos + Vector3(0.54, 0.865, -0.06), 0.075, 0.32, mc["thermos_red"])
+		_spawn_cylinder_prop(parent, "%sJar" % prefix, floor_pos + Vector3(0.24, 1.65, -0.18), 0.075, 0.18, mc["glass"])
+
+
+static func _spawn_house_interior_and_porch_details(
+	h: Node3D, interior_root: Node3D, bw: float, bd: float, fy: float, hw: float,
+	porch_d: float, main_door_x: float, mc: Dictionary
+) -> void:
+	var half_w: float = bw * 0.5
+	var half_d: float = bd * 0.5
+	# 1. Hiasan dinding ruang tamu (kalender Jawa + lukisan gunung + siluet keluarga, tekstur Gemini)
+	_spawn_textured_panel(interior_root, "LivingWallDecor", Vector3(half_w - 0.16, fy + 1.72, bd * 0.16), Vector2(1.48, 0.84), -90.0, mc["wall_decor"])
+	# 2. Lemari bufet kayu jati & teko teh di dinding belakang/samping ruang tamu
+	var buf_x: float = half_w - 0.42
+	var buf_z: float = -bd * 0.12
+	WorldBuilder._spawn_box(interior_root, "LivingBufet", Vector3(buf_x, fy + 0.44, buf_z), Vector3(0.46, 0.88, 1.18), mc["wood_teak"], true)
+	WorldBuilder._spawn_box(interior_root, "LivingBufetCloth", Vector3(buf_x, fy + 0.895, buf_z), Vector3(0.42, 0.02, 0.92), mc["blanket_a"], false)
+	_spawn_cylinder_prop(interior_root, "LivingTeapot", Vector3(buf_x, fy + 0.905, buf_z - 0.16), 0.08, 0.16, mc["clay_pot"])
+	_spawn_cylinder_prop(interior_root, "LivingCupA", Vector3(buf_x + 0.04, fy + 0.905, buf_z + 0.12), 0.04, 0.09, mc["pillow"])
+	_spawn_cylinder_prop(interior_root, "LivingCupB", Vector3(buf_x - 0.06, fy + 0.905, buf_z + 0.24), 0.04, 0.09, mc["pillow"])
+	# 3. Detail Teras Depan (di SISI berlawanan dari pintu utama agar NOL menghalangi pintu!)
+	var side_s: float = -1.0 if main_door_x >= 0.0 else 1.0
+	var bench_x: float = side_s * (half_w - 1.15)
+	var bench_z: float = half_d + porch_d * 0.46
+	WorldBuilder._spawn_box(h, "PorchBenchTop", Vector3(bench_x, fy + 0.42, bench_z), Vector3(1.18, 0.06, 0.38), mc["table_wood"], true)
+	for blx: float in [-0.46, 0.46]:
+		WorldBuilder._spawn_box(h, "PorchBenchLeg_%d" % int(blx * 100), Vector3(bench_x + blx, fy + 0.21, bench_z), Vector3(0.07, 0.42, 0.32), mc["wood_beam"], false)
+	# Gentong air gerabah & pot tanaman batu kali di pojok teras
+	_spawn_cylinder_prop(h, "PorchGentong", Vector3(-side_s * (half_w - 0.48), fy, half_d + 0.45), 0.22, 0.54, mc["clay_pot"])
+	WorldBuilder._spawn_box(h, "PorchPot", Vector3(side_s * (half_w - 0.38), fy + 0.22, half_d + porch_d - 0.32), Vector3(0.42, 0.44, 0.42), mc["concrete"], false)
 
 
 static func _build_wall_z_with_openings(

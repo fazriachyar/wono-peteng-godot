@@ -2191,6 +2191,8 @@ func is_action_available(action_id: String) -> bool:
 				return not ch5_battery_taken
 			"ch5_pickup_medkit":
 				return not ch5_medkit_taken
+			"kalirejo_house_loot_rupiah", "kalirejo_house_loot_bandage", "kalirejo_house_loot_battery":
+				return true
 			"ch5_exit_north_gate":
 				return ch5_pendopo_key_received
 			_:
@@ -2456,7 +2458,7 @@ func is_action_available(action_id: String) -> bool:
 			return day == 6 and ch1_day3_supplies_packed and not ch1_torn_pages_found
 		"ch1_bus_to_desa":
 			return day == 4 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV and get_day4_extra_log_count() >= 2 and not ch1_day4_desa_visited
-		"npc_talk_slamet", "npc_talk_karno", "npc_talk_teguh", "npc_talk_wiro", "npc_talk_udin", "npc_talk_dimas", "npc_talk_agus", "kalirejo_quest_sumur", "kalirejo_quest_lincak", "kalirejo_quest_sawah", "npc_talk_bu_ratna", "npc_talk_mbak_rini", "npc_talk_mbak_tari", "npc_talk_pak_hendro", "npc_talk_mas_agus", "npc_talk_bang_dedi", "npc_talk_bu_yanti", "npc_talk_pak_budi", "npc_talk_mbah_suro", "npc_talk_mbak_lastri", "npc_talk_mas_dani", "npc_talk_pak_eko", "npc_talk_bu_ningsih", "npc_talk_bu_minah", "npc_talk_pak_tarno", "npc_talk_kang_ujang", "kalirejo_sela_road_sign":
+		"npc_talk_slamet", "npc_talk_karno", "npc_talk_teguh", "npc_talk_wiro", "npc_talk_udin", "npc_talk_dimas", "npc_talk_agus", "kalirejo_quest_sumur", "kalirejo_quest_lincak", "kalirejo_quest_sawah", "npc_talk_bu_ratna", "npc_talk_mbak_rini", "npc_talk_mbak_tari", "npc_talk_pak_hendro", "npc_talk_mas_agus", "npc_talk_bang_dedi", "npc_talk_bu_yanti", "npc_talk_pak_budi", "npc_talk_mbah_suro", "npc_talk_mbak_lastri", "npc_talk_mas_dani", "npc_talk_pak_eko", "npc_talk_bu_ningsih", "npc_talk_bu_minah", "npc_talk_pak_tarno", "npc_talk_kang_ujang", "kalirejo_sela_road_sign", "kalirejo_house_loot_rupiah", "kalirejo_house_loot_bandage", "kalirejo_house_loot_battery":
 			return true
 		"day4_talk_sari_jaka":
 			return (day == 4 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA and not ch1_day4_desa_visited) or (day == 5 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV and ch1_day5_darma_desk_checked and not ch1_day5_warned_sari_jaka)
@@ -3248,6 +3250,24 @@ func handle_story_action(action_id: String) -> bool:
 				GameManager.push_notification("Batas Jalan Dukuh Sela", "Bima: \"Ada jejak sepatu basah menyelinap di bawah palang bambu arah selatan... Jangan-jangan Sari dan Jaka nekat lewat jalur ini?\"", 7.5)
 			else:
 				GameManager.push_notification("Batas Jalan Dukuh Sela", "Bima: \"Jadi ini jalan tanah penghubung dari Kalirejo ke Dukuh Sela. Sementara dipalang warga karena rawan longsor dan kabut tebal dari Gunung Sela.\"", 7.5)
+			return true
+		"kalirejo_house_loot_rupiah":
+			var loot_rp: int = (randi() % 3 + 1) * 5000
+			rupiah += loot_rp
+			AudioManager.play_sfx("res://assets/audio/sfx/flashlight_click.ogg", -6.0, 0.08)
+			GameManager.push_notification("Uang Receh Ditemukan", "Menemukan uang cadangan Rp %d di rumah warga (Saldo: Rp %d)." % [loot_rp, rupiah], 3.8)
+			return true
+		"kalirejo_house_loot_bandage":
+			add_consumable("herb", 1)
+			GameManager.heal_and_feed(20.0, 0.0, 12.0, 0.0)
+			AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -6.0, 0.04)
+			GameManager.push_notification("Perban & Minyak Gosok", "Menemukan perlengkapan P3K warga (+1 herbal, kondisi pulih).", 3.8)
+			return true
+		"kalirejo_house_loot_battery":
+			add_consumable("resin", 1)
+			GameManager.heal_and_feed(0.0, 0.0, 5.0, 35.0)
+			AudioManager.play_sfx("res://assets/audio/sfx/flashlight_click.ogg", -5.0, 0.04)
+			GameManager.push_notification("Baterai Cadangan", "Menemukan baterai cadangan di rumah warga (daya senter +35%, +1 cadangan).", 3.8)
 			return true
 		"npc_talk_bu_ratna":
 			if GameManager.current_day >= 5:
