@@ -3807,9 +3807,10 @@ static func _build_abandoned_village_house(
 	mats: Dictionary
 ) -> Node3D:
 	var is_abandoned_mode: bool = (GameManager.world_phase != GameManager.WorldPhase.ALIVE or GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3)
-	var h: Node3D = VillageHouseBuilder.build_house(
-		parent, node_name, pos, yaw_deg, variant, w, d, h_wall, mats, is_abandoned_mode
-	)
+	var vhb: GDScript = load("res://scripts/world/village_house_builder.gd") as GDScript
+	var h: Node3D = vhb.call(
+		"build_house", parent, node_name, pos, yaw_deg, variant, w, d, h_wall, mats, is_abandoned_mode
+	) as Node3D
 	if is_abandoned_mode:
 		var talisman_root: Node3D = Node3D.new()
 		talisman_root.name = "HouseTalismanProps"

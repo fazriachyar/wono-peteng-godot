@@ -575,11 +575,13 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 		{"name": "KalirejoGangTimur2", "x": 26.2, "z": 57.6, "yaw": 182.0, "variant": 1, "w": 7.8, "d": 6.2, "h": 3.26},
 		{"name": "KalirejoGangTimur3", "x": 37.2, "z": 58.5, "yaw": 186.0, "variant": 0, "w": 7.4, "d": 6.0, "h": 3.20},
 	]
+	var vhb: GDScript = load("res://scripts/world/village_house_builder.gd") as GDScript
 	for h_spec: Dictionary in kalirejo_house_specs:
 		var hx: float = float(h_spec["x"])
 		var hz: float = float(h_spec["z"])
 		var rhy: float = TerrainBuilder.height_at(hx, hz, false)
-		VillageHouseBuilder.build_house(
+		vhb.call(
+			"build_house",
 			hq_root,
 			str(h_spec["name"]),
 			Vector3(hx, rhy, hz),
