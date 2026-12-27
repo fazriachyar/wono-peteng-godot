@@ -1,1 +1,1 @@
-fix(v386 / v1.3.102): konsistensi jarak jalur tegak lurus Ch2/Ch2B di terrain & forest_spawner, guard sub-zona Pos Sektor IV, & save foto Pak Darma Hari 5
+fix(v387 / v1.3.103): animasi gerak Pak Darma Bab 6, guard & clamp lerpf Pemburu Kabut Bab 4, damage chase Bab 4 aman di Nightmare, & snap tinggi tanah stalker Bab 5

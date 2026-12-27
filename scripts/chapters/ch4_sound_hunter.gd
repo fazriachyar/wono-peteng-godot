@@ -173,7 +173,7 @@ func _move_toward_xz(target: Vector3, speed: float, delta: float) -> float:
 func _pick_farthest_patrol_point() -> Vector3:
 	if _patrol_points.is_empty():
 		return Vector3(-22.0, TerrainBuilder.height_at(-22.0, -4.0, false), -4.0)
-	if _player == null:
+	if _player == null or not is_instance_valid(_player):
 		return _patrol_points[0]
 	var best: Vector3 = _patrol_points[0]
 	var best_d2: float = -1.0
@@ -186,7 +186,7 @@ func _pick_farthest_patrol_point() -> Vector3:
 
 
 func _process(delta: float) -> void:
-	if GameManager.state != GameManager.GameState.PLAYING or _player == null or _player.input_locked:
+	if GameManager.state != GameManager.GameState.PLAYING or GameManager.current_chapter != GameManager.ChapterId.CHAPTER_4 or _player == null or not is_instance_valid(_player) or _player.input_locked:
 		return
 
 	_anim_time += delta
@@ -254,7 +254,7 @@ func _process(delta: float) -> void:
 				if _move_toward_xz(wp, 2.6, delta) <= 1.5:
 					_patrol_index = (_patrol_index + 1) % _patrol_points.size()
 			if _body_pivot != null:
-				_body_pivot.rotation.x = lerpf(_body_pivot.rotation.x, 0.06, delta * 3.0)
+				_body_pivot.rotation.x = lerpf(_body_pivot.rotation.x, 0.06, minf(1.0, delta * 3.0))
 				_body_pivot.position.y = sin(_anim_time * 3.4) * 0.08
 			if _head_pivot != null:
 				_head_pivot.rotation.y = sin(_anim_time * 1.4) * 0.25
@@ -262,7 +262,7 @@ func _process(delta: float) -> void:
 		HunterState.INVESTIGATE:
 			var remain: float = _move_toward_xz(_target_noise_pos, _chase_speed * GameManager.get_enemy_speed_multiplier("ch4_hunter"), delta)
 			if _body_pivot != null:
-				_body_pivot.rotation.x = lerpf(_body_pivot.rotation.x, 0.24, delta * 5.0)
+				_body_pivot.rotation.x = lerpf(_body_pivot.rotation.x, 0.24, minf(1.0, delta * 5.0))
 				_body_pivot.position.y = sin(_anim_time * 9.5) * 0.10
 			if _head_pivot != null:
 				_head_pivot.rotation.y = sin(_anim_time * 4.5) * 0.12
@@ -273,7 +273,7 @@ func _process(delta: float) -> void:
 		HunterState.SEARCH:
 			_search_timer -= delta
 			if _body_pivot != null:
-				_body_pivot.rotation.x = lerpf(_body_pivot.rotation.x, 0.14, delta * 4.0)
+				_body_pivot.rotation.x = lerpf(_body_pivot.rotation.x, 0.14, minf(1.0, delta * 4.0))
 				_body_pivot.position.y = sin(_anim_time * 2.4) * 0.05
 			if _head_pivot != null:
 				_head_pivot.rotation.y = sin(_anim_time * 2.9) * 0.78
@@ -297,6 +297,6 @@ func _process(delta: float) -> void:
 			var away_pt: Vector3 = _pick_farthest_patrol_point()
 			_move_toward_xz(away_pt, 5.2, delta)
 			if _body_pivot != null:
-				_body_pivot.rotation.x = lerpf(_body_pivot.rotation.x, 0.10, delta * 3.0)
+				_body_pivot.rotation.x = lerpf(_body_pivot.rotation.x, 0.10, minf(1.0, delta * 3.0))
 			if _retreat_timer <= 0.0:
 				current_state = HunterState.PATROL

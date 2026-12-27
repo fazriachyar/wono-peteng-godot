@@ -4502,6 +4502,7 @@ func _update_ch5_blackout_entity(delta: float) -> void:
 		if dir.length_squared() > 0.04:
 			dir = dir.normalized()
 			ent.global_position += dir * speed * delta
+			ent.global_position.y = TerrainBuilder.height_at(ent.global_position.x, ent.global_position.z, false)
 			var look_t: Vector3 = ent.global_position + dir
 			ent.look_at(look_t, Vector3.UP)
 	if chase_mode and dist_p < 2.0 and _ch5_ent_attack_cd <= 0.0:

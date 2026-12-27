@@ -26,6 +26,7 @@ var _anim_player: AnimationPlayer = null
 var _eye_light: OmniLight3D = null
 var _model_root: Node3D = null
 var _last_eye_state: int = -1
+var _current_anim: String = ""
 
 
 func _ready() -> void:
@@ -54,8 +55,7 @@ func trigger_final_pursuit(near_pos: Vector3) -> void:
 		global_position + Vector3(0.0, 1.5, 0.0),
 		-3.0, 42.0
 	)
-	if _anim_player != null:
-		WorldBuilder.play_npc_animation(_anim_player, "yelling")
+	_set_darma_anim("yelling")
 
 
 func _build_visual() -> void:
@@ -71,8 +71,7 @@ func _build_visual() -> void:
 			if inst is Node3D:
 				_model_root.add_child(inst)
 				_anim_player = _find_anim_player(inst)
-				if _anim_player != null:
-					WorldBuilder.play_npc_animation(_anim_player, "idle")
+				_set_darma_anim("idle")
 	else:
 		# Fallback siluet gelap bila GLB tidak tersedia
 		var body: MeshInstance3D = MeshInstance3D.new()
@@ -110,6 +109,15 @@ func _build_visual() -> void:
 	_eye_light.omni_range = 7.5
 	_eye_light.shadow_enabled = false
 	add_child(_eye_light)
+
+
+func _set_darma_anim(anim_name: String) -> void:
+	if _anim_player == null or not is_instance_valid(_anim_player):
+		return
+	if _current_anim == anim_name:
+		return
+	_current_anim = anim_name
+	WorldBuilder.play_npc_animation(_anim_player, anim_name)
 
 
 func _find_anim_player(n: Node) -> AnimationPlayer:
@@ -209,6 +217,8 @@ func _physics_process(delta: float) -> void:
 		global_position.y = TerrainBuilder.height_at(global_position.x, global_position.z, false)
 		var target_yaw: float = atan2(dir.x, dir.z)
 		rotation.y = lerp_angle(rotation.y, target_yaw, clampf(delta * 5.0, 0.0, 1.0))
+		if _attack_windup_timer <= 0.0:
+			_set_darma_anim("run" if (_pursuit_mode or _alert_timer > 0.0) else "walk")
 
 	if _voice_timer <= 0.0 and flat_dist < 32.0:
 		_voice_timer = 13.0 if not _pursuit_mode else 7.5
@@ -238,5 +248,4 @@ func _physics_process(delta: float) -> void:
 			global_position + Vector3(0.0, 1.4, 0.0),
 			-2.5, 25.0
 		)
-		if _anim_player != null:
-			WorldBuilder.play_npc_animation(_anim_player, "yelling")
+		_set_darma_anim("yelling")

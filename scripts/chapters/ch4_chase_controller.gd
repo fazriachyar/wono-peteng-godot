@@ -729,8 +729,9 @@ func step(delta: float) -> void:
 					_cam_shake = 0.72
 					_ghost_attack_timer = 0.95
 					_set_ghost_anim("attack", 1.35)
-					var safe_dmg: float = minf(12.0, maxf(0.0, GameManager.health - 1.0))
-					if safe_dmg > 0.0:
+					var dmg_mult: float = maxf(1.0, GameManager.get_difficulty_damage_multiplier())
+					var safe_dmg: float = minf(12.0, maxf(0.0, (GameManager.health - 1.0) / dmg_mult))
+					if safe_dmg >= 1.0:
 						GameManager.apply_damage(safe_dmg, "Menabrak %s di hutan berkabut" % str(obs["name"]))
 					else:
 						GameManager.horror_pulse.emit(0.75)
