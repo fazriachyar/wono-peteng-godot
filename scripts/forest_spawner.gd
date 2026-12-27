@@ -1049,13 +1049,13 @@ func _dist_point_to_segment_2d(p: Vector2, a: Vector2, b: Vector2) -> float:
 func _road_edge_height_factor(wx: float, wz: float, is_ch2: bool) -> float:
 	var d_edge: float = 99.0
 	if is_ch2:
-		d_edge = absf(wx - TerrainBuilder.ch2_trail_x(wz)) - 1.25
+		d_edge = TerrainBuilder.ch2_trail_perp_dist(wx, wz) - 1.45
 		if TerrainBuilder.ch2_biome == 0:
 			d_edge = minf(d_edge, TerrainBuilder.ch2_fork_trail_dist(wx, wz) - 1.35)
 	elif TerrainBuilder.is_ch3_village:
 		d_edge = TerrainBuilder.ch3_road_dist(wx, wz) - 2.45
 	elif TerrainBuilder.active_chapter == 8:
-		d_edge = absf(wx - TerrainBuilder.ch2b_trail_x(wz)) - 2.1
+		d_edge = TerrainBuilder.ch2b_trail_perp_dist(wx, wz) - 2.1
 	elif TerrainBuilder.active_chapter == 4:
 		d_edge = absf(wx) - 3.6
 	elif TerrainBuilder.active_chapter == 6:
@@ -1074,7 +1074,7 @@ func _road_edge_height_factor(wx: float, wz: float, is_ch2: bool) -> float:
 
 func _is_excluded_for_grass(x: float, z: float, is_ch2: bool) -> bool:
 	if is_ch2:
-		var trail_d: float = absf(x - TerrainBuilder.ch2_trail_x(z))
+		var trail_d: float = TerrainBuilder.ch2_trail_perp_dist(x, z)
 		var edge_j2: float = sin(z * 0.52) * 0.22 + cos(z * 1.25) * 0.11
 		if TerrainBuilder.ch2_biome == 0:
 			if z > -115.0 and z < 60.0 and trail_d < (1.18 + edge_j2):
@@ -1082,7 +1082,7 @@ func _is_excluded_for_grass(x: float, z: float, is_ch2: bool) -> bool:
 			if TerrainBuilder.ch2_fork_trail_dist(x, z) < (1.32 + edge_j2 * 0.8):
 				return true
 		else:
-			if z > -115.0 and z < 83.0 and trail_d < (1.12 + edge_j2):
+			if z > -115.0 and z < 86.0 and trail_d < (1.42 + edge_j2):
 				return true
 			if z > 76.0 and absf(x) < 20.5:
 				return true
@@ -1115,7 +1115,7 @@ func _is_excluded_for_grass(x: float, z: float, is_ch2: bool) -> bool:
 		if TerrainBuilder.active_chapter == 8:
 			if absf(z) < 21.5:
 				return true
-			if z > -82.0 and z < 96.0 and absf(x - TerrainBuilder.ch2b_trail_x(z)) < 2.1:
+			if z > -82.0 and z < 96.0 and TerrainBuilder.ch2b_trail_perp_dist(x, z) < 2.2:
 				return true
 			if Vector2(x, z - 92.0).length() < 6.5 or Vector2(x, z + 78.0).length() < 7.5:
 				return true
@@ -1171,7 +1171,7 @@ func _is_excluded_for_grass(x: float, z: float, is_ch2: bool) -> bool:
 
 func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 	if is_ch2:
-		var trail_d: float = absf(x - TerrainBuilder.ch2_trail_x(z))
+		var trail_d: float = TerrainBuilder.ch2_trail_perp_dist(x, z)
 		# Jalur World 2 sengaja sempit & penuh pohon menghimpit kiri-kanan!
 		if TerrainBuilder.ch2_biome == 0:
 			if z > -115.0 and z < 60.0 and trail_d < 2.1:
@@ -1181,7 +1181,7 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 			if Vector2(x, z - 58.0).length() < 4.2:
 				return true
 		else:
-			if z > -115.0 and z < 83.0 and trail_d < 2.05:
+			if z > -115.0 and z < 86.0 and trail_d < 2.35:
 				return true
 			if z > 75.0 and absf(x) < 21.5:
 				return true
@@ -1241,7 +1241,7 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 		if TerrainBuilder.active_chapter == 8:
 			if absf(z) < 23.0:
 				return true
-			if z > -84.0 and z < 98.0 and absf(x - TerrainBuilder.ch2b_trail_x(z)) < 3.6:
+			if z > -84.0 and z < 98.0 and TerrainBuilder.ch2b_trail_perp_dist(x, z) < 3.6:
 				return true
 			if Vector2(x, z - 92.0).length() < 8.5 or Vector2(x, z + 78.0).length() < 10.0:
 				return true

@@ -135,6 +135,12 @@ static func ch2b_trail_x(z: float) -> float:
 	return (sin((-z - 22.0) * 0.095) * 15.0 - cos((-z - 22.0) * 0.048) * 6.5) * mask_bridge_n * mask_gate
 
 
+static func ch2b_trail_perp_dist(x: float, z: float) -> float:
+	var tx: float = ch2b_trail_x(z)
+	var dtx_dz: float = ch2b_trail_x(z + 0.5) - ch2b_trail_x(z - 0.5)
+	return absf(x - tx) / sqrt(1.0 + dtx_dz * dtx_dz)
+
+
 static func _dist_seg_sq_2d(px: float, pz: float, ax: float, az: float, bx: float, bz: float) -> float:
 	var abx: float = bx - ax
 	var abz: float = bz - az
@@ -327,7 +333,7 @@ static func height_at(x: float, z: float, is_ch2: bool) -> float:
 		if active_chapter == 8:
 			# Chapter 2B — Jalur Jurang Kabut (260x260m): hutan pinus berliku + jurang sangat dalam (-32m) + jembatan gantung lurus
 			var base_plateau: float = 2.2
-			var td2b: float = absf(x - ch2b_trail_x(z))
+			var td2b: float = ch2b_trail_perp_dist(x, z)
 			var off2b: float = smoothstep(2.0, 6.2, td2b)
 			var pad2b: float = 1.0
 			var pads2b: Array[Vector3] = [
@@ -527,8 +533,8 @@ static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 					trail_w = maxf(trail_w, (1.0 - smoothstep(4.5, 9.5, gate_d)) * 0.86)
 				elif active_chapter == 8:
 					if absf(z) >= 18.6 and z > -82.0 and z < 95.0:
-						dist_from_trail = absf(x - ch2b_trail_x(z))
-						trail_w = (1.0 - smoothstep(1.3, 2.9, dist_from_trail)) * 0.88
+						dist_from_trail = ch2b_trail_perp_dist(x, z)
+						trail_w = (1.0 - smoothstep(1.4, 3.1, dist_from_trail)) * 0.90
 						var hollow_d: float = Vector2(x + 18.0, z - 54.0).length()
 						trail_w = maxf(trail_w, (1.0 - smoothstep(3.5, 6.8, hollow_d)) * 0.65)
 					else:
@@ -735,12 +741,14 @@ static func is_on_safe_trail_or_structure(x: float, z: float, is_ch2: bool) -> b
 			return true
 		if ch2_biome == 3 and Vector2(x - (ch2_trail_x(-6.0) + 9.5), z + 6.0).length() <= 12.0:
 			return true
-		if z > -115.0 and z < 83.0:
-			return absf(x - ch2_trail_x(z)) <= 3.2
+		if z > -115.0 and z < 86.0:
+			return ch2_trail_perp_dist(x, z) <= 3.4
 		return false
 	else:
-		if is_ch3_village or active_chapter >= 4:
+		if is_ch3_village or active_chapter >= 4 or ch1_sub_zone_id == 1 or ch1_sub_zone_id == 2:
 			return true
+		if active_chapter == 1 and ch1_sub_zone_id == 3:
+			return absf(x - ch1_mountain_trail_x(z)) <= 3.6
 		# Aman di jalan aspal, area spawn selatan, halaman/bangunan Pos Sektor IV, gerbang utara, dan jalan setapak utama
 		if absf(z - 52.0) <= 5.2:
 			return true

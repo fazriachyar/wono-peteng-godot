@@ -5377,7 +5377,7 @@ func _sync_ch1_day_props() -> void:
 	_sync_ch5_props()
 	_sync_ch6_props()
 	_sync_ch7_props()
-	if world_root == null or GameManager.current_chapter != GameManager.ChapterId.CHAPTER_1:
+	if world_root == null or GameManager.current_chapter != GameManager.ChapterId.CHAPTER_1 or GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV:
 		return
 	var day: int = GameManager.current_day
 	_last_synced_day = day
@@ -6072,7 +6072,7 @@ func _clear_story_bima() -> void:
 
 
 func _ensure_ch1_log_fallback(day: int) -> void:
-	if world_root == null or GameManager.current_chapter != GameManager.ChapterId.CHAPTER_1:
+	if world_root == null or GameManager.current_chapter != GameManager.ChapterId.CHAPTER_1 or GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV:
 		return
 	var need: int = 0
 	var action_prefix: String = ""
@@ -6537,7 +6537,7 @@ func _trigger_chapter_entry_murmur(chapter: GameManager.ChapterId) -> void:
 func _update_ch1_night_anomaly(delta: float) -> void:
 	if _ch1_anomaly_flicker > 0.0:
 		_ch1_anomaly_flicker = maxf(0.0, _ch1_anomaly_flicker - delta)
-	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_1:
+	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_1 or GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV:
 		return
 	if GameManager.hour_of_day < 18.5:
 		_ch1_anomaly_wait = 0.0

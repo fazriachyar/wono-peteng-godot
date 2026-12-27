@@ -1,1 +1,1 @@
-fix(v385 / v1.3.101): perbaiki jalur tanah Jurang Akar menuju gua (jarak tegak lurus, transisi landai & shader lereng tidak hapus trail) + kumulatif v384
+fix(v386 / v1.3.102): konsistensi jarak jalur tegak lurus Ch2/Ch2B di terrain & forest_spawner, guard sub-zona Pos Sektor IV, & save foto Pak Darma Hari 5

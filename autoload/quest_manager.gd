@@ -4887,6 +4887,7 @@ func complete_day5_darma_photo_inspection() -> void:
 	GameManager.sync_profile_evidence_from_run()
 	_check_armory_secret_hint()
 	quest_updated.emit()
+	GameManager.save_game()
 
 
 func _add_log(speaker: String, text: String) -> void:
