@@ -2196,7 +2196,7 @@ void fragment() {
 	var quest_btn: Button = _make_translucent_btn("res://assets/textures/ui/btn_quest.png", "Quest (0/8)", Vector2(168, 44))
 	_quest_btn = quest_btn
 	quest_btn.pressed.connect(toggle_quest_panel)
-	_quest_btn_label = quest_btn.get_node("HBox/BtnLabel") as Label
+	_quest_btn_label = quest_btn.get_node_or_null("HBox/BtnLabel") as Label
 	top_right.add_child(quest_btn)
 	_hud_buttons.append(quest_btn)
 
@@ -2204,7 +2204,7 @@ void fragment() {
 	var map_btn: Button = _make_translucent_btn(map_icon_path, "Peta (GPS: ON)", Vector2(168, 44))
 	_map_btn = map_btn
 	map_btn.pressed.connect(toggle_map_in_phone)
-	_map_btn_label = map_btn.get_node("HBox/BtnLabel") as Label
+	_map_btn_label = map_btn.get_node_or_null("HBox/BtnLabel") as Label
 	top_right.add_child(map_btn)
 	_hud_buttons.append(map_btn)
 

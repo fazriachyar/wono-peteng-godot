@@ -562,6 +562,9 @@ func start_new_game(play_intro: bool = true, initial_chapter: ChapterId = Chapte
 	god_mode_enabled = false
 	current_chapter = initial_chapter
 	ch1_sub_zone = Ch1SubZone.POS_SEKTOR_IV
+	ch1_trail_from_kalirejo = false
+	ch1_return_at_north_gate = false
+	ch1_return_from_shortcut = false
 	ch2_returned_to_post = false
 	world_phase = WorldPhase.ALIVE
 	ch2_day_patrol_mode = false
@@ -689,6 +692,9 @@ func load_game_from_slot(slot: int) -> bool:
 			ch1_sub_zone = Ch1SubZone.JALUR_SETAPAK_KALIREJO
 		_:
 			ch1_sub_zone = Ch1SubZone.POS_SEKTOR_IV
+	ch1_trail_from_kalirejo = false
+	ch1_return_at_north_gate = false
+	ch1_return_from_shortcut = false
 	match clampi(int(data.get("ch2_zone", 0)), 0, 3):
 		1:
 			ch2_zone = ForestZone.JURANG_AKAR
@@ -860,7 +866,6 @@ func transition_to_chapter(new_chapter: ChapterId) -> void:
 			hour_of_day = 3.50
 			horror_tension = 0.92
 	sync_world_phase()
-	time_changed.emit(current_day, hour_of_day)
 	chapter_changed.emit(current_chapter)
 	time_changed.emit(current_day, hour_of_day)
 	QuestManager.quest_updated.emit()
@@ -885,6 +890,8 @@ func transition_to_chapter(new_chapter: ChapterId) -> void:
 
 func return_to_post_after_ch2() -> void:
 	ch2_returned_to_post = true
+	ch2_day_patrol_mode = false
+	ch1_sub_zone = Ch1SubZone.POS_SEKTOR_IV
 	current_chapter = ChapterId.CHAPTER_1
 	hour_of_day = 4.45
 	horror_tension = 0.55
@@ -906,6 +913,8 @@ func set_paused(paused: bool) -> void:
 func return_to_main_menu() -> void:
 	Engine.time_scale = 1.0
 	intro_cutscene_pending = false
+	AudioManager.stop_voice()
+	AudioManager.stop_bio_audio()
 	save_game()
 	set_state(GameState.MAIN_MENU)
 

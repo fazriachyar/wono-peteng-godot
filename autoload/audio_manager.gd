@@ -579,7 +579,8 @@ func play_sfx_3d(path: String, world_pos: Vector3, volume_db: float = -4.0, max_
 	p3d.attenuation_filter_cutoff_hz = 4800.0
 	p3d.attenuation_filter_db = -14.0
 	p3d.finished.connect(p3d.queue_free)
-	var host: Node = get_tree().current_scene
+	var tree: SceneTree = get_tree()
+	var host: Node = tree.current_scene if tree != null else self
 	if host == null:
 		host = self
 	host.add_child(p3d)

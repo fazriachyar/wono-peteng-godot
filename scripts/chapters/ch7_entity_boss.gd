@@ -121,7 +121,7 @@ func _build_boss_mesh() -> void:
 
 	var m_res: Dictionary = WorldBuilder.spawn_creepy_monster(_body_pivot, "Ch7BossMonsterModel", Vector3.ZERO, PI, "mutant_idle", 1.32)
 	_monster_anim = m_res.get("anim", null) as AnimationPlayer
-	if _monster_anim != null:
+	if _monster_anim != null and is_instance_valid(_monster_anim):
 		_monster_anim_name = "mutant_idle"
 		return
 
@@ -274,7 +274,7 @@ func _update_healthbar_3d() -> void:
 			if _hp_bar_root.global_position.distance_squared_to(target) > 0.001:
 				_hp_bar_root.look_at(target, Vector3.UP)
 	var ratio: float = clampf(current_hp / maxf(1.0, max_hp), 0.0, 1.0)
-	if _hp_fill_pivot != null:
+	if _hp_fill_pivot != null and is_instance_valid(_hp_fill_pivot):
 		_hp_fill_pivot.scale.x = maxf(0.001, ratio)
 		_hp_fill_pivot.scale.y = (1.0 + sin(_anim_time * 9.0) * 0.20) if _is_recovering else 1.0
 	if _hp_fill_mat != null:
@@ -396,7 +396,7 @@ func receive_axe_hit(attacker_pos: Vector3, weapon_id: String = "axe") -> bool:
 	_time_since_last_hit = 0.0
 	_is_recovering = false
 	_attack_windup_timer = 0.0
-	if _body_pivot != null:
+	if _body_pivot != null and is_instance_valid(_body_pivot):
 		_body_pivot.scale = Vector3.ONE
 	if current_state == BossState.RECOVER:
 		current_state = BossState.HUNT
@@ -594,7 +594,7 @@ func _has_line_of_sight(from_pos: Vector3, to_pos: Vector3) -> bool:
 		_los_query.collide_with_bodies = true
 	_los_query.from = from_pos
 	_los_query.to = to_pos
-	if _player != null:
+	if _player != null and is_instance_valid(_player):
 		_los_query.exclude = [_player.get_rid()]
 	else:
 		_los_query.exclude = []
@@ -643,7 +643,7 @@ func _trigger_stun() -> void:
 	stun_cooldown = 10.0
 	flash_exposure = 0.0
 	_attack_windup_timer = 0.0
-	if _body_pivot != null:
+	if _body_pivot != null and is_instance_valid(_body_pivot):
 		_body_pivot.scale = Vector3.ONE
 	_lose_sight_timer = 0.0
 	_stun_notified = true
@@ -771,7 +771,7 @@ func _process(delta: float) -> void:
 
 	# Stagger sejenak saat terkena tebasan kapak
 	if _hit_react_timer > 0.0:
-		if _monster_anim != null:
+		if _monster_anim != null and is_instance_valid(_monster_anim):
 			_set_boss_anim("reaction_hit", 1.15)
 		return
 
@@ -809,14 +809,14 @@ func _process(delta: float) -> void:
 	match current_state:
 		BossState.STUNNED:
 			stun_timer -= delta
-			if _body_pivot != null:
+			if _body_pivot != null and is_instance_valid(_body_pivot):
 				_body_pivot.position.y = -0.18 + sin(_anim_time * 22.0) * 0.04
 				_body_pivot.rotation.z = sin(_anim_time * 18.0) * 0.08
 			if stun_timer <= 0.0:
 				_stun_notified = false
 				current_state = BossState.RETREAT
 				_retreat_timer = 2.8
-				if _body_pivot != null:
+				if _body_pivot != null and is_instance_valid(_body_pivot):
 					_body_pivot.rotation.z = 0.0
 		BossState.RETREAT:
 			_retreat_timer -= delta
@@ -844,10 +844,10 @@ func _process(delta: float) -> void:
 					_last_eye_energy = 7.5
 					_eye_mat.emission = Color(1.0, 0.14, 0.08)
 					_eye_mat.emission_energy_multiplier = 7.5
-				if _body_pivot != null:
+				if _body_pivot != null and is_instance_valid(_body_pivot):
 					_body_pivot.scale = Vector3(1.04, 1.08, 1.04)
 				if _attack_windup_timer <= 0.0:
-					if _body_pivot != null:
+					if _body_pivot != null and is_instance_valid(_body_pivot):
 						_body_pivot.scale = Vector3.ONE
 					if dist_xz <= 2.95:
 						_attack_cooldown = 4.2 if _phase2_triggered else 4.6
@@ -893,7 +893,7 @@ func _process(delta: float) -> void:
 					var best_idx: int = randi() % _patrol_points.size()
 					if best_idx == _patrol_index and _patrol_points.size() > 1:
 						best_idx = (best_idx + 1) % _patrol_points.size()
-					if _player != null and randf() < 0.55:
+					if _player != null and is_instance_valid(_player) and randf() < 0.55:
 						var best_d_sq: float = 999999.0
 						var p_pos_w: Vector3 = _player.global_position
 						for wi: int in range(_patrol_points.size()):
@@ -914,7 +914,7 @@ func _process(delta: float) -> void:
 					_roar_cooldown = randf_range(11.0, 16.0)
 					_play_roar_3d(-2.2)
 
-	if _monster_anim != null:
+	if _monster_anim != null and is_instance_valid(_monster_anim):
 		if current_state == BossState.STUNNED:
 			_set_boss_anim("reaction_hit", 1.0)
 		elif current_state == BossState.RECOVER:
@@ -925,11 +925,11 @@ func _process(delta: float) -> void:
 			_set_boss_anim("run", 1.05)
 		else:
 			_set_boss_anim("run", 0.65)
-	if _body_pivot != null and current_state != BossState.STUNNED:
+	if _body_pivot != null and is_instance_valid(_body_pivot) and current_state != BossState.STUNNED:
 		if _monster_anim == null:
 			_body_pivot.position.y = sin(_anim_time * (5.2 if current_state == BossState.HUNT else 2.4)) * 0.08
 		_body_pivot.rotation.z = lerpf(_body_pivot.rotation.z, 0.0, minf(1.0, delta * 6.0))
-	if _head_pivot != null:
+	if _head_pivot != null and is_instance_valid(_head_pivot):
 		_head_pivot.rotation.z = sin(_anim_time * 1.9) * 0.09
 
 

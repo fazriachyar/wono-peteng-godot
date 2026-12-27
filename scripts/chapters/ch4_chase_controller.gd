@@ -1357,7 +1357,7 @@ func _spawn_angry_ghost() -> void:
 	_ghost_node = monster_res.get("node", null) as Node3D
 	_ghost_anim = monster_res.get("anim", null) as AnimationPlayer
 	_ghost_current_anim = "scream"
-	if _ghost_anim != null:
+	if _ghost_anim != null and is_instance_valid(_ghost_anim):
 		_ghost_anim.speed_scale = 1.15
 
 	if _ghost_node != null:

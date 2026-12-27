@@ -726,6 +726,7 @@ func _on_state_changed(new_state: GameManager.GameState) -> void:
 		_ch1_anomaly_wait = 0.0
 		_ch1_anomaly_flicker = 0.0
 		_ch2_rain_fade_voiced = false
+		AudioManager.stop_voice()
 		AudioManager.stop_bio_audio()
 		if _title_card != null:
 			_title_card.cancel()
@@ -749,8 +750,9 @@ func _on_state_changed(new_state: GameManager.GameState) -> void:
 				mobile_hud.call("set_cutscene_active", false)
 	var is_ch4_chase: bool = (_ch4_chase != null and _ch4_chase.active)
 	menu_camera.current = is_menu or (_intro_active and _intro_stage < 3) or _story_cs_active or is_ch4_chase
-	player.camera.current = not menu_camera.current
 	if player != null:
+		if player.camera != null:
+			player.camera.current = not menu_camera.current
 		if is_menu:
 			player.visible = false
 		elif new_state == GameManager.GameState.PLAYING and not _intro_active and not _story_cs_active and not is_ch4_chase:

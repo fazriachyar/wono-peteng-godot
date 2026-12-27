@@ -474,7 +474,7 @@ func _animate_stage_camera(stage_id: String, t: float, total_t: float) -> void:
 			p.global_position = Vector3(px, py, pz)
 			p.rotation = Vector3(0.0, lerpf(deg_to_rad(55.0), deg_to_rad(135.0), u), 0.0)
 			if p.has_node("Head"):
-				(p.get_node("Head") as Node3D).rotation = Vector3(deg_to_rad(-6.0), 0.0, 0.0)
+				_set_player_head_rot(p, Vector3(deg_to_rad(-6.0), 0.0, 0.0))
 		"forest_grass":
 			# Jalan cepat menyusuri jalan setapak hutan untuk uji chunking, rumput dinamis, & terrain shader
 			var pz: float = lerpf(-16.0, -54.0, u)
@@ -483,7 +483,7 @@ func _animate_stage_camera(stage_id: String, t: float, total_t: float) -> void:
 			p.global_position = Vector3(px, py, pz)
 			p.rotation = Vector3(0.0, sin(u * TAU * 1.5) * 0.65, 0.0)
 			if p.has_node("Head"):
-				(p.get_node("Head") as Node3D).rotation = Vector3(deg_to_rad(-10.0), 0.0, 0.0)
+				_set_player_head_rot(p, Vector3(deg_to_rad(-10.0), 0.0, 0.0))
 		"night_rain":
 			# Hutan malam hujan deras + kabut + sapuan 360 derajat penuh
 			var pz: float = lerpf(-22.0, -48.0, u)
@@ -492,7 +492,7 @@ func _animate_stage_camera(stage_id: String, t: float, total_t: float) -> void:
 			p.global_position = Vector3(px, py, pz)
 			p.rotation = Vector3(0.0, u * TAU, 0.0)
 			if p.has_node("Head"):
-				(p.get_node("Head") as Node3D).rotation = Vector3(deg_to_rad(-4.0 + sin(u * TAU) * 8.0), 0.0, 0.0)
+				_set_player_head_rot(p, Vector3(deg_to_rad(-4.0 + sin(u * TAU) * 8.0), 0.0, 0.0))
 		"ch1_kalirejo":
 			# Desa Kalirejo & Kantor Dinas Kehutanan (siang cerah + deretan rumah, warung & gedung dinas)
 			var pz: float = lerpf(26.0, -14.0, u)
@@ -501,7 +501,7 @@ func _animate_stage_camera(stage_id: String, t: float, total_t: float) -> void:
 			p.global_position = Vector3(px, py, pz)
 			p.rotation = Vector3(0.0, sin(u * TAU) * 0.55, 0.0)
 			if p.has_node("Head"):
-				(p.get_node("Head") as Node3D).rotation = Vector3(deg_to_rad(-5.0), 0.0, 0.0)
+				_set_player_head_rot(p, Vector3(deg_to_rad(-5.0), 0.0, 0.0))
 		"ch2_forest":
 			# Hutan Larangan Bab 2 berkabut pekat + vegetasi terpadat
 			var pz: float = lerpf(46.0, 2.0, u)
@@ -510,7 +510,7 @@ func _animate_stage_camera(stage_id: String, t: float, total_t: float) -> void:
 			p.global_position = Vector3(px, py, pz)
 			p.rotation = Vector3(0.0, sin(u * TAU * 1.5) * 0.75, 0.0)
 			if p.has_node("Head"):
-				(p.get_node("Head") as Node3D).rotation = Vector3(deg_to_rad(-6.0), 0.0, 0.0)
+				_set_player_head_rot(p, Vector3(deg_to_rad(-6.0), 0.0, 0.0))
 		"ch2_jurang":
 			# Bioma Jurang Akar: jalur akar raksasa & lencana Pak Darma
 			var pz: float = lerpf(42.0, -8.0, u)
@@ -519,7 +519,7 @@ func _animate_stage_camera(stage_id: String, t: float, total_t: float) -> void:
 			p.global_position = Vector3(px, py, pz)
 			p.rotation = Vector3(0.0, sin(u * TAU) * 0.65, 0.0)
 			if p.has_node("Head"):
-				(p.get_node("Head") as Node3D).rotation = Vector3(deg_to_rad(-7.0), 0.0, 0.0)
+				_set_player_head_rot(p, Vector3(deg_to_rad(-7.0), 0.0, 0.0))
 		"ch2_rawa":
 			# Bioma Rawa Kabut: hamparan air rawa dangkal + shader swamp_water
 			var pz: float = lerpf(44.0, -10.0, u)
@@ -528,7 +528,7 @@ func _animate_stage_camera(stage_id: String, t: float, total_t: float) -> void:
 			p.global_position = Vector3(px, py, pz)
 			p.rotation = Vector3(0.0, sin(u * TAU * 1.25) * 0.70, 0.0)
 			if p.has_node("Head"):
-				(p.get_node("Head") as Node3D).rotation = Vector3(deg_to_rad(-8.0), 0.0, 0.0)
+				_set_player_head_rot(p, Vector3(deg_to_rad(-8.0), 0.0, 0.0))
 		"ch2_pembalak":
 			# Bioma Rimba Pembalak: hutan gundul & bekas kamp pembalak
 			var pz: float = lerpf(32.0, -24.0, u)
@@ -537,7 +537,7 @@ func _animate_stage_camera(stage_id: String, t: float, total_t: float) -> void:
 			p.global_position = Vector3(px, py, pz)
 			p.rotation = Vector3(0.0, sin(u * TAU) * 0.70, 0.0)
 			if p.has_node("Head"):
-				(p.get_node("Head") as Node3D).rotation = Vector3(deg_to_rad(-5.5), 0.0, 0.0)
+				_set_player_head_rot(p, Vector3(deg_to_rad(-5.5), 0.0, 0.0))
 		"ch2b_bridge":
 			# Melintas di atas Jembatan Gantung Ngarai menuju Gapura Dukuh Sela
 			var pz: float = lerpf(42.0, -34.0, u)
@@ -546,7 +546,7 @@ func _animate_stage_camera(stage_id: String, t: float, total_t: float) -> void:
 			p.global_position = Vector3(px, py, pz)
 			p.rotation = Vector3(0.0, sin(u * TAU) * 0.55, 0.0)
 			if p.has_node("Head"):
-				(p.get_node("Head") as Node3D).rotation = Vector3(deg_to_rad(-7.0), 0.0, 0.0)
+				_set_player_head_rot(p, Vector3(deg_to_rad(-7.0), 0.0, 0.0))
 		"ch3_village":
 			# Menyusuri poros Desa Tua Dukuh Sela (rumah kayu, lentera, & balai desa)
 			var pz: float = lerpf(62.0, 8.0, u)
@@ -555,7 +555,7 @@ func _animate_stage_camera(stage_id: String, t: float, total_t: float) -> void:
 			p.global_position = Vector3(px, py, pz)
 			p.rotation = Vector3(0.0, sin(u * TAU * 1.2) * 0.65, 0.0)
 			if p.has_node("Head"):
-				(p.get_node("Head") as Node3D).rotation = Vector3(deg_to_rad(-5.0), 0.0, 0.0)
+				_set_player_head_rot(p, Vector3(deg_to_rad(-5.0), 0.0, 0.0))
 		"ch4_station":
 			# Stasiun Loko Tua & Depo Rel (peron, gerbong besi, lokomotif, dan lampu stasiun)
 			var pz: float = lerpf(54.0, 6.0, u)
@@ -564,7 +564,7 @@ func _animate_stage_camera(stage_id: String, t: float, total_t: float) -> void:
 			p.global_position = Vector3(px, py, pz)
 			p.rotation = Vector3(0.0, sin(u * TAU) * 0.70, 0.0)
 			if p.has_node("Head"):
-				(p.get_node("Head") as Node3D).rotation = Vector3(deg_to_rad(-4.0), 0.0, 0.0)
+				_set_player_head_rot(p, Vector3(deg_to_rad(-4.0), 0.0, 0.0))
 		"ch5_hq":
 			# Pos Induk Kehutanan (halaman, gerbang utara, dan bangunan kantor utama)
 			var pz: float = lerpf(24.0, -10.0, u)
@@ -573,7 +573,7 @@ func _animate_stage_camera(stage_id: String, t: float, total_t: float) -> void:
 			p.global_position = Vector3(px, py, pz)
 			p.rotation = Vector3(0.0, sin(u * TAU) * 0.60, 0.0)
 			if p.has_node("Head"):
-				(p.get_node("Head") as Node3D).rotation = Vector3(deg_to_rad(-5.0), 0.0, 0.0)
+				_set_player_head_rot(p, Vector3(deg_to_rad(-5.0), 0.0, 0.0))
 		"ch6_swamp":
 			# Rawa Paku Bumi menyusuri boardwalk kayu di atas air rawa melewati petilasan tengah
 			var pz: float = lerpf(50.0, -18.0, u)
@@ -582,7 +582,7 @@ func _animate_stage_camera(stage_id: String, t: float, total_t: float) -> void:
 			p.global_position = Vector3(px, py, pz)
 			p.rotation = Vector3(0.0, sin(u * TAU * 1.25) * 0.75, 0.0)
 			if p.has_node("Head"):
-				(p.get_node("Head") as Node3D).rotation = Vector3(deg_to_rad(-7.0), 0.0, 0.0)
+				_set_player_head_rot(p, Vector3(deg_to_rad(-7.0), 0.0, 0.0))
 		"ch7_sanctum":
 			# Jantung Wono Peteng mengorbit halaman depan Pendopo Segel Inti & Pohon Beringin Raksasa
 			var ang: float = lerpf(-0.65, 0.65, u)
@@ -593,7 +593,7 @@ func _animate_stage_camera(stage_id: String, t: float, total_t: float) -> void:
 			p.global_position = Vector3(px, py, pz)
 			p.rotation = Vector3(0.0, atan2(-px, -pz) + sin(u * TAU) * 0.22, 0.0)
 			if p.has_node("Head"):
-				(p.get_node("Head") as Node3D).rotation = Vector3(deg_to_rad(4.0 + sin(u * PI) * 6.0), 0.0, 0.0)
+				_set_player_head_rot(p, Vector3(deg_to_rad(4.0 + sin(u * PI) * 6.0), 0.0, 0.0))
 
 	if _main.forest_spawner != null:
 		_main.forest_spawner.update_player_focus(p.global_position)
@@ -1259,3 +1259,10 @@ func _build_ui() -> void:
 	_style_clean_button(close_btn, false)
 	close_btn.pressed.connect(_finish_and_restore)
 	btn_row.add_child(close_btn)
+
+func _set_player_head_rot(p: Node, rot: Vector3) -> void:
+	if p == null or not is_instance_valid(p):
+		return
+	var head: Node3D = p.get_node_or_null("Head") as Node3D
+	if head != null:
+		head.rotation = rot
