@@ -32,6 +32,13 @@ enum Ch1SubZone {
 	JALUR_SETAPAK_KALIREJO = 3,
 }
 
+enum Ch3SubZone {
+	DUKUH_SELA_HUB = 0,
+	LADANG_TEMBAKAU = 1,
+	PEMAKAMAN_SENDANG = 2,
+	POS_LERENG_SELATAN = 3,
+}
+
 enum Difficulty {
 	STORY = 0,
 	NORMAL = 1,
@@ -48,6 +55,7 @@ signal state_changed(new_state: GameState)
 signal chapter_changed(new_chapter: ChapterId)
 signal forest_zone_changed(zone: ForestZone, loop_count: int)
 signal ch1_sub_zone_changed(new_zone: Ch1SubZone)
+signal ch3_sub_zone_changed(new_zone: Ch3SubZone)
 signal world_phase_changed(new_phase: WorldPhase)
 signal stats_changed(health: float, stamina: float, hunger: float, battery: float)
 signal time_changed(day: int, hour: float)
@@ -80,6 +88,8 @@ var difficulty: Difficulty = Difficulty.NORMAL
 var current_chapter: ChapterId = ChapterId.CHAPTER_1
 var ch2_zone: ForestZone = ForestZone.LOOP_FOREST
 var ch1_sub_zone: Ch1SubZone = Ch1SubZone.POS_SEKTOR_IV
+var ch3_sub_zone: Ch3SubZone = Ch3SubZone.DUKUH_SELA_HUB
+var ch3_return_from_subzone: int = 0
 var ch1_trail_from_kalirejo: bool = false
 var ch2_loop_count: int = 0
 var ch2_loop_target: int = 3
@@ -563,6 +573,8 @@ func start_new_game(play_intro: bool = true, initial_chapter: ChapterId = Chapte
 	god_mode_enabled = false
 	current_chapter = initial_chapter
 	ch1_sub_zone = Ch1SubZone.POS_SEKTOR_IV
+	ch3_sub_zone = Ch3SubZone.DUKUH_SELA_HUB
+	ch3_return_from_subzone = 0
 	ch1_trail_from_kalirejo = false
 	ch1_return_at_north_gate = false
 	ch1_return_from_shortcut = false
@@ -693,6 +705,16 @@ func load_game_from_slot(slot: int) -> bool:
 			ch1_sub_zone = Ch1SubZone.JALUR_SETAPAK_KALIREJO
 		_:
 			ch1_sub_zone = Ch1SubZone.POS_SEKTOR_IV
+	match clampi(int(data.get("ch3_sub_zone", 0)), 0, 3):
+		1:
+			ch3_sub_zone = Ch3SubZone.LADANG_TEMBAKAU
+		2:
+			ch3_sub_zone = Ch3SubZone.PEMAKAMAN_SENDANG
+		3:
+			ch3_sub_zone = Ch3SubZone.POS_LERENG_SELATAN
+		_:
+			ch3_sub_zone = Ch3SubZone.DUKUH_SELA_HUB
+	ch3_return_from_subzone = 0
 	ch1_trail_from_kalirejo = false
 	ch1_return_at_north_gate = false
 	ch1_return_from_shortcut = false
@@ -788,6 +810,7 @@ func save_game_to_slot(slot: int = -1) -> bool:
 		"hour": hour_of_day,
 		"chapter": int(current_chapter),
 		"ch1_sub_zone": int(ch1_sub_zone),
+		"ch3_sub_zone": int(ch3_sub_zone),
 		"ch2_zone": int(ch2_zone),
 		"ch2_loop_count": ch2_loop_count,
 		"ch2_loop_target": ch2_loop_target,
@@ -852,6 +875,8 @@ func transition_to_chapter(new_chapter: ChapterId) -> void:
 			hour_of_day = 22.10
 			horror_tension = 0.68
 		ChapterId.CHAPTER_3:
+			ch3_sub_zone = Ch3SubZone.DUKUH_SELA_HUB
+			ch3_return_from_subzone = 0
 			hour_of_day = 22.15
 			horror_tension = 0.72
 		ChapterId.CHAPTER_4:
@@ -1536,6 +1561,29 @@ func get_ch1_sub_zone_name() -> String:
 			return "Jalur Setapak Kalirejo"
 		_:
 			return "Pos Pengawasan Sektor IV"
+
+
+func set_ch3_sub_zone(new_zone: Ch3SubZone, return_origin: int = 0) -> void:
+	if current_chapter != ChapterId.CHAPTER_3:
+		return
+	if ch3_sub_zone == new_zone:
+		return
+	ch3_return_from_subzone = return_origin if new_zone == Ch3SubZone.DUKUH_SELA_HUB else 0
+	ch3_sub_zone = new_zone
+	ch3_sub_zone_changed.emit(ch3_sub_zone)
+	save_game()
+
+
+func get_ch3_sub_zone_name() -> String:
+	match ch3_sub_zone:
+		Ch3SubZone.LADANG_TEMBAKAU:
+			return "Ladang Tembakau & Gudang Pengeringan"
+		Ch3SubZone.PEMAKAMAN_SENDANG:
+			return "Pemakaman Tua & Sendang Keramat"
+		Ch3SubZone.POS_LERENG_SELATAN:
+			return "Jalan Lereng & Pos Ronda Selatan"
+		_:
+			return "Alun-Alun Dukuh Sela"
 
 func start_debug_ch1_sub_zone(target_zone: Ch1SubZone, slot: int = -1) -> void:
 	if SaveSystemHelper.is_valid_slot(slot):

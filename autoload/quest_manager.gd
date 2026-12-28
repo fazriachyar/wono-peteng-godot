@@ -144,6 +144,12 @@ var ch3_talked_sari: bool = false
 var ch3_talked_jaka: bool = false
 var ch3_confronted_darma: bool = false
 var ch3_hendra_arrived: bool = false
+var ch3_ladang_done: bool = false
+var ch3_ladang_supply_taken: bool = false
+var ch3_sendang_done: bool = false
+var ch3_sendang_bag_read: bool = false
+var ch3_lereng_done: bool = false
+var ch3_pos_supply_taken: bool = false
 
 # === CHAPTER 4: Stasiun Loko Tua & Jalur Kayu (5 Babak) ===
 var ch4_chase_completed: bool = false
@@ -339,6 +345,12 @@ func reset_all() -> void:
 	ch3_talked_jaka = false
 	ch3_confronted_darma = false
 	ch3_hendra_arrived = false
+	ch3_ladang_done = false
+	ch3_ladang_supply_taken = false
+	ch3_sendang_done = false
+	ch3_sendang_bag_read = false
+	ch3_lereng_done = false
+	ch3_pos_supply_taken = false
 	ch4_chase_completed = false
 	ch4_talked_sari = false
 	ch4_talked_jaka = false
@@ -542,6 +554,10 @@ func get_ch3_clue_count() -> int:
 	if ch3_clue_sesajen:
 		c += 1
 	return c
+
+
+func get_ch3_subzone_done_count() -> int:
+	return (1 if ch3_ladang_done else 0) + (1 if ch3_sendang_done else 0) + (1 if ch3_lereng_done else 0)
 
 
 func is_ch3_clues_done() -> bool:
@@ -2420,6 +2436,26 @@ func is_action_available(action_id: String) -> bool:
 				return ch3_confronted_darma and GameManager.ch3_choice.is_empty()
 			"ch3_choose_save_villagers", "ch3_choose_chase_hendra":
 				return ch3_confronted_darma and GameManager.ch3_choice.is_empty()
+			"ch3_enter_ladang", "ch3_enter_sendang", "ch3_enter_lereng":
+				return GameManager.ch3_sub_zone == GameManager.Ch3SubZone.DUKUH_SELA_HUB
+			"ch3_return_hub_from_ladang":
+				return GameManager.ch3_sub_zone == GameManager.Ch3SubZone.LADANG_TEMBAKAU
+			"ch3_return_hub_from_sendang":
+				return GameManager.ch3_sub_zone == GameManager.Ch3SubZone.PEMAKAMAN_SENDANG
+			"ch3_return_hub_from_lereng":
+				return GameManager.ch3_sub_zone == GameManager.Ch3SubZone.POS_LERENG_SELATAN
+			"ch3_ladang_log_pengungsi":
+				return not ch3_ladang_done
+			"ch3_ladang_supply_crate":
+				return not ch3_ladang_supply_taken
+			"ch3_sendang_prasasti":
+				return not ch3_sendang_done
+			"ch3_sendang_darma_bag":
+				return not ch3_sendang_bag_read
+			"ch3_pos_hendra_memo":
+				return not ch3_lereng_done
+			"ch3_pos_supply_box":
+				return not ch3_pos_supply_taken
 			_:
 				return false
 	var is_ch2: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2)
@@ -4029,6 +4065,86 @@ func handle_story_action(action_id: String) -> bool:
 			_add_log("Surat Robek Pak Kades", "'Orang berseragam hijau dari Pos Induk mengancam desa agar tutup mulut soal Regu Polhut 1996 yang tewas di Rawa Paku Bumi. Jika terjadi apa-apa padaku, buka peti besi di Balai Desa!'")
 			GameManager.push_notification("Surat Robek Pak Kades", "Pak Kades diancam pejabat Pos Induk agar membungkam tragedi Regu Polhut 1996!", 6.5)
 
+		"ch3_enter_ladang":
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -7.0, 0.05)
+			GameManager.set_ch3_sub_zone(GameManager.Ch3SubZone.LADANG_TEMBAKAU)
+			GameManager.push_notification("Ladang Tembakau & Gudang Pengeringan", "Jejak kaki warga mengarah ke los pengeringan tembakau di ujung ladang berkabut.", 5.0)
+
+		"ch3_enter_sendang":
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -7.0, 0.05)
+			GameManager.set_ch3_sub_zone(GameManager.Ch3SubZone.PEMAKAMAN_SENDANG)
+			GameManager.push_notification("Pemakaman Tua & Sendang Keramat", "Hawa dingin menusuk dari balik nisan tua menuju mata air Sendang 1966.", 5.0)
+
+		"ch3_enter_lereng":
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -7.0, 0.05)
+			GameManager.set_ch3_sub_zone(GameManager.Ch3SubZone.POS_LERENG_SELATAN)
+			GameManager.push_notification("Jalan Lereng & Pos Ronda Selatan", "Jalan keluar selatan diblokir barikade Dinas Kehutanan di dekat pos ronda tua.", 5.0)
+
+		"ch3_return_hub_from_ladang":
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -7.0, 0.05)
+			GameManager.set_ch3_sub_zone(GameManager.Ch3SubZone.DUKUH_SELA_HUB, 1)
+			GameManager.push_notification("Alun-Alun Dukuh Sela", "Kembali ke pemukiman Dukuh Sela dari arah Ladang Tembakau Barat.", 4.0)
+
+		"ch3_return_hub_from_sendang":
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -7.0, 0.05)
+			GameManager.set_ch3_sub_zone(GameManager.Ch3SubZone.DUKUH_SELA_HUB, 2)
+			GameManager.push_notification("Alun-Alun Dukuh Sela", "Kembali ke pemukiman Dukuh Sela dari arah Pemakaman Tua Timur.", 4.0)
+
+		"ch3_return_hub_from_lereng":
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -7.0, 0.05)
+			GameManager.set_ch3_sub_zone(GameManager.Ch3SubZone.DUKUH_SELA_HUB, 3)
+			GameManager.push_notification("Alun-Alun Dukuh Sela", "Kembali ke pemukiman Dukuh Sela dari arah Pos Ronda Lereng Selatan.", 4.0)
+
+		"ch3_ladang_log_pengungsi":
+			if ch3_ladang_done:
+				return false
+			ch3_ladang_done = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
+			_add_log("Catatan Pengungsi Ladang Tembakau", "Malam listrik padam, puluhan warga sempat bersembunyi di Los Pengeringan Tembakau. Mereka menulis bahwa kabut turun dari arah Sendang Timur tepat pukul 18:15 sebelum semua suara mendadak hilang.")
+			GameManager.push_notification("Temuan Ladang Tembakau", "Warga sempat mengungsi di los ini sebelum kabut turun pukul 18:15 dari arah Sendang.", 6.5)
+
+		"ch3_ladang_supply_crate":
+			if ch3_ladang_supply_taken:
+				return false
+			ch3_ladang_supply_taken = true
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.0, 0.04)
+			GameManager.recharge_flashlight(45.0)
+			GameManager.eat_food(22.0)
+			GameManager.push_notification("Peti Logistik Ladang", "Baterai senter terisi +45% dan perbekalan darurat memulihkan stamina.", 5.0)
+
+		"ch3_sendang_prasasti":
+			if ch3_sendang_done:
+				return false
+			ch3_sendang_done = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
+			_add_log("Prasasti Sendang Sela 1966", "Ukiran batu mencatat perjanjian lama tahun 1966 dan angka 18:15, jam tepat ketika lonceng desa wajib berhenti berbunyi. Angka 1815 cocok dengan gembok Peti Arsip Kades di Balai Desa.")
+			GameManager.push_notification("Prasasti Sendang 1966", "Ditemukan ukiran perjanjian 1966 dan kode waktu 18:15 (1815) untuk Peti Arsip Kades!", 6.5)
+
+		"ch3_sendang_darma_bag":
+			if ch3_sendang_bag_read:
+				return false
+			ch3_sendang_bag_read = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
+			_add_log("Lentera Rusak Pak Darma (Sendang)", "Di samping lentera pecah milik Pak Darma terselip sobekan catatan: 'Segel di Sendang sudah retak. Hendra memblokir jalan lereng selatan agar tidak ada yang keluar melapor.'")
+			GameManager.push_notification("Jejak Pak Darma di Sendang", "Pak Darma sempat kemari dan mencatat bahwa Pak Hendra memblokir jalan lereng selatan.", 6.0)
+
+		"ch3_pos_hendra_memo":
+			if ch3_lereng_done:
+				return false
+			ch3_lereng_done = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
+			_add_log("Surat Perintah Pak Hendra (Pos Lereng)", "Surat resmi berstempel Pos Induk ditandatangani Pak Hendra: seluruh regu patroli dilarang memasuki Dukuh Sela dan akses lereng selatan wajib dirantai hingga pengumuman lebih lanjut.")
+			GameManager.push_notification("Surat Perintah Pak Hendra", "Terbukti Pak Hendra sengaja menghentikan patroli dan menutup akses Dukuh Sela!", 6.5)
+
+		"ch3_pos_supply_box":
+			if ch3_pos_supply_taken:
+				return false
+			ch3_pos_supply_taken = true
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.0, 0.04)
+			GameManager.heal_health(35.0)
+			GameManager.recharge_flashlight(35.0)
+			GameManager.push_notification("Peti Cadangan Polhut", "Obat darurat (+35 HP) dan baterai cadangan (+35%) berhasil diambil.", 5.0)
+
 		"ch3_talk_sari":
 			if not is_ch3_clues_done() or not ch3_kentongan_signal_done or ch3_talked_sari:
 				return false
@@ -5009,6 +5125,12 @@ func serialize() -> Dictionary:
 		"ch3_talked_jaka": ch3_talked_jaka,
 		"ch3_confronted_darma": ch3_confronted_darma,
 		"ch3_hendra_arrived": ch3_hendra_arrived,
+		"ch3_ladang_done": ch3_ladang_done,
+		"ch3_ladang_supply_taken": ch3_ladang_supply_taken,
+		"ch3_sendang_done": ch3_sendang_done,
+		"ch3_sendang_bag_read": ch3_sendang_bag_read,
+		"ch3_lereng_done": ch3_lereng_done,
+		"ch3_pos_supply_taken": ch3_pos_supply_taken,
 		"ch4_chase_completed": ch4_chase_completed,
 		"ch4_talked_sari": ch4_talked_sari,
 		"ch4_talked_jaka": ch4_talked_jaka,
@@ -5222,6 +5344,12 @@ func deserialize(data: Dictionary) -> void:
 	ch3_talked_jaka = bool(data.get("ch3_talked_jaka", false))
 	ch3_confronted_darma = bool(data.get("ch3_confronted_darma", false))
 	ch3_hendra_arrived = bool(data.get("ch3_hendra_arrived", false))
+	ch3_ladang_done = bool(data.get("ch3_ladang_done", false))
+	ch3_ladang_supply_taken = bool(data.get("ch3_ladang_supply_taken", false))
+	ch3_sendang_done = bool(data.get("ch3_sendang_done", false))
+	ch3_sendang_bag_read = bool(data.get("ch3_sendang_bag_read", false))
+	ch3_lereng_done = bool(data.get("ch3_lereng_done", false))
+	ch3_pos_supply_taken = bool(data.get("ch3_pos_supply_taken", false))
 	ch4_chase_completed = bool(data.get("ch4_chase_completed", false))
 	ch4_talked_sari = bool(data.get("ch4_talked_sari", GameManager.ch4_ally_saved))
 	ch4_talked_jaka = bool(data.get("ch4_talked_jaka", GameManager.ch4_ally_saved))

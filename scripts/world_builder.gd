@@ -215,7 +215,15 @@ static func build_chapter(chapter: GameManager.ChapterId, parent: Node3D) -> Dic
 		GameManager.ChapterId.CHAPTER_2B:
 			res = Ch2bPassageBuilder.build(parent)
 		GameManager.ChapterId.CHAPTER_3:
-			res = build_chapter_3(parent)
+			match GameManager.ch3_sub_zone:
+				GameManager.Ch3SubZone.LADANG_TEMBAKAU:
+					res = Ch3LadangBuilder.build(parent)
+				GameManager.Ch3SubZone.PEMAKAMAN_SENDANG:
+					res = Ch3SendangBuilder.build(parent)
+				GameManager.Ch3SubZone.POS_LERENG_SELATAN:
+					res = Ch3PosLerengBuilder.build(parent)
+				_:
+					res = build_chapter_3(parent)
 		GameManager.ChapterId.CHAPTER_4:
 			Ch4Builder.build(parent)
 		GameManager.ChapterId.CHAPTER_5:
@@ -4461,6 +4469,68 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 	_spawn_box(gate_s, "PillarR", Vector3(3.0, 2.2, 0.0), Vector3(0.54, 4.4, 0.54), mats["bark"], true)
 	_spawn_box(gate_s, "CrossBeam", Vector3(0.0, 4.15, 0.0), Vector3(7.0, 0.44, 0.52), mats["wood"], false)
 	_apply_ch3_cull(gate_s, 48.0, true)
+
+	# === 3 GERBANG SUB-ZONA PINGGIRAN DUKUH SELA (Eksplorasi Bolak-Balik Ala RE4) ===
+	var sub_gates_cfg: Array[Dictionary] = [
+		{
+			"name": "GerbangLadangBarat",
+			"pos": Vector3(-52.0, 0.0, 17.5),
+			"rot_y": 90.0,
+			"sign": "LADANG TEMBAKAU\n& GUDANG PENGERINGAN",
+			"prompt": "Menuju Ladang Tembakau & Gudang Pengeringan",
+			"action": "ch3_enter_ladang",
+		},
+		{
+			"name": "GerbangSendangTimur",
+			"pos": Vector3(50.0, 0.0, 10.0),
+			"rot_y": -90.0,
+			"sign": "PEMAKAMAN TUA\n& SENDANG KERAMAT",
+			"prompt": "Menuju Pemakaman Tua & Sendang Keramat",
+			"action": "ch3_enter_sendang",
+		},
+		{
+			"name": "GerbangPosLerengSelatan",
+			"pos": Vector3(22.0, 0.0, 54.0),
+			"rot_y": 0.0,
+			"sign": "JALAN LERENG\n& POS RONDA SELATAN",
+			"prompt": "Menuju Jalan Lereng & Pos Ronda Selatan",
+			"action": "ch3_enter_lereng",
+		},
+	]
+	for sg_cfg: Dictionary in sub_gates_cfg:
+		var sg_p: Vector3 = sg_cfg["pos"] as Vector3
+		var sg_y: float = TerrainBuilder.height_at(sg_p.x, sg_p.z, false)
+		var sg_node: Node3D = Node3D.new()
+		sg_node.name = str(sg_cfg["name"])
+		sg_node.position = Vector3(sg_p.x, sg_y, sg_p.z)
+		sg_node.rotation_degrees.y = float(sg_cfg["rot_y"])
+		parent.add_child(sg_node)
+		_spawn_box(sg_node, "PostL", Vector3(-2.1, 1.65, 0.0), Vector3(0.32, 3.3, 0.32), mats["bark"], true)
+		_spawn_box(sg_node, "PostR", Vector3(2.1, 1.65, 0.0), Vector3(0.32, 3.3, 0.32), mats["bark"], true)
+		_spawn_box(sg_node, "TopBeam", Vector3(0.0, 3.18, 0.0), Vector3(4.9, 0.28, 0.34), mats["wood"], false)
+		var sg_lbl: Label3D = Label3D.new()
+		sg_lbl.text = str(sg_cfg["sign"])
+		sg_lbl.position = Vector3(0.0, 3.18, 0.22)
+		sg_lbl.font_size = 32
+		sg_lbl.pixel_size = 0.008
+		sg_lbl.modulate = Color(0.95, 0.89, 0.76)
+		sg_lbl.outline_modulate = Color(0.10, 0.08, 0.06)
+		sg_lbl.outline_size = 8
+		sg_node.add_child(sg_lbl)
+		_try_spawn_glb(sg_node, "res://assets/models/props_ch2/ch2b_hanging_storm_lantern.glb", Vector3(-1.85, 2.38, 0.32), Vector3(1.0, 1.0, 1.0), 0.0)
+		var sg_light: OmniLight3D = _spawn_local_light(sg_node, "SubGateLight", Vector3(-1.85, 2.25, 0.45), Color(1.0, 0.60, 0.26), 1.25, 12.0)
+		village_lanterns.append(sg_light)
+		_apply_ch3_cull(sg_node, 52.0, true)
+		_spawn_invisible_interactable(
+			parent,
+			str(sg_cfg["name"]) + "Obj",
+			str(sg_cfg["prompt"]),
+			str(sg_cfg["action"]),
+			Vector3(sg_p.x, sg_y + 1.1, sg_p.z),
+			Vector3(3.2, 2.2, 3.2),
+			false,
+			false
+		)
 
 	# === Prop MultiMesh Terbengkalai (3 draw call saja!) ===
 	var mms: Dictionary = _spawn_ch3_abandoned_multimeshes(parent, mats)

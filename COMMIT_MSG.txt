@@ -1,6 +1,7 @@
-feat(v389 / v1.3.105): kecilkan volume langkah kaki (default 15%) + slider Suara Langkah
+feat(v390 / v1.3.106): 3 sub-zona eksplorasi bolak-balik Dukuh Sela + volume langkah kaki v389
 
-- autoload/game_manager.gd: tambah pengaturan audio_footstep_vol (default 0.15) yang tersimpan di settings.
-- autoload/audio_manager.gd: terapkan audio_footstep_vol pada footsteps_horror.ogg (otomatis mute jika <= 1%).
-- scripts/player_controller.gd & scripts/chapters/ch4_chase_controller.gd: turunkan volume dasar langkah kaki dan pendaratan agar halus dan tidak mengganggu.
-- scripts/mobile_hud.gd & assets/localization/{id,en}.json: tambah slider Suara Langkah (0%-100%) di Pengaturan Audio.
+- scripts/chapters/ch3_ladang_builder.gd: Sub-Zona 3A Ladang Tembakau & Gudang Pengeringan (barat Dukuh Sela) dengan catatan pengungsi & peti logistik.
+- scripts/chapters/ch3_sendang_builder.gd: Sub-Zona 3B Pemakaman Tua & Sendang Keramat 1966 (timur Dukuh Sela) dengan prasasti kode 18:15 & jejak lentera Pak Darma.
+- scripts/chapters/ch3_pos_lereng_builder.gd: Sub-Zona 3C Jalan Lereng & Pos Ronda Selatan dengan barikade Dinas Kehutanan & surat perintah Pak Hendra.
+- autoload/game_manager.gd, autoload/quest_manager.gd, scripts/terrain_builder.gd, scripts/forest_spawner.gd, scripts/world_builder.gd, scripts/main_controller.gd: sistem Ch3SubZone (save/load, 3 gerbang hub Dukuh Sela, spawn balik tepat di gerbang asal, terrain/trail/ambient khusus per sub-zona).
+- Termasuk perubahan v389 (volume langkah kaki default 15% + slider Suara Langkah).

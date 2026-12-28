@@ -15,6 +15,7 @@ static var ch2_biome: int = 0
 static var is_ch3_village: bool = false
 static var active_chapter: int = 1
 static var ch1_sub_zone_id: int = 0
+static var ch3_sub_zone_id: int = 0
 
 static var _noise_hills: FastNoiseLite
 static var _noise_micro: FastNoiseLite
@@ -149,6 +150,19 @@ static func _dist_seg_sq_2d(px: float, pz: float, ax: float, az: float, bx: floa
 	var dx: float = px - (ax + abx * t)
 	var dz: float = pz - (az + abz * t)
 	return dx * dx + dz * dz
+
+
+static func ch3_sub_trail_dist(x: float, z: float) -> float:
+	# Jalur setapak utama sub-zona Dukuh Sela (3A Ladang, 3B Sendang, 3C Pos Lereng) dari z=+64 ke z=-38
+	var cz: float = clampf(z, -38.0, 64.0)
+	var cx: float = 0.0
+	if ch3_sub_zone_id == 1:
+		cx = sin(cz * 0.05) * 3.0 * smoothstep(-20.0, 10.0, cz) * (1.0 - smoothstep(48.0, 60.0, cz))
+	elif ch3_sub_zone_id == 2:
+		cx = sin(cz * 0.045) * 2.4 * smoothstep(-22.0, 10.0, cz) * (1.0 - smoothstep(48.0, 60.0, cz))
+	else:
+		cx = sin(cz * 0.035) * 1.8 * smoothstep(-20.0, 12.0, cz) * (1.0 - smoothstep(48.0, 60.0, cz))
+	return Vector2(x - cx, z - cz).length()
 
 
 static func ch3_road_dist(x: float, z: float) -> float:
@@ -295,6 +309,33 @@ static func height_at(x: float, z: float, is_ch2: bool) -> float:
 		var border_h: float = maxf(maxf(side_cliff, back_cliff), maxf(front_mountain, far_north_cliff))
 		return hills + biome_offset + border_h * (1.0 - cave_flat * 0.96)
 	else:
+		if is_ch3_village and ch3_sub_zone_id > 0:
+			# Sub-zona pinggiran Dukuh Sela (3A Ladang Tembakau, 3B Pemakaman & Sendang, 3C Jalan Lereng & Pos Ronda)
+			var td_s3: float = ch3_sub_trail_dist(x, z)
+			var road_flat_s3: float = smoothstep(2.2, 5.8, td_s3)
+			var pad_s3: float = 1.0
+			var pads_s3: Array[Vector3] = [
+				Vector3(0.0, 62.0, 9.5),
+				Vector3(0.0, -28.0, 13.5),
+				Vector3(0.0, -35.0, 12.0),
+				Vector3(-6.8, -24.0, 8.0),
+			]
+			for ps3: Vector3 in pads_s3:
+				pad_s3 *= smoothstep(ps3.z * 0.55, ps3.z, Vector2(x - ps3.x, z - ps3.y).length())
+			var base_slope: float = 0.0
+			if ch3_sub_zone_id == 1:
+				base_slope = clampf((20.0 - z) * 0.035, -1.2, 2.2)
+			elif ch3_sub_zone_id == 2:
+				base_slope = clampf((z - 10.0) * 0.032, -1.8, 1.8)
+			else:
+				base_slope = clampf((z - 8.0) * 0.038, -2.0, 2.0)
+			var wave_s3: float = (_noise_hills.get_noise_2d(x * 0.85, z * 0.85) * 1.45 + _noise_micro.get_noise_2d(x, z) * 0.28) * pad_s3 * mix_f(0.20, 1.0, road_flat_s3)
+			var rim_s3: float = (
+				smoothstep(36.0, 68.0, absf(x)) * 13.5
+				+ smoothstep(-52.0, -82.0, z) * 14.5
+				+ smoothstep(70.0, 96.0, z) * 12.5
+			)
+			return base_slope + wave_s3 + rim_s3
 		if is_ch3_village:
 			# Chapter 3 — Desa Kosong Dukuh Sela (~220x220m, lembah desa landai dikelilingi bukit hutan)
 			var village_core: float = smoothstep(66.0, 92.0, maxf(absf(x), absf(z)))
@@ -520,7 +561,15 @@ static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 						var camp_d: float = Vector2(x - (ch2_trail_x(-6.0) + 9.5), z + 6.0).length()
 						trail_w = maxf(trail_w, (1.0 - smoothstep(5.0, 11.5, camp_d)) * 0.82)
 			else:
-				if is_ch3_village:
+				if is_ch3_village and ch3_sub_zone_id > 0:
+					var rds3: float = ch3_sub_trail_dist(x, z)
+					dist_from_trail = rds3
+					trail_w = (1.0 - smoothstep(1.5, 3.4, rds3)) * 0.90
+					var entry_d3: float = Vector2(x, z - 62.0).length()
+					trail_w = maxf(trail_w, (1.0 - smoothstep(4.0, 8.5, entry_d3)) * 0.84)
+					var focal_d3: float = Vector2(x, z + 30.0).length()
+					trail_w = maxf(trail_w, (1.0 - smoothstep(6.5, 13.0, focal_d3)) * 0.82)
+				elif is_ch3_village:
 					var rd3: float = ch3_road_dist(x, z)
 					dist_from_trail = rd3
 					trail_w = (1.0 - smoothstep(1.3, 3.1, rd3)) * 0.90

@@ -1052,6 +1052,8 @@ func _road_edge_height_factor(wx: float, wz: float, is_ch2: bool) -> float:
 		d_edge = TerrainBuilder.ch2_trail_perp_dist(wx, wz) - 1.45
 		if TerrainBuilder.ch2_biome == 0:
 			d_edge = minf(d_edge, TerrainBuilder.ch2_fork_trail_dist(wx, wz) - 1.35)
+	elif TerrainBuilder.is_ch3_village and TerrainBuilder.ch3_sub_zone_id > 0:
+		d_edge = TerrainBuilder.ch3_sub_trail_dist(wx, wz) - 2.35
 	elif TerrainBuilder.is_ch3_village:
 		d_edge = TerrainBuilder.ch3_road_dist(wx, wz) - 2.45
 	elif TerrainBuilder.active_chapter == 8:
@@ -1103,6 +1105,14 @@ func _is_excluded_for_grass(x: float, z: float, is_ch2: bool) -> bool:
 			return absf(x) > 106.0 or absf(z) > 112.0
 		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and (GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA or GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS):
 			return TerrainBuilder.is_in_kalirejo_building_or_path(x, z, 0.45)
+		if TerrainBuilder.is_ch3_village and TerrainBuilder.ch3_sub_zone_id > 0:
+			if TerrainBuilder.ch3_sub_trail_dist(x, z) < 2.6:
+				return true
+			if Vector2(x, z - 62.0).length() < 8.5 or Vector2(x, z + 30.0).length() < 14.5 or Vector2(x + 6.8, z + 24.0).length() < 8.5:
+				return true
+			if absf(x) < 16.5 and z > -8.0 and z < 48.0:
+				return true
+			return absf(x) > 58.0 or z < -62.0 or z > 78.0
 		if TerrainBuilder.is_ch3_village:
 			if TerrainBuilder.ch3_road_dist(x, z) < 2.45:
 				return true
@@ -1220,6 +1230,14 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 			if (z >= 16.5 and z <= 32.5) or (absf(x) <= 80.0 and z >= -56.0 and z <= 202.0):
 				return true
 			return absf(x) > 125.0 or z < -85.0 or z > 135.0
+		if TerrainBuilder.is_ch3_village and TerrainBuilder.ch3_sub_zone_id > 0:
+			if TerrainBuilder.ch3_sub_trail_dist(x, z) < 4.2:
+				return true
+			if Vector2(x, z - 62.0).length() < 11.0 or Vector2(x, z + 31.0).length() < 16.5 or Vector2(x + 6.8, z + 24.0).length() < 10.5:
+				return true
+			if absf(x) < 19.0 and z > -12.0 and z < 50.0:
+				return true
+			return absf(x) > 74.0 or z < -72.0 or z > 84.0
 		if TerrainBuilder.is_ch3_village:
 			if TerrainBuilder.ch3_road_dist(x, z) < 3.6:
 				return true

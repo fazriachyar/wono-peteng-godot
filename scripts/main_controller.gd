@@ -211,6 +211,7 @@ func _ready() -> void:
 	GameManager.chapter_changed.connect(_on_chapter_changed)
 	GameManager.forest_zone_changed.connect(_on_forest_zone_changed)
 	GameManager.ch1_sub_zone_changed.connect(_on_ch1_sub_zone_changed)
+	GameManager.ch3_sub_zone_changed.connect(_on_ch3_sub_zone_changed)
 	GameManager.cutscene_requested.connect(_on_cutscene_requested)
 	QuestManager.quest_updated.connect(_sync_ch1_day_props)
 	QuestManager.ch7_boss_attacked.connect(_on_ch7_boss_attacked)
@@ -415,6 +416,7 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	TerrainBuilder.is_ch3_village = is_ch3
 	TerrainBuilder.active_chapter = int(chapter)
 	TerrainBuilder.ch1_sub_zone_id = int(GameManager.ch1_sub_zone) if chapter == GameManager.ChapterId.CHAPTER_1 else 0
+	TerrainBuilder.ch3_sub_zone_id = int(GameManager.ch3_sub_zone) if is_ch3 else 0
 	TerrainBuilder.build_terrain(world_root, is_ch2)
 	var built: Dictionary = WorldBuilder.build_chapter(chapter, world_root)
 	if forest_spawner != null and forest_spawner.has_method("populate_forest"):
@@ -457,11 +459,36 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 		AudioManager.play_music("res://assets/audio/music/music_ch2_forest.ogg", -15.5)
 		AudioManager.play_ambient("res://assets/audio/sfx/amb_canyon_wind.ogg", -11.5)
 	elif is_ch3:
-		var sy3: float = TerrainBuilder.height_at(0.0, 68.0, false)
-		player.teleport_to(Vector3(0.0, sy3 + 0.15, 68.0), 0.0)
+		var ch3_spawn_pos: Vector3 = Vector3(0.0, 0.0, 68.0)
+		var ch3_spawn_yaw: float = 0.0
+		if GameManager.ch3_sub_zone != GameManager.Ch3SubZone.DUKUH_SELA_HUB:
+			ch3_spawn_pos = Vector3(0.0, 0.0, 57.5)
+			ch3_spawn_yaw = 0.0
+		elif GameManager.ch3_return_from_subzone == 1:
+			ch3_spawn_pos = Vector3(-47.0, 0.0, 17.5)
+			ch3_spawn_yaw = -PI * 0.5
+			GameManager.ch3_return_from_subzone = 0
+		elif GameManager.ch3_return_from_subzone == 2:
+			ch3_spawn_pos = Vector3(45.0, 0.0, 10.0)
+			ch3_spawn_yaw = PI * 0.5
+			GameManager.ch3_return_from_subzone = 0
+		elif GameManager.ch3_return_from_subzone == 3:
+			ch3_spawn_pos = Vector3(22.0, 0.0, 49.0)
+			ch3_spawn_yaw = 0.0
+			GameManager.ch3_return_from_subzone = 0
+		ch3_spawn_pos.y = TerrainBuilder.height_at(ch3_spawn_pos.x, ch3_spawn_pos.z, false) + 0.15
+		player.teleport_to(ch3_spawn_pos, ch3_spawn_yaw)
 		AudioManager.play_music("res://assets/audio/music/music_ch3_village.ogg", -14.5)
-		AudioManager.play_ambient("res://assets/audio/sfx/amb_old_wood_creak.ogg", -14.0)
-		_sync_ch3_npcs()
+		var ch3_amb: String = "res://assets/audio/sfx/amb_old_wood_creak.ogg"
+		if GameManager.ch3_sub_zone == GameManager.Ch3SubZone.LADANG_TEMBAKAU:
+			ch3_amb = "res://assets/audio/sfx/amb_bamboo_wind.ogg"
+		elif GameManager.ch3_sub_zone == GameManager.Ch3SubZone.PEMAKAMAN_SENDANG:
+			ch3_amb = "res://assets/audio/sfx/amb_forest_crickets.ogg"
+		elif GameManager.ch3_sub_zone == GameManager.Ch3SubZone.POS_LERENG_SELATAN:
+			ch3_amb = "res://assets/audio/sfx/amb_canyon_wind.ogg"
+		AudioManager.play_ambient(ch3_amb, -14.0)
+		if GameManager.ch3_sub_zone == GameManager.Ch3SubZone.DUKUH_SELA_HUB:
+			_sync_ch3_npcs()
 	elif is_ch4_plus:
 		if chapter == GameManager.ChapterId.CHAPTER_4:
 			var sy4_s: float = TerrainBuilder.height_at(0.0, 68.0, false)
@@ -709,6 +736,11 @@ func _on_ch1_sub_zone_changed(_new_zone: GameManager.Ch1SubZone) -> void:
 		_rebuild_world(GameManager.ChapterId.CHAPTER_1)
 
 
+func _on_ch3_sub_zone_changed(_new_zone: GameManager.Ch3SubZone) -> void:
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3:
+		_rebuild_world(GameManager.ChapterId.CHAPTER_3)
+
+
 func _should_bima_wear_backpack() -> bool:
 	if int(GameManager.current_chapter) >= int(GameManager.ChapterId.CHAPTER_2):
 		return true
@@ -760,6 +792,7 @@ func _on_state_changed(new_state: GameManager.GameState) -> void:
 	_sync_ch1_day_props()
 	if is_menu and (GameManager.current_chapter != GameManager.ChapterId.CHAPTER_1 or GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV):
 		GameManager.ch1_sub_zone = GameManager.Ch1SubZone.POS_SEKTOR_IV
+		GameManager.ch3_sub_zone = GameManager.Ch3SubZone.DUKUH_SELA_HUB
 		_rebuild_world(GameManager.ChapterId.CHAPTER_1)
 	_ensure_menu_diorama()
 	var diorama_root: Node3D = _menu_diorama.get("root", null) as Node3D
