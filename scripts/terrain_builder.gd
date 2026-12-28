@@ -16,6 +16,7 @@ static var is_ch3_village: bool = false
 static var active_chapter: int = 1
 static var ch1_sub_zone_id: int = 0
 static var ch3_sub_zone_id: int = 0
+static var ch4_sub_zone_id: int = 0
 
 static var _noise_hills: FastNoiseLite
 static var _noise_micro: FastNoiseLite
@@ -398,6 +399,31 @@ static func height_at(x: float, z: float, is_ch2: bool) -> float:
 				+ smoothstep(-82.0, -110.0, z) * 15.5
 			) * (1.0 - chasm_mask * 0.85)
 			return mix_f(land_y + rim2b, -32.0 + chasm_floor_noise, chasm_mask)
+		if active_chapter == 4 and ch4_sub_zone_id > 0:
+			# Sub-zona eksplorasi Stasiun Loko Tua (4A Jalur Gerbong, 4B Bukit Gardu Sinyal, 4C Bengkel Lokomotif)
+			var rail_s4: float = smoothstep(3.0, 6.8, absf(x))
+			var pad_s4: float = 1.0
+			var pads_s4: Array[Vector3] = [
+				Vector3(0.0, 62.0, 10.5),
+				Vector3(0.0, -30.0, 15.5),
+				Vector3(0.0, -34.0, 14.0),
+			]
+			for ps4: Vector3 in pads_s4:
+				pad_s4 *= smoothstep(ps4.z * 0.55, ps4.z, Vector2(x - ps4.x, z - ps4.y).length())
+			var slope_s4: float = 0.0
+			if ch4_sub_zone_id == 2:
+				# Bukit Gardu Sinyal menanjak halus ke arah utara (z negatif)
+				slope_s4 = clampf((36.0 - z) * 0.055, 0.0, 3.8)
+			elif ch4_sub_zone_id == 3:
+				# Teras Bengkel Lokomotif sedikit landai
+				slope_s4 = clampf((16.0 - z) * 0.018, -0.5, 1.0)
+			var wave_s4: float = (_noise_hills.get_noise_2d(x * 0.78, z * 0.78) * 1.35 + _noise_micro.get_noise_2d(x, z) * 0.24) * pad_s4 * mix_f(0.18, 1.0, rail_s4)
+			var rim_s4: float = (
+				smoothstep(44.0, 82.0, absf(x)) * 11.5
+				+ smoothstep(70.0, 96.0, z) * 10.5
+				+ smoothstep(-48.0, -78.0, z) * 11.5
+			)
+			return slope_s4 + wave_s4 + rim_s4
 		if active_chapter == 4:
 			# Chapter 4 — Stasiun Loko Tua & Jalur Kayu (~180x180m)
 			var rail_d: float = absf(x)
@@ -589,6 +615,14 @@ static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 					else:
 						dist_from_trail = 99.0
 						trail_w = 0.0
+				elif active_chapter == 4 and ch4_sub_zone_id > 0:
+					var d_s4: float = absf(x) if (z > -44.0 and z < 70.0) else 99.0
+					dist_from_trail = d_s4
+					trail_w = (1.0 - smoothstep(2.4, 5.2, d_s4)) * 0.90
+					var entry_d4: float = Vector2(x, z - 62.0).length()
+					var end_d4: float = Vector2(x, z + 31.0).length()
+					trail_w = maxf(trail_w, (1.0 - smoothstep(4.5, 9.5, entry_d4)) * 0.85)
+					trail_w = maxf(trail_w, (1.0 - smoothstep(7.0, 14.5, end_d4)) * 0.88)
 				elif active_chapter == 4:
 					var d_main: float = absf(x) if (z > -82.0 and z < 122.0) else 99.0
 					var d_east: float = absf(x - 20.0) if (z > -24.0 and z < 18.0) else 99.0

@@ -167,6 +167,12 @@ var ch4_lorry_stage: int = 0 # 0..3 (3 = gerbang terowongan jebol)
 var ch4_tunnel_talked_sari: bool = false
 var ch4_tunnel_talked_jaka: bool = false
 var ch4_tunnel_talked_darma: bool = false
+var ch4_gerbong_done: bool = false
+var ch4_gerbong_supply_taken: bool = false
+var ch4_sinyal_done: bool = false
+var ch4_sinyal_case_read: bool = false
+var ch4_bengkel_done: bool = false
+var ch4_bengkel_med_taken: bool = false
 
 # === CHAPTER 5: Pos Induk Kehutanan & Gudang Arsip Lama (5 Babak) ===
 var ch5_hendra_confessed: bool = false
@@ -366,6 +372,12 @@ func reset_all() -> void:
 	ch4_tunnel_talked_sari = false
 	ch4_tunnel_talked_jaka = false
 	ch4_tunnel_talked_darma = false
+	ch4_gerbong_done = false
+	ch4_gerbong_supply_taken = false
+	ch4_sinyal_done = false
+	ch4_sinyal_case_read = false
+	ch4_bengkel_done = false
+	ch4_bengkel_med_taken = false
 	ch5_hendra_confessed = false
 	ch5_archive_key_found = false
 	ch5_clue_lobby_ledger = false
@@ -558,6 +570,10 @@ func get_ch3_clue_count() -> int:
 
 func get_ch3_subzone_done_count() -> int:
 	return (1 if ch3_ladang_done else 0) + (1 if ch3_sendang_done else 0) + (1 if ch3_lereng_done else 0)
+
+
+func get_ch4_subzone_done_count() -> int:
+	return (1 if ch4_gerbong_done else 0) + (1 if ch4_sinyal_done else 0) + (1 if ch4_bengkel_done else 0)
 
 
 func is_ch3_clues_done() -> bool:
@@ -2304,6 +2320,26 @@ func is_action_available(action_id: String) -> bool:
 				return ch4_lever_pulled and ch4_lorry_stage < 3
 			"ch4_exit_tunnel":
 				return ch4_lorry_stage >= 3
+			"ch4_enter_gerbong", "ch4_enter_sinyal", "ch4_enter_bengkel":
+				return ch4_chase_completed and GameManager.ch4_sub_zone == GameManager.Ch4SubZone.STASIUN_HUB
+			"ch4_return_hub_from_gerbong":
+				return GameManager.ch4_sub_zone == GameManager.Ch4SubZone.JALUR_GERBONG
+			"ch4_return_hub_from_sinyal":
+				return GameManager.ch4_sub_zone == GameManager.Ch4SubZone.MENARA_SINYAL
+			"ch4_return_hub_from_bengkel":
+				return GameManager.ch4_sub_zone == GameManager.Ch4SubZone.BENGKEL_LOKO
+			"ch4_gerbong_manifest_log":
+				return not ch4_gerbong_done
+			"ch4_gerbong_supply_drum":
+				return not ch4_gerbong_supply_taken
+			"ch4_sinyal_telegraph_1996":
+				return not ch4_sinyal_done
+			"ch4_sinyal_hendra_case":
+				return not ch4_sinyal_case_read
+			"ch4_bengkel_log_mekanik":
+				return not ch4_bengkel_done
+			"ch4_bengkel_med_crate":
+				return not ch4_bengkel_med_taken
 			_:
 				return false
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5:
@@ -4450,6 +4486,95 @@ func handle_story_action(action_id: String) -> bool:
 			quest_updated.emit()
 			return true
 
+		"ch4_enter_gerbong":
+			if not ch4_chase_completed:
+				return false
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.5, 0.04)
+			GameManager.set_ch4_sub_zone(GameManager.Ch4SubZone.JALUR_GERBONG)
+			GameManager.push_notification("Jalur Rel Mati & Deretan Gerbong Kayu", "Rel cabang timur yang dipenuhi gerbong kargo kayu peninggalan proyek 1966.", 5.0)
+
+		"ch4_return_hub_from_gerbong":
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.5, 0.04)
+			GameManager.set_ch4_sub_zone(GameManager.Ch4SubZone.STASIUN_HUB, 1)
+			GameManager.push_notification("Stasiun Loko Tua", "Kembali ke peron utama Stasiun Loko Tua dari jalur gerbong timur.", 4.0)
+
+		"ch4_enter_sinyal":
+			if not ch4_chase_completed:
+				return false
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.5, 0.04)
+			GameManager.set_ch4_sub_zone(GameManager.Ch4SubZone.MENARA_SINYAL)
+			GameManager.push_notification("Bukit Gardu Sinyal & Rumah Wesel", "Gardu sinyal kayu bertingkat di bukit barat yang mengawasi seluruh lintasan depo.", 5.0)
+
+		"ch4_return_hub_from_sinyal":
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.5, 0.04)
+			GameManager.set_ch4_sub_zone(GameManager.Ch4SubZone.STASIUN_HUB, 2)
+			GameManager.push_notification("Stasiun Loko Tua", "Kembali ke peron utama Stasiun Loko Tua dari Bukit Gardu Sinyal.", 4.0)
+
+		"ch4_enter_bengkel":
+			if not ch4_chase_completed:
+				return false
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.5, 0.04)
+			GameManager.set_ch4_sub_zone(GameManager.Ch4SubZone.BENGKEL_LOKO)
+			GameManager.push_notification("Bengkel Lokomotif & Gudang Batu Bara", "Bangsal perbaikan loko uap dan bunker batu bara di ujung barat laut depo.", 5.0)
+
+		"ch4_return_hub_from_bengkel":
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.5, 0.04)
+			GameManager.set_ch4_sub_zone(GameManager.Ch4SubZone.STASIUN_HUB, 3)
+			GameManager.push_notification("Stasiun Loko Tua", "Kembali ke peron utama Stasiun Loko Tua dari Bengkel Lokomotif.", 4.0)
+
+		"ch4_gerbong_manifest_log":
+			if ch4_gerbong_done:
+				return false
+			ch4_gerbong_done = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
+			_add_log("Manifest Gerbong Kargo 1966", "Daftar muatan Gerbong #04 mencatat pengiriman peti besi bersegel merah dari Rawa Paku Bumi menuju Pos Induk Kehutanan. Tujuh pekerja rel tidak pernah kembali setelah perjalanan malam ketiga.")
+			GameManager.push_notification("Manifest Gerbong #04", "Arsip pengiriman peti bersegel 1966 dari Rawa Paku Bumi ke Pos Induk ditemukan!", 6.0)
+
+		"ch4_gerbong_supply_drum":
+			if ch4_gerbong_supply_taken:
+				return false
+			ch4_gerbong_supply_taken = true
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.0, 0.04)
+			GameManager.flashlight_battery = minf(100.0, GameManager.flashlight_battery + 40.0)
+			GameManager.add_item("bat_cadangan", 1)
+			GameManager.stats_changed.emit(GameManager.health, GameManager.stamina, GameManager.hunger, GameManager.flashlight_battery)
+			GameManager.push_notification("Baterai & Perbekalan Gerbong", "Ditemukan baterai senter cadangan (+40% daya) di dekat drum oli jalur mati.", 5.0)
+
+		"ch4_sinyal_telegraph_1996":
+			if ch4_sinyal_done:
+				return false
+			ch4_sinyal_done = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
+			_add_log("Pita Telegraf Gardu Sinyal 1996", "Transmisi darurat operator gardu barat: 'Regu Polhut 1996 terputus di tikungan Rawa Paku Bumi. Atasan memerintahkan wesel utara dikunci dan lampu sinyal dimatikan total agar tak ada saksi.'")
+			GameManager.push_notification("Pita Telegraf 1996", "Bukti perintah penguncian wesel utara untuk menutupi tragedi Regu Polhut 1996!", 6.5)
+
+		"ch4_sinyal_hendra_case":
+			if ch4_sinyal_case_read:
+				return false
+			ch4_sinyal_case_read = true
+			AudioManager.play_sfx("res://assets/audio/sfx/flashlight_click.ogg", -5.0, 0.04)
+			_add_log("Koper Radio Hendra di Gardu Barat", "Di dalam koper radio lapangan terdapat frekuensi darurat Pos Induk dan catatan sandi: 'Jangan izinkan Pak Darma mencapai ruang arsip sebelum pembakaran berkas selesai.'")
+			GameManager.push_notification("Koper Radio Hendra", "Hendra berniat membakar berkas 1966 di Pos Induk sebelum Pak Darma tiba!", 6.5)
+
+		"ch4_bengkel_log_mekanik":
+			if ch4_bengkel_done:
+				return false
+			ch4_bengkel_done = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
+			_add_log("Buku Servis Mekanik Loko", "Catatan kepala mekanik 1967: 'Roda lori kayu di rel utama masih utuh, tapi gembok gerbang terowongan utara berkarat parah. Hanya dorongan penuh lori di atas rel lurus yang sanggup menjebolnya.'")
+			GameManager.push_notification("Buku Servis Mekanik Loko", "Ditemukan catatan teknis tentang kelemahan gerbang besi terowongan utara.", 6.0)
+
+		"ch4_bengkel_med_crate":
+			if ch4_bengkel_med_taken:
+				return false
+			ch4_bengkel_med_taken = true
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.0, 0.04)
+			GameManager.health = minf(100.0, GameManager.health + 35.0)
+			GameManager.stamina = minf(100.0, GameManager.stamina + 30.0)
+			GameManager.add_item("p3k", 1)
+			GameManager.stats_changed.emit(GameManager.health, GameManager.stamina, GameManager.hunger, GameManager.flashlight_battery)
+			GameManager.push_notification("Peti P3K Bengkel", "Luka dibalut (+35 HP) dan tambahan 1 Kotak P3K tersimpan di tas.", 5.0)
+
 		# === CHAPTER 5: Pos Induk Kehutanan & Gudang Arsip Lama (5 Babak) ===
 		"ch5_talk_hendra":
 			if not ch5_hendra_confessed:
@@ -5146,6 +5271,12 @@ func serialize() -> Dictionary:
 		"ch4_tunnel_talked_sari": ch4_tunnel_talked_sari,
 		"ch4_tunnel_talked_jaka": ch4_tunnel_talked_jaka,
 		"ch4_tunnel_talked_darma": ch4_tunnel_talked_darma,
+		"ch4_gerbong_done": ch4_gerbong_done,
+		"ch4_gerbong_supply_taken": ch4_gerbong_supply_taken,
+		"ch4_sinyal_done": ch4_sinyal_done,
+		"ch4_sinyal_case_read": ch4_sinyal_case_read,
+		"ch4_bengkel_done": ch4_bengkel_done,
+		"ch4_bengkel_med_taken": ch4_bengkel_med_taken,
 		"ch5_hendra_confessed": ch5_hendra_confessed,
 		"ch5_archive_key_found": ch5_archive_key_found,
 		"ch5_clue_lobby_ledger": ch5_clue_lobby_ledger,
@@ -5365,6 +5496,12 @@ func deserialize(data: Dictionary) -> void:
 	ch4_tunnel_talked_sari = bool(data.get("ch4_tunnel_talked_sari", false))
 	ch4_tunnel_talked_jaka = bool(data.get("ch4_tunnel_talked_jaka", false))
 	ch4_tunnel_talked_darma = bool(data.get("ch4_tunnel_talked_darma", false))
+	ch4_gerbong_done = bool(data.get("ch4_gerbong_done", false))
+	ch4_gerbong_supply_taken = bool(data.get("ch4_gerbong_supply_taken", false))
+	ch4_sinyal_done = bool(data.get("ch4_sinyal_done", false))
+	ch4_sinyal_case_read = bool(data.get("ch4_sinyal_case_read", false))
+	ch4_bengkel_done = bool(data.get("ch4_bengkel_done", false))
+	ch4_bengkel_med_taken = bool(data.get("ch4_bengkel_med_taken", false))
 	ch5_hendra_confessed = bool(data.get("ch5_hendra_confessed", false))
 	ch5_archive_key_found = bool(data.get("ch5_archive_key_found", false))
 	ch5_blackout_active = bool(data.get("ch5_blackout_active", false))

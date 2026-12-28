@@ -1,0 +1,141 @@
+class_name Ch4MenaraSinyalBuilder
+extends RefCounted
+
+# Sub-Zona 4B (Bab 4 - Stasiun Loko Tua): Bukit Gardu Sinyal & Rumah Wesel (Barat)
+# Jalur menanjak berkabut ke gardu sinyal bata tua dengan mesin telegraf 1996 dan koper radio Hendra.
+
+
+static func build(parent: Node3D) -> void:
+	var root: Node3D = Node3D.new()
+	root.name = "Ch4BukitMenaraSinyal"
+	parent.add_child(root)
+
+	var mat_brick: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/ch4_depot_brick_aged.jpg",
+		"res://assets/textures/ch4_depot_wall.png",
+		Color(0.84, 0.78, 0.72), 0.92, 0.0, Vector3(2.2, 2.2, 2.2), true
+	)
+	var mat_sig_wall: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/ch4_signal_wall.png",
+		"res://assets/textures/ch4_depot_wall.png",
+		Color(0.82, 0.80, 0.76), 0.90, 0.0, Vector3(2.0, 2.0, 2.0), true
+	)
+	var mat_floor: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/ch4_depot_floor.png",
+		"res://assets/textures/ch4_tunnel_stone.png",
+		Color(0.76, 0.74, 0.70), 0.88, 0.0, Vector3(2.5, 2.5, 2.5), true
+	)
+	var mat_iron: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/ch4_loco_iron_oil.jpg",
+		"res://assets/textures/rusted_metal.png",
+		Color(0.74, 0.70, 0.66), 0.72, 0.50, Vector3(2.0, 2.0, 2.0), true
+	)
+	var mat_roof: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/house_roof_tile.png",
+		"res://assets/textures/kalirejo_clay_roof.png",
+		Color(0.72, 0.62, 0.54), 0.92, 0.0, Vector3(2.5, 2.5, 2.5), true
+	)
+	var mat_sched: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/ch4_depot_schedule_board.png",
+		"res://assets/textures/ch4_station_sign.png",
+		Color.WHITE, 0.86, 0.0, Vector3.ONE, false
+	)
+
+	# 1. GERBANG KEMBALI KE DEPO STASIUN LOKO TUA (0, 62)
+	var gate_y: float = TerrainBuilder.height_at(0.0, 62.0, false)
+	var gate: Node3D = Node3D.new()
+	gate.name = "GerbangKembaliDepoBarat"
+	gate.position = Vector3(0.0, gate_y, 62.0)
+	root.add_child(gate)
+	ChapterHelpers.spawn_box(gate, "PostL", Vector3(-2.7, 1.8, 0.0), Vector3(0.42, 3.6, 0.42), mat_brick, true)
+	ChapterHelpers.spawn_box(gate, "PostR", Vector3(2.7, 1.8, 0.0), Vector3(0.42, 3.6, 0.42), mat_brick, true)
+	ChapterHelpers.spawn_box(gate, "Beam", Vector3(0.0, 3.5, 0.0), Vector3(6.0, 0.34, 0.42), mat_iron, false)
+	_spawn_signboard(gate, "SignBackHub", Vector3(0.0, 3.5, -0.28), "JALAN KEMBALI\nDEPO STASIUN LOKO TUA", 180.0)
+	ChapterHelpers.spawn_glb(gate, "GateLantern", "res://assets/models/props_ch2/ch2b_hanging_storm_lantern.glb", Vector3(2.35, 2.6, -0.35), Vector3.ZERO, Vector3(1.1, 1.1, 1.1))
+	ChapterHelpers.spawn_local_light(gate, "GateLight", Vector3(2.35, 2.4, -0.5), Color(1.0, 0.62, 0.28), 1.45, 14.0)
+	ChapterHelpers.spawn_interactable(
+		root,
+		"Ch4ReturnHubFromSinyal",
+		"Kembali ke Depo Stasiun Loko Tua",
+		"ch4_return_hub_from_sinyal",
+		Vector3(0.0, gate_y + 1.1, 61.2),
+		Vector3(3.4, 2.2, 1.4),
+		null,
+		false,
+		false
+	)
+
+	# 2. TIANG SINYAL SEPANJANG TANJAKAN BUKIT WESEL
+	var sig_coords: Array[Vector2] = [Vector2(-5.5, 36.0), Vector2(5.2, 14.0), Vector2(-6.0, -8.0)]
+	for si: int in range(sig_coords.size()):
+		var sp: Vector2 = sig_coords[si]
+		var sy: float = TerrainBuilder.height_at(sp.x, sp.y, false)
+		ChapterHelpers.spawn_glb(root, "HillSignal_%d" % si, "res://assets/models/props_ch4/ch4_railway_signal_post.glb", Vector3(sp.x, sy, sp.y), Vector3(0.0, 15.0 * float(si - 1), 0.0), Vector3(1.12, 1.12, 1.12))
+
+	# 3. GARDU SINYAL & RUMAH WESEL BUKIT (WALK-IN) di (0, -28)
+	var tower_y: float = TerrainBuilder.height_at(0.0, -28.0, false)
+	var tower: Node3D = Node3D.new()
+	tower.name = "GarduSinyalBukit"
+	tower.position = Vector3(0.0, tower_y, -28.0)
+	root.add_child(tower)
+	ChapterHelpers.spawn_box(tower, "BaseFloor", Vector3(0.0, 0.22, 0.0), Vector3(8.4, 0.44, 8.4), mat_floor, true)
+	ChapterHelpers.spawn_wall(tower, "WallL", Vector3(-4.0, 2.1, 0.0), Vector3(0.28, 3.8, 8.0), mat_brick)
+	ChapterHelpers.spawn_wall(tower, "WallR", Vector3(4.0, 2.1, 0.0), Vector3(0.28, 3.8, 8.0), mat_brick)
+	ChapterHelpers.spawn_wall(tower, "WallBack", Vector3(0.0, 2.1, -4.0), Vector3(8.0, 3.8, 0.28), mat_sig_wall)
+	ChapterHelpers.spawn_wall(tower, "WallFrontL", Vector3(-2.6, 2.1, 4.0), Vector3(2.8, 3.8, 0.28), mat_sig_wall)
+	ChapterHelpers.spawn_wall(tower, "WallFrontR", Vector3(2.6, 2.1, 4.0), Vector3(2.8, 3.8, 0.28), mat_sig_wall)
+	ChapterHelpers.spawn_box(tower, "FrontHeader", Vector3(0.0, 3.35, 4.0), Vector3(2.4, 1.3, 0.28), mat_brick, false)
+	# Atap limas datar + menara pengawas atas (dekoratif bertekstur bata/besi)
+	ChapterHelpers.spawn_box(tower, "Roof", Vector3(0.0, 4.15, 0.0), Vector3(9.2, 0.30, 9.2), mat_roof, false)
+	ChapterHelpers.spawn_box(tower, "UpperCupola", Vector3(0.0, 5.2, 0.0), Vector3(4.2, 1.8, 4.2), mat_sig_wall, false)
+	ChapterHelpers.spawn_box(tower, "CupolaRoof", Vector3(0.0, 6.25, 0.0), Vector3(5.0, 0.28, 5.0), mat_roof, false)
+	_spawn_signboard(tower, "TowerSign", Vector3(0.0, 3.35, 4.22), "GARDU SINYAL BUKIT\nSTASIUN LOKO TUA", 0.0)
+
+	# Papan jadwal kereta 1966 + meja telegraf + koper radio Hendra + lentera hangat
+	ChapterHelpers.spawn_box(tower, "ScheduleBoard", Vector3(-3.82, 2.1, -0.5), Vector3(0.08, 1.25, 2.1), mat_sched, false)
+	ChapterHelpers.spawn_glb(tower, "TelegraphDesk", "res://assets/models/props_ch4/ch4_signal_desk_telegraph.glb", Vector3(0.0, 0.44, -2.5), Vector3.ZERO, Vector3(1.12, 1.12, 1.12))
+	ChapterHelpers.spawn_glb(tower, "HendraRadioCase", "res://assets/models/props_ch4/ch4_hendra_briefcase_radio.glb", Vector3(2.5, 0.44, -1.6), Vector3(0.0, -32.0, 0.0), Vector3(1.15, 1.15, 1.15))
+	ChapterHelpers.spawn_glb(tower, "TowerLantern", "res://assets/models/props_ch2/ch2b_hanging_storm_lantern.glb", Vector3(0.0, 3.35, -1.2), Vector3.ZERO, Vector3(1.1, 1.1, 1.1))
+	ChapterHelpers.spawn_local_light(tower, "TowerWarmLight", Vector3(0.0, 3.0, -1.2), Color(1.0, 0.56, 0.22), 1.75, 15.0)
+
+	# 4. INTERACTABLES SUB-ZONA 4B: Mesin Telegraf 1996 + Koper Radio Hendra
+	ChapterHelpers.spawn_interactable(
+		root,
+		"Ch4SinyalTelegraph1996",
+		"Periksa Mesin Telegraf & Log Sinyal 1996",
+		"ch4_sinyal_telegraph_1996",
+		Vector3(0.0, tower_y + 1.35, -30.5),
+		Vector3(1.9, 1.4, 1.6),
+		null,
+		true,
+		false
+	)
+	ChapterHelpers.spawn_interactable(
+		root,
+		"Ch4SinyalHendraCase",
+		"Periksa Koper Radio Dinas di Gardu Sinyal",
+		"ch4_sinyal_hendra_case",
+		Vector3(2.5, tower_y + 0.95, -29.6),
+		Vector3(1.5, 1.2, 1.5),
+		null,
+		true,
+		false
+	)
+
+	ChapterHelpers.spawn_survival_pickup(root, "Ch4SinyalHerb", Vector3(-5.8, TerrainBuilder.height_at(-5.8, -22.0, false), -22.0), "herb", "Ambil Daun Herbal Bukit Sinyal", 0.4)
+	ChapterHelpers.apply_prop_cull(root, 70.0, 0.45, 38.0)
+
+
+static func _spawn_signboard(parent: Node3D, node_name: String, pos: Vector3, text: String, rot_y_deg: float) -> void:
+	var lbl: Label3D = Label3D.new()
+	lbl.name = node_name
+	lbl.text = text
+	lbl.position = pos
+	lbl.rotation_degrees.y = rot_y_deg
+	lbl.font_size = 34
+	lbl.pixel_size = 0.0085
+	lbl.modulate = Color(0.95, 0.89, 0.76)
+	lbl.outline_modulate = Color(0.10, 0.08, 0.06)
+	lbl.outline_size = 8
+	lbl.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	parent.add_child(lbl)

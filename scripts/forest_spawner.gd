@@ -1132,6 +1132,12 @@ func _is_excluded_for_grass(x: float, z: float, is_ch2: bool) -> bool:
 			if Vector2(x + 18.0, z - 54.0).length() < 5.5:
 				return true
 			return false
+		if TerrainBuilder.active_chapter == 4 and TerrainBuilder.ch4_sub_zone_id > 0:
+			if absf(x) < 10.5 and z > -46.0 and z < 70.0:
+				return true
+			if Vector2(x, z - 62.0).length() < 9.5 or Vector2(x, z + 31.0).length() < 15.5:
+				return true
+			return absf(x) > 54.0 or z > 78.0 or z < -54.0
 		if TerrainBuilder.active_chapter == 4:
 			if absf(x) < 3.6 and z > -84.0 and z < 122.0:
 				return true
@@ -1268,6 +1274,12 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 			if Vector2(x - (TerrainBuilder.ch2b_trail_x(46.0) + 6.8), z - 46.0).length() < 6.0:
 				return true
 			return absf(x) > 96.0 or z > 106.0 or z < -96.0
+		if TerrainBuilder.active_chapter == 4 and TerrainBuilder.ch4_sub_zone_id > 0:
+			if absf(x) < 12.5 and z > -48.0 and z < 72.0:
+				return true
+			if Vector2(x, z - 62.0).length() < 12.0 or Vector2(x, z + 31.0).length() < 17.5:
+				return true
+			return absf(x) > 58.0 or z > 82.0 or z < -58.0
 		if TerrainBuilder.active_chapter == 4:
 			if absf(x) < 6.0 and z > -84.0 and z < 122.0:
 				return true

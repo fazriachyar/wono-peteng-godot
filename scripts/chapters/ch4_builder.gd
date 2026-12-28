@@ -418,6 +418,74 @@ static func build(world_root: Node3D) -> void:
 	ChapterHelpers.apply_prop_cull(lorry, 50.0, 1.15, 32.0)
 	ChapterHelpers.apply_prop_cull(tunnel, 76.0, 1.25, 38.0)
 
+	# 3 Gerbang Sub-Zona Eksplorasi Stasiun Loko Tua (bertekstur PBR penuh, terbuka setelah pelarian Bab 4 selesai)
+	var mat_gate_wood: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/ch4_carriage_wood.png", Color(0.76, 0.72, 0.68), 0.90, 0.0, Vector3(1.5, 1.5, 1.5),
+		"res://assets/textures/ch4_carriage_wood_normal.png", "res://assets/textures/ch4_carriage_wood_orm.png"
+	)
+	var mat_gate_iron: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/ch4_loco_iron_oil.jpg", Color(0.54, 0.50, 0.46), 0.78, 0.42, Vector3(1.5, 1.5, 1.5),
+		"res://assets/textures/ch4_loco_iron_oil_normal.png", "res://assets/textures/ch4_loco_iron_oil_orm.png"
+	)
+	var mat_gate_stone: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/ch4_tunnel_stone.png", Color(0.70, 0.68, 0.66), 0.92, 0.0, Vector3(1.5, 1.5, 1.5),
+		"res://assets/textures/ch4_tunnel_stone_normal.png", "res://assets/textures/ch4_tunnel_stone_orm.png"
+	)
+	var sub_gates: Array[Dictionary] = [
+		{
+			"name": "Ch4GateGerbong",
+			"x": 30.0,
+			"z": 4.0,
+			"rot_y": -90.0,
+			"action": "ch4_enter_gerbong",
+			"prompt": "Menuju Jalur Rel Mati & Deretan Gerbong Kayu",
+			"mat_post": mat_gate_iron,
+		},
+		{
+			"name": "Ch4GateSinyal",
+			"x": -32.0,
+			"z": -20.0,
+			"rot_y": 90.0,
+			"action": "ch4_enter_sinyal",
+			"prompt": "Menuju Bukit Gardu Sinyal & Rumah Wesel",
+			"mat_post": mat_gate_wood,
+		},
+		{
+			"name": "Ch4GateBengkel",
+			"x": -24.0,
+			"z": -48.0,
+			"rot_y": 45.0,
+			"action": "ch4_enter_bengkel",
+			"prompt": "Menuju Bengkel Lokomotif & Gudang Batu Bara",
+			"mat_post": mat_gate_stone,
+		},
+	]
+	for sg: Dictionary in sub_gates:
+		var gx: float = float(sg["x"])
+		var gz: float = float(sg["z"])
+		var gy: float = TerrainBuilder.height_at(gx, gz, false)
+		var gate_n: Node3D = Node3D.new()
+		gate_n.name = str(sg["name"])
+		gate_n.position = Vector3(gx, gy, gz)
+		gate_n.rotation_degrees.y = float(sg["rot_y"])
+		parent.add_child(gate_n)
+		var mp: StandardMaterial3D = sg["mat_post"] as StandardMaterial3D
+		ChapterHelpers.add_box(gate_n, "PillarL", Vector3(-1.85, 1.55, 0.0), Vector3(0.28, 3.1, 0.28), mp, true)
+		ChapterHelpers.add_box(gate_n, "PillarR", Vector3(1.85, 1.55, 0.0), Vector3(0.28, 3.1, 0.28), mp, true)
+		ChapterHelpers.add_box(gate_n, "HeaderBeam", Vector3(0.0, 3.15, 0.0), Vector3(4.2, 0.26, 0.34), mat_gate_wood, false)
+		ChapterHelpers.add_box(gate_n, "SignPlank", Vector3(0.0, 2.72, 0.16), Vector3(2.8, 0.42, 0.08), mat_gate_iron, false)
+		ChapterHelpers.add_box(gate_n, "BaseL", Vector3(-1.85, 0.22, 0.0), Vector3(0.55, 0.44, 0.55), mat_gate_stone, true)
+		ChapterHelpers.add_box(gate_n, "BaseR", Vector3(1.85, 0.22, 0.0), Vector3(0.55, 0.44, 0.55), mat_gate_stone, true)
+		var l_gate: OmniLight3D = OmniLight3D.new()
+		l_gate.position = Vector3(0.0, 2.65, 0.45)
+		l_gate.light_color = Color(1.0, 0.62, 0.28)
+		l_gate.light_energy = 1.35
+		l_gate.omni_range = 8.5
+		l_gate.shadow_enabled = false
+		gate_n.add_child(l_gate)
+		ChapterHelpers.add_interactable(gate_n, str(sg["action"]), str(sg["prompt"]), Vector3(0.0, 1.25, 0.0), Vector3(3.4, 2.6, 2.4))
+		ChapterHelpers.apply_prop_cull(gate_n, 58.0, 1.2, 34.0)
+
 	world_root.set_meta("ch4_refs", refs)
 
 
