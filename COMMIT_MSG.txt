@@ -1,1 +1,1 @@
-v401 (v1.3.117 / code 404): Fix bug koordinat & early-entry HUD sub-zona Bab 3-7, diversifikasi variasi GLB di 6 sub-zona, dan overhaul rumah Dukuh Sela bergaya Desa Kalirejo
+v402 (v1.3.118 / code 405): Fix 4 plot hole narasi (Regu 1996, lokasi 3 Patok, tahun 1966 Loko, sandi 1815), fix bug yaw radian teleport sub-zona Bab 4-7, proteksi gerbang sub-zona saat chase/blackout, dan geser 3 catatan Dukuh Sela bebas dari fondasi rumah

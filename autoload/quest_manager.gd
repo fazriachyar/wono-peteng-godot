@@ -1514,7 +1514,7 @@ func get_active_objective_data() -> Dictionary:
 			var next_detail: String = "Desa ini benar-benar sunyi dan terbengkalai. Periksa Buku Daftar Warga Hilang di meja Balai Desa Tua, pesan terakhir di Rumah Warga Selatan-Barat, dan jejak sesajen di Sumur Tua."
 			if ch3_clue_daftar and not ch3_clue_pesan:
 				next_title = "Rumah Selatan-Barat"
-				next_pos = Vector2(-17.2, 41.2)
+				next_pos = Vector2(-14.2, 42.6)
 				next_loc = "Teras Rumah Warga Selatan-Barat"
 				next_detail = "Buku daftar warga terhenti mendadak. Selidiki pesan & foto terakhir warga di teras Rumah Selatan-Barat."
 			elif ch3_clue_daftar and ch3_clue_pesan and not ch3_clue_sesajen:
@@ -4779,16 +4779,25 @@ func handle_story_action(action_id: String) -> bool:
 			GameManager.push_notification("Surat Robek Pak Kades", "Pak Kades diancam pejabat Pos Induk agar membungkam tragedi Regu Polhut 1996!", 6.5)
 
 		"ch3_enter_ladang":
+			if ch3_seal_breached:
+				GameManager.push_notification("Jalur Tertutup Kabut!", "Gerbang Segel sudah pecah! Segera tentukan pilihan akhir di Dukuh Sela!", 4.5)
+				return false
 			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -7.0, 0.05)
 			GameManager.set_ch3_sub_zone(GameManager.Ch3SubZone.LADANG_TEMBAKAU)
 			GameManager.push_notification("Ladang Tembakau & Gudang Pengeringan", "Jejak kaki warga mengarah ke los pengeringan tembakau di ujung ladang berkabut.", 5.0)
 
 		"ch3_enter_sendang":
+			if ch3_seal_breached:
+				GameManager.push_notification("Jalur Tertutup Kabut!", "Gerbang Segel sudah pecah! Segera tentukan pilihan akhir di Dukuh Sela!", 4.5)
+				return false
 			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -7.0, 0.05)
 			GameManager.set_ch3_sub_zone(GameManager.Ch3SubZone.PEMAKAMAN_SENDANG)
 			GameManager.push_notification("Pemakaman Tua & Sendang Keramat", "Hawa dingin menusuk dari balik nisan tua menuju mata air Sendang 1966.", 5.0)
 
 		"ch3_enter_lereng":
+			if ch3_seal_breached:
+				GameManager.push_notification("Jalur Tertutup Kabut!", "Gerbang Segel sudah pecah! Segera tentukan pilihan akhir di Dukuh Sela!", 4.5)
+				return false
 			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -7.0, 0.05)
 			GameManager.set_ch3_sub_zone(GameManager.Ch3SubZone.POS_LERENG_SELATAN)
 			GameManager.push_notification("Jalan Lereng & Pos Ronda Selatan", "Jalan keluar selatan diblokir barikade Dinas Kehutanan di dekat pos ronda tua.", 5.0)
@@ -4832,7 +4841,7 @@ func handle_story_action(action_id: String) -> bool:
 				return false
 			ch3_sendang_done = true
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
-			_add_log("Prasasti Sendang Sela 1966", "Ukiran batu mencatat perjanjian lama tahun 1966 dan angka 18:15, jam tepat ketika lonceng desa wajib berhenti berbunyi. Angka 1815 cocok dengan gembok Peti Arsip Kades di Balai Desa.")
+			_add_log("Prasasti Sendang Sela 1966", "Ukiran batu mencatat perjanjian lama tahun 1966: 18 nama keluarga pendiri dan siklus 15 tahun yang jatuh tepat saat lonceng magrib berhenti pukul 18:15. Kombinasi 1815 ini cocok dengan gembok Peti Arsip Kades di Balai Desa.")
 			GameManager.push_notification("Prasasti Sendang 1966 (%d/3)" % get_ch3_subzone_done_count(), "Ditemukan ukiran perjanjian 1966 dan kode waktu 18:15 (1815) untuk Peti Arsip Kades!", 6.5)
 			quest_updated.emit()
 			GameManager.save_game()
@@ -5260,7 +5269,7 @@ func handle_story_action(action_id: String) -> bool:
 				return false
 			ch4_bengkel_done = true
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
-			_add_log("Buku Servis Mekanik Loko", "Catatan kepala mekanik 1967: 'Roda lori kayu di rel utama masih utuh, tapi gembok gerbang terowongan utara berkarat parah. Hanya dorongan penuh lori di atas rel lurus yang sanggup menjebolnya.'")
+			_add_log("Buku Servis Mekanik Loko", "Catatan terakhir kepala mekanik sebelum penutupan 1966: 'Roda lori kayu di rel utama masih utuh, tapi gembok gerbang terowongan utara rapuh dimakan karat lembap. Hanya dorongan penuh lori di atas rel lurus yang sanggup menjebolnya.'")
 			GameManager.push_notification("Buku Servis Mekanik Loko (%d/3)" % get_ch4_subzone_done_count(), "Ditemukan catatan teknis tentang kelemahan gerbang besi terowongan utara.", 6.5)
 			quest_updated.emit()
 			GameManager.save_game()
@@ -5461,6 +5470,9 @@ func handle_story_action(action_id: String) -> bool:
 			)
 
 		"ch5_enter_genset":
+			if ch5_blackout_active:
+				GameManager.push_notification("Jalur Tertutup Kabut!", "Listrik padam dan entitas mengepung halaman! Kembali ke Ruang Radio atau Gudang Sekring!", 4.5)
+				return false
 			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.5, 0.04)
 			GameManager.set_ch5_sub_zone(GameManager.Ch5SubZone.RUMAH_GENSET)
 			GameManager.push_notification("Rumah Genset & Gardu Listrik Lama", "Jalur pemeliharaan timur menuju ruang genset cadangan Pos Induk.", 5.0)
@@ -5471,6 +5483,9 @@ func handle_story_action(action_id: String) -> bool:
 			GameManager.push_notification("Pos Induk Kehutanan", "Kembali ke kompleks utama Pos Induk dari arah Rumah Genset.", 4.0)
 
 		"ch5_enter_radio":
+			if ch5_blackout_active:
+				GameManager.push_notification("Jalur Tertutup Kabut!", "Listrik padam dan entitas mengepung halaman! Kembali ke Ruang Radio atau Gudang Sekring!", 4.5)
+				return false
 			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.5, 0.04)
 			GameManager.set_ch5_sub_zone(GameManager.Ch5SubZone.MENARA_RADIO)
 			GameManager.push_notification("Menara Pemancar Radio & Gudang Logistik", "Tanjakan bukit barat menuju menara pemancar dan pos operator radio.", 5.0)
@@ -5481,6 +5496,9 @@ func handle_story_action(action_id: String) -> bool:
 			GameManager.push_notification("Pos Induk Kehutanan", "Kembali ke kompleks utama Pos Induk dari Bukit Menara Radio.", 4.0)
 
 		"ch5_enter_garasi":
+			if ch5_blackout_active:
+				GameManager.push_notification("Jalur Tertutup Kabut!", "Listrik padam dan entitas mengepung halaman! Kembali ke Ruang Radio atau Gudang Sekring!", 4.5)
+				return false
 			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.5, 0.04)
 			GameManager.set_ch5_sub_zone(GameManager.Ch5SubZone.GARASI_INSINERATOR)
 			GameManager.push_notification("Garasi Dinas & Tempat Pembakaran Berkas", "Bangsal kendaraan dinas dan tungku insinerator tua di sisi utara kompleks.", 5.0)
@@ -5535,7 +5553,7 @@ func handle_story_action(action_id: String) -> bool:
 				return false
 			ch5_garasi_done = true
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
-			_add_log("Sobekan Peta Tungku Insinerator", "Dari tumpukan kertas setengah hangus ditemukan sketsa tiga patok Paku Bumi di Rawa Paku Bumi: Patok Timur (akar beringin), Patok Barat (batu nisan tua), dan Patok Utara (jembatan kayu lapuk).")
+			_add_log("Sobekan Peta Tungku Insinerator", "Dari tumpukan kertas setengah hangus ditemukan sketsa tiga patok Paku Bumi di Rawa Paku Bumi: Patok Barat (Beringin Tua), Patok Tengah (Sumur Darah), dan Patok Timur (Batu Altar).")
 			GameManager.push_notification("Sobekan Peta 1966 (%d/3)" % get_ch5_subzone_done_count(), "Sketsa lokasi 3 titik Paku Bumi berhasil diselamatkan dari tungku pembakaran!", 6.5)
 			quest_updated.emit()
 			GameManager.save_game()
@@ -5599,6 +5617,9 @@ func handle_story_action(action_id: String) -> bool:
 			)
 
 		"ch6_enter_camp":
+			if ch6_pursuit_started:
+				GameManager.push_notification("Jalur Tertutup Kabut!", "Pak Darma sedang mengejar! Lari ke Gerbang Pendopo Utara sekarang!", 4.5)
+				return false
 			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.5, 0.04)
 			GameManager.set_ch6_sub_zone(GameManager.Ch6SubZone.PERKEMAHAN_1996)
 			GameManager.push_notification("Perkemahan Survei Polhut 1996", "Titian papan kayu menuju lokasi perkemahan terakhir Regu Polhut 1996.", 5.0)
@@ -5609,6 +5630,9 @@ func handle_story_action(action_id: String) -> bool:
 			GameManager.push_notification("Rawa Paku Bumi", "Kembali ke Rawa Paku Bumi dari arah Perkemahan Survei 1996.", 4.0)
 
 		"ch6_enter_dermaga":
+			if ch6_pursuit_started:
+				GameManager.push_notification("Jalur Tertutup Kabut!", "Pak Darma sedang mengejar! Lari ke Gerbang Pendopo Utara sekarang!", 4.5)
+				return false
 			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.5, 0.04)
 			GameManager.set_ch6_sub_zone(GameManager.Ch6SubZone.DERMAGA_TENGGELAM)
 			GameManager.push_notification("Dermaga Perahu Tenggelam & Rawa Bakau", "Jembatan dermaga tua di sisi barat yang dipenuhi kabut dan perahu karam.", 5.0)
@@ -5619,6 +5643,9 @@ func handle_story_action(action_id: String) -> bool:
 			GameManager.push_notification("Rawa Paku Bumi", "Kembali ke Rawa Paku Bumi dari Dermaga Perahu Tenggelam.", 4.0)
 
 		"ch6_enter_sumur":
+			if ch6_pursuit_started:
+				GameManager.push_notification("Jalur Tertutup Kabut!", "Pak Darma sedang mengejar! Lari ke Gerbang Pendopo Utara sekarang!", 4.5)
+				return false
 			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.5, 0.04)
 			GameManager.set_ch6_sub_zone(GameManager.Ch6SubZone.SUMUR_TUA)
 			GameManager.push_notification("Reruntuhan Candi & Sumur Darah Tua", "Jalan batu berlumut menuju reruntuhan candi purba di timur laut rawa.", 5.0)
@@ -5633,8 +5660,8 @@ func handle_story_action(action_id: String) -> bool:
 				return false
 			ch6_camp_done = true
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
-			_add_log("Jurnal Komandan Regu Polhut 1996", "Malam gerhana 1996, kabut rawa berubah merah pekat. Ketika salah satu patok Paku Bumi goyah, seluruh regu tersesat berputar di pulau rawa. Hanya Darma yang bertahan dengan membawa lentera minyak hingga fajar.")
-			GameManager.push_notification("Jurnal Regu Polhut 1996 (%d/3)" % get_ch6_subzone_done_count(), "Terungkap kisah malam gerhana 1996 yang menewaskan rekan-rekan Pak Darma.", 6.5)
+			_add_log("Jurnal Komandan Regu Polhut 1996", "Malam gerhana 1996, kabut rawa berubah merah pekat saat salah satu patok Paku Bumi goyah. Regu Polhut (Bagus adik Pak Darma, Suyono, dan Tarto) terperangkap di pulau rawa sementara Hendra kabur duluan ke selatan membawa lentera hingga fajar.")
+			GameManager.push_notification("Jurnal Regu Polhut 1996 (%d/3)" % get_ch6_subzone_done_count(), "Terungkap malam gerhana 1996: Hendra kabur meninggalkan Bagus (adik Pak Darma), Suyono, dan Tarto.", 6.5)
 			quest_updated.emit()
 			GameManager.save_game()
 

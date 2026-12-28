@@ -506,15 +506,15 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 				ch4_spawn_yaw = 0.0
 			elif GameManager.ch4_return_from_subzone == 1:
 				ch4_spawn_pos = Vector3(26.5, 0.0, 4.0)
-				ch4_spawn_yaw = 90.0
+				ch4_spawn_yaw = deg_to_rad(90.0)
 				GameManager.ch4_return_from_subzone = 0
 			elif GameManager.ch4_return_from_subzone == 2:
 				ch4_spawn_pos = Vector3(-28.5, 0.0, -20.0)
-				ch4_spawn_yaw = -90.0
+				ch4_spawn_yaw = deg_to_rad(-90.0)
 				GameManager.ch4_return_from_subzone = 0
 			elif GameManager.ch4_return_from_subzone == 3:
 				ch4_spawn_pos = Vector3(-20.5, 0.0, -44.5)
-				ch4_spawn_yaw = -135.0
+				ch4_spawn_yaw = deg_to_rad(-135.0)
 				GameManager.ch4_return_from_subzone = 0
 			ch4_spawn_pos.y = TerrainBuilder.height_at(ch4_spawn_pos.x, ch4_spawn_pos.z, false) + 0.15
 			player.teleport_to(ch4_spawn_pos, ch4_spawn_yaw)
@@ -561,15 +561,15 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 				ch5_spawn_yaw = 0.0
 			elif GameManager.ch5_return_from_subzone == 1:
 				ch5_spawn_pos = Vector3(40.0, 0.0, -10.0)
-				ch5_spawn_yaw = 90.0
+				ch5_spawn_yaw = deg_to_rad(90.0)
 				GameManager.ch5_return_from_subzone = 0
 			elif GameManager.ch5_return_from_subzone == 2:
 				ch5_spawn_pos = Vector3(-40.0, 0.0, -10.0)
-				ch5_spawn_yaw = -90.0
+				ch5_spawn_yaw = deg_to_rad(-90.0)
 				GameManager.ch5_return_from_subzone = 0
 			elif GameManager.ch5_return_from_subzone == 3:
 				ch5_spawn_pos = Vector3(0.0, 0.0, -44.0)
-				ch5_spawn_yaw = 180.0
+				ch5_spawn_yaw = deg_to_rad(180.0)
 				GameManager.ch5_return_from_subzone = 0
 			ch5_spawn_pos.y = TerrainBuilder.height_at(ch5_spawn_pos.x, ch5_spawn_pos.z, false) + 0.15
 			player.teleport_to(ch5_spawn_pos, ch5_spawn_yaw)
@@ -592,15 +592,15 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 				ch7_spawn_yaw = 0.0
 			elif GameManager.ch7_return_from_subzone == 1:
 				ch7_spawn_pos = Vector3(28.5, 0.0, 6.0)
-				ch7_spawn_yaw = 90.0
+				ch7_spawn_yaw = deg_to_rad(90.0)
 				GameManager.ch7_return_from_subzone = 0
 			elif GameManager.ch7_return_from_subzone == 2:
 				ch7_spawn_pos = Vector3(-28.5, 0.0, 6.0)
-				ch7_spawn_yaw = -90.0
+				ch7_spawn_yaw = deg_to_rad(-90.0)
 				GameManager.ch7_return_from_subzone = 0
 			elif GameManager.ch7_return_from_subzone == 3:
 				ch7_spawn_pos = Vector3(-21.2, 0.0, -21.2)
-				ch7_spawn_yaw = -135.0
+				ch7_spawn_yaw = deg_to_rad(-135.0)
 				GameManager.ch7_return_from_subzone = 0
 			var sy7: float = TerrainBuilder.height_at(ch7_spawn_pos.x, ch7_spawn_pos.z, false)
 			player.teleport_to(Vector3(ch7_spawn_pos.x, sy7 + 0.15, ch7_spawn_pos.z), ch7_spawn_yaw)
@@ -627,15 +627,15 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 				ch6_spawn_yaw = 0.0
 			elif GameManager.ch6_return_from_subzone == 1:
 				ch6_spawn_pos = Vector3(52.0, 0.0, 22.0)
-				ch6_spawn_yaw = 90.0
+				ch6_spawn_yaw = deg_to_rad(90.0)
 				GameManager.ch6_return_from_subzone = 0
 			elif GameManager.ch6_return_from_subzone == 2:
 				ch6_spawn_pos = Vector3(-52.0, 0.0, 22.0)
-				ch6_spawn_yaw = -90.0
+				ch6_spawn_yaw = deg_to_rad(-90.0)
 				GameManager.ch6_return_from_subzone = 0
 			elif GameManager.ch6_return_from_subzone == 3:
 				ch6_spawn_pos = Vector3(34.5, 0.0, -34.5)
-				ch6_spawn_yaw = 135.0
+				ch6_spawn_yaw = deg_to_rad(135.0)
 				GameManager.ch6_return_from_subzone = 0
 			ch6_spawn_pos.y = TerrainBuilder.height_at(ch6_spawn_pos.x, ch6_spawn_pos.z, false) + 0.15
 			player.teleport_to(ch6_spawn_pos, ch6_spawn_yaw)

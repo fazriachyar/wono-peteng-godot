@@ -4371,13 +4371,13 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 	result["buildings_count"] = b_count
 
 	# Petunjuk #2: Pesan & Foto Terakhir Warga di teras Rumah Selatan-Barat
-	var p2y: float = TerrainBuilder.height_at(-17.2, 41.2, false)
+	var p2y: float = TerrainBuilder.height_at(-14.2, 42.6, false)
 	var note_prop: MeshInstance3D = MeshInstance3D.new()
 	note_prop.name = "Ch3PesanWargaMesh"
 	var np: PlaneMesh = PlaneMesh.new()
 	np.size = Vector2(0.45, 0.52)
 	note_prop.mesh = np
-	note_prop.position = Vector3(-17.2, p2y + 0.08, 41.2)
+	note_prop.position = Vector3(-14.2, p2y + 0.08, 42.6)
 	note_prop.rotation_degrees.y = 28.0
 	var np_mat: StandardMaterial3D = StandardMaterial3D.new()
 	np_mat.roughness = 0.92
@@ -4392,33 +4392,33 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 	parent.add_child(note_prop)
 	_spawn_invisible_interactable(
 		parent, "CluePesanWarga", "Baca Pesan & Foto Terakhir Warga", "ch3_clue_pesan",
-		Vector3(-17.2, p2y + 0.55, 41.2), Vector3(1.5, 1.4, 1.5), true, false
+		Vector3(-14.2, p2y + 0.55, 42.6), Vector3(1.5, 1.4, 1.5), true, false
 	)
 	# Catatan Lore Tambahan #1: Catatan Bidan Desa di teras Rumah Selatan-Timur (foreshadowing Ch4)
-	var nk_y: float = TerrainBuilder.height_at(19.2, 37.5, false)
+	var nk_y: float = TerrainBuilder.height_at(15.8, 38.2, false)
 	var nk_mesh: MeshInstance3D = MeshInstance3D.new()
 	nk_mesh.name = "Ch3NoteKlinikMesh"
 	nk_mesh.mesh = np
-	nk_mesh.position = Vector3(19.2, nk_y + 0.08, 37.5)
+	nk_mesh.position = Vector3(15.8, nk_y + 0.08, 38.2)
 	nk_mesh.rotation_degrees.y = -32.0
 	nk_mesh.material_override = np_mat
 	parent.add_child(nk_mesh)
 	_spawn_invisible_interactable(
 		parent, "Ch3NoteKlinikObj", "Baca Catatan Bidan Desa", "ch3_note_klinik",
-		Vector3(19.2, nk_y + 0.55, 37.5), Vector3(1.5, 1.4, 1.5), true, false
+		Vector3(15.8, nk_y + 0.55, 38.2), Vector3(1.5, 1.4, 1.5), true, false
 	)
 	# Catatan Lore Tambahan #2: Surat Robek Pak Kades di teras Rumah Utara-Barat (foreshadowing Ch5-Ch6)
-	var nd_y: float = TerrainBuilder.height_at(-17.4, -27.2, false)
+	var nd_y: float = TerrainBuilder.height_at(-15.0, -27.2, false)
 	var nd_mesh: MeshInstance3D = MeshInstance3D.new()
 	nd_mesh.name = "Ch3NoteKadesMesh"
 	nd_mesh.mesh = np
-	nd_mesh.position = Vector3(-17.4, nd_y + 0.08, -27.2)
+	nd_mesh.position = Vector3(-15.0, nd_y + 0.08, -27.2)
 	nd_mesh.rotation_degrees.y = 64.0
 	nd_mesh.material_override = np_mat
 	parent.add_child(nd_mesh)
 	_spawn_invisible_interactable(
 		parent, "Ch3NoteKadesObj", "Baca Surat Robek Pak Kades", "ch3_note_kades",
-		Vector3(-17.4, nd_y + 0.55, -27.2), Vector3(1.5, 1.4, 1.5), true, false
+		Vector3(-15.0, nd_y + 0.55, -27.2), Vector3(1.5, 1.4, 1.5), true, false
 	)
 
 	# === SUMUR TUA BERLUMUT (0, -34) + Petunjuk #3: Jejak Sesajen Tua ===
