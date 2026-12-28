@@ -1,1 +1,1 @@
-v1.3.107 (v391): Ekspansi eksplorasi Bab 3 (3 sub-zona Dukuh Sela) & Bab 4 (3 sub-zona Stasiun Loko Tua bertekstur PBR penuh) + volume langkah kaki lebih pelan
+v1.3.108 (v392): Ekspansi eksplorasi Bab 3, Bab 4 & Bab 5 (3 sub-zona Pos Induk Kehutanan bertekstur PBR penuh) + volume langkah kaki lebih pelan

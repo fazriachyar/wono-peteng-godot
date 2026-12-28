@@ -235,7 +235,15 @@ static func build_chapter(chapter: GameManager.ChapterId, parent: Node3D) -> Dic
 				_:
 					Ch4Builder.build(parent)
 		GameManager.ChapterId.CHAPTER_5:
-			Ch5Builder.build(parent)
+			match GameManager.ch5_sub_zone:
+				GameManager.Ch5SubZone.RUMAH_GENSET:
+					Ch5GensetBuilder.build(parent)
+				GameManager.Ch5SubZone.MENARA_RADIO:
+					Ch5MenaraRadioBuilder.build(parent)
+				GameManager.Ch5SubZone.GARASI_INSINERATOR:
+					Ch5GarasiBuilder.build(parent)
+				_:
+					Ch5Builder.build(parent)
 		GameManager.ChapterId.CHAPTER_6:
 			Ch6Builder.build(parent)
 		GameManager.ChapterId.CHAPTER_7:

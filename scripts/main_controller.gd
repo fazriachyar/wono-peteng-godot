@@ -213,6 +213,7 @@ func _ready() -> void:
 	GameManager.ch1_sub_zone_changed.connect(_on_ch1_sub_zone_changed)
 	GameManager.ch3_sub_zone_changed.connect(_on_ch3_sub_zone_changed)
 	GameManager.ch4_sub_zone_changed.connect(_on_ch4_sub_zone_changed)
+	GameManager.ch5_sub_zone_changed.connect(_on_ch5_sub_zone_changed)
 	GameManager.cutscene_requested.connect(_on_cutscene_requested)
 	QuestManager.quest_updated.connect(_sync_ch1_day_props)
 	QuestManager.ch7_boss_attacked.connect(_on_ch7_boss_attacked)
@@ -419,6 +420,7 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	TerrainBuilder.ch1_sub_zone_id = int(GameManager.ch1_sub_zone) if chapter == GameManager.ChapterId.CHAPTER_1 else 0
 	TerrainBuilder.ch3_sub_zone_id = int(GameManager.ch3_sub_zone) if is_ch3 else 0
 	TerrainBuilder.ch4_sub_zone_id = int(GameManager.ch4_sub_zone) if chapter == GameManager.ChapterId.CHAPTER_4 else 0
+	TerrainBuilder.ch5_sub_zone_id = int(GameManager.ch5_sub_zone) if chapter == GameManager.ChapterId.CHAPTER_5 else 0
 	TerrainBuilder.build_terrain(world_root, is_ch2)
 	var built: Dictionary = WorldBuilder.build_chapter(chapter, world_root)
 	if forest_spawner != null and forest_spawner.has_method("populate_forest"):
@@ -548,13 +550,36 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 				if menu_camera != null:
 					menu_camera.current = false
 		elif chapter == GameManager.ChapterId.CHAPTER_5:
-			var sy5: float = TerrainBuilder.height_at(0.0, 24.0, false)
-			player.teleport_to(Vector3(0.0, sy5 + 0.15, 24.0), 0.0)
+			var ch5_spawn_pos: Vector3 = Vector3(0.0, 0.0, 24.0)
+			var ch5_spawn_yaw: float = 0.0
+			if GameManager.ch5_sub_zone != GameManager.Ch5SubZone.POS_INDUK_HUB:
+				ch5_spawn_pos = Vector3(0.0, 0.0, 57.5)
+				ch5_spawn_yaw = 0.0
+			elif GameManager.ch5_return_from_subzone == 1:
+				ch5_spawn_pos = Vector3(40.0, 0.0, -10.0)
+				ch5_spawn_yaw = 90.0
+				GameManager.ch5_return_from_subzone = 0
+			elif GameManager.ch5_return_from_subzone == 2:
+				ch5_spawn_pos = Vector3(-40.0, 0.0, -10.0)
+				ch5_spawn_yaw = -90.0
+				GameManager.ch5_return_from_subzone = 0
+			elif GameManager.ch5_return_from_subzone == 3:
+				ch5_spawn_pos = Vector3(0.0, 0.0, -44.0)
+				ch5_spawn_yaw = 180.0
+				GameManager.ch5_return_from_subzone = 0
+			ch5_spawn_pos.y = TerrainBuilder.height_at(ch5_spawn_pos.x, ch5_spawn_pos.z, false) + 0.15
+			player.teleport_to(ch5_spawn_pos, ch5_spawn_yaw)
 			if world_root.has_meta("ch5_refs"):
 				_ch5_refs = world_root.get_meta("ch5_refs") as Dictionary
 			AudioManager.play_music("res://assets/audio/music/music_ch5_hq.ogg", -14.0, "res://assets/audio/music/music_ch1_night.ogg")
-			AudioManager.play_ambient("res://assets/audio/sfx/amb_ch5_hq_hum.ogg", -14.5, "res://assets/audio/sfx/amb_indoor_silence.ogg")
-			_sync_ch5_props()
+			var ch5_amb: String = "res://assets/audio/sfx/amb_ch5_hq_hum.ogg"
+			if GameManager.ch5_sub_zone == GameManager.Ch5SubZone.MENARA_RADIO:
+				ch5_amb = "res://assets/audio/sfx/amb_canyon_wind.ogg"
+			elif GameManager.ch5_sub_zone == GameManager.Ch5SubZone.GARASI_INSINERATOR:
+				ch5_amb = "res://assets/audio/sfx/amb_old_wood_creak.ogg"
+			AudioManager.play_ambient(ch5_amb, -14.5, "res://assets/audio/sfx/amb_indoor_silence.ogg")
+			if GameManager.ch5_sub_zone == GameManager.Ch5SubZone.POS_INDUK_HUB:
+				_sync_ch5_props()
 		elif chapter == GameManager.ChapterId.CHAPTER_7:
 			var sy7: float = TerrainBuilder.height_at(0.0, 36.0, false)
 			player.teleport_to(Vector3(0.0, sy7 + 0.15, 36.0), 0.0)
@@ -773,6 +798,11 @@ func _on_ch4_sub_zone_changed(_new_zone: GameManager.Ch4SubZone) -> void:
 		_rebuild_world(GameManager.ChapterId.CHAPTER_4)
 
 
+func _on_ch5_sub_zone_changed(_new_zone: GameManager.Ch5SubZone) -> void:
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5:
+		_rebuild_world(GameManager.ChapterId.CHAPTER_5)
+
+
 func _should_bima_wear_backpack() -> bool:
 	if int(GameManager.current_chapter) >= int(GameManager.ChapterId.CHAPTER_2):
 		return true
@@ -826,6 +856,7 @@ func _on_state_changed(new_state: GameManager.GameState) -> void:
 		GameManager.ch1_sub_zone = GameManager.Ch1SubZone.POS_SEKTOR_IV
 		GameManager.ch3_sub_zone = GameManager.Ch3SubZone.DUKUH_SELA_HUB
 		GameManager.ch4_sub_zone = GameManager.Ch4SubZone.STASIUN_HUB
+		GameManager.ch5_sub_zone = GameManager.Ch5SubZone.POS_INDUK_HUB
 		_rebuild_world(GameManager.ChapterId.CHAPTER_1)
 	_ensure_menu_diorama()
 	var diorama_root: Node3D = _menu_diorama.get("root", null) as Node3D
@@ -1336,7 +1367,7 @@ func _process(delta: float) -> void:
 		_update_ch2_monsters(delta)
 	elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_4 and QuestManager.ch4_chase_completed and (_ch4_chase == null or not _ch4_chase.active):
 		_update_blackout_fog_event(delta)
-	elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5 and QuestManager.ch5_blackout_active:
+	elif GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5 and GameManager.ch5_sub_zone == GameManager.Ch5SubZone.POS_INDUK_HUB and QuestManager.ch5_blackout_active:
 		_update_ch5_blackout_entity(delta)
 	_update_combat_dodge_qte(delta)
 	_update_ch7_stalkers(delta)
@@ -1662,7 +1693,7 @@ func _update_atmosphere(_delta: float) -> void:
 
 	var is_kalirejo_vista: bool = (not in_menu and (
 		(GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and (GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA or GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS))
-		or GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5
+		or (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5 and GameManager.ch5_sub_zone == GameManager.Ch5SubZone.POS_INDUK_HUB)
 	))
 	var kalirejo_day_fog: float = 0.0046 if is_silent_wp else (0.0028 if is_uneasy_wp else 0.00145)
 	var day_fog_target: float = kalirejo_day_fog if (is_peaceful_day and is_kalirejo_vista) else (0.0042 if is_peaceful_day else (0.0068 if is_kalirejo_vista else 0.0155))
@@ -4583,7 +4614,7 @@ func _update_ch5_blackout_entity(delta: float) -> void:
 
 
 func _sync_ch5_props() -> void:
-	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_5 or _ch5_refs.is_empty():
+	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_5 or GameManager.ch5_sub_zone != GameManager.Ch5SubZone.POS_INDUK_HUB or _ch5_refs.is_empty():
 		return
 	var bo: bool = QuestManager.ch5_blackout_active
 	if _ch5_refs.has("hq_lights") and _ch5_refs["hq_lights"] is Array:
@@ -6032,7 +6063,7 @@ func _spawn_road_puddles(chapter: GameManager.ChapterId, is_ch2: bool) -> void:
 	if not ResourceLoader.exists("res://shaders/rain_puddle.gdshader"):
 		return
 	var spots: Array[Array] = []
-	var is_kalirejo: bool = (chapter == GameManager.ChapterId.CHAPTER_1 and (GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA or GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS)) or chapter == GameManager.ChapterId.CHAPTER_5
+	var is_kalirejo: bool = (chapter == GameManager.ChapterId.CHAPTER_1 and (GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA or GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS)) or (chapter == GameManager.ChapterId.CHAPTER_5 and GameManager.ch5_sub_zone == GameManager.Ch5SubZone.POS_INDUK_HUB)
 	if is_kalirejo:
 		spots = [
 			[Vector2(-16.0, 23.6), Vector2(3.8, 2.3), 0.2],
@@ -6866,7 +6897,7 @@ func _get_current_location_label() -> String:
 		GameManager.ChapterId.CHAPTER_4:
 			return GameManager.get_ch4_sub_zone_name()
 		GameManager.ChapterId.CHAPTER_5:
-			return "Pos Induk Kehutanan"
+			return GameManager.get_ch5_sub_zone_name()
 		GameManager.ChapterId.CHAPTER_6:
 			return "Rawa Paku Bumi"
 		GameManager.ChapterId.CHAPTER_7:

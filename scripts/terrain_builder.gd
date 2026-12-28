@@ -17,6 +17,7 @@ static var active_chapter: int = 1
 static var ch1_sub_zone_id: int = 0
 static var ch3_sub_zone_id: int = 0
 static var ch4_sub_zone_id: int = 0
+static var ch5_sub_zone_id: int = 0
 
 static var _noise_hills: FastNoiseLite
 static var _noise_micro: FastNoiseLite
@@ -488,7 +489,30 @@ static func height_at(x: float, z: float, is_ch2: bool) -> float:
 			var end_wall: float = smoothstep(92.0, 118.0, absf(z)) * 12.0
 			var side_outer: float = smoothstep(46.0, 108.0, absf(x)) * 10.0
 			return prof_y + canyon_wall + hills_mt + end_wall + side_outer
-		if (active_chapter == 1 and (ch1_sub_zone_id == 1 or ch1_sub_zone_id == 2)) or active_chapter == 5:
+		if active_chapter == 5 and ch5_sub_zone_id > 0:
+			# Sub-zona eksplorasi Pos Induk Kehutanan (5A Rumah Genset, 5B Menara Radio, 5C Garasi & Insinerator)
+			var road_s5: float = smoothstep(2.8, 6.2, absf(x))
+			var pad_s5: float = 1.0
+			var pads_s5: Array[Vector3] = [
+				Vector3(0.0, 62.0, 10.5),
+				Vector3(0.0, -30.0, 16.5),
+				Vector3(7.5, -26.0, 10.5),
+				Vector3(-7.5, 12.0, 8.5),
+			]
+			for ps5: Vector3 in pads_s5:
+				pad_s5 *= smoothstep(ps5.z * 0.55, ps5.z, Vector2(x - ps5.x, z - ps5.y).length())
+			var slope_s5: float = 0.0
+			if ch5_sub_zone_id == 2:
+				# Bukit Menara Radio menanjak ke arah utara
+				slope_s5 = clampf((38.0 - z) * 0.052, 0.0, 3.6)
+			var wave_s5: float = (_noise_hills.get_noise_2d(x * 0.76, z * 0.76) * 1.25 + _noise_micro.get_noise_2d(x, z) * 0.22) * pad_s5 * mix_f(0.16, 1.0, road_s5)
+			var rim_s5: float = (
+				smoothstep(44.0, 82.0, absf(x)) * 11.5
+				+ smoothstep(70.0, 96.0, z) * 10.5
+				+ smoothstep(-48.0, -78.0, z) * 11.5
+			)
+			return slope_s5 + wave_s5 + rim_s5
+		if (active_chapter == 1 and (ch1_sub_zone_id == 1 or ch1_sub_zone_id == 2)) or (active_chapter == 5 and ch5_sub_zone_id == 0):
 			# Kompleks terpadu Kantor Dinas / Pos Induk + Jalan Raya (z=24) + Ruko & Gang Kampung Kalirejo (z=36..140) + Hamparan Sawah (z=142..194)
 			var hq_road_flat: float = smoothstep(0.0, 4.5, maxf(absf(z - 24.0) - 5.5, 0.0))
 			var dx_hq: float = maxf(absf(x) - 56.0, 0.0)
@@ -533,7 +557,7 @@ static func height_at(x: float, z: float, is_ch2: bool) -> float:
 
 static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 	_ensure_noise()
-	var is_kalirejo_hq: bool = (not is_ch2) and ((active_chapter == 1 and (ch1_sub_zone_id == 1 or ch1_sub_zone_id == 2)) or active_chapter == 5)
+	var is_kalirejo_hq: bool = (not is_ch2) and ((active_chapter == 1 and (ch1_sub_zone_id == 1 or ch1_sub_zone_id == 2)) or (active_chapter == 5 and ch5_sub_zone_id == 0))
 	var is_ch1_mtrail: bool = (not is_ch2) and active_chapter == 1 and ch1_sub_zone_id == 3
 	var half_extent: float = 200.0 if is_kalirejo_hq else (140.0 if (not is_ch2 and active_chapter == 4) else (130.0 if (is_ch2 or is_ch1_mtrail or active_chapter == 8) else 110.0))
 	var subdivisions: int = 128 if is_kalirejo_hq else 112
@@ -615,6 +639,14 @@ static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 					else:
 						dist_from_trail = 99.0
 						trail_w = 0.0
+				elif active_chapter == 5 and ch5_sub_zone_id > 0:
+					var d_s5: float = absf(x) if (z > -44.0 and z < 70.0) else 99.0
+					dist_from_trail = d_s5
+					trail_w = (1.0 - smoothstep(2.4, 5.4, d_s5)) * 0.88
+					var entry_d5: float = Vector2(x, z - 62.0).length()
+					var end_d5: float = Vector2(x, z + 30.0).length()
+					trail_w = maxf(trail_w, (1.0 - smoothstep(4.5, 9.5, entry_d5)) * 0.85)
+					trail_w = maxf(trail_w, (1.0 - smoothstep(8.0, 16.0, end_d5)) * 0.88)
 				elif active_chapter == 4 and ch4_sub_zone_id > 0:
 					var d_s4: float = absf(x) if (z > -44.0 and z < 70.0) else 99.0
 					dist_from_trail = d_s4

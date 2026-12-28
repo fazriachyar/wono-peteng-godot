@@ -855,6 +855,71 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 			_apply_hq_cull(hq_ch, 62.0, 1.85, 24.0)
 
 	if not is_ch1_day_mode:
+		# 3 Gerbang Sub-Zona Eksplorasi Pos Induk Kehutanan (PBR penuh, khusus Bab 5)
+		var mat_g5_conc: StandardMaterial3D = ChapterHelpers.make_material(
+			"res://assets/textures/ch2b_concrete_pillar.png", Color(0.74, 0.74, 0.72), 0.90, 0.0, Vector3(1.5, 1.5, 1.5),
+			"res://assets/textures/ch2b_concrete_pillar_normal.png", "res://assets/textures/ch2b_concrete_pillar_orm.png"
+		)
+		var mat_g5_brick: StandardMaterial3D = ChapterHelpers.make_material(
+			"res://assets/textures/ch4_depot_brick_aged.jpg", Color(0.76, 0.72, 0.68), 0.92, 0.0, Vector3(1.5, 1.5, 1.5),
+			"res://assets/textures/ch4_depot_brick_aged_normal.png", "res://assets/textures/ch4_depot_brick_aged_orm.png"
+		)
+		var mat_g5_iron: StandardMaterial3D = ChapterHelpers.make_material(
+			"res://assets/textures/ch4_loco_iron_oil.jpg", Color(0.54, 0.50, 0.46), 0.76, 0.44, Vector3(1.5, 1.5, 1.5),
+			"res://assets/textures/ch4_loco_iron_oil_normal.png", "res://assets/textures/ch4_loco_iron_oil_orm.png"
+		)
+		var ch5_gates: Array[Dictionary] = [
+			{
+				"name": "Ch5GateGenset",
+				"x": 44.0,
+				"z": -10.0,
+				"rot_y": -90.0,
+				"action": "ch5_enter_genset",
+				"prompt": "Menuju Rumah Genset & Gardu Listrik Lama",
+				"mat_post": mat_g5_conc,
+			},
+			{
+				"name": "Ch5GateRadio",
+				"x": -44.0,
+				"z": -10.0,
+				"rot_y": 90.0,
+				"action": "ch5_enter_radio",
+				"prompt": "Menuju Menara Pemancar Radio & Gudang Logistik",
+				"mat_post": mat_g5_iron,
+			},
+			{
+				"name": "Ch5GateGarasi",
+				"x": 0.0,
+				"z": -48.0,
+				"rot_y": 0.0,
+				"action": "ch5_enter_garasi",
+				"prompt": "Menuju Garasi Dinas & Tempat Pembakaran Berkas",
+				"mat_post": mat_g5_brick,
+			},
+		]
+		for sg5: Dictionary in ch5_gates:
+			var gx5: float = float(sg5["x"])
+			var gz5: float = float(sg5["z"])
+			var gy5: float = TerrainBuilder.height_at(gx5, gz5, false)
+			var gnode: Node3D = Node3D.new()
+			gnode.name = str(sg5["name"])
+			gnode.position = Vector3(gx5, gy5, gz5)
+			gnode.rotation_degrees.y = float(sg5["rot_y"])
+			hq_root.add_child(gnode)
+			var mp5: StandardMaterial3D = sg5["mat_post"] as StandardMaterial3D
+			ChapterHelpers.add_box(gnode, "PillarL", Vector3(-1.95, 1.6, 0.0), Vector3(0.32, 3.2, 0.32), mp5, true)
+			ChapterHelpers.add_box(gnode, "PillarR", Vector3(1.95, 1.6, 0.0), Vector3(0.32, 3.2, 0.32), mp5, true)
+			ChapterHelpers.add_box(gnode, "Header", Vector3(0.0, 3.25, 0.0), Vector3(4.5, 0.28, 0.36), mat_g5_conc, false)
+			ChapterHelpers.add_box(gnode, "SignPlank", Vector3(0.0, 2.80, 0.18), Vector3(2.9, 0.42, 0.08), mat_g5_iron, false)
+			var lg5: OmniLight3D = OmniLight3D.new()
+			lg5.position = Vector3(0.0, 2.72, 0.48)
+			lg5.light_color = Color(1.0, 0.64, 0.30)
+			lg5.light_energy = 1.4
+			lg5.omni_range = 8.5
+			lg5.shadow_enabled = false
+			gnode.add_child(lg5)
+			ChapterHelpers.add_interactable(gnode, str(sg5["action"]), str(sg5["prompt"]), Vector3(0.0, 1.25, 0.0), Vector3(3.6, 2.6, 2.4))
+			ChapterHelpers.apply_prop_cull(gnode, 62.0, 1.2, 36.0)
 		world_root.set_meta("ch5_refs", refs)
 	return {"house_lights": hq_lights, "guardian": null, "ch1_sub_npcs": ch1_sub_npcs}
 

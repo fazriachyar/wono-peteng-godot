@@ -184,6 +184,12 @@ var ch5_blackout_active: bool = false
 var ch5_breaker_restored: bool = false
 var ch5_note_darma_photo_read: bool = false
 var ch5_pendopo_key_received: bool = false
+var ch5_genset_done: bool = false
+var ch5_genset_bat_taken: bool = false
+var ch5_radio_done: bool = false
+var ch5_radio_med_taken: bool = false
+var ch5_garasi_done: bool = false
+var ch5_garasi_kit_taken: bool = false
 var ch5_battery_taken: bool = false
 var ch5_medkit_taken: bool = false
 
@@ -387,6 +393,12 @@ func reset_all() -> void:
 	ch5_breaker_restored = false
 	ch5_note_darma_photo_read = false
 	ch5_pendopo_key_received = false
+	ch5_genset_done = false
+	ch5_genset_bat_taken = false
+	ch5_radio_done = false
+	ch5_radio_med_taken = false
+	ch5_garasi_done = false
+	ch5_garasi_kit_taken = false
 	ch5_battery_taken = false
 	ch5_medkit_taken = false
 	ch6_clue_camp_1996 = false
@@ -574,6 +586,10 @@ func get_ch3_subzone_done_count() -> int:
 
 func get_ch4_subzone_done_count() -> int:
 	return (1 if ch4_gerbong_done else 0) + (1 if ch4_sinyal_done else 0) + (1 if ch4_bengkel_done else 0)
+
+
+func get_ch5_subzone_done_count() -> int:
+	return (1 if ch5_genset_done else 0) + (1 if ch5_radio_done else 0) + (1 if ch5_garasi_done else 0)
 
 
 func is_ch3_clues_done() -> bool:
@@ -2370,6 +2386,26 @@ func is_action_available(action_id: String) -> bool:
 				return true
 			"ch5_exit_north_gate":
 				return ch5_pendopo_key_received
+			"ch5_enter_genset", "ch5_enter_radio", "ch5_enter_garasi":
+				return GameManager.ch5_sub_zone == GameManager.Ch5SubZone.POS_INDUK_HUB
+			"ch5_return_hub_from_genset":
+				return GameManager.ch5_sub_zone == GameManager.Ch5SubZone.RUMAH_GENSET
+			"ch5_return_hub_from_radio":
+				return GameManager.ch5_sub_zone == GameManager.Ch5SubZone.MENARA_RADIO
+			"ch5_return_hub_from_garasi":
+				return GameManager.ch5_sub_zone == GameManager.Ch5SubZone.GARASI_INSINERATOR
+			"ch5_genset_wiring_log":
+				return not ch5_genset_done
+			"ch5_genset_battery_pack":
+				return not ch5_genset_bat_taken
+			"ch5_radio_freq_log":
+				return not ch5_radio_done
+			"ch5_radio_supply_med":
+				return not ch5_radio_med_taken
+			"ch5_garasi_burned_dossier":
+				return not ch5_garasi_done
+			"ch5_garasi_service_kit":
+				return not ch5_garasi_kit_taken
 			_:
 				return false
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_7:
@@ -4751,6 +4787,90 @@ func handle_story_action(action_id: String) -> bool:
 				6.5
 			)
 
+		"ch5_enter_genset":
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.5, 0.04)
+			GameManager.set_ch5_sub_zone(GameManager.Ch5SubZone.RUMAH_GENSET)
+			GameManager.push_notification("Rumah Genset & Gardu Listrik Lama", "Jalur pemeliharaan timur menuju ruang genset cadangan Pos Induk.", 5.0)
+
+		"ch5_return_hub_from_genset":
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.5, 0.04)
+			GameManager.set_ch5_sub_zone(GameManager.Ch5SubZone.POS_INDUK_HUB, 1)
+			GameManager.push_notification("Pos Induk Kehutanan", "Kembali ke kompleks utama Pos Induk dari arah Rumah Genset.", 4.0)
+
+		"ch5_enter_radio":
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.5, 0.04)
+			GameManager.set_ch5_sub_zone(GameManager.Ch5SubZone.MENARA_RADIO)
+			GameManager.push_notification("Menara Pemancar Radio & Gudang Logistik", "Tanjakan bukit barat menuju menara pemancar dan pos operator radio.", 5.0)
+
+		"ch5_return_hub_from_radio":
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.5, 0.04)
+			GameManager.set_ch5_sub_zone(GameManager.Ch5SubZone.POS_INDUK_HUB, 2)
+			GameManager.push_notification("Pos Induk Kehutanan", "Kembali ke kompleks utama Pos Induk dari Bukit Menara Radio.", 4.0)
+
+		"ch5_enter_garasi":
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.5, 0.04)
+			GameManager.set_ch5_sub_zone(GameManager.Ch5SubZone.GARASI_INSINERATOR)
+			GameManager.push_notification("Garasi Dinas & Tempat Pembakaran Berkas", "Bangsal kendaraan dinas dan tungku insinerator tua di sisi utara kompleks.", 5.0)
+
+		"ch5_return_hub_from_garasi":
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.5, 0.04)
+			GameManager.set_ch5_sub_zone(GameManager.Ch5SubZone.POS_INDUK_HUB, 3)
+			GameManager.push_notification("Pos Induk Kehutanan", "Kembali ke kompleks utama Pos Induk dari arah Garasi Dinas.", 4.0)
+
+		"ch5_genset_wiring_log":
+			if ch5_genset_done:
+				return false
+			ch5_genset_done = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
+			_add_log("Catatan Beban Listrik Pos Induk 1996", "Teknisi mencatat ada sakelar pemutus rahasia yang memadamkan seluruh blok kantor begitu pintu brankas arsip 1966 dibuka, demi menghalangi siapa pun membaca berkas di malam hari.")
+			GameManager.push_notification("Catatan Listrik 1996", "Terungkap alasan blackout mendadak saat Ruang Arsip dibuka!", 6.0)
+
+		"ch5_genset_battery_pack":
+			if ch5_genset_bat_taken:
+				return false
+			ch5_genset_bat_taken = true
+			AudioManager.play_sfx("res://assets/audio/sfx/flashlight_click.ogg", -5.0, 0.04)
+			GameManager.flashlight_battery = minf(100.0, GameManager.flashlight_battery + 45.0)
+			GameManager.add_item("bat_cadangan", 1)
+			GameManager.stats_changed.emit(GameManager.health, GameManager.stamina, GameManager.hunger, GameManager.flashlight_battery)
+			GameManager.push_notification("Paket Baterai Teknisi", "Baterai senter terisi (+45%) dan 1 baterai cadangan masuk ke tas.", 5.0)
+
+		"ch5_radio_freq_log":
+			if ch5_radio_done:
+				return false
+			ch5_radio_done = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
+			_add_log("Log Frekuensi Darurat Pos Induk 1996", "Rekaman transmisi terakhir Regu Polhut 1996 meminta evakuasi dari Rawa Paku Bumi. Operator menara diperintahkan memutus relay ke dinas provinsi dan menghapus seluruh log malam itu.")
+			GameManager.push_notification("Log Frekuensi 1996", "Bukti sabotase sinyal darurat Regu Polhut 1996 di Menara Radio!", 6.5)
+
+		"ch5_radio_supply_med":
+			if ch5_radio_med_taken:
+				return false
+			ch5_radio_med_taken = true
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.0, 0.04)
+			GameManager.health = minf(100.0, GameManager.health + 35.0)
+			GameManager.add_item("p3k", 1)
+			GameManager.stats_changed.emit(GameManager.health, GameManager.stamina, GameManager.hunger, GameManager.flashlight_battery)
+			GameManager.push_notification("Kotak P3K Ruang Operator", "Kesehatan pulih (+35 HP) dan 1 Kotak P3K tersimpan di tas.", 5.0)
+
+		"ch5_garasi_burned_dossier":
+			if ch5_garasi_done:
+				return false
+			ch5_garasi_done = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
+			_add_log("Sobekan Peta Tungku Insinerator", "Dari tumpukan kertas setengah hangus ditemukan sketsa tiga patok Paku Bumi di Rawa Paku Bumi: Patok Timur (akar beringin), Patok Barat (batu nisan tua), dan Patok Utara (jembatan kayu lapuk).")
+			GameManager.push_notification("Sobekan Peta 1966", "Sketsa lokasi 3 titik Paku Bumi berhasil diselamatkan dari tungku pembakaran!", 6.5)
+
+		"ch5_garasi_service_kit":
+			if ch5_garasi_kit_taken:
+				return false
+			ch5_garasi_kit_taken = true
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.0, 0.04)
+			GameManager.stamina = minf(100.0, GameManager.stamina + 40.0)
+			GameManager.flashlight_battery = minf(100.0, GameManager.flashlight_battery + 35.0)
+			GameManager.stats_changed.emit(GameManager.health, GameManager.stamina, GameManager.hunger, GameManager.flashlight_battery)
+			GameManager.push_notification("Perbekalan Mobil Dinas", "Stamina pulih (+40%) dan baterai senter bertambah (+35%).", 5.0)
+
 		"ch5_exit_north_gate":
 			if not ch5_pendopo_key_received:
 				GameManager.push_notification("Gerbang Terkunci", "Kembali ke Ruang Radio dan dapatkan Kunci Pendopo Petilasan dari Pak Hendra!", 4.5)
@@ -5286,6 +5406,12 @@ func serialize() -> Dictionary:
 		"ch5_breaker_restored": ch5_breaker_restored,
 		"ch5_note_darma_photo_read": ch5_note_darma_photo_read,
 		"ch5_pendopo_key_received": ch5_pendopo_key_received,
+		"ch5_genset_done": ch5_genset_done,
+		"ch5_genset_bat_taken": ch5_genset_bat_taken,
+		"ch5_radio_done": ch5_radio_done,
+		"ch5_radio_med_taken": ch5_radio_med_taken,
+		"ch5_garasi_done": ch5_garasi_done,
+		"ch5_garasi_kit_taken": ch5_garasi_kit_taken,
 		"ch5_battery_taken": ch5_battery_taken,
 		"ch5_medkit_taken": ch5_medkit_taken,
 		"ch6_clue_camp_1996": ch6_clue_camp_1996,
@@ -5506,6 +5632,12 @@ func deserialize(data: Dictionary) -> void:
 	ch5_archive_key_found = bool(data.get("ch5_archive_key_found", false))
 	ch5_blackout_active = bool(data.get("ch5_blackout_active", false))
 	ch5_pendopo_key_received = bool(data.get("ch5_pendopo_key_received", false))
+	ch5_genset_done = bool(data.get("ch5_genset_done", false))
+	ch5_genset_bat_taken = bool(data.get("ch5_genset_bat_taken", false))
+	ch5_radio_done = bool(data.get("ch5_radio_done", false))
+	ch5_radio_med_taken = bool(data.get("ch5_radio_med_taken", false))
+	ch5_garasi_done = bool(data.get("ch5_garasi_done", false))
+	ch5_garasi_kit_taken = bool(data.get("ch5_garasi_kit_taken", false))
 	ch5_clue_lobby_ledger = bool(data.get("ch5_clue_lobby_ledger", GameManager.ch5_archive_1966_found))
 	ch5_clue_radio_log = bool(data.get("ch5_clue_radio_log", GameManager.ch5_archive_1966_found))
 	ch5_safe_unlocked = bool(data.get("ch5_safe_unlocked", GameManager.ch5_archive_1966_found))

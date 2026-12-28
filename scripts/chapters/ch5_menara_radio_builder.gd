@@ -1,0 +1,148 @@
+class_name Ch5MenaraRadioBuilder
+extends RefCounted
+
+# Sub-Zona 5B (Bab 5 - Pos Induk Kehutanan): Menara Pemancar Radio & Gudang Logistik (Akses Barat)
+# Seluruh permukaan menggunakan tekstur PBR penuh (albedo + normal + ORM) dan prop GLB resmi.
+
+
+static func build(parent: Node3D) -> void:
+	var root: Node3D = Node3D.new()
+	root.name = "Ch5MenaraRadioSubZone"
+	parent.add_child(root)
+
+	var mat_wall: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/ch5_office_wall.png", Color(0.84, 0.82, 0.78), 0.88, 0.0, Vector3(2.0, 2.0, 2.0),
+		"res://assets/textures/ch5_office_wall_normal.png", "res://assets/textures/ch5_office_wall_orm.png"
+	)
+	var mat_floor: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/ch5_tile_floor.png", Color(0.76, 0.76, 0.74), 0.84, 0.0, Vector3(3.0, 3.0, 3.0),
+		"res://assets/textures/ch5_tile_floor_normal.png", "res://assets/textures/ch5_tile_floor_orm.png"
+	)
+	var mat_concrete: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/ch2b_concrete_pillar.png", Color(0.72, 0.72, 0.70), 0.90, 0.0, Vector3(2.0, 2.0, 2.0),
+		"res://assets/textures/ch2b_concrete_pillar_normal.png", "res://assets/textures/ch2b_concrete_pillar_orm.png"
+	)
+	var mat_iron: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/ch4_loco_iron_oil.jpg", Color(0.56, 0.50, 0.44), 0.72, 0.50, Vector3(1.8, 1.8, 1.8),
+		"res://assets/textures/ch4_loco_iron_oil_normal.png", "res://assets/textures/ch4_loco_iron_oil_orm.png"
+	)
+	var mat_wood: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/bridge_wood_planks.png", Color(0.74, 0.68, 0.62), 0.90, 0.0, Vector3(1.6, 1.6, 1.6),
+		"res://assets/textures/bridge_wood_planks_normal.png", "res://assets/textures/bridge_wood_planks_orm.png"
+	)
+	var mat_ledger: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/ch5_ledger_1996.png", Color(0.92, 0.88, 0.80), 0.88, 0.0, Vector3(1.0, 1.0, 1.0)
+	)
+
+	# 1. Gerbang Kembali ke Kompleks Pos Induk Kehutanan di z = +62
+	var gy_ret: float = TerrainBuilder.height_at(0.0, 62.0, false)
+	var ret_gate: Node3D = Node3D.new()
+	ret_gate.name = "Ch5RadioReturnGate"
+	ret_gate.position = Vector3(0.0, gy_ret, 62.0)
+	root.add_child(ret_gate)
+	ChapterHelpers.add_box(ret_gate, "PillarL", Vector3(-2.1, 1.65, 0.0), Vector3(0.32, 3.3, 0.32), mat_iron, true)
+	ChapterHelpers.add_box(ret_gate, "PillarR", Vector3(2.1, 1.65, 0.0), Vector3(0.32, 3.3, 0.32), mat_iron, true)
+	ChapterHelpers.add_box(ret_gate, "Header", Vector3(0.0, 3.35, 0.0), Vector3(4.8, 0.30, 0.38), mat_wood, false)
+	ChapterHelpers.add_box(ret_gate, "SignPlank", Vector3(0.0, 2.86, -0.20), Vector3(2.9, 0.42, 0.08), mat_concrete, false)
+	var l_ret: OmniLight3D = OmniLight3D.new()
+	l_ret.position = Vector3(0.0, 2.75, -0.55)
+	l_ret.light_color = Color(1.0, 0.64, 0.30)
+	l_ret.light_energy = 1.45
+	l_ret.omni_range = 9.0
+	l_ret.shadow_enabled = false
+	ret_gate.add_child(l_ret)
+	ChapterHelpers.add_interactable(
+		ret_gate, "ch5_return_hub_from_radio",
+		"Kembali ke Kompleks Pos Induk Kehutanan",
+		Vector3(0.0, 1.25, 0.0), Vector3(3.8, 2.6, 2.4)
+	)
+
+	# 2. Anak tangga & jalur semen menanjak menuju bukit pemancar (z = 48..-12)
+	for zi in range(-12, 50, 6):
+		var zf: float = float(zi)
+		var py: float = TerrainBuilder.height_at(0.0, zf, false)
+		ChapterHelpers.add_box(root, "StepSlab_%d" % zi, Vector3(0.0, py + 0.05, zf), Vector3(3.2, 0.12, 4.4), mat_concrete, false)
+		if zi % 12 == 0:
+			ChapterHelpers.add_box(root, "RailPostL_%d" % zi, Vector3(-2.1, py + 0.65, zf), Vector3(0.14, 1.3, 0.14), mat_wood, true)
+			ChapterHelpers.add_box(root, "RailPostR_%d" % zi, Vector3(2.1, py + 0.65, zf), Vector3(0.14, 1.3, 0.14), mat_wood, true)
+
+	# 3. Menara Pemancar Radio Baja (4 kaki penopang + palang silang + lampu suar merah hangat) di x = +7.5, z = -26.0
+	var my: float = TerrainBuilder.height_at(7.5, -26.0, false)
+	var tower: Node3D = Node3D.new()
+	tower.name = "MenaraPemancarRadio"
+	tower.position = Vector3(7.5, my, -26.0)
+	root.add_child(tower)
+	ChapterHelpers.add_box(tower, "TowerPad", Vector3(0.0, 0.25, 0.0), Vector3(5.6, 0.50, 5.6), mat_concrete, true)
+	var legs: Array[Vector2] = [Vector2(-1.8, -1.8), Vector2(1.8, -1.8), Vector2(-1.8, 1.8), Vector2(1.8, 1.8)]
+	for li: int in range(legs.size()):
+		var lp: Vector2 = legs[li]
+		ChapterHelpers.add_box(tower, "LegLower_%d" % li, Vector3(lp.x, 4.5, lp.y), Vector3(0.24, 9.0, 0.24), mat_iron, true)
+		ChapterHelpers.add_box(tower, "LegUpper_%d" % li, Vector3(lp.x * 0.55, 12.5, lp.y * 0.55), Vector3(0.18, 8.0, 0.18), mat_iron, false)
+	for bh: float in [3.2, 6.4, 9.6, 13.0, 16.0]:
+		var span: float = 3.8 if bh < 9.0 else 2.2
+		ChapterHelpers.add_box(tower, "RingN_%d" % int(bh), Vector3(0.0, bh, -span * 0.5), Vector3(span, 0.14, 0.14), mat_iron, false)
+		ChapterHelpers.add_box(tower, "RingS_%d" % int(bh), Vector3(0.0, bh, span * 0.5), Vector3(span, 0.14, 0.14), mat_iron, false)
+		ChapterHelpers.add_box(tower, "RingW_%d" % int(bh), Vector3(-span * 0.5, bh, 0.0), Vector3(0.14, 0.14, span), mat_iron, false)
+		ChapterHelpers.add_box(tower, "RingE_%d" % int(bh), Vector3(span * 0.5, bh, 0.0), Vector3(0.14, 0.14, span), mat_iron, false)
+	ChapterHelpers.add_box(tower, "AntennaMast", Vector3(0.0, 19.0, 0.0), Vector3(0.14, 5.2, 0.14), mat_iron, false)
+	var l_beacon: OmniLight3D = OmniLight3D.new()
+	l_beacon.position = Vector3(0.0, 21.4, 0.0)
+	l_beacon.light_color = Color(1.0, 0.34, 0.18)
+	l_beacon.light_energy = 1.8
+	l_beacon.omni_range = 14.0
+	l_beacon.shadow_enabled = false
+	tower.add_child(l_beacon)
+	ChapterHelpers.apply_prop_cull(tower, 95.0, 1.2, 55.0)
+
+	# 4. Pos Operator Radio & Gudang Logistik di x = -1.5, z = -30.0
+	var ry: float = TerrainBuilder.height_at(-1.5, -30.0, false)
+	var cabin: Node3D = Node3D.new()
+	cabin.name = "PosOperatorRadio"
+	cabin.position = Vector3(-1.5, ry, -30.0)
+	root.add_child(cabin)
+
+	ChapterHelpers.add_box(cabin, "FloorBase", Vector3(0.0, 0.14, 0.0), Vector3(11.4, 0.28, 9.4), mat_concrete, true)
+	ChapterHelpers.add_box(cabin, "TileTop", Vector3(0.0, 0.30, 0.0), Vector3(10.6, 0.06, 8.6), mat_floor, false)
+	ChapterHelpers.add_box(cabin, "WallN", Vector3(0.0, 2.15, -4.3), Vector3(10.8, 3.8, 0.30), mat_wall, true)
+	ChapterHelpers.add_box(cabin, "WallW", Vector3(-5.25, 2.15, 0.0), Vector3(0.30, 3.8, 8.8), mat_wall, true)
+	ChapterHelpers.add_box(cabin, "WallE", Vector3(5.25, 2.15, 0.0), Vector3(0.30, 3.8, 8.8), mat_wall, true)
+	ChapterHelpers.add_box(cabin, "WallSL", Vector3(-3.3, 2.15, 4.3), Vector3(4.1, 3.8, 0.30), mat_wall, true)
+	ChapterHelpers.add_box(cabin, "WallSR", Vector3(3.3, 2.15, 4.3), Vector3(4.1, 3.8, 0.30), mat_wall, true)
+	ChapterHelpers.add_box(cabin, "DoorHeader", Vector3(0.0, 3.45, 4.3), Vector3(2.8, 1.2, 0.32), mat_concrete, false)
+	ChapterHelpers.add_box(cabin, "RoofSlab", Vector3(0.0, 4.20, 0.0), Vector3(12.0, 0.32, 10.0), mat_concrete, true)
+
+	# Prop GLB ruang operator radio
+	ChapterHelpers.place_glb(cabin, "res://assets/models/ch5/ch5_radio_console.glb", "RadioConsole", Vector3(-1.4, 0.32, -2.6), 0.0, 1.05)
+	ChapterHelpers.place_glb(cabin, "res://assets/models/ch5/ch5_radio_rack.glb", "RadioRackA", Vector3(-3.8, 0.32, -3.2), 18.0, 1.05)
+	ChapterHelpers.place_glb(cabin, "res://assets/models/ch5/ch5_radio_rack.glb", "RadioRackB", Vector3(1.6, 0.32, -3.4), -12.0, 1.05)
+	ChapterHelpers.place_glb(cabin, "res://assets/models/ch5/ch5_office_chair.glb", "OpChair", Vector3(-1.2, 0.32, -1.1), 165.0, 1.0)
+	ChapterHelpers.place_glb(cabin, "res://assets/models/ch5/ch5_wall_board.glb", "FreqBoard", Vector3(-5.05, 2.1, -0.4), 90.0, 1.0)
+	ChapterHelpers.place_glb(cabin, "res://assets/models/archive_bookshelf.glb", "LogShelf", Vector3(4.2, 0.32, -1.4), -90.0, 1.0)
+	ChapterHelpers.place_glb(cabin, "res://assets/models/ch5/ch5_window_grate.glb", "GrateFront", Vector3(3.2, 2.0, 4.48), 0.0, 1.0)
+
+	# Interactable #1: Log Frekuensi Darurat Pos Induk di meja konsol radio
+	ChapterHelpers.add_box(cabin, "FreqLogBook", Vector3(-0.6, 1.12, -2.35), Vector3(0.42, 0.05, 0.32), mat_ledger, false)
+	ChapterHelpers.add_interactable(
+		cabin, "ch5_radio_freq_log",
+		"Baca Log Frekuensi Darurat Pos Induk 1996",
+		Vector3(-1.0, 1.20, -2.2), Vector3(2.2, 1.5, 1.8)
+	)
+
+	# Interactable #2: Kotak P3K Ruang Operator di meja samping timur
+	ChapterHelpers.place_glb(cabin, "res://assets/models/ch5/ch5_reception_desk.glb", "SideTable", Vector3(3.4, 0.32, 1.8), -90.0, 0.85)
+	ChapterHelpers.place_glb(cabin, "res://assets/models/ch5/ch5_medkit_box.glb", "OpMedkit", Vector3(3.4, 1.15, 1.8), 15.0, 1.2)
+	ChapterHelpers.add_interactable(
+		cabin, "ch5_radio_supply_med",
+		"Ambil Kotak P3K Ruang Operator",
+		Vector3(3.4, 1.25, 1.8), Vector3(1.8, 1.5, 1.6)
+	)
+
+	var l_cabin: OmniLight3D = OmniLight3D.new()
+	l_cabin.position = Vector3(0.0, 3.45, -0.5)
+	l_cabin.light_color = Color(1.0, 0.70, 0.36)
+	l_cabin.light_energy = 1.6
+	l_cabin.omni_range = 11.5
+	l_cabin.shadow_enabled = false
+	cabin.add_child(l_cabin)
+
+	ChapterHelpers.apply_prop_cull(cabin, 78.0, 1.2, 40.0)

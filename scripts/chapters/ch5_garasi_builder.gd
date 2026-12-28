@@ -1,0 +1,138 @@
+class_name Ch5GarasiBuilder
+extends RefCounted
+
+# Sub-Zona 5C (Bab 5 - Pos Induk Kehutanan): Garasi Dinas & Tempat Pembakaran Berkas (Akses Utara)
+# Seluruh permukaan menggunakan tekstur PBR penuh (albedo + normal + ORM) dan prop GLB resmi.
+
+
+static func build(parent: Node3D) -> void:
+	var root: Node3D = Node3D.new()
+	root.name = "Ch5GarasiSubZone"
+	parent.add_child(root)
+
+	var mat_asphalt: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/asphalt_road.png", Color(0.76, 0.76, 0.78), 0.90, 0.0, Vector3(3.0, 3.0, 3.0),
+		"res://assets/textures/asphalt_road_normal.png"
+	)
+	var mat_brick: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/ch4_depot_brick_aged.jpg", Color(0.72, 0.66, 0.62), 0.92, 0.0, Vector3(2.2, 2.2, 2.2),
+		"res://assets/textures/ch4_depot_brick_aged_normal.png", "res://assets/textures/ch4_depot_brick_aged_orm.png"
+	)
+	var mat_concrete: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/ch2b_concrete_pillar.png", Color(0.72, 0.72, 0.70), 0.90, 0.0, Vector3(2.0, 2.0, 2.0),
+		"res://assets/textures/ch2b_concrete_pillar_normal.png", "res://assets/textures/ch2b_concrete_pillar_orm.png"
+	)
+	var mat_iron: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/ch4_loco_iron_oil.jpg", Color(0.52, 0.48, 0.44), 0.74, 0.45, Vector3(1.8, 1.8, 1.8),
+		"res://assets/textures/ch4_loco_iron_oil_normal.png", "res://assets/textures/ch4_loco_iron_oil_orm.png"
+	)
+	var mat_wood: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/bridge_wood_planks.png", Color(0.72, 0.66, 0.60), 0.90, 0.0, Vector3(1.8, 1.8, 1.8),
+		"res://assets/textures/bridge_wood_planks_normal.png", "res://assets/textures/bridge_wood_planks_orm.png"
+	)
+	var mat_ledger: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/ch5_ledger_1996.png", Color(0.84, 0.76, 0.64), 0.90, 0.0, Vector3(1.0, 1.0, 1.0)
+	)
+
+	# 1. Gerbang Kembali ke Kompleks Pos Induk Kehutanan di z = +62
+	var gy_ret: float = TerrainBuilder.height_at(0.0, 62.0, false)
+	var ret_gate: Node3D = Node3D.new()
+	ret_gate.name = "Ch5GarasiReturnGate"
+	ret_gate.position = Vector3(0.0, gy_ret, 62.0)
+	root.add_child(ret_gate)
+	ChapterHelpers.add_box(ret_gate, "PillarL", Vector3(-2.3, 1.7, 0.0), Vector3(0.38, 3.4, 0.38), mat_brick, true)
+	ChapterHelpers.add_box(ret_gate, "PillarR", Vector3(2.3, 1.7, 0.0), Vector3(0.38, 3.4, 0.38), mat_brick, true)
+	ChapterHelpers.add_box(ret_gate, "Header", Vector3(0.0, 3.45, 0.0), Vector3(5.2, 0.34, 0.44), mat_concrete, false)
+	ChapterHelpers.add_box(ret_gate, "SignPlank", Vector3(0.0, 2.95, -0.24), Vector3(3.0, 0.42, 0.08), mat_iron, false)
+	var l_ret: OmniLight3D = OmniLight3D.new()
+	l_ret.position = Vector3(0.0, 2.8, -0.6)
+	l_ret.light_color = Color(1.0, 0.64, 0.28)
+	l_ret.light_energy = 1.45
+	l_ret.omni_range = 9.0
+	l_ret.shadow_enabled = false
+	ret_gate.add_child(l_ret)
+	ChapterHelpers.add_interactable(
+		ret_gate, "ch5_return_hub_from_garasi",
+		"Kembali ke Kompleks Pos Induk Kehutanan",
+		Vector3(0.0, 1.25, 0.0), Vector3(4.0, 2.6, 2.4)
+	)
+
+	# 2. Jalan aspal akses garasi dari z = 54 sampai z = -12
+	for zi in range(-12, 56, 8):
+		var zf: float = float(zi)
+		var py: float = TerrainBuilder.height_at(0.0, zf, false)
+		ChapterHelpers.add_box(root, "AsphaltStrip_%d" % zi, Vector3(0.0, py + 0.04, zf), Vector3(5.4, 0.10, 8.2), mat_asphalt, false)
+
+	# 3. Bangsal Garasi Mobil Dinas di x = -4.0, z = -30.0
+	var gy: float = TerrainBuilder.height_at(-4.0, -30.0, false)
+	var garage: Node3D = Node3D.new()
+	garage.name = "BangsalGarasiDinas"
+	garage.position = Vector3(-4.0, gy, -30.0)
+	root.add_child(garage)
+
+	ChapterHelpers.add_box(garage, "GarageFloor", Vector3(0.0, 0.10, 0.0), Vector3(13.8, 0.20, 10.8), mat_concrete, true)
+	ChapterHelpers.add_box(garage, "WallNorth", Vector3(0.0, 2.35, -5.2), Vector3(13.6, 4.5, 0.34), mat_brick, true)
+	ChapterHelpers.add_box(garage, "WallWest", Vector3(-6.65, 2.35, 0.0), Vector3(0.34, 4.5, 10.6), mat_brick, true)
+	ChapterHelpers.add_box(garage, "WallEast", Vector3(6.65, 2.35, 0.0), Vector3(0.34, 4.5, 10.6), mat_brick, true)
+	# Pilar bukaan garasi selatan
+	ChapterHelpers.add_box(garage, "FrontColL", Vector3(-6.4, 2.35, 5.1), Vector3(0.45, 4.5, 0.45), mat_concrete, true)
+	ChapterHelpers.add_box(garage, "FrontColM", Vector3(0.0, 2.35, 5.1), Vector3(0.42, 4.5, 0.42), mat_concrete, true)
+	ChapterHelpers.add_box(garage, "FrontColR", Vector3(6.4, 2.35, 5.1), Vector3(0.45, 4.5, 0.45), mat_concrete, true)
+	ChapterHelpers.add_box(garage, "FrontBeam", Vector3(0.0, 4.45, 5.1), Vector3(13.8, 0.46, 0.50), mat_concrete, false)
+	ChapterHelpers.add_box(garage, "RoofDeck", Vector3(0.0, 4.78, 0.0), Vector3(14.4, 0.34, 11.4), mat_iron, true)
+	ChapterHelpers.add_box(garage, "RoofBeamWood", Vector3(0.0, 4.55, 0.0), Vector3(13.2, 0.24, 0.28), mat_wood, false)
+
+	# 2 Mobil Dinas & perlengkapan bengkel
+	ChapterHelpers.place_glb(garage, "res://assets/models/ch5/ch5_service_car.glb", "ServiceCarA", Vector3(-3.2, 0.22, -0.4), 6.0, 1.05)
+	ChapterHelpers.place_glb(garage, "res://assets/models/ch5/ch5_service_car.glb", "ServiceCarB", Vector3(3.2, 0.22, 0.2), -4.0, 1.05)
+	ChapterHelpers.place_glb(garage, "res://assets/models/ch5/ch5_archive_cabinet.glb", "ToolCabA", Vector3(-5.6, 0.22, -4.2), 0.0, 1.0)
+	ChapterHelpers.place_glb(garage, "res://assets/models/ch5/ch5_meeting_table.glb", "WorkBench", Vector3(4.2, 0.22, -4.1), 0.0, 0.95)
+	ChapterHelpers.place_glb(garage, "res://assets/models/fuel_jerrycan.glb", "GarageFuel1", Vector3(-5.8, 0.22, 2.4), 30.0, 1.1)
+	ChapterHelpers.place_glb(garage, "res://assets/models/ch5/ch5_battery_pack.glb", "CarKitBattery", Vector3(4.2, 1.04, -4.1), 20.0, 1.2)
+
+	# Interactable #1: Perbekalan Bagasi Mobil Dinas
+	ChapterHelpers.add_interactable(
+		garage, "ch5_garasi_service_kit",
+		"Ambil Perbekalan Darurat Mobil Dinas",
+		Vector3(3.8, 1.20, -3.5), Vector3(2.4, 1.6, 2.0)
+	)
+
+	var l_gar: OmniLight3D = OmniLight3D.new()
+	l_gar.position = Vector3(0.0, 3.85, 0.5)
+	l_gar.light_color = Color(1.0, 0.68, 0.34)
+	l_gar.light_energy = 1.6
+	l_gar.omni_range = 13.0
+	l_gar.shadow_enabled = false
+	garage.add_child(l_gar)
+	ChapterHelpers.apply_prop_cull(garage, 80.0, 1.2, 42.0)
+
+	# 4. Tungku Insinerator Pembakaran Berkas di x = +7.5, z = -26.0
+	var iy: float = TerrainBuilder.height_at(7.5, -26.0, false)
+	var incin: Node3D = Node3D.new()
+	incin.name = "TungkuPembakaranBerkas"
+	incin.position = Vector3(7.5, iy, -26.0)
+	root.add_child(incin)
+
+	ChapterHelpers.add_box(incin, "IncinPad", Vector3(0.0, 0.14, 0.0), Vector3(4.8, 0.28, 4.8), mat_concrete, true)
+	ChapterHelpers.add_box(incin, "FurnaceBase", Vector3(0.0, 1.05, 0.0), Vector3(2.4, 1.7, 2.2), mat_brick, true)
+	ChapterHelpers.add_box(incin, "Chimney", Vector3(0.0, 3.4, -0.35), Vector3(0.85, 3.2, 0.85), mat_brick, true)
+	ChapterHelpers.add_box(incin, "FurnaceDoor", Vector3(0.0, 0.95, 1.12), Vector3(1.1, 0.85, 0.12), mat_iron, false)
+	ChapterHelpers.add_box(incin, "BurnedDossier", Vector3(0.25, 0.34, 1.55), Vector3(0.55, 0.08, 0.42), mat_ledger, false)
+	ChapterHelpers.place_glb(incin, "res://assets/models/ch5/ch5_archive_cabinet.glb", "BurnPileCab", Vector3(-1.85, 0.28, 0.6), 35.0, 0.95)
+
+	# Cahaya bara api hangat dari mulut tungku insinerator
+	var l_ember: OmniLight3D = OmniLight3D.new()
+	l_ember.position = Vector3(0.0, 1.05, 1.45)
+	l_ember.light_color = Color(1.0, 0.44, 0.14)
+	l_ember.light_energy = 1.75
+	l_ember.omni_range = 8.5
+	l_ember.shadow_enabled = false
+	incin.add_child(l_ember)
+
+	# Interactable #2: Sisa Berkas di Tungku Pembakaran
+	ChapterHelpers.add_interactable(
+		incin, "ch5_garasi_burned_dossier",
+		"Periksa Sisa Berkas 1966 di Tungku Pembakaran",
+		Vector3(0.15, 1.05, 1.45), Vector3(2.4, 1.8, 2.2)
+	)
+	ChapterHelpers.apply_prop_cull(incin, 68.0, 1.2, 36.0)
