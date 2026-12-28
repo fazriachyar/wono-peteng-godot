@@ -1095,12 +1095,110 @@ func get_active_objective_data() -> Dictionary:
 				"jaka",
 				Vector2(52.8, -26.5)
 			)
+		if get_ch3_subzone_done_count() < 3:
+			var sub_done: int = get_ch3_subzone_done_count()
+			if GameManager.ch3_sub_zone == GameManager.Ch3SubZone.LADANG_TEMBAKAU:
+				if not ch3_ladang_done:
+					return _make_obj(
+						"ch3_ladang_log_pengungsi",
+						"Los Pengeringan Tembakau",
+						"[Ladang] Cari Catatan Pengungsi di dalam Los Pengeringan (%d/3 bukti)." % sub_done,
+						"Masuk ke Los Pengeringan Tembakau dan periksa catatan terakhir para warga yang mengungsi saat kabut turun.",
+						"Dalam Los Pengeringan Tembakau",
+						"",
+						Vector2(0.0, -24.0)
+					)
+				return _make_obj(
+					"ch3_return_hub_from_ladang",
+					"Gerbang Kembali ke Dukuh Sela",
+					"[Ladang] Bukti didapat (%d/3)! Kembali ke Alun-Alun Dukuh Sela." % sub_done,
+					"Catatan Pengungsi sudah diamankan. Kembali ke gerbang selatan untuk menuju sub-zona Dukuh Sela berikutnya.",
+					"Gerbang Selatan Ladang",
+					"",
+					Vector2(0.0, 62.0)
+				)
+			if GameManager.ch3_sub_zone == GameManager.Ch3SubZone.PEMAKAMAN_SENDANG:
+				if not ch3_sendang_done:
+					return _make_obj(
+						"ch3_sendang_prasasti",
+						"Prasasti Sendang Keramat",
+						"[Sendang] Periksa Prasasti 1966 di tepi Sendang Keramat (%d/3 bukti)." % sub_done,
+						"Susuri jalur pemakaman tua menuju Sendang Keramat dan baca ukiran batu Prasasti 1966.",
+						"Batu Prasasti Sendang",
+						"",
+						Vector2(0.0, -24.0)
+					)
+				return _make_obj(
+					"ch3_return_hub_from_sendang",
+					"Gerbang Kembali ke Dukuh Sela",
+					"[Sendang] Bukti didapat (%d/3)! Kembali ke Alun-Alun Dukuh Sela." % sub_done,
+					"Prasasti 1966 sudah dicatat. Kembali ke gerbang selatan untuk menuju sub-zona Dukuh Sela berikutnya.",
+					"Gerbang Selatan Sendang",
+					"",
+					Vector2(0.0, 62.0)
+				)
+			if GameManager.ch3_sub_zone == GameManager.Ch3SubZone.POS_LERENG_SELATAN:
+				if not ch3_lereng_done:
+					return _make_obj(
+						"ch3_pos_hendra_memo",
+						"Pos Ronda Lereng Selatan",
+						"[Pos Lereng] Ambil Surat Perintah Pak Hendra di Pos Ronda (%d/3 bukti)." % sub_done,
+						"Periksa meja dalam Pos Ronda Lereng Selatan untuk mengambil bukti perintah penutupan akses Dukuh Sela.",
+						"Dalam Pos Ronda Lereng",
+						"",
+						Vector2(0.0, -24.0)
+					)
+				return _make_obj(
+					"ch3_return_hub_from_lereng",
+					"Gerbang Kembali ke Dukuh Sela",
+					"[Pos Lereng] Bukti didapat (%d/3)! Kembali ke Alun-Alun Dukuh Sela." % sub_done,
+					"Surat perintah Pak Hendra sudah di tanganmu. Kembali ke gerbang selatan menuju Alun-Alun Dukuh Sela.",
+					"Gerbang Selatan Pos Lereng",
+					"",
+					Vector2(0.0, 62.0)
+				)
+			var next_sub_title: String = "Gerbang Ladang Tembakau (Barat)"
+			var next_sub_id: String = "ch3_enter_ladang"
+			var next_sub_pos: Vector2 = Vector2(-52.0, 17.5)
+			var next_sub_loc: String = "Gerbang Barat Dukuh Sela"
+			var next_sub_detail: String = "Jaka meminta bukti lengkap sebelum membuka Peti Arsip Kades. Kunjungi Ladang Tembakau (Barat), Pemakaman & Sendang (Timur), serta Pos Lereng (Selatan)."
+			if ch3_ladang_done and not ch3_sendang_done:
+				next_sub_title = "Gerbang Pemakaman & Sendang (Timur)"
+				next_sub_id = "ch3_enter_sendang"
+				next_sub_pos = Vector2(50.0, 10.0)
+				next_sub_loc = "Gerbang Timur Dukuh Sela"
+				next_sub_detail = "Catatan pengungsi Ladang sudah ditemukan. Sekarang periksa Prasasti 1966 di Pemakaman Tua & Sendang Keramat (Timur)."
+			elif ch3_ladang_done and ch3_sendang_done and not ch3_lereng_done:
+				next_sub_title = "Gerbang Pos Lereng (Selatan)"
+				next_sub_id = "ch3_enter_lereng"
+				next_sub_pos = Vector2(22.0, 54.0)
+				next_sub_loc = "Gerbang Tenggara Dukuh Sela"
+				next_sub_detail = "Tinggal satu bukti lagi: cari Surat Perintah Pak Hendra di Jalan Lereng & Pos Ronda Selatan."
+			return _make_obj(
+				next_sub_id,
+				next_sub_title,
+				"[Dukuh Sela] Kumpulkan bukti 3 sub-zona sekitar desa (%d/3)." % sub_done,
+				next_sub_detail,
+				next_sub_loc,
+				"",
+				next_sub_pos
+			)
 		if not ch3_kades_box_opened:
+			if GameManager.ch3_sub_zone != GameManager.Ch3SubZone.DUKUH_SELA_HUB:
+				return _make_obj(
+					"ch3_return_hub_final",
+					"Gerbang Kembali ke Dukuh Sela",
+					"[Dukuh Sela] 3/3 bukti terkumpul! Kembali ke Balai Desa Tua.",
+					"Semua bukti dari tiga sub-zona sudah lengkap. Kembali ke Alun-Alun Dukuh Sela untuk membuka Peti Arsip Kades.",
+					"Gerbang Kembali ke Dukuh Sela",
+					"",
+					Vector2(0.0, 62.0)
+				)
 			return _make_obj(
 				"ch3_kades_lockbox",
 				"Peti Arsip Kades (Balai Desa)",
 				"[Dukuh Sela] Pecahkan kode gembok Peti Arsip Kades di Balai Desa Tua.",
-				"Jaka menyebut Pak Kades mengunci bukti Kontrak 1966 & surat tugas palsu di Peti Arsip Balai Desa. Gabungkan 2 digit jumlah nama yang dicoret di Buku Daftar + 2 digit siklus tahun di Sumur Tua.",
+				"Semua bukti sub-zona lengkap! Gabungkan jumlah nama yang dicoret di Buku Daftar + kode waktu 18:15 dari Prasasti Sendang untuk membuka Peti Arsip Kades.",
 				"Balai Desa Tua (tengah desa)",
 				"",
 				Vector2(-0.15, 2.45)
@@ -2082,9 +2180,10 @@ func get_quest_checklist() -> Array[Dictionary]:
 			{"text": "Babak 2: Bunyikan Sandi Aman Warga (3 ketukan kentongan Gardu Ronda)", "done": ch3_kentongan_signal_done},
 			{"text": "Babak 3: Temui Sari yang keluar dari persembunyian di Langgar Tua", "done": ch3_talked_sari},
 			{"text": "Babak 4: Temui Jaka yang terluka di dekat Gudang Kayu Timur", "done": ch3_talked_jaka},
-			{"text": "Babak 5: Buka Peti Arsip Kades di Balai Desa (kode 4 digit)", "done": ch3_kades_box_opened},
-			{"text": "Babak 6: Hadapi Pak Darma di Gerbang Segel Utara dengan bukti 1966", "done": ch3_confronted_darma},
-			{"text": "Babak 7: Hadapi Pak Hendra di Gerbang Selatan Dukuh Sela", "done": not GameManager.ch3_choice.is_empty()},
+			{"text": "Babak 5: Kumpulkan bukti dari 3 sub-zona Dukuh Sela (%d/3)" % get_ch3_subzone_done_count(), "done": get_ch3_subzone_done_count() >= 3},
+			{"text": "Babak 6: Buka Peti Arsip Kades di Balai Desa (kode 4 digit)", "done": ch3_kades_box_opened},
+			{"text": "Babak 7: Hadapi Pak Darma di Gerbang Segel Utara dengan bukti 1966", "done": ch3_confronted_darma},
+			{"text": "Babak 8: Hadapi Pak Hendra di Gerbang Selatan Dukuh Sela", "done": not GameManager.ch3_choice.is_empty()},
 		]
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1:
 		if GameManager.ch2_returned_to_post:
@@ -4245,7 +4344,9 @@ func handle_story_action(action_id: String) -> bool:
 			ch3_ladang_done = true
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
 			_add_log("Catatan Pengungsi Ladang Tembakau", "Malam listrik padam, puluhan warga sempat bersembunyi di Los Pengeringan Tembakau. Mereka menulis bahwa kabut turun dari arah Sendang Timur tepat pukul 18:15 sebelum semua suara mendadak hilang.")
-			GameManager.push_notification("Temuan Ladang Tembakau", "Warga sempat mengungsi di los ini sebelum kabut turun pukul 18:15 dari arah Sendang.", 6.5)
+			GameManager.push_notification("Temuan Ladang Tembakau (%d/3)" % get_ch3_subzone_done_count(), "Warga sempat mengungsi di los ini sebelum kabut turun pukul 18:15 dari arah Sendang.", 6.5)
+			quest_updated.emit()
+			GameManager.save_game()
 
 		"ch3_ladang_supply_crate":
 			if ch3_ladang_supply_taken:
@@ -4262,7 +4363,9 @@ func handle_story_action(action_id: String) -> bool:
 			ch3_sendang_done = true
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
 			_add_log("Prasasti Sendang Sela 1966", "Ukiran batu mencatat perjanjian lama tahun 1966 dan angka 18:15, jam tepat ketika lonceng desa wajib berhenti berbunyi. Angka 1815 cocok dengan gembok Peti Arsip Kades di Balai Desa.")
-			GameManager.push_notification("Prasasti Sendang 1966", "Ditemukan ukiran perjanjian 1966 dan kode waktu 18:15 (1815) untuk Peti Arsip Kades!", 6.5)
+			GameManager.push_notification("Prasasti Sendang 1966 (%d/3)" % get_ch3_subzone_done_count(), "Ditemukan ukiran perjanjian 1966 dan kode waktu 18:15 (1815) untuk Peti Arsip Kades!", 6.5)
+			quest_updated.emit()
+			GameManager.save_game()
 
 		"ch3_sendang_darma_bag":
 			if ch3_sendang_bag_read:
@@ -4278,7 +4381,9 @@ func handle_story_action(action_id: String) -> bool:
 			ch3_lereng_done = true
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
 			_add_log("Surat Perintah Pak Hendra (Pos Lereng)", "Surat resmi berstempel Pos Induk ditandatangani Pak Hendra: seluruh regu patroli dilarang memasuki Dukuh Sela dan akses lereng selatan wajib dirantai hingga pengumuman lebih lanjut.")
-			GameManager.push_notification("Surat Perintah Pak Hendra", "Terbukti Pak Hendra sengaja menghentikan patroli dan menutup akses Dukuh Sela!", 6.5)
+			GameManager.push_notification("Surat Perintah Pak Hendra (%d/3)" % get_ch3_subzone_done_count(), "Terbukti Pak Hendra sengaja menghentikan patroli dan menutup akses Dukuh Sela!", 6.5)
+			quest_updated.emit()
+			GameManager.save_game()
 
 		"ch3_pos_supply_box":
 			if ch3_pos_supply_taken:
@@ -4310,6 +4415,10 @@ func handle_story_action(action_id: String) -> bool:
 			if not ch3_talked_jaka:
 				AudioManager.play_sfx("res://assets/audio/sfx/door_lock.ogg", -5.0, 0.04)
 				GameManager.push_notification("Peti Arsip Terkunci", "Peti besi ini digembok 4 angka. Cari penyintas di desa dulu untuk tahu kombinasi kodenya.", 5.0)
+				return false
+			if get_ch3_subzone_done_count() < 3:
+				AudioManager.play_sfx("res://assets/audio/sfx/door_lock.ogg", -5.0, 0.04)
+				GameManager.push_notification("Bukti Belum Lengkap (%d/3)" % get_ch3_subzone_done_count(), "Kunjungi Ladang Tembakau, Pemakaman & Sendang, serta Pos Lereng untuk mengumpulkan semua bukti dan kode.", 5.5)
 				return false
 			keypad_puzzle_requested.emit(
 				"ch3_kades_lockbox",

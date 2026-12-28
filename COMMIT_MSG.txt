@@ -1,1 +1,1 @@
-v395 (v1.3.111): Fix Godot 4.8 compile errors (ChapterHelpers signatures & root node refs) di seluruh builder Bab 3-7
+v396 (v1.3.112): Wajibkan 3/3 sub-zona Bab 3 Dukuh Sela sebagai syarat objektif utama membuka Peti Arsip Kades
