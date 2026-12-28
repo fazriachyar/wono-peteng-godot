@@ -100,9 +100,9 @@ static func build(parent: Node3D) -> void:
 		if bool(cfg["walkin"]):
 			# Gerbong walk-in terbuka di sisi selatan (+5.1)
 			ChapterHelpers.spawn_box(car, "Floor", Vector3(0.0, 0.78, 0.0), Vector3(3.2, 0.14, 10.2), mat_wood, true)
-			ChapterHelpers.spawn_wall(car, "WallL", Vector3(-1.55, 2.05, 0.0), Vector3(0.18, 2.5, 10.2), mat_wood)
-			ChapterHelpers.spawn_wall(car, "WallR", Vector3(1.55, 2.05, 0.0), Vector3(0.18, 2.5, 10.2), mat_wood)
-			ChapterHelpers.spawn_wall(car, "WallBack", Vector3(0.0, 2.05, -5.0), Vector3(3.2, 2.5, 0.18), mat_wood)
+			ChapterHelpers.spawn_box(car, "WallL", Vector3(-1.55, 2.05, 0.0), Vector3(0.18, 2.5, 10.2), mat_wood, true)
+			ChapterHelpers.spawn_box(car, "WallR", Vector3(1.55, 2.05, 0.0), Vector3(0.18, 2.5, 10.2), mat_wood, true)
+			ChapterHelpers.spawn_box(car, "WallBack", Vector3(0.0, 2.05, -5.0), Vector3(3.2, 2.5, 0.18), mat_wood, true)
 			ChapterHelpers.spawn_box(car, "Roof", Vector3(0.0, 3.38, 0.0), Vector3(3.6, 0.22, 10.8), mat_iron, false)
 			# Tangga naik kayu dari rel ke lantai gerbong
 			ChapterHelpers.spawn_box(car, "Step1", Vector3(0.0, 0.28, 5.55), Vector3(2.0, 0.28, 0.7), mat_wood, true)

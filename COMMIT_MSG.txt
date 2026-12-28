@@ -1,1 +1,1 @@
-v394 (v1.3.110): Bab 7 Inti Wono Peteng 3 sub-zona eksplorasi PBR (Lorong Akar Beringin, Bale Gamelan & Gong Keramat, Petilasan Sesepuh 1966)
+v395 (v1.3.111): Fix Godot 4.8 compile errors (ChapterHelpers signatures & root node refs) di seluruh builder Bab 3-7

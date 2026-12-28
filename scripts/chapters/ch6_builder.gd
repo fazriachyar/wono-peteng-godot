@@ -416,18 +416,9 @@ static func build(world_root: Node3D) -> void:
 	ChapterHelpers.apply_prop_cull(gate_root, 68.0, 1.25, 38.0)
 
 	# 3 Gerbang Sub-Zona Eksplorasi Rawa Paku Bumi (bertekstur PBR penuh)
-	var mat_g6_wood: StandardMaterial3D = ChapterHelpers.make_material(
-		"res://assets/textures/forbidden_gate_wood.png", Color(0.64, 0.58, 0.52), 0.90, 0.0, Vector3(1.5, 1.5, 1.5),
-		"res://assets/textures/forbidden_gate_wood_normal.png", "res://assets/textures/forbidden_gate_wood_orm.png"
-	)
-	var mat_g6_stone: StandardMaterial3D = ChapterHelpers.make_material(
-		"res://assets/textures/gate_volcanic_stone.jpg", Color(0.68, 0.66, 0.64), 0.92, 0.0, Vector3(1.5, 1.5, 1.5),
-		"res://assets/textures/gate_volcanic_stone_normal.png", "res://assets/textures/gate_volcanic_stone_orm.png"
-	)
-	var mat_g6_bark: StandardMaterial3D = ChapterHelpers.make_material(
-		"res://assets/textures/mossy_bark.png", Color(0.66, 0.66, 0.60), 0.94, 0.0, Vector3(1.5, 1.5, 1.5),
-		"res://assets/textures/mossy_bark_normal.png", "res://assets/textures/mossy_bark_orm.png"
-	)
+	var mat_g6_wood: StandardMaterial3D = ChapterHelpers.make_material("res://assets/textures/forbidden_gate_wood.png", "res://assets/textures/forbidden_gate_wood.png", Color(0.64, 0.58, 0.52), 0.90, 0.0, Vector3(1.5, 1.5, 1.5), false, "res://assets/textures/forbidden_gate_wood_normal.png", "res://assets/textures/forbidden_gate_wood_normal.png")
+	var mat_g6_stone: StandardMaterial3D = ChapterHelpers.make_material("res://assets/textures/gate_volcanic_stone.jpg", "res://assets/textures/gate_volcanic_stone.jpg", Color(0.68, 0.66, 0.64), 0.92, 0.0, Vector3(1.5, 1.5, 1.5), false, "res://assets/textures/gate_volcanic_stone_normal.png", "res://assets/textures/gate_volcanic_stone_normal.png")
+	var mat_g6_bark: StandardMaterial3D = ChapterHelpers.make_material("res://assets/textures/mossy_bark.png", "res://assets/textures/mossy_bark.png", Color(0.66, 0.66, 0.60), 0.94, 0.0, Vector3(1.5, 1.5, 1.5), false, "res://assets/textures/mossy_bark_normal.png", "res://assets/textures/mossy_bark_normal.png")
 	var ch6_gates: Array[Dictionary] = [
 		{
 			"name": "Ch6GateCamp",
@@ -465,11 +456,11 @@ static func build(world_root: Node3D) -> void:
 		gn6.name = str(sg6["name"])
 		gn6.position = Vector3(gx6, gy6, gz6)
 		gn6.rotation_degrees.y = float(sg6["rot_y"])
-		swamp_root.add_child(gn6)
+		root6.add_child(gn6)
 		var mp6: StandardMaterial3D = sg6["mat_post"] as StandardMaterial3D
-		ChapterHelpers.add_box(gn6, "PostL", Vector3(-1.95, 1.65, 0.0), Vector3(0.36, 3.3, 0.36), mp6, true)
-		ChapterHelpers.add_box(gn6, "PostR", Vector3(1.95, 1.65, 0.0), Vector3(0.36, 3.3, 0.36), mp6, true)
-		ChapterHelpers.add_box(gn6, "Beam", Vector3(0.0, 3.25, 0.0), Vector3(4.5, 0.30, 0.36), mat_g6_wood, false)
+		ChapterHelpers.spawn_box(gn6, "PostL", Vector3(-1.95, 1.65, 0.0), Vector3(0.36, 3.3, 0.36), mp6, true)
+		ChapterHelpers.spawn_box(gn6, "PostR", Vector3(1.95, 1.65, 0.0), Vector3(0.36, 3.3, 0.36), mp6, true)
+		ChapterHelpers.spawn_box(gn6, "Beam", Vector3(0.0, 3.25, 0.0), Vector3(4.5, 0.30, 0.36), mat_g6_wood, false)
 		var lg6: OmniLight3D = OmniLight3D.new()
 		lg6.position = Vector3(0.0, 2.7, 0.48)
 		lg6.light_color = Color(1.0, 0.54, 0.22)
@@ -477,7 +468,7 @@ static func build(world_root: Node3D) -> void:
 		lg6.omni_range = 8.5
 		lg6.shadow_enabled = false
 		gn6.add_child(lg6)
-		ChapterHelpers.add_interactable(gn6, str(sg6["action"]), str(sg6["prompt"]), Vector3(0.0, 1.25, 0.0), Vector3(3.6, 2.6, 2.4))
+		ChapterHelpers.spawn_interactable(gn6, "Int_" + str(sg6["action"]), str(sg6["prompt"]), str(sg6["action"]), Vector3(0.0, 1.25, 0.0), Vector3(3.6, 2.6, 2.4))
 		ChapterHelpers.apply_prop_cull(gn6, 66.0, 1.2, 38.0)
 
 	world_root.set_meta("ch6_refs", {

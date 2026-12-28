@@ -81,9 +81,9 @@ static func build(parent: Node3D) -> Dictionary:
 	gardu.position = Vector3(-6.8, pos_y, -24.0)
 	root.add_child(gardu)
 	ChapterHelpers.spawn_box(gardu, "Floor", Vector3(0.0, 0.24, 0.0), Vector3(5.4, 0.48, 5.4), mat_stone, true)
-	ChapterHelpers.spawn_wall(gardu, "WallBack", Vector3(-2.55, 1.75, 0.0), Vector3(0.22, 2.9, 5.0), mat_wall)
-	ChapterHelpers.spawn_wall(gardu, "WallNorth", Vector3(0.0, 1.15, -2.55), Vector3(5.0, 1.6, 0.22), mat_wall)
-	ChapterHelpers.spawn_wall(gardu, "WallSouth", Vector3(0.0, 1.15, 2.55), Vector3(5.0, 1.6, 0.22), mat_wall)
+	ChapterHelpers.spawn_box(gardu, "WallBack", Vector3(-2.55, 1.75, 0.0), Vector3(0.22, 2.9, 5.0), mat_wall, true)
+	ChapterHelpers.spawn_box(gardu, "WallNorth", Vector3(0.0, 1.15, -2.55), Vector3(5.0, 1.6, 0.22), mat_wall, true)
+	ChapterHelpers.spawn_box(gardu, "WallSouth", Vector3(0.0, 1.15, 2.55), Vector3(5.0, 1.6, 0.22), mat_wall, true)
 	for cx: float in [-2.4, 2.4]:
 		for cz: float in [-2.4, 2.4]:
 			ChapterHelpers.spawn_box(gardu, "Pillar_%d_%d" % [int(cx), int(cz)], Vector3(cx, 1.85, cz), Vector3(0.22, 3.2, 0.22), mat_wood, true)

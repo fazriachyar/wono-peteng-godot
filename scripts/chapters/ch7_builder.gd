@@ -743,19 +743,10 @@ static func build(world_root: Node3D) -> void:
 		})
 
 	# 7. Tiga Gerbang Sub-Zona Eksplorasi Inti Wono Peteng (PBR penuh, di lingkar luar arena)
-	var sub_stone_mat: StandardMaterial3D = ChapterHelpers.make_material(
-		"res://assets/textures/gate_volcanic_stone.jpg", Color(0.66, 0.66, 0.64), 0.92, 0.0, Vector3(1.8, 1.8, 1.8),
-		"res://assets/textures/gate_volcanic_stone_normal.png", "res://assets/textures/gate_volcanic_stone_orm.png"
-	)
-	var sub_relief_a: StandardMaterial3D = ChapterHelpers.make_material(
-		"res://assets/textures/ch7_kala_lintel_relief.png", Color(0.84, 0.80, 0.74), 0.88, 0.0, Vector3(1.0, 1.0, 1.0)
-	)
-	var sub_relief_b: StandardMaterial3D = ChapterHelpers.make_material(
-		"res://assets/textures/ch6_pendopo_seal_relief.png", Color(0.84, 0.80, 0.74), 0.88, 0.0, Vector3(1.0, 1.0, 1.0)
-	)
-	var sub_relief_c: StandardMaterial3D = ChapterHelpers.make_material(
-		"res://assets/textures/ch7_prasasti_1966.png", Color(0.86, 0.82, 0.76), 0.88, 0.0, Vector3(1.0, 1.0, 1.0)
-	)
+	var sub_stone_mat: StandardMaterial3D = ChapterHelpers.make_material("res://assets/textures/gate_volcanic_stone.jpg", "res://assets/textures/gate_volcanic_stone.jpg", Color(0.66, 0.66, 0.64), 0.92, 0.0, Vector3(1.8, 1.8, 1.8), false, "res://assets/textures/gate_volcanic_stone_normal.png", "res://assets/textures/gate_volcanic_stone_normal.png")
+	var sub_relief_a: StandardMaterial3D = ChapterHelpers.make_material("res://assets/textures/ch7_kala_lintel_relief.png", "res://assets/textures/ch7_kala_lintel_relief.png", Color(0.84, 0.80, 0.74), 0.88, 0.0, Vector3(1.0, 1.0, 1.0), false)
+	var sub_relief_b: StandardMaterial3D = ChapterHelpers.make_material("res://assets/textures/ch6_pendopo_seal_relief.png", "res://assets/textures/ch6_pendopo_seal_relief.png", Color(0.84, 0.80, 0.74), 0.88, 0.0, Vector3(1.0, 1.0, 1.0), false)
+	var sub_relief_c: StandardMaterial3D = ChapterHelpers.make_material("res://assets/textures/ch7_prasasti_1966.png", "res://assets/textures/ch7_prasasti_1966.png", Color(0.86, 0.82, 0.76), 0.88, 0.0, Vector3(1.0, 1.0, 1.0), false)
 	var sub_gates_ch7: Array[Dictionary] = [
 		{
 			"name": "Ch7GateAkarBeringin",
@@ -789,11 +780,11 @@ static func build(world_root: Node3D) -> void:
 		gnode7.name = String(sg7["name"])
 		gnode7.position = Vector3(sp7.x, sy7_g, sp7.y)
 		gnode7.rotation_degrees.y = float(sg7["rot_y"])
-		root.add_child(gnode7)
-		ChapterHelpers.add_box(gnode7, "PostL", Vector3(-1.95, 1.85, 0.0), Vector3(0.48, 3.7, 0.48), sub_stone_mat, true)
-		ChapterHelpers.add_box(gnode7, "PostR", Vector3(1.95, 1.85, 0.0), Vector3(0.48, 3.7, 0.48), sub_stone_mat, true)
-		ChapterHelpers.add_box(gnode7, "Beam", Vector3(0.0, 3.6, 0.0), Vector3(4.6, 0.42, 0.54), sub_stone_mat, false)
-		ChapterHelpers.add_box(gnode7, "Relief", Vector3(0.0, 3.15, 0.30), Vector3(2.2, 0.68, 0.10), sg7["sign_mat"], false)
+		world_root.add_child(gnode7)
+		ChapterHelpers.spawn_box(gnode7, "PostL", Vector3(-1.95, 1.85, 0.0), Vector3(0.48, 3.7, 0.48), sub_stone_mat, true)
+		ChapterHelpers.spawn_box(gnode7, "PostR", Vector3(1.95, 1.85, 0.0), Vector3(0.48, 3.7, 0.48), sub_stone_mat, true)
+		ChapterHelpers.spawn_box(gnode7, "Beam", Vector3(0.0, 3.6, 0.0), Vector3(4.6, 0.42, 0.54), sub_stone_mat, false)
+		ChapterHelpers.spawn_box(gnode7, "Relief", Vector3(0.0, 3.15, 0.30), Vector3(2.2, 0.68, 0.10), sg7["sign_mat"], false)
 		var gl7: OmniLight3D = OmniLight3D.new()
 		gl7.position = Vector3(0.0, 2.65, 0.65)
 		gl7.light_color = Color(1.0, 0.56, 0.22)
@@ -801,10 +792,7 @@ static func build(world_root: Node3D) -> void:
 		gl7.omni_range = 9.5
 		gl7.shadow_enabled = false
 		gnode7.add_child(gl7)
-		ChapterHelpers.add_interactable(
-			gnode7, String(sg7["action_id"]), String(sg7["prompt"]),
-			Vector3(0.0, 1.25, 0.0), Vector3(3.8, 2.6, 2.4)
-		)
+		ChapterHelpers.spawn_interactable(gnode7, "Int_" + String(sg7["action_id"]), String(sg7["prompt"]), String(sg7["action_id"]), Vector3(0.0, 1.25, 0.0), Vector3(3.8, 2.6, 2.4))
 
 	world_root.set_meta("ch7_refs", {
 		"boss": boss,
