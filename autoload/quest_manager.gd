@@ -766,6 +766,104 @@ func get_active_objective_data() -> Dictionary:
 						"",
 						Vector2(20.0, 8.0)
 					)
+				if get_ch4_subzone_done_count() < 3:
+					var ch4_sub_done: int = get_ch4_subzone_done_count()
+					if GameManager.ch4_sub_zone == GameManager.Ch4SubZone.JALUR_GERBONG:
+						if not ch4_gerbong_done:
+							return _make_obj(
+								"ch4_gerbong_manifest_log",
+								"Gerbong Ujung (Manifest 1966)",
+								"[Jalur Gerbong] Periksa Manifest Pengangkutan 1966 di Gerbong Ujung (%d/3 bukti)." % ch4_sub_done,
+								"Susuri deretan gerbong kayu tua di jalur rel mati hingga gerbong ujung utara untuk mengamankan Manifest Pengangkutan Kayu 1966.",
+								"Gerbong Ujung Utara (0, -33.6)",
+								"",
+								Vector2(0.0, -33.6)
+							)
+						return _make_obj(
+							"ch4_return_hub_from_gerbong",
+							"Gerbang Kembali ke Stasiun Loko",
+							"[Jalur Gerbong] Bukti didapat (%d/3)! Kembali ke Depo Stasiun Loko Tua." % ch4_sub_done,
+							"Manifest Gerbong #04 sudah diamankan. Kembali ke gerbang selatan untuk menuju sub-zona Stasiun Loko berikutnya.",
+							"Gerbang Selatan Jalur Gerbong",
+							"",
+							Vector2(0.0, 61.2)
+						)
+					if GameManager.ch4_sub_zone == GameManager.Ch4SubZone.MENARA_SINYAL:
+						if not ch4_sinyal_done:
+							return _make_obj(
+								"ch4_sinyal_telegraph_1996",
+								"Mesin Telegraf Gardu Sinyal",
+								"[Gardu Sinyal] Periksa Pita Telegraf & Log Sinyal 1996 di menara (%d/3 bukti)." % ch4_sub_done,
+								"Naiki bukit menuju Gardu Sinyal & Rumah Wesel lalu periksa mesin telegraf 1996 untuk mengungkap perintah penguncian wesel utara.",
+								"Dalam Gardu Sinyal (0, -30.5)",
+								"",
+								Vector2(0.0, -30.5)
+							)
+						return _make_obj(
+							"ch4_return_hub_from_sinyal",
+							"Gerbang Kembali ke Stasiun Loko",
+							"[Gardu Sinyal] Bukti didapat (%d/3)! Kembali ke Depo Stasiun Loko Tua." % ch4_sub_done,
+							"Pita Telegraf 1996 sudah dicatat. Kembali ke gerbang selatan untuk menuju sub-zona Stasiun Loko berikutnya.",
+							"Gerbang Selatan Gardu Sinyal",
+							"",
+							Vector2(0.0, 61.2)
+						)
+					if GameManager.ch4_sub_zone == GameManager.Ch4SubZone.BENGKEL_LOKO:
+						if not ch4_bengkel_done:
+							return _make_obj(
+								"ch4_bengkel_log_mekanik",
+								"Buku Servis Mekanik Loko",
+								"[Bengkel Loko] Baca Buku Perawatan Lokomotif & Jadwal 1966 (%d/3 bukti)." % ch4_sub_done,
+								"Masuki Bangsal Bengkel Lokomotif dan periksa Buku Servis Mekanik 1966 untuk mengetahui titik lemah gerbang terowongan utara.",
+								"Meja Mekanik Bengkel (3.2, -32.4)",
+								"",
+								Vector2(3.2, -32.4)
+							)
+						return _make_obj(
+							"ch4_return_hub_from_bengkel",
+							"Gerbang Kembali ke Stasiun Loko",
+							"[Bengkel Loko] Bukti didapat (%d/3)! Kembali ke Depo Stasiun Loko Tua." % ch4_sub_done,
+							"Buku Servis Mekanik Loko sudah dicatat. Kembali ke gerbang selatan menuju peron utama Stasiun Loko Tua.",
+							"Gerbang Selatan Bengkel Loko",
+							"",
+							Vector2(0.0, 61.2)
+						)
+					var next_ch4_sub_id: String = "ch4_enter_gerbong"
+					var next_ch4_sub_title: String = "Gerbang Jalur Rel Mati (Timur)"
+					var next_ch4_sub_pos: Vector2 = Vector2(30.0, 4.0)
+					var next_ch4_sub_loc: String = "Gerbang Timur Stasiun (30, 4)"
+					var next_ch4_sub_detail: String = "Sebelum membuka panel tuas wesel, kumpulkan 3 arsip bukti sektor stasiun: Jalur Gerbong (Timur), Bukit Gardu Sinyal (Barat), dan Bengkel Lokomotif (Barat Laut)."
+					if ch4_gerbong_done and not ch4_sinyal_done:
+						next_ch4_sub_id = "ch4_enter_sinyal"
+						next_ch4_sub_title = "Gerbang Bukit Gardu Sinyal (Barat)"
+						next_ch4_sub_pos = Vector2(-32.0, -20.0)
+						next_ch4_sub_loc = "Gerbang Barat Stasiun (-32, -20)"
+						next_ch4_sub_detail = "Manifest Gerbong sudah diamankan. Sekarang periksa Pita Telegraf 1996 di Bukit Gardu Sinyal & Rumah Wesel (Barat)."
+					elif ch4_gerbong_done and ch4_sinyal_done and not ch4_bengkel_done:
+						next_ch4_sub_id = "ch4_enter_bengkel"
+						next_ch4_sub_title = "Gerbang Bengkel Lokomotif (Barat Laut)"
+						next_ch4_sub_pos = Vector2(-24.0, -48.0)
+						next_ch4_sub_loc = "Gerbang Barat Laut Stasiun (-24, -48)"
+						next_ch4_sub_detail = "Tinggal satu arsip lagi: periksa Buku Servis Mekanik di Bengkel Lokomotif & Gudang Batu Bara (Barat Laut)."
+					return _make_obj(
+						next_ch4_sub_id,
+						next_ch4_sub_title,
+						"[Stasiun Loko] Investigasi 3 sub-zona sekitar stasiun (%d/3)." % ch4_sub_done,
+						next_ch4_sub_detail,
+						next_ch4_sub_loc,
+						"",
+						next_ch4_sub_pos
+					)
+				if GameManager.ch4_sub_zone != GameManager.Ch4SubZone.STASIUN_HUB:
+					return _make_obj(
+						"ch4_return_hub_final",
+						"Gerbang Kembali ke Stasiun Loko",
+						"[Stasiun Loko] 3/3 bukti sektor terkumpul! Kembali ke Pos Jaga Rel.",
+						"Semua bukti dari tiga sub-zona Stasiun Loko sudah lengkap. Kembali ke peron utama untuk membuka panel tuas wesel di Pos Jaga Rel.",
+						"Gerbang Selatan Kembali ke Stasiun",
+						"",
+						Vector2(0.0, 61.2)
+					)
 				return _make_obj(
 					"ch4_lever_switch",
 					"Panel Sandi Tuas (Pos Jaga)",
@@ -2140,9 +2238,10 @@ func get_quest_checklist() -> Array[Dictionary]:
 				{"text": "Babak 1: Koordinasi dengan Sari, Jaka & Pak Darma (%d/3)" % get_ch4_briefing_count(), "done": is_ch4_briefing_done()},
 				{"text": "Babak 2: Periksa mobil dinas terperosok (Peta 3 Patok & Kaset 1996)", "done": ch4_car_inspected},
 				{"text": "Babak 3: Kumpulkan petunjuk sandi wesel (Depo & Gerbong #1: %d/2)" % ch4_clue_count, "done": ch4_clue_count >= 2 or ch4_signal_unlocked},
-				{"text": "Babak 4: Buka sandi panel & tarik tuas pemindah jalur rel", "done": ch4_lever_pulled},
-				{"text": "Babak 5: Ambil Kunci Rem Lori (Gerbong #2) & dobrak terowongan (%d/3)" % ch4_lorry_stage, "done": ch4_lorry_stage >= 3},
-				{"text": "Babak 6: Masuki terowongan menuju Pos Induk Kehutanan (Ch 5)", "done": false},
+				{"text": "Babak 4: Investigasi 3 sub-zona Stasiun Loko (%d/3)" % get_ch4_subzone_done_count(), "done": get_ch4_subzone_done_count() >= 3 or ch4_signal_unlocked},
+				{"text": "Babak 5: Buka sandi panel & tarik tuas pemindah jalur rel", "done": ch4_lever_pulled},
+				{"text": "Babak 6: Ambil Kunci Rem Lori (Gerbong #2) & dobrak terowongan (%d/3)" % ch4_lorry_stage, "done": ch4_lorry_stage >= 3},
+				{"text": "Babak 7: Masuki terowongan menuju Pos Induk Kehutanan (Ch 5)", "done": false},
 			]
 		GameManager.ChapterId.CHAPTER_5:
 			var ch5_clue_count: int = (1 if ch5_clue_lobby_ledger else 0) + (1 if ch5_clue_radio_log else 0)
@@ -4633,6 +4732,14 @@ func handle_story_action(action_id: String) -> bool:
 		"ch4_lever_switch":
 			if not is_ch4_briefing_done() or not ch4_car_inspected or ch4_lever_pulled:
 				return false
+			if not ch4_signal_unlocked and get_ch4_subzone_done_count() < 3:
+				AudioManager.play_sfx("res://assets/audio/sfx/door_lock.ogg", -4.0, 0.04)
+				GameManager.push_notification(
+					"Bukti Sektor Stasiun Belum Lengkap (%d/3)" % get_ch4_subzone_done_count(),
+					"Selesaikan investigasi 3 sub-zona (Jalur Gerbong, Gardu Sinyal, Bengkel Loko) sebelum membuka panel tuas wesel!",
+					6.0
+				)
+				return false
 			if not ch4_signal_unlocked:
 				var hint_parts: Array[String] = []
 				if ch4_clue_depot_log:
@@ -4745,7 +4852,9 @@ func handle_story_action(action_id: String) -> bool:
 			ch4_gerbong_done = true
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
 			_add_log("Manifest Gerbong Kargo 1966", "Daftar muatan Gerbong #04 mencatat pengiriman peti besi bersegel merah dari Rawa Paku Bumi menuju Pos Induk Kehutanan. Tujuh pekerja rel tidak pernah kembali setelah perjalanan malam ketiga.")
-			GameManager.push_notification("Manifest Gerbong #04", "Arsip pengiriman peti bersegel 1966 dari Rawa Paku Bumi ke Pos Induk ditemukan!", 6.0)
+			GameManager.push_notification("Manifest Gerbong #04 (%d/3)" % get_ch4_subzone_done_count(), "Arsip pengiriman peti bersegel 1966 dari Rawa Paku Bumi ke Pos Induk ditemukan!", 6.5)
+			quest_updated.emit()
+			GameManager.save_game()
 
 		"ch4_gerbong_supply_drum":
 			if ch4_gerbong_supply_taken:
@@ -4763,7 +4872,9 @@ func handle_story_action(action_id: String) -> bool:
 			ch4_sinyal_done = true
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
 			_add_log("Pita Telegraf Gardu Sinyal 1996", "Transmisi darurat operator gardu barat: 'Regu Polhut 1996 terputus di tikungan Rawa Paku Bumi. Atasan memerintahkan wesel utara dikunci dan lampu sinyal dimatikan total agar tak ada saksi.'")
-			GameManager.push_notification("Pita Telegraf 1996", "Bukti perintah penguncian wesel utara untuk menutupi tragedi Regu Polhut 1996!", 6.5)
+			GameManager.push_notification("Pita Telegraf 1996 (%d/3)" % get_ch4_subzone_done_count(), "Bukti perintah penguncian wesel utara untuk menutupi tragedi Regu Polhut 1996!", 6.5)
+			quest_updated.emit()
+			GameManager.save_game()
 
 		"ch4_sinyal_hendra_case":
 			if ch4_sinyal_case_read:
@@ -4779,7 +4890,9 @@ func handle_story_action(action_id: String) -> bool:
 			ch4_bengkel_done = true
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
 			_add_log("Buku Servis Mekanik Loko", "Catatan kepala mekanik 1967: 'Roda lori kayu di rel utama masih utuh, tapi gembok gerbang terowongan utara berkarat parah. Hanya dorongan penuh lori di atas rel lurus yang sanggup menjebolnya.'")
-			GameManager.push_notification("Buku Servis Mekanik Loko", "Ditemukan catatan teknis tentang kelemahan gerbang besi terowongan utara.", 6.0)
+			GameManager.push_notification("Buku Servis Mekanik Loko (%d/3)" % get_ch4_subzone_done_count(), "Ditemukan catatan teknis tentang kelemahan gerbang besi terowongan utara.", 6.5)
+			quest_updated.emit()
+			GameManager.save_game()
 
 		"ch4_bengkel_med_crate":
 			if ch4_bengkel_med_taken:

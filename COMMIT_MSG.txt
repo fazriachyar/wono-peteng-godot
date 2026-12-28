@@ -1,1 +1,1 @@
-v396 (v1.3.112): Wajibkan 3/3 sub-zona Bab 3 Dukuh Sela sebagai syarat objektif utama membuka Peti Arsip Kades
+v397 (v1.3.113 / code 400): Wajibkan 3/3 investigasi sub-zona Bab 4 Stasiun Loko Tua (Jalur Gerbong, Gardu Sinyal, Bengkel Loko) sebelum panel tuas wesel
