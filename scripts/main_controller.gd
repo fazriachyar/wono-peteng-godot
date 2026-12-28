@@ -215,6 +215,7 @@ func _ready() -> void:
 	GameManager.ch4_sub_zone_changed.connect(_on_ch4_sub_zone_changed)
 	GameManager.ch5_sub_zone_changed.connect(_on_ch5_sub_zone_changed)
 	GameManager.ch6_sub_zone_changed.connect(_on_ch6_sub_zone_changed)
+	GameManager.ch7_sub_zone_changed.connect(_on_ch7_sub_zone_changed)
 	GameManager.cutscene_requested.connect(_on_cutscene_requested)
 	QuestManager.quest_updated.connect(_sync_ch1_day_props)
 	QuestManager.ch7_boss_attacked.connect(_on_ch7_boss_attacked)
@@ -423,6 +424,7 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	TerrainBuilder.ch4_sub_zone_id = int(GameManager.ch4_sub_zone) if chapter == GameManager.ChapterId.CHAPTER_4 else 0
 	TerrainBuilder.ch5_sub_zone_id = int(GameManager.ch5_sub_zone) if chapter == GameManager.ChapterId.CHAPTER_5 else 0
 	TerrainBuilder.ch6_sub_zone_id = int(GameManager.ch6_sub_zone) if chapter == GameManager.ChapterId.CHAPTER_6 else 0
+	TerrainBuilder.ch7_sub_zone_id = int(GameManager.ch7_sub_zone) if chapter == GameManager.ChapterId.CHAPTER_7 else 0
 	TerrainBuilder.build_terrain(world_root, is_ch2)
 	var built: Dictionary = WorldBuilder.build_chapter(chapter, world_root)
 	if forest_spawner != null and forest_spawner.has_method("populate_forest"):
@@ -583,20 +585,40 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 			if GameManager.ch5_sub_zone == GameManager.Ch5SubZone.POS_INDUK_HUB:
 				_sync_ch5_props()
 		elif chapter == GameManager.ChapterId.CHAPTER_7:
-			var sy7: float = TerrainBuilder.height_at(0.0, 36.0, false)
-			player.teleport_to(Vector3(0.0, sy7 + 0.15, 36.0), 0.0)
-			if world_root.has_meta("ch7_refs"):
-				_ch7_refs = world_root.get_meta("ch7_refs") as Dictionary
-			var boss7: Ch7EntityBoss = _ch7_refs.get("boss", null) as Ch7EntityBoss
-			if is_instance_valid(boss7):
-				boss7.bind_player(player)
-				if boss7.has_signal("attack_strike_requested") and not boss7.attack_strike_requested.is_connected(_on_ch7_boss_strike_requested):
-					boss7.attack_strike_requested.connect(_on_ch7_boss_strike_requested)
-				if boss7.has_signal("boss_dodged_attack") and not boss7.boss_dodged_attack.is_connected(_on_ch7_boss_dodged_attack):
-					boss7.boss_dodged_attack.connect(_on_ch7_boss_dodged_attack)
+			var ch7_spawn_pos: Vector3 = Vector3(0.0, 0.0, 36.0)
+			var ch7_spawn_yaw: float = 0.0
+			if GameManager.ch7_sub_zone != GameManager.Ch7SubZone.INTI_HUB:
+				ch7_spawn_pos = Vector3(0.0, 0.0, 57.5)
+				ch7_spawn_yaw = 0.0
+			elif GameManager.ch7_return_from_subzone == 1:
+				ch7_spawn_pos = Vector3(28.5, 0.0, 6.0)
+				ch7_spawn_yaw = 90.0
+				GameManager.ch7_return_from_subzone = 0
+			elif GameManager.ch7_return_from_subzone == 2:
+				ch7_spawn_pos = Vector3(-28.5, 0.0, 6.0)
+				ch7_spawn_yaw = -90.0
+				GameManager.ch7_return_from_subzone = 0
+			elif GameManager.ch7_return_from_subzone == 3:
+				ch7_spawn_pos = Vector3(-21.2, 0.0, -21.2)
+				ch7_spawn_yaw = -135.0
+				GameManager.ch7_return_from_subzone = 0
+			var sy7: float = TerrainBuilder.height_at(ch7_spawn_pos.x, ch7_spawn_pos.z, false)
+			player.teleport_to(Vector3(ch7_spawn_pos.x, sy7 + 0.15, ch7_spawn_pos.z), ch7_spawn_yaw)
+			if GameManager.ch7_sub_zone == GameManager.Ch7SubZone.INTI_HUB:
+				if world_root.has_meta("ch7_refs"):
+					_ch7_refs = world_root.get_meta("ch7_refs") as Dictionary
+				var boss7: Ch7EntityBoss = _ch7_refs.get("boss", null) as Ch7EntityBoss
+				if is_instance_valid(boss7):
+					boss7.bind_player(player)
+					if boss7.has_signal("attack_strike_requested") and not boss7.attack_strike_requested.is_connected(_on_ch7_boss_strike_requested):
+						boss7.attack_strike_requested.connect(_on_ch7_boss_strike_requested)
+					if boss7.has_signal("boss_dodged_attack") and not boss7.boss_dodged_attack.is_connected(_on_ch7_boss_dodged_attack):
+						boss7.boss_dodged_attack.connect(_on_ch7_boss_dodged_attack)
+				_sync_ch7_props()
+			else:
+				_ch7_refs = {}
 			AudioManager.play_music("res://assets/audio/music/music_ch7_climax.ogg", -13.0, "res://assets/audio/music/music_ch3_village.ogg")
 			AudioManager.play_ambient("res://assets/audio/sfx/amb_swamp_night.ogg", -13.5)
-			_sync_ch7_props()
 		elif chapter == GameManager.ChapterId.CHAPTER_6:
 			var ch6_spawn_pos: Vector3 = Vector3(0.0, 0.0, 56.0)
 			var ch6_spawn_yaw: float = 0.0
@@ -832,6 +854,11 @@ func _on_ch6_sub_zone_changed(_new_zone: GameManager.Ch6SubZone) -> void:
 		_rebuild_world(GameManager.ChapterId.CHAPTER_6)
 
 
+func _on_ch7_sub_zone_changed(_new_zone: GameManager.Ch7SubZone) -> void:
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_7:
+		_rebuild_world(GameManager.ChapterId.CHAPTER_7)
+
+
 func _should_bima_wear_backpack() -> bool:
 	if int(GameManager.current_chapter) >= int(GameManager.ChapterId.CHAPTER_2):
 		return true
@@ -887,6 +914,7 @@ func _on_state_changed(new_state: GameManager.GameState) -> void:
 		GameManager.ch4_sub_zone = GameManager.Ch4SubZone.STASIUN_HUB
 		GameManager.ch5_sub_zone = GameManager.Ch5SubZone.POS_INDUK_HUB
 		GameManager.ch6_sub_zone = GameManager.Ch6SubZone.RAWA_HUB
+		GameManager.ch7_sub_zone = GameManager.Ch7SubZone.INTI_HUB
 		_rebuild_world(GameManager.ChapterId.CHAPTER_1)
 	_ensure_menu_diorama()
 	var diorama_root: Node3D = _menu_diorama.get("root", null) as Node3D
@@ -4748,7 +4776,7 @@ func _sync_ch6_props() -> void:
 
 
 func _on_ch7_boss_attacked() -> void:
-	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_7 or _ch7_refs.is_empty():
+	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_7 or GameManager.ch7_sub_zone != GameManager.Ch7SubZone.INTI_HUB or _ch7_refs.is_empty():
 		return
 	var boss7: Ch7EntityBoss = _ch7_refs.get("boss", null) as Ch7EntityBoss
 	if is_instance_valid(boss7) and player != null:
@@ -4942,7 +4970,7 @@ func _spawn_bullet_impact_vfx(hit_pos: Vector3, is_entity_hit: bool = true) -> v
 
 
 func _on_ch7_stalker_attacked(stalker_index: int) -> void:
-	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_7 or _ch7_refs.is_empty() or player == null:
+	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_7 or GameManager.ch7_sub_zone != GameManager.Ch7SubZone.INTI_HUB or _ch7_refs.is_empty() or player == null:
 		return
 	if not _ch7_refs.has("stalkers") or not (_ch7_refs["stalkers"] is Array):
 		return
@@ -5461,7 +5489,7 @@ func _defeat_ch2_monster(d: Dictionary) -> void:
 
 
 func _sync_ch7_props() -> void:
-	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_7 or _ch7_refs.is_empty():
+	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_7 or GameManager.ch7_sub_zone != GameManager.Ch7SubZone.INTI_HUB or _ch7_refs.is_empty():
 		return
 	var lights7: Array = _ch7_refs.get("lantern_lights", []) as Array
 	var mats7: Array = _ch7_refs.get("lantern_mats", []) as Array
@@ -6931,13 +6959,13 @@ func _get_current_location_label() -> String:
 		GameManager.ChapterId.CHAPTER_6:
 			return GameManager.get_ch6_sub_zone_name()
 		GameManager.ChapterId.CHAPTER_7:
-			return "Inti Wono Peteng"
+			return GameManager.get_ch7_sub_zone_name()
 		_:
 			return SaveSystemHelper.format_chapter_label(int(GameManager.current_chapter))
 
 
 func _update_ch7_stalkers(delta: float) -> void:
-	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_7 or GameManager.state != GameManager.GameState.PLAYING:
+	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_7 or GameManager.ch7_sub_zone != GameManager.Ch7SubZone.INTI_HUB or GameManager.state != GameManager.GameState.PLAYING:
 		return
 	if player == null or not is_instance_valid(player):
 		return

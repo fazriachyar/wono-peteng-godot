@@ -1160,6 +1160,12 @@ func _is_excluded_for_grass(x: float, z: float, is_ch2: bool) -> bool:
 			return absf(x) > 54.0 or z > 78.0 or z < -54.0
 		if TerrainBuilder.active_chapter == 5:
 			return TerrainBuilder.is_in_kalirejo_building_or_path(x, z, 0.45)
+		if TerrainBuilder.active_chapter == 7 and TerrainBuilder.ch7_sub_zone_id > 0:
+			if absf(x) < 10.0 and z > -46.0 and z < 70.0:
+				return true
+			if Vector2(x, z - 62.0).length() < 9.5 or Vector2(x, z + 22.0).length() < 16.5:
+				return true
+			return absf(x) > 54.0 or z > 78.0 or z < -54.0
 		if TerrainBuilder.active_chapter == 7:
 			if Vector2(x, z).length() < 34.0:
 				return true
@@ -1322,6 +1328,12 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 			if absf(x) > 125.0 or z < -85.0 or z > 135.0:
 				return true
 			return false
+		if TerrainBuilder.active_chapter == 7 and TerrainBuilder.ch7_sub_zone_id > 0:
+			if absf(x) < 12.0 and z > -48.0 and z < 72.0:
+				return true
+			if Vector2(x, z - 62.0).length() < 12.0 or Vector2(x, z + 22.0).length() < 18.5:
+				return true
+			return absf(x) > 58.0 or z > 82.0 or z < -58.0
 		if TerrainBuilder.active_chapter == 7:
 			if Vector2(x, z).length() < 41.0:
 				return true

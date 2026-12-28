@@ -19,6 +19,7 @@ static var ch3_sub_zone_id: int = 0
 static var ch4_sub_zone_id: int = 0
 static var ch5_sub_zone_id: int = 0
 static var ch6_sub_zone_id: int = 0
+static var ch7_sub_zone_id: int = 0
 
 static var _noise_hills: FastNoiseLite
 static var _noise_micro: FastNoiseLite
@@ -449,6 +450,26 @@ static func height_at(x: float, z: float, is_ch2: bool) -> float:
 				+ smoothstep(118.0, 138.0, z) * 13.0
 			)
 			return w4 * flat4 + rim4 * smoothstep(26.0, 76.0, maxf(absf(x), absf(z)))
+		if active_chapter == 7 and ch7_sub_zone_id > 0:
+			# Sub-zona eksplorasi Inti Wono Peteng (7A Lorong Akar Beringin, 7B Bale Gamelan, 7C Petilasan Sesepuh 1966)
+			var path_s7: float = smoothstep(2.8, 6.2, absf(x))
+			var pad_s7: float = 1.0
+			var pads_s7: Array[Vector3] = [
+				Vector3(0.0, 62.0, 12.0),
+				Vector3(0.0, -22.0, 18.0),
+			]
+			for ps7: Vector3 in pads_s7:
+				pad_s7 *= smoothstep(ps7.z * 0.55, ps7.z, Vector2(x - ps7.x, z - ps7.y).length())
+			var slope_s7: float = 0.0
+			if ch7_sub_zone_id == 3:
+				slope_s7 = clampf((28.0 - z) * 0.032, 0.0, 2.2)
+			var wave_s7: float = (_noise_hills.get_noise_2d(x * 0.72, z * 0.72) * 1.15 + _noise_micro.get_noise_2d(x, z) * 0.22) * pad_s7 * mix_f(0.14, 1.0, path_s7)
+			var rim_s7: float = (
+				smoothstep(44.0, 64.0, absf(x)) * 12.5
+				+ smoothstep(-44.0, -64.0, z) * 14.0
+				+ smoothstep(70.0, 86.0, z) * 11.5
+			)
+			return slope_s7 + wave_s7 + rim_s7
 		if active_chapter == 7:
 			# Chapter 7 — Jantung Wono Peteng: arena melingkar datar r~42m dikelilingi dinding kaldera hutan (~140x140m)
 			var d7: float = Vector2(x, z).length()
@@ -700,6 +721,10 @@ static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 					var d_s6: float = absf(x) if (z > -44.0 and z < 70.0) else 99.0
 					dist_from_trail = d_s6
 					trail_w = (1.0 - smoothstep(2.2, 5.0, d_s6)) * 0.86
+				elif active_chapter == 7 and ch7_sub_zone_id > 0:
+					var d_s7: float = absf(x) if (z > -44.0 and z < 70.0) else 99.0
+					dist_from_trail = d_s7
+					trail_w = (1.0 - smoothstep(2.2, 5.2, d_s7)) * 0.88
 					var entry_d6: float = Vector2(x, z - 62.0).length()
 					var end_d6: float = Vector2(x, z + 30.0).length()
 					trail_w = maxf(trail_w, (1.0 - smoothstep(4.5, 9.5, entry_d6)) * 0.84)

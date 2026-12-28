@@ -203,6 +203,12 @@ var ch6_dermaga_done: bool = false
 var ch6_dermaga_oil_taken: bool = false
 var ch6_sumur_done: bool = false
 var ch6_sumur_charm_taken: bool = false
+var ch7_akar_done: bool = false
+var ch7_akar_supply_taken: bool = false
+var ch7_gamelan_done: bool = false
+var ch7_gamelan_supply_taken: bool = false
+var ch7_petilasan_done: bool = false
+var ch7_petilasan_supply_taken: bool = false
 var ch6_braziers_lit: Array[bool] = [false, false, false]
 var ch6_patok_states: Array[String] = ["", "", ""]
 var ch6_pending_patok_idx: int = -1
@@ -416,6 +422,12 @@ func reset_all() -> void:
 	ch6_dermaga_oil_taken = false
 	ch6_sumur_done = false
 	ch6_sumur_charm_taken = false
+	ch7_akar_done = false
+	ch7_akar_supply_taken = false
+	ch7_gamelan_done = false
+	ch7_gamelan_supply_taken = false
+	ch7_petilasan_done = false
+	ch7_petilasan_supply_taken = false
 	ch6_braziers_lit = [false, false, false]
 	ch6_patok_states = ["", "", ""]
 	ch6_pending_patok_idx = -1
@@ -606,6 +618,10 @@ func get_ch5_subzone_done_count() -> int:
 
 func get_ch6_subzone_done_count() -> int:
 	return (1 if ch6_camp_done else 0) + (1 if ch6_dermaga_done else 0) + (1 if ch6_sumur_done else 0)
+
+
+func get_ch7_subzone_done_count() -> int:
+	return (1 if ch7_akar_done else 0) + (1 if ch7_gamelan_done else 0) + (1 if ch7_petilasan_done else 0)
 
 
 func is_ch3_clues_done() -> bool:
@@ -2462,6 +2478,26 @@ func is_action_available(action_id: String) -> bool:
 				return GameManager.ch3_choice == "save_villagers" and not ch7_boss_defeated
 			"ch7_talk_hendra":
 				return GameManager.ch5_hendra_fate == "redeemed" and not ch7_hendra_talked
+			"ch7_enter_akar", "ch7_enter_gamelan", "ch7_enter_petilasan":
+				return GameManager.ch7_sub_zone == GameManager.Ch7SubZone.INTI_HUB
+			"ch7_return_hub_from_akar":
+				return GameManager.ch7_sub_zone == GameManager.Ch7SubZone.AKAR_BERINGIN
+			"ch7_return_hub_from_gamelan":
+				return GameManager.ch7_sub_zone == GameManager.Ch7SubZone.BALE_GAMELAN
+			"ch7_return_hub_from_petilasan":
+				return GameManager.ch7_sub_zone == GameManager.Ch7SubZone.PETILASAN_SESEPUH
+			"ch7_akar_prasasti_note":
+				return not ch7_akar_done
+			"ch7_akar_herbal_satchel":
+				return not ch7_akar_supply_taken
+			"ch7_gamelan_gong_inspect":
+				return not ch7_gamelan_done
+			"ch7_gamelan_supply_box":
+				return not ch7_gamelan_supply_taken
+			"ch7_petilasan_wasiat_1966":
+				return not ch7_petilasan_done
+			"ch7_petilasan_field_pack":
+				return not ch7_petilasan_supply_taken
 			_:
 				return false
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_6:
@@ -5311,6 +5347,90 @@ func handle_story_action(action_id: String) -> bool:
 			quest_updated.emit()
 			return true
 
+		"ch7_enter_akar":
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.5, 0.04)
+			GameManager.set_ch7_sub_zone(GameManager.Ch7SubZone.AKAR_BERINGIN)
+			GameManager.push_notification("Lorong Akar Beringin Purba", "Celah timur menuju lorong akar raksasa yang mengikat segel Wono Peteng.", 5.0)
+
+		"ch7_return_hub_from_akar":
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.5, 0.04)
+			GameManager.set_ch7_sub_zone(GameManager.Ch7SubZone.INTI_HUB, 1)
+			GameManager.push_notification("Inti Wono Peteng", "Kembali ke arena Pendopo Inti dari Lorong Akar Beringin Purba.", 4.0)
+
+		"ch7_enter_gamelan":
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.5, 0.04)
+			GameManager.set_ch7_sub_zone(GameManager.Ch7SubZone.BALE_GAMELAN)
+			GameManager.push_notification("Bale Gamelan & Gong Keramat", "Celah barat menuju pendopo gamelan kuno tempat kidung tolak bala ditabuh.", 5.0)
+
+		"ch7_return_hub_from_gamelan":
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.5, 0.04)
+			GameManager.set_ch7_sub_zone(GameManager.Ch7SubZone.INTI_HUB, 2)
+			GameManager.push_notification("Inti Wono Peteng", "Kembali ke arena Pendopo Inti dari Bale Gamelan & Gong Keramat.", 4.0)
+
+		"ch7_enter_petilasan":
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.5, 0.04)
+			GameManager.set_ch7_sub_zone(GameManager.Ch7SubZone.PETILASAN_SESEPUH)
+			GameManager.push_notification("Petilasan Sesepuh 1966", "Undakan candi barat laut tempat para sesepuh Kalirejo mengikat perjanjian 1966.", 5.0)
+
+		"ch7_return_hub_from_petilasan":
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.5, 0.04)
+			GameManager.set_ch7_sub_zone(GameManager.Ch7SubZone.INTI_HUB, 3)
+			GameManager.push_notification("Inti Wono Peteng", "Kembali ke arena Pendopo Inti dari Petilasan Sesepuh 1966.", 4.0)
+
+		"ch7_akar_prasasti_note":
+			if ch7_akar_done:
+				return false
+			ch7_akar_done = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
+			_add_log("Ukiran Akar Silsilah Wono Peteng", "Akar beringin purba tumbuh melingkari batu segel sejak 1966. Selama lentera penjuru padam, entitas inti menyedot kabut dari akar ini untuk memulihkan tubuhnya.")
+			GameManager.push_notification("Ukiran Akar Purba", "Terungkap rahasia ikatan akar beringin terhadap kekuatan Entitas Inti.", 6.0)
+
+		"ch7_akar_herbal_satchel":
+			if ch7_akar_supply_taken:
+				return false
+			ch7_akar_supply_taken = true
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.0, 0.04)
+			GameManager.health = minf(100.0, GameManager.health + 40.0)
+			GameManager.add_item("p3k", 1)
+			GameManager.stats_changed.emit(GameManager.health, GameManager.stamina, GameManager.hunger, GameManager.flashlight_battery)
+			GameManager.push_notification("Kantong Ramuan & Bekal", "Luka pulih (+40 HP) dan 1 Kotak P3K tersimpan untuk pertarungan akhir.", 5.0)
+
+		"ch7_gamelan_gong_inspect":
+			if ch7_gamelan_done:
+				return false
+			ch7_gamelan_done = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
+			_add_log("Kidung Tolak Bala Bale Gamelan", "Getaran gong perunggu meruntuhkan perisai ghaib di sekitar Altar Inti. Dahulu, para penabuh bergantian menjaga irama sepanjang malam gerhana agar penunggu hutan tetap tertidur.")
+			GameManager.push_notification("Kidung Tolak Bala", "Catatan resonansi gong keramat berhasil disimpan ke Jurnal.", 6.0)
+
+		"ch7_gamelan_supply_box":
+			if ch7_gamelan_supply_taken:
+				return false
+			ch7_gamelan_supply_taken = true
+			AudioManager.play_sfx("res://assets/audio/sfx/flashlight_click.ogg", -5.0, 0.04)
+			GameManager.flashlight_battery = minf(100.0, GameManager.flashlight_battery + 50.0)
+			GameManager.stamina = minf(100.0, GameManager.stamina + 35.0)
+			GameManager.stats_changed.emit(GameManager.health, GameManager.stamina, GameManager.hunger, GameManager.flashlight_battery)
+			GameManager.push_notification("Peti Sesaji & Bekal Darurat", "Baterai senter terisi (+50%) dan stamina pulih (+35%).", 5.0)
+
+		"ch7_petilasan_wasiat_1966":
+			if ch7_petilasan_done:
+				return false
+			ch7_petilasan_done = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
+			_add_log("Wasiat Sesepuh Kalirejo 1966", "Bila segel 1966 retak lagi, jangan hanya menghancurkan batu altar tanpa menenangkan kemenyan. Pilihlah dengan sadar: mengunci ulang demi desa, atau memutus kutukan selamanya.")
+			GameManager.push_notification("Wasiat Sesepuh 1966", "Pesan terakhir para sesepuh 1966 tentang Keputusan Final telah dicatat!", 6.5)
+
+		"ch7_petilasan_field_pack":
+			if ch7_petilasan_supply_taken:
+				return false
+			ch7_petilasan_supply_taken = true
+			AudioManager.play_sfx("res://assets/audio/sfx/flashlight_click.ogg", -5.0, 0.04)
+			GameManager.health = minf(100.0, GameManager.health + 30.0)
+			GameManager.flashlight_battery = minf(100.0, GameManager.flashlight_battery + 45.0)
+			GameManager.stats_changed.emit(GameManager.health, GameManager.stamina, GameManager.hunger, GameManager.flashlight_battery)
+			GameManager.push_notification("Bekal Petilasan 1966", "Kesehatan (+30 HP) dan baterai senter (+45%) terisi penuh.", 5.0)
+
 		"ch7_talk_darma":
 			if ch7_darma_talked:
 				return false
@@ -5543,6 +5663,12 @@ func serialize() -> Dictionary:
 		"ch6_dermaga_oil_taken": ch6_dermaga_oil_taken,
 		"ch6_sumur_done": ch6_sumur_done,
 		"ch6_sumur_charm_taken": ch6_sumur_charm_taken,
+		"ch7_akar_done": ch7_akar_done,
+		"ch7_akar_supply_taken": ch7_akar_supply_taken,
+		"ch7_gamelan_done": ch7_gamelan_done,
+		"ch7_gamelan_supply_taken": ch7_gamelan_supply_taken,
+		"ch7_petilasan_done": ch7_petilasan_done,
+		"ch7_petilasan_supply_taken": ch7_petilasan_supply_taken,
 		"ch6_braziers_lit": ch6_braziers_lit,
 		"ch6_patok_states": ch6_patok_states,
 		"ch6_guardian_left_aligned": ch6_guardian_left_aligned,
@@ -5790,6 +5916,12 @@ func deserialize(data: Dictionary) -> void:
 	ch6_dermaga_oil_taken = bool(data.get("ch6_dermaga_oil_taken", false))
 	ch6_sumur_done = bool(data.get("ch6_sumur_done", false))
 	ch6_sumur_charm_taken = bool(data.get("ch6_sumur_charm_taken", false))
+	ch7_akar_done = bool(data.get("ch7_akar_done", false))
+	ch7_akar_supply_taken = bool(data.get("ch7_akar_supply_taken", false))
+	ch7_gamelan_done = bool(data.get("ch7_gamelan_done", false))
+	ch7_gamelan_supply_taken = bool(data.get("ch7_gamelan_supply_taken", false))
+	ch7_petilasan_done = bool(data.get("ch7_petilasan_done", false))
+	ch7_petilasan_supply_taken = bool(data.get("ch7_petilasan_supply_taken", false))
 	var past_ch6: bool = GameManager.current_chapter > GameManager.ChapterId.CHAPTER_6
 	ch6_guardian_left_aligned = bool(data.get("ch6_guardian_left_aligned", past_ch6))
 	ch6_guardian_right_aligned = bool(data.get("ch6_guardian_right_aligned", past_ch6))

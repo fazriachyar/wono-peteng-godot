@@ -255,7 +255,15 @@ static func build_chapter(chapter: GameManager.ChapterId, parent: Node3D) -> Dic
 				_:
 					Ch6Builder.build(parent)
 		GameManager.ChapterId.CHAPTER_7:
-			Ch7Builder.build(parent)
+			match GameManager.ch7_sub_zone:
+				GameManager.Ch7SubZone.AKAR_BERINGIN:
+					Ch7AkarBeringinBuilder.build(parent)
+				GameManager.Ch7SubZone.BALE_GAMELAN:
+					Ch7GamelanBuilder.build(parent)
+				GameManager.Ch7SubZone.PETILASAN_SESEPUH:
+					Ch7PetilasanSesepuhBuilder.build(parent)
+				_:
+					Ch7Builder.build(parent)
 		_:
 			res = build_chapter_1(parent)
 	WorldDetailProps.populate_chapter(chapter, parent)
