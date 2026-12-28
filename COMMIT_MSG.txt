@@ -1,1 +1,6 @@
-v402 (v1.3.118 / code 405): Fix 4 plot hole narasi (Regu 1996, lokasi 3 Patok, tahun 1966 Loko, sandi 1815), fix bug yaw radian teleport sub-zona Bab 4-7, proteksi gerbang sub-zona saat chase/blackout, dan geser 3 catatan Dukuh Sela bebas dari fondasi rumah
+feat(audio,cutscene): add 20 Bima voicelines & cinematic cutscenes across all 15 sub-zones (v1.3.119)
+
+- Add 15 Bima (Achird, id-ID) establishing entry voicelines + cinematic camera pan cutscenes on first visit to every Bab 3-7 sub-zone
+- Add 5 pivotal lore discovery cutscenes + Bima reaction voicelines (1 per chapter: Sendang 1966, Telegraf 1996, Tungku Insinerator, Perkemahan 1996, Petilasan Sesepuh 1966)
+- Persist subzones_intro_seen in QuestManager save/load so entry cutscenes play once per sub-zone
+- Fix Bab 4 sub-zone entry & return-to-hub spawn overwrite in main_controller.gd

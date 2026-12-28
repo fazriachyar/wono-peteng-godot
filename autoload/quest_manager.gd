@@ -209,6 +209,7 @@ var ch7_gamelan_done: bool = false
 var ch7_gamelan_supply_taken: bool = false
 var ch7_petilasan_done: bool = false
 var ch7_petilasan_supply_taken: bool = false
+var subzones_intro_seen: Array[String] = []
 var ch6_braziers_lit: Array[bool] = [false, false, false]
 var ch6_patok_states: Array[String] = ["", "", ""]
 var ch6_pending_patok_idx: int = -1
@@ -428,6 +429,7 @@ func reset_all() -> void:
 	ch7_gamelan_supply_taken = false
 	ch7_petilasan_done = false
 	ch7_petilasan_supply_taken = false
+	subzones_intro_seen.clear()
 	ch6_braziers_lit = [false, false, false]
 	ch6_patok_states = ["", "", ""]
 	ch6_pending_patok_idx = -1
@@ -622,6 +624,12 @@ func get_ch6_subzone_done_count() -> int:
 
 func get_ch7_subzone_done_count() -> int:
 	return (1 if ch7_akar_done else 0) + (1 if ch7_gamelan_done else 0) + (1 if ch7_petilasan_done else 0)
+
+func mark_subzone_intro_seen(cs_id: String) -> bool:
+	if cs_id.is_empty() or subzones_intro_seen.has(cs_id):
+		return false
+	subzones_intro_seen.append(cs_id)
+	return true
 
 
 func is_ch3_clues_done() -> bool:
@@ -4843,6 +4851,7 @@ func handle_story_action(action_id: String) -> bool:
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
 			_add_log("Prasasti Sendang Sela 1966", "Ukiran batu mencatat perjanjian lama tahun 1966: 18 nama keluarga pendiri dan siklus 15 tahun yang jatuh tepat saat lonceng magrib berhenti pukul 18:15. Kombinasi 1815 ini cocok dengan gembok Peti Arsip Kades di Balai Desa.")
 			GameManager.push_notification("Prasasti Sendang 1966 (%d/3)" % get_ch3_subzone_done_count(), "Ditemukan ukiran perjanjian 1966 dan kode waktu 18:15 (1815) untuk Peti Arsip Kades!", 6.5)
+			GameManager.cutscene_requested.emit("ch3_sub_sendang_reveal")
 			quest_updated.emit()
 			GameManager.save_game()
 
@@ -5253,6 +5262,7 @@ func handle_story_action(action_id: String) -> bool:
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
 			_add_log("Pita Telegraf Gardu Sinyal 1996", "Transmisi darurat operator gardu barat: 'Regu Polhut 1996 terputus di tikungan Rawa Paku Bumi. Atasan memerintahkan wesel utara dikunci dan lampu sinyal dimatikan total agar tak ada saksi.'")
 			GameManager.push_notification("Pita Telegraf 1996 (%d/3)" % get_ch4_subzone_done_count(), "Bukti perintah penguncian wesel utara untuk menutupi tragedi Regu Polhut 1996!", 6.5)
+			GameManager.cutscene_requested.emit("ch4_sub_sinyal_reveal")
 			quest_updated.emit()
 			GameManager.save_game()
 
@@ -5555,6 +5565,7 @@ func handle_story_action(action_id: String) -> bool:
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
 			_add_log("Sobekan Peta Tungku Insinerator", "Dari tumpukan kertas setengah hangus ditemukan sketsa tiga patok Paku Bumi di Rawa Paku Bumi: Patok Barat (Beringin Tua), Patok Tengah (Sumur Darah), dan Patok Timur (Batu Altar).")
 			GameManager.push_notification("Sobekan Peta 1966 (%d/3)" % get_ch5_subzone_done_count(), "Sketsa lokasi 3 titik Paku Bumi berhasil diselamatkan dari tungku pembakaran!", 6.5)
+			GameManager.cutscene_requested.emit("ch5_sub_garasi_reveal")
 			quest_updated.emit()
 			GameManager.save_game()
 
@@ -5662,6 +5673,7 @@ func handle_story_action(action_id: String) -> bool:
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
 			_add_log("Jurnal Komandan Regu Polhut 1996", "Malam gerhana 1996, kabut rawa berubah merah pekat saat salah satu patok Paku Bumi goyah. Regu Polhut (Bagus adik Pak Darma, Suyono, dan Tarto) terperangkap di pulau rawa sementara Hendra kabur duluan ke selatan membawa lentera hingga fajar.")
 			GameManager.push_notification("Jurnal Regu Polhut 1996 (%d/3)" % get_ch6_subzone_done_count(), "Terungkap malam gerhana 1996: Hendra kabur meninggalkan Bagus (adik Pak Darma), Suyono, dan Tarto.", 6.5)
+			GameManager.cutscene_requested.emit("ch6_sub_camp_reveal")
 			quest_updated.emit()
 			GameManager.save_game()
 
@@ -6080,6 +6092,7 @@ func handle_story_action(action_id: String) -> bool:
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
 			_add_log("Wasiat Sesepuh Kalirejo 1966", "Bila segel 1966 retak lagi, jangan hanya menghancurkan batu altar tanpa menenangkan kemenyan. Pilihlah dengan sadar: mengunci ulang demi desa, atau memutus kutukan selamanya.")
 			GameManager.push_notification("Wasiat Sesepuh 1966 (%d/3)" % get_ch7_subzone_done_count(), "Pesan terakhir para sesepuh 1966 tentang Keputusan Final telah dicatat!", 6.5)
+			GameManager.cutscene_requested.emit("ch7_sub_petilasan_reveal")
 			quest_updated.emit()
 			GameManager.save_game()
 
@@ -6331,6 +6344,7 @@ func serialize() -> Dictionary:
 		"ch7_gamelan_supply_taken": ch7_gamelan_supply_taken,
 		"ch7_petilasan_done": ch7_petilasan_done,
 		"ch7_petilasan_supply_taken": ch7_petilasan_supply_taken,
+		"subzones_intro_seen": subzones_intro_seen.duplicate(),
 		"ch6_braziers_lit": ch6_braziers_lit,
 		"ch6_patok_states": ch6_patok_states,
 		"ch6_guardian_left_aligned": ch6_guardian_left_aligned,
@@ -6584,6 +6598,13 @@ func deserialize(data: Dictionary) -> void:
 	ch7_gamelan_supply_taken = bool(data.get("ch7_gamelan_supply_taken", false))
 	ch7_petilasan_done = bool(data.get("ch7_petilasan_done", false))
 	ch7_petilasan_supply_taken = bool(data.get("ch7_petilasan_supply_taken", false))
+	subzones_intro_seen.clear()
+	var raw_sub_intro: Variant = data.get("subzones_intro_seen", [])
+	if raw_sub_intro is Array:
+		for s_item: Variant in raw_sub_intro:
+			var s_str: String = str(s_item)
+			if not s_str.is_empty() and not subzones_intro_seen.has(s_str):
+				subzones_intro_seen.append(s_str)
 	var past_ch6: bool = GameManager.current_chapter > GameManager.ChapterId.CHAPTER_6
 	ch6_guardian_left_aligned = bool(data.get("ch6_guardian_left_aligned", past_ch6))
 	ch6_guardian_right_aligned = bool(data.get("ch6_guardian_right_aligned", past_ch6))

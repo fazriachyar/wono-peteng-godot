@@ -501,6 +501,7 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 		if chapter == GameManager.ChapterId.CHAPTER_4:
 			var ch4_spawn_pos: Vector3 = Vector3(0.0, 0.0, 68.0)
 			var ch4_spawn_yaw: float = 0.0
+			var ch4_returned_sub: bool = (GameManager.ch4_return_from_subzone != 0)
 			if GameManager.ch4_sub_zone != GameManager.Ch4SubZone.STASIUN_HUB:
 				ch4_spawn_pos = Vector3(0.0, 0.0, 57.5)
 				ch4_spawn_yaw = 0.0
@@ -545,8 +546,9 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 				else:
 					call_deferred("_start_ch4_blockbuster_chase")
 			else:
-				var sy4_done_r: float = TerrainBuilder.height_at(-11.2, 1.8, false)
-				player.teleport_to(Vector3(-11.2, sy4_done_r + 0.15, 1.8), PI * 0.5)
+				if GameManager.ch4_sub_zone == GameManager.Ch4SubZone.STASIUN_HUB and not ch4_returned_sub:
+					var sy4_done_r: float = TerrainBuilder.height_at(-11.2, 1.8, false)
+					player.teleport_to(Vector3(-11.2, sy4_done_r + 0.15, 1.8), PI * 0.5)
 				player.unequip_right_item()
 				player.input_locked = false
 				player.visible = true
@@ -837,26 +839,70 @@ func _on_ch1_sub_zone_changed(_new_zone: GameManager.Ch1SubZone) -> void:
 func _on_ch3_sub_zone_changed(_new_zone: GameManager.Ch3SubZone) -> void:
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3:
 		_rebuild_world(GameManager.ChapterId.CHAPTER_3)
+		_maybe_trigger_subzone_entry_cutscene(GameManager.ChapterId.CHAPTER_3)
 
 
 func _on_ch4_sub_zone_changed(_new_zone: GameManager.Ch4SubZone) -> void:
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_4:
 		_rebuild_world(GameManager.ChapterId.CHAPTER_4)
+		_maybe_trigger_subzone_entry_cutscene(GameManager.ChapterId.CHAPTER_4)
 
 
 func _on_ch5_sub_zone_changed(_new_zone: GameManager.Ch5SubZone) -> void:
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5:
 		_rebuild_world(GameManager.ChapterId.CHAPTER_5)
+		_maybe_trigger_subzone_entry_cutscene(GameManager.ChapterId.CHAPTER_5)
 
 
 func _on_ch6_sub_zone_changed(_new_zone: GameManager.Ch6SubZone) -> void:
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_6:
 		_rebuild_world(GameManager.ChapterId.CHAPTER_6)
+		_maybe_trigger_subzone_entry_cutscene(GameManager.ChapterId.CHAPTER_6)
 
 
 func _on_ch7_sub_zone_changed(_new_zone: GameManager.Ch7SubZone) -> void:
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_7:
 		_rebuild_world(GameManager.ChapterId.CHAPTER_7)
+		_maybe_trigger_subzone_entry_cutscene(GameManager.ChapterId.CHAPTER_7)
+
+
+func _maybe_trigger_subzone_entry_cutscene(chapter: GameManager.ChapterId) -> void:
+	if GameManager.state != GameManager.GameState.PLAYING or GameManager.is_loading_save or _intro_active or _story_cs_active:
+		return
+	if _benchmark_runner != null and _benchmark_runner.active:
+		return
+	var cs_id: String = ""
+	match chapter:
+		GameManager.ChapterId.CHAPTER_3:
+			match GameManager.ch3_sub_zone:
+				GameManager.Ch3SubZone.LADANG_TEMBAKAU: cs_id = "ch3_sub_ladang_intro"
+				GameManager.Ch3SubZone.PEMAKAMAN_SENDANG: cs_id = "ch3_sub_sendang_intro"
+				GameManager.Ch3SubZone.POS_LERENG_SELATAN: cs_id = "ch3_sub_lereng_intro"
+		GameManager.ChapterId.CHAPTER_4:
+			match GameManager.ch4_sub_zone:
+				GameManager.Ch4SubZone.JALUR_GERBONG: cs_id = "ch4_sub_gerbong_intro"
+				GameManager.Ch4SubZone.MENARA_SINYAL: cs_id = "ch4_sub_sinyal_intro"
+				GameManager.Ch4SubZone.BENGKEL_LOKO: cs_id = "ch4_sub_bengkel_intro"
+		GameManager.ChapterId.CHAPTER_5:
+			match GameManager.ch5_sub_zone:
+				GameManager.Ch5SubZone.RUMAH_GENSET: cs_id = "ch5_sub_genset_intro"
+				GameManager.Ch5SubZone.MENARA_RADIO: cs_id = "ch5_sub_radio_intro"
+				GameManager.Ch5SubZone.GARASI_INSINERATOR: cs_id = "ch5_sub_garasi_intro"
+		GameManager.ChapterId.CHAPTER_6:
+			match GameManager.ch6_sub_zone:
+				GameManager.Ch6SubZone.PERKEMAHAN_1996: cs_id = "ch6_sub_camp_intro"
+				GameManager.Ch6SubZone.DERMAGA_TENGGELAM: cs_id = "ch6_sub_dermaga_intro"
+				GameManager.Ch6SubZone.SUMUR_TUA: cs_id = "ch6_sub_sumur_intro"
+		GameManager.ChapterId.CHAPTER_7:
+			match GameManager.ch7_sub_zone:
+				GameManager.Ch7SubZone.AKAR_BERINGIN: cs_id = "ch7_sub_akar_intro"
+				GameManager.Ch7SubZone.BALE_GAMELAN: cs_id = "ch7_sub_gamelan_intro"
+				GameManager.Ch7SubZone.PETILASAN_SESEPUH: cs_id = "ch7_sub_petilasan_intro"
+	if cs_id.is_empty():
+		return
+	if not QuestManager.mark_subzone_intro_seen(cs_id):
+		return
+	call_deferred("_start_story_cutscene", cs_id)
 
 
 func _should_bima_wear_backpack() -> bool:
@@ -2896,6 +2942,166 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_look_end = Vector3(0.0, y7_a + 1.4, -1.5)
 			AudioManager.play_sfx("res://assets/audio/sfx/seal_ritual_drone.ogg", -5.0, 0.02)
 			subtitle = "Bima: \"Ketiga lenteranya nyala! Kabutnya kebuka... itu altar segelnya di tengah!\""
+		"ch3_sub_ladang_intro":
+			_story_cs_duration = 13.5
+			var y_s3l: float = TerrainBuilder.height_at(0.0, -18.0, false)
+			_story_cs_cam_start = Vector3(-9.0, TerrainBuilder.height_at(-9.0, 32.0, false) + 4.4, 32.0)
+			_story_cs_cam_end = Vector3(7.5, TerrainBuilder.height_at(7.5, 10.0, false) + 3.4, 10.0)
+			_story_cs_look_start = Vector3(0.0, y_s3l + 2.4, -22.0)
+			_story_cs_look_end = Vector3(0.0, y_s3l + 2.0, -31.0)
+			subtitle = "Bima: \"Sunyi banget ladang tembakau ini... kayak ditinggal buru-buru. Los pengeringan di ujung sana masih berdiri, coba cek ke dalam deh, siapa tahu warga ninggalin catatan.\""
+		"ch3_sub_sendang_intro":
+			_story_cs_duration = 13.27
+			var y_s3s: float = TerrainBuilder.height_at(0.0, -24.0, false)
+			_story_cs_cam_start = Vector3(8.5, TerrainBuilder.height_at(8.5, 30.0, false) + 4.2, 30.0)
+			_story_cs_cam_end = Vector3(-6.5, TerrainBuilder.height_at(-6.5, 8.0, false) + 3.2, 8.0)
+			_story_cs_look_start = Vector3(0.0, y_s3s + 1.8, -18.0)
+			_story_cs_look_end = Vector3(0.0, y_s3s + 1.6, -27.2)
+			subtitle = "Bima: \"Hawanya langsung dingin pas masuk area makam. Di ujung jalur itu kayaknya sendang keramat yang warga omongin. Pelan-pelan aja, lihat ada batu prasasti atau nggak di pinggir air.\""
+		"ch3_sub_lereng_intro":
+			_story_cs_duration = 12.83
+			var y_s3p: float = TerrainBuilder.height_at(-6.8, -24.4, false)
+			_story_cs_cam_start = Vector3(8.0, TerrainBuilder.height_at(8.0, 28.0, false) + 4.8, 28.0)
+			_story_cs_cam_end = Vector3(-4.0, TerrainBuilder.height_at(-4.0, 6.0, false) + 3.6, 6.0)
+			_story_cs_look_start = Vector3(-4.0, y_s3p + 2.2, -18.0)
+			_story_cs_look_end = Vector3(-6.8, y_s3p + 1.8, -24.4)
+			subtitle = "Bima: \"Anginnya kenceng banget di lereng selatan. Itu pos rondanya di depan... aneh, jalur keluar dukuh malah dirantai begini. Harus dicek meja di dalam pos, pasti ada surat perintahnya.\""
+		"ch4_sub_gerbong_intro":
+			_story_cs_duration = 13.11
+			var y_s4g: float = TerrainBuilder.height_at(0.0, -26.0, false)
+			_story_cs_cam_start = Vector3(-8.5, TerrainBuilder.height_at(-8.5, 32.0, false) + 4.4, 32.0)
+			_story_cs_cam_end = Vector3(7.0, TerrainBuilder.height_at(7.0, 8.0, false) + 3.4, 8.0)
+			_story_cs_look_start = Vector3(0.0, y_s4g + 2.0, -16.0)
+			_story_cs_look_end = Vector3(0.0, y_s4g + 2.0, -33.6)
+			subtitle = "Bima: \"Deretan gerbong kayu tua semua... udah puluhan tahun mangkrak di rel mati ini. Coba susuri sampai gerbong paling ujung, kali aja manifest muatannya masih kebaca.\""
+		"ch4_sub_sinyal_intro":
+			_story_cs_duration = 14.4
+			var y_s4s: float = TerrainBuilder.height_at(0.0, -30.5, false)
+			_story_cs_cam_start = Vector3(9.0, TerrainBuilder.height_at(9.0, 26.0, false) + 5.2, 26.0)
+			_story_cs_cam_end = Vector3(-6.5, TerrainBuilder.height_at(-6.5, 4.0, false) + 4.4, 4.0)
+			_story_cs_look_start = Vector3(0.0, y_s4s + 3.6, -24.0)
+			_story_cs_look_end = Vector3(0.0, y_s4s + 2.8, -30.5)
+			subtitle = "Bima: \"Gardu sinyalnya lumayan tinggi juga di atas bukit. Dari sini semua jalur wesel kelihatan jelas. Coba naik dan cek mesin telegrafnya, siapa tahu log tahun sembilan enam masih nyangkut.\""
+		"ch4_sub_bengkel_intro":
+			_story_cs_duration = 13.81
+			var y_s4b: float = TerrainBuilder.height_at(3.2, -32.4, false)
+			_story_cs_cam_start = Vector3(-8.0, TerrainBuilder.height_at(-8.0, 30.0, false) + 4.6, 30.0)
+			_story_cs_cam_end = Vector3(7.5, TerrainBuilder.height_at(7.5, 8.0, false) + 3.6, 8.0)
+			_story_cs_look_start = Vector3(0.0, y_s4b + 2.5, -20.0)
+			_story_cs_look_end = Vector3(3.2, y_s4b + 2.0, -32.4)
+			subtitle = "Bima: \"Bau karat sama oli lama masih nyengat banget di bengkel ini. Meja mekaniknya di bagian dalam bangsal... coba cari buku servis loko, mungkin ada petunjuk soal jalur terowongan.\""
+		"ch5_sub_genset_intro":
+			_story_cs_duration = 11.68
+			var y_s5g: float = TerrainBuilder.height_at(0.2, -28.6, false)
+			_story_cs_cam_start = Vector3(-8.5, TerrainBuilder.height_at(-8.5, 28.0, false) + 4.5, 28.0)
+			_story_cs_cam_end = Vector3(7.5, TerrainBuilder.height_at(7.5, 6.0, false) + 3.4, 6.0)
+			_story_cs_look_start = Vector3(0.0, y_s5g + 2.2, -20.0)
+			_story_cs_look_end = Vector3(0.2, y_s5g + 1.8, -28.6)
+			subtitle = "Bima: \"Dengungan kabelnya masih terasa samar. Ini rumah genset utama Pos Induk... pasti ada buku catatan teknisi di dalam gardu soal jaringan listrik kantor ini.\""
+		"ch5_sub_radio_intro":
+			_story_cs_duration = 13.07
+			var y_s5r: float = TerrainBuilder.height_at(-2.5, -32.2, false)
+			_story_cs_cam_start = Vector3(9.5, TerrainBuilder.height_at(9.5, 28.0, false) + 5.6, 28.0)
+			_story_cs_cam_end = Vector3(-7.0, TerrainBuilder.height_at(-7.0, 6.0, false) + 4.4, 6.0)
+			_story_cs_look_start = Vector3(0.0, y_s5r + 6.5, -28.0)
+			_story_cs_look_end = Vector3(-2.5, y_s5r + 2.4, -32.2)
+			subtitle = "Bima: \"Menara pemancarnya tinggi banget, nyaris ketutup kabut. Kabin operatornya di bawah kaki menara itu. Kalau transmisi tahun sembilan enam diputus dari sini, log frekuensinya pasti ada di dalam.\""
+		"ch5_sub_garasi_intro":
+			_story_cs_duration = 14.73
+			var y_s5i: float = TerrainBuilder.height_at(7.65, -24.55, false)
+			_story_cs_cam_start = Vector3(-7.5, TerrainBuilder.height_at(-7.5, 28.0, false) + 4.5, 28.0)
+			_story_cs_cam_end = Vector3(9.0, TerrainBuilder.height_at(9.0, 6.0, false) + 3.5, 6.0)
+			_story_cs_look_start = Vector3(0.0, y_s5i + 2.2, -20.0)
+			_story_cs_look_end = Vector3(7.65, y_s5i + 1.8, -24.55)
+			subtitle = "Bima: \"Bau asap kertas kebakar... masih belum hilang sepenuhnya. Di sebelah timur garasi dinas itu ada tungku insinerator. Cepat cek ke sana sebelum semua berkasnya beneran jadi abu.\""
+		"ch6_sub_camp_intro":
+			_story_cs_duration = 13.4
+			var y_s6c: float = TerrainBuilder.height_at(0.6, -31.6, false)
+			_story_cs_cam_start = Vector3(-8.0, TerrainBuilder.height_at(-8.0, 28.0, false) + 4.2, 28.0)
+			_story_cs_cam_end = Vector3(7.0, TerrainBuilder.height_at(7.0, 6.0, false) + 3.2, 6.0)
+			_story_cs_look_start = Vector3(0.0, y_s6c + 1.8, -20.0)
+			_story_cs_look_end = Vector3(0.6, y_s6c + 1.6, -31.6)
+			subtitle = "Bima: \"Ini titik perkemahan terakhir Regu Polhut sembilan enam... tenda-tendanya udah lapuk ketelan rawa. Coba periksa tenda utama di ujung titian, mungkin jurnal komandan regunya masih ada.\""
+		"ch6_sub_dermaga_intro":
+			_story_cs_duration = 15.09
+			var y_s6d: float = TerrainBuilder.height_at(-3.2, -32.4, false)
+			_story_cs_cam_start = Vector3(8.5, TerrainBuilder.height_at(8.5, 28.0, false) + 4.0, 28.0)
+			_story_cs_cam_end = Vector3(-7.0, TerrainBuilder.height_at(-7.0, 6.0, false) + 3.0, 6.0)
+			_story_cs_look_start = Vector3(0.0, y_s6d + 1.6, -18.0)
+			_story_cs_look_end = Vector3(-3.2, y_s6d + 1.4, -32.4)
+			subtitle = "Bima: \"Jembatan kayunya udah separuh tenggelam, licin banget. Di ujung dermaga sana ada bangkai perahu tua. Hati-hati melangkah, lihat apa yang masih tersisa di dekat perahu itu.\""
+		"ch6_sub_sumur_intro":
+			_story_cs_duration = 14.35
+			var y_s6s: float = TerrainBuilder.height_at(0.0, -34.4, false)
+			_story_cs_cam_start = Vector3(-9.0, TerrainBuilder.height_at(-9.0, 28.0, false) + 4.8, 28.0)
+			_story_cs_cam_end = Vector3(7.5, TerrainBuilder.height_at(7.5, 6.0, false) + 3.8, 6.0)
+			_story_cs_look_start = Vector3(0.0, y_s6s + 2.6, -24.0)
+			_story_cs_look_end = Vector3(0.0, y_s6s + 2.0, -34.4)
+			subtitle = "Bima: \"Nggak nyangka ada reruntuhan candi setua ini di tengah rawa... lumutnya tebal banget. Di pelataran dekat sumur tua itu kayaknya ada prasasti batu, harus kubaca dulu.\""
+		"ch7_sub_akar_intro":
+			_story_cs_duration = 15.94
+			var y_s7a: float = TerrainBuilder.height_at(0.0, -26.2, false)
+			_story_cs_cam_start = Vector3(-7.5, TerrainBuilder.height_at(-7.5, 28.0, false) + 4.4, 28.0)
+			_story_cs_cam_end = Vector3(6.5, TerrainBuilder.height_at(6.5, 6.0, false) + 3.4, 6.0)
+			_story_cs_look_start = Vector3(0.0, y_s7a + 2.4, -16.0)
+			_story_cs_look_end = Vector3(0.0, y_s7a + 2.0, -26.2)
+			subtitle = "Bima: \"Akar-akar beringinnya gede banget sampai membentuk lorong sendiri... udara di sini berat. Terus masuk ke ruang akar inti, aku harus tahu gimana akar ini nyambung ke segel.\""
+		"ch7_sub_gamelan_intro":
+			_story_cs_duration = 15.21
+			var y_s7g: float = TerrainBuilder.height_at(0.0, -23.6, false)
+			_story_cs_cam_start = Vector3(8.0, TerrainBuilder.height_at(8.0, 26.0, false) + 4.4, 26.0)
+			_story_cs_cam_end = Vector3(-6.5, TerrainBuilder.height_at(-6.5, 6.0, false) + 3.2, 6.0)
+			_story_cs_look_start = Vector3(0.0, y_s7g + 2.2, -16.0)
+			_story_cs_look_end = Vector3(0.0, y_s7g + 1.8, -23.6)
+			subtitle = "Bima: \"Bale gamelannya masih utuh di tengah hutan segelap ini... merinding juga lihat gong perunggu sebesar itu. Coba dekati, mungkin ada catatan soal kidung tolak balanya.\""
+		"ch7_sub_petilasan_intro":
+			_story_cs_duration = 11.46
+			var y_s7p: float = TerrainBuilder.height_at(0.0, -26.1, false)
+			_story_cs_cam_start = Vector3(-8.0, TerrainBuilder.height_at(-8.0, 26.0, false) + 4.8, 26.0)
+			_story_cs_cam_end = Vector3(6.5, TerrainBuilder.height_at(6.5, 6.0, false) + 3.8, 6.0)
+			_story_cs_look_start = Vector3(0.0, y_s7p + 2.6, -18.0)
+			_story_cs_look_end = Vector3(0.0, y_s7p + 2.0, -26.1)
+			subtitle = "Bima: \"Undakan batu ini mengarah ke petilasan para sesepuh tahun enam enam. Sebelum balik ke Pendopo Inti, aku perlu baca wasiat terakhir mereka di atas altar sana.\""
+		"ch3_sub_sendang_reveal":
+			_story_cs_duration = 14.72
+			_story_cs_cam_start = p_pos + Vector3(0.0, 1.85, 0.0) - fwd * 2.4 + side * 1.9
+			_story_cs_cam_end = p_pos + Vector3(0.0, 1.55, 0.0) - fwd * 1.9 - side * 1.6
+			_story_cs_look_start = p_pos + Vector3(0.0, 1.25, 0.0) + fwd * 1.6
+			_story_cs_look_end = p_pos + Vector3(0.0, 1.15, 0.0) + fwd * 1.8
+			GameManager.horror_pulse.emit(0.45)
+			subtitle = "Bima: \"Delapan belas nama keluarga pendiri, siklus lima belas tahun, dan lonceng berhenti jam 18:15... 1815! Ini pasti kode gembok peti arsip di Balai Desa.\""
+		"ch4_sub_sinyal_reveal":
+			_story_cs_duration = 9.37
+			_story_cs_cam_start = p_pos + Vector3(0.0, 1.75, 0.0) - fwd * 2.1 + side * 1.6
+			_story_cs_cam_end = p_pos + Vector3(0.0, 1.60, 0.0) - fwd * 1.8 - side * 1.4
+			_story_cs_look_start = p_pos + Vector3(0.0, 1.25, 0.0) + fwd * 1.4
+			_story_cs_look_end = p_pos + Vector3(0.0, 1.20, 0.0) + fwd * 1.5
+			GameManager.horror_pulse.emit(0.55)
+			subtitle = "Bima: \"Jadi wesel utara sengaja dikunci dan lampu sinyal dimatiin biar nggak ada saksi waktu regu '96 terjebak... mereka beneran ditutup-tutupi dari atas.\""
+		"ch5_sub_garasi_reveal":
+			_story_cs_duration = 10.46
+			_story_cs_cam_start = p_pos + Vector3(0.0, 1.85, 0.0) - fwd * 2.3 + side * 1.8
+			_story_cs_cam_end = p_pos + Vector3(0.0, 1.55, 0.0) - fwd * 1.9 - side * 1.5
+			_story_cs_look_start = p_pos + Vector3(0.0, 1.20, 0.0) + fwd * 1.5
+			_story_cs_look_end = p_pos + Vector3(0.0, 1.15, 0.0) + fwd * 1.7
+			GameManager.horror_pulse.emit(0.45)
+			subtitle = "Bima: \"Untung belum kebakar habis! Di sobekan peta ini jelas tertulis tiga Paku Bumi di rawa: Beringin Tua, Sumur Darah, sama Batu Altar. Peta ini bakal nyelametin kita nanti.\""
+		"ch6_sub_camp_reveal":
+			_story_cs_duration = 17.18
+			_story_cs_cam_start = p_pos + Vector3(0.0, 1.85, 0.0) - fwd * 2.4 + side * 1.8
+			_story_cs_cam_end = p_pos + Vector3(0.0, 1.60, 0.0) - fwd * 2.0 - side * 1.6
+			_story_cs_look_start = p_pos + Vector3(0.0, 1.20, 0.0) + fwd * 1.5
+			_story_cs_look_end = p_pos + Vector3(0.0, 1.15, 0.0) + fwd * 1.7
+			GameManager.horror_pulse.emit(0.62)
+			subtitle = "Bima: \"Jadi malam gerhana '96 itu... Pak Hendra kabur duluan ninggalin Bagus, adiknya Pak Darma, bareng Suyono dan Tarto di rawa ini. Pantes Pak Darma nggak pernah mau percaya sama dinas lagi.\""
+		"ch7_sub_petilasan_reveal":
+			_story_cs_duration = 11.9
+			_story_cs_cam_start = p_pos + Vector3(0.0, 2.05, 0.0) - fwd * 2.6 + side * 2.0
+			_story_cs_cam_end = p_pos + Vector3(0.0, 1.70, 0.0) - fwd * 2.1 - side * 1.8
+			_story_cs_look_start = p_pos + Vector3(0.0, 1.35, 0.0) + fwd * 1.7
+			_story_cs_look_end = p_pos + Vector3(0.0, 1.25, 0.0) + fwd * 1.9
+			GameManager.horror_pulse.emit(0.58)
+			subtitle = "Bima: \"Mengunci ulang demi desa, atau memutus kutukan ini selamanya... semua sekarang ada di tanganku. Ayo balik ke Pendopo Inti dan selesaikan ini.\""
 		_:
 			_finish_story_cutscene()
 			return
@@ -2936,6 +3142,26 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 		"ch5_hendra_key_handoff": "res://assets/audio/voices/voice_ch5_hendra_decision.ogg",
 		"ch6_pursuit_awakening": "res://assets/audio/voices/voice_ch6_pursuit_start.ogg",
 		"ch7_altar_awakening": "res://assets/audio/voices/voice_ch7_altar_open.ogg",
+		"ch3_sub_ladang_intro": "res://assets/audio/voices/voice_bima_sub_ch3_ladang.ogg",
+		"ch3_sub_sendang_intro": "res://assets/audio/voices/voice_bima_sub_ch3_sendang.ogg",
+		"ch3_sub_lereng_intro": "res://assets/audio/voices/voice_bima_sub_ch3_lereng.ogg",
+		"ch4_sub_gerbong_intro": "res://assets/audio/voices/voice_bima_sub_ch4_gerbong.ogg",
+		"ch4_sub_sinyal_intro": "res://assets/audio/voices/voice_bima_sub_ch4_sinyal.ogg",
+		"ch4_sub_bengkel_intro": "res://assets/audio/voices/voice_bima_sub_ch4_bengkel.ogg",
+		"ch5_sub_genset_intro": "res://assets/audio/voices/voice_bima_sub_ch5_genset.ogg",
+		"ch5_sub_radio_intro": "res://assets/audio/voices/voice_bima_sub_ch5_radio.ogg",
+		"ch5_sub_garasi_intro": "res://assets/audio/voices/voice_bima_sub_ch5_garasi.ogg",
+		"ch6_sub_camp_intro": "res://assets/audio/voices/voice_bima_sub_ch6_camp.ogg",
+		"ch6_sub_dermaga_intro": "res://assets/audio/voices/voice_bima_sub_ch6_dermaga.ogg",
+		"ch6_sub_sumur_intro": "res://assets/audio/voices/voice_bima_sub_ch6_sumur.ogg",
+		"ch7_sub_akar_intro": "res://assets/audio/voices/voice_bima_sub_ch7_akar.ogg",
+		"ch7_sub_gamelan_intro": "res://assets/audio/voices/voice_bima_sub_ch7_gamelan.ogg",
+		"ch7_sub_petilasan_intro": "res://assets/audio/voices/voice_bima_sub_ch7_petilasan.ogg",
+		"ch3_sub_sendang_reveal": "res://assets/audio/voices/voice_bima_reveal_ch3_sendang.ogg",
+		"ch4_sub_sinyal_reveal": "res://assets/audio/voices/voice_bima_reveal_ch4_sinyal.ogg",
+		"ch5_sub_garasi_reveal": "res://assets/audio/voices/voice_bima_reveal_ch5_garasi.ogg",
+		"ch6_sub_camp_reveal": "res://assets/audio/voices/voice_bima_reveal_ch6_camp.ogg",
+		"ch7_sub_petilasan_reveal": "res://assets/audio/voices/voice_bima_reveal_ch7_petilasan.ogg",
 	}
 	if cs_voice_map.has(cutscene_id) and not AudioManager.is_voice_playing():
 		AudioManager.play_voice(str(cs_voice_map[cutscene_id]), -1.5)
