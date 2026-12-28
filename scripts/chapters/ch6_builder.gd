@@ -415,6 +415,71 @@ static func build(world_root: Node3D) -> void:
 	ChapterHelpers.apply_prop_cull(swamp_props, 62.0, 1.20, 34.0)
 	ChapterHelpers.apply_prop_cull(gate_root, 68.0, 1.25, 38.0)
 
+	# 3 Gerbang Sub-Zona Eksplorasi Rawa Paku Bumi (bertekstur PBR penuh)
+	var mat_g6_wood: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/forbidden_gate_wood.png", Color(0.64, 0.58, 0.52), 0.90, 0.0, Vector3(1.5, 1.5, 1.5),
+		"res://assets/textures/forbidden_gate_wood_normal.png", "res://assets/textures/forbidden_gate_wood_orm.png"
+	)
+	var mat_g6_stone: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/gate_volcanic_stone.jpg", Color(0.68, 0.66, 0.64), 0.92, 0.0, Vector3(1.5, 1.5, 1.5),
+		"res://assets/textures/gate_volcanic_stone_normal.png", "res://assets/textures/gate_volcanic_stone_orm.png"
+	)
+	var mat_g6_bark: StandardMaterial3D = ChapterHelpers.make_material(
+		"res://assets/textures/mossy_bark.png", Color(0.66, 0.66, 0.60), 0.94, 0.0, Vector3(1.5, 1.5, 1.5),
+		"res://assets/textures/mossy_bark_normal.png", "res://assets/textures/mossy_bark_orm.png"
+	)
+	var ch6_gates: Array[Dictionary] = [
+		{
+			"name": "Ch6GateCamp",
+			"x": 56.0,
+			"z": 22.0,
+			"rot_y": -90.0,
+			"action": "ch6_enter_camp",
+			"prompt": "Menuju Perkemahan Survei Polhut 1996",
+			"mat_post": mat_g6_wood,
+		},
+		{
+			"name": "Ch6GateDermaga",
+			"x": -56.0,
+			"z": 22.0,
+			"rot_y": 90.0,
+			"action": "ch6_enter_dermaga",
+			"prompt": "Menuju Dermaga Perahu Tenggelam & Rawa Bakau",
+			"mat_post": mat_g6_bark,
+		},
+		{
+			"name": "Ch6GateSumur",
+			"x": 38.0,
+			"z": -38.0,
+			"rot_y": -45.0,
+			"action": "ch6_enter_sumur",
+			"prompt": "Menuju Reruntuhan Candi & Sumur Darah Tua",
+			"mat_post": mat_g6_stone,
+		},
+	]
+	for sg6: Dictionary in ch6_gates:
+		var gx6: float = float(sg6["x"])
+		var gz6: float = float(sg6["z"])
+		var gy6: float = TerrainBuilder.height_at(gx6, gz6, false)
+		var gn6: Node3D = Node3D.new()
+		gn6.name = str(sg6["name"])
+		gn6.position = Vector3(gx6, gy6, gz6)
+		gn6.rotation_degrees.y = float(sg6["rot_y"])
+		swamp_root.add_child(gn6)
+		var mp6: StandardMaterial3D = sg6["mat_post"] as StandardMaterial3D
+		ChapterHelpers.add_box(gn6, "PostL", Vector3(-1.95, 1.65, 0.0), Vector3(0.36, 3.3, 0.36), mp6, true)
+		ChapterHelpers.add_box(gn6, "PostR", Vector3(1.95, 1.65, 0.0), Vector3(0.36, 3.3, 0.36), mp6, true)
+		ChapterHelpers.add_box(gn6, "Beam", Vector3(0.0, 3.25, 0.0), Vector3(4.5, 0.30, 0.36), mat_g6_wood, false)
+		var lg6: OmniLight3D = OmniLight3D.new()
+		lg6.position = Vector3(0.0, 2.7, 0.48)
+		lg6.light_color = Color(1.0, 0.54, 0.22)
+		lg6.light_energy = 1.45
+		lg6.omni_range = 8.5
+		lg6.shadow_enabled = false
+		gn6.add_child(lg6)
+		ChapterHelpers.add_interactable(gn6, str(sg6["action"]), str(sg6["prompt"]), Vector3(0.0, 1.25, 0.0), Vector3(3.6, 2.6, 2.4))
+		ChapterHelpers.apply_prop_cull(gn6, 66.0, 1.2, 38.0)
+
 	world_root.set_meta("ch6_refs", {
 		"patok_pillars": patok_pillars,
 		"patok_lights": patok_lights,

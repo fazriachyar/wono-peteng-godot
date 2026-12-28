@@ -1166,6 +1166,12 @@ func _is_excluded_for_grass(x: float, z: float, is_ch2: bool) -> bool:
 			if absf(x) < 5.0 and z > 30.0 and z < 46.0:
 				return true
 			return absf(x) > 74.0 or absf(z) > 74.0
+		if TerrainBuilder.active_chapter == 6 and TerrainBuilder.ch6_sub_zone_id > 0:
+			if absf(x) < 10.0 and z > -46.0 and z < 70.0:
+				return true
+			if Vector2(x, z - 62.0).length() < 9.5 or Vector2(x, z + 30.0).length() < 16.5:
+				return true
+			return absf(x) > 54.0 or z > 78.0 or z < -54.0
 		if TerrainBuilder.active_chapter == 6:
 			for pt6g: Vector2 in [Vector2(0.0, 56.0), Vector2(-42.0, 10.0), Vector2(0.0, -8.0), Vector2(42.0, 10.0), Vector2(0.0, -64.0)]:
 				if Vector2(x, z).distance_to(pt6g) < 11.5:
@@ -1322,6 +1328,12 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 			if absf(x) < 7.0 and z > 30.0 and z < 52.0:
 				return true
 			return absf(x) > 74.0 or absf(z) > 74.0
+		if TerrainBuilder.active_chapter == 6 and TerrainBuilder.ch6_sub_zone_id > 0:
+			if absf(x) < 12.0 and z > -48.0 and z < 72.0:
+				return true
+			if Vector2(x, z - 62.0).length() < 12.0 or Vector2(x, z + 30.0).length() < 18.5:
+				return true
+			return absf(x) > 58.0 or z > 82.0 or z < -58.0
 		if TerrainBuilder.active_chapter == 6:
 			for pt6t: Vector2 in [Vector2(0.0, 56.0), Vector2(-42.0, 10.0), Vector2(0.0, -8.0), Vector2(42.0, 10.0), Vector2(0.0, -64.0)]:
 				if Vector2(x, z).distance_to(pt6t) < 13.5:

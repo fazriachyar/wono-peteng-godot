@@ -214,6 +214,7 @@ func _ready() -> void:
 	GameManager.ch3_sub_zone_changed.connect(_on_ch3_sub_zone_changed)
 	GameManager.ch4_sub_zone_changed.connect(_on_ch4_sub_zone_changed)
 	GameManager.ch5_sub_zone_changed.connect(_on_ch5_sub_zone_changed)
+	GameManager.ch6_sub_zone_changed.connect(_on_ch6_sub_zone_changed)
 	GameManager.cutscene_requested.connect(_on_cutscene_requested)
 	QuestManager.quest_updated.connect(_sync_ch1_day_props)
 	QuestManager.ch7_boss_attacked.connect(_on_ch7_boss_attacked)
@@ -421,6 +422,7 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	TerrainBuilder.ch3_sub_zone_id = int(GameManager.ch3_sub_zone) if is_ch3 else 0
 	TerrainBuilder.ch4_sub_zone_id = int(GameManager.ch4_sub_zone) if chapter == GameManager.ChapterId.CHAPTER_4 else 0
 	TerrainBuilder.ch5_sub_zone_id = int(GameManager.ch5_sub_zone) if chapter == GameManager.ChapterId.CHAPTER_5 else 0
+	TerrainBuilder.ch6_sub_zone_id = int(GameManager.ch6_sub_zone) if chapter == GameManager.ChapterId.CHAPTER_6 else 0
 	TerrainBuilder.build_terrain(world_root, is_ch2)
 	var built: Dictionary = WorldBuilder.build_chapter(chapter, world_root)
 	if forest_spawner != null and forest_spawner.has_method("populate_forest"):
@@ -596,16 +598,38 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 			AudioManager.play_ambient("res://assets/audio/sfx/amb_swamp_night.ogg", -13.5)
 			_sync_ch7_props()
 		elif chapter == GameManager.ChapterId.CHAPTER_6:
-			var sy6: float = TerrainBuilder.height_at(0.0, 56.0, false)
-			player.teleport_to(Vector3(0.0, sy6 + 0.15, 56.0), 0.0)
+			var ch6_spawn_pos: Vector3 = Vector3(0.0, 0.0, 56.0)
+			var ch6_spawn_yaw: float = 0.0
+			if GameManager.ch6_sub_zone != GameManager.Ch6SubZone.RAWA_HUB:
+				ch6_spawn_pos = Vector3(0.0, 0.0, 57.5)
+				ch6_spawn_yaw = 0.0
+			elif GameManager.ch6_return_from_subzone == 1:
+				ch6_spawn_pos = Vector3(52.0, 0.0, 22.0)
+				ch6_spawn_yaw = 90.0
+				GameManager.ch6_return_from_subzone = 0
+			elif GameManager.ch6_return_from_subzone == 2:
+				ch6_spawn_pos = Vector3(-52.0, 0.0, 22.0)
+				ch6_spawn_yaw = -90.0
+				GameManager.ch6_return_from_subzone = 0
+			elif GameManager.ch6_return_from_subzone == 3:
+				ch6_spawn_pos = Vector3(34.5, 0.0, -34.5)
+				ch6_spawn_yaw = 135.0
+				GameManager.ch6_return_from_subzone = 0
+			ch6_spawn_pos.y = TerrainBuilder.height_at(ch6_spawn_pos.x, ch6_spawn_pos.z, false) + 0.15
+			player.teleport_to(ch6_spawn_pos, ch6_spawn_yaw)
 			if world_root.has_meta("ch6_refs"):
 				_ch6_refs = world_root.get_meta("ch6_refs") as Dictionary
-			var stalker6: Ch6DarmaStalker = _ch6_refs.get("stalker", null) as Ch6DarmaStalker
-			if is_instance_valid(stalker6):
-				stalker6.bind_player(player)
+			if GameManager.ch6_sub_zone == GameManager.Ch6SubZone.RAWA_HUB:
+				var stalker6: Ch6DarmaStalker = _ch6_refs.get("stalker", null) as Ch6DarmaStalker
+				if is_instance_valid(stalker6):
+					stalker6.bind_player(player)
 			AudioManager.play_music("res://assets/audio/music/music_ch6_swamp.ogg", -13.5, "res://assets/audio/music/music_ch2_forest.ogg")
-			AudioManager.play_ambient("res://assets/audio/sfx/amb_swamp_night.ogg", -13.0)
-			_sync_ch6_props()
+			var ch6_amb: String = "res://assets/audio/sfx/amb_swamp_night.ogg"
+			if GameManager.ch6_sub_zone == GameManager.Ch6SubZone.SUMUR_TUA:
+				ch6_amb = "res://assets/audio/sfx/amb_canyon_wind.ogg"
+			AudioManager.play_ambient(ch6_amb, -13.0)
+			if GameManager.ch6_sub_zone == GameManager.Ch6SubZone.RAWA_HUB:
+				_sync_ch6_props()
 	elif is_ch2:
 		var sy: float = TerrainBuilder.height_at(0.0, -108.0, true)
 		player.teleport_to(Vector3(0.0, sy + 0.35, -108.0), PI)
@@ -803,6 +827,11 @@ func _on_ch5_sub_zone_changed(_new_zone: GameManager.Ch5SubZone) -> void:
 		_rebuild_world(GameManager.ChapterId.CHAPTER_5)
 
 
+func _on_ch6_sub_zone_changed(_new_zone: GameManager.Ch6SubZone) -> void:
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_6:
+		_rebuild_world(GameManager.ChapterId.CHAPTER_6)
+
+
 func _should_bima_wear_backpack() -> bool:
 	if int(GameManager.current_chapter) >= int(GameManager.ChapterId.CHAPTER_2):
 		return true
@@ -857,6 +886,7 @@ func _on_state_changed(new_state: GameManager.GameState) -> void:
 		GameManager.ch3_sub_zone = GameManager.Ch3SubZone.DUKUH_SELA_HUB
 		GameManager.ch4_sub_zone = GameManager.Ch4SubZone.STASIUN_HUB
 		GameManager.ch5_sub_zone = GameManager.Ch5SubZone.POS_INDUK_HUB
+		GameManager.ch6_sub_zone = GameManager.Ch6SubZone.RAWA_HUB
 		_rebuild_world(GameManager.ChapterId.CHAPTER_1)
 	_ensure_menu_diorama()
 	var diorama_root: Node3D = _menu_diorama.get("root", null) as Node3D
@@ -4651,7 +4681,7 @@ func _sync_ch5_props() -> void:
 
 
 func _sync_ch6_props() -> void:
-	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_6 or _ch6_refs.is_empty():
+	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_6 or GameManager.ch6_sub_zone != GameManager.Ch6SubZone.RAWA_HUB or _ch6_refs.is_empty():
 		return
 	var pillars6: Array = _ch6_refs.get("patok_pillars", []) as Array
 	var lights6: Array = _ch6_refs.get("patok_lights", []) as Array
@@ -6899,7 +6929,7 @@ func _get_current_location_label() -> String:
 		GameManager.ChapterId.CHAPTER_5:
 			return GameManager.get_ch5_sub_zone_name()
 		GameManager.ChapterId.CHAPTER_6:
-			return "Rawa Paku Bumi"
+			return GameManager.get_ch6_sub_zone_name()
 		GameManager.ChapterId.CHAPTER_7:
 			return "Inti Wono Peteng"
 		_:

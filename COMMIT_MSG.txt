@@ -1,1 +1,1 @@
-v1.3.108 (v392): Ekspansi eksplorasi Bab 3, Bab 4 & Bab 5 (3 sub-zona Pos Induk Kehutanan bertekstur PBR penuh) + volume langkah kaki lebih pelan
+v1.3.109 (v393): Ekspansi eksplorasi Bab 3, Bab 4, Bab 5 & Bab 6 (3 sub-zona Rawa Paku Bumi bertekstur PBR penuh) + volume langkah kaki lebih pelan

@@ -18,6 +18,7 @@ static var ch1_sub_zone_id: int = 0
 static var ch3_sub_zone_id: int = 0
 static var ch4_sub_zone_id: int = 0
 static var ch5_sub_zone_id: int = 0
+static var ch6_sub_zone_id: int = 0
 
 static var _noise_hills: FastNoiseLite
 static var _noise_micro: FastNoiseLite
@@ -457,6 +458,27 @@ static func height_at(x: float, z: float, is_ch2: bool) -> float:
 			# Celah jalan masuk selatan tetap landai
 			var south_gap: float = (1.0 - smoothstep(5.0, 11.0, absf(x))) * smoothstep(30.0, 40.0, z)
 			return (w7 * flat7 + caldera7) * (1.0 - south_gap * 0.85)
+		if active_chapter == 6 and ch6_sub_zone_id > 0:
+			# Sub-zona eksplorasi Rawa Paku Bumi (6A Perkemahan 1996, 6B Dermaga Tenggelam, 6C Reruntuhan Sumur Tua)
+			var path_s6: float = smoothstep(2.6, 6.0, absf(x))
+			var pad_s6: float = 1.0
+			var pads_s6: Array[Vector3] = [
+				Vector3(0.0, 62.0, 10.5),
+				Vector3(0.0, -30.0, 16.5),
+			]
+			for ps6: Vector3 in pads_s6:
+				pad_s6 *= smoothstep(ps6.z * 0.55, ps6.z, Vector2(x - ps6.x, z - ps6.y).length())
+			var slope_s6: float = 0.0
+			if ch6_sub_zone_id == 3:
+				# Teras reruntuhan candi sedikit naik di utara
+				slope_s6 = clampf((28.0 - z) * 0.032, 0.0, 2.2)
+			var wave_s6: float = (_noise_hills.get_noise_2d(x * 0.72, z * 0.72) * 1.05 + _noise_micro.get_noise_2d(x, z) * 0.20) * pad_s6 * mix_f(0.14, 1.0, path_s6)
+			var rim_s6: float = (
+				smoothstep(44.0, 82.0, absf(x)) * 11.0
+				+ smoothstep(70.0, 96.0, z) * 10.0
+				+ smoothstep(-48.0, -78.0, z) * 11.0
+			)
+			return slope_s6 + wave_s6 + rim_s6
 		if active_chapter == 6:
 			# Chapter 6 — Rawa Paku Bumi & Tiga Petilasan (~200x200 m): 5 pad datar + rawa landai + rim luar
 			var pads6: Array[Vector3] = [
@@ -674,6 +696,14 @@ static func build_terrain(parent: Node3D, is_ch2: bool) -> MeshInstance3D:
 						var gx_lane: float = kalirejo_gang_x(z)
 						var d_gang: float = absf(x - gx_lane)
 						trail_w = maxf(trail_w, (1.0 - smoothstep(1.5, 3.3, d_gang)) * 0.92)
+				elif active_chapter == 6 and ch6_sub_zone_id > 0:
+					var d_s6: float = absf(x) if (z > -44.0 and z < 70.0) else 99.0
+					dist_from_trail = d_s6
+					trail_w = (1.0 - smoothstep(2.2, 5.0, d_s6)) * 0.86
+					var entry_d6: float = Vector2(x, z - 62.0).length()
+					var end_d6: float = Vector2(x, z + 30.0).length()
+					trail_w = maxf(trail_w, (1.0 - smoothstep(4.5, 9.5, entry_d6)) * 0.84)
+					trail_w = maxf(trail_w, (1.0 - smoothstep(8.0, 16.0, end_d6)) * 0.86)
 				elif active_chapter == 6:
 					var d6_min: float = 999.0
 					for pt6: Vector2 in [Vector2(0.0, 56.0), Vector2(-42.0, 10.0), Vector2(0.0, -8.0), Vector2(42.0, 10.0), Vector2(0.0, -64.0)]:

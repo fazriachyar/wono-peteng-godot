@@ -197,6 +197,12 @@ var ch5_medkit_taken: bool = false
 var ch6_clue_camp_1996: bool = false
 var ch6_clue_boat_1996: bool = false
 var ch6_note_bagus_dogtag: bool = false
+var ch6_camp_done: bool = false
+var ch6_camp_med_taken: bool = false
+var ch6_dermaga_done: bool = false
+var ch6_dermaga_oil_taken: bool = false
+var ch6_sumur_done: bool = false
+var ch6_sumur_charm_taken: bool = false
 var ch6_braziers_lit: Array[bool] = [false, false, false]
 var ch6_patok_states: Array[String] = ["", "", ""]
 var ch6_pending_patok_idx: int = -1
@@ -404,6 +410,12 @@ func reset_all() -> void:
 	ch6_clue_camp_1996 = false
 	ch6_clue_boat_1996 = false
 	ch6_note_bagus_dogtag = false
+	ch6_camp_done = false
+	ch6_camp_med_taken = false
+	ch6_dermaga_done = false
+	ch6_dermaga_oil_taken = false
+	ch6_sumur_done = false
+	ch6_sumur_charm_taken = false
 	ch6_braziers_lit = [false, false, false]
 	ch6_patok_states = ["", "", ""]
 	ch6_pending_patok_idx = -1
@@ -590,6 +602,10 @@ func get_ch4_subzone_done_count() -> int:
 
 func get_ch5_subzone_done_count() -> int:
 	return (1 if ch5_genset_done else 0) + (1 if ch5_radio_done else 0) + (1 if ch5_garasi_done else 0)
+
+
+func get_ch6_subzone_done_count() -> int:
+	return (1 if ch6_camp_done else 0) + (1 if ch6_dermaga_done else 0) + (1 if ch6_sumur_done else 0)
 
 
 func is_ch3_clues_done() -> bool:
@@ -2474,6 +2490,26 @@ func is_action_available(action_id: String) -> bool:
 				return is_ch6_patoks_done() and not ch6_guardian_right_aligned
 			"ch6_exit_pendopo":
 				return is_ch6_patoks_done()
+			"ch6_enter_camp", "ch6_enter_dermaga", "ch6_enter_sumur":
+				return GameManager.ch6_sub_zone == GameManager.Ch6SubZone.RAWA_HUB
+			"ch6_return_hub_from_camp":
+				return GameManager.ch6_sub_zone == GameManager.Ch6SubZone.PERKEMAHAN_1996
+			"ch6_return_hub_from_dermaga":
+				return GameManager.ch6_sub_zone == GameManager.Ch6SubZone.DERMAGA_TENGGELAM
+			"ch6_return_hub_from_sumur":
+				return GameManager.ch6_sub_zone == GameManager.Ch6SubZone.SUMUR_TUA
+			"ch6_camp_radio_tape":
+				return not ch6_camp_done
+			"ch6_camp_field_med":
+				return not ch6_camp_med_taken
+			"ch6_dermaga_boat_ledger":
+				return not ch6_dermaga_done
+			"ch6_dermaga_lantern_oil":
+				return not ch6_dermaga_oil_taken
+			"ch6_sumur_relief_1966":
+				return not ch6_sumur_done
+			"ch6_sumur_offering_charm":
+				return not ch6_sumur_charm_taken
 			_:
 				return false
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2B:
@@ -4919,6 +4955,90 @@ func handle_story_action(action_id: String) -> bool:
 				7.0
 			)
 
+		"ch6_enter_camp":
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.5, 0.04)
+			GameManager.set_ch6_sub_zone(GameManager.Ch6SubZone.PERKEMAHAN_1996)
+			GameManager.push_notification("Perkemahan Survei Polhut 1996", "Titian papan kayu menuju lokasi perkemahan terakhir Regu Polhut 1996.", 5.0)
+
+		"ch6_return_hub_from_camp":
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.5, 0.04)
+			GameManager.set_ch6_sub_zone(GameManager.Ch6SubZone.RAWA_HUB, 1)
+			GameManager.push_notification("Rawa Paku Bumi", "Kembali ke Rawa Paku Bumi dari arah Perkemahan Survei 1996.", 4.0)
+
+		"ch6_enter_dermaga":
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.5, 0.04)
+			GameManager.set_ch6_sub_zone(GameManager.Ch6SubZone.DERMAGA_TENGGELAM)
+			GameManager.push_notification("Dermaga Perahu Tenggelam & Rawa Bakau", "Jembatan dermaga tua di sisi barat yang dipenuhi kabut dan perahu karam.", 5.0)
+
+		"ch6_return_hub_from_dermaga":
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.5, 0.04)
+			GameManager.set_ch6_sub_zone(GameManager.Ch6SubZone.RAWA_HUB, 2)
+			GameManager.push_notification("Rawa Paku Bumi", "Kembali ke Rawa Paku Bumi dari Dermaga Perahu Tenggelam.", 4.0)
+
+		"ch6_enter_sumur":
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.5, 0.04)
+			GameManager.set_ch6_sub_zone(GameManager.Ch6SubZone.SUMUR_TUA)
+			GameManager.push_notification("Reruntuhan Candi & Sumur Darah Tua", "Jalan batu berlumut menuju reruntuhan candi purba di timur laut rawa.", 5.0)
+
+		"ch6_return_hub_from_sumur":
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.5, 0.04)
+			GameManager.set_ch6_sub_zone(GameManager.Ch6SubZone.RAWA_HUB, 3)
+			GameManager.push_notification("Rawa Paku Bumi", "Kembali ke Rawa Paku Bumi dari Reruntuhan Sumur Tua.", 4.0)
+
+		"ch6_camp_radio_tape":
+			if ch6_camp_done:
+				return false
+			ch6_camp_done = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
+			_add_log("Jurnal Komandan Regu Polhut 1996", "Malam gerhana 1996, kabut rawa berubah merah pekat. Ketika salah satu patok Paku Bumi goyah, seluruh regu tersesat berputar di pulau rawa. Hanya Darma yang bertahan dengan membawa lentera minyak hingga fajar.")
+			GameManager.push_notification("Jurnal Regu Polhut 1996", "Terungkap kisah malam gerhana 1996 yang menewaskan rekan-rekan Pak Darma.", 6.5)
+
+		"ch6_camp_field_med":
+			if ch6_camp_med_taken:
+				return false
+			ch6_camp_med_taken = true
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.0, 0.04)
+			GameManager.health = minf(100.0, GameManager.health + 35.0)
+			GameManager.add_item("p3k", 1)
+			GameManager.stats_changed.emit(GameManager.health, GameManager.stamina, GameManager.hunger, GameManager.flashlight_battery)
+			GameManager.push_notification("Ransel P3K Regu 1996", "Luka dibalut (+35 HP) dan 1 Kotak P3K tersimpan di tas.", 5.0)
+
+		"ch6_dermaga_boat_ledger":
+			if ch6_dermaga_done:
+				return false
+			ch6_dermaga_done = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
+			_add_log("Catatan Penyeberangan Perahu 1966", "Daftar perahu kayu mencatat tiga sesepuh desa menyeberangkan peti segel besi menuju Pendopo Inti Wono Peteng pada malam perjanjian 1966. Perahu mereka kembali kosong sebelum subuh.")
+			GameManager.push_notification("Catatan Perahu 1966", "Jejak penyeberangan peti segel 1966 menuju Pendopo Inti ditemukan!", 6.0)
+
+		"ch6_dermaga_lantern_oil":
+			if ch6_dermaga_oil_taken:
+				return false
+			ch6_dermaga_oil_taken = true
+			AudioManager.play_sfx("res://assets/audio/sfx/flashlight_click.ogg", -5.0, 0.04)
+			GameManager.flashlight_battery = minf(100.0, GameManager.flashlight_battery + 45.0)
+			GameManager.stamina = minf(100.0, GameManager.stamina + 30.0)
+			GameManager.stats_changed.emit(GameManager.health, GameManager.stamina, GameManager.hunger, GameManager.flashlight_battery)
+			GameManager.push_notification("Baterai & Bekal Perahu", "Baterai senter terisi (+45%) dan stamina pulih (+30%).", 5.0)
+
+		"ch6_sumur_relief_1966":
+			if ch6_sumur_done:
+				return false
+			ch6_sumur_done = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
+			_add_log("Prasasti Candi & Sumur Darah Tua", "Ukiran batu purba menyebut Pendopo Inti berdiri tepat di atas mata air yang mengikat Sang Penunggu. Tiga Paku Bumi hanyalah kunci penahan; segel sejatinya berada di akar beringin raksasa di jantung Wono Peteng.")
+			GameManager.push_notification("Prasasti Sumur Tua", "Terungkap rahasia hubungan antara Sumur Tua, 3 Paku Bumi, dan Pendopo Inti!", 6.5)
+
+		"ch6_sumur_offering_charm":
+			if ch6_sumur_charm_taken:
+				return false
+			ch6_sumur_charm_taken = true
+			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.0, 0.04)
+			GameManager.health = minf(100.0, GameManager.health + 30.0)
+			GameManager.stamina = minf(100.0, GameManager.stamina + 35.0)
+			GameManager.stats_changed.emit(GameManager.health, GameManager.stamina, GameManager.hunger, GameManager.flashlight_battery)
+			GameManager.push_notification("Obat Herbal & Bekal Reruntuhan", "Kesehatan (+30 HP) dan stamina (+35%) berhasil dipulihkan.", 5.0)
+
 		"ch6_note_bagus_dogtag":
 			if ch6_note_bagus_dogtag:
 				return false
@@ -5417,6 +5537,12 @@ func serialize() -> Dictionary:
 		"ch6_clue_camp_1996": ch6_clue_camp_1996,
 		"ch6_clue_boat_1996": ch6_clue_boat_1996,
 		"ch6_note_bagus_dogtag": ch6_note_bagus_dogtag,
+		"ch6_camp_done": ch6_camp_done,
+		"ch6_camp_med_taken": ch6_camp_med_taken,
+		"ch6_dermaga_done": ch6_dermaga_done,
+		"ch6_dermaga_oil_taken": ch6_dermaga_oil_taken,
+		"ch6_sumur_done": ch6_sumur_done,
+		"ch6_sumur_charm_taken": ch6_sumur_charm_taken,
 		"ch6_braziers_lit": ch6_braziers_lit,
 		"ch6_patok_states": ch6_patok_states,
 		"ch6_guardian_left_aligned": ch6_guardian_left_aligned,
@@ -5658,6 +5784,12 @@ func deserialize(data: Dictionary) -> void:
 	ch6_clue_camp_1996 = bool(data.get("ch6_clue_camp_1996", get_ch6_patok_done_count() > 0))
 	ch6_clue_boat_1996 = bool(data.get("ch6_clue_boat_1996", false))
 	ch6_note_bagus_dogtag = bool(data.get("ch6_note_bagus_dogtag", false))
+	ch6_camp_done = bool(data.get("ch6_camp_done", false))
+	ch6_camp_med_taken = bool(data.get("ch6_camp_med_taken", false))
+	ch6_dermaga_done = bool(data.get("ch6_dermaga_done", false))
+	ch6_dermaga_oil_taken = bool(data.get("ch6_dermaga_oil_taken", false))
+	ch6_sumur_done = bool(data.get("ch6_sumur_done", false))
+	ch6_sumur_charm_taken = bool(data.get("ch6_sumur_charm_taken", false))
 	var past_ch6: bool = GameManager.current_chapter > GameManager.ChapterId.CHAPTER_6
 	ch6_guardian_left_aligned = bool(data.get("ch6_guardian_left_aligned", past_ch6))
 	ch6_guardian_right_aligned = bool(data.get("ch6_guardian_right_aligned", past_ch6))
