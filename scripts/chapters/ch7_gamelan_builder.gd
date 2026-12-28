@@ -81,6 +81,11 @@ static func build(parent: Node3D) -> void:
 	ChapterHelpers.spawn_box(bale, "SupplyChestLid", Vector3(3.6, 1.26, -2.4), Vector3(1.48, 0.10, 0.98), mat_wood, false)
 	ChapterHelpers.spawn_interactable(bale, "Int_ch7_gamelan_supply_box", "Buka Peti Sesaji & Bekal Darurat", "ch7_gamelan_supply_box", Vector3(3.6, 1.1, -2.4), Vector3(2.0, 1.6, 1.8))
 
+	# Variasi prop sakral Bale Gamelan (anti repetitif)
+	ChapterHelpers.spawn_glb(bale, "GamelanLanternPillar", "res://assets/models/props_ch7/ch7_lantern_shrine_pillar.glb", Vector3(-5.4, 0.32, 3.6), Vector3(0.0, 20.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(bale, "GamelanBrokenCandi", "res://assets/models/props_ch7/ch7_broken_candi_ruin.glb", Vector3(6.4, 0.20, -4.8), Vector3(0.0, -38.0, 0.0), Vector3.ONE * 0.95)
+	ChapterHelpers.spawn_glb(bale, "GamelanOffering", "res://assets/models/props_ch1/ch1_ritual_offering.glb", Vector3(-1.8, 0.56, -1.2), Vector3(0.0, 15.0, 0.0), Vector3.ONE * 1.15)
+	ChapterHelpers.spawn_glb(bale, "GamelanMossBoulder", "res://assets/models/nature/nat_mossy_boulder_a.glb", Vector3(-6.8, 0.15, -3.5), Vector3(0.0, 52.0, 0.0), Vector3.ONE * 1.15)
 	# Cahaya hangat pedupaan kemenyan di Bale Gamelan
 	var l_bale: OmniLight3D = OmniLight3D.new()
 	l_bale.position = Vector3(0.0, 2.35, 0.4)

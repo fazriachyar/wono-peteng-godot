@@ -185,7 +185,12 @@ static func _get_cached_mats() -> Dictionary:
 		"wall_sky": WorldBuilder._triplanar_mat("res://assets/textures/ch5_office_wall.png", Color(0.77, 0.83, 0.87), 0.88, 0.42),
 		"wall_peach": WorldBuilder._triplanar_mat("res://assets/textures/weathered_wall.png", Color(0.87, 0.75, 0.64), 0.88, 0.42),
 		"wall_butter": WorldBuilder._triplanar_mat("res://assets/textures/ch4_depot_brick_aged.jpg", Color(0.78, 0.60, 0.50), 0.90, 0.50),
-		"wall_weathered": WorldBuilder._triplanar_mat("res://assets/textures/house_wall_ext.png", Color(0.48, 0.47, 0.43), 0.95, 0.36),
+		"wall_weathered": WorldBuilder._triplanar_mat("res://assets/textures/house_wall_ext.png", Color(0.56, 0.54, 0.49), 0.94, 0.38),
+		"wall_ab_cream": WorldBuilder._triplanar_mat("res://assets/textures/weathered_wall.png", Color(0.66, 0.62, 0.54), 0.92, 0.42),
+		"wall_ab_sage": WorldBuilder._triplanar_mat("res://assets/textures/village_house_wall.png", Color(0.54, 0.59, 0.52), 0.92, 0.42),
+		"wall_ab_sky": WorldBuilder._triplanar_mat("res://assets/textures/ch5_office_wall.png", Color(0.55, 0.60, 0.64), 0.92, 0.42),
+		"wall_ab_peach": WorldBuilder._triplanar_mat("res://assets/textures/weathered_wall.png", Color(0.64, 0.54, 0.46), 0.92, 0.42),
+		"wall_ab_brick": WorldBuilder._triplanar_mat("res://assets/textures/ch4_depot_brick_aged.jpg", Color(0.58, 0.44, 0.37), 0.93, 0.50),
 		"wall_int": WorldBuilder._triplanar_mat("res://assets/textures/weathered_wall.png", Color(0.90, 0.88, 0.82), 0.86, 0.44),
 		"wall_int_dark": WorldBuilder._triplanar_mat("res://assets/textures/weathered_wall.png", Color(0.46, 0.44, 0.41), 0.92, 0.44),
 		"wood_teak": WorldBuilder._triplanar_mat("res://assets/textures/wood_furniture_jati.png", Color(0.86, 0.80, 0.74), 0.74, 0.72),
@@ -228,6 +233,11 @@ static func _pick_lively_wall(mc: Dictionary, seed_idx: int) -> Material:
 	return mc[palette[abs(seed_idx) % palette.size()]]
 
 
+static func _pick_abandoned_wall(mc: Dictionary, seed_idx: int) -> Material:
+	var palette: Array[String] = ["wall_ab_cream", "wall_ab_sage", "wall_ab_sky", "wall_ab_peach", "wall_ab_brick", "wall_weathered"]
+	return mc[palette[abs(seed_idx) % palette.size()]]
+
+
 static func build_house(
 	parent: Node3D,
 	node_name: String,
@@ -256,15 +266,19 @@ static func build_house(
 	var wt: float = 0.22
 	var porch_d: float = 1.65 if (v == 0 or v == 1 or v == 4) else 1.45
 
-	var wall_ext_m: Material = mc["wall_weathered"] if is_abandoned else (
+	var wall_ext_m: Material = (
+		mc["wood_aged"] if v == 1 else _pick_abandoned_wall(mc, color_seed)
+	) if is_abandoned else (
 		mc["wood_aged"] if v == 1 else _pick_lively_wall(mc, color_seed)
 	)
-	var wall_int_m: Material = mc["wall_int_dark"] if is_abandoned else (mc["wood_aged"] if v == 1 else mc["wall_int"])
+	var wall_int_m: Material = (mc["wood_aged"] if v == 1 else mc["wall_int_dark"]) if is_abandoned else (mc["wood_aged"] if v == 1 else mc["wall_int"])
 	var wood_m: Material = mc["wood_teak"]
 	var beam_m: Material = mc["wood_beam"]
 	var door_m: Material = mc["door_wood"]
 	var floor_m: Material = mc["wood_aged"] if v == 1 else (mc["floor_tile_dark"] if is_abandoned else mc["floor_tile"])
-	var roof_m: Material = mc["roof_tile_dark"] if is_abandoned else (
+	var roof_m: Material = (
+		mc["roof_tin"] if v == 3 else (mc["roof_tile_brown"] if (color_seed % 2 == 0) else mc["roof_tile_dark"])
+	) if is_abandoned else (
 		mc["roof_tin"] if v == 3 else (mc["roof_tile_brown"] if (color_seed % 3 == 0) else mc["roof_tile"])
 	)
 	var conc_m: Material = mc["concrete"]

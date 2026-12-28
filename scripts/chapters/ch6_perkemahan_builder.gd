@@ -80,6 +80,12 @@ static func build(parent: Node3D) -> void:
 	# Ransel P3K Regu 1996 (Interactable #2)
 	ChapterHelpers.spawn_interactable(camp, "Int_ch6_camp_field_med", "Ambil Ransel P3K Regu Polhut 1996", "ch6_camp_field_med", Vector3(3.2, 0.95, -1.8), Vector3(1.8, 1.5, 1.8))
 
+	# Variasi prop perkemahan regu Polhut 1996
+	ChapterHelpers.spawn_glb(camp, "CampKettle", "res://assets/models/props_ch2/ch2_campfire_kettle.glb", Vector3(0.0, 0.30, 2.8), Vector3(0.0, 20.0, 0.0), Vector3.ONE * 1.10)
+	ChapterHelpers.spawn_glb(camp, "CampFieldPack", "res://assets/models/props_ch2/ch2_polhut_field_pack.glb", Vector3(3.2, 0.30, -1.8), Vector3(0.0, -35.0, 0.0), Vector3.ONE * 1.12)
+	ChapterHelpers.spawn_glb(camp, "CampMealCrate", "res://assets/models/props_ch2/ch2_logger_meal_crate.glb", Vector3(-3.4, 0.30, -1.4), Vector3(0.0, 18.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(camp, "CampFallenLog", "res://assets/models/nature/nat_rotting_fallen_log.glb", Vector3(-5.8, 0.15, 4.2), Vector3(0.0, 48.0, 0.0), Vector3.ONE * 1.12)
+	ChapterHelpers.spawn_glb(camp, "CampSwampBoulder", "res://assets/models/nature/nat_mossy_boulder_b.glb", Vector3(6.2, 0.10, 3.6), Vector3(0.0, -25.0, 0.0), Vector3.ONE * 1.15)
 	# Api anglo hangat di depan perkemahan
 	var l_camp: OmniLight3D = OmniLight3D.new()
 	l_camp.position = Vector3(0.0, 1.65, 2.8)

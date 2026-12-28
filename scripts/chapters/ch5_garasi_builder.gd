@@ -104,6 +104,11 @@ static func build(parent: Node3D) -> void:
 	l_ember.shadow_enabled = false
 	incin.add_child(l_ember)
 
+	# Variasi prop bengkel dinas & halaman insinerator
+	ChapterHelpers.spawn_glb(garage, "GarasiOilDrums", "res://assets/models/props_ch4/ch4_oil_drum_cluster.glb", Vector3(-4.2, 0.28, -3.2), Vector3(0.0, 24.0, 0.0), Vector3.ONE * 0.95)
+	ChapterHelpers.spawn_glb(garage, "GarasiToolCrate", "res://assets/models/props_ch2/ch2_wooden_tool_crate.glb", Vector3(-4.4, 0.28, 1.4), Vector3(0.0, -15.0, 0.0), Vector3.ONE * 1.0)
+	ChapterHelpers.spawn_glb(garage, "GarasiJerrycan", "res://assets/models/fuel_jerrycan.glb", Vector3(4.2, 0.28, 2.2), Vector3(0.0, 40.0, 0.0), Vector3.ONE * 1.15)
+	ChapterHelpers.spawn_glb(incin, "IncinRainBarrel", "res://assets/models/props_ch1/ch1_rain_barrel.glb", Vector3(2.1, 0.28, -1.6), Vector3(0.0, 12.0, 0.0), Vector3.ONE * 1.05)
 	# Interactable #2: Sisa Berkas di Tungku Pembakaran
 	ChapterHelpers.spawn_interactable(incin, "Int_ch5_garasi_burned_dossier", "Periksa Sisa Berkas 1966 di Tungku Pembakaran", "ch5_garasi_burned_dossier", Vector3(0.15, 1.05, 1.45), Vector3(2.4, 1.8, 2.2))
 	ChapterHelpers.apply_prop_cull(incin, 68.0, 1.2, 36.0)

@@ -151,6 +151,11 @@ static func build(parent: Node3D) -> void:
 		false
 	)
 
+	# Variasi prop kargo rel & alam tepi jalur mati
+	ChapterHelpers.spawn_glb(root, "GerbongCarriageFrame", "res://assets/models/ch4/ch4_carriage_frame.glb", Vector3(6.8, TerrainBuilder.height_at(6.8, -18.0, false), -18.0), Vector3(0.0, 14.0, 0.0), Vector3.ONE * 0.92)
+	ChapterHelpers.spawn_glb(root, "GerbongToolCrate", "res://assets/models/props_ch2/ch2_wooden_tool_crate.glb", Vector3(-5.4, TerrainBuilder.height_at(-5.4, -10.5, false), -10.5), Vector3(0.0, 28.0, 0.0), Vector3.ONE * 1.08)
+	ChapterHelpers.spawn_glb(root, "GerbongMealCrate", "res://assets/models/props_ch2/ch2_logger_meal_crate.glb", Vector3(-5.0, TerrainBuilder.height_at(-5.0, -28.0, false), -28.0), Vector3(0.0, -35.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(root, "GerbongFallenLog", "res://assets/models/nature/nat_rotting_fallen_log.glb", Vector3(7.4, TerrainBuilder.height_at(7.4, 14.0, false), 14.0), Vector3(0.0, 62.0, 0.0), Vector3.ONE * 1.15)
 	ChapterHelpers.spawn_survival_pickup(root, "Ch4GerbongBerry", Vector3(5.6, TerrainBuilder.height_at(5.6, -12.0, false), -12.0), "berry", "Ambil Buah Berry Tepi Rel", 0.3)
 	ChapterHelpers.apply_prop_cull(root, 70.0, 0.45, 38.0)
 

@@ -3929,10 +3929,12 @@ static func _build_abandoned_village_house(
 		var talisman_root: Node3D = Node3D.new()
 		talisman_root.name = "HouseTalismanProps"
 		h.add_child(talisman_root)
-		var v: int = abs(variant) % 4
-		var found_h: float = 0.56 if v == 1 else (0.36 if v == 0 else 0.30)
-		var door_h: float = minf(2.14, h_wall - 0.32)
-		_try_spawn_glb(talisman_root, "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", Vector3(0.0, found_h + door_h + 0.08, d * 0.5 + 0.07), Vector3(1.10, 1.10, 1.10), 0.0)
+		var v: int = abs(variant) % 5
+		var bw_c: float = clampf(w, 6.4, 9.2)
+		var bd_c: float = clampf(d, 5.6, 8.2)
+		var found_h: float = 0.52 if v == 1 else (0.36 if v == 0 else 0.30)
+		var main_door_x: float = (bw_c * 0.17) if v == 3 else 0.0
+		_try_spawn_glb(talisman_root, "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", Vector3(main_door_x, found_h + 2.30, bd_c * 0.5 + 0.12), Vector3(1.10, 1.10, 1.10), 0.0)
 		_apply_ch3_cull(talisman_root, 26.0, true)
 	return h
 
@@ -4320,28 +4322,28 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 	_apply_ch3_cull(gudang, 50.0, true)
 	b_count += 1
 
-	# === #5..#20: 16 RUMAH WARGA DUKUH SELA (Pola Kampung Jawa Rapat Beralur Gang Barat & Timur, Semua Bisa Dimasuki) ===
+	# === #5..#22: OVERHAUL 16 RUMAH WARGA DUKUH SELA (Arsitektur 5 Tipe Desa Kalirejo termasuk Rumah 2 Lantai + 2 Warung Pinggir Jalan) ===
 	var house_specs: Array[Dictionary] = [
 		# Klaster Selatan Barat (mengapit jalan utama & Gang Barat)
-		{"name": "RumahSelatanBarat", "pos": Vector2(-20.0, 42.0), "yaw": 82.0, "var": 0, "w": 6.8, "d": 5.8, "h": 2.95},
-		{"name": "RumahGangSelatanBaratA", "pos": Vector2(-20.5, 31.2), "yaw": 90.0, "var": 1, "w": 6.4, "d": 5.6, "h": 2.90},
-		{"name": "RumahGangSelatanBaratB", "pos": Vector2(-33.5, 39.5), "yaw": 88.0, "var": 3, "w": 6.2, "d": 5.4, "h": 2.80},
-		{"name": "RumahGangSelatanBaratC", "pos": Vector2(-34.0, 29.0), "yaw": 94.0, "var": 2, "w": 6.8, "d": 5.6, "h": 3.00},
+		{"name": "RumahSelatanBarat", "pos": Vector2(-20.0, 42.0), "yaw": 82.0, "var": 0, "w": 7.8, "d": 6.4, "h": 3.22},
+		{"name": "RumahGangSelatanBaratA", "pos": Vector2(-20.5, 30.8), "yaw": 90.0, "var": 4, "w": 8.0, "d": 6.5, "h": 3.25},
+		{"name": "RumahGangSelatanBaratB", "pos": Vector2(-34.2, 39.8), "yaw": 88.0, "var": 3, "w": 7.2, "d": 6.0, "h": 3.16},
+		{"name": "RumahGangSelatanBaratC", "pos": Vector2(-34.5, 28.8), "yaw": 94.0, "var": 2, "w": 7.6, "d": 6.2, "h": 3.20},
 		# Klaster Selatan Timur (mengapit jalan utama & Gang Timur)
-		{"name": "RumahSelatanTimur", "pos": Vector2(22.0, 38.0), "yaw": -90.0, "var": 2, "w": 7.2, "d": 6.0, "h": 3.05},
-		{"name": "RumahGangSelatanTimurA", "pos": Vector2(21.5, 27.2), "yaw": -86.0, "var": 0, "w": 6.6, "d": 5.6, "h": 2.95},
-		{"name": "RumahGangSelatanTimurB", "pos": Vector2(34.5, 36.5), "yaw": -92.0, "var": 1, "w": 6.4, "d": 5.4, "h": 2.90},
-		{"name": "RumahGangSelatanTimurC", "pos": Vector2(34.8, 25.8), "yaw": -88.0, "var": 3, "w": 6.2, "d": 5.4, "h": 2.82},
+		{"name": "RumahSelatanTimur", "pos": Vector2(22.0, 38.2), "yaw": -90.0, "var": 4, "w": 8.2, "d": 6.6, "h": 3.28},
+		{"name": "RumahGangSelatanTimurA", "pos": Vector2(21.5, 26.8), "yaw": -86.0, "var": 0, "w": 7.6, "d": 6.2, "h": 3.20},
+		{"name": "RumahGangSelatanTimurB", "pos": Vector2(35.0, 36.8), "yaw": -92.0, "var": 1, "w": 7.4, "d": 6.1, "h": 3.18},
+		{"name": "RumahGangSelatanTimurC", "pos": Vector2(35.2, 25.4), "yaw": -88.0, "var": 3, "w": 7.2, "d": 6.0, "h": 3.16},
 		# Klaster Tengah (mengapit Balai Desa menuju Langgar Barat & Warung Timur)
-		{"name": "RumahTengahBaratA", "pos": Vector2(-21.5, 16.5), "yaw": 86.0, "var": 2, "w": 6.6, "d": 5.8, "h": 2.98},
-		{"name": "RumahTengahBaratB", "pos": Vector2(-34.5, 14.5), "yaw": 92.0, "var": 0, "w": 6.4, "d": 5.6, "h": 2.92},
-		{"name": "RumahTengahTimurA", "pos": Vector2(21.8, 15.8), "yaw": -94.0, "var": 1, "w": 6.8, "d": 5.6, "h": 2.95},
-		{"name": "RumahTengahTimurB", "pos": Vector2(35.0, 13.5), "yaw": -86.0, "var": 3, "w": 6.2, "d": 5.4, "h": 2.80},
+		{"name": "RumahTengahBaratA", "pos": Vector2(-21.8, 16.5), "yaw": 86.0, "var": 2, "w": 7.6, "d": 6.4, "h": 3.22},
+		{"name": "RumahTengahBaratB", "pos": Vector2(-35.2, 14.5), "yaw": 92.0, "var": 1, "w": 7.4, "d": 6.2, "h": 3.18},
+		{"name": "RumahTengahTimurA", "pos": Vector2(22.0, 15.8), "yaw": -94.0, "var": 1, "w": 7.6, "d": 6.2, "h": 3.20},
+		{"name": "RumahTengahTimurB", "pos": Vector2(35.5, 13.5), "yaw": -86.0, "var": 4, "w": 8.0, "d": 6.4, "h": 3.26},
 		# Klaster Utara (mengapit Sumur Tua & jalan utara)
-		{"name": "RumahUtaraBarat", "pos": Vector2(-20.0, -28.0), "yaw": 92.0, "var": 3, "w": 6.2, "d": 5.4, "h": 2.82},
-		{"name": "RumahUtaraBaratB", "pos": Vector2(-20.8, -39.0), "yaw": 84.0, "var": 1, "w": 6.6, "d": 5.6, "h": 2.95},
-		{"name": "RumahUtaraTimur", "pos": Vector2(21.5, -26.5), "yaw": -88.0, "var": 0, "w": 6.8, "d": 5.6, "h": 2.95},
-		{"name": "RumahUtaraTimurB", "pos": Vector2(22.0, -37.8), "yaw": -94.0, "var": 2, "w": 6.6, "d": 5.6, "h": 3.00},
+		{"name": "RumahUtaraBarat", "pos": Vector2(-20.5, -27.5), "yaw": 92.0, "var": 3, "w": 7.2, "d": 6.0, "h": 3.16},
+		{"name": "RumahUtaraBaratB", "pos": Vector2(-21.2, -39.2), "yaw": 84.0, "var": 4, "w": 8.0, "d": 6.5, "h": 3.26},
+		{"name": "RumahUtaraTimur", "pos": Vector2(21.8, -26.2), "yaw": -88.0, "var": 0, "w": 7.8, "d": 6.4, "h": 3.22},
+		{"name": "RumahUtaraTimurB", "pos": Vector2(22.2, -38.0), "yaw": -94.0, "var": 2, "w": 7.6, "d": 6.2, "h": 3.20},
 	]
 	for spec: Dictionary in house_specs:
 		var hp: Vector2 = spec["pos"]
@@ -4349,6 +4351,21 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 		_build_abandoned_village_house(
 			buildings_root, str(spec["name"]), Vector3(hp.x, hy, hp.y),
 			float(spec["yaw"]), int(spec["var"]), float(spec["w"]), float(spec["d"]), float(spec["h"]), mats
+		)
+		b_count += 1
+	# Tambahan 2 Warung / Kios Pinggir Jalan bergaya Desa Kalirejo di poros utama Dukuh Sela
+	var vhb_ch3: GDScript = load("res://scripts/world/village_house_builder.gd") as GDScript
+	var ch3_warungs: Array[Dictionary] = [
+		{"name": "WarungKopiDukuhSela", "x": 16.5, "z": 50.5, "yaw": -90.0, "sign": "WARUNG KOPI & MIE", "awn": 1, "w": 6.4, "d": 4.8},
+		{"name": "KiosKelontongDukuhSela", "x": -18.5, "z": -14.0, "yaw": 90.0, "sign": "TOKO SEMBAKO WIRO", "awn": 3, "w": 6.4, "d": 4.8},
+	]
+	for cw: Dictionary in ch3_warungs:
+		var cwx: float = float(cw["x"])
+		var cwz: float = float(cw["z"])
+		var cwy: float = TerrainBuilder.height_at(cwx, cwz, false)
+		vhb_ch3.call(
+			"build_roadside_warung", buildings_root, str(cw["name"]), Vector3(cwx, cwy, cwz),
+			float(cw["yaw"]), str(cw["sign"]), int(cw["awn"]), float(cw["w"]), float(cw["d"])
 		)
 		b_count += 1
 	result["buildings_count"] = b_count

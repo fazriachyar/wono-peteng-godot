@@ -709,8 +709,82 @@ func _make_obj(
 	}
 
 
+func _get_active_subzone_override_obj() -> Dictionary:
+	# Cegah bug waypoint HUD menunjuk ke koordinat Hub jika pemain masuk sub-zona lebih awal atau setelah babak selesai.
+	match GameManager.current_chapter:
+		GameManager.ChapterId.CHAPTER_3:
+			if GameManager.ch3_sub_zone == GameManager.Ch3SubZone.LADANG_TEMBAKAU:
+				if not ch3_ladang_done:
+					return _make_obj("ch3_ladang_log_pengungsi", "Los Pengeringan Tembakau", "[Ladang] Cari Catatan Pengungsi di dalam Los Pengeringan (%d/3 bukti)." % get_ch3_subzone_done_count(), "Masuk ke Los Pengeringan Tembakau dan periksa catatan terakhir para warga yang mengungsi saat kabut turun.", "Dalam Los Pengeringan Tembakau (0, -31.2)", "", Vector2(0.0, -31.2))
+				return _make_obj("ch3_return_hub_from_ladang", "Gerbang Kembali ke Dukuh Sela", "[Ladang] Bukti didapat (%d/3)! Kembali ke Alun-Alun Dukuh Sela." % get_ch3_subzone_done_count(), "Kembali ke gerbang selatan menuju Alun-Alun Dukuh Sela untuk melanjutkan misi utama.", "Gerbang Selatan Ladang", "", Vector2(0.0, 61.2))
+			if GameManager.ch3_sub_zone == GameManager.Ch3SubZone.PEMAKAMAN_SENDANG:
+				if not ch3_sendang_done:
+					return _make_obj("ch3_sendang_prasasti", "Prasasti Sendang Keramat", "[Sendang] Periksa Prasasti 1966 di tepi Sendang Keramat (%d/3 bukti)." % get_ch3_subzone_done_count(), "Susuri jalur pemakaman tua menuju Sendang Keramat dan baca ukiran batu Prasasti 1966.", "Batu Prasasti Sendang (0, -27.2)", "", Vector2(0.0, -27.2))
+				return _make_obj("ch3_return_hub_from_sendang", "Gerbang Kembali ke Dukuh Sela", "[Sendang] Bukti didapat (%d/3)! Kembali ke Alun-Alun Dukuh Sela." % get_ch3_subzone_done_count(), "Kembali ke gerbang selatan menuju Alun-Alun Dukuh Sela untuk melanjutkan misi utama.", "Gerbang Selatan Sendang", "", Vector2(0.0, 61.2))
+			if GameManager.ch3_sub_zone == GameManager.Ch3SubZone.POS_LERENG_SELATAN:
+				if not ch3_lereng_done:
+					return _make_obj("ch3_pos_hendra_memo", "Pos Ronda Lereng Selatan", "[Pos Lereng] Ambil Surat Perintah Pak Hendra di Pos Ronda (%d/3 bukti)." % get_ch3_subzone_done_count(), "Periksa meja dalam Pos Ronda Lereng Selatan untuk mengambil bukti perintah penutupan akses Dukuh Sela.", "Dalam Pos Ronda Lereng (-6.8, -24.4)", "", Vector2(-6.8, -24.4))
+				return _make_obj("ch3_return_hub_from_lereng", "Gerbang Kembali ke Dukuh Sela", "[Pos Lereng] Bukti didapat (%d/3)! Kembali ke Alun-Alun Dukuh Sela." % get_ch3_subzone_done_count(), "Kembali ke gerbang selatan menuju Alun-Alun Dukuh Sela untuk melanjutkan misi utama.", "Gerbang Selatan Pos Lereng", "", Vector2(0.0, 61.2))
+		GameManager.ChapterId.CHAPTER_4:
+			if GameManager.ch4_sub_zone == GameManager.Ch4SubZone.JALUR_GERBONG:
+				if not ch4_gerbong_done:
+					return _make_obj("ch4_gerbong_manifest_log", "Gerbong Ujung (Manifest 1966)", "[Jalur Gerbong] Periksa Manifest Pengangkutan 1966 di Gerbong Ujung (%d/3 bukti)." % get_ch4_subzone_done_count(), "Susuri deretan gerbong kayu tua di jalur rel mati hingga gerbong ujung utara untuk mengamankan Manifest Pengangkutan Kayu 1966.", "Gerbong Ujung Utara (0, -33.6)", "", Vector2(0.0, -33.6))
+				return _make_obj("ch4_return_hub_from_gerbong", "Gerbang Kembali ke Stasiun Loko", "[Jalur Gerbong] Bukti didapat (%d/3)! Kembali ke Depo Stasiun Loko Tua." % get_ch4_subzone_done_count(), "Kembali ke gerbang selatan menuju peron utama Stasiun Loko Tua untuk melanjutkan misi utama.", "Gerbang Selatan Jalur Gerbong", "", Vector2(0.0, 61.2))
+			if GameManager.ch4_sub_zone == GameManager.Ch4SubZone.MENARA_SINYAL:
+				if not ch4_sinyal_done:
+					return _make_obj("ch4_sinyal_telegraph_1996", "Mesin Telegraf Gardu Sinyal", "[Gardu Sinyal] Periksa Pita Telegraf & Log Sinyal 1996 di menara (%d/3 bukti)." % get_ch4_subzone_done_count(), "Naiki bukit menuju Gardu Sinyal & Rumah Wesel lalu periksa mesin telegraf 1996.", "Dalam Gardu Sinyal (0, -30.5)", "", Vector2(0.0, -30.5))
+				return _make_obj("ch4_return_hub_from_sinyal", "Gerbang Kembali ke Stasiun Loko", "[Gardu Sinyal] Bukti didapat (%d/3)! Kembali ke Depo Stasiun Loko Tua." % get_ch4_subzone_done_count(), "Kembali ke gerbang selatan menuju peron utama Stasiun Loko Tua untuk melanjutkan misi utama.", "Gerbang Selatan Gardu Sinyal", "", Vector2(0.0, 61.2))
+			if GameManager.ch4_sub_zone == GameManager.Ch4SubZone.BENGKEL_LOKO:
+				if not ch4_bengkel_done:
+					return _make_obj("ch4_bengkel_log_mekanik", "Buku Servis Mekanik Loko", "[Bengkel Loko] Baca Buku Perawatan Lokomotif & Jadwal 1966 (%d/3 bukti)." % get_ch4_subzone_done_count(), "Masuki Bangsal Bengkel Lokomotif dan periksa Buku Servis Mekanik 1966.", "Meja Mekanik Bengkel (3.2, -32.4)", "", Vector2(3.2, -32.4))
+				return _make_obj("ch4_return_hub_from_bengkel", "Gerbang Kembali ke Stasiun Loko", "[Bengkel Loko] Bukti didapat (%d/3)! Kembali ke Depo Stasiun Loko Tua." % get_ch4_subzone_done_count(), "Kembali ke gerbang selatan menuju peron utama Stasiun Loko Tua untuk melanjutkan misi utama.", "Gerbang Selatan Bengkel Loko", "", Vector2(0.0, 61.2))
+		GameManager.ChapterId.CHAPTER_5:
+			if GameManager.ch5_sub_zone == GameManager.Ch5SubZone.RUMAH_GENSET:
+				if not ch5_genset_done:
+					return _make_obj("ch5_genset_wiring_log", "Catatan Beban Listrik 1996", "[Rumah Genset] Periksa Catatan Beban Listrik 1996 di dalam gardu (%d/3 bukti)." % get_ch5_subzone_done_count(), "Masuki Rumah Genset & Gardu Listrik Lama untuk memeriksa catatan teknisi 1996.", "Dalam Rumah Genset (0.2, -28.6)", "", Vector2(0.2, -28.6))
+				return _make_obj("ch5_return_hub_from_genset", "Gerbang Kembali ke Pos Induk", "[Rumah Genset] Bukti didapat (%d/3)! Kembali ke Kompleks Pos Induk." % get_ch5_subzone_done_count(), "Kembali ke gerbang selatan menuju kompleks utama Pos Induk untuk melanjutkan misi utama.", "Gerbang Selatan Rumah Genset", "", Vector2(0.0, 62.0))
+			if GameManager.ch5_sub_zone == GameManager.Ch5SubZone.MENARA_RADIO:
+				if not ch5_radio_done:
+					return _make_obj("ch5_radio_freq_log", "Log Frekuensi Darurat 1996", "[Menara Radio] Baca Log Frekuensi Darurat 1996 di ruang operator (%d/3 bukti)." % get_ch5_subzone_done_count(), "Naiki bukit menuju kabin operator Menara Pemancar Radio dan periksa Log Frekuensi Darurat 1996.", "Kabin Operator Radio (-2.5, -32.2)", "", Vector2(-2.5, -32.2))
+				return _make_obj("ch5_return_hub_from_radio", "Gerbang Kembali ke Pos Induk", "[Menara Radio] Bukti didapat (%d/3)! Kembali ke Kompleks Pos Induk." % get_ch5_subzone_done_count(), "Kembali ke gerbang selatan menuju kompleks utama Pos Induk untuk melanjutkan misi utama.", "Gerbang Selatan Menara Radio", "", Vector2(0.0, 62.0))
+			if GameManager.ch5_sub_zone == GameManager.Ch5SubZone.GARASI_INSINERATOR:
+				if not ch5_garasi_done:
+					return _make_obj("ch5_garasi_burned_dossier", "Tungku Pembakaran Berkas", "[Garasi & Insinerator] Periksa sisa berkas 1966 di Tungku Pembakaran (%d/3 bukti)." % get_ch5_subzone_done_count(), "Periksa tungku insinerator tua di sisi timur Garasi Dinas untuk menyelamatkan sobekan peta 1966.", "Tungku Insinerator (7.65, -24.55)", "", Vector2(7.65, -24.55))
+				return _make_obj("ch5_return_hub_from_garasi", "Gerbang Kembali ke Pos Induk", "[Garasi & Insinerator] Bukti didapat (%d/3)! Kembali ke Kompleks Pos Induk." % get_ch5_subzone_done_count(), "Kembali ke gerbang selatan menuju kompleks utama Pos Induk untuk melanjutkan misi utama.", "Gerbang Selatan Garasi Dinas", "", Vector2(0.0, 62.0))
+		GameManager.ChapterId.CHAPTER_6:
+			if GameManager.ch6_sub_zone == GameManager.Ch6SubZone.PERKEMAHAN_1996:
+				if not ch6_camp_done:
+					return _make_obj("ch6_camp_radio_tape", "Jurnal Komandan Regu 1996", "[Perkemahan 1996] Periksa Jurnal Komandan Regu Polhut 1996 (%d/3 bukti)." % get_ch6_subzone_done_count(), "Susuri titian kayu menuju lokasi perkemahan terakhir Regu Polhut 1996 dan periksa jurnal komandan regu.", "Tenda Utama Perkemahan (0.6, -31.6)", "", Vector2(0.6, -31.6))
+				return _make_obj("ch6_return_hub_from_camp", "Gerbang Kembali ke Rawa Paku Bumi", "[Perkemahan 1996] Bukti didapat (%d/3)! Kembali ke Rawa Paku Bumi." % get_ch6_subzone_done_count(), "Kembali ke gerbang selatan menuju lingkar utama Rawa Paku Bumi.", "Gerbang Selatan Perkemahan", "", Vector2(0.0, 62.0))
+			if GameManager.ch6_sub_zone == GameManager.Ch6SubZone.DERMAGA_TENGGELAM:
+				if not ch6_dermaga_done:
+					return _make_obj("ch6_dermaga_boat_ledger", "Catatan Penyeberangan 1966", "[Dermaga Tenggelam] Periksa Catatan Penyeberangan Perahu 1966 (%d/3 bukti)." % get_ch6_subzone_done_count(), "Telusuri jembatan dermaga bakau hingga ke perahu karam untuk memeriksa catatan penyeberangan 1966.", "Dermaga Perahu Karam (-3.2, -32.4)", "", Vector2(-3.2, -32.4))
+				return _make_obj("ch6_return_hub_from_dermaga", "Gerbang Kembali ke Rawa Paku Bumi", "[Dermaga Tenggelam] Bukti didapat (%d/3)! Kembali ke Rawa Paku Bumi." % get_ch6_subzone_done_count(), "Kembali ke gerbang selatan menuju lingkar utama Rawa Paku Bumi.", "Gerbang Selatan Dermaga", "", Vector2(0.0, 62.0))
+			if GameManager.ch6_sub_zone == GameManager.Ch6SubZone.SUMUR_TUA:
+				if not ch6_sumur_done:
+					return _make_obj("ch6_sumur_relief_1966", "Prasasti Candi & Sumur Tua", "[Sumur Tua] Baca Prasasti Candi & Sumur Darah Tua (%d/3 bukti)." % get_ch6_subzone_done_count(), "Masuki pelataran reruntuhan candi batu berlumut dan baca ukiran Prasasti Sumur Darah Tua.", "Prasasti Reruntuhan Candi (0, -34.4)", "", Vector2(0.0, -34.4))
+				return _make_obj("ch6_return_hub_from_sumur", "Gerbang Kembali ke Rawa Paku Bumi", "[Sumur Tua] Bukti didapat (%d/3)! Kembali ke Rawa Paku Bumi." % get_ch6_subzone_done_count(), "Kembali ke gerbang selatan menuju lingkar utama Rawa Paku Bumi.", "Gerbang Selatan Sumur Tua", "", Vector2(0.0, 62.0))
+		GameManager.ChapterId.CHAPTER_7:
+			if GameManager.ch7_sub_zone == GameManager.Ch7SubZone.AKAR_BERINGIN:
+				if not ch7_akar_done:
+					return _make_obj("ch7_akar_prasasti_note", "Ukiran Akar Silsilah Wono Peteng", "[Akar Beringin] Baca Ukiran Akar Silsilah Wono Peteng (%d/3 ritual)." % get_ch7_subzone_done_count(), "Susuri Lorong Akar Beringin Purba hingga ruang akar inti dan baca ukiran silsilah.", "Ruang Akar Beringin (0, -26.2)", "", Vector2(0.0, -26.2))
+				return _make_obj("ch7_return_hub_from_akar", "Gerbang Kembali ke Inti Wono Peteng", "[Akar Beringin] Petunjuk didapat (%d/3)! Kembali ke Pendopo Inti." % get_ch7_subzone_done_count(), "Kembali ke gerbang selatan menuju arena Pendopo Inti.", "Gerbang Selatan Akar Beringin", "", Vector2(0.0, 62.0))
+			if GameManager.ch7_sub_zone == GameManager.Ch7SubZone.BALE_GAMELAN:
+				if not ch7_gamelan_done:
+					return _make_obj("ch7_gamelan_gong_inspect", "Gong Keramat & Kidung Tolak Bala", "[Bale Gamelan] Periksa Gong Keramat & Kidung Tolak Bala (%d/3 ritual)." % get_ch7_subzone_done_count(), "Masuki Bale Gamelan kuno dan pelajari Kidung Tolak Bala.", "Bale Gamelan Keramat (0, -23.6)", "", Vector2(0.0, -23.6))
+				return _make_obj("ch7_return_hub_from_gamelan", "Gerbang Kembali ke Inti Wono Peteng", "[Bale Gamelan] Petunjuk didapat (%d/3)! Kembali ke Pendopo Inti." % get_ch7_subzone_done_count(), "Kembali ke gerbang selatan menuju arena Pendopo Inti.", "Gerbang Selatan Bale Gamelan", "", Vector2(0.0, 62.0))
+			if GameManager.ch7_sub_zone == GameManager.Ch7SubZone.PETILASAN_SESEPUH:
+				if not ch7_petilasan_done:
+					return _make_obj("ch7_petilasan_wasiat_1966", "Wasiat Sesepuh Kalirejo 1966", "[Petilasan Sesepuh] Baca Wasiat Sesepuh Kalirejo 1966 (%d/3 ritual)." % get_ch7_subzone_done_count(), "Naiki undakan batu menuju Petilasan Sesepuh 1966 dan baca wasiat terakhir para sesepuh.", "Altar Petilasan Sesepuh (0, -26.1)", "", Vector2(0.0, -26.1))
+				return _make_obj("ch7_return_hub_from_petilasan", "Gerbang Kembali ke Inti Wono Peteng", "[Petilasan Sesepuh] Petunjuk didapat (%d/3)! Kembali ke Pendopo Inti." % get_ch7_subzone_done_count(), "Kembali ke gerbang selatan menuju arena Pendopo Inti.", "Gerbang Selatan Petilasan Sesepuh", "", Vector2(0.0, 62.0))
+	return {}
+
+
 # Single Source of Truth untuk HUD atas-tengah, Panel Quest, HP Tasks/Map, & NpcMarker 3D!
 func get_active_objective_data() -> Dictionary:
+	var sub_override: Dictionary = _get_active_subzone_override_obj()
+	if not sub_override.is_empty():
+		return sub_override
 	# === CHAPTER 4-7: FONDASI MODULAR ===
 	match GameManager.current_chapter:
 		GameManager.ChapterId.CHAPTER_4:
@@ -1496,9 +1570,9 @@ func get_active_objective_data() -> Dictionary:
 						"Los Pengeringan Tembakau",
 						"[Ladang] Cari Catatan Pengungsi di dalam Los Pengeringan (%d/3 bukti)." % sub_done,
 						"Masuk ke Los Pengeringan Tembakau dan periksa catatan terakhir para warga yang mengungsi saat kabut turun.",
-						"Dalam Los Pengeringan Tembakau",
+						"Dalam Los Pengeringan Tembakau (0, -31.2)",
 						"",
-						Vector2(0.0, -24.0)
+						Vector2(0.0, -31.2)
 					)
 				return _make_obj(
 					"ch3_return_hub_from_ladang",
@@ -1507,7 +1581,7 @@ func get_active_objective_data() -> Dictionary:
 					"Catatan Pengungsi sudah diamankan. Kembali ke gerbang selatan untuk menuju sub-zona Dukuh Sela berikutnya.",
 					"Gerbang Selatan Ladang",
 					"",
-					Vector2(0.0, 62.0)
+					Vector2(0.0, 61.2)
 				)
 			if GameManager.ch3_sub_zone == GameManager.Ch3SubZone.PEMAKAMAN_SENDANG:
 				if not ch3_sendang_done:
@@ -1516,9 +1590,9 @@ func get_active_objective_data() -> Dictionary:
 						"Prasasti Sendang Keramat",
 						"[Sendang] Periksa Prasasti 1966 di tepi Sendang Keramat (%d/3 bukti)." % sub_done,
 						"Susuri jalur pemakaman tua menuju Sendang Keramat dan baca ukiran batu Prasasti 1966.",
-						"Batu Prasasti Sendang",
+						"Batu Prasasti Sendang (0, -27.2)",
 						"",
-						Vector2(0.0, -24.0)
+						Vector2(0.0, -27.2)
 					)
 				return _make_obj(
 					"ch3_return_hub_from_sendang",
@@ -1527,7 +1601,7 @@ func get_active_objective_data() -> Dictionary:
 					"Prasasti 1966 sudah dicatat. Kembali ke gerbang selatan untuk menuju sub-zona Dukuh Sela berikutnya.",
 					"Gerbang Selatan Sendang",
 					"",
-					Vector2(0.0, 62.0)
+					Vector2(0.0, 61.2)
 				)
 			if GameManager.ch3_sub_zone == GameManager.Ch3SubZone.POS_LERENG_SELATAN:
 				if not ch3_lereng_done:
@@ -1536,9 +1610,9 @@ func get_active_objective_data() -> Dictionary:
 						"Pos Ronda Lereng Selatan",
 						"[Pos Lereng] Ambil Surat Perintah Pak Hendra di Pos Ronda (%d/3 bukti)." % sub_done,
 						"Periksa meja dalam Pos Ronda Lereng Selatan untuk mengambil bukti perintah penutupan akses Dukuh Sela.",
-						"Dalam Pos Ronda Lereng",
+						"Dalam Pos Ronda Lereng (-6.8, -24.4)",
 						"",
-						Vector2(0.0, -24.0)
+						Vector2(-6.8, -24.4)
 					)
 				return _make_obj(
 					"ch3_return_hub_from_lereng",
@@ -1547,7 +1621,7 @@ func get_active_objective_data() -> Dictionary:
 					"Surat perintah Pak Hendra sudah di tanganmu. Kembali ke gerbang selatan menuju Alun-Alun Dukuh Sela.",
 					"Gerbang Selatan Pos Lereng",
 					"",
-					Vector2(0.0, 62.0)
+					Vector2(0.0, 61.2)
 				)
 			var next_sub_title: String = "Gerbang Ladang Tembakau (Barat)"
 			var next_sub_id: String = "ch3_enter_ladang"
@@ -1584,7 +1658,7 @@ func get_active_objective_data() -> Dictionary:
 					"Semua bukti dari tiga sub-zona sudah lengkap. Kembali ke Alun-Alun Dukuh Sela untuk membuka Peti Arsip Kades.",
 					"Gerbang Kembali ke Dukuh Sela",
 					"",
-					Vector2(0.0, 62.0)
+					Vector2(0.0, 61.2)
 				)
 			return _make_obj(
 				"ch3_kades_lockbox",

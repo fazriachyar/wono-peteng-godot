@@ -156,6 +156,13 @@ static func build(parent: Node3D) -> Dictionary:
 
 	# Pickup survival opsional
 	ChapterHelpers.spawn_survival_pickup(root, "Ch3SendangMushroom", Vector3(7.2, TerrainBuilder.height_at(7.2, -16.0, false), -16.0), "mushroom", "Ambil Jamur Hutan Pemakaman", 0.3)
+	# Variasi prop alam & petilasan sendang (anti repetitif)
+	ChapterHelpers.spawn_glb(root, "SendangBoulderW", "res://assets/models/nature/nat_mossy_boulder_a.glb", Vector3(-7.6, TerrainBuilder.height_at(-7.6, -24.0, false), -24.0), Vector3(0.0, 32.0, 0.0), Vector3.ONE * 1.15)
+	ChapterHelpers.spawn_glb(root, "SendangBoulderE", "res://assets/models/nature/nat_mossy_boulder_b.glb", Vector3(7.8, TerrainBuilder.height_at(7.8, -32.0, false), -32.0), Vector3(0.0, -48.0, 0.0), Vector3.ONE * 1.10)
+	ChapterHelpers.spawn_glb(root, "SendangStump", "res://assets/models/nature/nat_buttress_stump.glb", Vector3(-8.2, TerrainBuilder.height_at(-8.2, 8.0, false), 8.0), Vector3(0.0, 18.0, 0.0), Vector3.ONE * 1.25)
+	ChapterHelpers.spawn_glb(root, "SendangPulleyBucket", "res://assets/models/props_ch3/ch3_well_pulley_bucket.glb", Vector3(4.6, TerrainBuilder.height_at(4.6, -29.2, false), -29.2), Vector3(0.0, -25.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(root, "SendangTwigTotem", "res://assets/models/props_ch1/ch1_twig_totem.glb", Vector3(6.4, TerrainBuilder.height_at(6.4, 24.0, false), 24.0), Vector3(0.0, -40.0, 0.0), Vector3.ONE * 1.12)
+	ChapterHelpers.spawn_glb(root, "SendangBrokenLantern", "res://assets/models/props_ch2/ch2_darma_broken_lantern.glb", Vector3(-3.8, TerrainBuilder.height_at(-3.8, -26.5, false), -26.5), Vector3(0.0, 55.0, 0.0), Vector3.ONE * 1.15)
 	ChapterHelpers.spawn_survival_pickup(root, "Ch3SendangWater", Vector3(5.8, TerrainBuilder.height_at(5.8, -28.0, false), -28.0), "bamboo_water", "Ambil Air Bambu Tepi Sendang", -0.4)
 
 	ChapterHelpers.apply_prop_cull(root, 68.0, 0.45, 38.0)

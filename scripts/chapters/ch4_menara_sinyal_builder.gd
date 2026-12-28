@@ -122,6 +122,12 @@ static func build(parent: Node3D) -> void:
 		false
 	)
 
+	# Variasi prop teknisi gardu sinyal & bukit rel
+	ChapterHelpers.spawn_glb(root, "SinyalWorkbench", "res://assets/models/props_ch4/ch4_depot_workbench.glb", Vector3(-2.4, TerrainBuilder.height_at(-2.4, -31.2, false) + 0.32, -31.2), Vector3(0.0, 90.0, 0.0), Vector3.ONE * 0.95)
+	ChapterHelpers.spawn_glb(root, "SinyalFolderStack", "res://assets/models/props_ch1/ch1_darma_folder_stack.glb", Vector3(-1.8, TerrainBuilder.height_at(-1.8, -30.8, false) + 1.15, -30.8), Vector3(0.0, 22.0, 0.0), Vector3.ONE * 1.15)
+	ChapterHelpers.spawn_glb(root, "SinyalCoffeeMug", "res://assets/models/props_ch1/ch1_darma_coffee_mug.glb", Vector3(0.9, TerrainBuilder.height_at(0.9, -30.4, false) + 1.15, -30.4), Vector3(0.0, -35.0, 0.0), Vector3.ONE * 1.15)
+	ChapterHelpers.spawn_glb(root, "SinyalToolCrate", "res://assets/models/props_ch2/ch2_wooden_tool_crate.glb", Vector3(4.8, TerrainBuilder.height_at(4.8, -24.5, false), -24.5), Vector3(0.0, -18.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(root, "SinyalHillBoulder", "res://assets/models/nature/nat_mossy_boulder_a.glb", Vector3(-7.4, TerrainBuilder.height_at(-7.4, -14.0, false), -14.0), Vector3(0.0, 44.0, 0.0), Vector3.ONE * 1.2)
 	ChapterHelpers.spawn_survival_pickup(root, "Ch4SinyalHerb", Vector3(-5.8, TerrainBuilder.height_at(-5.8, -22.0, false), -22.0), "herb", "Ambil Daun Herbal Bukit Sinyal", 0.4)
 	ChapterHelpers.apply_prop_cull(root, 70.0, 0.45, 38.0)
 

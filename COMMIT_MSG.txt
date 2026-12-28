@@ -1,1 +1,1 @@
-v400 (v1.3.116 / code 403): Wajibkan 3/3 investigasi sub-zona Bab 7 Inti Wono Peteng (Akar Beringin, Bale Gamelan, Petilasan Sesepuh) sebelum menabuh Gong Perunggu Pendopo
+v401 (v1.3.117 / code 404): Fix bug koordinat & early-entry HUD sub-zona Bab 3-7, diversifikasi variasi GLB di 6 sub-zona, dan overhaul rumah Dukuh Sela bergaya Desa Kalirejo
