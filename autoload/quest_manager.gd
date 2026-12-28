@@ -1279,12 +1279,110 @@ func get_active_objective_data() -> Dictionary:
 					"",
 					l_pos7[l_idx7]
 				)
+			if get_ch7_subzone_done_count() < 3 and not ch7_gong_struck:
+				var ch7_sub_done: int = get_ch7_subzone_done_count()
+				if GameManager.ch7_sub_zone == GameManager.Ch7SubZone.AKAR_BERINGIN:
+					if not ch7_akar_done:
+						return _make_obj(
+							"ch7_akar_prasasti_note",
+							"Ukiran Akar Silsilah Wono Peteng",
+							"[Akar Beringin] Baca Ukiran Akar Silsilah Wono Peteng (%d/3 ritual)." % ch7_sub_done,
+							"Susuri Lorong Akar Beringin Purba hingga ruang akar inti dan baca ukiran silsilah yang mengikat kekuatan Sang Penunggu.",
+							"Ruang Akar Beringin (0, -26.2)",
+							"",
+							Vector2(0.0, -26.2)
+						)
+					return _make_obj(
+						"ch7_return_hub_from_akar",
+						"Gerbang Kembali ke Inti Wono Peteng",
+						"[Akar Beringin] Petunjuk didapat (%d/3)! Kembali ke Pendopo Inti." % ch7_sub_done,
+						"Ukiran Akar Purba sudah dicatat. Kembali ke gerbang selatan menuju arena Pendopo Inti.",
+						"Gerbang Selatan Akar Beringin",
+						"",
+						Vector2(0.0, 62.0)
+					)
+				if GameManager.ch7_sub_zone == GameManager.Ch7SubZone.BALE_GAMELAN:
+					if not ch7_gamelan_done:
+						return _make_obj(
+							"ch7_gamelan_gong_inspect",
+							"Gong Keramat & Kidung Tolak Bala",
+							"[Bale Gamelan] Periksa Gong Keramat & Kidung Tolak Bala (%d/3 ritual)." % ch7_sub_done,
+							"Masuki Bale Gamelan kuno dan pelajari Kidung Tolak Bala untuk mengetahui resonansi Gong Perunggu Pendopo.",
+							"Bale Gamelan Keramat (0, -23.6)",
+							"",
+							Vector2(0.0, -23.6)
+						)
+					return _make_obj(
+						"ch7_return_hub_from_gamelan",
+						"Gerbang Kembali ke Inti Wono Peteng",
+						"[Bale Gamelan] Petunjuk didapat (%d/3)! Kembali ke Pendopo Inti." % ch7_sub_done,
+						"Kidung Tolak Bala sudah dicatat. Kembali ke gerbang selatan menuju arena Pendopo Inti.",
+						"Gerbang Selatan Bale Gamelan",
+						"",
+						Vector2(0.0, 62.0)
+					)
+				if GameManager.ch7_sub_zone == GameManager.Ch7SubZone.PETILASAN_SESEPUH:
+					if not ch7_petilasan_done:
+						return _make_obj(
+							"ch7_petilasan_wasiat_1966",
+							"Wasiat Sesepuh Kalirejo 1966",
+							"[Petilasan Sesepuh] Baca Wasiat Sesepuh Kalirejo 1966 (%d/3 ritual)." % ch7_sub_done,
+							"Naiki undakan batu menuju Petilasan Sesepuh 1966 dan baca wasiat terakhir tentang segel altar dan kemenyan.",
+							"Altar Petilasan Sesepuh (0, -26.1)",
+							"",
+							Vector2(0.0, -26.1)
+						)
+					return _make_obj(
+						"ch7_return_hub_from_petilasan",
+						"Gerbang Kembali ke Inti Wono Peteng",
+						"[Petilasan Sesepuh] Petunjuk didapat (%d/3)! Kembali ke Pendopo Inti." % ch7_sub_done,
+						"Wasiat Sesepuh 1966 sudah dicatat. Kembali ke gerbang selatan menuju arena Pendopo Inti.",
+						"Gerbang Selatan Petilasan Sesepuh",
+						"",
+						Vector2(0.0, 62.0)
+					)
+				var next_ch7_sub_id: String = "ch7_enter_akar"
+				var next_ch7_sub_title: String = "Celah Lorong Akar Beringin (Timur)"
+				var next_ch7_sub_pos: Vector2 = Vector2(32.0, 6.0)
+				var next_ch7_sub_loc: String = "Celah Timur Pendopo (32, 6)"
+				var next_ch7_sub_detail: String = "Sebelum menabuh Gong Perunggu Pendopo, selidiki 3 sub-zona Inti Wono Peteng: Lorong Akar Beringin (Timur), Bale Gamelan (Barat), dan Petilasan Sesepuh 1966 (Barat Laut)."
+				if ch7_akar_done and not ch7_gamelan_done:
+					next_ch7_sub_id = "ch7_enter_gamelan"
+					next_ch7_sub_title = "Celah Bale Gamelan & Gong (Barat)"
+					next_ch7_sub_pos = Vector2(-32.0, 6.0)
+					next_ch7_sub_loc = "Celah Barat Pendopo (-32, 6)"
+					next_ch7_sub_detail = "Ukiran Akar Purba sudah dicatat. Sekarang pelajari Kidung Tolak Bala di Bale Gamelan & Gong Keramat (Barat)."
+				elif ch7_akar_done and ch7_gamelan_done and not ch7_petilasan_done:
+					next_ch7_sub_id = "ch7_enter_petilasan"
+					next_ch7_sub_title = "Undakan Petilasan Sesepuh (Barat Laut)"
+					next_ch7_sub_pos = Vector2(-24.0, -24.0)
+					next_ch7_sub_loc = "Undakan Barat Laut (-24, -24)"
+					next_ch7_sub_detail = "Tinggal satu petunjuk lagi: baca Wasiat Sesepuh Kalirejo 1966 di Petilasan Sesepuh (Barat Laut)."
+				return _make_obj(
+					next_ch7_sub_id,
+					next_ch7_sub_title,
+					"[Inti Wono Peteng] Selidiki 3 sub-zona sekitar pendopo (%d/3)." % ch7_sub_done,
+					next_ch7_sub_detail,
+					next_ch7_sub_loc,
+					"",
+					next_ch7_sub_pos
+				)
+			if GameManager.ch7_sub_zone != GameManager.Ch7SubZone.INTI_HUB:
+				return _make_obj(
+					"ch7_return_hub_final",
+					"Gerbang Kembali ke Inti Wono Peteng",
+					"[Klimaks] 3/3 petunjuk ritual terkumpul! Kembali ke Pendopo Inti.",
+					"Semua petunjuk dari tiga sub-zona Inti Wono Peteng sudah lengkap. Kembali ke arena utama untuk menabuh Gong Perunggu Pendopo.",
+					"Gerbang Selatan Kembali ke Pendopo",
+					"",
+					Vector2(0.0, 62.0)
+				)
 			if not ch7_gong_struck:
 				return _make_obj(
 					"ch7_ritual_gong",
 					"Gong Perunggu Pendopo",
-					"[Klimaks] 3 Lentera aktif! Tabuh Gong Perunggu di sudut Pendopo untuk meruntuhkan perisai Altar!",
-					"Ketiga Lentera Penanda Arah sudah menyala. Naik ke Pendopo Segel Inti dan tabuh Gong Perunggu kuno di sisi barat laut untuk meruntuhkan perisai resonansi Altar Segel.",
+					"[Klimaks] 3 Lentera & 3 ritual aktif! Tabuh Gong Perunggu di sudut Pendopo untuk meruntuhkan perisai Altar!",
+					"Ketiga Lentera Penanda Arah dan 3 petunjuk sub-zona sudah lengkap. Naik ke Pendopo Segel Inti dan tabuh Gong Perunggu kuno di sisi barat laut untuk meruntuhkan perisai resonansi Altar Segel.",
 					"Gong Perunggu Pendopo (-4.6, -4.35)",
 					"",
 					Vector2(-4.6, -4.35)
@@ -2462,9 +2560,10 @@ func get_quest_checklist() -> Array[Dictionary]:
 		GameManager.ChapterId.CHAPTER_7:
 			return [
 				{"text": "Babak 1: Nyalakan 3 Lentera Penanda Arah (%d/3)" % get_ch7_lantern_count(), "done": is_ch7_lanterns_done()},
-				{"text": "Babak 2: Tabuh Gong Perunggu Pendopo untuk meruntuhkan perisai Altar", "done": ch7_gong_struck},
-				{"text": "Babak 3: Nyalakan 2 Kuali Pedupaan Kemenyan pengapit Altar (%d/2)" % ((1 if ch7_cauldron_left_lit else 0) + (1 if ch7_cauldron_right_lit else 0)), "done": is_ch7_cauldrons_lit()},
-				{"text": "Babak 4: Aktifkan / Tebas Altar Segel Inti & Tentukan Akhir Wono Peteng", "done": GameManager.state == GameManager.GameState.ENDING},
+				{"text": "Babak 2: Selidiki 3 sub-zona Inti Wono Peteng (%d/3)" % get_ch7_subzone_done_count(), "done": get_ch7_subzone_done_count() >= 3 or ch7_gong_struck},
+				{"text": "Babak 3: Tabuh Gong Perunggu Pendopo untuk meruntuhkan perisai Altar", "done": ch7_gong_struck},
+				{"text": "Babak 4: Nyalakan 2 Kuali Pedupaan Kemenyan pengapit Altar (%d/2)" % ((1 if ch7_cauldron_left_lit else 0) + (1 if ch7_cauldron_right_lit else 0)), "done": is_ch7_cauldrons_lit()},
+				{"text": "Babak 5: Aktifkan / Tebas Altar Segel Inti & Tentukan Akhir Wono Peteng", "done": GameManager.state == GameManager.GameState.ENDING},
 			]
 	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2B:
 		return [
@@ -5740,6 +5839,14 @@ func handle_story_action(action_id: String) -> bool:
 		"ch7_ritual_gong":
 			if not is_ch7_lanterns_done() or ch7_gong_struck:
 				return false
+			if get_ch7_subzone_done_count() < 3:
+				AudioManager.play_sfx("res://assets/audio/sfx/door_lock.ogg", -4.0, 0.04)
+				GameManager.push_notification(
+					"Petunjuk Ritual Inti Belum Lengkap (%d/3)" % get_ch7_subzone_done_count(),
+					"Selidiki dulu 3 sub-zona Inti Wono Peteng (Akar Beringin, Bale Gamelan, Petilasan Sesepuh) sebelum menabuh Gong Perunggu!",
+					6.0
+				)
+				return false
 			ch7_gong_struck = true
 			AudioManager.play_sfx("res://assets/audio/sfx/kentongan.ogg", -1.0, 0.02)
 			AudioManager.play_sfx("res://assets/audio/sfx/seal_ritual_drone.ogg", -3.0, 0.0)
@@ -5831,7 +5938,9 @@ func handle_story_action(action_id: String) -> bool:
 			ch7_akar_done = true
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
 			_add_log("Ukiran Akar Silsilah Wono Peteng", "Akar beringin purba tumbuh melingkari batu segel sejak 1966. Selama lentera penjuru padam, entitas inti menyedot kabut dari akar ini untuk memulihkan tubuhnya.")
-			GameManager.push_notification("Ukiran Akar Purba", "Terungkap rahasia ikatan akar beringin terhadap kekuatan Entitas Inti.", 6.0)
+			GameManager.push_notification("Ukiran Akar Purba (%d/3)" % get_ch7_subzone_done_count(), "Terungkap rahasia ikatan akar beringin terhadap kekuatan Entitas Inti.", 6.5)
+			quest_updated.emit()
+			GameManager.save_game()
 
 		"ch7_akar_herbal_satchel":
 			if ch7_akar_supply_taken:
@@ -5849,7 +5958,9 @@ func handle_story_action(action_id: String) -> bool:
 			ch7_gamelan_done = true
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
 			_add_log("Kidung Tolak Bala Bale Gamelan", "Getaran gong perunggu meruntuhkan perisai ghaib di sekitar Altar Inti. Dahulu, para penabuh bergantian menjaga irama sepanjang malam gerhana agar penunggu hutan tetap tertidur.")
-			GameManager.push_notification("Kidung Tolak Bala", "Catatan resonansi gong keramat berhasil disimpan ke Jurnal.", 6.0)
+			GameManager.push_notification("Kidung Tolak Bala (%d/3)" % get_ch7_subzone_done_count(), "Catatan resonansi gong keramat berhasil disimpan ke Jurnal.", 6.5)
+			quest_updated.emit()
+			GameManager.save_game()
 
 		"ch7_gamelan_supply_box":
 			if ch7_gamelan_supply_taken:
@@ -5867,7 +5978,9 @@ func handle_story_action(action_id: String) -> bool:
 			ch7_petilasan_done = true
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
 			_add_log("Wasiat Sesepuh Kalirejo 1966", "Bila segel 1966 retak lagi, jangan hanya menghancurkan batu altar tanpa menenangkan kemenyan. Pilihlah dengan sadar: mengunci ulang demi desa, atau memutus kutukan selamanya.")
-			GameManager.push_notification("Wasiat Sesepuh 1966", "Pesan terakhir para sesepuh 1966 tentang Keputusan Final telah dicatat!", 6.5)
+			GameManager.push_notification("Wasiat Sesepuh 1966 (%d/3)" % get_ch7_subzone_done_count(), "Pesan terakhir para sesepuh 1966 tentang Keputusan Final telah dicatat!", 6.5)
+			quest_updated.emit()
+			GameManager.save_game()
 
 		"ch7_petilasan_field_pack":
 			if ch7_petilasan_supply_taken:
