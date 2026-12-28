@@ -1,1 +1,1 @@
-v398 (v1.3.114 / code 401): Wajibkan 3/3 investigasi sub-zona Bab 5 Pos Induk Kehutanan (Rumah Genset, Menara Radio, Garasi Insinerator) sebelum Brankas Arsip 1966
+v399 (v1.3.115 / code 402): Wajibkan 3/3 investigasi sub-zona Bab 6 Rawa Paku Bumi (Perkemahan 1996, Dermaga Tenggelam, Sumur Tua) sebelum menyalakan Angklo Bara

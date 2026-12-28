@@ -1112,6 +1112,104 @@ func get_active_objective_data() -> Dictionary:
 					"",
 					Vector2(-1.95, 26.2)
 				)
+			if get_ch6_subzone_done_count() < 3 and get_ch6_patok_done_count() == 0:
+				var ch6_sub_done: int = get_ch6_subzone_done_count()
+				if GameManager.ch6_sub_zone == GameManager.Ch6SubZone.PERKEMAHAN_1996:
+					if not ch6_camp_done:
+						return _make_obj(
+							"ch6_camp_radio_tape",
+							"Jurnal Komandan Regu 1996",
+							"[Perkemahan 1996] Periksa Jurnal Komandan Regu Polhut 1996 (%d/3 bukti)." % ch6_sub_done,
+							"Susuri titian kayu menuju lokasi perkemahan terakhir Regu Polhut 1996 dan periksa jurnal komandan regu di tenda utama.",
+							"Tenda Utama Perkemahan (0.6, -31.6)",
+							"",
+							Vector2(0.6, -31.6)
+						)
+					return _make_obj(
+						"ch6_return_hub_from_camp",
+						"Gerbang Kembali ke Rawa Paku Bumi",
+						"[Perkemahan 1996] Bukti didapat (%d/3)! Kembali ke Rawa Paku Bumi." % ch6_sub_done,
+						"Jurnal Regu Polhut 1996 sudah dicatat. Kembali ke gerbang selatan untuk menuju sub-zona Rawa Paku Bumi berikutnya.",
+						"Gerbang Selatan Perkemahan",
+						"",
+						Vector2(0.0, 62.0)
+					)
+				if GameManager.ch6_sub_zone == GameManager.Ch6SubZone.DERMAGA_TENGGELAM:
+					if not ch6_dermaga_done:
+						return _make_obj(
+							"ch6_dermaga_boat_ledger",
+							"Catatan Penyeberangan 1966",
+							"[Dermaga Tenggelam] Periksa Catatan Penyeberangan Perahu 1966 (%d/3 bukti)." % ch6_sub_done,
+							"Telusuri jembatan dermaga bakau yang berkabut hingga ke perahu karam untuk memeriksa catatan penyeberangan 1966.",
+							"Dermaga Perahu Karam (-3.2, -32.4)",
+							"",
+							Vector2(-3.2, -32.4)
+						)
+					return _make_obj(
+						"ch6_return_hub_from_dermaga",
+						"Gerbang Kembali ke Rawa Paku Bumi",
+						"[Dermaga Tenggelam] Bukti didapat (%d/3)! Kembali ke Rawa Paku Bumi." % ch6_sub_done,
+						"Catatan Penyeberangan 1966 sudah diamankan. Kembali ke gerbang selatan menuju Rawa Paku Bumi.",
+						"Gerbang Selatan Dermaga",
+						"",
+						Vector2(0.0, 62.0)
+					)
+				if GameManager.ch6_sub_zone == GameManager.Ch6SubZone.SUMUR_TUA:
+					if not ch6_sumur_done:
+						return _make_obj(
+							"ch6_sumur_relief_1966",
+							"Prasasti Candi & Sumur Tua",
+							"[Sumur Tua] Baca Prasasti Candi & Sumur Darah Tua (%d/3 bukti)." % ch6_sub_done,
+							"Masuki pelataran reruntuhan candi batu berlumut dan baca ukiran Prasasti Sumur Darah Tua.",
+							"Prasasti Reruntuhan Candi (0, -34.4)",
+							"",
+							Vector2(0.0, -34.4)
+						)
+					return _make_obj(
+						"ch6_return_hub_from_sumur",
+						"Gerbang Kembali ke Rawa Paku Bumi",
+						"[Sumur Tua] Bukti didapat (%d/3)! Kembali ke Rawa Paku Bumi." % ch6_sub_done,
+						"Prasasti Sumur Tua sudah dicatat. Kembali ke gerbang selatan menuju lingkar utama Rawa Paku Bumi.",
+						"Gerbang Selatan Sumur Tua",
+						"",
+						Vector2(0.0, 62.0)
+					)
+				var next_ch6_sub_id: String = "ch6_enter_camp"
+				var next_ch6_sub_title: String = "Gerbang Perkemahan 1996 (Timur)"
+				var next_ch6_sub_pos: Vector2 = Vector2(56.0, 22.0)
+				var next_ch6_sub_loc: String = "Gerbang Timur Rawa (56, 22)"
+				var next_ch6_sub_detail: String = "Sebelum menyalakan Angklo Bara dan menyentuh 3 Patok Paku Bumi, telusuri 3 sub-zona sekitar rawa: Perkemahan 1996 (Timur), Dermaga Tenggelam (Barat), dan Reruntuhan Sumur Tua (Timur Laut)."
+				if ch6_camp_done and not ch6_dermaga_done:
+					next_ch6_sub_id = "ch6_enter_dermaga"
+					next_ch6_sub_title = "Gerbang Dermaga Tenggelam (Barat)"
+					next_ch6_sub_pos = Vector2(-56.0, 22.0)
+					next_ch6_sub_loc = "Gerbang Barat Rawa (-56, 22)"
+					next_ch6_sub_detail = "Jurnal Perkemahan 1996 sudah diamankan. Sekarang periksa Catatan Penyeberangan 1966 di Dermaga Perahu Tenggelam (Barat)."
+				elif ch6_camp_done and ch6_dermaga_done and not ch6_sumur_done:
+					next_ch6_sub_id = "ch6_enter_sumur"
+					next_ch6_sub_title = "Gerbang Reruntuhan Sumur Tua (Timur Laut)"
+					next_ch6_sub_pos = Vector2(38.0, -38.0)
+					next_ch6_sub_loc = "Gerbang Timur Laut Rawa (38, -38)"
+					next_ch6_sub_detail = "Tinggal satu petunjuk lagi: baca Prasasti Candi di Reruntuhan Sumur Darah Tua (Timur Laut)."
+				return _make_obj(
+					next_ch6_sub_id,
+					next_ch6_sub_title,
+					"[Rawa Paku Bumi] Investigasi 3 sub-zona sekitar rawa (%d/3)." % ch6_sub_done,
+					next_ch6_sub_detail,
+					next_ch6_sub_loc,
+					"",
+					next_ch6_sub_pos
+				)
+			if GameManager.ch6_sub_zone != GameManager.Ch6SubZone.RAWA_HUB:
+				return _make_obj(
+					"ch6_return_hub_final",
+					"Gerbang Kembali ke Rawa Paku Bumi",
+					"[Rawa Paku Bumi] 3/3 jejak rawa terkumpul! Kembali ke Lingkar 3 Patok.",
+					"Semua bukti dari tiga sub-zona Rawa Paku Bumi sudah lengkap. Kembali ke rawa utama untuk menyalakan Angklo Bara dan memproses 3 Patok Paku Bumi.",
+					"Gerbang Selatan Kembali ke Rawa",
+					"",
+					Vector2(0.0, 62.0)
+				)
 			if not is_ch6_patoks_done():
 				var p_pos6: Array[Vector2] = [Vector2(-42.0, 10.0), Vector2(0.0, -8.0), Vector2(42.0, 10.0)]
 				var b_pos6: Array[Vector2] = [Vector2(-38.4, 13.4), Vector2(-3.6, -4.8), Vector2(38.4, 13.4)]
@@ -2355,10 +2453,11 @@ func get_quest_checklist() -> Array[Dictionary]:
 		GameManager.ChapterId.CHAPTER_6:
 			return [
 				{"text": "Babak 1: Selidiki jejak Regu Polhut 1996 di Kamp Dermaga", "done": ch6_clue_camp_1996},
-				{"text": "Babak 2: Nyalakan Angklo Bara & proses Patok Barat (Beringin Tua)", "done": not ch6_patok_states[0].is_empty()},
-				{"text": "Babak 3: Nyalakan Angklo Bara & proses Patok Tengah (Sumur Darah)", "done": not ch6_patok_states[1].is_empty()},
-				{"text": "Babak 4: Nyalakan Angklo Bara & proses Patok Timur (Batu Altar)", "done": not ch6_patok_states[2].is_empty()},
-				{"text": "Babak 5: Putar 2 Arca Dwarapala Gerbang Utara (%d/2) & masuk Pendopo (Ch 7)" % ((1 if ch6_guardian_left_aligned else 0) + (1 if ch6_guardian_right_aligned else 0)), "done": is_ch6_guardians_aligned()},
+				{"text": "Babak 2: Investigasi 3 sub-zona Rawa Paku Bumi (%d/3)" % get_ch6_subzone_done_count(), "done": get_ch6_subzone_done_count() >= 3 or get_ch6_patok_done_count() > 0},
+				{"text": "Babak 3: Nyalakan Angklo Bara & proses Patok Barat (Beringin Tua)", "done": not ch6_patok_states[0].is_empty()},
+				{"text": "Babak 4: Nyalakan Angklo Bara & proses Patok Tengah (Sumur Darah)", "done": not ch6_patok_states[1].is_empty()},
+				{"text": "Babak 5: Nyalakan Angklo Bara & proses Patok Timur (Batu Altar)", "done": not ch6_patok_states[2].is_empty()},
+				{"text": "Babak 6: Putar 2 Arca Dwarapala Gerbang Utara (%d/2) & masuk Pendopo (Ch 7)" % ((1 if ch6_guardian_left_aligned else 0) + (1 if ch6_guardian_right_aligned else 0)), "done": is_ch6_guardians_aligned()},
 			]
 		GameManager.ChapterId.CHAPTER_7:
 			return [
@@ -5362,7 +5461,9 @@ func handle_story_action(action_id: String) -> bool:
 			ch6_camp_done = true
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
 			_add_log("Jurnal Komandan Regu Polhut 1996", "Malam gerhana 1996, kabut rawa berubah merah pekat. Ketika salah satu patok Paku Bumi goyah, seluruh regu tersesat berputar di pulau rawa. Hanya Darma yang bertahan dengan membawa lentera minyak hingga fajar.")
-			GameManager.push_notification("Jurnal Regu Polhut 1996", "Terungkap kisah malam gerhana 1996 yang menewaskan rekan-rekan Pak Darma.", 6.5)
+			GameManager.push_notification("Jurnal Regu Polhut 1996 (%d/3)" % get_ch6_subzone_done_count(), "Terungkap kisah malam gerhana 1996 yang menewaskan rekan-rekan Pak Darma.", 6.5)
+			quest_updated.emit()
+			GameManager.save_game()
 
 		"ch6_camp_field_med":
 			if ch6_camp_med_taken:
@@ -5380,7 +5481,9 @@ func handle_story_action(action_id: String) -> bool:
 			ch6_dermaga_done = true
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
 			_add_log("Catatan Penyeberangan Perahu 1966", "Daftar perahu kayu mencatat tiga sesepuh desa menyeberangkan peti segel besi menuju Pendopo Inti Wono Peteng pada malam perjanjian 1966. Perahu mereka kembali kosong sebelum subuh.")
-			GameManager.push_notification("Catatan Perahu 1966", "Jejak penyeberangan peti segel 1966 menuju Pendopo Inti ditemukan!", 6.0)
+			GameManager.push_notification("Catatan Perahu 1966 (%d/3)" % get_ch6_subzone_done_count(), "Jejak penyeberangan peti segel 1966 menuju Pendopo Inti ditemukan!", 6.5)
+			quest_updated.emit()
+			GameManager.save_game()
 
 		"ch6_dermaga_lantern_oil":
 			if ch6_dermaga_oil_taken:
@@ -5398,7 +5501,9 @@ func handle_story_action(action_id: String) -> bool:
 			ch6_sumur_done = true
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
 			_add_log("Prasasti Candi & Sumur Darah Tua", "Ukiran batu purba menyebut Pendopo Inti berdiri tepat di atas mata air yang mengikat Sang Penunggu. Tiga Paku Bumi hanyalah kunci penahan; segel sejatinya berada di akar beringin raksasa di jantung Wono Peteng.")
-			GameManager.push_notification("Prasasti Sumur Tua", "Terungkap rahasia hubungan antara Sumur Tua, 3 Paku Bumi, dan Pendopo Inti!", 6.5)
+			GameManager.push_notification("Prasasti Sumur Tua (%d/3)" % get_ch6_subzone_done_count(), "Terungkap rahasia hubungan antara Sumur Tua, 3 Paku Bumi, dan Pendopo Inti!", 6.5)
+			quest_updated.emit()
+			GameManager.save_game()
 
 		"ch6_sumur_offering_charm":
 			if ch6_sumur_charm_taken:
@@ -5432,6 +5537,14 @@ func handle_story_action(action_id: String) -> bool:
 				return false
 			var b_idx6: int = int(action_id.substr(action_id.length() - 1)) - 1
 			if b_idx6 < 0 or b_idx6 > 2 or ch6_braziers_lit[b_idx6]:
+				return false
+			if get_ch6_subzone_done_count() < 3:
+				AudioManager.play_sfx("res://assets/audio/sfx/door_lock.ogg", -4.0, 0.04)
+				GameManager.push_notification(
+					"Jejak Rawa Belum Lengkap (%d/3)" % get_ch6_subzone_done_count(),
+					"Selidiki dulu 3 sub-zona Rawa Paku Bumi (Perkemahan 1996, Dermaga Tenggelam, Sumur Tua) sebelum menyalakan Angklo Bara!",
+					6.0
+				)
 				return false
 			ch6_braziers_lit[b_idx6] = true
 			AudioManager.play_sfx("res://assets/audio/sfx/wood_chop.ogg", -3.0, 0.04)
