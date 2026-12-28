@@ -4787,7 +4787,7 @@ func handle_story_action(action_id: String) -> bool:
 			GameManager.push_notification("Surat Robek Pak Kades", "Pak Kades diancam pejabat Pos Induk agar membungkam tragedi Regu Polhut 1996!", 6.5)
 
 		"ch3_enter_ladang":
-			if ch3_seal_breached:
+			if ch3_hendra_arrived:
 				GameManager.push_notification("Jalur Tertutup Kabut!", "Gerbang Segel sudah pecah! Segera tentukan pilihan akhir di Dukuh Sela!", 4.5)
 				return false
 			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -7.0, 0.05)
@@ -4795,7 +4795,7 @@ func handle_story_action(action_id: String) -> bool:
 			GameManager.push_notification("Ladang Tembakau & Gudang Pengeringan", "Jejak kaki warga mengarah ke los pengeringan tembakau di ujung ladang berkabut.", 5.0)
 
 		"ch3_enter_sendang":
-			if ch3_seal_breached:
+			if ch3_hendra_arrived:
 				GameManager.push_notification("Jalur Tertutup Kabut!", "Gerbang Segel sudah pecah! Segera tentukan pilihan akhir di Dukuh Sela!", 4.5)
 				return false
 			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -7.0, 0.05)
@@ -4803,7 +4803,7 @@ func handle_story_action(action_id: String) -> bool:
 			GameManager.push_notification("Pemakaman Tua & Sendang Keramat", "Hawa dingin menusuk dari balik nisan tua menuju mata air Sendang 1966.", 5.0)
 
 		"ch3_enter_lereng":
-			if ch3_seal_breached:
+			if ch3_hendra_arrived:
 				GameManager.push_notification("Jalur Tertutup Kabut!", "Gerbang Segel sudah pecah! Segera tentukan pilihan akhir di Dukuh Sela!", 4.5)
 				return false
 			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -7.0, 0.05)

@@ -1,6 +1,4 @@
-feat(audio,cutscene): add 20 Bima voicelines & cinematic cutscenes across all 15 sub-zones (v1.3.119)
+fix(quest): replace undeclared ch3_seal_breached with ch3_hendra_arrived (v1.3.120)
 
-- Add 15 Bima (Achird, id-ID) establishing entry voicelines + cinematic camera pan cutscenes on first visit to every Bab 3-7 sub-zone
-- Add 5 pivotal lore discovery cutscenes + Bima reaction voicelines (1 per chapter: Sendang 1966, Telegraf 1996, Tungku Insinerator, Perkemahan 1996, Petilasan Sesepuh 1966)
-- Persist subzones_intro_seen in QuestManager save/load so entry cutscenes play once per sub-zone
-- Fix Bab 4 sub-zone entry & return-to-hub spawn overwrite in main_controller.gd
+- Fix GDScript parse error in autoload/quest_manager.gd lines 4790, 4798, 4806
+- Unblock APK release with v403 sub-zone voicelines and cutscenes
