@@ -554,8 +554,13 @@ func play_sfx(path: String, volume_db: float = -6.0, pitch_jitter: float = 0.06,
 	var player: AudioStreamPlayer = _sfx_players[_sfx_index]
 	_sfx_index = (_sfx_index + 1) % SFX_POOL_SIZE
 	player.stream = stream
+	var footstep_offset_db: float = 0.0
+	if resolved.ends_with("footsteps_horror.ogg"):
+		if GameManager.audio_footstep_vol <= 0.01:
+			return
+		footstep_offset_db = _vol_offset_db(GameManager.audio_footstep_vol)
 	var db_jitter: float = randf_range(-0.8, 0.4) if pitch_jitter > 0.005 else 0.0
-	player.volume_db = volume_db + db_jitter + _vol_offset_db(GameManager.audio_sfx_vol)
+	player.volume_db = volume_db + db_jitter + _vol_offset_db(GameManager.audio_sfx_vol) + footstep_offset_db
 	player.pitch_scale = _pick_varied_pitch(resolved, pitch_jitter)
 	player.play()
 

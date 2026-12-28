@@ -368,7 +368,7 @@ func move_lane(delta_lane: int) -> void:
 		for i: int in range(3):
 			var puff_vel: Vector3 = right * (float(-delta_lane) * randf_range(1.2, 2.4)) + Vector3(0.0, randf_range(0.5, 1.2), 0.0) - fwd * randf_range(0.4, 1.4)
 			_spawn_dust_puff(p_world + right * randf_range(-0.2, 0.2), puff_vel, randf_range(0.85, 1.2), randf_range(0.32, 0.48))
-		AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", -9.5, 0.10)
+		AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", -14.0, 0.10)
 		_emit_runner_hud()
 	else:
 		_edge_bump = float(delta_lane) * 0.28
@@ -403,7 +403,7 @@ func do_duck() -> void:
 	_duck_timer = DUCK_DURATION
 	_fov_boost = maxf(_fov_boost, 1.8)
 	_spawn_ring_dust(_track_s + BIMA_S_OFFSET, _lane_x, 4, 1.0)
-	AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", -8.5, 0.06)
+	AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", -13.0, 0.06)
 	_emit_runner_hud()
 
 
@@ -803,7 +803,7 @@ func step(delta: float) -> void:
 				_cam_shake = maxf(_cam_shake, 0.22)
 				_duck_timer = DUCK_DURATION
 				_fov_boost = maxf(_fov_boost, 1.8)
-				AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", -7.5, 0.05)
+				AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", -12.0, 0.05)
 			elif _buffered_jump_timer > 0.0:
 				_buffered_jump_timer = 0.0
 				do_jump()

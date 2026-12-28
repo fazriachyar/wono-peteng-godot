@@ -1,9 +1,6 @@
-fix(v388 / v1.3.104): audit mendalam 10 bug state/audio/null-safety + kumulatif v384-v387
+feat(v389 / v1.3.105): kecilkan volume langkah kaki (default 15%) + slider Suara Langkah
 
-- autoload/game_manager.gd: reset flag spawn transien (ch1_trail_from_kalirejo, ch1_return_at_north_gate, ch1_return_from_shortcut) di start_new_game & load_game_from_slot; reset ch1_sub_zone & ch2_day_patrol_mode di return_to_post_after_ch2; hapus emit ganda time_changed di transition_to_chapter; hentikan voice & bio audio di return_to_main_menu.
-- scripts/main_controller.gd: hentikan AudioManager.stop_voice() saat kembali ke Main Menu; guard null player & player.camera sebelum set camera.current.
-- autoload/audio_manager.gd: guard get_tree() != null di play_sfx_3d agar aman saat shutdown.
-- scripts/mobile_hud.gd: ganti get_node("HBox/BtnLabel") ke get_node_or_null.
-- scripts/benchmark_runner.gd: amankan 14 akses Head dengan helper _set_player_head_rot().
-- scripts/chapters/ch7_entity_boss.gd & ch4_chase_controller.gd: perkuat guard is_instance_valid() pada node/anim boss & chase.
-- Kumulatif mencakup perbaikan v384-v387 (cutscene item consumable + invisible wall 2m, jalur Jurang Akar & Ch2B, guard sub-zone Ch1, save foto Darma, animasi Pak Darma Ch6, guard & clamp Ch4 Sound Hunter + Nightmare chase damage, snap Y stalker Ch5).
+- autoload/game_manager.gd: tambah pengaturan audio_footstep_vol (default 0.15) yang tersimpan di settings.
+- autoload/audio_manager.gd: terapkan audio_footstep_vol pada footsteps_horror.ogg (otomatis mute jika <= 1%).
+- scripts/player_controller.gd & scripts/chapters/ch4_chase_controller.gd: turunkan volume dasar langkah kaki dan pendaratan agar halus dan tidak mengganggu.
+- scripts/mobile_hud.gd & assets/localization/{id,en}.json: tambah slider Suara Langkah (0%-100%) di Pengaturan Audio.

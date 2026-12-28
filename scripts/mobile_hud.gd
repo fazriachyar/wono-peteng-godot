@@ -122,6 +122,8 @@ var _aud_sfx_slider: HSlider
 var _aud_sfx_lbl: Label
 var _aud_voice_slider: HSlider
 var _aud_voice_lbl: Label
+var _aud_footstep_slider: HSlider
+var _aud_footstep_lbl: Label
 var _perf_label: Label
 var _perf_accum: float = 0.0
 var _gfx_scale_lbl: Label
@@ -6444,6 +6446,10 @@ func _refresh_settings_ui() -> void:
 		_aud_voice_slider.set_value_no_signal(GameManager.audio_voice_vol)
 	if _aud_voice_lbl != null:
 		_aud_voice_lbl.text = "%d%%" % int(round(GameManager.audio_voice_vol * 100.0))
+	if _aud_footstep_slider != null:
+		_aud_footstep_slider.set_value_no_signal(GameManager.audio_footstep_vol)
+	if _aud_footstep_lbl != null:
+		_aud_footstep_lbl.text = "%d%%" % int(round(GameManager.audio_footstep_vol * 100.0))
 	var is_gfx_tab: bool = (_settings_tab_active == "grafis")
 	var is_aud_tab: bool = (_settings_tab_active == "audio")
 	if _gfx_tab_box != null:
@@ -7103,12 +7109,37 @@ func _build_settings_panel() -> void:
 	)
 	_audio_tab_box.add_child(_aud_voice_slider)
 
+	# Slider Suara Langkah (default sangat pelan agar tidak mengganggu)
+	var step_hb: HBoxContainer = HBoxContainer.new()
+	_audio_tab_box.add_child(step_hb)
+	var step_t: Label = Label.new()
+	_bind_loc(step_t, "opt_audio_footstep")
+	step_t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	step_t.add_theme_font_size_override("font_size", 14)
+	step_hb.add_child(step_t)
+	_aud_footstep_lbl = Label.new()
+	_aud_footstep_lbl.add_theme_font_size_override("font_size", 14)
+	_aud_footstep_lbl.add_theme_color_override("font_color", Color(0.94, 0.96, 0.99))
+	step_hb.add_child(_aud_footstep_lbl)
+
+	_aud_footstep_slider = HSlider.new()
+	_aud_footstep_slider.min_value = 0.0
+	_aud_footstep_slider.max_value = 1.0
+	_aud_footstep_slider.step = 0.05
+	_aud_footstep_slider.value_changed.connect(func(v: float) -> void:
+		GameManager.audio_footstep_vol = v
+		GameManager.save_graphics_settings()
+		_refresh_settings_ui()
+	)
+	_audio_tab_box.add_child(_aud_footstep_slider)
+
 	var reset_aud_btn: Button = _make_menu_button(Loc.t("opt_audio_reset"), false)
 	_bind_loc(reset_aud_btn, "opt_audio_reset")
 	reset_aud_btn.pressed.connect(func() -> void:
 		GameManager.audio_bgm_vol = 0.65
 		GameManager.audio_sfx_vol = 0.75
 		GameManager.audio_voice_vol = 1.00
+		GameManager.audio_footstep_vol = 0.15
 		AudioManager.apply_audio_volumes()
 		GameManager.save_graphics_settings()
 		_refresh_settings_ui()

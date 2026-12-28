@@ -1013,7 +1013,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		if not _was_on_floor and _air_fall_speed > 2.2:
 			_land_dip = maxf(_land_dip, clampf(_air_fall_speed * 0.016, 0.025, 0.11))
-			AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", -13.0, 0.08)
+			AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", -20.0, 0.08)
 			_trigger_haptic(18)
 		_air_fall_speed = 0.0
 		velocity.y = -0.1
@@ -1146,7 +1146,7 @@ func _physics_process(delta: float) -> void:
 		if _step_timer <= 0.0 and is_on_floor():
 			var base_step_cd: float = 0.36 if sprinting else (0.82 if is_sneaking else 0.56)
 			_step_timer = base_step_cd * (1.28 if in_water else 1.0)
-			var step_vol: float = -14.0 if sprinting else (-24.0 if is_sneaking else -18.0)
+			var step_vol: float = -18.0 if sprinting else (-28.0 if is_sneaking else -22.0)
 			AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", step_vol + (-2.5 if in_water else 0.0), 0.16 if in_water else 0.14)
 			if in_water:
 				_water_ripple_pos = Vector3(global_position.x, global_position.y + water_depth, global_position.z)

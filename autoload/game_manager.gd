@@ -138,6 +138,7 @@ var _segment_fail_counts: Dictionary = {}
 var audio_bgm_vol: float = 0.65
 var audio_sfx_vol: float = 0.75
 var audio_voice_vol: float = 1.00
+var audio_footstep_vol: float = 0.15
 var haptic_enabled: bool = true
 var camera_shake_scale: float = 1.0
 var third_person_camera: bool = false
@@ -1308,6 +1309,7 @@ func save_graphics_settings() -> void:
 		"audio_bgm_vol": audio_bgm_vol,
 		"audio_sfx_vol": audio_sfx_vol,
 		"audio_voice_vol": audio_voice_vol,
+		"audio_footstep_vol": audio_footstep_vol,
 		"haptic_enabled": haptic_enabled,
 		"camera_shake_scale": camera_shake_scale,
 		"third_person_camera": third_person_camera,
@@ -1390,6 +1392,7 @@ func load_graphics_settings() -> void:
 	audio_bgm_vol = clampf(float(d.get("audio_bgm_vol", 0.65)), 0.0, 1.0)
 	audio_sfx_vol = clampf(float(d.get("audio_sfx_vol", 0.75)), 0.0, 1.0)
 	audio_voice_vol = clampf(float(d.get("audio_voice_vol", 1.00)), 0.0, 1.0)
+	audio_footstep_vol = clampf(float(d.get("audio_footstep_vol", 0.15)), 0.0, 1.0)
 	haptic_enabled = bool(d.get("haptic_enabled", true))
 	camera_shake_scale = clampf(float(d.get("camera_shake_scale", 1.0)), 0.0, 1.0)
 	third_person_camera = bool(d.get("third_person_camera", false))
