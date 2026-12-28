@@ -955,6 +955,104 @@ func get_active_objective_data() -> Dictionary:
 						"",
 						Vector2(-9.55, 4.35)
 					)
+				if get_ch5_subzone_done_count() < 3:
+					var ch5_sub_done: int = get_ch5_subzone_done_count()
+					if GameManager.ch5_sub_zone == GameManager.Ch5SubZone.RUMAH_GENSET:
+						if not ch5_genset_done:
+							return _make_obj(
+								"ch5_genset_wiring_log",
+								"Catatan Beban Listrik 1996",
+								"[Rumah Genset] Periksa Catatan Beban Listrik 1996 di dalam gardu (%d/3 bukti)." % ch5_sub_done,
+								"Masuki Rumah Genset & Gardu Listrik Lama untuk mencari catatan teknisi tentang sakelar pemutus darurat ruang arsip.",
+								"Dalam Rumah Genset (0.2, -28.6)",
+								"",
+								Vector2(0.2, -28.6)
+							)
+						return _make_obj(
+							"ch5_return_hub_from_genset",
+							"Gerbang Kembali ke Pos Induk",
+							"[Rumah Genset] Bukti didapat (%d/3)! Kembali ke Kompleks Pos Induk." % ch5_sub_done,
+							"Catatan listrik 1996 sudah diamankan. Kembali ke gerbang selatan untuk menuju sub-zona Pos Induk berikutnya.",
+							"Gerbang Selatan Rumah Genset",
+							"",
+							Vector2(0.0, 62.0)
+						)
+					if GameManager.ch5_sub_zone == GameManager.Ch5SubZone.MENARA_RADIO:
+						if not ch5_radio_done:
+							return _make_obj(
+								"ch5_radio_freq_log",
+								"Log Frekuensi Darurat 1996",
+								"[Menara Radio] Baca Log Frekuensi Darurat 1996 di ruang operator (%d/3 bukti)." % ch5_sub_done,
+								"Naiki bukit menuju kabin operator Menara Pemancar Radio dan periksa Log Frekuensi Darurat 1996.",
+								"Kabin Operator Radio (-2.5, -32.2)",
+								"",
+								Vector2(-2.5, -32.2)
+							)
+						return _make_obj(
+							"ch5_return_hub_from_radio",
+							"Gerbang Kembali ke Pos Induk",
+							"[Menara Radio] Bukti didapat (%d/3)! Kembali ke Kompleks Pos Induk." % ch5_sub_done,
+							"Log Frekuensi 1996 sudah dicatat. Kembali ke gerbang selatan untuk menuju sub-zona Pos Induk berikutnya.",
+							"Gerbang Selatan Menara Radio",
+							"",
+							Vector2(0.0, 62.0)
+						)
+					if GameManager.ch5_sub_zone == GameManager.Ch5SubZone.GARASI_INSINERATOR:
+						if not ch5_garasi_done:
+							return _make_obj(
+								"ch5_garasi_burned_dossier",
+								"Tungku Pembakaran Berkas",
+								"[Garasi & Insinerator] Periksa sisa berkas 1966 di Tungku Pembakaran (%d/3 bukti)." % ch5_sub_done,
+								"Periksa tungku insinerator tua di sisi timur Garasi Dinas untuk menyelamatkan sobekan peta 3 titik Paku Bumi.",
+								"Tungku Insinerator (7.65, -24.55)",
+								"",
+								Vector2(7.65, -24.55)
+							)
+						return _make_obj(
+							"ch5_return_hub_from_garasi",
+							"Gerbang Kembali ke Pos Induk",
+							"[Garasi & Insinerator] Bukti didapat (%d/3)! Kembali ke Kompleks Pos Induk." % ch5_sub_done,
+							"Sobekan peta 1966 sudah diamankan. Kembali ke gerbang selatan menuju kompleks utama Pos Induk.",
+							"Gerbang Selatan Garasi Dinas",
+							"",
+							Vector2(0.0, 62.0)
+						)
+					var next_ch5_sub_id: String = "ch5_enter_genset"
+					var next_ch5_sub_title: String = "Gerbang Rumah Genset (Timur)"
+					var next_ch5_sub_pos: Vector2 = Vector2(44.0, -10.0)
+					var next_ch5_sub_loc: String = "Gerbang Timur Pos Induk (44, -10)"
+					var next_ch5_sub_detail: String = "Sebelum membuka Brankas Arsip 1966, kumpulkan 3 bukti lapangan di sekitar Pos Induk: Rumah Genset (Timur), Menara Radio (Barat), dan Garasi Insinerator (Utara)."
+					if ch5_genset_done and not ch5_radio_done:
+						next_ch5_sub_id = "ch5_enter_radio"
+						next_ch5_sub_title = "Gerbang Menara Radio (Barat)"
+						next_ch5_sub_pos = Vector2(-44.0, -10.0)
+						next_ch5_sub_loc = "Gerbang Barat Pos Induk (-44, -10)"
+						next_ch5_sub_detail = "Catatan Rumah Genset sudah diamankan. Sekarang periksa Log Frekuensi Darurat 1996 di Bukit Menara Radio (Barat)."
+					elif ch5_genset_done and ch5_radio_done and not ch5_garasi_done:
+						next_ch5_sub_id = "ch5_enter_garasi"
+						next_ch5_sub_title = "Gerbang Garasi & Insinerator (Utara)"
+						next_ch5_sub_pos = Vector2(0.0, -48.0)
+						next_ch5_sub_loc = "Gerbang Utara Pos Induk (0, -48)"
+						next_ch5_sub_detail = "Tinggal satu bukti lagi: periksa sisa berkas 1966 di Garasi Dinas & Tungku Pembakaran (Utara)."
+					return _make_obj(
+						next_ch5_sub_id,
+						next_ch5_sub_title,
+						"[Pos Induk] Investigasi 3 sub-zona kompleks Pos Induk (%d/3)." % ch5_sub_done,
+						next_ch5_sub_detail,
+						next_ch5_sub_loc,
+						"",
+						next_ch5_sub_pos
+					)
+				if GameManager.ch5_sub_zone != GameManager.Ch5SubZone.POS_INDUK_HUB:
+					return _make_obj(
+						"ch5_return_hub_final",
+						"Gerbang Kembali ke Pos Induk",
+						"[Pos Induk] 3/3 bukti kompleks terkumpul! Kembali ke Ruang Arsip.",
+						"Semua bukti dari tiga sub-zona Pos Induk sudah lengkap. Kembali ke kompleks utama untuk membuka Brankas Arsip 1966.",
+						"Gerbang Selatan Kembali ke Pos Induk",
+						"",
+						Vector2(0.0, 62.0)
+					)
 				return _make_obj(
 					"ch5_archive_1966",
 					"Brankas Arsip 1966",
@@ -2249,9 +2347,10 @@ func get_quest_checklist() -> Array[Dictionary]:
 				{"text": "Babak 1: Temukan Pak Hendra di Ruang Radio Pusat", "done": ch5_hendra_confessed},
 				{"text": "Babak 2: Ambil Kunci Ruang Arsip di Ruang Rapat Lama", "done": ch5_archive_key_found},
 				{"text": "Babak 3: Kumpulkan petunjuk sandi brankas (Lobi & Radio: %d/2)" % ch5_clue_count, "done": ch5_clue_count >= 2 or ch5_safe_unlocked},
-				{"text": "Babak 4: Buka Brankas Ruang Arsip & baca Berkas 1966", "done": GameManager.ch5_archive_1966_found},
-				{"text": "Babak 5: Hadapi Blackout, temui Pak Hendra & aktifkan Sekring Gudang", "done": ch5_pendopo_key_received and ch5_breaker_restored},
-				{"text": "Babak 6: Buka Gerbang Utara menuju Rawa Paku Bumi (Ch 6)", "done": false},
+				{"text": "Babak 4: Investigasi 3 sub-zona kompleks Pos Induk (%d/3)" % get_ch5_subzone_done_count(), "done": get_ch5_subzone_done_count() >= 3 or ch5_safe_unlocked},
+				{"text": "Babak 5: Buka Brankas Ruang Arsip & baca Berkas 1966", "done": GameManager.ch5_archive_1966_found},
+				{"text": "Babak 6: Hadapi Blackout, temui Pak Hendra & aktifkan Sekring Gudang", "done": ch5_pendopo_key_received and ch5_breaker_restored},
+				{"text": "Babak 7: Buka Gerbang Utara menuju Rawa Paku Bumi (Ch 6)", "done": false},
 			]
 		GameManager.ChapterId.CHAPTER_6:
 			return [
@@ -4989,6 +5088,14 @@ func handle_story_action(action_id: String) -> bool:
 		"ch5_archive_1966":
 			if not ch5_archive_key_found or GameManager.ch5_archive_1966_found:
 				return false
+			if not ch5_safe_unlocked and get_ch5_subzone_done_count() < 3:
+				AudioManager.play_sfx("res://assets/audio/sfx/door_lock.ogg", -4.0, 0.04)
+				GameManager.push_notification(
+					"Bukti Kompleks Pos Induk Belum Lengkap (%d/3)" % get_ch5_subzone_done_count(),
+					"Selesaikan investigasi 3 sub-zona (Rumah Genset, Menara Radio, Garasi Insinerator) sebelum membuka Brankas Arsip 1966!",
+					6.0
+				)
+				return false
 			if not ch5_safe_unlocked:
 				var ch5_hints: Array[String] = []
 				if ch5_clue_lobby_ledger:
@@ -5117,7 +5224,9 @@ func handle_story_action(action_id: String) -> bool:
 			ch5_genset_done = true
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
 			_add_log("Catatan Beban Listrik Pos Induk 1996", "Teknisi mencatat ada sakelar pemutus rahasia yang memadamkan seluruh blok kantor begitu pintu brankas arsip 1966 dibuka, demi menghalangi siapa pun membaca berkas di malam hari.")
-			GameManager.push_notification("Catatan Listrik 1996", "Terungkap alasan blackout mendadak saat Ruang Arsip dibuka!", 6.0)
+			GameManager.push_notification("Catatan Listrik 1996 (%d/3)" % get_ch5_subzone_done_count(), "Terungkap alasan blackout mendadak saat Ruang Arsip dibuka!", 6.5)
+			quest_updated.emit()
+			GameManager.save_game()
 
 		"ch5_genset_battery_pack":
 			if ch5_genset_bat_taken:
@@ -5135,7 +5244,9 @@ func handle_story_action(action_id: String) -> bool:
 			ch5_radio_done = true
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
 			_add_log("Log Frekuensi Darurat Pos Induk 1996", "Rekaman transmisi terakhir Regu Polhut 1996 meminta evakuasi dari Rawa Paku Bumi. Operator menara diperintahkan memutus relay ke dinas provinsi dan menghapus seluruh log malam itu.")
-			GameManager.push_notification("Log Frekuensi 1996", "Bukti sabotase sinyal darurat Regu Polhut 1996 di Menara Radio!", 6.5)
+			GameManager.push_notification("Log Frekuensi 1996 (%d/3)" % get_ch5_subzone_done_count(), "Bukti sabotase sinyal darurat Regu Polhut 1996 di Menara Radio!", 6.5)
+			quest_updated.emit()
+			GameManager.save_game()
 
 		"ch5_radio_supply_med":
 			if ch5_radio_med_taken:
@@ -5153,7 +5264,9 @@ func handle_story_action(action_id: String) -> bool:
 			ch5_garasi_done = true
 			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -5.0, 0.03)
 			_add_log("Sobekan Peta Tungku Insinerator", "Dari tumpukan kertas setengah hangus ditemukan sketsa tiga patok Paku Bumi di Rawa Paku Bumi: Patok Timur (akar beringin), Patok Barat (batu nisan tua), dan Patok Utara (jembatan kayu lapuk).")
-			GameManager.push_notification("Sobekan Peta 1966", "Sketsa lokasi 3 titik Paku Bumi berhasil diselamatkan dari tungku pembakaran!", 6.5)
+			GameManager.push_notification("Sobekan Peta 1966 (%d/3)" % get_ch5_subzone_done_count(), "Sketsa lokasi 3 titik Paku Bumi berhasil diselamatkan dari tungku pembakaran!", 6.5)
+			quest_updated.emit()
+			GameManager.save_game()
 
 		"ch5_garasi_service_kit":
 			if ch5_garasi_kit_taken:

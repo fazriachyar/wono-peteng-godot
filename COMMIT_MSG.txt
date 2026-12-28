@@ -1,1 +1,1 @@
-v397 (v1.3.113 / code 400): Wajibkan 3/3 investigasi sub-zona Bab 4 Stasiun Loko Tua (Jalur Gerbong, Gardu Sinyal, Bengkel Loko) sebelum panel tuas wesel
+v398 (v1.3.114 / code 401): Wajibkan 3/3 investigasi sub-zona Bab 5 Pos Induk Kehutanan (Rumah Genset, Menara Radio, Garasi Insinerator) sebelum Brankas Arsip 1966
