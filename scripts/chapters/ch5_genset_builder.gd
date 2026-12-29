@@ -15,9 +15,7 @@ static func build(parent: Node3D) -> void:
 	var mat_concrete: StandardMaterial3D = ChapterHelpers.make_material("res://assets/textures/ch2b_concrete_pillar.png", "res://assets/textures/ch2b_concrete_pillar.png", Color(0.74, 0.74, 0.72), 0.90, 0.0, Vector3(2.0, 2.0, 2.0), false, "res://assets/textures/ch2b_concrete_pillar_normal.png", "res://assets/textures/ch2b_concrete_pillar_normal.png")
 	var mat_tile: StandardMaterial3D = ChapterHelpers.make_material("res://assets/textures/ch5_ceramic_tile_80s.jpg", "res://assets/textures/ch5_ceramic_tile_80s.jpg", Color(0.78, 0.76, 0.72), 0.84, 0.0, Vector3(3.0, 3.0, 3.0), false, "res://assets/textures/ch5_ceramic_tile_80s_normal.png", "res://assets/textures/ch5_ceramic_tile_80s_normal.png")
 	var mat_iron: StandardMaterial3D = ChapterHelpers.make_material("res://assets/textures/ch4_loco_iron_oil.jpg", "res://assets/textures/ch4_loco_iron_oil.jpg", Color(0.54, 0.50, 0.46), 0.72, 0.48, Vector3(1.8, 1.8, 1.8), false, "res://assets/textures/ch4_loco_iron_oil_normal.png", "res://assets/textures/ch4_loco_iron_oil_normal.png")
-	var mat_cabinet: StandardMaterial3D = ChapterHelpers.make_material("res://assets/textures/ch5_metal_cabinet.jpg", "res://assets/textures/ch5_metal_cabinet.jpg", Color(0.70, 0.72, 0.70), 0.66, 0.35, Vector3(1.2, 1.2, 1.2), false, "res://assets/textures/ch5_metal_cabinet_normal.png", "res://assets/textures/ch5_metal_cabinet_normal.png")
 	var mat_breaker: StandardMaterial3D = ChapterHelpers.make_material("res://assets/textures/ch5_breaker_panel.png", "res://assets/textures/ch5_breaker_panel.png", Color(0.86, 0.86, 0.84), 0.65, 0.25, Vector3(1.0, 1.0, 1.0), false)
-	var mat_ledger: StandardMaterial3D = ChapterHelpers.make_material("res://assets/textures/ch5_ledger_1996.png", "res://assets/textures/ch5_ledger_1996.png", Color(0.92, 0.88, 0.80), 0.88, 0.0, Vector3(1.0, 1.0, 1.0), false)
 	var mat_wood: StandardMaterial3D = ChapterHelpers.make_material("res://assets/textures/bridge_wood_planks.png", "res://assets/textures/bridge_wood_planks.png", Color(0.72, 0.68, 0.62), 0.90, 0.0, Vector3(1.5, 1.5, 1.5), false, "res://assets/textures/bridge_wood_planks_normal.png", "res://assets/textures/bridge_wood_planks_normal.png")
 
 	# 1. Gerbang Kembali ke Kompleks Pos Induk Kehutanan di z = +62
@@ -97,14 +95,27 @@ static func build(parent: Node3D) -> void:
 	ChapterHelpers.spawn_glb(bldg, "BreakerCabinet", "res://assets/models/ch5/ch5_archive_cabinet.glb", Vector3(5.2, 0.28, -3.4), Vector3(0.0, -90.0, 0.0), Vector3.ONE * 1.0)
 	ChapterHelpers.spawn_box(bldg, "MainBreakerBoard", Vector3(0.0, 2.05, -4.70), Vector3(2.6, 1.4, 0.14), mat_breaker, false)
 
+	# Lampu neon plafon & prop interior bengkel genset 1980-an (GLB PBR)
+	ChapterHelpers.spawn_glb(bldg, "NeonGensetL", "res://assets/models/ch5/ch5_neon_fixture.glb", Vector3(-2.8, 4.22, 0.0), Vector3(0.0, 0.0, 0.0), Vector3.ONE * 1.0)
+	ChapterHelpers.spawn_glb(bldg, "NeonGensetR", "res://assets/models/ch5/ch5_neon_fixture.glb", Vector3(2.8, 4.22, 0.0), Vector3(0.0, 0.0, 0.0), Vector3.ONE * 1.0)
+	ChapterHelpers.spawn_glb(bldg, "GensetOilDrums", "res://assets/models/props_ch4/ch4_oil_drum_cluster.glb", Vector3(-5.2, 0.28, -3.5), Vector3(0.0, 18.0, 0.0), Vector3.ONE * 0.95)
+	ChapterHelpers.spawn_glb(bldg, "GensetToolCrate", "res://assets/models/props_ch2/ch2_wooden_tool_crate.glb", Vector3(5.1, 0.28, 3.6), Vector3(0.0, -22.0, 0.0), Vector3.ONE * 1.0)
+	ChapterHelpers.spawn_glb(bldg, "GensetShovel", "res://assets/models/props_ch4/ch4_coal_bunker_shovel.glb", Vector3(-5.9, 0.28, 0.4), Vector3(0.0, 82.0, 0.0), Vector3.ONE * 1.0)
+	ChapterHelpers.spawn_glb(bldg, "GensetNoticeBoard", "res://assets/models/props_ch1/ch1_notice_board_frame.glb", Vector3(6.22, 2.0, -0.5), Vector3(0.0, -90.0, 0.0), Vector3.ONE * 1.0)
+	ChapterHelpers.spawn_glb(bldg, "GensetFieldPack", "res://assets/models/props_ch2/ch2_polhut_field_pack.glb", Vector3(-3.2, 0.28, 3.6), Vector3(0.0, 35.0, 0.0), Vector3.ONE * 1.0)
+
 	# Meja teknisi + Buku Catatan Beban Listrik 1996 (Interactable #1)
 	ChapterHelpers.spawn_glb(bldg, "TechDesk", "res://assets/models/ch5/ch5_meeting_table.glb", Vector3(0.2, 0.28, 1.4), Vector3(0.0, 0.0, 0.0), Vector3.ONE * 0.92)
-	ChapterHelpers.spawn_box(bldg, "WiringLogBook", Vector3(0.2, 1.08, 1.4), Vector3(0.46, 0.06, 0.34), mat_ledger, false)
+	ChapterHelpers.spawn_glb(bldg, "TechChair", "res://assets/models/ch5/ch5_office_chair.glb", Vector3(0.2, 0.28, 2.45), Vector3(0.0, 175.0, 0.0), Vector3.ONE * 0.98)
+	ChapterHelpers.spawn_glb(bldg, "WiringLogBook", "res://assets/models/darma_logbook.glb", Vector3(0.2, 1.08, 1.4), Vector3(0.0, 12.0, 0.0), Vector3.ONE * 1.15)
+	ChapterHelpers.spawn_glb(bldg, "TechCoffeeMug", "res://assets/models/props_ch1/ch1_darma_coffee_mug.glb", Vector3(0.72, 1.08, 1.18), Vector3(0.0, -28.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(bldg, "TechFolderStack", "res://assets/models/props_ch1/ch1_darma_folder_stack.glb", Vector3(-0.36, 1.08, 1.28), Vector3(0.0, 8.0, 0.0), Vector3.ONE * 1.0)
+	ChapterHelpers.spawn_glb(bldg, "TechLantern", "res://assets/models/props_ch2/ch2_darma_broken_lantern.glb", Vector3(0.68, 1.08, 1.62), Vector3(0.0, 40.0, 0.0), Vector3.ONE * 1.0)
 	ChapterHelpers.spawn_interactable(bldg, "Int_ch5_genset_wiring_log", "Periksa Buku Catatan Beban Listrik 1996", "ch5_genset_wiring_log", Vector3(0.2, 1.15, 1.4), Vector3(1.8, 1.4, 1.6))
 
-	# Rak penyimpanan baterai & paket baterai cadangan (Interactable #2)
-	ChapterHelpers.spawn_box(bldg, "SupplyShelf", Vector3(4.8, 0.95, 2.2), Vector3(1.6, 1.4, 0.8), mat_cabinet, true)
-	ChapterHelpers.spawn_glb(bldg, "SpareBatteryPack", "res://assets/models/ch5/ch5_battery_pack.glb", Vector3(4.8, 1.68, 2.2), Vector3(0.0, 25.0, 0.0), Vector3.ONE * 1.25)
+	# Meja kerja teknisi & paket baterai cadangan (Interactable #2)
+	ChapterHelpers.spawn_glb(bldg, "SupplyWorkbench", "res://assets/models/props_ch4/ch4_depot_workbench.glb", Vector3(4.8, 0.28, 2.2), Vector3(0.0, -90.0, 0.0), Vector3.ONE * 0.95)
+	ChapterHelpers.spawn_glb(bldg, "SpareBatteryPack", "res://assets/models/ch5/ch5_battery_pack.glb", Vector3(4.8, 1.14, 2.2), Vector3(0.0, 25.0, 0.0), Vector3.ONE * 1.25)
 	ChapterHelpers.spawn_interactable(bldg, "Int_ch5_genset_battery_pack", "Ambil Paket Baterai Cadangan Teknisi", "ch5_genset_battery_pack", Vector3(4.8, 1.35, 2.2), Vector3(1.8, 1.6, 1.6))
 
 	# Lampu darurat hangat di dalam rumah genset (GLES3 friendly, 1 light)
@@ -116,4 +127,4 @@ static func build(parent: Node3D) -> void:
 	l_indoor.shadow_enabled = false
 	bldg.add_child(l_indoor)
 
-	ChapterHelpers.apply_prop_cull(bldg, 78.0, 1.2, 40.0)
+	ChapterHelpers.apply_prop_cull(bldg, 62.0, 1.5, 26.0)

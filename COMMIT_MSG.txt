@@ -1,6 +1,1 @@
-perf(v1.3.128): reduce Ch1 night rain CPU spikes and cut Ch3 Dukuh Sela & Ch5 Kalirejo/Pos Induk draw calls
-
-- Pre-warm rain_puddle.gdshader, throttle _update_rain_weather to 20Hz, cache rain/puddle shader uniforms, cap mobile rain at 160@30fps, and quantize set_rain_wetness to 0.15 steps
-- Add 54m distance culling and 24m small-prop shadow-off pass to Chapter 3 Dukuh Sela in world_builder.gd
-- Skip far-south Kalirejo village life props/footpaths/loot during Chapter 5 night Pos Induk and apply 40m/20m culling to KalirejoVillageLifeProps and HqVillageHouse_* in ch5_builder.gd
-- Bump version to 1.3.128 (versionCode 415)
+v413 HOT_PATCH (v1.3.129): overhaul prop interior 3 sub-zona Bab 5 (Rumah Genset, Menara Radio, Garasi & Insinerator) dengan GLB PBR + culling Android
