@@ -2599,7 +2599,7 @@ void fragment() {
 
 	# Tombol taktis survival: Lempar Batu (selalu siap), Tahan Napas (hanya saat Sneak), Fokus Senter (hanya saat Senter ON)
 	_stone_touch_btn = Button.new()
-	_stone_touch_btn.text = "BATU"
+	_stone_touch_btn.text = Loc.t("hud_btn_stone")
 	_stone_touch_btn.custom_minimum_size = Vector2(68, 68)
 	_stone_touch_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_stone_touch_btn.offset_left = -104
@@ -2619,7 +2619,7 @@ void fragment() {
 	_hud_buttons.append(_stone_touch_btn)
 
 	_breath_touch_btn = Button.new()
-	_breath_touch_btn.text = "NAPAS"
+	_breath_touch_btn.text = Loc.t("hud_btn_breath")
 	_breath_touch_btn.custom_minimum_size = Vector2(68, 68)
 	_breath_touch_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_breath_touch_btn.offset_left = -186
@@ -2656,7 +2656,7 @@ void fragment() {
 	_hud_buttons.append(_breath_touch_btn)
 
 	_focus_touch_btn = Button.new()
-	_focus_touch_btn.text = "FOKUS"
+	_focus_touch_btn.text = Loc.t("hud_btn_focus")
 	_focus_touch_btn.custom_minimum_size = Vector2(68, 68)
 	_focus_touch_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_focus_touch_btn.offset_left = -268

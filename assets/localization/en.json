@@ -220,5 +220,9 @@
   "bestiary_habitat_prefix": "Territory: ",
   "bestiary_behavior_prefix": "Field Note: ",
   "bestiary_unlocked_notif_title": "Bestiary Entry Unlocked!",
-  "bestiary_unlocked_notif_body": "Field notes on %s are now saved on Bima's phone."
+  "bestiary_unlocked_notif_body": "Field notes on %s are now saved on Bima's phone.",
+  "hud_btn_stone": "STONE",
+  "hud_btn_breath": "BREATH",
+  "hud_btn_focus": "FOCUS",
+  "bench_subzones_only": "SUB-ZONES ONLY (18)"
 }

@@ -3434,7 +3434,7 @@ func handle_story_action(action_id: String) -> bool:
 				AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -8.0, 0.10)
 				GameManager.push_notification("Daun Obat Hutan (+1)", "Masuk ke tas untuk memulihkan luka saat darurat.", 3.0)
 			_:
-				add_consumable("resin", 1)
+				add_consumable("battery_alkaline", 1)
 				AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -8.0, 0.10)
 				GameManager.push_notification("Suplai Hutan (+1)", "Masuk ke tas perlengkapan.", 2.6)
 		quest_updated.emit()
@@ -4177,7 +4177,7 @@ func handle_story_action(action_id: String) -> bool:
 			GameManager.push_notification("Perban & Minyak Gosok", "Menemukan perlengkapan P3K warga (+1 herbal, kondisi pulih).", 3.8)
 			return true
 		"kalirejo_house_loot_battery":
-			add_consumable("resin", 1)
+			add_consumable("battery_alkaline", 1)
 			GameManager.heal_and_feed(0.0, 0.0, 5.0, 35.0)
 			AudioManager.play_sfx("res://assets/audio/sfx/flashlight_click.ogg", -5.0, 0.04)
 			GameManager.push_notification("Baterai Cadangan", "Menemukan baterai cadangan di rumah warga (daya senter +35%, +1 cadangan).", 3.8)
@@ -4490,7 +4490,7 @@ func handle_story_action(action_id: String) -> bool:
 
 		"enter_chapter_2":
 			if GameManager.ch2_returned_to_post:
-				GameManager.push_notification("Tugas di Pos", "Kamu sudah membawa bukti dari Hutan Larangan. Tentukan keputusan akhir di Radio HT pos!", 5.0)
+				GameManager.push_notification("Lapor ke Radio HT", "Kamu sudah membawa bukti dari Hutan Larangan. Laporkan temuanmu lewat Radio HT di pos untuk melanjutkan pencarian ke Dukuh Sela!", 5.0)
 				return false
 			# Patroli Polhut siang hari ke Hutan Larangan khusus Hari 3 setelah bekal 6/6 terkumpul
 			if GameManager.current_day == 3 and get_ch1_forage_count() >= 6 and not ch1_day3_forest_patrol_done and GameManager.is_peaceful_daytime():
@@ -4759,7 +4759,7 @@ func handle_story_action(action_id: String) -> bool:
 				return false
 			ch3_clue_sesajen = true
 			AudioManager.play_sfx("res://assets/audio/sfx/ghost_scratch_wood.ogg", -6.0, 0.05)
-			_add_log("Sumur Tua Berlumut", "Jejak sesajen kemenyan dingin dengan goresan angka '15 TAHUN' (1966, 1981, 1996). Tiga kali pergantian penjaga, dan nama ketiga bukan warga desa.")
+			_add_log("Sumur Tua Berlumut", "Jejak sesajen kemenyan dingin dengan goresan lama buatan 1996 bertuliskan '15 TAHUN' (1966, 1981, 1996). Hingga 1996 sudah tiga kali pergantian penjaga, dan nama ketiga bukan warga desa.")
 			if is_ch3_clues_done():
 				AudioManager.play_sfx("res://assets/audio/sfx/ghost_whisper_far.ogg", -4.0, 0.04)
 				AudioManager.play_sfx("res://assets/audio/sfx/ghost_knock_door.ogg", -6.0, 0.04)
@@ -4840,8 +4840,9 @@ func handle_story_action(action_id: String) -> bool:
 				return false
 			ch3_ladang_supply_taken = true
 			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.0, 0.04)
-			GameManager.recharge_flashlight(45.0)
-			GameManager.eat_food(22.0)
+			GameManager.flashlight_battery = minf(100.0, GameManager.flashlight_battery + 45.0)
+			GameManager.stats_changed.emit(GameManager.health, GameManager.stamina, GameManager.hunger, GameManager.flashlight_battery)
+			GameManager.heal_and_feed(0.0, 22.0, 20.0)
 			GameManager.push_notification("Peti Logistik Ladang", "Baterai senter terisi +45% dan perbekalan darurat memulihkan stamina.", 5.0)
 
 		"ch3_sendang_prasasti":
@@ -4878,8 +4879,9 @@ func handle_story_action(action_id: String) -> bool:
 				return false
 			ch3_pos_supply_taken = true
 			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.0, 0.04)
-			GameManager.heal_health(35.0)
-			GameManager.recharge_flashlight(35.0)
+			GameManager.heal_and_feed(35.0, 0.0, 0.0)
+			GameManager.flashlight_battery = minf(100.0, GameManager.flashlight_battery + 35.0)
+			GameManager.stats_changed.emit(GameManager.health, GameManager.stamina, GameManager.hunger, GameManager.flashlight_battery)
 			GameManager.push_notification("Peti Cadangan Polhut", "Obat darurat (+35 HP) dan baterai cadangan (+35%) berhasil diambil.", 5.0)
 
 		"ch3_talk_sari":
@@ -4992,7 +4994,8 @@ func handle_story_action(action_id: String) -> bool:
 			if is_ch4_briefing_done():
 				GameManager.ch4_ally_saved = true
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch4_talk_sari.ogg", -1.0)
-			_add_log("Sari (Stasiun Loko)", "Sari berjaga di dinding kayu sambil merawat luka Jaka dan mengawasi kabut selatan agar Bima bisa aman mencari petunjuk.")
+			var sari_ch4_note: String = "Meski Bima sempat mengejar Pak Hendra di Dukuh Sela, Sari dan Jaka berhasil lolos lewat lereng timur dan menyusul ke Stasiun Loko. Sari kini merawat luka Jaka sambil mengawasi kabut selatan." if GameManager.ch3_choice == "chase_hendra" else "Sari berjaga di dinding kayu sambil merawat luka Jaka dan mengawasi kabut selatan agar Bima bisa aman mencari petunjuk."
+			_add_log("Sari (Stasiun Loko)", sari_ch4_note)
 			GameManager.cutscene_requested.emit("ch4_talk_sari")
 
 		"ch4_talk_jaka":
@@ -5251,7 +5254,7 @@ func handle_story_action(action_id: String) -> bool:
 			ch4_gerbong_supply_taken = true
 			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.0, 0.04)
 			GameManager.flashlight_battery = minf(100.0, GameManager.flashlight_battery + 40.0)
-			GameManager.add_item("bat_cadangan", 1)
+			add_consumable("battery_alkaline", 1)
 			GameManager.stats_changed.emit(GameManager.health, GameManager.stamina, GameManager.hunger, GameManager.flashlight_battery)
 			GameManager.push_notification("Baterai & Perbekalan Gerbong", "Ditemukan baterai senter cadangan (+40% daya) di dekat drum oli jalur mati.", 5.0)
 
@@ -5291,7 +5294,7 @@ func handle_story_action(action_id: String) -> bool:
 			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.0, 0.04)
 			GameManager.health = minf(100.0, GameManager.health + 35.0)
 			GameManager.stamina = minf(100.0, GameManager.stamina + 30.0)
-			GameManager.add_item("p3k", 1)
+			add_consumable("p3k_warung", 1)
 			GameManager.stats_changed.emit(GameManager.health, GameManager.stamina, GameManager.hunger, GameManager.flashlight_battery)
 			GameManager.push_notification("Peti P3K Bengkel", "Luka dibalut (+35 HP) dan tambahan 1 Kotak P3K tersimpan di tas.", 5.0)
 
@@ -5534,7 +5537,7 @@ func handle_story_action(action_id: String) -> bool:
 			ch5_genset_bat_taken = true
 			AudioManager.play_sfx("res://assets/audio/sfx/flashlight_click.ogg", -5.0, 0.04)
 			GameManager.flashlight_battery = minf(100.0, GameManager.flashlight_battery + 45.0)
-			GameManager.add_item("bat_cadangan", 1)
+			add_consumable("battery_alkaline", 1)
 			GameManager.stats_changed.emit(GameManager.health, GameManager.stamina, GameManager.hunger, GameManager.flashlight_battery)
 			GameManager.push_notification("Paket Baterai Teknisi", "Baterai senter terisi (+45%) dan 1 baterai cadangan masuk ke tas.", 5.0)
 
@@ -5554,7 +5557,7 @@ func handle_story_action(action_id: String) -> bool:
 			ch5_radio_med_taken = true
 			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.0, 0.04)
 			GameManager.health = minf(100.0, GameManager.health + 35.0)
-			GameManager.add_item("p3k", 1)
+			add_consumable("p3k_warung", 1)
 			GameManager.stats_changed.emit(GameManager.health, GameManager.stamina, GameManager.hunger, GameManager.flashlight_battery)
 			GameManager.push_notification("Kotak P3K Ruang Operator", "Kesehatan pulih (+35 HP) dan 1 Kotak P3K tersimpan di tas.", 5.0)
 
@@ -5683,7 +5686,7 @@ func handle_story_action(action_id: String) -> bool:
 			ch6_camp_med_taken = true
 			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.0, 0.04)
 			GameManager.health = minf(100.0, GameManager.health + 35.0)
-			GameManager.add_item("p3k", 1)
+			add_consumable("p3k_warung", 1)
 			GameManager.stats_changed.emit(GameManager.health, GameManager.stamina, GameManager.hunger, GameManager.flashlight_battery)
 			GameManager.push_notification("Ransel P3K Regu 1996", "Luka dibalut (+35 HP) dan 1 Kotak P3K tersimpan di tas.", 5.0)
 
@@ -5868,6 +5871,7 @@ func handle_story_action(action_id: String) -> bool:
 			AudioManager.play_sfx("res://assets/audio/sfx/seal_ritual_drone.ogg", -3.0, 0.0)
 			_add_log("Jantung Wono Peteng", "Bima berhasil lolos dari kejaran Pak Darma dan menembus Gerbang Pendopo Inti (Chapter 7).")
 			GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_7)
+			GameManager.push_notification("Bab Final: Tanpa Kesempatan Ulang", "Jika nyawamu habis di Pendopo Inti, Wono Peteng langsung bangkit (Bad Ending). Jaga kesehatan dan sentermu!", 6.5)
 			quest_updated.emit()
 			return true
 
@@ -5880,8 +5884,8 @@ func handle_story_action(action_id: String) -> bool:
 			AudioManager.play_sfx("res://assets/audio/sfx/seal_ritual_drone.ogg", -6.0, 0.04)
 			GameManager.horror_pulse.emit(0.45)
 			if is_ch7_lanterns_done():
-				_add_log("Lentera Penanda Arah", "Ketiga lentera menyala selaras! Rune Altar Segel berpendar — naik ke Pendopo dan tentukan akhir Wono Peteng.")
-				GameManager.push_notification("Altar Segel Terbuka!", "Ketiga Lentera Penanda Arah menyala. Tebas / aktifkan Altar Segel di Pendopo untuk Keputusan Final!", 6.0)
+				_add_log("Lentera Penanda Arah", "Ketiga lentera menyala selaras dan kabut Pendopo tersibak! Tuntaskan 3 sub-zona sekitar, tabuh Gong Perunggu, lalu nyalakan kedua Kuali Kemenyan untuk membuka Altar Segel.")
+				GameManager.push_notification("Kabut Pendopo Tersibak!", "Ketiga lentera menyala! Selesaikan 3 sub-zona, tabuh Gong Perunggu, lalu nyalakan 2 Kuali Kemenyan untuk membuka Altar.", 6.5)
 				GameManager.cutscene_requested.emit("ch7_altar_awakening")
 			else:
 				GameManager.push_notification("Lentera Menyala (%d/3)" % get_ch7_lantern_count(), "Cahaya lentera memancing Sang Penunggu dan bayangan-bayangan kabutnya! Sorot senter atau sembunyi di balik akar.", 4.5)
@@ -5940,12 +5944,12 @@ func handle_story_action(action_id: String) -> bool:
 			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch7_note_cycles.ogg", -1.0)
 			GameManager.horror_pulse.emit(0.45)
 			_add_log(
-				"Daftar Korban 4 Siklus Wono Peteng (1966-2026)",
-				"Gulungan kain di samping lentera pecah mencatat seluruh tumbal siklus 15 tahun: 1966 (Pekerja Loko 04 disegel di terowongan), 1981 (18 warga Dukuh Sela hilang dalam kabut), 1996 (Regu Polhut Bagus, Suyono, Tarto gugur di Rawa Paku Bumi), 2011 (Pak Darma dikorbankan menjaga Pos 4), 2026 (Bima)."
+				"Daftar Korban 4 Siklus Terdahulu & Siklus Ke-5 (1966-2026)",
+				"Gulungan kain di samping lentera pecah mencatat 4 siklus 15 tahun terdahulu hingga siklus ke-5 malam ini: 1966 (Pekerja Loko 04 disegel di terowongan), 1981 (18 warga Dukuh Sela hilang dalam kabut), 1996 (Regu Polhut Bagus, Suyono, Tarto gugur di Rawa Paku Bumi), 2011 (Pak Darma dikorbankan menjaga Pos 4), dan 2026 (Bima)."
 			)
 			GameManager.push_notification(
-				"Arsip 4 Siklus Wono Peteng",
-				"Seluruh rangkaian tragedi 1966, 1981, 1996, 2011, hingga 2026 kini utuh di Logbook.",
+				"Arsip Siklus Wono Peteng (1966-2026)",
+				"Seluruh rangkaian 4 siklus terdahulu hingga siklus ke-5 (2026) kini utuh di Logbook.",
 				7.0
 			)
 
@@ -6061,7 +6065,7 @@ func handle_story_action(action_id: String) -> bool:
 			ch7_akar_supply_taken = true
 			AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -6.0, 0.04)
 			GameManager.health = minf(100.0, GameManager.health + 40.0)
-			GameManager.add_item("p3k", 1)
+			add_consumable("p3k_warung", 1)
 			GameManager.stats_changed.emit(GameManager.health, GameManager.stamina, GameManager.hunger, GameManager.flashlight_battery)
 			GameManager.push_notification("Kantong Ramuan & Bekal", "Luka pulih (+40 HP) dan 1 Kotak P3K tersimpan untuk pertarungan akhir.", 5.0)
 
@@ -6131,7 +6135,7 @@ func handle_story_action(action_id: String) -> bool:
 			ch7_ally_talked = true
 			var ally_name7: String = "Sari" if is_sari7 else "Jaka"
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch7_sari_gate.ogg" if is_sari7 else "res://assets/audio/voices/voice_ch7_jaka_gate.ogg")
-			var ally_line7: String = "\"Maaf kami terpisah di balik Pos Induk — engkel Jaka tak sanggup lewat rawa, jadi kami memutar lewat punggung bukit timur hingga Gerbang Selatan ini. Aku berjaga di sini sambil menjaga jalur mundur; sosok-sosok itu benci cahaya langsung — sorot matanya lalu lari ke lentera berikutnya!\"" if is_sari7 else "\"Maaf kami terpisah di balik Pos Induk — kami memutar lewat punggung bukit timur menghindari rawa sampai ke Gerbang Selatan ini. Sari menjaga jalur belakang sementara aku berjaga di sini; sosok-sosok itu benci cahaya langsung — sorot matanya lalu lari ke lentera berikutnya!\""
+			var ally_line7: String = "\"Maaf kami terpisah di balik Pos Induk — engkel Jaka tak sanggup lewat rawa, jadi kami memutar lewat punggung bukit timur hingga Gerbang Selatan ini. Aku berjaga di sini sambil menjaga jalur mundur; sosok-sosok itu benci cahaya langsung — sorot matanya lalu lari ke lentera berikutnya!\"" if is_sari7 else "\"Sejak lolos dari Dukuh Sela lewat lereng timur, kami terus menyusulmu hingga memutar lewat punggung bukit menghindari rawa. Sari menjaga jalur belakang sementara aku berjaga di sini; sosok-sosok itu benci cahaya langsung — sorot matanya lalu lari ke lentera berikutnya!\""
 			_add_log("%s (Gerbang Selatan)" % ally_name7, ally_line7)
 			GameManager.heal_and_feed(20.0, 10.0, 30.0)
 			GameManager.push_notification(ally_name7, "%s membalut lukamu. Nyawa +20, Stamina +30%%." % ally_name7, 4.5)

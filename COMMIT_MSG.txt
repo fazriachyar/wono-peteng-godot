@@ -1,6 +1,7 @@
-feat(gameplay): tambah 4 mekanik survival horror (Tahan Napas, Lempar Batu, Sorot Fokus Senter, HUD kontekstual) v1.3.123
+fix(story,i18n,quest): tutup 5 celah cerita Bab 2-7, fix 10 crash peti sub-zona, & lengkapi lokalisasi EN (v1.3.124)
 
-- Tahan Napas (X / tombol NAPAS saat Sneak): perkecil deteksi Ch4/Ch6/Ch7 ~55%, redam audio napas, FOV fokus, gasp noise bila habis.
-- Lempar Batu Pengalih (G / tombol BATU): proyektil batu 3D parabolik + pantulan + noise_emitted 34m yang memancing Ch4SoundHunter dan Ch6DarmaStalker.
-- Sorot Fokus Senter (Z / tombol FOKUS saat senter ON): sempitkan sudut 14.5 deg, jangkauan 70m, energi x1.75, stun boss Ch7 hingga 18m dan 1.85x lebih cepat.
-- Tombol sentuh kontekstual + dukungan HUD kidal di mobile_hud.gd.
+- Bab 7: perbaiki notifikasi pasca-3-lentera agar mengarah ke 3 sub-zona + Gong + Kuali; tambahkan peringatan Bad Ending tanpa retry saat masuk Pendopo Inti.
+- Bab 2: ganti sisa teks 'keputusan akhir' di Radio HT pos menjadi arahan melapor menuju Dukuh Sela.
+- Bab 3/4/7: selaraskan cabang dialog Sari & Jaka saat memilih chase_hendra, serta perjelas hitungan siklus 1996 vs 4 siklus terdahulu + siklus ke-5 (2026).
+- Fix 10 runtime crash di peti suplai sub-zona Bab 3-7 (recharge_flashlight, eat_food, heal_health, GameManager.add_item -> API resmi battery_alkaline & p3k_warung).
+- Lokalisasi EN: tambahkan 20 subtitle cutscene sub-zona Bima, nama 15 sub-zona, teks v407/v408, serta key UI BATU/NAPAS/FOKUS ke id.json, en.json, dan story_en.json.
