@@ -26,6 +26,8 @@ var _anim_player: AnimationPlayer = null
 var _eye_light: OmniLight3D = null
 var _model_root: Node3D = null
 var _last_eye_state: int = -1
+var _eye_pulse_accum: float = 0.0
+var _terrain_y_tick: int = 0
 var _current_anim: String = ""
 
 
@@ -169,7 +171,7 @@ func _physics_process(delta: float) -> void:
 	var to_player: Vector3 = _player.global_position - global_position
 	var flat_dist: float = Vector2(to_player.x, to_player.z).length()
 
-	var player_sneaking: bool = bool(_player.get("is_sneaking")) if ("is_sneaking" in _player) else false
+	var player_sneaking: bool = _player.is_sneaking
 	var flashlight_on: bool = GameManager.flashlight_on
 
 	var detect_range: float = (16.0 + float(GameManager.ch6_patok_broken) * 4.0) * GameManager.get_difficulty_ai_detection_multiplier()
@@ -197,7 +199,10 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(_eye_light):
 		var eye_state: int = 3 if _attack_windup_timer > 0.0 else (2 if _pursuit_mode else (1 if _alert_timer > 0.0 else 0))
 		if eye_state == 2:
-			_eye_light.light_energy = 1.65 + sin(_pulse_time * 9.0) * 0.45
+			_eye_pulse_accum += delta
+			if _eye_pulse_accum >= 0.05:
+				_eye_pulse_accum = 0.0
+				_eye_light.light_energy = 1.65 + sin(_pulse_time * 9.0) * 0.45
 			if _last_eye_state != 2:
 				_eye_light.light_color = Color(1.0, 0.12, 0.10)
 				_eye_light.omni_range = 10.5
@@ -265,7 +270,9 @@ func _physics_process(delta: float) -> void:
 		dir = dir.normalized()
 		global_position.x += dir.x * speed * delta
 		global_position.z += dir.z * speed * delta
-		global_position.y = TerrainBuilder.height_at(global_position.x, global_position.z, false)
+		_terrain_y_tick = (_terrain_y_tick + 1) & 1
+		if _terrain_y_tick == 0 or flat_dist < 18.0:
+			global_position.y = TerrainBuilder.height_at(global_position.x, global_position.z, false)
 		var target_yaw: float = atan2(dir.x, dir.z)
 		rotation.y = lerp_angle(rotation.y, target_yaw, clampf(delta * 5.0, 0.0, 1.0))
 		if _attack_windup_timer <= 0.0:

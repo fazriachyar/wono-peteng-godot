@@ -238,7 +238,8 @@ func _process(delta: float) -> void:
 			GameManager.horror_pulse.emit(0.55)
 			return
 
-	if _eye_mat != null:
+	var near_visual_ch4: bool = (p_dist <= 36.0)
+	if _eye_mat != null and near_visual_ch4:
 		var target_eye: float = 2.2
 		if current_state == HunterState.INVESTIGATE:
 			target_eye = 4.2
@@ -246,7 +247,7 @@ func _process(delta: float) -> void:
 			target_eye = 3.2
 		elif current_state == HunterState.RETREAT:
 			target_eye = 1.2
-		if absf(_eye_mat.emission_energy_multiplier - target_eye) > 0.01:
+		if absf(_eye_mat.emission_energy_multiplier - target_eye) > 0.02:
 			_eye_mat.emission_energy_multiplier = lerpf(_eye_mat.emission_energy_multiplier, target_eye, minf(1.0, delta * 6.0))
 
 	match current_state:
@@ -255,19 +256,21 @@ func _process(delta: float) -> void:
 				var wp: Vector3 = _patrol_points[_patrol_index]
 				if _move_toward_xz(wp, 2.6, delta) <= 1.5:
 					_patrol_index = (_patrol_index + 1) % _patrol_points.size()
-			if _body_pivot != null:
-				_body_pivot.rotation.x = lerpf(_body_pivot.rotation.x, 0.06, minf(1.0, delta * 3.0))
-				_body_pivot.position.y = sin(_anim_time * 3.4) * 0.08
-			if _head_pivot != null:
-				_head_pivot.rotation.y = sin(_anim_time * 1.4) * 0.25
+			if near_visual_ch4:
+				if _body_pivot != null:
+					_body_pivot.rotation.x = lerpf(_body_pivot.rotation.x, 0.06, minf(1.0, delta * 3.0))
+					_body_pivot.position.y = sin(_anim_time * 3.4) * 0.08
+				if _head_pivot != null:
+					_head_pivot.rotation.y = sin(_anim_time * 1.4) * 0.25
 
 		HunterState.INVESTIGATE:
 			var remain: float = _move_toward_xz(_target_noise_pos, _chase_speed * GameManager.get_enemy_speed_multiplier("ch4_hunter"), delta)
-			if _body_pivot != null:
-				_body_pivot.rotation.x = lerpf(_body_pivot.rotation.x, 0.24, minf(1.0, delta * 5.0))
-				_body_pivot.position.y = sin(_anim_time * 9.5) * 0.10
-			if _head_pivot != null:
-				_head_pivot.rotation.y = sin(_anim_time * 4.5) * 0.12
+			if near_visual_ch4:
+				if _body_pivot != null:
+					_body_pivot.rotation.x = lerpf(_body_pivot.rotation.x, 0.24, minf(1.0, delta * 5.0))
+					_body_pivot.position.y = sin(_anim_time * 9.5) * 0.10
+				if _head_pivot != null:
+					_head_pivot.rotation.y = sin(_anim_time * 4.5) * 0.12
 			if remain <= 2.0:
 				current_state = HunterState.SEARCH
 				_search_timer = 3.8

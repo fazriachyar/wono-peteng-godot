@@ -68,6 +68,7 @@ var _los_query: PhysicsRayQueryParameters3D = null
 var _last_hp_bar_state: int = -1
 var _last_eye_mode: int = -1
 var _last_eye_energy: float = -1.0
+var _eye_blink_accum: float = 0.0
 
 
 func _ready() -> void:
@@ -731,10 +732,10 @@ func _play_roar_3d(volume_db: float = -2.5, fallback_sfx: String = "res://assets
 
 
 func _process(delta: float) -> void:
-	_update_healthbar_3d()
-
 	if current_state == BossState.DEAD:
 		return
+
+	_update_healthbar_3d()
 
 	if GameManager.state != GameManager.GameState.PLAYING or _player == null or _player.input_locked:
 		return
@@ -789,19 +790,25 @@ func _process(delta: float) -> void:
 	# Efek animasi mata saat normal vs stunned
 	if _eye_mat != null:
 		if current_state == BossState.STUNNED:
-			var blink: float = 0.5 + 0.5 * sin(_anim_time * 24.0)
 			if _last_eye_mode != 2:
 				_eye_mat.emission = Color(1.0, 0.92, 0.58)
 				_last_eye_mode = 2
-			_last_eye_energy = 1.6 + blink * 3.8
-			_eye_mat.emission_energy_multiplier = _last_eye_energy
+				_eye_blink_accum = 0.06
+			_eye_blink_accum += delta
+			if _eye_blink_accum >= 0.05:
+				_eye_blink_accum = 0.0
+				_last_eye_energy = 1.6 + (0.5 + 0.5 * sin(_anim_time * 24.0)) * 3.8
+				_eye_mat.emission_energy_multiplier = _last_eye_energy
 		elif _is_recovering:
-			var r_blink: float = 0.5 + 0.5 * sin(_anim_time * 10.0)
 			if _last_eye_mode != 1:
 				_eye_mat.emission = Color(0.32, 0.95, 0.45)
 				_last_eye_mode = 1
-			_last_eye_energy = 2.8 + r_blink * 2.2
-			_eye_mat.emission_energy_multiplier = _last_eye_energy
+				_eye_blink_accum = 0.06
+			_eye_blink_accum += delta
+			if _eye_blink_accum >= 0.05:
+				_eye_blink_accum = 0.0
+				_last_eye_energy = 2.8 + (0.5 + 0.5 * sin(_anim_time * 10.0)) * 2.2
+				_eye_mat.emission_energy_multiplier = _last_eye_energy
 		else:
 			var target_e: float = 3.8 + flash_exposure * 2.2
 			if _last_eye_mode != 0:
@@ -811,8 +818,9 @@ func _process(delta: float) -> void:
 				_last_eye_energy = target_e
 				_eye_mat.emission_energy_multiplier = target_e
 
-	# Cek stun senter setiap frame
-	step_flashlight_stun_check(delta)
+	# Cek stun senter hanya saat senter menyala atau exposure masih aktif
+	if GameManager.flashlight_on or flash_exposure > 0.001:
+		step_flashlight_stun_check(delta)
 
 	var p_pos: Vector3 = _player.global_position
 	var dist_xz: float = Vector2(global_position.x - p_pos.x, global_position.z - p_pos.z).length()
@@ -936,12 +944,14 @@ func _process(delta: float) -> void:
 			_set_boss_anim("run", 1.05)
 		else:
 			_set_boss_anim("run", 0.65)
-	if _body_pivot != null and is_instance_valid(_body_pivot) and current_state != BossState.STUNNED:
-		if _monster_anim == null:
-			_body_pivot.position.y = sin(_anim_time * (5.2 if current_state == BossState.HUNT else 2.4)) * 0.08
-		_body_pivot.rotation.z = lerpf(_body_pivot.rotation.z, 0.0, minf(1.0, delta * 6.0))
-	if _head_pivot != null and is_instance_valid(_head_pivot):
-		_head_pivot.rotation.z = sin(_anim_time * 1.9) * 0.09
+	if dist_xz <= 38.0:
+		if _body_pivot != null and is_instance_valid(_body_pivot) and current_state != BossState.STUNNED:
+			if _monster_anim == null:
+				_body_pivot.position.y = sin(_anim_time * (5.2 if current_state == BossState.HUNT else 2.4)) * 0.08
+			if absf(_body_pivot.rotation.z) > 0.001:
+				_body_pivot.rotation.z = lerpf(_body_pivot.rotation.z, 0.0, minf(1.0, delta * 6.0))
+		if _head_pivot != null and is_instance_valid(_head_pivot):
+			_head_pivot.rotation.z = sin(_anim_time * 1.9) * 0.09
 
 
 func _exit_tree() -> void:
