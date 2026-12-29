@@ -1,4 +1,5 @@
-perf(hud,atmo): v1.3.134 (v418 HOT_PATCH) dirty-check HUD _process 60Hz & throttle uniform atmosfer Android
+perf(ch5,rain,ch7): v1.3.135 (v419 HOT_PATCH) pangkas DC Kalirejo/Pos Induk/Kantor Dinas & prewarm audio petir Map 3
 
-- mobile_hud.gd: hentikan pembaruan modulate/visible/shader parameter per-frame pada tombol batu, tahan napas (skip penuh saat tersembunyi), fokus senter, ikon cooldown melee, dan prompt sembunyi; throttle animasi kedip lapar & tombol interaksi ke 20 Hz
-- main_controller.gd: naikkan interval _update_atmosphere mobile ke 12.5 Hz (0.08s) & sinkronisasi langit ke 5 Hz (0.20s), serta cache 3 uniform _post_fx_mat (day_grade_mix, vignette_strength, tension_amount) agar hanya diunggah saat berubah > 0.003
+- ch5_builder.gd: rapatkan jarak culling mobile untuk detail_root (36m/14m), bldg (48m/16m), interior props (15m), HqVillageHouse (34m siang / 28m malam, small 13m), KalirejoVillageLifeProps (26m/12m), BackFootpaths (28m/16m), dan HouseRandomLoot (18m/12m)
+- main_controller.gd: prewarm sfx_thunder_close.ogg, sfx_thunder_rumble.ogg, dan amb_night_rain.ogg saat inisialisasi hujan untuk mencegah spike I/O ~205ms di Map 3
+- ch7_petilasan_sesepuh_builder.gd: rapatkan culling ke 52m/22m untuk menekan lonjakan DC/shadow upload di Map 31

@@ -105,5 +105,5 @@ static func build(parent: Node3D) -> void:
 	l_sanct.shadow_enabled = false
 	sanct.add_child(l_sanct)
 
-	ChapterHelpers.apply_prop_cull(sanct, 64.0, 1.4, 28.0)
-	ChapterHelpers.apply_prop_cull(root, 64.0, 1.4, 30.0)
+	ChapterHelpers.apply_prop_cull(sanct, 52.0, 1.6, 22.0)
+	ChapterHelpers.apply_prop_cull(root, 54.0, 1.6, 24.0)

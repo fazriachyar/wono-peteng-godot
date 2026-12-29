@@ -6284,6 +6284,11 @@ func _setup_rain_particles() -> void:
 		qm.material = rmat
 	_rain_particles.draw_pass_1 = qm
 	add_child(_rain_particles)
+	# Prewarm audio petir & hujan di cache AudioManager agar nol spike I/O saat petir pertama menyambar (Map 3)
+	if AudioManager.has_method("_load_stream"):
+		AudioManager._load_stream("res://assets/audio/sfx/sfx_thunder_close.ogg")
+		AudioManager._load_stream("res://assets/audio/sfx/sfx_thunder_rumble.ogg")
+		AudioManager._load_stream("res://assets/audio/sfx/amb_night_rain.ogg")
 
 
 func _update_rain_weather(delta: float, rain_intensity: float) -> void:

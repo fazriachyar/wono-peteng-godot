@@ -841,34 +841,36 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 		furn_overrides, conc_mat, wood_mat, dark_wood_mat, metal_mat, dark_trim_mat,
 		office_wall_mat, ch5_wall_w, ch5_roof_w, bark_mat, glass_mat, paper_mat
 	)
-	_apply_hq_cull(detail_root, 46.0, 2.0, 18.0)
+	var is_mob_hq: bool = OS.has_feature("android") or OS.has_feature("mobile")
+	_apply_hq_cull(detail_root, 36.0 if is_mob_hq else 46.0, 2.2 if is_mob_hq else 2.0, 14.0 if is_mob_hq else 18.0)
 
-	# Optimasi DC & shadow hygiene untuk kompleks Kalirejo / Kantor Dinas / Pos Induk (nol ubah visual)
-	_apply_hq_cull(bldg, 68.0, 2.0, 20.0)
+	# Optimasi DC & shadow hygiene untuk kompleks Kalirejo / Kantor Dinas / Pos Induk (lebih rapat di mobile)
+	_apply_hq_cull(bldg, 48.0 if is_mob_hq else 68.0, 2.2 if is_mob_hq else 2.0, 16.0 if is_mob_hq else 20.0)
 	_cull_hq_interior_props(bldg)
-	_apply_hq_cull(ch5_warung, 46.0, 2.0, 18.0)
-	_apply_hq_cull(gate_n, 52.0, 1.8, 20.0)
+	_apply_hq_cull(ch5_warung, 34.0 if is_mob_hq else 46.0, 2.2 if is_mob_hq else 2.0, 14.0 if is_mob_hq else 18.0)
+	_apply_hq_cull(gate_n, 40.0 if is_mob_hq else 52.0, 2.0 if is_mob_hq else 1.8, 16.0 if is_mob_hq else 20.0)
 	for hq_ch: Node in hq_root.get_children():
 		var nm: String = String(hq_ch.name)
 		if nm.begins_with("ParkedCar_"):
-			_apply_hq_cull(hq_ch, 46.0, 1.85, 18.0)
+			_apply_hq_cull(hq_ch, 36.0 if is_mob_hq else 46.0, 2.0 if is_mob_hq else 1.85, 14.0 if is_mob_hq else 18.0)
 		elif nm.begins_with("HqVillageHouse_"):
-			_apply_hq_cull(hq_ch, 46.0 if is_ch1_day_mode else 38.0, 2.4, 18.0)
+			var h_dist: float = (34.0 if is_ch1_day_mode else 28.0) if is_mob_hq else (46.0 if is_ch1_day_mode else 38.0)
+			_apply_hq_cull(hq_ch, h_dist, 2.6 if is_mob_hq else 2.4, 13.0 if is_mob_hq else 18.0)
 		elif nm == "KalirejoVillageLifeProps":
-			_apply_hq_cull(hq_ch, 34.0, 1.80, 16.0)
+			_apply_hq_cull(hq_ch, 26.0 if is_mob_hq else 34.0, 2.0 if is_mob_hq else 1.80, 12.0 if is_mob_hq else 16.0)
 		elif nm == "KalirejoBackFootpaths":
-			_apply_hq_cull(hq_ch, 36.0, 1.20, 22.0)
+			_apply_hq_cull(hq_ch, 28.0 if is_mob_hq else 36.0, 1.4 if is_mob_hq else 1.20, 16.0 if is_mob_hq else 22.0)
 		elif nm == "KalirejoHouseRandomLoot":
-			_apply_hq_cull(hq_ch, 24.0, 1.00, 16.0)
+			_apply_hq_cull(hq_ch, 18.0 if is_mob_hq else 24.0, 1.2 if is_mob_hq else 1.00, 12.0 if is_mob_hq else 16.0)
 		elif nm == "KalirejoCommunalWell":
-			_apply_hq_cull(hq_ch, 42.0, 1.40, 22.0)
+			_apply_hq_cull(hq_ch, 32.0 if is_mob_hq else 42.0, 1.6 if is_mob_hq else 1.40, 16.0 if is_mob_hq else 22.0)
 		elif nm == "KalirejoGangGapura":
-			_apply_hq_cull(hq_ch, 48.0, 1.40, 24.0)
+			_apply_hq_cull(hq_ch, 36.0 if is_mob_hq else 48.0, 1.6 if is_mob_hq else 1.40, 18.0 if is_mob_hq else 24.0)
 		elif nm == "KalirejoLivingLandscape":
 			for l_ch: Node in hq_ch.get_children():
 				var lnm: String = String(l_ch.name)
 				if lnm == "KalirejoSaungSawah" or lnm == "KalirejoSelaBorder" or lnm == "SawahScarecrow":
-					_apply_hq_cull(l_ch, 54.0, 1.40, 24.0)
+					_apply_hq_cull(l_ch, 42.0 if is_mob_hq else 54.0, 1.6 if is_mob_hq else 1.40, 18.0 if is_mob_hq else 24.0)
 
 	if not is_ch1_day_mode:
 		# 3 Gerbang Sub-Zona Eksplorasi Pos Induk Kehutanan (PBR penuh, khusus Bab 5)
@@ -940,14 +942,14 @@ static func _cull_hq_interior_props(bldg: Node3D) -> void:
 			nm.begins_with("WinSouth_") or nm.begins_with("WinNorth_")
 			or nm.begins_with("WinWest_") or nm.begins_with("WinEast_")
 		):
-			_set_tree_cull_and_shadow(ch, 34.0, true)
+			_set_tree_cull_and_shadow(ch, 26.0 if (OS.has_feature("android") or OS.has_feature("mobile")) else 34.0, true)
 		elif (
 			nm.begins_with("Lobby") or nm.begins_with("Radio")
 			or nm.begins_with("Meeting") or nm.begins_with("MeetChair")
 			or nm.begins_with("Archive") or nm.begins_with("Storage")
 			or nm.begins_with("Corr") or nm.begins_with("NeonFix_") or nm.begins_with("Darma")
 		):
-			_set_tree_cull_and_shadow(ch, 21.0, true)
+			_set_tree_cull_and_shadow(ch, 15.0 if (OS.has_feature("android") or OS.has_feature("mobile")) else 21.0, true)
 
 
 static func _set_tree_cull_and_shadow(node: Node, max_dist: float, disable_shadow: bool) -> void:
