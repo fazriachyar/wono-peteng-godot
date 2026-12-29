@@ -471,6 +471,10 @@ static func build(world_root: Node3D) -> void:
 		ChapterHelpers.spawn_interactable(gn6, "Int_" + str(sg6["action"]), str(sg6["prompt"]), str(sg6["action"]), Vector3(0.0, 1.25, 0.0), Vector3(3.6, 2.6, 2.4))
 		ChapterHelpers.apply_prop_cull(gn6, 66.0, 1.2, 38.0)
 
+	# Titik persembunyian stealth Bab 6 (sinergi Tahan Napas melawan Pengintai Rawa)
+	ChapterHelpers.spawn_hide_spot(world_root, "Ch6HideSpotWest", "Bersembunyi di Gubuk Paku Bumi Barat", Vector3(-18.0, maxf(TerrainBuilder.height_at(-18.0, 12.0, false), -0.18), 12.0), 60.0)
+	ChapterHelpers.spawn_hide_spot(world_root, "Ch6HideSpotEast", "Bersembunyi di Gubuk Paku Bumi Timur", Vector3(18.0, maxf(TerrainBuilder.height_at(18.0, -14.0, false), -0.18), -14.0), -120.0)
+
 	world_root.set_meta("ch6_refs", {
 		"patok_pillars": patok_pillars,
 		"patok_lights": patok_lights,

@@ -175,11 +175,14 @@ func _physics_process(delta: float) -> void:
 		detect_range += 4.5
 	if GameManager.is_holding_breath and player_sneaking:
 		detect_range *= 0.45
+	if GameManager.is_hiding and not _pursuit_mode:
+		detect_range = 0.0 if (GameManager.is_holding_breath and not flashlight_on) else detect_range * 0.25
 
 	if _pursuit_mode or flat_dist < detect_range:
 		_alert_timer = 5.5 if not _pursuit_mode else 999.0
 	else:
-		_alert_timer = maxf(0.0, _alert_timer - delta)
+		var alert_drain: float = (2.5 if GameManager.is_holding_breath else 1.6) if GameManager.is_hiding else 1.0
+		_alert_timer = maxf(0.0, _alert_timer - delta * alert_drain)
 
 	# Tension atmosfer berdasarkan jarak
 	if flat_dist < 26.0:

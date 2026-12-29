@@ -477,6 +477,10 @@ static func build(world_root: Node3D) -> void:
 		ChapterHelpers.spawn_interactable(gate_n, "Int_" + str(sg["action"]), str(sg["prompt"]), str(sg["action"]), Vector3(0.0, 1.25, 0.0), Vector3(3.4, 2.6, 2.4))
 		ChapterHelpers.apply_prop_cull(gate_n, 58.0, 1.2, 34.0)
 
+	# Titik persembunyian stealth Bab 4 (sinergi Tahan Napas melawan Pemburu Kabut)
+	ChapterHelpers.spawn_hide_spot(station, "Ch4HideSpotCarriage", "Bersembunyi di Celah Peti Gerbong", Vector3(14.0, TerrainBuilder.height_at(14.0, -4.0, false), -4.0), -90.0)
+	ChapterHelpers.spawn_hide_spot(station, "Ch4HideSpotDepot", "Bersembunyi di Bilik Perkakas Depo", Vector3(-12.5, TerrainBuilder.height_at(-12.5, -14.0, false), -14.0), 45.0)
+
 	world_root.set_meta("ch4_refs", refs)
 
 

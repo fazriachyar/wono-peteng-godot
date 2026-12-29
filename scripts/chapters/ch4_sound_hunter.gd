@@ -213,7 +213,8 @@ func _process(delta: float) -> void:
 			_eye_mat.emission_energy_multiplier = 6.5
 		if _attack_windup_timer <= 0.0:
 			var hit_dist: float = (1.10 if GameManager.is_holding_breath else 1.55) if _player.is_sneaking else 2.35
-			if p_dist <= hit_dist:
+			var hidden_safe: bool = GameManager.is_hiding and (GameManager.is_holding_breath or p_dist > 2.4)
+			if p_dist <= hit_dist and not hidden_safe:
 				_attack_cooldown = 4.5
 				_retreat_timer = 6.5
 				current_state = HunterState.RETREAT
@@ -230,7 +231,8 @@ func _process(delta: float) -> void:
 	# Mulai telegraph terkaman (hanya jika tidak sedang retreat)
 	if current_state != HunterState.RETREAT and _attack_cooldown <= 0.0:
 		var strike_dist: float = (0.85 if GameManager.is_holding_breath else 1.15) if _player.is_sneaking else 1.95
-		if p_dist <= strike_dist:
+		var hide_masked: bool = GameManager.is_hiding and (GameManager.is_holding_breath or p_dist > 2.4)
+		if p_dist <= strike_dist and not hide_masked:
 			_attack_windup_timer = 0.32
 			GameManager.trigger_haptic(25)
 			GameManager.horror_pulse.emit(0.55)
@@ -271,7 +273,7 @@ func _process(delta: float) -> void:
 				_search_timer = 3.8
 
 		HunterState.SEARCH:
-			_search_timer -= delta
+			_search_timer -= delta * ((1.8 if GameManager.is_holding_breath else 1.25) if GameManager.is_hiding else 1.0)
 			if _body_pivot != null:
 				_body_pivot.rotation.x = lerpf(_body_pivot.rotation.x, 0.14, minf(1.0, delta * 4.0))
 				_body_pivot.position.y = sin(_anim_time * 2.4) * 0.05
@@ -281,7 +283,7 @@ func _process(delta: float) -> void:
 			var close_det: float = 7.5 * GameManager.get_difficulty_ai_detection_multiplier()
 			if GameManager.is_holding_breath:
 				close_det *= 0.45
-			if p_dist <= close_det and (not _player.is_sneaking) and p_speed > 0.5:
+			if (not GameManager.is_hiding) and p_dist <= close_det and (not _player.is_sneaking) and p_speed > 0.5:
 				_target_noise_pos = p_pos
 				_chase_speed = 5.6
 				current_state = HunterState.INVESTIGATE

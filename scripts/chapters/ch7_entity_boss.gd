@@ -621,6 +621,8 @@ func can_detect_player() -> bool:
 	if dist_sq >= max_det * max_det:
 		return false
 	var dist_xz: float = sqrt(dist_sq)
+	if GameManager.is_hiding and not GameManager.flashlight_on and (GameManager.is_holding_breath or dist_xz > 3.2):
+		return false
 	var horiz_speed: float = Vector2(_player.velocity.x, _player.velocity.z).length()
 	if _player.is_sneaking and not GameManager.flashlight_on and horiz_speed < 0.5 and dist_xz > sneak_det:
 		return false

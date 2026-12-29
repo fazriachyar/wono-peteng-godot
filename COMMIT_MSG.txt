@@ -1,7 +1,7 @@
-fix(story,i18n,quest): tutup 5 celah cerita Bab 2-7, fix 10 crash peti sub-zona, & lengkapi lokalisasi EN (v1.3.124)
+feat(v1.3.125): integrate stealth hide spots with Hold Breath and add surface-aware footstep pitch/volume
 
-- Bab 7: perbaiki notifikasi pasca-3-lentera agar mengarah ke 3 sub-zona + Gong + Kuali; tambahkan peringatan Bad Ending tanpa retry saat masuk Pendopo Inti.
-- Bab 2: ganti sisa teks 'keputusan akhir' di Radio HT pos menjadi arahan melapor menuju Dukuh Sela.
-- Bab 3/4/7: selaraskan cabang dialog Sari & Jaka saat memilih chase_hendra, serta perjelas hitungan siklus 1996 vs 4 siklus terdahulu + siklus ke-5 (2026).
-- Fix 10 runtime crash di peti suplai sub-zona Bab 3-7 (recharge_flashlight, eat_food, heal_health, GameManager.add_item -> API resmi battery_alkaline & p3k_warung).
-- Lokalisasi EN: tambahkan 20 subtitle cutscene sub-zona Bima, nama 15 sub-zona, teks v407/v408, serta key UI BATU/NAPAS/FOKUS ke id.json, en.json, dan story_en.json.
+- Add GameManager.is_hiding state and ChapterHelpers.spawn_hide_spot PBR timber cover alcoves (2 each in Ch4, Ch6, Ch7)
+- Integrate player_controller toggle_hide_spot (auto-crouch, flashlight off, 1.6x stamina & faster breath regen, Interact/Sprint exit)
+- Sync Ch4 Pemburu Kabut, Ch6 Pengintai Rawa, and Ch7 Boss detection/alert decay with hide spot + Hold Breath
+- Add optional base_pitch to AudioManager.play_sfx and _detect_footstep_surface (water/wood/asphalt/soil) variation
+- Add EN localization entries in story_en.json and bump version to 1.3.125 (versionCode 412)

@@ -794,6 +794,10 @@ static func build(world_root: Node3D) -> void:
 		gnode7.add_child(gl7)
 		ChapterHelpers.spawn_interactable(gnode7, "Int_" + String(sg7["action_id"]), String(sg7["prompt"]), String(sg7["action_id"]), Vector3(0.0, 1.25, 0.0), Vector3(3.8, 2.6, 2.4))
 
+	# Titik persembunyian stealth Bab 7 (sinergi Tahan Napas di Arena Pendopo)
+	ChapterHelpers.spawn_hide_spot(hub, "Ch7HideSpotWest", "Bersembunyi di Ceruk Kayu Barat", Vector3(-18.5, TerrainBuilder.height_at(-18.5, 4.0, false) - base_y, 4.0), 85.0)
+	ChapterHelpers.spawn_hide_spot(hub, "Ch7HideSpotEast", "Bersembunyi di Ceruk Kayu Timur", Vector3(18.5, TerrainBuilder.height_at(18.5, -4.0, false) - base_y, -4.0), -85.0)
+
 	world_root.set_meta("ch7_refs", {
 		"boss": boss,
 		"stalkers": stalkers,

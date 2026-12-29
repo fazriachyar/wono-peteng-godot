@@ -501,3 +501,54 @@ static func spawn_survival_pickup(
 			apply_prop_cull(inst, 28.0, 0.5, 22.0)
 	parent.add_child(it)
 	return it
+
+
+static func spawn_hide_spot(
+	parent: Node3D,
+	node_name: String,
+	prompt: String,
+	pos: Vector3,
+	yaw_deg: float = 0.0
+) -> Interactable:
+	var spot: Node3D = Node3D.new()
+	spot.name = node_name
+	spot.position = pos
+	spot.rotation.y = deg_to_rad(yaw_deg)
+	parent.add_child(spot)
+
+	var wood_mat: StandardMaterial3D = make_material(
+		"res://assets/textures/ch4_carriage_wood.png",
+		"res://assets/textures/bridge_wood_planks.png",
+		Color(0.36, 0.30, 0.24),
+		0.90,
+		0.02,
+		Vector3(1.4, 1.4, 1.4)
+	)
+	var dark_mat: StandardMaterial3D = make_material(
+		"res://assets/textures/ch7_banyan_bark.png",
+		"res://assets/textures/ch4_carriage_wood.png",
+		Color(0.24, 0.22, 0.19),
+		0.94,
+		0.0,
+		Vector3(1.2, 1.2, 1.2)
+	)
+	# 3-sided weathered timber cover alcove (open front on +Z so player can peek out)
+	spawn_box(spot, "BackPanel", Vector3(0.0, 0.95, -0.78), Vector3(1.75, 1.90, 0.16), wood_mat, true)
+	spawn_box(spot, "LeftPanel", Vector3(-0.82, 0.95, -0.05), Vector3(0.16, 1.90, 1.50), wood_mat, true)
+	spawn_box(spot, "RightPanel", Vector3(0.82, 0.95, -0.05), Vector3(0.16, 1.90, 1.50), wood_mat, true)
+	spawn_box(spot, "TopCover", Vector3(0.0, 1.94, -0.05), Vector3(1.88, 0.14, 1.62), dark_mat, false)
+	apply_prop_cull(spot, 56.0, 1.0, 34.0)
+
+	var it: Interactable = spawn_interactable(
+		spot,
+		"Int_" + node_name,
+		prompt,
+		"toggle_hide_spot",
+		Vector3(0.0, 1.0, 0.15),
+		Vector3(1.8, 2.0, 1.9),
+		null,
+		false,
+		false
+	)
+	it.interact_radius = 3.0
+	return it

@@ -58,6 +58,8 @@ var is_sneaking: bool = false
 var _virtual_hold_breath: bool = false
 var _virtual_focus_flashlight: bool = false
 var _breath_gasp_cd: float = 0.0
+var _hide_spot_node: Node3D = null
+var _hide_return_pos: Vector3 = Vector3.ZERO
 var _focus_blend: float = 0.0
 var _base_camera_fov: float = 75.0
 var _current_cam_height: float = CAMERA_HEIGHT
@@ -888,10 +890,39 @@ func force_unequip_all() -> void:
 	equipment_changed.emit()
 
 
+func _exit_hide_spot(silent: bool = false) -> void:
+	if not GameManager.is_hiding:
+		return
+	GameManager.is_hiding = false
+	var spot_ref: Node3D = _hide_spot_node
+	_hide_spot_node = null
+	if spot_ref != null and is_instance_valid(spot_ref):
+		global_position = Vector3(_hide_return_pos.x, global_position.y, _hide_return_pos.z)
+	if not silent:
+		AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", -22.0, 0.08, "", 0.86)
+		GameManager.push_notification("Keluar Persembunyian", "Kamu keluar dari tempat persembunyian.", 2.0)
+
+
 func trigger_interact() -> void:
 	if input_locked:
 		return
+	if GameManager.is_hiding:
+		_exit_hide_spot(false)
+		return
 	if _current_target != null and is_instance_valid(_current_target) and _current_target.can_interact():
+		if _current_target.action_id == "toggle_hide_spot":
+			var spot_parent: Node3D = _current_target.get_parent() as Node3D
+			_hide_return_pos = global_position
+			_hide_spot_node = spot_parent
+			if spot_parent != null:
+				global_position = Vector3(spot_parent.global_position.x, global_position.y, spot_parent.global_position.z)
+			GameManager.is_hiding = true
+			is_sneaking = true
+			GameManager.flashlight_on = false
+			_apply_flashlight_state()
+			AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", -24.0, 0.08, "", 0.82)
+			GameManager.push_notification("Bersembunyi", "Tahan Napas (X / NAPAS) saat sosok mendekat. Tekan Interaksi atau Lari untuk keluar.", 3.2)
+			return
 		var is_chop: bool = _current_target.action_id.begins_with("clear_yard_log_") or _current_target.action_id.begins_with("clear_patrol_log_") or _current_target.action_id.begins_with("clear_extra_log_")
 		if (_current_target.action_id == "ch7_seal_altar" and QuestManager.is_ch7_lanterns_done()) or _current_target.action_id == "ch7_attack_boss" or _current_target.action_id.begins_with("ch7_attack_stalker_") or _current_target.action_id.begins_with("ch2_attack_monster_"):
 			is_chop = true
@@ -1071,7 +1102,7 @@ func _physics_process(delta: float) -> void:
 			GameManager.push_notification("Napas Habis!", "Bima terengah keras. Suaramu bisa didengar sosok di sekitar!", 2.8)
 	else:
 		GameManager.is_holding_breath = false
-		var regen_rate: float = 0.28 if _breath_gasp_cd <= 0.0 else 0.18
+		var regen_rate: float = (0.38 if GameManager.is_hiding else 0.28) if _breath_gasp_cd <= 0.0 else 0.18
 		GameManager.breath_ratio = minf(1.0, GameManager.breath_ratio + delta * regen_rate)
 
 	# Mekanik Sorot Fokus Senter (tahan tombol Z atau tombol FOKUS di layar saat senter menyala)
@@ -1144,6 +1175,15 @@ func _physics_process(delta: float) -> void:
 	if _phone_open:
 		input_vec = Vector2.ZERO
 
+	if GameManager.is_hiding:
+		if _hide_spot_node == null or not is_instance_valid(_hide_spot_node):
+			_exit_hide_spot(true)
+		elif Input.is_action_pressed("sprint") or _virtual_sprint or Input.is_action_just_pressed("jump"):
+			_exit_hide_spot(false)
+		else:
+			is_sneaking = true
+			input_vec = Vector2.ZERO
+
 	var wants_sprint: bool = (not sprint_disabled) and (Input.is_action_pressed("sprint") or _virtual_sprint) and input_vec.length() > 0.25
 	if GameManager.stamina <= 2.0:
 		_stamina_exhausted = true
@@ -1164,6 +1204,8 @@ func _physics_process(delta: float) -> void:
 			base_regen *= 0.85
 		if has_boots:
 			base_regen *= 1.20
+		if GameManager.is_hiding:
+			base_regen *= 1.60
 		if GameManager.hunger < 15.0:
 			base_regen *= 0.55
 		elif GameManager.hunger < 30.0:
@@ -1212,12 +1254,16 @@ func _physics_process(delta: float) -> void:
 			var base_step_cd: float = 0.36 if sprinting else (0.82 if is_sneaking else 0.56)
 			_step_timer = base_step_cd * (1.28 if in_water else 1.0)
 			var step_vol: float = -18.0 if sprinting else (-28.0 if is_sneaking else -22.0)
-			AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", step_vol + (-2.5 if in_water else 0.0), 0.16 if in_water else 0.14)
+			var surf: String = _detect_footstep_surface(in_water)
+			var surf_vol: float = -2.5 if surf == "water" else (1.2 if surf == "wood" else (0.8 if surf == "asphalt" else 0.0))
+			var surf_pitch: float = 0.78 if surf == "water" else (0.88 if surf == "wood" else (1.18 if surf == "asphalt" else 0.98))
+			var surf_jitter: float = 0.16 if surf == "water" else (0.12 if surf == "wood" else (0.10 if surf == "asphalt" else 0.14))
+			AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", step_vol + surf_vol, surf_jitter, "", surf_pitch)
 			if in_water:
 				_water_ripple_pos = Vector3(global_position.x, global_position.y + water_depth, global_position.z)
 				_water_ripple_age = 0.0
 				_water_ripple_strength = 0.95 if sprinting else (0.45 if is_sneaking else 0.72)
-			if not is_sneaking and _wood_creak_cooldown <= 0.0 and _is_standing_on_wood_surface():
+			if not is_sneaking and _wood_creak_cooldown <= 0.0 and surf == "wood":
 				if randf() < (0.28 if sprinting else 0.18):
 					_wood_creak_cooldown = 2.4
 					AudioManager.play_sfx("res://assets/audio/sfx/amb_old_wood_creak.ogg", -25.5 if not sprinting else -22.0, 0.10)
@@ -1576,15 +1622,26 @@ func _trigger_haptic(duration_ms: int) -> void:
 		Input.vibrate_handheld(duration_ms)
 
 
-func _is_standing_on_wood_surface() -> bool:
+func _detect_footstep_surface(in_water: bool) -> String:
+	if in_water:
+		return "water"
 	var col: KinematicCollision3D = get_last_slide_collision()
-	if col == null:
-		return false
-	var obj: Object = col.get_collider()
-	if obj == null or not (obj is Node):
-		return false
-	var nm: String = (obj as Node).name.to_lower()
-	return nm.contains("wood") or nm.contains("floor") or nm.contains("porch") or nm.contains("bridge") or nm.contains("plank") or nm.contains("house") or nm.contains("pos") or nm.contains("station") or nm.contains("office") or nm.contains("stair") or nm.contains("deck")
+	if col != null:
+		var obj: Object = col.get_collider()
+		if obj != null and (obj is Node):
+			var nd: Node = obj as Node
+			var nm: String = nd.name.to_lower()
+			if nd.get_parent() != null:
+				nm += " " + nd.get_parent().name.to_lower()
+			if nm.contains("wood") or nm.contains("floor") or nm.contains("porch") or nm.contains("bridge") or nm.contains("plank") or nm.contains("house") or nm.contains("pos") or nm.contains("station") or nm.contains("office") or nm.contains("stair") or nm.contains("deck") or nm.contains("boardwalk") or nm.contains("carriage") or nm.contains("depot"):
+				return "wood"
+			if nm.contains("road") or nm.contains("asphalt") or nm.contains("concrete") or nm.contains("tile") or nm.contains("platform") or nm.contains("peron") or nm.contains("lobby") or nm.contains("corridor") or nm.contains("stone") or nm.contains("ruin") or nm.contains("altar") or nm.contains("tunnel") or nm.contains("rail"):
+				return "asphalt"
+	return "soil"
+
+
+func _is_standing_on_wood_surface() -> bool:
+	return _detect_footstep_surface(false) == "wood"
 
 
 func _exit_tree() -> void:
