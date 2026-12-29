@@ -1034,12 +1034,14 @@ func _start_intro_cutscene() -> void:
 				_intro_bima_anim = WorldBuilder._find_animation_player(_intro_bima)
 				WorldBuilder.play_npc_animation(_intro_bima_anim, "idle")
 
-	# Fase 0: Bus langsung melaju pergi dulu — dialog Bima baru dimulai setelah bus menjauh!
+	# Fase 0: Low-angle wide establishing shot — bus melaju menjauh menyingkap Bima & siluet hutan pinus
 	AudioManager.play_sfx("res://assets/audio/sfx/genset_loop.ogg", -12.0, 0.0)
-	menu_camera.fov = 64.0
-	var cam0_y: float = TerrainBuilder.height_at(-7.2, 51.4, false) + 2.05
-	menu_camera.global_position = Vector3(-7.2, cam0_y, 51.4)
-	menu_camera.look_at(Vector3(0.4, TerrainBuilder.height_at(-2.0, 57.85, false) + 1.54, 55.6), Vector3.UP)
+	menu_camera.fov = 62.0
+	var cam0_y: float = TerrainBuilder.height_at(-8.4, 50.6, false) + 1.18
+	menu_camera.global_position = Vector3(-8.4, cam0_y, 50.6)
+	menu_camera.look_at(Vector3(1.2, TerrainBuilder.height_at(-2.0, 57.85, false) + 1.48, 55.4), Vector3.UP)
+	if _intro_bima != null and is_instance_valid(_intro_bima):
+		_intro_bima.rotation.y = PI - 0.85
 	if mobile_hud.has_method("set_cutscene_active"):
 		mobile_hud.call("set_cutscene_active", true)
 	if mobile_hud.has_method("set_cutscene_subtitle"):
@@ -1228,28 +1230,41 @@ func _build_intro_bus() -> Node3D:
 func _update_intro_cutscene(delta: float) -> void:
 	_intro_time += delta
 	var b0y: float = TerrainBuilder.height_at(-2.0, 57.85, false) + 0.16
+	var handoff_y: float = TerrainBuilder.height_at(0.0, 46.8, false)
+	# Micro-drift handheld organik agar kamera tidak terasa kaku seperti rel linear
+	var breath_x: float = sin(_intro_time * 0.85) * 0.032 + sin(_intro_time * 1.92) * 0.011
+	var breath_y: float = cos(_intro_time * 1.15) * 0.024 + sin(_intro_time * 2.40) * 0.008
+	var breath_roll: float = sin(_intro_time * 0.72) * 0.009
 
-	# Fase 0 (0.0 - 4.5s): Bus langsung melaju pergi ke timur; kamera di ruang terbuka utara jalan
-	if _intro_time < 4.5:
-		var t0: float = clampf(_intro_time / 4.5, 0.0, 1.0)
-		var smooth0: float = t0 * t0 * (3.0 - 2.0 * t0)
-		var bus_ease: float = pow(t0, 1.55)
+	# Fase 0 (0.0 - 4.8s): Low-angle wide establishing shot, bus melaju pergi dengan ayunan suspensi
+	if _intro_time < 4.8:
+		var t0: float = clampf(_intro_time / 4.8, 0.0, 1.0)
+		var s0: float = t0 * t0 * t0 * (t0 * (6.0 * t0 - 15.0) + 10.0)
+		var bus_ease: float = pow(t0, 1.62)
 		if _intro_bus != null and is_instance_valid(_intro_bus):
-			var bx0: float = lerpf(-1.8, 62.0, bus_ease)
+			var bx0: float = lerpf(-1.8, 66.0, bus_ease)
 			_intro_bus.position.x = bx0
-			_intro_bus.position.y = TerrainBuilder.height_at(bx0, 54.6, false) + 0.06
+			var bus_bounce: float = sin(_intro_time * 9.2) * 0.028 * clampf(t0 * 2.4, 0.0, 1.0)
+			_intro_bus.position.y = TerrainBuilder.height_at(bx0, 54.6, false) + 0.06 + bus_bounce
+			_intro_bus.rotation.z = lerpf(0.018, 0.0, s0) + sin(_intro_time * 4.5) * 0.006
 		if _intro_bima != null and is_instance_valid(_intro_bima):
 			_intro_bima.position = Vector3(-2.0, b0y, 57.85)
-			_intro_bima.rotation.y = lerpf(PI - 0.30, PI, smooth0)
-		var cx0: float = lerpf(-7.2, -5.8, smooth0)
-		var cz0: float = lerpf(51.4, 52.8, smooth0)
-		var cy0: float = TerrainBuilder.height_at(cx0, cz0, false) + lerpf(2.05, 1.85, smooth0)
+			# Bima menoleh mengikuti bus yang menjauh ke timur lalu perlahan kembali menatap jalan utara
+			var follow_yaw: float = lerpf(PI - 0.85, PI - 1.18, clampf(t0 * 1.45, 0.0, 1.0)) if t0 < 0.58 else lerpf(PI - 1.18, PI - 0.14, clampf((t0 - 0.58) / 0.42, 0.0, 1.0))
+			_intro_bima.rotation.y = lerp_angle(_intro_bima.rotation.y, follow_yaw, minf(1.0, delta * 3.8))
+		# Kamera naik perlahan dari low-angle sambil bergeser melengkung menyingkap Bima
+		var arc0: float = sin(t0 * PI) * 0.65
+		var cx0: float = lerpf(-8.4, -5.6, s0) - arc0 * 0.35 + breath_x
+		var cz0: float = lerpf(50.6, 53.2, s0) - arc0 * 0.55
+		var cy0: float = TerrainBuilder.height_at(cx0, cz0, false) + lerpf(1.18, 1.62, s0) + breath_y
 		menu_camera.global_position = Vector3(cx0, cy0, cz0)
-		menu_camera.fov = lerpf(64.0, 58.0, smooth0)
-		var look0: Vector3 = Vector3(lerpf(0.4, -1.9, smooth0), b0y + 1.38, lerpf(55.6, 57.7, smooth0))
+		menu_camera.fov = lerpf(62.0, 54.0, s0)
+		var look0: Vector3 = Vector3(lerpf(1.2, -1.85, s0), b0y + lerpf(1.32, 1.46, s0), lerpf(55.4, 57.65, s0))
 		menu_camera.look_at(look0, Vector3.UP)
-	# Fase 1 (4.5 - 9.8s): Audio voice_bima_intro.ogg (4.04s) sinkron penuh dengan subtitle
-	elif _intro_time < 9.8:
+		menu_camera.rotation.z += breath_roll * (1.0 - s0 * 0.3)
+
+	# Fase 1 (4.8 - 10.0s): Arc dolly intim di sekitar Bima sambil mengamati sunyinya halte & hutan
+	elif _intro_time < 10.0:
 		if _intro_stage < 1:
 			_intro_stage = 1
 			if _intro_bima_anim != null:
@@ -1258,23 +1273,30 @@ func _update_intro_cutscene(delta: float) -> void:
 			if mobile_hud.has_method("set_cutscene_subtitle"):
 				mobile_hud.call("set_cutscene_subtitle", "Bima: \"Akhirnya sampai juga... lumayan jauh ya dari kota.\"")
 		if _intro_bus != null and is_instance_valid(_intro_bus):
-			if _intro_bus.position.x < 120.0:
-				_intro_bus.position.x += delta * 24.0
+			if _intro_bus.position.x < 125.0:
+				_intro_bus.position.x += delta * 25.0
 				_intro_bus.position.y = TerrainBuilder.height_at(_intro_bus.position.x, 54.6, false) + 0.06
 			else:
 				_intro_bus.visible = false
-		var t1: float = clampf((_intro_time - 4.5) / 5.3, 0.0, 1.0)
-		var smooth1: float = t1 * t1 * (3.0 - 2.0 * t1)
-		var cx1: float = lerpf(-5.8, -0.3, smooth1)
-		var cz1: float = lerpf(52.8, 54.2, smooth1)
-		var cy1: float = TerrainBuilder.height_at(cx1, cz1, false) + lerpf(1.85, 1.72, smooth1)
+		var t1: float = clampf((_intro_time - 4.8) / 5.2, 0.0, 1.0)
+		var s1: float = t1 * t1 * t1 * (t1 * (6.0 * t1 - 15.0) + 10.0)
+		# Orbit melengkung halus mengelilingi depan Bima dengan lensa sinematik 48 FOV
+		var orbit_ang: float = lerpf(-2.18, -0.58, s1)
+		var orbit_r: float = lerpf(5.85, 3.65, s1)
+		var cx1: float = -2.0 + sin(orbit_ang) * orbit_r + breath_x
+		var cz1: float = 57.85 + cos(orbit_ang) * orbit_r
+		var cy1: float = TerrainBuilder.height_at(cx1, cz1, false) + lerpf(1.62, 1.54, s1) + breath_y
 		menu_camera.global_position = Vector3(cx1, cy1, cz1)
-		menu_camera.fov = lerpf(58.0, 54.0, smooth1)
+		menu_camera.fov = lerpf(54.0, 48.0, s1)
 		if _intro_bima != null and is_instance_valid(_intro_bima):
 			_intro_bima.position = Vector3(-2.0, b0y, 57.85)
-			_intro_bima.rotation.y = PI
-			menu_camera.look_at(_intro_bima.global_position + Vector3(0.0, 1.38, 0.0), Vector3.UP)
-	# Fase 2 (9.8 - 15.8s): Audio voice_bima_intro_2.ogg (3.71s) sinkron penuh saat Bima menyeberang jalan
+			# Gestur alami: melirik pelan ke pepohonan barat lalu kembali ke utara (Pos Sektor IV)
+			var glance_yaw: float = PI + sin(t1 * PI * 1.45) * 0.28 - (1.0 - s1) * 0.14
+			_intro_bima.rotation.y = lerp_angle(_intro_bima.rotation.y, glance_yaw, minf(1.0, delta * 3.0))
+			menu_camera.look_at(_intro_bima.global_position + Vector3(0.0, 1.46, 0.0), Vector3.UP)
+			menu_camera.rotation.z += breath_roll * 0.75
+
+	# Fase 2 (10.0 - 15.8s): Bima melangkah kurva S menyeberang jalan; kamera over-the-shoulder menyingkap Pos Sektor IV
 	elif _intro_time < 15.8:
 		if _intro_stage < 2:
 			_intro_stage = 2
@@ -1285,38 +1307,71 @@ func _update_intro_cutscene(delta: float) -> void:
 			AudioManager.play_voice("res://assets/audio/voices/voice_bima_intro_2.ogg", -1.5)
 			if mobile_hud.has_method("set_cutscene_subtitle"):
 				mobile_hud.call("set_cutscene_subtitle", "Bima: \"Sepi banget di sini. Udah kayak bukan jam kerja aja.\"")
-		var walk_t: float = clampf((_intro_time - 9.8) / 5.8, 0.0, 1.0)
-		var walk_x: float = lerpf(-2.0, 0.0, walk_t)
-		var walk_z: float = lerpf(57.85, 46.8, walk_t)
-		var walk_y: float = TerrainBuilder.height_at(walk_x, walk_z, false) + (0.16 * maxf(0.0, 1.0 - walk_t * 7.0))
+		var walk_t: float = clampf((_intro_time - 10.0) / 5.8, 0.0, 1.0)
+		# Ease-in & ease-out lembut agar awal langkah & berhenti terasa berbobot (bukan kecepatan konstan kaku)
+		var ws: float = walk_t * walk_t * (3.0 - 2.0 * walk_t)
+		var next_t: float = minf(1.0, walk_t + 0.025)
+		var next_ws: float = next_t * next_t * (3.0 - 2.0 * next_t)
+		var walk_x: float = lerpf(-2.0, 0.0, ws) + sin(ws * PI) * 0.42
+		var walk_z: float = lerpf(57.85, 46.8, ws)
+		var next_x: float = lerpf(-2.0, 0.0, next_ws) + sin(next_ws * PI) * 0.42
+		var next_z: float = lerpf(57.85, 46.8, next_ws)
+		# Turun trotoar halte lebih realistis (kurva cepat di awal lalu rata di aspal)
+		var curb_drop: float = 0.16 * pow(maxf(0.0, 1.0 - walk_t * 6.5), 2.0)
+		var walk_y: float = TerrainBuilder.height_at(walk_x, walk_z, false) + curb_drop
 		if _intro_bima != null and is_instance_valid(_intro_bima):
 			_intro_bima.position = Vector3(walk_x, walk_y, walk_z)
-			_intro_bima.rotation.y = PI
-		var cam_smooth: float = walk_t * walk_t * (3.0 - 2.0 * walk_t)
-		var cx2: float = lerpf(-0.3, -2.6, cam_smooth)
-		var cz2: float = lerpf(54.2, 50.2, cam_smooth)
-		var cam_pos2: Vector3 = Vector3(cx2, walk_y + 1.88, cz2)
-		menu_camera.global_position = cam_pos2
-		menu_camera.fov = lerpf(54.0, 58.0, cam_smooth)
-		menu_camera.look_at(Vector3(walk_x, walk_y + 1.25, walk_z - 1.4), Vector3.UP)
-	# Fase 3 (>= 15.8s): Bima sampai di pinggir jalan utara, serahkan kontrol ke pemain!
+			var move_dx: float = next_x - walk_x
+			var move_dz: float = next_z - walk_z
+			if absf(move_dx) + absf(move_dz) > 0.001:
+				var move_yaw: float = atan2(move_dx, move_dz)
+				# Lirik kiri-kanan halus saat menyeberang jalan sepi
+				var scan_offset: float = sin(walk_t * PI * 2.0) * 0.16 * (1.0 - walk_t * 0.6)
+				_intro_bima.rotation.y = lerp_angle(_intro_bima.rotation.y, move_yaw + scan_offset, minf(1.0, delta * 5.2))
+		var cs2: float = walk_t * walk_t * walk_t * (walk_t * (6.0 * walk_t - 15.0) + 10.0)
+		var cam_off_x: float = lerpf(-2.15, 0.72, cs2) + breath_x * (1.0 - cs2 * 0.5)
+		var cam_off_z: float = lerpf(-3.25, 2.35, cs2)
+		var cam_off_y: float = lerpf(1.52, 1.78, cs2) + breath_y * (1.0 - cs2 * 0.5)
+		menu_camera.global_position = Vector3(walk_x + cam_off_x, walk_y + cam_off_y, walk_z + cam_off_z)
+		menu_camera.fov = lerpf(48.0, 58.0, cs2)
+		# Titik fokus bergeser dari punggung Bima jauh ke depan (Pos Sektor IV & hutan pinus)
+		var look2: Vector3 = Vector3(
+			lerpf(walk_x, 0.0, cs2 * 0.85),
+			walk_y + lerpf(1.42, 1.66, cs2),
+			lerpf(walk_z - 1.2, walk_z - 12.0, cs2)
+		)
+		menu_camera.look_at(look2, Vector3.UP)
+		menu_camera.rotation.z += breath_roll * (1.0 - cs2)
+
+	# Fase 3 (15.8 - 19.2s): Seamless glide masuk ke mata Bima (first-person) tanpa jump-cut!
 	else:
 		if _intro_stage < 3:
 			_intro_stage = 3
 			if _intro_bima_anim != null:
 				WorldBuilder.play_npc_animation(_intro_bima_anim, "idle")
-			var handoff_y: float = TerrainBuilder.height_at(0.0, 46.8, false)
 			player.teleport_to(Vector3(0.0, handoff_y + 0.08, 46.8), 0.0)
 			player.visible = true
+			AudioManager.play_sfx("res://assets/audio/sfx/sms_ringtone.ogg", -5.0, 0.0)
+			if mobile_hud.has_method("set_cutscene_subtitle"):
+				mobile_hud.call("set_cutscene_subtitle", "Ponsel bergetar di saku... Pak Hendra sudah menunggu di depan Pos Sektor IV!")
+		var th: float = clampf((_intro_time - 15.8) / 1.15, 0.0, 1.0)
+		var sh: float = th * th * th * (th * (6.0 * th - 15.0) + 10.0)
+		if th < 1.0 and player.camera != null:
+			var start_pos: Vector3 = Vector3(0.72, handoff_y + 1.78, 49.15)
+			var target_pos: Vector3 = player.camera.global_position
+			menu_camera.global_position = start_pos.lerp(target_pos, sh)
+			menu_camera.fov = lerpf(58.0, 70.0, sh)
+			var fwd_look: Vector3 = target_pos + Vector3(0.0, -0.04, -14.0)
+			menu_camera.look_at(fwd_look, Vector3.UP)
+			if _intro_bima != null and is_instance_valid(_intro_bima) and th > 0.62:
+				_intro_bima.visible = false
+		elif menu_camera.current:
 			if _intro_bima != null and is_instance_valid(_intro_bima):
 				_intro_bima.visible = false
 			menu_camera.fov = 70.0
 			menu_camera.current = false
 			player.camera.current = true
-			AudioManager.play_sfx("res://assets/audio/sfx/sms_ringtone.ogg", -5.0, 0.0)
-			if mobile_hud.has_method("set_cutscene_subtitle"):
-				mobile_hud.call("set_cutscene_subtitle", "Ponsel bergetar di saku... Pak Hendra sudah menunggu di depan Pos Sektor IV!")
-		if _intro_time >= 17.8 and (not AudioManager.is_voice_playing() or _intro_time >= 19.5):
+		if _intro_time >= 18.2 and (not AudioManager.is_voice_playing() or _intro_time >= 19.8):
 			_finish_intro_cutscene()
 
 func _finish_intro_cutscene() -> void:

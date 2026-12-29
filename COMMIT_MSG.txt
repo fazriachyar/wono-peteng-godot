@@ -1,5 +1,7 @@
-perf(ai): v1.3.136 (v420 HOT_PATCH) optimasi _process/_physics_process AI Bab 4, Bab 6, dan Bab 7 untuk mobile
+art+cine(intro): v1.3.137 (v421 HOT_PATCH) rombak kamera & animasi Bima cutscene awal agar lebih sinematik dan ikonik
 
-- ch4_sound_hunter.gd: skip pembaruan visual mata/pivot tubuh/kepala saat jarak > 36m di kabut Bab 4 dan lebarkan ambang dirty-check eye emission
-- ch6_darma_stalker.gd: ganti reflection _player.get("is_sneaking") menjadi akses properti langsung, throttle kedip lampu mata 20 Hz, dan subsample TerrainBuilder.height_at 30 Hz saat jarak >= 18m
-- ch7_entity_boss.gd: skip _update_healthbar_3d saat DEAD, throttle kedip emisi mata STUNNED/RECOVER 20 Hz, skip step_flashlight_stun_check saat senter mati & exposure 0, serta skip animasi pivot saat jarak > 38m
+- main_controller.gd (_start_intro_cutscene & _update_intro_cutscene):
+  * Fase 0: low-angle wide establishing shot (FOV 62 -> 54) dengan micro-drift handheld & ayunan suspensi bus saat melaju menjauh; Bima menoleh mengikuti bus lalu kembali menatap utara
+  * Fase 1: orbit arc-dolly melengkung dengan lensa sinematik (FOV 54 -> 48) dan gestur Bima melirik pepohonan barat sebelum fokus ke Pos Sektor IV
+  * Fase 2: jalan kurva S dengan ease-in/ease-out, rotasi tubuh sejajar arah gerak + lirik kiri-kanan halus, turun trotoar halte natural, dan kamera over-the-shoulder menyingkap siluet Pos Sektor IV
+  * Fase 3: transisi seamless glide 1.15s dari balik bahu langsung masuk ke kamera mata Bima (FOV 58 -> 70) tanpa jump-cut
