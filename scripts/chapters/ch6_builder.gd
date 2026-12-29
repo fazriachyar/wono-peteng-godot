@@ -139,6 +139,10 @@ static func build(world_root: Node3D) -> void:
 	WorldBuilder._try_spawn_glb(south_gate, "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(-4.2, 0.0, -1.6), Vector3(1.0, 1.0, 1.0), 0.4)
 	WorldBuilder._try_spawn_glb(south_gate, "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(4.2, 0.0, -1.6), Vector3(1.0, 1.0, 1.0), -0.5)
 	WorldBuilder._try_spawn_glb(south_gate, "res://assets/models/props_ch2/ch2_darma_broken_lantern.glb", Vector3(-2.15, 0.02, -1.1), Vector3(1.1, 1.1, 1.1), 0.75)
+	WorldBuilder._try_spawn_glb(south_gate, "res://assets/models/props_ch1/ch1_twig_totem.glb", Vector3(-4.8, 0.0, -3.2), Vector3(1.12, 1.12, 1.12), 0.35)
+	WorldBuilder._try_spawn_glb(south_gate, "res://assets/models/props_ch1/ch1_twig_totem.glb", Vector3(4.8, 0.0, -3.2), Vector3(1.12, 1.12, 1.12), -0.35)
+	WorldBuilder._try_spawn_glb(south_gate, "res://assets/models/props_ch2/ch2_wooden_tool_crate.glb", Vector3(-2.6, 0.0, -2.2), Vector3(1.00, 1.00, 1.00), 0.22)
+	WorldBuilder._try_spawn_glb(south_gate, "res://assets/models/nature/nat_buttress_stump.glb", Vector3(5.8, 0.0, -2.8), Vector3(1.15, 1.15, 1.15), -0.5)
 
 	# 3. Jembatan papan kayu rawa menghubungkan Spawn -> Tengah, Barat, Timur, dan Utara
 	_build_boardwalk(root6, Vector2(0.0, 54.0), Vector2(0.0, -2.0), wood_mat)
@@ -195,6 +199,19 @@ static func build(world_root: Node3D) -> void:
 		jrn1.rotation_degrees.x = -86.0
 		var jrn2: MeshInstance3D = WorldBuilder._spawn_textured_quad(swamp_props, "Ch6BoatJournalSheet", Vector3(10.15, ph_wreck_y + 0.14, 18.35), Vector2(0.46, 0.35), -35.0, jrn_mat)
 		jrn2.rotation_degrees.x = -86.0
+	WorldBuilder._try_spawn_glb(swamp_props, "res://assets/models/darma_logbook.glb", Vector3(-1.62, junc_w_y + 0.05, 26.35), Vector3(1.00, 1.00, 1.00), 0.38)
+	WorldBuilder._try_spawn_glb(swamp_props, "res://assets/models/darma_logbook.glb", Vector3(10.15, ph_wreck_y + 0.05, 18.35), Vector3(1.00, 1.00, 1.00), -0.62)
+	WorldBuilder._try_spawn_glb(swamp_props, "res://assets/models/radio_ht.glb", Vector3(-2.4, junc_w_y + 0.04, 25.8), Vector3(1.08, 1.08, 1.08), -0.45)
+	WorldBuilder._try_spawn_glb(swamp_props, "res://assets/models/props_ch2/ch2_logger_meal_crate.glb", Vector3(-3.6, junc_w_y, 26.8), Vector3(1.02, 1.02, 1.02), 0.25)
+	WorldBuilder._try_spawn_glb(swamp_props, "res://assets/models/fuel_jerrycan.glb", Vector3(11.4, ph_wreck_y, 18.8), Vector3(1.05, 1.05, 1.05), 0.72)
+	var tw1_y: float = maxf(TerrainBuilder.height_at(-3.2, -32.0, false), -0.24)
+	WorldBuilder._try_spawn_glb(swamp_props, "res://assets/models/props_ch1/ch1_twig_totem.glb", Vector3(-3.2, tw1_y, -32.0), Vector3(1.12, 1.12, 1.12), 0.4)
+	var tw2_y: float = maxf(TerrainBuilder.height_at(3.2, -46.0, false), -0.24)
+	WorldBuilder._try_spawn_glb(swamp_props, "res://assets/models/props_ch1/ch1_twig_totem.glb", Vector3(3.2, tw2_y, -46.0), Vector3(1.12, 1.12, 1.12), -0.5)
+	var log1_y: float = maxf(TerrainBuilder.height_at(-14.0, 22.0, false), -0.28)
+	WorldBuilder._try_spawn_glb(swamp_props, "res://assets/models/nature/nat_rotting_fallen_log.glb", Vector3(-14.0, log1_y, 22.0), Vector3(1.15, 1.15, 1.15), 0.85)
+	var log2_y: float = maxf(TerrainBuilder.height_at(16.0, -22.0, false), -0.28)
+	WorldBuilder._try_spawn_glb(swamp_props, "res://assets/models/nature/nat_rotting_fallen_log.glb", Vector3(16.0, log2_y, -22.0), Vector3(1.15, 1.15, 1.15), -1.1)
 
 	# 4. Bangun 3 Petilasan Kuno
 	var patok_pillars: Array = []
@@ -225,6 +242,9 @@ static func build(world_root: Node3D) -> void:
 			WorldBuilder._try_spawn_glb(p_root, "res://assets/models/props_ch1/ch1_ritual_offering.glb", Vector3(-1.25, 0.28, -1.35), Vector3(1.15, 1.15, 1.15), 0.35)
 			WorldBuilder._try_spawn_glb(p_root, "res://assets/models/props_ch1/ch1_twig_totem.glb", Vector3(-3.8, 0.28, 2.8), Vector3(1.15, 1.15, 1.15), 0.9)
 			WorldBuilder._try_spawn_glb(p_root, "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(3.6, 0.28, 3.4), Vector3(1.0, 1.0, 1.0), -0.5)
+			WorldBuilder._try_spawn_glb(p_root, "res://assets/models/props_ch7/ch7_ancient_incense_cauldron.glb", Vector3(2.2, 0.28, -2.0), Vector3(0.95, 0.95, 0.95), -0.4)
+			WorldBuilder._try_spawn_glb(p_root, "res://assets/models/props_ch7/ch7_lantern_shrine_pillar.glb", Vector3(4.0, 0.28, -3.2), Vector3(1.00, 1.00, 1.00), -0.6)
+			WorldBuilder._try_spawn_glb(p_root, "res://assets/models/nature/nat_mossy_boulder_a.glb", Vector3(-4.6, 0.08, -4.4), Vector3(1.10, 1.10, 1.10), 0.5)
 		elif i == 1:
 			# Sumur Darah Kering
 			WorldBuilder._try_spawn_glb(
@@ -240,6 +260,9 @@ static func build(world_root: Node3D) -> void:
 			WorldBuilder._try_spawn_glb(p_root, "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", Vector3(-1.55, 0.28, -2.1), Vector3(1.1, 1.1, 1.1), 0.4)
 			WorldBuilder._try_spawn_glb(p_root, "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(-3.6, 0.28, 3.2), Vector3(1.0, 1.0, 1.0), 0.3)
 			WorldBuilder._try_spawn_glb(p_root, "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(3.6, 0.28, 3.2), Vector3(1.0, 1.0, 1.0), -0.3)
+			WorldBuilder._try_spawn_glb(p_root, "res://assets/models/props_ch3/ch3_well_pulley_bucket.glb", Vector3(-1.8, 0.28, -1.2), Vector3(1.02, 1.02, 1.02), 0.45)
+			WorldBuilder._try_spawn_glb(p_root, "res://assets/models/props_ch7/ch7_lantern_shrine_pillar.glb", Vector3(4.0, 0.28, -3.4), Vector3(1.00, 1.00, 1.00), -0.5)
+			WorldBuilder._try_spawn_glb(p_root, "res://assets/models/nature/nat_mossy_boulder_b.glb", Vector3(-4.6, 0.08, -4.2), Vector3(1.08, 1.08, 1.08), -0.3)
 		else:
 			# Batu Altar Timur
 			WorldBuilder._try_spawn_glb(
@@ -250,6 +273,9 @@ static func build(world_root: Node3D) -> void:
 			WorldBuilder._try_spawn_glb(p_root, "res://assets/models/props_ch1/ch1_ritual_offering.glb", Vector3(0.55, 0.28, -1.35), Vector3(1.15, 1.15, 1.15), 0.7)
 			WorldBuilder._try_spawn_glb(p_root, "res://assets/models/props_ch1/ch1_twig_totem.glb", Vector3(-3.5, 0.28, -3.1), Vector3(1.15, 1.15, 1.15), -0.8)
 			WorldBuilder._try_spawn_glb(p_root, "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(-3.6, 0.28, 3.4), Vector3(1.0, 1.0, 1.0), 0.6)
+			WorldBuilder._try_spawn_glb(p_root, "res://assets/models/props_ch7/ch7_ancient_incense_cauldron.glb", Vector3(-2.2, 0.28, -2.0), Vector3(0.95, 0.95, 0.95), 0.4)
+			WorldBuilder._try_spawn_glb(p_root, "res://assets/models/props_ch7/ch7_broken_candi_ruin.glb", Vector3(-4.4, 0.28, -4.0), Vector3(0.92, 0.92, 0.92), 0.65)
+			WorldBuilder._try_spawn_glb(p_root, "res://assets/models/nature/nat_mossy_boulder_a.glb", Vector3(4.6, 0.08, 4.2), Vector3(1.08, 1.08, 1.08), 0.7)
 
 		# Monolit Patok Paku Bumi (diubah rotasi/posisinya oleh _sync_ch6_props saat dipatahkan)
 		ChapterHelpers.spawn_box(p_root, "PatokPedestalBase", Vector3(0.0, 0.36, 0.0), Vector3(1.55, 0.28, 1.55), stone_mat, true)
@@ -371,6 +397,12 @@ static func build(world_root: Node3D) -> void:
 	)
 	WorldBuilder._try_spawn_glb(gate_root, "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(-4.2, 0.28, 3.6), Vector3(1.05, 1.05, 1.05), 0.3)
 	WorldBuilder._try_spawn_glb(gate_root, "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(4.2, 0.28, 3.6), Vector3(1.05, 1.05, 1.05), -0.3)
+	WorldBuilder._try_spawn_glb(gate_root, "res://assets/models/props_ch7/ch7_broken_candi_ruin.glb", Vector3(-7.2, 0.0, -1.2), Vector3(1.05, 1.05, 1.05), 0.35)
+	WorldBuilder._try_spawn_glb(gate_root, "res://assets/models/props_ch7/ch7_broken_candi_ruin.glb", Vector3(7.2, 0.0, -1.2), Vector3(1.05, 1.05, 1.05), -0.35)
+	WorldBuilder._try_spawn_glb(gate_root, "res://assets/models/props_ch7/ch7_ceremonial_banner_pole.glb", Vector3(-5.8, 0.28, 3.8), Vector3(1.02, 1.02, 1.02), 0.0)
+	WorldBuilder._try_spawn_glb(gate_root, "res://assets/models/props_ch7/ch7_ceremonial_banner_pole.glb", Vector3(5.8, 0.28, 3.8), Vector3(1.02, 1.02, 1.02), PI)
+	WorldBuilder._try_spawn_glb(gate_root, "res://assets/models/props_ch7/ch7_ancient_incense_cauldron.glb", Vector3(-2.6, 0.28, 3.4), Vector3(0.95, 0.95, 0.95), 0.2)
+	WorldBuilder._try_spawn_glb(gate_root, "res://assets/models/props_ch7/ch7_ancient_incense_cauldron.glb", Vector3(2.6, 0.28, 3.4), Vector3(0.95, 0.95, 0.95), -0.2)
 
 	var gate_light: OmniLight3D = ChapterHelpers.spawn_local_light(
 		gate_root, "NorthGateLight", Vector3(0.0, 4.1, 1.2),
@@ -408,12 +440,12 @@ static func build(world_root: Node3D) -> void:
 	for ch6_n: Node in root6.get_children():
 		var c6_nm: String = String(ch6_n.name)
 		if c6_nm.begins_with("Boardwalk_"):
-			ChapterHelpers.apply_prop_cull(ch6_n, 58.0, 1.25, 36.0)
+			ChapterHelpers.apply_prop_cull(ch6_n, 52.0, 1.30, 26.0)
 		elif c6_nm.begins_with("Ch6Petilasan_"):
-			ChapterHelpers.apply_prop_cull(ch6_n, 64.0, 1.20, 36.0)
-	ChapterHelpers.apply_prop_cull(south_gate, 64.0, 1.25, 36.0)
-	ChapterHelpers.apply_prop_cull(swamp_props, 62.0, 1.20, 34.0)
-	ChapterHelpers.apply_prop_cull(gate_root, 68.0, 1.25, 38.0)
+			ChapterHelpers.apply_prop_cull(ch6_n, 58.0, 1.30, 28.0)
+	ChapterHelpers.apply_prop_cull(south_gate, 56.0, 1.35, 28.0)
+	ChapterHelpers.apply_prop_cull(swamp_props, 54.0, 1.30, 26.0)
+	ChapterHelpers.apply_prop_cull(gate_root, 62.0, 1.35, 30.0)
 
 	# 3 Gerbang Sub-Zona Eksplorasi Rawa Paku Bumi (bertekstur PBR penuh)
 	var mat_g6_wood: StandardMaterial3D = ChapterHelpers.make_material("res://assets/textures/forbidden_gate_wood.png", "res://assets/textures/forbidden_gate_wood.png", Color(0.64, 0.58, 0.52), 0.90, 0.0, Vector3(1.5, 1.5, 1.5), false, "res://assets/textures/forbidden_gate_wood_normal.png", "res://assets/textures/forbidden_gate_wood_normal.png")
@@ -469,7 +501,7 @@ static func build(world_root: Node3D) -> void:
 		lg6.shadow_enabled = false
 		gn6.add_child(lg6)
 		ChapterHelpers.spawn_interactable(gn6, "Int_" + str(sg6["action"]), str(sg6["prompt"]), str(sg6["action"]), Vector3(0.0, 1.25, 0.0), Vector3(3.6, 2.6, 2.4))
-		ChapterHelpers.apply_prop_cull(gn6, 66.0, 1.2, 38.0)
+		ChapterHelpers.apply_prop_cull(gn6, 56.0, 1.30, 28.0)
 
 	# Titik persembunyian stealth Bab 6 (sinergi Tahan Napas melawan Pengintai Rawa)
 	ChapterHelpers.spawn_hide_spot(world_root, "Ch6HideSpotWest", "Bersembunyi di Gubuk Paku Bumi Barat", Vector3(-18.0, maxf(TerrainBuilder.height_at(-18.0, 12.0, false), -0.18), 12.0), 60.0)

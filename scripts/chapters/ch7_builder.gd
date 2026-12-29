@@ -329,6 +329,7 @@ static func build(world_root: Node3D) -> void:
 
 	# Gong Ageng pusaka di sayap barat laut pendopo
 	WorldBuilder._try_spawn_glb(sanctum_props, "res://assets/models/props_ch7/ch7_ritual_gong_stand.glb", Vector3(-4.6, 0.36, -4.35), Vector3(1.05, 1.05, 1.05), 0.55)
+	WorldBuilder._try_spawn_glb(sanctum_props, "res://assets/models/props_ch3/ch3_langgar_bedug.glb", Vector3(4.6, 0.36, -4.35), Vector3(1.02, 1.02, 1.02), -0.55)
 	_spawn_static_box_collider(sanctum_props, "RitualGongCol", Vector3(-4.6, 1.45, -4.35), Vector3(2.2, 2.2, 0.85))
 	ChapterHelpers.spawn_interactable(
 		hub, "Ch7RitualGongInteract", "Tabuh Gong Perunggu Pendopo (Runtuhkan Perisai Altar)", "ch7_ritual_gong",
@@ -373,6 +374,13 @@ static func build(world_root: Node3D) -> void:
 		Vector3(3.35, 0.85, -3.10), Vector3(1.3, 1.2, 1.3), null, true, false
 	)
 	WorldBuilder._try_spawn_glb(sanctum_props, "res://assets/models/props_ch2/ch2_polhut_field_pack.glb", Vector3(1.55, 0.36, -3.55), Vector3(1.08, 1.08, 1.08), -0.65)
+	WorldBuilder._try_spawn_glb(sanctum_props, "res://assets/models/darma_logbook.glb", Vector3(1.9, 0.36, -3.35), Vector3(1.00, 1.00, 1.00), 0.45)
+	WorldBuilder._try_spawn_glb(sanctum_props, "res://assets/models/ch5/ch5_medkit_box.glb", Vector3(1.15, 0.36, -3.75), Vector3(0.95, 0.95, 0.95), -0.3)
+	for t_pos: Vector3 in [
+		Vector3(-6.6, 3.2, 6.2), Vector3(6.6, 3.2, 6.2),
+		Vector3(-6.6, 3.2, -6.2), Vector3(6.6, 3.2, -6.2),
+	]:
+		WorldBuilder._try_spawn_glb(sanctum_props, "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", t_pos, Vector3(1.08, 1.08, 1.08), 0.0 if t_pos.z > 0.0 else PI)
 	ChapterHelpers.spawn_interactable(
 		hub, "Ch7DarmaDiaryObj", "Baca Buku Harian Terakhir Pak Darma", "ch7_clue_darma_diary",
 		Vector3(1.55, 0.85, -3.55), Vector3(1.4, 1.2, 1.4), null, true, false
@@ -419,7 +427,24 @@ static func build(world_root: Node3D) -> void:
 		hub, "Ch7Prasasti1966Obj", "Baca Prasasti Asal-Usul Perjanjian 1966 (Reruntuhan Candi)", "ch7_clue_prasasti_1966",
 		Vector3(-16.2, pras_y + 1.15, 18.4), Vector3(2.2, 2.2, 2.2), null, true, false
 	)
-	ChapterHelpers.apply_prop_cull(sanctum_props, 68.0, 1.15, 38.0)
+	# Pengayaan lingkar kaldera luar Pendopo (0 extra OmniLight3D)
+	for stake_p: Array in [[Vector2(-15.5, 17.5), 0.4], [Vector2(16.0, 16.5), -0.45]]:
+		var spv: Vector2 = stake_p[0] as Vector2
+		var spy: float = TerrainBuilder.height_at(spv.x, spv.y, false) - base_y
+		WorldBuilder._try_spawn_glb(sanctum_props, "res://assets/models/props_ch6/ch6_paku_bumi_stake.glb", Vector3(spv.x, spy, spv.y), Vector3(1.08, 1.08, 1.08), float(stake_p[1]))
+	for shrine_p: Array in [[Vector2(-19.5, -10.5), 0.85], [Vector2(19.5, -10.5), -0.85]]:
+		var shv: Vector2 = shrine_p[0] as Vector2
+		var shy: float = TerrainBuilder.height_at(shv.x, shv.y, false) - base_y
+		WorldBuilder._try_spawn_glb(sanctum_props, "res://assets/models/props_ch2/ch2_cave_stone_shrine.glb", Vector3(shv.x, shy, shv.y), Vector3(1.08, 1.08, 1.08), float(shrine_p[1]))
+	for ban_p: Array in [[Vector2(-24.0, -20.0), 0.5], [Vector2(24.0, -20.0), -0.5]]:
+		var bnv: Vector2 = ban_p[0] as Vector2
+		var bny: float = TerrainBuilder.height_at(bnv.x, bnv.y, false) - base_y
+		WorldBuilder._try_spawn_glb(sanctum_props, "res://assets/models/props_ch6/ch6_sacred_banyan_tree.glb", Vector3(bnv.x, bny, bnv.y), Vector3(1.15, 1.15, 1.15), float(ban_p[1]))
+	for st_p: Array in [[Vector2(-16.0, 8.0), 0.3], [Vector2(16.0, 8.0), -0.3]]:
+		var stv: Vector2 = st_p[0] as Vector2
+		var sty: float = TerrainBuilder.height_at(stv.x, stv.y, false) - base_y
+		WorldBuilder._try_spawn_glb(sanctum_props, "res://assets/models/nature/nat_buttress_stump.glb", Vector3(stv.x, sty, stv.y), Vector3(1.12, 1.12, 1.12), float(st_p[1]))
+	ChapterHelpers.apply_prop_cull(sanctum_props, 62.0, 1.30, 30.0)
 
 	# === 2. POHON BERINGIN RAKSASA MELILIT PENDOPO ===
 	var banyan_root: Node3D = Node3D.new()
@@ -483,7 +508,7 @@ static func build(world_root: Node3D) -> void:
 	for ri: int in range(root_specs.size()):
 		var rs: Array = root_specs[ri]
 		_spawn_solid_root(banyan_root, "BanyanRoot_%d" % ri, rs[0] as Vector3, rs[1] as Vector3, float(rs[2]), float(rs[3]), banyan_mat)
-	ChapterHelpers.apply_prop_cull(banyan_root, 72.0, 0.85, 42.0)
+	ChapterHelpers.apply_prop_cull(banyan_root, 66.0, 1.00, 32.0)
 
 	# === 3. ALTAR SEGEL INTI & RUNE ===
 	WorldBuilder._try_spawn_glb(
@@ -569,7 +594,7 @@ static func build(world_root: Node3D) -> void:
 		)
 		l_int.interact_radius = 4.2
 		lantern_interacts.append(l_int)
-		ChapterHelpers.apply_prop_cull(l_root, 62.0, 0.85, 40.0)
+		ChapterHelpers.apply_prop_cull(l_root, 56.0, 1.00, 30.0)
 
 	# === 5. GERBANG MASUK SELATAN + RELIEF KALA MAKARA & ARCA DWARAPALA ===
 	var gy_s: float = TerrainBuilder.height_at(0.0, 39.0, false) - base_y
@@ -601,7 +626,11 @@ static func build(world_root: Node3D) -> void:
 		)
 	WorldBuilder._try_spawn_glb(s_gate, "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(-3.8, 0.0, 2.2), Vector3(1.05, 1.05, 1.05), 0.4)
 	WorldBuilder._try_spawn_glb(s_gate, "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(3.8, 0.0, 2.2), Vector3(1.05, 1.05, 1.05), -0.4)
-	ChapterHelpers.apply_prop_cull(s_gate, 68.0, 1.2, 38.0)
+	WorldBuilder._try_spawn_glb(s_gate, "res://assets/models/props_ch7/ch7_lantern_shrine_pillar.glb", Vector3(-5.8, 0.0, -0.4), Vector3(1.05, 1.05, 1.05), 0.25)
+	WorldBuilder._try_spawn_glb(s_gate, "res://assets/models/props_ch7/ch7_lantern_shrine_pillar.glb", Vector3(5.8, 0.0, -0.4), Vector3(1.05, 1.05, 1.05), -0.25)
+	WorldBuilder._try_spawn_glb(s_gate, "res://assets/models/props_ch1/ch1_ritual_offering.glb", Vector3(-2.4, 0.0, 1.8), Vector3(1.12, 1.12, 1.12), 0.3)
+	WorldBuilder._try_spawn_glb(s_gate, "res://assets/models/props_ch1/ch1_ritual_offering.glb", Vector3(2.4, 0.0, 1.8), Vector3(1.12, 1.12, 1.12), -0.3)
+	ChapterHelpers.apply_prop_cull(s_gate, 62.0, 1.35, 30.0)
 
 	# === 6. NPC SEKUTU DINAMIS + PAK DARMA TERIKAT ===
 	var npcs: Dictionary = {}
@@ -792,7 +821,10 @@ static func build(world_root: Node3D) -> void:
 		gl7.omni_range = 9.5
 		gl7.shadow_enabled = false
 		gnode7.add_child(gl7)
+		WorldBuilder._try_spawn_glb(gnode7, "res://assets/models/props_ch7/ch7_lantern_shrine_pillar.glb", Vector3(-3.0, 0.0, 0.4), Vector3(0.95, 0.95, 0.95), 0.2)
+		WorldBuilder._try_spawn_glb(gnode7, "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", Vector3(1.95, 2.4, 0.28), Vector3(1.08, 1.08, 1.08), 0.0)
 		ChapterHelpers.spawn_interactable(gnode7, "Int_" + String(sg7["action_id"]), String(sg7["prompt"]), String(sg7["action_id"]), Vector3(0.0, 1.25, 0.0), Vector3(3.8, 2.6, 2.4))
+		ChapterHelpers.apply_prop_cull(gnode7, 58.0, 1.35, 28.0)
 
 	# Titik persembunyian stealth Bab 7 (sinergi Tahan Napas di Arena Pendopo)
 	ChapterHelpers.spawn_hide_spot(hub, "Ch7HideSpotWest", "Bersembunyi di Ceruk Kayu Barat", Vector3(-18.5, TerrainBuilder.height_at(-18.5, 4.0, false) - base_y, 4.0), 85.0)
