@@ -1,1 +1,1 @@
-v1.3.138 (v422): mipmap foliage anti-bintik, fix double Bima cutscene awal, geser analog kanan, serta tombol lempar batu bergambar khusus sneak diam
+v1.3.139 (v423): matikan preserve_alpha_test_coverage, hapus v_dist_mip, dan nolkan mip_bias tinggi di forest_spawner & ch5_builder (fix rumput burik/menggumpal)
