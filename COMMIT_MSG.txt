@@ -1,6 +1,6 @@
-feat(v1.3.126): add hide/breath HUD vignette feedback, Ch7 Boss stone distraction, and Ch6 flashlight focus dazzle
+feat(v1.3.127): overhaul Chapter 5 Pos Induk interior props with PBR GLB dressing across all 5 rooms and corridor
 
-- Add dark cover/tunnel-vision vignette, low-breath warning pulse, and exit-cover HUD prompt for is_hiding and is_holding_breath in mobile_hud.gd
-- Connect GameManager.noise_emitted in ch7_entity_boss.gd so distraction stones lure the Chapter 7 Boss away from lanterns
-- Add brief focused flashlight dazzle slow (2.4s, 9s cooldown) to ch6_darma_stalker.gd
-- Add EN localization entries in story_en.json and bump version to 1.3.126 (versionCode 413)
+- Replace boxy Lobby/Corridor/Storage crate placeholders in ch5_builder.gd with verified PBR GLB assets
+- Dress Lobby, Central/North Corridor, Radio Room, Meeting Room, Archive Room, and Equipment Storage with 1980s Polhut props and Chapter 5 night evacuation clutter
+- Extend _cull_hq_interior_props to cover Corr* and Storage* props at 21m with shadows disabled for Android performance
+- Bump version to 1.3.127 (versionCode 414)
