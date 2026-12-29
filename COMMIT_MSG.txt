@@ -1,1 +1,1 @@
-v1.3.138 (v422): aktifkan mipmap alpha coverage foliage (anti-bintik rumput jauh) + perbaiki double Bima di fase idle cutscene awal
+v1.3.138 (v422): mipmap foliage anti-bintik, fix double Bima cutscene awal, geser analog kanan, serta tombol lempar batu bergambar khusus sneak diam

@@ -638,6 +638,9 @@ func set_virtual_focus_flashlight(active: bool) -> void:
 func throw_distraction_stone() -> bool:
 	if GameManager.state != GameManager.GameState.PLAYING or input_locked or _phone_open:
 		return false
+	# Hanya boleh melempar batu saat sneak dalam kondisi diam (tidak berlari / sneak berjalan)
+	if not is_sneaking or is_moving_input() or Vector2(velocity.x, velocity.z).length_squared() > 0.04:
+		return false
 	if GameManager.stone_throw_cooldown > 0.0:
 		return false
 	GameManager.stone_throw_cooldown = 4.0

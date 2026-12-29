@@ -174,6 +174,7 @@ var _hud_last_flashlight_on: int = -1
 var _sprint_styles: Array[StyleBoxFlat] = []
 var _hud_last_sprint_state: int = -1
 var _hud_last_stone_ready: int = -1
+var _hud_last_stone_vis: int = -1
 var _hud_last_breath_vis: int = -1
 var _hud_last_breath_fill: float = -1.0
 var _hud_last_breath_exh: int = -1
@@ -776,11 +777,19 @@ func _process(delta: float) -> void:
 					if _sprint_touch_label != null:
 						_sprint_touch_label.text = "SNEAK ON" if _player.is_sneaking else "SNEAK"
 				_sprint_touch_btn.add_theme_stylebox_override("normal", _sprint_styles[sp_state])
-		if _stone_touch_btn != null and is_instance_valid(_stone_touch_btn):
-			var st_ready_i: int = 1 if GameManager.stone_throw_cooldown <= 0.05 else 0
-			if st_ready_i != _hud_last_stone_ready:
-				_hud_last_stone_ready = st_ready_i
-				_stone_touch_btn.modulate = Color(1.0, 1.0, 1.0, 0.88 if st_ready_i == 1 else 0.42)
+		if _stone_touch_btn != null and is_instance_valid(_stone_touch_btn) and _player != null:
+			var st_vis: bool = _player.is_sneaking
+			var st_vis_i: int = 1 if st_vis else 0
+			if st_vis_i != _hud_last_stone_vis:
+				_hud_last_stone_vis = st_vis_i
+				_stone_touch_btn.visible = st_vis
+			if st_vis:
+				var st_idle: bool = not _player.is_moving_input() and Vector2(_player.velocity.x, _player.velocity.z).length_squared() <= 0.04
+				var st_ready_i: int = 1 if (GameManager.stone_throw_cooldown <= 0.05 and st_idle) else 0
+				if st_ready_i != _hud_last_stone_ready:
+					_hud_last_stone_ready = st_ready_i
+					_stone_touch_btn.disabled = (st_ready_i == 0)
+					_stone_touch_btn.modulate = Color(1.0, 1.0, 1.0, 0.92 if st_ready_i == 1 else 0.36)
 		if _breath_touch_btn != null and is_instance_valid(_breath_touch_btn) and _player != null:
 			var b_vis: bool = _player.is_sneaking or GameManager.is_hiding
 			var b_vis_i: int = 1 if b_vis else 0
@@ -2485,9 +2494,9 @@ void fragment() {
 
 	_joy_base = Panel.new()
 	_joy_base.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_joy_base.offset_left = 34
+	_joy_base.offset_left = 78
 	_joy_base.offset_top = -186
-	_joy_base.offset_right = 190
+	_joy_base.offset_right = 234
 	_joy_base.offset_bottom = -30
 	_joy_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_joy_base.add_theme_stylebox_override("panel", _make_box_style(Color(0.03, 0.035, 0.048, 0.30), Color(1.0, 1.0, 1.0, 0.28), 78, 1))
@@ -2653,20 +2662,35 @@ void fragment() {
 	_touch_layer.add_child(_interact_touch_btn)
 	_hud_buttons.append(_interact_touch_btn)
 
-	# Tombol taktis survival: Lempar Batu (selalu siap), Tahan Napas (hanya saat Sneak), Fokus Senter (hanya saat Senter ON)
+	# Tombol taktis survival: Lempar Batu (hanya saat Sneak diam), Tahan Napas (hanya saat Sneak), Fokus Senter (hanya saat Senter ON)
 	_stone_touch_btn = Button.new()
-	_stone_touch_btn.text = Loc.t("hud_btn_stone")
+	_stone_touch_btn.text = ""
+	_stone_touch_btn.visible = false
 	_stone_touch_btn.custom_minimum_size = Vector2(68, 68)
 	_stone_touch_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_stone_touch_btn.offset_left = -104
 	_stone_touch_btn.offset_top = -224
 	_stone_touch_btn.offset_right = -36
 	_stone_touch_btn.offset_bottom = -156
-	_stone_touch_btn.add_theme_font_size_override("font_size", 12)
-	_stone_touch_btn.add_theme_color_override("font_color", Color(0.92, 0.90, 0.84, 0.94))
 	_stone_touch_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.05, 0.055, 0.07, 0.56), Color(0.86, 0.82, 0.72, 0.36), 34, 1))
 	_stone_touch_btn.add_theme_stylebox_override("pressed", _make_glow_circle_style(Color(0.18, 0.16, 0.12, 0.80), Color(0.96, 0.86, 0.62, 0.95), Color(0.90, 0.74, 0.42, 0.42), 34, 2, 10))
+	_stone_touch_btn.add_theme_stylebox_override("disabled", _make_box_style(Color(0.04, 0.045, 0.055, 0.38), Color(0.60, 0.58, 0.52, 0.22), 34, 1))
 	_stone_touch_btn.focus_mode = Control.FOCUS_NONE
+	var stone_icon_path: String = "res://assets/textures/ui/btn_stone.png"
+	if ResourceLoader.exists(stone_icon_path):
+		var stone_icon: TextureRect = TextureRect.new()
+		stone_icon.texture = ResourceLoader.load(stone_icon_path) as Texture2D
+		stone_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		stone_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		stone_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stone_icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+		stone_icon.offset_left = 14
+		stone_icon.offset_top = 14
+		stone_icon.offset_right = -14
+		stone_icon.offset_bottom = -14
+		_stone_touch_btn.add_child(stone_icon)
+	else:
+		_stone_touch_btn.text = Loc.t("hud_btn_stone")
 	_stone_touch_btn.pressed.connect(func() -> void:
 		if _player != null and _player.has_method("throw_distraction_stone"):
 			_player.call("throw_distraction_stone")
@@ -10260,9 +10284,9 @@ func _apply_touch_hud_customization() -> void:
 			_joy_base.pivot_offset = Vector2(156, 156)
 		else:
 			_joy_base.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-			_joy_base.offset_left = 34
+			_joy_base.offset_left = 78
 			_joy_base.offset_top = -186
-			_joy_base.offset_right = 190
+			_joy_base.offset_right = 234
 			_joy_base.offset_bottom = -30
 			_joy_base.pivot_offset = Vector2(0, 156)
 		_joy_base.scale = Vector2(s, s)
