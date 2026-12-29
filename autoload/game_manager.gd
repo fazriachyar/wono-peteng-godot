@@ -240,8 +240,11 @@ func _process(delta: float) -> void:
 	# Siklus waktu hibrida santai: 1 jam in-game ~= 8 menit nyata (0.00208 jam/detik),
 	# dengan batas atas (soft cap) mengikuti fase cerita agar eksplorasi lama tidak merusak atmosfer siang/malam.
 	var time_speed: float = 0.00208
-	if current_chapter == ChapterId.CHAPTER_1:
-		var cap_hour: float = _get_ch1_story_hour_cap()
+	if current_chapter == ChapterId.CHAPTER_1 or (current_chapter == ChapterId.CHAPTER_2 and ch2_day_patrol_mode):
+		var is_day_patrol_now: bool = (current_chapter == ChapterId.CHAPTER_2 and ch2_day_patrol_mode)
+		if is_day_patrol_now and (hour_of_day < 8.5 or hour_of_day > 16.0):
+			hour_of_day = 11.5
+		var cap_hour: float = 15.5 if is_day_patrol_now else _get_ch1_story_hour_cap()
 		if hour_of_day < cap_hour:
 			hour_of_day = minf(hour_of_day + delta * time_speed, cap_hour)
 	else:
@@ -840,6 +843,10 @@ func load_game_from_slot(slot: int) -> bool:
 	world_phase = clampi(int(data.get("world_phase", int(WorldPhase.ALIVE))), 0, 2) as WorldPhase
 	sync_world_phase()
 	ch2_day_patrol_mode = bool(data.get("ch2_day_patrol_mode", false))
+	if current_chapter == ChapterId.CHAPTER_2 and ch2_day_patrol_mode:
+		if hour_of_day < 8.5 or hour_of_day > 16.0:
+			hour_of_day = 11.5
+		horror_tension = 0.0
 	ending_type = str(data.get("ending_type", ""))
 	ch3_choice = str(data.get("ch3_choice", ""))
 	ch4_ally_saved = bool(data.get("ch4_ally_saved", false))

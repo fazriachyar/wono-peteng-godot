@@ -2575,6 +2575,9 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day7_halte_fog.ogg", -1.0)
 			subtitle = "Bima: \"Makin parah... ujung jalannya aja udah nggak kelihatan. Sekalian cek gerbang utara deh sebelum balik.\""
 		"ch1_day3_forest_patrol_enter":
+			if GameManager.hour_of_day < 8.5 or GameManager.hour_of_day > 16.0:
+				GameManager.hour_of_day = 11.5
+			GameManager.horror_tension = 0.0
 			_story_cs_duration = 19.8
 			var py3e: float = TerrainBuilder.height_at(0.0, -104.0, true)
 			_spawn_story_bima(Vector3(0.0, py3e, -104.0), 0.0, "idle")

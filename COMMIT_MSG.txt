@@ -1,1 +1,1 @@
-v1.3.140 (v424): revert penuh setting mipmap & mip_bias rumput/foliage ke kondisi awal sebelum v422
+v1.3.141 (v425): perbaiki bug Patroli Siang Hutan Larangan yang langsung snap ke 03:45 malam di frame pertama _process game_manager.gd + auto-heal save lama
