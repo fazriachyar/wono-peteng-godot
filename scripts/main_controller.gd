@@ -1350,7 +1350,8 @@ func _update_intro_cutscene(delta: float) -> void:
 			if _intro_bima_anim != null:
 				WorldBuilder.play_npc_animation(_intro_bima_anim, "idle")
 			player.teleport_to(Vector3(0.0, handoff_y + 0.08, 46.8), 0.0)
-			player.visible = true
+			# Tetap sembunyikan model player sampai kamera tepat masuk ke FPS agar tidak muncul 2 Bima bersamaan
+			player.visible = false
 			AudioManager.play_sfx("res://assets/audio/sfx/sms_ringtone.ogg", -5.0, 0.0)
 			if mobile_hud.has_method("set_cutscene_subtitle"):
 				mobile_hud.call("set_cutscene_subtitle", "Ponsel bergetar di saku... Pak Hendra sudah menunggu di depan Pos Sektor IV!")
@@ -1363,11 +1364,12 @@ func _update_intro_cutscene(delta: float) -> void:
 			menu_camera.fov = lerpf(58.0, 70.0, sh)
 			var fwd_look: Vector3 = target_pos + Vector3(0.0, -0.04, -14.0)
 			menu_camera.look_at(fwd_look, Vector3.UP)
-			if _intro_bima != null and is_instance_valid(_intro_bima) and th > 0.62:
+			if _intro_bima != null and is_instance_valid(_intro_bima) and th > 0.72:
 				_intro_bima.visible = false
 		elif menu_camera.current:
 			if _intro_bima != null and is_instance_valid(_intro_bima):
 				_intro_bima.visible = false
+			player.visible = true
 			menu_camera.fov = 70.0
 			menu_camera.current = false
 			player.camera.current = true

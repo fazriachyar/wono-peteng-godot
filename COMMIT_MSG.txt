@@ -1,7 +1,1 @@
-art+cine(intro): v1.3.137 (v421 HOT_PATCH) rombak kamera & animasi Bima cutscene awal agar lebih sinematik dan ikonik
-
-- main_controller.gd (_start_intro_cutscene & _update_intro_cutscene):
-  * Fase 0: low-angle wide establishing shot (FOV 62 -> 54) dengan micro-drift handheld & ayunan suspensi bus saat melaju menjauh; Bima menoleh mengikuti bus lalu kembali menatap utara
-  * Fase 1: orbit arc-dolly melengkung dengan lensa sinematik (FOV 54 -> 48) dan gestur Bima melirik pepohonan barat sebelum fokus ke Pos Sektor IV
-  * Fase 2: jalan kurva S dengan ease-in/ease-out, rotasi tubuh sejajar arah gerak + lirik kiri-kanan halus, turun trotoar halte natural, dan kamera over-the-shoulder menyingkap siluet Pos Sektor IV
-  * Fase 3: transisi seamless glide 1.15s dari balik bahu langsung masuk ke kamera mata Bima (FOV 58 -> 70) tanpa jump-cut
+v1.3.138 (v422): aktifkan mipmap alpha coverage foliage (anti-bintik rumput jauh) + perbaiki double Bima di fase idle cutscene awal

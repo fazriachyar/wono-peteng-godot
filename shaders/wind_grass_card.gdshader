@@ -28,6 +28,7 @@ uniform float cloud_speed : hint_range(0.0, 0.05) = 0.0055;
 varying float v_height;
 varying vec3 v_world_pos;
 varying float v_dry_mix;
+varying float v_dist_mip;
 
 void vertex() {
 	// Texture UV.y = 1.0 at bottom (roots), 0.0 at top (tips)
@@ -35,6 +36,7 @@ void vertex() {
 	vec3 world_origin = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 
 	float dist_to_player = length(world_origin.xz - player_pos.xz);
+	v_dist_mip = smoothstep(5.5, 16.0, dist_to_player) * 0.75;
 	float dist_scale = 1.0 - smoothstep(fade_start, fade_end, dist_to_player);
 	VERTEX *= max(dist_scale, 0.001);
 
@@ -57,7 +59,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec4 tex = texture(albedo_texture, UV, mip_bias);
+	vec4 tex = texture(albedo_texture, UV, mip_bias + v_dist_mip);
 	ALPHA = tex.a;
 	ALPHA_SCISSOR_THRESHOLD = low_quality ? max(alpha_scissor_threshold, 0.46) : alpha_scissor_threshold;
 
