@@ -100,14 +100,39 @@ func _get_all_stage_defs() -> Array[Dictionary]:
 		},
 		{
 			"id": "ch1_kalirejo",
-			"name": "Bab 1: Desa Kalirejo & Kantor Dinas",
+			"name": "Bab 1: Desa Kalirejo (Gang & Sawah)",
 			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_1,
 			"sub_zone": GameManager.Ch1SubZone.DESA_PENYANGGA,
-			"day": 5,
+			"day": 4,
 			"hour": 15.0,
 			"flashlight": false,
 			"rebuild": true,
+			"is_subzone": true,
+		},
+		{
+			"id": "ch1_kantor_dinas",
+			"name": "Bab 1: Kantor Dinas Kehutanan",
+			"duration": 7.0,
+			"chapter": GameManager.ChapterId.CHAPTER_1,
+			"sub_zone": GameManager.Ch1SubZone.KANTOR_DINAS,
+			"day": 5,
+			"hour": 14.5,
+			"flashlight": false,
+			"rebuild": true,
+			"is_subzone": true,
+		},
+		{
+			"id": "ch1_kalirejo_trail",
+			"name": "Bab 1: Jalur Setapak Gunung Kalirejo",
+			"duration": 7.0,
+			"chapter": GameManager.ChapterId.CHAPTER_1,
+			"sub_zone": GameManager.Ch1SubZone.JALUR_SETAPAK_KALIREJO,
+			"day": 6,
+			"hour": 16.0,
+			"flashlight": false,
+			"rebuild": true,
+			"is_subzone": true,
 		},
 		{
 			"id": "ch2_forest",
@@ -170,61 +195,240 @@ func _get_all_stage_defs() -> Array[Dictionary]:
 		},
 		{
 			"id": "ch3_village",
-			"name": "Bab 3: Desa Tua Dukuh Sela",
+			"name": "Bab 3: Hub Desa Tua Dukuh Sela",
 			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_3,
-			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
+			"ch3_sub": GameManager.Ch3SubZone.DUKUH_SELA_HUB,
 			"day": 1,
 			"hour": 23.0,
 			"flashlight": true,
 			"rebuild": true,
+		},
+		{
+			"id": "ch3_sub_ladang",
+			"name": "Bab 3 Sub: Ladang Tembakau & Los",
+			"duration": 7.0,
+			"chapter": GameManager.ChapterId.CHAPTER_3,
+			"ch3_sub": GameManager.Ch3SubZone.LADANG_TEMBAKAU,
+			"day": 1,
+			"hour": 23.0,
+			"flashlight": true,
+			"rebuild": true,
+			"is_subzone": true,
+		},
+		{
+			"id": "ch3_sub_sendang",
+			"name": "Bab 3 Sub: Pemakaman & Sendang 1966",
+			"duration": 7.0,
+			"chapter": GameManager.ChapterId.CHAPTER_3,
+			"ch3_sub": GameManager.Ch3SubZone.PEMAKAMAN_SENDANG,
+			"day": 1,
+			"hour": 23.0,
+			"flashlight": true,
+			"rebuild": true,
+			"is_subzone": true,
+		},
+		{
+			"id": "ch3_sub_lereng",
+			"name": "Bab 3 Sub: Pos Ronda Lereng Selatan",
+			"duration": 7.0,
+			"chapter": GameManager.ChapterId.CHAPTER_3,
+			"ch3_sub": GameManager.Ch3SubZone.POS_LERENG_SELATAN,
+			"day": 1,
+			"hour": 23.0,
+			"flashlight": true,
+			"rebuild": true,
+			"is_subzone": true,
 		},
 		{
 			"id": "ch4_station",
-			"name": "Bab 4: Stasiun Loko Tua & Depo Rel",
+			"name": "Bab 4: Hub Stasiun Loko Tua",
 			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_4,
-			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
+			"ch4_sub": GameManager.Ch4SubZone.STASIUN_HUB,
 			"day": 1,
 			"hour": 23.5,
 			"flashlight": true,
 			"rebuild": true,
 		},
 		{
+			"id": "ch4_sub_gerbong",
+			"name": "Bab 4 Sub: Jalur Gerbong Mati",
+			"duration": 7.0,
+			"chapter": GameManager.ChapterId.CHAPTER_4,
+			"ch4_sub": GameManager.Ch4SubZone.JALUR_GERBONG,
+			"day": 1,
+			"hour": 23.5,
+			"flashlight": true,
+			"rebuild": true,
+			"is_subzone": true,
+		},
+		{
+			"id": "ch4_sub_sinyal",
+			"name": "Bab 4 Sub: Gardu Sinyal & Wesel",
+			"duration": 7.0,
+			"chapter": GameManager.ChapterId.CHAPTER_4,
+			"ch4_sub": GameManager.Ch4SubZone.MENARA_SINYAL,
+			"day": 1,
+			"hour": 23.5,
+			"flashlight": true,
+			"rebuild": true,
+			"is_subzone": true,
+		},
+		{
+			"id": "ch4_sub_bengkel",
+			"name": "Bab 4 Sub: Bangsal Bengkel Loko",
+			"duration": 7.0,
+			"chapter": GameManager.ChapterId.CHAPTER_4,
+			"ch4_sub": GameManager.Ch4SubZone.BENGKEL_LOKO,
+			"day": 1,
+			"hour": 23.5,
+			"flashlight": true,
+			"rebuild": true,
+			"is_subzone": true,
+		},
+		{
 			"id": "ch5_hq",
-			"name": "Bab 5: Pos Induk Kehutanan",
+			"name": "Bab 5: Hub Pos Induk Kehutanan",
 			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_5,
-			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
+			"ch5_sub": GameManager.Ch5SubZone.POS_INDUK_HUB,
 			"day": 1,
 			"hour": 23.0,
 			"flashlight": true,
 			"rebuild": true,
 		},
 		{
+			"id": "ch5_sub_genset",
+			"name": "Bab 5 Sub: Rumah Genset & Gardu",
+			"duration": 7.0,
+			"chapter": GameManager.ChapterId.CHAPTER_5,
+			"ch5_sub": GameManager.Ch5SubZone.RUMAH_GENSET,
+			"day": 1,
+			"hour": 23.0,
+			"flashlight": true,
+			"rebuild": true,
+			"is_subzone": true,
+		},
+		{
+			"id": "ch5_sub_radio",
+			"name": "Bab 5 Sub: Menara Pemancar Radio",
+			"duration": 7.0,
+			"chapter": GameManager.ChapterId.CHAPTER_5,
+			"ch5_sub": GameManager.Ch5SubZone.MENARA_RADIO,
+			"day": 1,
+			"hour": 23.0,
+			"flashlight": true,
+			"rebuild": true,
+			"is_subzone": true,
+		},
+		{
+			"id": "ch5_sub_garasi",
+			"name": "Bab 5 Sub: Garasi & Insinerator",
+			"duration": 7.0,
+			"chapter": GameManager.ChapterId.CHAPTER_5,
+			"ch5_sub": GameManager.Ch5SubZone.GARASI_INSINERATOR,
+			"day": 1,
+			"hour": 23.0,
+			"flashlight": true,
+			"rebuild": true,
+			"is_subzone": true,
+		},
+		{
 			"id": "ch6_swamp",
-			"name": "Bab 6: Rawa Paku Bumi & Petilasan",
+			"name": "Bab 6: Hub Rawa Paku Bumi",
 			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_6,
-			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
+			"ch6_sub": GameManager.Ch6SubZone.RAWA_HUB,
 			"day": 1,
 			"hour": 23.5,
 			"flashlight": true,
 			"rebuild": true,
 		},
 		{
+			"id": "ch6_sub_camp",
+			"name": "Bab 6 Sub: Perkemahan Polhut 1996",
+			"duration": 7.0,
+			"chapter": GameManager.ChapterId.CHAPTER_6,
+			"ch6_sub": GameManager.Ch6SubZone.PERKEMAHAN_1996,
+			"day": 1,
+			"hour": 23.5,
+			"flashlight": true,
+			"rebuild": true,
+			"is_subzone": true,
+		},
+		{
+			"id": "ch6_sub_dermaga",
+			"name": "Bab 6 Sub: Dermaga Bakau Tenggelam",
+			"duration": 7.0,
+			"chapter": GameManager.ChapterId.CHAPTER_6,
+			"ch6_sub": GameManager.Ch6SubZone.DERMAGA_TENGGELAM,
+			"day": 1,
+			"hour": 23.5,
+			"flashlight": true,
+			"rebuild": true,
+			"is_subzone": true,
+		},
+		{
+			"id": "ch6_sub_sumur",
+			"name": "Bab 6 Sub: Reruntuhan Candi & Sumur",
+			"duration": 7.0,
+			"chapter": GameManager.ChapterId.CHAPTER_6,
+			"ch6_sub": GameManager.Ch6SubZone.SUMUR_TUA,
+			"day": 1,
+			"hour": 23.5,
+			"flashlight": true,
+			"rebuild": true,
+			"is_subzone": true,
+		},
+		{
 			"id": "ch7_sanctum",
-			"name": "Bab 7: Jantung Wono Peteng (Pendopo)",
+			"name": "Bab 7: Hub Pendopo Inti Wono Peteng",
 			"duration": 7.0,
 			"chapter": GameManager.ChapterId.CHAPTER_7,
-			"sub_zone": GameManager.Ch1SubZone.POS_SEKTOR_IV,
+			"ch7_sub": GameManager.Ch7SubZone.INTI_HUB,
 			"day": 1,
 			"hour": 23.5,
 			"flashlight": true,
 			"rebuild": true,
 		},
+		{
+			"id": "ch7_sub_akar",
+			"name": "Bab 7 Sub: Lorong Akar Beringin",
+			"duration": 7.0,
+			"chapter": GameManager.ChapterId.CHAPTER_7,
+			"ch7_sub": GameManager.Ch7SubZone.AKAR_BERINGIN,
+			"day": 1,
+			"hour": 23.5,
+			"flashlight": true,
+			"rebuild": true,
+			"is_subzone": true,
+		},
+		{
+			"id": "ch7_sub_gamelan",
+			"name": "Bab 7 Sub: Bale Gamelan Keramat",
+			"duration": 7.0,
+			"chapter": GameManager.ChapterId.CHAPTER_7,
+			"ch7_sub": GameManager.Ch7SubZone.BALE_GAMELAN,
+			"day": 1,
+			"hour": 23.5,
+			"flashlight": true,
+			"rebuild": true,
+			"is_subzone": true,
+		},
+		{
+			"id": "ch7_sub_petilasan",
+			"name": "Bab 7 Sub: Petilasan Sesepuh 1966",
+			"duration": 7.0,
+			"chapter": GameManager.ChapterId.CHAPTER_7,
+			"ch7_sub": GameManager.Ch7SubZone.PETILASAN_SESEPUH,
+			"day": 1,
+			"hour": 23.5,
+			"flashlight": true,
+			"rebuild": true,
+			"is_subzone": true,
+		},
 	]
-
 
 func open_benchmark_picker() -> void:
 	if active or _main == null:
@@ -251,6 +455,15 @@ func _set_all_picker_checks(checked: bool) -> void:
 		var cb: CheckBox = _picker_checks[sid_k] as CheckBox
 		if cb != null:
 			cb.button_pressed = checked
+	_refresh_picker_summary()
+
+
+func _set_subzone_picker_checks() -> void:
+	for sdef: Dictionary in _get_all_stage_defs():
+		var sid: String = str(sdef["id"])
+		var cb: CheckBox = _picker_checks.get(sid, null) as CheckBox
+		if cb != null:
+			cb.button_pressed = bool(sdef.get("is_subzone", false))
 	_refresh_picker_summary()
 
 
@@ -334,6 +547,11 @@ func start_benchmark(selected_ids: PackedStringArray = PackedStringArray()) -> v
 			"flashlight_on": GameManager.flashlight_on,
 			"ch1_sub_zone": GameManager.ch1_sub_zone,
 			"ch2_zone": GameManager.ch2_zone,
+			"ch3_sub_zone": GameManager.ch3_sub_zone,
+			"ch4_sub_zone": GameManager.ch4_sub_zone,
+			"ch5_sub_zone": GameManager.ch5_sub_zone,
+			"ch6_sub_zone": GameManager.ch6_sub_zone,
+			"ch7_sub_zone": GameManager.ch7_sub_zone,
 			"health": GameManager.health,
 			"stamina": GameManager.stamina,
 			"mouse_mode": Input.get_mouse_mode(),
@@ -438,11 +656,28 @@ func _advance_stage() -> void:
 	var target_ch2_zone: GameManager.ForestZone = st.get("ch2_zone", GameManager.ForestZone.LOOP_FOREST) as GameManager.ForestZone
 	var ch2_zone_changed: bool = (GameManager.ch2_zone != target_ch2_zone)
 	GameManager.ch2_zone = target_ch2_zone
+	var target_ch3_sub: GameManager.Ch3SubZone = st.get("ch3_sub", GameManager.Ch3SubZone.DUKUH_SELA_HUB) as GameManager.Ch3SubZone
+	var target_ch4_sub: GameManager.Ch4SubZone = st.get("ch4_sub", GameManager.Ch4SubZone.STASIUN_HUB) as GameManager.Ch4SubZone
+	var target_ch5_sub: GameManager.Ch5SubZone = st.get("ch5_sub", GameManager.Ch5SubZone.POS_INDUK_HUB) as GameManager.Ch5SubZone
+	var target_ch6_sub: GameManager.Ch6SubZone = st.get("ch6_sub", GameManager.Ch6SubZone.RAWA_HUB) as GameManager.Ch6SubZone
+	var target_ch7_sub: GameManager.Ch7SubZone = st.get("ch7_sub", GameManager.Ch7SubZone.INTI_HUB) as GameManager.Ch7SubZone
+	var chap_sub_changed: bool = (
+		GameManager.ch3_sub_zone != target_ch3_sub
+		or GameManager.ch4_sub_zone != target_ch4_sub
+		or GameManager.ch5_sub_zone != target_ch5_sub
+		or GameManager.ch6_sub_zone != target_ch6_sub
+		or GameManager.ch7_sub_zone != target_ch7_sub
+	)
+	GameManager.ch3_sub_zone = target_ch3_sub
+	GameManager.ch4_sub_zone = target_ch4_sub
+	GameManager.ch5_sub_zone = target_ch5_sub
+	GameManager.ch6_sub_zone = target_ch6_sub
+	GameManager.ch7_sub_zone = target_ch7_sub
 	var sid: String = str(st["id"])
-	GameManager.horror_tension = 0.25 if (sid.begins_with("ch2_") or sid == "ch6_swamp" or sid == "ch7_sanctum") else 0.0
+	GameManager.horror_tension = 0.25 if (sid.begins_with("ch2_") or sid.begins_with("ch6_") or sid.begins_with("ch7_")) else 0.0
 
 	var target_chap: GameManager.ChapterId = st["chapter"] as GameManager.ChapterId
-	if _stage_idx == 0 or bool(st["rebuild"]) or GameManager.current_chapter != target_chap or sub_changed or ch2_zone_changed:
+	if _stage_idx == 0 or bool(st["rebuild"]) or GameManager.current_chapter != target_chap or sub_changed or ch2_zone_changed or chap_sub_changed:
 		GameManager.current_chapter = target_chap
 		_main.call("_rebuild_world", target_chap)
 
@@ -494,7 +729,16 @@ func _animate_stage_camera(stage_id: String, t: float, total_t: float) -> void:
 			if p.has_node("Head"):
 				_set_player_head_rot(p, Vector3(deg_to_rad(-4.0 + sin(u * TAU) * 8.0), 0.0, 0.0))
 		"ch1_kalirejo":
-			# Desa Kalirejo & Kantor Dinas Kehutanan (siang cerah + deretan rumah, warung & gedung dinas)
+			# Desa Kalirejo asli: menyusuri gang kampung selatan (warung, rumah warga, sumur, lincak, sampai sawah)
+			var pz: float = lerpf(32.0, 148.0, u)
+			var px: float = TerrainBuilder.kalirejo_gang_x(pz)
+			var py: float = TerrainBuilder.height_at(px, pz, false) + 0.18
+			p.global_position = Vector3(px, py, pz)
+			p.rotation = Vector3(0.0, PI + sin(u * TAU * 1.5) * 0.48, 0.0)
+			if p.has_node("Head"):
+				_set_player_head_rot(p, Vector3(deg_to_rad(-4.5), 0.0, 0.0))
+		"ch1_kantor_dinas":
+			# Kantor Dinas Kehutanan (halaman depan, gedung kantor, & area parkir belakang)
 			var pz: float = lerpf(26.0, -14.0, u)
 			var px: float = sin(u * PI) * 2.2
 			var py: float = TerrainBuilder.height_at(px, pz, false) + 0.15
@@ -502,6 +746,15 @@ func _animate_stage_camera(stage_id: String, t: float, total_t: float) -> void:
 			p.rotation = Vector3(0.0, sin(u * TAU) * 0.55, 0.0)
 			if p.has_node("Head"):
 				_set_player_head_rot(p, Vector3(deg_to_rad(-5.0), 0.0, 0.0))
+		"ch1_kalirejo_trail":
+			# Jalur Setapak Gunung dari belakang Pos Sektor IV menuju pematang sawah Desa Kalirejo
+			var pz: float = lerpf(-74.0, 74.0, u)
+			var px: float = TerrainBuilder.ch1_mountain_trail_x(pz)
+			var py: float = TerrainBuilder.height_at(px, pz, false) + 0.22
+			p.global_position = Vector3(px, py, pz)
+			p.rotation = Vector3(0.0, PI + sin(u * TAU) * 0.45, 0.0)
+			if p.has_node("Head"):
+				_set_player_head_rot(p, Vector3(deg_to_rad(-6.0), 0.0, 0.0))
 		"ch2_forest":
 			# Hutan Larangan Bab 2 berkabut pekat + vegetasi terpadat
 			var pz: float = lerpf(46.0, 2.0, u)
@@ -594,6 +847,24 @@ func _animate_stage_camera(stage_id: String, t: float, total_t: float) -> void:
 			p.rotation = Vector3(0.0, atan2(-px, -pz) + sin(u * TAU) * 0.22, 0.0)
 			if p.has_node("Head"):
 				_set_player_head_rot(p, Vector3(deg_to_rad(4.0 + sin(u * PI) * 6.0), 0.0, 0.0))
+		"ch3_sub_ladang", "ch3_sub_sendang", "ch3_sub_lereng", "ch4_sub_gerbong", "ch4_sub_sinyal", "ch4_sub_bengkel", "ch5_sub_genset", "ch5_sub_radio", "ch5_sub_garasi", "ch7_sub_akar", "ch7_sub_gamelan", "ch7_sub_petilasan":
+			# Sapuan kamera menyusuri jalur utama sub-zona menuju bangunan/landmark inti di utara
+			var pz: float = lerpf(50.0, -16.0, u)
+			var px: float = sin(u * TAU) * 1.4
+			var py: float = TerrainBuilder.height_at(px, pz, false) + 0.35
+			p.global_position = Vector3(px, py, pz)
+			p.rotation = Vector3(0.0, sin(u * TAU * 1.2) * 0.55, 0.0)
+			if p.has_node("Head"):
+				_set_player_head_rot(p, Vector3(deg_to_rad(-5.0), 0.0, 0.0))
+		"ch6_sub_camp", "ch6_sub_dermaga", "ch6_sub_sumur":
+			# Sapuan kamera sub-zona Rawa Paku Bumi di atas titian/pelataran rawa
+			var pz: float = lerpf(50.0, -18.0, u)
+			var px: float = sin(u * TAU) * 0.85
+			var py: float = maxf(TerrainBuilder.height_at(px, pz, false) + 0.35, 0.28)
+			p.global_position = Vector3(px, py, pz)
+			p.rotation = Vector3(0.0, sin(u * TAU * 1.2) * 0.60, 0.0)
+			if p.has_node("Head"):
+				_set_player_head_rot(p, Vector3(deg_to_rad(-6.0), 0.0, 0.0))
 
 	if _main.forest_spawner != null:
 		_main.forest_spawner.update_player_focus(p.global_position)
@@ -924,6 +1195,11 @@ func _finish_and_restore() -> void:
 		GameManager.flashlight_on = bool(_saved_state.get("flashlight_on", false))
 		GameManager.ch1_sub_zone = _saved_state.get("ch1_sub_zone", GameManager.Ch1SubZone.POS_SEKTOR_IV)
 		GameManager.ch2_zone = _saved_state.get("ch2_zone", GameManager.ForestZone.LOOP_FOREST)
+		GameManager.ch3_sub_zone = _saved_state.get("ch3_sub_zone", GameManager.Ch3SubZone.DUKUH_SELA_HUB)
+		GameManager.ch4_sub_zone = _saved_state.get("ch4_sub_zone", GameManager.Ch4SubZone.STASIUN_HUB)
+		GameManager.ch5_sub_zone = _saved_state.get("ch5_sub_zone", GameManager.Ch5SubZone.POS_INDUK_HUB)
+		GameManager.ch6_sub_zone = _saved_state.get("ch6_sub_zone", GameManager.Ch6SubZone.RAWA_HUB)
+		GameManager.ch7_sub_zone = _saved_state.get("ch7_sub_zone", GameManager.Ch7SubZone.INTI_HUB)
 		GameManager.health = float(_saved_state.get("health", 100.0))
 		GameManager.stamina = float(_saved_state.get("stamina", 100.0))
 		GameManager.current_chapter = GameManager.ChapterId.CHAPTER_1
@@ -1080,6 +1356,15 @@ func _build_ui() -> void:
 	_style_clean_button(btn_all, false)
 	btn_all.pressed.connect(func() -> void: _set_all_picker_checks(true))
 	quick_row.add_child(btn_all)
+
+	var btn_sub: Button = Button.new()
+	btn_sub.text = "HANYA SUB-ZONA (18)"
+	btn_sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn_sub.custom_minimum_size = Vector2(0, 38)
+	btn_sub.add_theme_font_size_override("font_size", 12)
+	_style_clean_button(btn_sub, false)
+	btn_sub.pressed.connect(_set_subzone_picker_checks)
+	quick_row.add_child(btn_sub)
 
 	var btn_none: Button = Button.new()
 	btn_none.text = "HAPUS PILIHAN (UNCHECK ALL)"

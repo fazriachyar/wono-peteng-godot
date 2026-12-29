@@ -1,6 +1,6 @@
-fix(patch): harden delta PCK updater with SHA-256, min_apk_version_code, and boot-loop guard (v1.3.121) [APK_REQUIRED]
+feat(benchmark): add all 15 Bab 3-7 sub-zones, split Desa Kalirejo & Kantor Dinas, add Kalirejo mountain trail (v1.3.122)
 
-- Add min_apk_version_code tracking in android-apk.yml and PatchLoader so older APKs never mount script-only PCKs missing newer binary assets
-- Add SHA-256 and exact byte-size verification for WonoPeteng-patch.pck before install and on boot
-- Add boot-loop canary recovery (user://patch_boot_pending.flag) to auto-quarantine broken PCKs without losing saves
-- Pass manifest metadata safely via env vars in android-apk.yml and use remote_pck_size fallback for HUD download progress
+- Expand BenchmarkRunner from 14 to 31 stages covering every hub and sub-zone across Bab 1-7
+- Fix ch1_kalirejo camera path to sweep south along Desa Kalirejo village gang & sawah (z=32..148) instead of Kantor Dinas
+- Add separate Kantor Dinas and Jalur Setapak Gunung Kalirejo stages plus quick-select 'HANYA SUB-ZONA (18)' button
+- Save and restore ch3_sub_zone..ch7_sub_zone cleanly on benchmark finish/cancel
