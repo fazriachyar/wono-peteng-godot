@@ -212,7 +212,7 @@ func _process(delta: float) -> void:
 		if _eye_mat != null:
 			_eye_mat.emission_energy_multiplier = 6.5
 		if _attack_windup_timer <= 0.0:
-			var hit_dist: float = 1.55 if _player.is_sneaking else 2.35
+			var hit_dist: float = (1.10 if GameManager.is_holding_breath else 1.55) if _player.is_sneaking else 2.35
 			if p_dist <= hit_dist:
 				_attack_cooldown = 4.5
 				_retreat_timer = 6.5
@@ -229,7 +229,7 @@ func _process(delta: float) -> void:
 
 	# Mulai telegraph terkaman (hanya jika tidak sedang retreat)
 	if current_state != HunterState.RETREAT and _attack_cooldown <= 0.0:
-		var strike_dist: float = 1.15 if _player.is_sneaking else 1.95
+		var strike_dist: float = (0.85 if GameManager.is_holding_breath else 1.15) if _player.is_sneaking else 1.95
 		if p_dist <= strike_dist:
 			_attack_windup_timer = 0.32
 			GameManager.trigger_haptic(25)
@@ -279,6 +279,8 @@ func _process(delta: float) -> void:
 				_head_pivot.rotation.y = sin(_anim_time * 2.9) * 0.78
 			# Jika pemain tidak sneak dan masih bergerak dekat -> kejar lagi!
 			var close_det: float = 7.5 * GameManager.get_difficulty_ai_detection_multiplier()
+			if GameManager.is_holding_breath:
+				close_det *= 0.45
 			if p_dist <= close_det and (not _player.is_sneaking) and p_speed > 0.5:
 				_target_noise_pos = p_pos
 				_chase_speed = 5.6

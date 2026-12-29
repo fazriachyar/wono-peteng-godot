@@ -1,6 +1,6 @@
-feat(benchmark): add all 15 Bab 3-7 sub-zones, split Desa Kalirejo & Kantor Dinas, add Kalirejo mountain trail (v1.3.122)
+feat(gameplay): tambah 4 mekanik survival horror (Tahan Napas, Lempar Batu, Sorot Fokus Senter, HUD kontekstual) v1.3.123
 
-- Expand BenchmarkRunner from 14 to 31 stages covering every hub and sub-zone across Bab 1-7
-- Fix ch1_kalirejo camera path to sweep south along Desa Kalirejo village gang & sawah (z=32..148) instead of Kantor Dinas
-- Add separate Kantor Dinas and Jalur Setapak Gunung Kalirejo stages plus quick-select 'HANYA SUB-ZONA (18)' button
-- Save and restore ch3_sub_zone..ch7_sub_zone cleanly on benchmark finish/cancel
+- Tahan Napas (X / tombol NAPAS saat Sneak): perkecil deteksi Ch4/Ch6/Ch7 ~55%, redam audio napas, FOV fokus, gasp noise bila habis.
+- Lempar Batu Pengalih (G / tombol BATU): proyektil batu 3D parabolik + pantulan + noise_emitted 34m yang memancing Ch4SoundHunter dan Ch6DarmaStalker.
+- Sorot Fokus Senter (Z / tombol FOKUS saat senter ON): sempitkan sudut 14.5 deg, jangkauan 70m, energi x1.75, stun boss Ch7 hingga 18m dan 1.85x lebih cepat.
+- Tombol sentuh kontekstual + dukungan HUD kidal di mobile_hud.gd.

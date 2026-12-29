@@ -274,6 +274,11 @@ var _interact_cooldown_mat: ShaderMaterial = null
 var _hud_last_melee_cd: float = -1.0
 var _hud_last_melee_idle_armed: bool = false
 var _sprint_touch_btn: Button
+var _stone_touch_btn: Button
+var _breath_touch_btn: Button
+var _breath_fill_rect: ColorRect = null
+var _breath_fill_mat: ShaderMaterial = null
+var _focus_touch_btn: Button
 var _sprint_touch_icon: TextureRect
 var _sprint_touch_label: Label
 var _sprint_icon_tex: Texture2D = null
@@ -751,6 +756,16 @@ func _process(delta: float) -> void:
 					if _sprint_touch_label != null:
 						_sprint_touch_label.text = "SNEAK ON" if _player.is_sneaking else "SNEAK"
 				_sprint_touch_btn.add_theme_stylebox_override("normal", _sprint_styles[sp_state])
+		if _stone_touch_btn != null and is_instance_valid(_stone_touch_btn):
+			var st_ready: bool = GameManager.stone_throw_cooldown <= 0.05
+			_stone_touch_btn.modulate = Color(1.0, 1.0, 1.0, 0.88 if st_ready else 0.42)
+		if _breath_touch_btn != null and is_instance_valid(_breath_touch_btn) and _player != null:
+			_breath_touch_btn.visible = _player.is_sneaking
+			if _breath_fill_mat != null:
+				_breath_fill_mat.set_shader_parameter("fill_ratio", clampf(GameManager.breath_ratio, 0.0, 1.0))
+				_breath_fill_mat.set_shader_parameter("exhausted", 1.0 if GameManager.breath_ratio < 0.25 else 0.0)
+		if _focus_touch_btn != null and is_instance_valid(_focus_touch_btn):
+			_focus_touch_btn.visible = GameManager.flashlight_on and GameManager.flashlight_battery > 1.5
 
 
 func _is_point_on_hud_button(pos: Vector2) -> bool:
@@ -2581,6 +2596,89 @@ void fragment() {
 	)
 	_touch_layer.add_child(_interact_touch_btn)
 	_hud_buttons.append(_interact_touch_btn)
+
+	# Tombol taktis survival: Lempar Batu (selalu siap), Tahan Napas (hanya saat Sneak), Fokus Senter (hanya saat Senter ON)
+	_stone_touch_btn = Button.new()
+	_stone_touch_btn.text = "BATU"
+	_stone_touch_btn.custom_minimum_size = Vector2(68, 68)
+	_stone_touch_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_stone_touch_btn.offset_left = -104
+	_stone_touch_btn.offset_top = -224
+	_stone_touch_btn.offset_right = -36
+	_stone_touch_btn.offset_bottom = -156
+	_stone_touch_btn.add_theme_font_size_override("font_size", 12)
+	_stone_touch_btn.add_theme_color_override("font_color", Color(0.92, 0.90, 0.84, 0.94))
+	_stone_touch_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.05, 0.055, 0.07, 0.56), Color(0.86, 0.82, 0.72, 0.36), 34, 1))
+	_stone_touch_btn.add_theme_stylebox_override("pressed", _make_glow_circle_style(Color(0.18, 0.16, 0.12, 0.80), Color(0.96, 0.86, 0.62, 0.95), Color(0.90, 0.74, 0.42, 0.42), 34, 2, 10))
+	_stone_touch_btn.focus_mode = Control.FOCUS_NONE
+	_stone_touch_btn.pressed.connect(func() -> void:
+		if _player != null and _player.has_method("throw_distraction_stone"):
+			_player.call("throw_distraction_stone")
+	)
+	_touch_layer.add_child(_stone_touch_btn)
+	_hud_buttons.append(_stone_touch_btn)
+
+	_breath_touch_btn = Button.new()
+	_breath_touch_btn.text = "NAPAS"
+	_breath_touch_btn.custom_minimum_size = Vector2(68, 68)
+	_breath_touch_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_breath_touch_btn.offset_left = -186
+	_breath_touch_btn.offset_top = -224
+	_breath_touch_btn.offset_right = -118
+	_breath_touch_btn.offset_bottom = -156
+	_breath_touch_btn.add_theme_font_size_override("font_size", 11)
+	_breath_touch_btn.add_theme_color_override("font_color", Color(0.84, 0.95, 1.0, 0.95))
+	_breath_touch_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.05, 0.08, 0.11, 0.62), Color(0.60, 0.86, 0.98, 0.48), 34, 1))
+	_breath_touch_btn.add_theme_stylebox_override("pressed", _make_glow_circle_style(Color(0.12, 0.28, 0.38, 0.85), Color(0.68, 0.92, 1.0, 0.96), Color(0.45, 0.82, 0.98, 0.45), 34, 2, 10))
+	_breath_touch_btn.focus_mode = Control.FOCUS_NONE
+	_breath_touch_btn.visible = false
+	_breath_fill_rect = ColorRect.new()
+	_breath_fill_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_breath_fill_rect.offset_left = 3
+	_breath_fill_rect.offset_top = 3
+	_breath_fill_rect.offset_right = -3
+	_breath_fill_rect.offset_bottom = -3
+	_breath_fill_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_breath_fill_mat = ShaderMaterial.new()
+	_breath_fill_mat.shader = act_fill_sh
+	_breath_fill_rect.material = _breath_fill_mat
+	_breath_touch_btn.add_child(_breath_fill_rect)
+	_breath_touch_btn.move_child(_breath_fill_rect, 0)
+	_breath_touch_btn.button_down.connect(func() -> void:
+		if _player != null and _player.has_method("set_virtual_hold_breath"):
+			_player.call("set_virtual_hold_breath", true)
+	)
+	_breath_touch_btn.button_up.connect(func() -> void:
+		if _player != null and _player.has_method("set_virtual_hold_breath"):
+			_player.call("set_virtual_hold_breath", false)
+	)
+	_touch_layer.add_child(_breath_touch_btn)
+	_hud_buttons.append(_breath_touch_btn)
+
+	_focus_touch_btn = Button.new()
+	_focus_touch_btn.text = "FOKUS"
+	_focus_touch_btn.custom_minimum_size = Vector2(68, 68)
+	_focus_touch_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_focus_touch_btn.offset_left = -268
+	_focus_touch_btn.offset_top = -224
+	_focus_touch_btn.offset_right = -200
+	_focus_touch_btn.offset_bottom = -156
+	_focus_touch_btn.add_theme_font_size_override("font_size", 11)
+	_focus_touch_btn.add_theme_color_override("font_color", Color(1.0, 0.94, 0.78, 0.95))
+	_focus_touch_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.08, 0.07, 0.04, 0.62), Color(0.98, 0.86, 0.52, 0.45), 34, 1))
+	_focus_touch_btn.add_theme_stylebox_override("pressed", _make_glow_circle_style(Color(0.28, 0.22, 0.08, 0.86), Color(1.0, 0.92, 0.62, 0.96), Color(0.98, 0.82, 0.36, 0.48), 34, 2, 10))
+	_focus_touch_btn.focus_mode = Control.FOCUS_NONE
+	_focus_touch_btn.visible = false
+	_focus_touch_btn.button_down.connect(func() -> void:
+		if _player != null and _player.has_method("set_virtual_focus_flashlight"):
+			_player.call("set_virtual_focus_flashlight", true)
+	)
+	_focus_touch_btn.button_up.connect(func() -> void:
+		if _player != null and _player.has_method("set_virtual_focus_flashlight"):
+			_player.call("set_virtual_focus_flashlight", false)
+	)
+	_touch_layer.add_child(_focus_touch_btn)
+	_hud_buttons.append(_focus_touch_btn)
 
 
 func _add_stat_bar(parent: VBoxContainer, icon_path: String, fill_color: Color) -> ProgressBar:
@@ -10145,6 +10243,28 @@ func _apply_touch_hud_customization() -> void:
 			_interact_touch_btn.offset_bottom = -30
 			_interact_touch_btn.pivot_offset = Vector2(108, 108)
 		_interact_touch_btn.scale = Vector2(s, s)
+	var aux_btns: Array[Button] = [_stone_touch_btn, _breath_touch_btn, _focus_touch_btn]
+	for ai: int in range(aux_btns.size()):
+		var ab: Button = aux_btns[ai]
+		if ab == null or not is_instance_valid(ab):
+			continue
+		var x_off: float = 36.0 + float(ai) * 82.0 * s
+		var y_off: float = 156.0 * s
+		if left_hand:
+			ab.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+			ab.offset_left = x_off
+			ab.offset_right = x_off + 68.0
+			ab.offset_bottom = -y_off
+			ab.offset_top = -(y_off + 68.0)
+			ab.pivot_offset = Vector2(0, 68)
+		else:
+			ab.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+			ab.offset_right = -x_off
+			ab.offset_left = -(x_off + 68.0)
+			ab.offset_bottom = -y_off
+			ab.offset_top = -(y_off + 68.0)
+			ab.pivot_offset = Vector2(68, 68)
+		ab.scale = Vector2(s, s)
 	if _ch7_handgun_toggle_btn != null and is_instance_valid(_ch7_handgun_toggle_btn):
 		var top_y: float = 156.0 + (s - 1.0) * 120.0
 		if left_hand:

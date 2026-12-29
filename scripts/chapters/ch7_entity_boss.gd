@@ -614,6 +614,9 @@ func can_detect_player() -> bool:
 	var walk_det: float = 16.5 * det_mult
 	var near_det: float = 7.5 * det_mult
 	var sneak_det: float = 4.5 * det_mult
+	if GameManager.is_holding_breath:
+		sneak_det *= 0.45
+		near_det *= 0.55
 	var max_det: float = flash_det if GameManager.flashlight_on else walk_det
 	if dist_sq >= max_det * max_det:
 		return false
@@ -671,11 +674,15 @@ func step_flashlight_stun_check(delta: float) -> void:
 	var boss_chest: Vector3 = global_position + Vector3(0.0, 1.85, 0.0)
 	var delta_vec: Vector3 = boss_chest - cam_pos
 	var dist_3d: float = delta_vec.length()
-	if dist_3d < 12.0 and dist_3d > 0.01:
+	var focused: bool = GameManager.is_flashlight_focused
+	var max_stun_dist: float = 18.0 if focused else 12.0
+	var min_dot: float = 0.81 if focused else 0.84
+	var exposure_rate: float = 1.85 if focused else 1.0
+	if dist_3d < max_stun_dist and dist_3d > 0.01:
 		var cam_fwd: Vector3 = -_player.camera.global_transform.basis.z.normalized()
 		var to_boss: Vector3 = delta_vec / dist_3d
-		if cam_fwd.dot(to_boss) >= 0.84 and _has_line_of_sight(cam_pos, boss_chest):
-			flash_exposure += delta
+		if cam_fwd.dot(to_boss) >= min_dot and _has_line_of_sight(cam_pos, boss_chest):
+			flash_exposure += delta * exposure_rate
 			if flash_exposure >= 1.5:
 				_trigger_stun()
 			return

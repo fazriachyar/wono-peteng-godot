@@ -217,6 +217,7 @@ func _ready() -> void:
 	GameManager.ch6_sub_zone_changed.connect(_on_ch6_sub_zone_changed)
 	GameManager.ch7_sub_zone_changed.connect(_on_ch7_sub_zone_changed)
 	GameManager.cutscene_requested.connect(_on_cutscene_requested)
+	GameManager.distraction_stone_thrown.connect(_on_distraction_stone_thrown)
 	QuestManager.quest_updated.connect(_sync_ch1_day_props)
 	QuestManager.ch7_boss_attacked.connect(_on_ch7_boss_attacked)
 	QuestManager.handgun_fired.connect(_on_ch7_handgun_fired)
@@ -1397,10 +1398,14 @@ func _process(delta: float) -> void:
 		AudioManager.stop_bio_audio()
 		return
 
+	_step_distraction_stones(delta)
 	var tc_on: bool = (_title_card != null and _title_card.is_active())
 	var low_hp_bio: float = clampf((45.0 - GameManager.health) / 45.0, 0.0, 1.0)
 	var tension_bio: float = maxf(clampf((GameManager.horror_tension - 0.55) / 0.45, 0.0, 1.0), low_hp_bio)
 	var fatigue_bio: float = clampf((28.0 - GameManager.stamina) / 28.0, 0.0, 1.0)
+	if GameManager.is_holding_breath:
+		tension_bio *= 0.48
+		fatigue_bio = 0.0
 	AudioManager.update_bio_audio(tension_bio, fatigue_bio, not tc_on)
 	if not tc_on:
 		_update_day4_kalirejo_companions(delta)
@@ -7636,3 +7641,66 @@ func _update_day4_kalirejo_companions(delta: float) -> void:
 				else:
 					AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_offroute_sari.ogg", -1.0)
 					GameManager.push_notification("Sari Mengingatkan", "\"Mas Bima, kita agak kejauhan dari arah tujuan nih. Ayo balik ke gang kampung, petani pompa airnya ada di sawah belakang.\"", 7.5)
+
+
+var _active_stones: Array[Dictionary] = []
+
+
+func _on_distraction_stone_thrown(origin: Vector3, velocity: Vector3) -> void:
+	var stone := MeshInstance3D.new()
+	stone.name = "DistractionStone"
+	var sm := SphereMesh.new()
+	sm.radius = 0.075
+	sm.height = 0.13
+	sm.radial_segments = 8
+	sm.rings = 5
+	stone.mesh = sm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.24, 0.22, 0.20)
+	mat.roughness = 0.94
+	stone.material_override = mat
+	add_child(stone)
+	stone.global_position = origin
+	_active_stones.append({
+		"node": stone,
+		"vel": velocity,
+		"bounced": false,
+		"life": 3.5,
+	})
+
+
+func _step_distraction_stones(delta: float) -> void:
+	if _active_stones.is_empty():
+		return
+	var flat_kalirejo: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1)
+	var i: int = _active_stones.size() - 1
+	while i >= 0:
+		var st: Dictionary = _active_stones[i]
+		var node: Node3D = st["node"] as Node3D
+		var vel: Vector3 = st["vel"] as Vector3
+		var life: float = float(st["life"]) - delta
+		st["life"] = life
+		if node == null or not is_instance_valid(node) or life <= 0.0:
+			if node != null and is_instance_valid(node):
+				node.queue_free()
+			_active_stones.remove_at(i)
+			i -= 1
+			continue
+		vel.y -= 18.5 * delta
+		var next_pos: Vector3 = node.global_position + vel * delta
+		var ground_y: float = TerrainBuilder.height_at(next_pos.x, next_pos.z, flat_kalirejo) + 0.06
+		if next_pos.y <= ground_y:
+			next_pos.y = ground_y
+			if not bool(st["bounced"]):
+				st["bounced"] = true
+				vel.x *= 0.38
+				vel.z *= 0.38
+				vel.y = absf(vel.y) * 0.26
+				AudioManager.play_sfx_3d("res://assets/audio/sfx/footsteps_horror.ogg", next_pos, -4.5, 36.0)
+				GameManager.noise_emitted.emit(next_pos, 34.0, "distraction_stone")
+				st["life"] = minf(life, 1.4)
+			else:
+				vel = Vector3.ZERO
+		node.global_position = next_pos
+		st["vel"] = vel
+		i -= 1

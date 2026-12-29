@@ -29,9 +29,29 @@ var _last_eye_state: int = -1
 var _current_anim: String = ""
 
 
+var _noise_investigate_pos: Vector3 = Vector3.ZERO
+var _noise_investigate_timer: float = 0.0
+
+
 func _ready() -> void:
 	name = "Ch6DarmaStalker"
 	_build_visual()
+	if not GameManager.noise_emitted.is_connected(_on_noise_emitted):
+		GameManager.noise_emitted.connect(_on_noise_emitted)
+
+
+func _exit_tree() -> void:
+	if GameManager.noise_emitted.is_connected(_on_noise_emitted):
+		GameManager.noise_emitted.disconnect(_on_noise_emitted)
+
+
+func _on_noise_emitted(origin: Vector3, radius: float, _tag: String) -> void:
+	if _pursuit_mode or GameManager.current_chapter != GameManager.ChapterId.CHAPTER_6:
+		return
+	var d: float = Vector2(origin.x - global_position.x, origin.z - global_position.z).length()
+	if d <= radius * 1.15:
+		_noise_investigate_pos = origin
+		_noise_investigate_timer = 7.5
 
 
 func bind_player(p: Node3D) -> void:
@@ -153,6 +173,8 @@ func _physics_process(delta: float) -> void:
 		detect_range *= 0.52
 	elif flashlight_on:
 		detect_range += 4.5
+	if GameManager.is_holding_breath and player_sneaking:
+		detect_range *= 0.45
 
 	if _pursuit_mode or flat_dist < detect_range:
 		_alert_timer = 5.5 if not _pursuit_mode else 999.0
@@ -197,6 +219,12 @@ func _physics_process(delta: float) -> void:
 	elif _alert_timer > 0.0:
 		move_target = _player.global_position
 		speed = clampf(3.1 + broken_boost - reinforce_calm, 2.5, 4.6) * adapt_mult
+	elif _noise_investigate_timer > 0.0:
+		_noise_investigate_timer = maxf(0.0, _noise_investigate_timer - delta)
+		move_target = Vector3(_noise_investigate_pos.x, global_position.y, _noise_investigate_pos.z)
+		speed = clampf(2.65 + broken_boost * 0.45, 2.2, 3.6) * adapt_mult
+		if Vector2(move_target.x - global_position.x, move_target.z - global_position.z).length() < 1.8:
+			_noise_investigate_timer = minf(_noise_investigate_timer, 1.4)
 	else:
 		var pt: Vector3 = PATROL_POINTS[_patrol_idx]
 		move_target = Vector3(pt.x, global_position.y, pt.z)

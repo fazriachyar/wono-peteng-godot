@@ -55,6 +55,11 @@ var _water_ripple_strength: float = 0.0
 var _indoor_check_timer: float = 0.0
 var _is_indoors: bool = false
 var is_sneaking: bool = false
+var _virtual_hold_breath: bool = false
+var _virtual_focus_flashlight: bool = false
+var _breath_gasp_cd: float = 0.0
+var _focus_blend: float = 0.0
+var _base_camera_fov: float = 75.0
 var _current_cam_height: float = CAMERA_HEIGHT
 var _current_target: Interactable = null
 var _shake_strength: float = 0.0
@@ -589,6 +594,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif ek2.physical_keycode == KEY_R:
 				if has_handgun():
 					toggle_handgun()
+			elif ek2.physical_keycode == KEY_G:
+				throw_distraction_stone()
 			elif ek2.physical_keycode >= KEY_1 and ek2.physical_keycode <= KEY_5:
 				var qs_idx: int = ek2.physical_keycode - KEY_1
 				activate_quick_slot(qs_idx)
@@ -616,6 +623,30 @@ func set_sneaking(active: bool) -> void:
 
 func toggle_sneak() -> void:
 	set_sneaking(not is_sneaking)
+
+
+func set_virtual_hold_breath(active: bool) -> void:
+	_virtual_hold_breath = active
+
+
+func set_virtual_focus_flashlight(active: bool) -> void:
+	_virtual_focus_flashlight = active
+
+
+func throw_distraction_stone() -> bool:
+	if GameManager.state != GameManager.GameState.PLAYING or input_locked or _phone_open:
+		return false
+	if GameManager.stone_throw_cooldown > 0.0:
+		return false
+	GameManager.stone_throw_cooldown = 4.0
+	var cam_basis: Basis = camera.global_transform.basis
+	var fwd: Vector3 = (-cam_basis.z).normalized()
+	var throw_origin: Vector3 = camera.global_position + fwd * 0.55 + Vector3(0.0, -0.12, 0.0)
+	var throw_vel: Vector3 = (fwd + Vector3(0.0, 0.34, 0.0)).normalized() * 14.5
+	AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", -15.0, 0.25)
+	_trigger_haptic(14)
+	GameManager.distraction_stone_thrown.emit(throw_origin, throw_vel)
+	return true
 
 
 func is_moving_input() -> bool:
@@ -1020,6 +1051,40 @@ func _physics_process(delta: float) -> void:
 	_was_on_floor = is_on_floor()
 	if _melee_cooldown_timer > 0.0:
 		_melee_cooldown_timer = maxf(0.0, _melee_cooldown_timer - delta)
+	if GameManager.stone_throw_cooldown > 0.0:
+		GameManager.stone_throw_cooldown = maxf(0.0, GameManager.stone_throw_cooldown - delta)
+	if _breath_gasp_cd > 0.0:
+		_breath_gasp_cd = maxf(0.0, _breath_gasp_cd - delta)
+
+	# Mekanik Tahan Napas (hanya saat Sneak; mengempis deteksi musuh, tapi habis napas memicu terengah keras)
+	var wants_hold_breath: bool = is_sneaking and not _phone_open and (_virtual_hold_breath or Input.is_physical_key_pressed(KEY_X))
+	if wants_hold_breath and _breath_gasp_cd <= 0.0 and GameManager.breath_ratio > 0.0:
+		GameManager.is_holding_breath = true
+		GameManager.breath_ratio = maxf(0.0, GameManager.breath_ratio - delta / 7.0)
+		if GameManager.breath_ratio <= 0.0:
+			GameManager.is_holding_breath = false
+			_breath_gasp_cd = 3.6
+			_virtual_hold_breath = false
+			AudioManager.play_sfx("res://assets/audio/sfx/sfx_heavy_breathing.ogg", -4.5, 0.06)
+			_trigger_haptic(28)
+			GameManager.noise_emitted.emit(global_position, 26.0, "breath_gasp")
+			GameManager.push_notification("Napas Habis!", "Bima terengah keras. Suaramu bisa didengar sosok di sekitar!", 2.8)
+	else:
+		GameManager.is_holding_breath = false
+		var regen_rate: float = 0.28 if _breath_gasp_cd <= 0.0 else 0.18
+		GameManager.breath_ratio = minf(1.0, GameManager.breath_ratio + delta * regen_rate)
+
+	# Mekanik Sorot Fokus Senter (tahan tombol Z atau tombol FOKUS di layar saat senter menyala)
+	var wants_focus: bool = GameManager.flashlight_on and GameManager.flashlight_battery > 1.5 and not _phone_open and (_virtual_focus_flashlight or Input.is_physical_key_pressed(KEY_Z))
+	GameManager.is_flashlight_focused = wants_focus
+	_focus_blend = move_toward(_focus_blend, 1.0 if wants_focus else 0.0, delta * 5.2)
+	if wants_focus:
+		GameManager.flashlight_battery = maxf(0.0, GameManager.flashlight_battery - delta * 1.45)
+	if camera != null:
+		if _base_camera_fov <= 1.0:
+			_base_camera_fov = camera.fov
+		var target_fov: float = _base_camera_fov - (3.5 if GameManager.is_holding_breath else 0.0) - (_focus_blend * 4.5)
+		camera.fov = lerpf(camera.fov, target_fov, clampf(delta * 6.5, 0.0, 1.0))
 
 	# Right-stick Bluetooth/USB Gamepad camera look + R2 (tembak pistol / tebas melee / interaksi) + L2 (toggle pistol / senjata)
 	var connected_pads: Array[int] = Input.get_connected_joypads()
@@ -1261,7 +1326,11 @@ func _physics_process(delta: float) -> void:
 		_apply_flashlight_state()
 	_low_batt_click_cd = maxf(0.0, _low_batt_click_cd - delta)
 	if GameManager.flashlight_on and not _prewarming:
-		var base_energy: float = 12.2 if GameManager.gfx_low_fx else 11.5
+		var focus_energy_mult: float = lerpf(1.0, 1.75, _focus_blend)
+		var base_angle: float = 27.0 if GameManager.gfx_low_fx else 26.0
+		flashlight.spot_angle = lerpf(base_angle, 14.5, _focus_blend)
+		flashlight.spot_range = lerpf(46.0, 70.0, _focus_blend)
+		var base_energy: float = (12.2 if GameManager.gfx_low_fx else 11.5) * focus_energy_mult
 		var batt: float = GameManager.flashlight_battery
 		var tension: float = clampf(GameManager.horror_tension, 0.0, 1.0)
 		var low_batt_sev: float = clampf((20.0 - batt) / 20.0, 0.0, 1.0)

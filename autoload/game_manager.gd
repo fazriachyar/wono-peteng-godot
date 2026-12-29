@@ -98,6 +98,7 @@ signal cutscene_requested(cutscene_id: String)
 signal final_decision_requested()
 signal graphics_settings_changed()
 signal noise_emitted(world_pos: Vector3, loudness: float, source_id: String)
+signal distraction_stone_thrown(origin: Vector3, velocity: Vector3)
 signal autosave_triggered(label_text: String)
 signal gamepad_mode_changed(active: bool)
 
@@ -158,6 +159,10 @@ var stamina: float = 100.0
 var hunger: float = 100.0
 var flashlight_battery: float = 100.0
 var flashlight_on: bool = false
+var is_holding_breath: bool = false
+var breath_ratio: float = 1.0
+var is_flashlight_focused: bool = false
+var stone_throw_cooldown: float = 0.0
 
 var current_day: int = 1
 var hour_of_day: float = 13.00 # Mulai siang hari jam 13:00 (1 siang)
