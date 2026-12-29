@@ -6,7 +6,7 @@ uniform sampler2D albedo_texture : source_color, filter_linear_mipmap, repeat_di
 uniform vec4 tint_color : source_color = vec4(0.28, 0.36, 0.22, 1.0);
 uniform vec4 dry_tint_color : source_color = vec4(0.38, 0.35, 0.20, 1.0);
 uniform float alpha_scissor_threshold : hint_range(0.1, 0.9) = 0.42;
-uniform float mip_bias : hint_range(-0.5, 2.5) = 0.0;
+uniform float mip_bias : hint_range(-0.5, 2.5) = 0.35;
 uniform float wind_strength : hint_range(0.0, 0.5) = 0.10;
 uniform float wind_speed : hint_range(0.1, 4.0) = 1.85;
 
