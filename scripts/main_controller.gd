@@ -158,6 +158,11 @@ var _atmo_update_accum: float = 1.0
 var _last_sun_dir: Vector3 = Vector3.ZERO
 var _last_rain_intensity: float = 0.0
 var _last_rain_amb_db: float = -999.0
+var _last_rain_ratio: float = -1.0
+var _last_rain_flash: float = -1.0
+var _last_puddle_wet: float = -1.0
+var _last_puddle_rain: float = -1.0
+var _last_puddle_flash: float = -1.0
 var _surface_wetness: float = 0.0
 var _last_wet_in_menu: bool = true
 var _npc_update_accum: float = 0.0
@@ -1695,11 +1700,10 @@ func _update_atmosphere(_delta: float) -> void:
 		return
 
 	var bench_active: bool = (_benchmark_runner != null and _benchmark_runner.active)
-	var urgent_atmo: bool = _menu_lightning_flash > 0.01 or _blackout_factor > 0.001
+	var urgent_atmo: bool = _menu_lightning_flash > 0.01 or _lightning_flash > 0.01 or _blackout_factor > 0.001
 	_atmo_update_accum += _delta
 	if not urgent_atmo and _atmo_update_accum < 0.05:
 		_sky_update_accum += _delta
-		_update_rain_weather(_delta, _last_rain_intensity)
 		return
 	_atmo_update_accum = 0.0
 	var in_menu: bool = (GameManager.state == GameManager.GameState.MAIN_MENU) and not bench_active
@@ -6177,6 +6181,20 @@ func _prewarm_gles3_shaders() -> void:
 	rain_pw.draw_pass_1 = rqm
 	stage.add_child(rain_pw)
 
+	# 3b) Pre-warm rain_puddle.gdshader (cegah hitch kompilasi 140ms saat hujan malam pertama aktif)
+	if ResourceLoader.exists("res://shaders/rain_puddle.gdshader"):
+		var pud_pw: MeshInstance3D = MeshInstance3D.new()
+		var pud_q: QuadMesh = QuadMesh.new()
+		pud_q.size = Vector2(0.02, 0.02)
+		pud_pw.mesh = pud_q
+		pud_pw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var pud_sm: ShaderMaterial = ShaderMaterial.new()
+		pud_sm.shader = ResourceLoader.load("res://shaders/rain_puddle.gdshader") as Shader
+		pud_sm.set_shader_parameter("wetness", 0.5)
+		pud_sm.set_shader_parameter("rain_strength", 0.5)
+		pud_pw.material_override = pud_sm
+		stage.add_child(pud_pw)
+
 	# 4) Emissive + Alpha-Blended impact FX shaders (cegah stutter tembakan/tebasan pertama)
 	var imp_em_mi: MeshInstance3D = MeshInstance3D.new()
 	var imp_box: BoxMesh = BoxMesh.new()
@@ -6216,10 +6234,10 @@ func _setup_rain_particles() -> void:
 	_rain_particles = GPUParticles3D.new()
 	_rain_particles.name = "NightRainParticles"
 	var is_mob_rs: bool = OS.has_feature("android") or OS.has_feature("mobile")
-	_rain_particles.amount = 96 if GameManager.gfx_low_fx else (150 if GameManager.quality_low else (240 if is_mob_rs else 380))
+	_rain_particles.amount = 72 if GameManager.gfx_low_fx else (120 if GameManager.quality_low else (160 if is_mob_rs else 320))
 	_rain_particles.lifetime = 0.72
-	_rain_particles.fixed_fps = 0
-	_rain_particles.interpolate = true
+	_rain_particles.fixed_fps = 30 if is_mob_rs else 0
+	_rain_particles.interpolate = not is_mob_rs
 	_rain_particles.emitting = false
 	_rain_particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_rain_particles.visibility_aabb = AABB(Vector3(-12.0, -12.0, -12.0), Vector3(24.0, 20.0, 24.0))
@@ -6260,7 +6278,10 @@ func _update_rain_weather(delta: float, rain_intensity: float) -> void:
 		return
 	var should_rain: bool = rain_intensity > 0.03
 	if should_rain:
-		_rain_particles.amount_ratio = clampf(rain_intensity, 0.14, 1.0)
+		var want_ratio: float = clampf(rain_intensity, 0.14, 1.0)
+		if absf(want_ratio - _last_rain_ratio) >= 0.04:
+			_last_rain_ratio = want_ratio
+			_rain_particles.amount_ratio = want_ratio
 	if should_rain != _rain_active:
 		_rain_active = should_rain
 		_rain_particles.emitting = should_rain
@@ -6305,7 +6326,9 @@ func _update_rain_weather(delta: float, rain_intensity: float) -> void:
 		_rain_particles.global_position = emit_pos
 		if _rain_mat != null:
 			var flash_b: float = maxf(_lightning_flash, _menu_lightning_flash if in_menu_rain else 0.0)
-			_rain_mat.set_shader_parameter("lightning_boost", flash_b)
+			if absf(flash_b - _last_rain_flash) >= 0.02:
+				_last_rain_flash = flash_b
+				_rain_mat.set_shader_parameter("lightning_boost", flash_b)
 		var rain_db: float = lerpf(-24.0, -17.0, rain_intensity) if indoors else lerpf(-23.0, -10.0, rain_intensity)
 		if absf(rain_db - _last_rain_amb_db) >= 0.5:
 			_last_rain_amb_db = rain_db
@@ -6341,10 +6364,15 @@ func _update_rain_weather(delta: float, rain_intensity: float) -> void:
 			var df_p: float = clampf(1.0 - GameManager.get_night_factor(), 0.0, 1.0)
 			var sky_r: Color = Color(0.16, 0.22, 0.34).lerp(Color(0.56, 0.68, 0.80), df_p)
 			var flash_p: float = maxf(_lightning_flash, _menu_lightning_flash if in_menu_p else 0.0)
-			_road_puddle_mat.set_shader_parameter("wetness", _post_rain_wetness)
-			_road_puddle_mat.set_shader_parameter("rain_strength", rain_intensity if should_rain else 0.0)
-			_road_puddle_mat.set_shader_parameter("sky_reflect_color", sky_r)
-			_road_puddle_mat.set_shader_parameter("lightning_boost", flash_p)
+			var cur_rain_s: float = rain_intensity if should_rain else 0.0
+			if absf(_post_rain_wetness - _last_puddle_wet) >= 0.05 or absf(cur_rain_s - _last_puddle_rain) >= 0.05 or absf(flash_p - _last_puddle_flash) >= 0.02:
+				_last_puddle_wet = _post_rain_wetness
+				_last_puddle_rain = cur_rain_s
+				_last_puddle_flash = flash_p
+				_road_puddle_mat.set_shader_parameter("wetness", _post_rain_wetness)
+				_road_puddle_mat.set_shader_parameter("rain_strength", cur_rain_s)
+				_road_puddle_mat.set_shader_parameter("sky_reflect_color", sky_r)
+				_road_puddle_mat.set_shader_parameter("lightning_boost", flash_p)
 
 
 func _spawn_road_puddles(chapter: GameManager.ChapterId, is_ch2: bool) -> void:

@@ -1,6 +1,6 @@
-feat(v1.3.127): overhaul Chapter 5 Pos Induk interior props with PBR GLB dressing across all 5 rooms and corridor
+perf(v1.3.128): reduce Ch1 night rain CPU spikes and cut Ch3 Dukuh Sela & Ch5 Kalirejo/Pos Induk draw calls
 
-- Replace boxy Lobby/Corridor/Storage crate placeholders in ch5_builder.gd with verified PBR GLB assets
-- Dress Lobby, Central/North Corridor, Radio Room, Meeting Room, Archive Room, and Equipment Storage with 1980s Polhut props and Chapter 5 night evacuation clutter
-- Extend _cull_hq_interior_props to cover Corr* and Storage* props at 21m with shadows disabled for Android performance
-- Bump version to 1.3.127 (versionCode 414)
+- Pre-warm rain_puddle.gdshader, throttle _update_rain_weather to 20Hz, cache rain/puddle shader uniforms, cap mobile rain at 160@30fps, and quantize set_rain_wetness to 0.15 steps
+- Add 54m distance culling and 24m small-prop shadow-off pass to Chapter 3 Dukuh Sela in world_builder.gd
+- Skip far-south Kalirejo village life props/footpaths/loot during Chapter 5 night Pos Induk and apply 40m/20m culling to KalirejoVillageLifeProps and HqVillageHouse_* in ch5_builder.gd
+- Bump version to 1.3.128 (versionCode 415)

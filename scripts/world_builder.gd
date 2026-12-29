@@ -177,7 +177,7 @@ static func _apply_wetness_to_entry(entry: Dictionary, wetness: float) -> void:
 
 static func set_rain_wetness(wetness: float, force: bool = false) -> void:
 	var clamped: float = clampf(wetness, 0.0, 1.0)
-	if not force and not _wetness_needs_resync and absf(clamped - _current_rain_wetness) < 0.04:
+	if not force and not _wetness_needs_resync and absf(clamped - _current_rain_wetness) < 0.15:
 		return
 	_current_rain_wetness = clamped
 	_wetness_needs_resync = false
@@ -4649,6 +4649,12 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 		"\"Kami tidak pernah mengungsi... kami diambil satu per satu saat malam turun...\"",
 		12.5
 	)
+	# Optimasi DC & shadow hygiene Dukuh Sela Bab 3 (nol ubah visual di kabut malam)
+	for ch3_n: Node in parent.get_children():
+		var nm3: String = String(ch3_n.name)
+		if nm3 == "TerrainMesh" or nm3.begins_with("Water") or nm3.begins_with("Phantom") or nm3.begins_with("Ch3SubGate"):
+			continue
+		ChapterHelpers.apply_prop_cull(ch3_n, 54.0, 1.75, 24.0)
 	result["npcs"] = npcs
 	return result
 

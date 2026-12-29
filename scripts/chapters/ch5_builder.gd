@@ -736,14 +736,15 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 		var safe_bx: float = TerrainBuilder.kalirejo_gang_x(safe_bz) + side_b * 3.95
 		lincak_spots.append({"x": safe_bx, "z": safe_bz, "side": side_b})
 
-	# Jalan setapak untuk akses rumah belakang ruko jalan utama & rumah pekarangan barat
-	_build_kalirejo_back_footpaths(hq_root)
-	# Loot acak di dalam rumah-rumah warga Desa Kalirejo (survival pickup + uang/perban/baterai)
-	_spawn_kalirejo_house_random_loot(hq_root, house_records)
+	# Jalan setapak belakang, loot rumah warga, & prop gang selatan hanya dibangun di mode siang Bab 1 (hemat >4000 node & ~350 DC di Bab 5 malam)
+	if is_ch1_day_mode:
+		_build_kalirejo_back_footpaths(hq_root)
+		_spawn_kalirejo_house_random_loot(hq_root, house_records)
 
 	# D) Pohon Pekarangan, Pagar Bambu Halaman, Hamparan Sawah Luas (Air + Padi MultiMesh + Saung) & Gunung Sela di Kejauhan
 	_build_kalirejo_living_landscape(hq_root, placed_buildings, is_ch1_day_mode, bark_mat, dark_wood_mat, wood_mat, ch5_roof_w, west_door_zs, east_door_zs, well_z)
-	_build_kalirejo_village_life_props(hq_root, is_ch1_day_mode, dark_wood_mat, wood_mat, conc_mat, bark_mat, lincak_spots)
+	if is_ch1_day_mode:
+		_build_kalirejo_village_life_props(hq_root, is_ch1_day_mode, dark_wood_mat, wood_mat, conc_mat, bark_mat, lincak_spots)
 	if is_ch1_day_mode:
 		_spawn_kalirejo_living_npcs(hq_root, ch1_sub_npcs, well_x, well_z, lincak_spots)
 
@@ -852,7 +853,9 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 		if nm.begins_with("ParkedCar_"):
 			_apply_hq_cull(hq_ch, 52.0, 1.75, 22.0)
 		elif nm.begins_with("HqVillageHouse_"):
-			_apply_hq_cull(hq_ch, 62.0, 1.85, 24.0)
+			_apply_hq_cull(hq_ch, 56.0 if is_ch1_day_mode else 40.0, 2.0, 22.0)
+		elif nm == "KalirejoVillageLifeProps":
+			_apply_hq_cull(hq_ch, 40.0, 1.60, 20.0)
 
 	if not is_ch1_day_mode:
 		# 3 Gerbang Sub-Zona Eksplorasi Pos Induk Kehutanan (PBR penuh, khusus Bab 5)
