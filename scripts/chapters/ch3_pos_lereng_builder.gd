@@ -48,6 +48,7 @@ static func build(parent: Node3D) -> Dictionary:
 	ChapterHelpers.spawn_box(gate, "PostR", Vector3(2.8, 1.75, 0.0), Vector3(0.36, 3.5, 0.36), mat_wood, true)
 	ChapterHelpers.spawn_box(gate, "Beam", Vector3(0.0, 3.4, 0.0), Vector3(6.2, 0.32, 0.36), mat_wood, false)
 	_spawn_signboard(gate, "SignBackHub", Vector3(0.0, 3.4, -0.24), "JALAN KEMBALI\nALUN-ALUN DUKUH SELA", 180.0)
+	ChapterHelpers.spawn_glb(gate, "GateLantern", "res://assets/models/props_ch2/ch2b_hanging_storm_lantern.glb", Vector3(2.4, 2.6, -0.35), Vector3.ZERO, Vector3.ONE * 1.1)
 	var l_gate: OmniLight3D = ChapterHelpers.spawn_local_light(gate, "LerengGateLight", Vector3(2.4, 2.5, -0.5), Color(1.0, 0.62, 0.28), 1.35, 13.0)
 	lanterns.append(l_gate)
 	ChapterHelpers.spawn_interactable(
@@ -96,6 +97,13 @@ static func build(parent: Node3D) -> Dictionary:
 	ChapterHelpers.spawn_glb(gardu, "PosBoard", "res://assets/models/props_ch1/ch1_notice_board_frame.glb", Vector3(-2.35, 1.85, 0.0), Vector3(0.0, 90.0, 0.0), Vector3(1.05, 1.05, 1.05))
 	ChapterHelpers.spawn_glb(gardu, "PosTable", "res://assets/models/props_ch3/ch3_bamboo_bale_table.glb", Vector3(-0.3, 0.48, -0.4), Vector3(0.0, 90.0, 0.0), Vector3(0.95, 0.95, 0.95))
 	ChapterHelpers.spawn_glb(gardu, "HendraFolder", "res://assets/models/props_ch1/ch1_darma_folder_stack.glb", Vector3(-0.3, 1.18, -0.4), Vector3(0.0, -14.0, 0.0), Vector3(1.18, 1.18, 1.18))
+	ChapterHelpers.spawn_glb(gardu, "PosChair", "res://assets/models/props_ch3/ch3_javanese_chair_rattan.glb", Vector3(1.2, 0.48, -0.4), Vector3(0.0, -85.0, 0.0), Vector3.ONE * 1.0)
+	ChapterHelpers.spawn_glb(gardu, "PosLogbook", "res://assets/models/darma_logbook.glb", Vector3(-0.3, 1.18, 0.05), Vector3(0.0, 12.0, 0.0), Vector3.ONE * 1.12)
+	ChapterHelpers.spawn_glb(gardu, "PosMug", "res://assets/models/props_ch1/ch1_darma_coffee_mug.glb", Vector3(-0.72, 1.18, -0.65), Vector3(0.0, -25.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(gardu, "PosRadioHT", "res://assets/models/radio_ht.glb", Vector3(0.1, 1.18, -0.7), Vector3(0.0, 32.0, 0.0), Vector3.ONE * 1.1)
+	ChapterHelpers.spawn_glb(gardu, "PosBoots", "res://assets/models/props_ch1/ch1_darma_patrol_boots.glb", Vector3(-1.6, 0.48, 1.6), Vector3(0.0, 30.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(gardu, "PosFieldPack", "res://assets/models/props_ch2/ch2_polhut_field_pack.glb", Vector3(-1.6, 0.48, -1.6), Vector3(0.0, 48.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(gardu, "PosWard", "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", Vector3(2.4, 2.55, -2.4), Vector3(0.0, -15.0, 0.0), Vector3.ONE * 1.05)
 	ChapterHelpers.spawn_glb(gardu, "PosKettle", "res://assets/models/props_ch2/ch2_campfire_kettle.glb", Vector3(0.8, 0.48, -1.6), Vector3.ZERO, Vector3(1.05, 1.05, 1.05))
 	ChapterHelpers.spawn_glb(gardu, "PosLantern", "res://assets/models/props_ch2/ch2b_hanging_storm_lantern.glb", Vector3(1.1, 2.85, 0.0), Vector3.ZERO, Vector3(1.1, 1.1, 1.1))
 	var l_pos: OmniLight3D = ChapterHelpers.spawn_local_light(gardu, "PosWarmLight", Vector3(1.1, 2.55, 0.0), Color(1.0, 0.56, 0.22), 1.65, 15.0)
@@ -112,6 +120,8 @@ static func build(parent: Node3D) -> Dictionary:
 	ChapterHelpers.spawn_box(bar, "BarDrumL", Vector3(-3.4, 0.55, 0.3), Vector3(0.75, 1.1, 0.75), mat_metal, true)
 	ChapterHelpers.spawn_box(bar, "BarDrumR", Vector3(3.4, 0.55, 0.3), Vector3(0.75, 1.1, 0.75), mat_metal, true)
 	ChapterHelpers.spawn_glb(bar, "BarPadlock", "res://assets/models/props_ch1/ch1_rusty_chain_padlock.glb", Vector3(0.0, 0.95, 0.22), Vector3.ZERO, Vector3(1.35, 1.35, 1.35))
+	ChapterHelpers.spawn_glb(bar, "BarOilDrumsL", "res://assets/models/props_ch4/ch4_oil_drum_cluster.glb", Vector3(-4.4, 0.0, 0.4), Vector3(0.0, 20.0, 0.0), Vector3.ONE * 0.95)
+	ChapterHelpers.spawn_glb(bar, "BarOilDrumsR", "res://assets/models/props_ch4/ch4_oil_drum_cluster.glb", Vector3(4.4, 0.0, 0.4), Vector3(0.0, -30.0, 0.0), Vector3.ONE * 0.95)
 	_spawn_signboard(bar, "BarSign", Vector3(0.0, 1.55, 0.25), "JALAN DITUTUP\nPERINTAH DINAS KEHUTANAN", 0.0)
 
 	# 5. INTERACTABLE SUB-ZONA 3C: Surat Perintah Pak Hendra + Peti Cadangan Polhut
@@ -140,11 +150,20 @@ static func build(parent: Node3D) -> Dictionary:
 		false
 	)
 
+	# Variasi prop jalan lereng & sekitar pos ronda (GLB PBR)
+	ChapterHelpers.spawn_glb(root, "LerengHandcart", "res://assets/models/props_ch3/ch3_village_handcart.glb", Vector3(-5.8, TerrainBuilder.height_at(-5.8, 28.0, false), 28.0), Vector3(0.0, 32.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(root, "LerengRainBarrel", "res://assets/models/props_ch1/ch1_rain_barrel.glb", Vector3(-6.2, TerrainBuilder.height_at(-6.2, -19.5, false), -19.5), Vector3(0.0, 15.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(root, "LerengToolCrate", "res://assets/models/props_ch2/ch2_wooden_tool_crate.glb", Vector3(4.8, TerrainBuilder.height_at(4.8, -29.5, false), -29.5), Vector3(0.0, 18.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(root, "LerengBrokenLantern", "res://assets/models/props_ch2/ch2_darma_broken_lantern.glb", Vector3(3.8, TerrainBuilder.height_at(3.8, -34.2, false), -34.2), Vector3(0.0, -25.0, 0.0), Vector3.ONE * 1.1)
+	ChapterHelpers.spawn_glb(root, "LerengTotem", "res://assets/models/props_ch1/ch1_twig_totem.glb", Vector3(6.6, TerrainBuilder.height_at(6.6, 4.0, false), 4.0), Vector3(0.0, -30.0, 0.0), Vector3.ONE * 1.12)
+	ChapterHelpers.spawn_glb(root, "LerengBoulder", "res://assets/models/nature/nat_mossy_boulder_a.glb", Vector3(-7.6, TerrainBuilder.height_at(-7.6, -4.0, false), -4.0), Vector3(0.0, 40.0, 0.0), Vector3.ONE * 1.15)
+	ChapterHelpers.spawn_glb(root, "LerengFallenLog", "res://assets/models/nature/nat_rotting_fallen_log.glb", Vector3(7.2, TerrainBuilder.height_at(7.2, -18.0, false), -18.0), Vector3(0.0, 52.0, 0.0), Vector3.ONE * 1.15)
 	# Pickup survival opsional
 	ChapterHelpers.spawn_survival_pickup(root, "Ch3LerengHoney", Vector3(-6.0, TerrainBuilder.height_at(-6.0, 8.0, false), 8.0), "honey", "Ambil Madu Hutan Lereng", 0.5)
 	ChapterHelpers.spawn_survival_pickup(root, "Ch3LerengHerb", Vector3(6.4, TerrainBuilder.height_at(6.4, -10.0, false), -10.0), "herb", "Ambil Daun Herbal Lereng", -0.5)
 
-	ChapterHelpers.apply_prop_cull(root, 68.0, 0.45, 38.0)
+	ChapterHelpers.apply_prop_cull(gardu, 58.0, 1.4, 26.0)
+	ChapterHelpers.apply_prop_cull(root, 62.0, 1.2, 30.0)
 	return {"village_lanterns": lanterns}
 
 

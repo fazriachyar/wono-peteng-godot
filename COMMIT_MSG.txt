@@ -1,6 +1,1 @@
-perf+art(ch4,ch6,ch7): v1.3.132 (v416 HOT_PATCH) overhaul prop GLB PBR hub utama Bab 4, 6, 7 & perketat culling Android
-
-- ch4_builder.gd: tambah 23 prop GLB PBR di gate selatan, depo loko, shelter, pos sinyal, 2 gerbong, dan terowongan; tambahkan apply_prop_cull untuk Ch4CarriageEast1/2 dan perketat jarak cull Android (50-66m / 24-30m)
-- ch6_builder.gd: tambah 28 prop GLB PBR di gerbang selatan, rawa boardwalk, 3 petilasan, dan gerbang candi utara; perketat culling Android (52-62m / 26-30m)
-- ch7_builder.gd: tambah 23 prop GLB PBR di pendopo inti, lingkar kaldera, gerbang selatan, dan 3 gerbang sub-zona; tambahkan apply_prop_cull pada 3 gerbang sub-zona Bab 7 dan perketat cull Android (56-66m / 28-32m)
-- Nol tambahan OmniLight3D, seluruh path GLB terverifikasi di disk
+v415 HOT_PATCH (v1.3.131): overhaul prop 6 sub-zona Bab 3 & Bab 7 dengan GLB PBR + pangkas Draw Call Desa Kalirejo di ch5_builder.gd + pecah spike CPU rumput mobile di forest_spawner.gd

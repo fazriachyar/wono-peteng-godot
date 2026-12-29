@@ -51,6 +51,7 @@ static func build(parent: Node3D) -> Dictionary:
 	_spawn_signboard(gate, "SignBackHub", Vector3(0.0, 4.1, -0.48), "JALAN KEMBALI\nALUN-ALUN DUKUH SELA", 180.0)
 	ChapterHelpers.spawn_glb(gate, "WardL", "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", Vector3(-1.3, 3.7, -0.4), Vector3.ZERO, Vector3(1.15, 1.15, 1.15))
 	ChapterHelpers.spawn_glb(gate, "WardR", "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", Vector3(1.3, 3.7, -0.4), Vector3.ZERO, Vector3(1.15, 1.15, 1.15))
+	ChapterHelpers.spawn_glb(gate, "GateLantern", "res://assets/models/props_ch2/ch2b_hanging_storm_lantern.glb", Vector3(-2.3, 2.8, -0.4), Vector3.ZERO, Vector3.ONE * 1.1)
 	var l_gate: OmniLight3D = ChapterHelpers.spawn_local_light(gate, "CemeteryGateLight", Vector3(0.0, 3.1, -0.6), Color(0.98, 0.56, 0.24), 1.30, 13.0)
 	lanterns.append(l_gate)
 	ChapterHelpers.spawn_interactable(
@@ -125,6 +126,14 @@ static func build(parent: Node3D) -> Dictionary:
 	ChapterHelpers.spawn_box(sendang, "PrasastiStele", Vector3(0.0, 1.15, 5.8), Vector3(1.35, 2.25, 0.42), mat_tugu, true)
 	_spawn_signboard(sendang, "PrasastiText", Vector3(0.0, 1.45, 6.08), "SENDANG SELA\n1966 - 18:15", 0.0)
 	ChapterHelpers.spawn_glb(sendang, "SendangOffering", "res://assets/models/props_ch1/ch1_ritual_offering.glb", Vector3(0.0, 0.05, 6.8), Vector3.ZERO, Vector3(1.25, 1.25, 1.25))
+	ChapterHelpers.spawn_glb(sendang, "SendangCauldron", "res://assets/models/props_ch7/ch7_ancient_incense_cauldron.glb", Vector3(0.0, 0.05, 7.6), Vector3.ZERO, Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(sendang, "SendangLanternL", "res://assets/models/props_ch7/ch7_lantern_shrine_pillar.glb", Vector3(-5.8, 0.0, 5.2), Vector3(0.0, 18.0, 0.0), Vector3.ONE * 1.08)
+	ChapterHelpers.spawn_glb(sendang, "SendangLanternR", "res://assets/models/props_ch7/ch7_lantern_shrine_pillar.glb", Vector3(5.8, 0.0, 5.2), Vector3(0.0, -18.0, 0.0), Vector3.ONE * 1.08)
+	ChapterHelpers.spawn_glb(sendang, "SendangRuinW", "res://assets/models/props_ch7/ch7_broken_candi_ruin.glb", Vector3(-6.6, 0.0, -5.8), Vector3(0.0, 26.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(sendang, "SendangRuinE", "res://assets/models/props_ch7/ch7_broken_candi_ruin.glb", Vector3(6.6, 0.0, -5.8), Vector3(0.0, -26.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(sendang, "SendangBanyan", "res://assets/models/props_ch6/ch6_sacred_banyan_tree.glb", Vector3(0.0, 0.0, -8.2), Vector3(0.0, 15.0, 0.0), Vector3.ONE * 1.2)
+	ChapterHelpers.spawn_glb(sendang, "SendangWardL", "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", Vector3(-3.4, 1.4, -5.6), Vector3.ZERO, Vector3.ONE * 1.0)
+	ChapterHelpers.spawn_glb(sendang, "SendangWardR", "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", Vector3(3.4, 1.4, -5.6), Vector3.ZERO, Vector3.ONE * 1.0)
 	var l_sendang: OmniLight3D = ChapterHelpers.spawn_local_light(sendang, "SendangEmberLight", Vector3(0.0, 2.1, 6.6), Color(0.95, 0.44, 0.20), 1.45, 15.0)
 	lanterns.append(l_sendang)
 
@@ -142,6 +151,8 @@ static func build(parent: Node3D) -> Dictionary:
 	)
 	var dl_y: float = TerrainBuilder.height_at(-6.2, -29.5, false)
 	ChapterHelpers.spawn_glb(root, "DarmaBrokenLantern", "res://assets/models/props_ch2/ch2_darma_broken_lantern.glb", Vector3(-6.2, dl_y + 0.05, -29.5), Vector3(0.0, 35.0, 0.0), Vector3(1.25, 1.25, 1.25))
+	ChapterHelpers.spawn_glb(root, "DarmaSeniorPack", "res://assets/models/props_ch2/ch2_polhut_field_pack.glb", Vector3(-5.6, dl_y, -28.8), Vector3(0.0, -28.0, 0.0), Vector3.ONE * 1.08)
+	ChapterHelpers.spawn_glb(root, "DarmaSeniorLog", "res://assets/models/darma_logbook.glb", Vector3(-6.5, dl_y + 0.05, -29.1), Vector3(0.0, 18.0, 0.0), Vector3.ONE * 1.1)
 	ChapterHelpers.spawn_interactable(
 		root,
 		"Ch3SendangDarmaBag",
@@ -163,9 +174,14 @@ static func build(parent: Node3D) -> Dictionary:
 	ChapterHelpers.spawn_glb(root, "SendangPulleyBucket", "res://assets/models/props_ch3/ch3_well_pulley_bucket.glb", Vector3(4.6, TerrainBuilder.height_at(4.6, -29.2, false), -29.2), Vector3(0.0, -25.0, 0.0), Vector3.ONE * 1.05)
 	ChapterHelpers.spawn_glb(root, "SendangTwigTotem", "res://assets/models/props_ch1/ch1_twig_totem.glb", Vector3(6.4, TerrainBuilder.height_at(6.4, 24.0, false), 24.0), Vector3(0.0, -40.0, 0.0), Vector3.ONE * 1.12)
 	ChapterHelpers.spawn_glb(root, "SendangBrokenLantern", "res://assets/models/props_ch2/ch2_darma_broken_lantern.glb", Vector3(-3.8, TerrainBuilder.height_at(-3.8, -26.5, false), -26.5), Vector3(0.0, 55.0, 0.0), Vector3.ONE * 1.15)
+	ChapterHelpers.spawn_glb(root, "SendangTotemW", "res://assets/models/props_ch1/ch1_twig_totem.glb", Vector3(-6.8, TerrainBuilder.height_at(-6.8, 36.0, false), 36.0), Vector3(0.0, 22.0, 0.0), Vector3.ONE * 1.1)
+	ChapterHelpers.spawn_glb(root, "SendangFallenLog", "res://assets/models/nature/nat_rotting_fallen_log.glb", Vector3(7.4, TerrainBuilder.height_at(7.4, 10.0, false), 10.0), Vector3(0.0, -45.0, 0.0), Vector3.ONE * 1.15)
+	ChapterHelpers.spawn_glb(root, "SendangMidBoulder", "res://assets/models/nature/nat_mossy_boulder_b.glb", Vector3(-7.8, TerrainBuilder.height_at(-7.8, -6.0, false), -6.0), Vector3(0.0, 35.0, 0.0), Vector3.ONE * 1.15)
 	ChapterHelpers.spawn_survival_pickup(root, "Ch3SendangWater", Vector3(5.8, TerrainBuilder.height_at(5.8, -28.0, false), -28.0), "bamboo_water", "Ambil Air Bambu Tepi Sendang", -0.4)
 
-	ChapterHelpers.apply_prop_cull(root, 68.0, 0.45, 38.0)
+	ChapterHelpers.apply_prop_cull(sendang, 62.0, 1.4, 28.0)
+	ChapterHelpers.apply_prop_cull(graves_root, 58.0, 1.2, 28.0)
+	ChapterHelpers.apply_prop_cull(root, 62.0, 1.2, 30.0)
 	return {"village_lanterns": lanterns}
 
 

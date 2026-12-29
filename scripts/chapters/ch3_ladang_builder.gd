@@ -152,10 +152,20 @@ static func build(parent: Node3D) -> Dictionary:
 		ChapterHelpers.spawn_box(barn, "RackR_%d" % r_i, Vector3(3.1, 1.9, r_z), Vector3(2.4, 0.14, 0.14), mat_bamboo, false)
 		ChapterHelpers.spawn_box(barn, "RackClothR_%d" % r_i, Vector3(3.1, 1.35, r_z), Vector3(1.9, 0.95, 0.06), mat_canvas, false)
 
-	# Prop interior gudang: meja bambu, kursi rotan, tas lapangan, lentera minyak redup, jimat
+	# Prop interior gudang: meja bambu, kursi rotan, tas lapangan, lentera, berkas (GLB PBR)
 	ChapterHelpers.spawn_glb(barn, "BarnTable", "res://assets/models/props_ch3/ch3_bamboo_bale_table.glb", Vector3(0.0, 0.34, -3.2), Vector3.ZERO, Vector3(1.05, 1.05, 1.05))
 	ChapterHelpers.spawn_glb(barn, "BarnChair", "res://assets/models/props_ch3/ch3_javanese_chair_rattan.glb", Vector3(-1.4, 0.34, -2.5), Vector3(0.0, 42.0, 0.0), Vector3(1.05, 1.05, 1.05))
+	ChapterHelpers.spawn_glb(barn, "BarnChairR", "res://assets/models/props_ch3/ch3_javanese_chair_rattan.glb", Vector3(1.5, 0.34, -2.2), Vector3(0.0, -35.0, 0.0), Vector3(1.02, 1.02, 1.02))
+	ChapterHelpers.spawn_glb(barn, "BarnLogbook", "res://assets/models/darma_logbook.glb", Vector3(-0.45, 1.05, -3.1), Vector3(0.0, -14.0, 0.0), Vector3.ONE * 1.1)
+	ChapterHelpers.spawn_glb(barn, "BarnMug", "res://assets/models/props_ch1/ch1_darma_coffee_mug.glb", Vector3(0.45, 1.05, -3.0), Vector3(0.0, 28.0, 0.0), Vector3.ONE * 1.05)
 	ChapterHelpers.spawn_glb(barn, "BarnPack", "res://assets/models/props_ch2/ch2_polhut_field_pack.glb", Vector3(1.3, 0.34, -3.8), Vector3(0.0, -28.0, 0.0), Vector3(1.08, 1.08, 1.08))
+	ChapterHelpers.spawn_glb(barn, "BarnMealCrate", "res://assets/models/props_ch2/ch2_logger_meal_crate.glb", Vector3(-3.6, 0.34, -4.6), Vector3(0.0, 14.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(barn, "BarnKettle", "res://assets/models/props_ch2/ch2_campfire_kettle.glb", Vector3(2.2, 0.34, -4.5), Vector3(0.0, -20.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(barn, "BarnBrokenLantern", "res://assets/models/props_ch2/ch2_darma_broken_lantern.glb", Vector3(-3.2, 0.34, 4.2), Vector3(0.0, 36.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(barn, "BarnJerrycan", "res://assets/models/fuel_jerrycan.glb", Vector3(3.8, 0.34, 3.8), Vector3(0.0, -22.0, 0.0), Vector3.ONE * 1.1)
+	ChapterHelpers.spawn_glb(barn, "BarnOffering", "res://assets/models/props_ch1/ch1_ritual_offering.glb", Vector3(-3.8, 0.34, 1.8), Vector3(0.0, 18.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(barn, "BarnNoticeBoard", "res://assets/models/props_ch1/ch1_notice_board_frame.glb", Vector3(-4.95, 2.0, 0.0), Vector3(0.0, 90.0, 0.0), Vector3.ONE * 1.0)
+	ChapterHelpers.spawn_glb(barn, "BarnKentongan", "res://assets/models/props_ch3/ch3_wooden_kentongan.glb", Vector3(4.75, 1.9, 4.5), Vector3(0.0, -90.0, 0.0), Vector3.ONE * 1.05)
 	ChapterHelpers.spawn_glb(barn, "BarnTalisman", "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", Vector3(0.0, 2.95, 5.72), Vector3.ZERO, Vector3(1.2, 1.2, 1.2))
 	ChapterHelpers.spawn_glb(barn, "BarnLantern", "res://assets/models/props_ch2/ch2b_hanging_storm_lantern.glb", Vector3(0.0, 3.15, -2.0), Vector3.ZERO, Vector3(1.1, 1.1, 1.1))
 	var l_barn: OmniLight3D = ChapterHelpers.spawn_local_light(barn, "BarnWarmLight", Vector3(0.0, 2.85, -2.0), Color(1.0, 0.58, 0.24), 1.65, 15.0)
@@ -188,11 +198,18 @@ static func build(parent: Node3D) -> Dictionary:
 		false
 	)
 
+	# Variasi prop luar ladang tembakau (GLB PBR)
+	ChapterHelpers.spawn_glb(root, "LadangBicycle", "res://assets/models/props_ch3/ch3_abandoned_bicycle.glb", Vector3(6.4, TerrainBuilder.height_at(6.4, 32.0, false), 32.0), Vector3(0.0, -42.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(root, "LadangBucket", "res://assets/models/props_ch3/ch3_well_pulley_bucket.glb", Vector3(-6.4, TerrainBuilder.height_at(-6.4, 16.0, false), 16.0), Vector3(0.0, 20.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(root, "LadangFallenLog", "res://assets/models/nature/nat_rotting_fallen_log.glb", Vector3(8.4, TerrainBuilder.height_at(8.4, -2.0, false), -2.0), Vector3(0.0, 58.0, 0.0), Vector3.ONE * 1.15)
+	ChapterHelpers.spawn_glb(root, "LadangBoulder", "res://assets/models/nature/nat_mossy_boulder_a.glb", Vector3(-8.8, TerrainBuilder.height_at(-8.8, -16.0, false), -16.0), Vector3(0.0, 30.0, 0.0), Vector3.ONE * 1.15)
+	ChapterHelpers.spawn_glb(root, "LadangStump", "res://assets/models/nature/nat_buttress_stump.glb", Vector3(8.6, TerrainBuilder.height_at(8.6, -22.0, false), -22.0), Vector3(0.0, -25.0, 0.0), Vector3.ONE * 1.15)
 	# Pickup survival opsional di ladang
 	ChapterHelpers.spawn_survival_pickup(root, "Ch3LadangBerry", Vector3(-6.2, TerrainBuilder.height_at(-6.2, 14.5, false), 14.5), "berry", "Ambil Buah Berry Tepi Ladang", 0.4)
 	ChapterHelpers.spawn_survival_pickup(root, "Ch3LadangHerb", Vector3(6.8, TerrainBuilder.height_at(6.8, -14.0, false), -14.0), "herb", "Ambil Daun Herbal Ladang", -0.6)
 
-	ChapterHelpers.apply_prop_cull(root, 68.0, 0.45, 38.0)
+	ChapterHelpers.apply_prop_cull(barn, 58.0, 1.4, 26.0)
+	ChapterHelpers.apply_prop_cull(root, 62.0, 1.2, 30.0)
 	return {"village_lanterns": lanterns}
 
 

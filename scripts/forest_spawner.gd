@@ -704,10 +704,17 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	if _grass_job_active:
-		_step_grass_job(4 if _is_mobile_os_cached else 8)
-	if _grass_far_job_active:
-		_step_grass_far_job(3 if _is_mobile_os_cached else 6)
+	# Mobile Android: jalankan 1 job rumput per frame (near prioritas, far giliran berikutnya) agar bebas spike CPU
+	if _is_mobile_os_cached:
+		if _grass_job_active:
+			_step_grass_job(2)
+		elif _grass_far_job_active:
+			_step_grass_far_job(2)
+	else:
+		if _grass_job_active:
+			_step_grass_job(6)
+		if _grass_far_job_active:
+			_step_grass_far_job(4)
 	if not _grass_job_active and not _grass_far_job_active:
 		set_process(false)
 
@@ -975,7 +982,7 @@ func update_player_focus(focus_world_pos: Vector3) -> void:
 	var near_xz: Vector2 = cur_xz + fwd_xz * (2.0 if is_low else 3.6)
 	var far_xz: Vector2 = cur_xz + fwd_xz * 7.5
 
-	if focus_world_pos.distance_squared_to(_last_shader_focus_pos) >= 0.0025 or near_xz.distance_squared_to(_dyn_grass_last_center) >= 0.25:
+	if focus_world_pos.distance_squared_to(_last_shader_focus_pos) >= 0.04 or near_xz.distance_squared_to(_dyn_grass_last_center) >= 0.25:
 		_last_shader_focus_pos = focus_world_pos
 		if _grass_mat != null:
 			_grass_mat.set_shader_parameter("player_pos", Vector3(near_xz.x, focus_world_pos.y, near_xz.y))
@@ -994,9 +1001,9 @@ func update_player_focus(focus_world_pos: Vector3) -> void:
 
 	var dist_sq: float = near_xz.distance_squared_to(_dyn_grass_last_center)
 	if dist_sq > 256.0:
-		# Lompatan besar (awal map / teleport / warmup benchmark): isi penuh langsung 1x
+		# Lompatan besar: isi cincin dekat langsung 1x, cincin jauh bertahap asinkron agar bebas hitch CPU
 		_start_grass_job(near_xz, true)
-		_start_grass_far_job(far_xz, near_xz, true)
+		_start_grass_far_job(far_xz, near_xz, not _is_mobile_os_cached)
 		return
 	var step_thresh: float = 3.2 if is_low else 2.6
 	if not _grass_job_active and dist_sq >= step_thresh * step_thresh:

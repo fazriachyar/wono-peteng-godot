@@ -14,7 +14,6 @@ static func build(parent: Node3D) -> void:
 	var mat_root: StandardMaterial3D = ChapterHelpers.make_material("res://assets/textures/sacred_root_bark.png", "res://assets/textures/sacred_root_bark.png", Color(0.62, 0.58, 0.52), 0.94, 0.0, Vector3(2.0, 2.0, 2.0), false, "res://assets/textures/sacred_root_bark_normal.png", "res://assets/textures/sacred_root_bark_normal.png")
 	var mat_stone: StandardMaterial3D = ChapterHelpers.make_material("res://assets/textures/gate_volcanic_stone.jpg", "res://assets/textures/gate_volcanic_stone.jpg", Color(0.66, 0.66, 0.64), 0.92, 0.0, Vector3(1.8, 1.8, 1.8), false, "res://assets/textures/gate_volcanic_stone_normal.png", "res://assets/textures/gate_volcanic_stone_normal.png")
 	var mat_boulder: StandardMaterial3D = ChapterHelpers.make_material("res://assets/textures/mossy_boulder.png", "res://assets/textures/mossy_boulder.png", Color(0.64, 0.68, 0.62), 0.94, 0.0, Vector3(1.8, 1.8, 1.8), false, "res://assets/textures/mossy_boulder_normal.png", "res://assets/textures/mossy_boulder_normal.png")
-	var mat_plank: StandardMaterial3D = ChapterHelpers.make_material("res://assets/textures/bridge_wood_planks.png", "res://assets/textures/bridge_wood_planks.png", Color(0.60, 0.54, 0.48), 0.92, 0.0, Vector3(1.6, 1.6, 1.6), false, "res://assets/textures/bridge_wood_planks_normal.png", "res://assets/textures/bridge_wood_planks_normal.png")
 	var mat_kala: StandardMaterial3D = ChapterHelpers.make_material("res://assets/textures/ch7_kala_lintel_relief.png", "res://assets/textures/ch7_kala_lintel_relief.png", Color(0.84, 0.80, 0.74), 0.88, 0.0, Vector3(1.0, 1.0, 1.0), false)
 	var mat_rune: StandardMaterial3D = ChapterHelpers.make_material("res://assets/textures/ch7_seal_rune.png", "res://assets/textures/ch7_seal_rune.png", Color(0.86, 0.82, 0.74), 0.86, 0.0, Vector3(1.0, 1.0, 1.0), false)
 
@@ -61,18 +60,33 @@ static func build(parent: Node3D) -> void:
 	ChapterHelpers.spawn_box(grove, "RootWallN", Vector3(0.0, 1.35, -6.2), Vector3(9.4, 2.7, 1.6), mat_banyan, true)
 	ChapterHelpers.spawn_box(grove, "BoulderW", Vector3(-6.4, 0.85, -1.8), Vector3(2.2, 1.7, 5.4), mat_boulder, true)
 	ChapterHelpers.spawn_box(grove, "BoulderE", Vector3(6.4, 0.85, -1.8), Vector3(2.2, 1.7, 5.4), mat_boulder, true)
-	ChapterHelpers.spawn_box(grove, "OfferBench", Vector3(3.4, 0.56, -2.0), Vector3(1.8, 0.72, 1.1), mat_plank, true)
-
-	# Prop GLB beringin purba, anglo, sesaji, dan totem ranting
+	# Prop GLB beringin purba, meja sesaji bambu, pedupaan, arca, dan totem ranting (PBR)
+	ChapterHelpers.spawn_glb(grove, "OfferBench", "res://assets/models/props_ch3/ch3_bamboo_bale_table.glb", Vector3(3.4, 0.24, -2.0), Vector3(0.0, 0.0, 0.0), Vector3.ONE * 1.05)
 	ChapterHelpers.spawn_glb(grove, "MainBanyanL", "res://assets/models/props_ch6/ch6_sacred_banyan_tree.glb", Vector3(-5.6, 0.0, -5.8), Vector3(0.0, 22.0, 0.0), Vector3.ONE * 1.25)
 	ChapterHelpers.spawn_glb(grove, "MainBanyanR", "res://assets/models/props_ch6/ch6_sacred_banyan_tree.glb", Vector3(5.6, 0.0, -5.8), Vector3(0.0, -34.0, 0.0), Vector3.ONE * 1.25)
 	ChapterHelpers.spawn_glb(grove, "CarvedPillarL", "res://assets/models/props_ch7/ch7_joglo_carved_pillar.glb", Vector3(-3.8, 0.24, 3.6), Vector3(0.0, 0.0, 0.0), Vector3.ONE * 1.05)
 	ChapterHelpers.spawn_glb(grove, "CarvedPillarR", "res://assets/models/props_ch7/ch7_joglo_carved_pillar.glb", Vector3(3.8, 0.24, 3.6), Vector3(0.0, 0.0, 0.0), Vector3.ONE * 1.05)
 	ChapterHelpers.spawn_glb(grove, "GroveBrazierL", "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(-2.6, 0.24, 2.2), Vector3(0.0, 12.0, 0.0), Vector3.ONE * 1.1)
 	ChapterHelpers.spawn_glb(grove, "GroveBrazierR", "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(2.6, 0.24, 2.2), Vector3(0.0, -12.0, 0.0), Vector3.ONE * 1.1)
+	ChapterHelpers.spawn_glb(grove, "GroveCauldronL", "res://assets/models/props_ch7/ch7_ancient_incense_cauldron.glb", Vector3(-1.6, 0.24, -3.2), Vector3(0.0, 14.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(grove, "GroveCauldronR", "res://assets/models/props_ch7/ch7_ancient_incense_cauldron.glb", Vector3(1.6, 0.24, -3.2), Vector3(0.0, -14.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(grove, "GroveRuinL", "res://assets/models/props_ch7/ch7_broken_candi_ruin.glb", Vector3(-5.2, 0.24, 1.8), Vector3(0.0, 22.0, 0.0), Vector3.ONE * 1.0)
+	ChapterHelpers.spawn_glb(grove, "GroveRuinR", "res://assets/models/props_ch7/ch7_broken_candi_ruin.glb", Vector3(5.2, 0.24, 1.8), Vector3(0.0, -22.0, 0.0), Vector3.ONE * 1.0)
+	ChapterHelpers.spawn_glb(grove, "GroveBannerL", "res://assets/models/props_ch7/ch7_ceremonial_banner_pole.glb", Vector3(-4.2, 0.24, -3.6), Vector3(0.0, 12.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(grove, "GroveBannerR", "res://assets/models/props_ch7/ch7_ceremonial_banner_pole.glb", Vector3(4.2, 0.24, -3.6), Vector3(0.0, -12.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(grove, "GroveStakeL", "res://assets/models/props_ch6/ch6_paku_bumi_stake.glb", Vector3(-3.2, 0.24, -0.4), Vector3(0.0, 18.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(grove, "GroveStakeR", "res://assets/models/props_ch6/ch6_paku_bumi_stake.glb", Vector3(3.2, 0.24, -0.4), Vector3(0.0, -18.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(grove, "GroveGuardianL", "res://assets/models/props_ch6/ch6_candi_gate_guardian.glb", Vector3(-4.4, 0.24, 5.2), Vector3(0.0, 16.0, 0.0), Vector3.ONE * 1.1)
+	ChapterHelpers.spawn_glb(grove, "GroveGuardianR", "res://assets/models/props_ch6/ch6_candi_gate_guardian.glb", Vector3(4.4, 0.24, 5.2), Vector3(0.0, -16.0, 0.0), Vector3.ONE * 1.1)
+	ChapterHelpers.spawn_glb(grove, "GroveWardL", "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", Vector3(-3.8, 2.4, 3.6), Vector3.ZERO, Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(grove, "GroveWardR", "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", Vector3(3.8, 2.4, 3.6), Vector3.ZERO, Vector3.ONE * 1.05)
 	ChapterHelpers.spawn_glb(grove, "RootOffering", "res://assets/models/props_ch1/ch1_ritual_offering.glb", Vector3(0.0, 0.30, -3.4), Vector3(0.0, 0.0, 0.0), Vector3.ONE * 1.2)
 	ChapterHelpers.spawn_glb(grove, "TwigTotemW", "res://assets/models/props_ch1/ch1_twig_totem.glb", Vector3(-4.4, 0.24, -1.6), Vector3(0.0, 35.0, 0.0), Vector3.ONE * 1.1)
-	ChapterHelpers.spawn_glb(grove, "SupplySatchel", "res://assets/models/props_ch2/ch2_polhut_field_pack.glb", Vector3(3.4, 0.94, -2.0), Vector3(0.0, -25.0, 0.0), Vector3.ONE * 1.15)
+	ChapterHelpers.spawn_glb(grove, "SupplySatchel", "res://assets/models/props_ch2/ch2_polhut_field_pack.glb", Vector3(3.4, 0.96, -2.0), Vector3(0.0, -25.0, 0.0), Vector3.ONE * 1.15)
+	ChapterHelpers.spawn_glb(grove, "BenchLantern", "res://assets/models/props_ch2/ch2_darma_broken_lantern.glb", Vector3(2.85, 0.96, -2.0), Vector3(0.0, 22.0, 0.0), Vector3.ONE * 1.0)
+	ChapterHelpers.spawn_glb(grove, "GroveStumpL", "res://assets/models/nature/nat_buttress_stump.glb", Vector3(-7.6, 0.0, 3.2), Vector3(0.0, 28.0, 0.0), Vector3.ONE * 1.15)
+	ChapterHelpers.spawn_glb(grove, "GroveStumpR", "res://assets/models/nature/nat_buttress_stump.glb", Vector3(7.6, 0.0, 3.2), Vector3(0.0, -28.0, 0.0), Vector3.ONE * 1.15)
+	ChapterHelpers.spawn_glb(grove, "GroveFallenLog", "res://assets/models/nature/nat_rotting_fallen_log.glb", Vector3(6.8, 0.0, -4.4), Vector3(0.0, 44.0, 0.0), Vector3.ONE * 1.15)
 
 	# Interactable #1: Ukiran Akar Silsilah Wono Peteng
 	ChapterHelpers.spawn_box(grove, "RootTablet", Vector3(0.0, 1.05, -4.5), Vector3(1.5, 1.8, 0.32), mat_stone, true)
@@ -91,4 +105,5 @@ static func build(parent: Node3D) -> void:
 	l_grove.shadow_enabled = false
 	grove.add_child(l_grove)
 
-	ChapterHelpers.apply_prop_cull(grove, 86.0, 1.2, 46.0)
+	ChapterHelpers.apply_prop_cull(grove, 64.0, 1.4, 28.0)
+	ChapterHelpers.apply_prop_cull(root, 64.0, 1.4, 30.0)

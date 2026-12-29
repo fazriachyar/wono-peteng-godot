@@ -841,21 +841,34 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 		furn_overrides, conc_mat, wood_mat, dark_wood_mat, metal_mat, dark_trim_mat,
 		office_wall_mat, ch5_wall_w, ch5_roof_w, bark_mat, glass_mat, paper_mat
 	)
-	_apply_hq_cull(detail_root, 58.0, 1.85, 22.0)
+	_apply_hq_cull(detail_root, 46.0, 2.0, 18.0)
 
 	# Optimasi DC & shadow hygiene untuk kompleks Kalirejo / Kantor Dinas / Pos Induk (nol ubah visual)
-	_apply_hq_cull(bldg, 82.0, 1.85, 24.0)
+	_apply_hq_cull(bldg, 68.0, 2.0, 20.0)
 	_cull_hq_interior_props(bldg)
-	_apply_hq_cull(ch5_warung, 52.0, 1.80, 22.0)
-	_apply_hq_cull(gate_n, 58.0, 1.65, 24.0)
+	_apply_hq_cull(ch5_warung, 46.0, 2.0, 18.0)
+	_apply_hq_cull(gate_n, 52.0, 1.8, 20.0)
 	for hq_ch: Node in hq_root.get_children():
 		var nm: String = String(hq_ch.name)
 		if nm.begins_with("ParkedCar_"):
-			_apply_hq_cull(hq_ch, 52.0, 1.75, 22.0)
+			_apply_hq_cull(hq_ch, 46.0, 1.85, 18.0)
 		elif nm.begins_with("HqVillageHouse_"):
-			_apply_hq_cull(hq_ch, 56.0 if is_ch1_day_mode else 40.0, 2.0, 22.0)
+			_apply_hq_cull(hq_ch, 46.0 if is_ch1_day_mode else 38.0, 2.4, 18.0)
 		elif nm == "KalirejoVillageLifeProps":
-			_apply_hq_cull(hq_ch, 40.0, 1.60, 20.0)
+			_apply_hq_cull(hq_ch, 34.0, 1.80, 16.0)
+		elif nm == "KalirejoBackFootpaths":
+			_apply_hq_cull(hq_ch, 36.0, 1.20, 22.0)
+		elif nm == "KalirejoHouseRandomLoot":
+			_apply_hq_cull(hq_ch, 24.0, 1.00, 16.0)
+		elif nm == "KalirejoCommunalWell":
+			_apply_hq_cull(hq_ch, 42.0, 1.40, 22.0)
+		elif nm == "KalirejoGangGapura":
+			_apply_hq_cull(hq_ch, 48.0, 1.40, 24.0)
+		elif nm == "KalirejoLivingLandscape":
+			for l_ch: Node in hq_ch.get_children():
+				var lnm: String = String(l_ch.name)
+				if lnm == "KalirejoSaungSawah" or lnm == "KalirejoSelaBorder" or lnm == "SawahScarecrow":
+					_apply_hq_cull(l_ch, 54.0, 1.40, 24.0)
 
 	if not is_ch1_day_mode:
 		# 3 Gerbang Sub-Zona Eksplorasi Pos Induk Kehutanan (PBR penuh, khusus Bab 5)
@@ -2977,11 +2990,11 @@ static func _build_kalirejo_back_footpaths(hq_root: Node3D) -> void:
 			var py: float = TerrainBuilder.height_at(cur_x, sway_z, false)
 			var p_mi: MeshInstance3D = WorldBuilder._spawn_box(fp_root, "WestBackPath_%d_%d" % [bi, step_n], Vector3(cur_x, py + 0.03, sway_z), Vector3(2.25, 0.07, 1.55), path_mat, false)
 			p_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			p_mi.visibility_range_end = 70.0
+			p_mi.visibility_range_end = 42.0
 			if step_n % 2 == 1:
 				var s_mi: MeshInstance3D = WorldBuilder._spawn_box(fp_root, "WestBackStep_%d_%d" % [bi, step_n], Vector3(cur_x, py + 0.055, sway_z), Vector3(0.55, 0.06, 0.44), step_mat, false)
 				s_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				s_mi.visibility_range_end = 48.0
+				s_mi.visibility_range_end = 26.0
 			cur_x -= 1.95
 			step_n += 1
 
