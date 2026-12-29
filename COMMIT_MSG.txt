@@ -1,6 +1,4 @@
-perf+art(ch4,ch6,ch7): v1.3.132 (v416 HOT_PATCH) overhaul prop GLB PBR hub utama Bab 4, 6, 7 & perketat culling Android
+perf+art(ch2b,world): v1.3.133 (v417 HOT_PATCH) overhaul prop GLB PBR Bab 2B & culling klaster Bab 1, 2, 3 Dukuh Sela
 
-- ch4_builder.gd: tambah 23 prop GLB PBR di gate selatan, depo loko, shelter, pos sinyal, 2 gerbong, dan terowongan; tambahkan apply_prop_cull untuk Ch4CarriageEast1/2 dan perketat jarak cull Android (50-66m / 24-30m)
-- ch6_builder.gd: tambah 28 prop GLB PBR di gerbang selatan, rawa boardwalk, 3 petilasan, dan gerbang candi utara; perketat culling Android (52-62m / 26-30m)
-- ch7_builder.gd: tambah 23 prop GLB PBR di pendopo inti, lingkar kaldera, gerbang selatan, dan 3 gerbang sub-zona; tambahkan apply_prop_cull pada 3 gerbang sub-zona Bab 7 dan perketat cull Android (56-66m / 28-32m)
-- Nol tambahan OmniLight3D, seluruh path GLB terverifikasi di disk
+- ch2b_passage_builder.gd: tambah 38 prop GLB PBR di mulut gua, lengkung pohon tumbang, gubuk patroli, ceruk jamur, papan jurang, abutment jembatan, patok batu utara, dan Gapura Dukuh Sela (total 52 GLB, 0 ekstra OmniLight3D); tambahkan culling BridgeConcretePiers & MushroomHollowProps
+- world_builder.gd: rapatkan fallback jarak cull Android pada _optimize_world_meshes (84m/50m/82m), tambah culling klaster Bab 1 (Halte, Gerbang Larangan, prop outdoor), Bab 2 (Jurang Akar, Rawa Kabut tanpa menyentuh SwampWaterPlane, Rimba Pembalak, CaveLabyrinth, tebing buntu), dan Bab 3 Dukuh Sela (48m/22m + gerbang sub-zona 58m/28m)

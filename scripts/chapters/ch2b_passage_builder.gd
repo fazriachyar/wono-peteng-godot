@@ -212,7 +212,14 @@ static func _build_cave_exit_portal(parent: Node3D, pos: Vector3, rock_mat: Mate
 	_add_box(grp, "CaveRightWall", Vector3(3.4, 2.4, 1.5), Vector3(2.8, 5.2, 5.5), rock_mat, true)
 	_add_box(grp, "CaveRoof", Vector3(0.0, 4.8, 1.5), Vector3(9.2, 2.2, 5.8), rock_mat, true)
 	_add_box(grp, "CaveBackSeal", Vector3(0.0, 2.2, 4.2), Vector3(6.8, 4.8, 1.2), rock_mat, true)
-	ChapterHelpers.apply_prop_cull(grp, 74.0, 0.85, 42.0)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch2/ch2_cave_stone_shrine.glb", Vector3(-4.2, 0.0, -1.6), Vector3(1.08, 1.08, 1.08), 0.32)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch2/ch2_cave_stone_shrine.glb", Vector3(4.2, 0.0, -1.6), Vector3(1.08, 1.08, 1.08), -0.32)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch1/ch1_ritual_offering.glb", Vector3(-2.2, 0.02, -1.2), Vector3(1.20, 1.20, 1.20), 0.25)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch1/ch1_twig_totem.glb", Vector3(3.1, 0.0, -2.4), Vector3(1.15, 1.15, 1.15), -0.4)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch2/ch2_darma_broken_lantern.glb", Vector3(2.0, 0.02, -0.9), Vector3(1.15, 1.15, 1.15), 0.85)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/nature/nat_mossy_boulder_a.glb", Vector3(-5.4, 0.0, -0.6), Vector3(1.15, 1.15, 1.15), 0.4)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/nature/nat_mossy_boulder_b.glb", Vector3(5.4, 0.0, -0.8), Vector3(1.15, 1.15, 1.15), -0.5)
+	ChapterHelpers.apply_prop_cull(grp, 62.0, 1.30, 30.0)
 
 
 static func _build_fallen_trunk_arch(parent: Node3D, pos: Vector3, bark_mat: Material, rock_mat: Material) -> void:
@@ -235,7 +242,12 @@ static func _build_fallen_trunk_arch(parent: Node3D, pos: Vector3, bark_mat: Mat
 	trunk.rotation_degrees = Vector3(8.0, 12.0, 82.0)
 	trunk.material_override = bark_mat
 	grp.add_child(trunk)
-	ChapterHelpers.apply_prop_cull(grp, 68.0, 0.85, 42.0)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/nature/nat_mossy_boulder_a.glb", Vector3(-4.4, 0.0, 1.4), Vector3(1.12, 1.12, 1.12), 0.5)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/nature/nat_mossy_boulder_b.glb", Vector3(4.6, 0.0, -1.4), Vector3(1.12, 1.12, 1.12), -0.6)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/nature/nat_buttress_stump.glb", Vector3(-5.2, 0.0, -1.2), Vector3(1.15, 1.15, 1.15), 0.35)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch1/ch1_twig_totem.glb", Vector3(2.8, 0.0, 1.3), Vector3(1.12, 1.12, 1.12), -0.25)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch2/ch2b_hanging_storm_lantern.glb", Vector3(0.0, 2.55, 0.05), Vector3(1.10, 1.10, 1.10), 0.0)
+	ChapterHelpers.apply_prop_cull(grp, 60.0, 1.30, 28.0)
 
 
 static func _build_old_shelter(parent: Node3D, pos: Vector3, wood_mat: Material, roof_mat: Material, glow_mat: Material) -> void:
@@ -267,15 +279,27 @@ static func _build_old_shelter(parent: Node3D, pos: Vector3, wood_mat: Material,
 	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch2/ch2_polhut_field_pack.glb", Vector3(-0.72, 0.54, -0.62), Vector3(1.10, 1.10, 1.10), 0.35)
 	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch1/ch1_darma_coffee_mug.glb", Vector3(0.62, 0.54, -0.58), Vector3(1.18, 1.18, 1.18), -0.4)
 	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch2/ch2_darma_broken_lantern.glb", Vector3(0.45, 0.02, 0.55), Vector3(1.20, 1.20, 1.20), 1.15)
-	ChapterHelpers.apply_prop_cull(grp, 64.0, 0.85, 38.0)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch2/ch2_campfire_kettle.glb", Vector3(-0.35, 0.02, 0.75), Vector3(1.08, 1.08, 1.08), 0.4)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch2/ch2_wooden_tool_crate.glb", Vector3(1.05, 0.0, -0.65), Vector3(0.95, 0.95, 0.95), -0.25)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/darma_logbook.glb", Vector3(0.05, 0.54, -0.62), Vector3(1.00, 1.00, 1.00), 0.22)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch1/ch1_rain_barrel.glb", Vector3(2.05, 0.0, -0.95), Vector3(1.02, 1.02, 1.02), 0.3)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch2/ch2_logger_meal_crate.glb", Vector3(-1.05, 0.0, 0.45), Vector3(0.96, 0.96, 0.96), 0.55)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/fuel_jerrycan.glb", Vector3(1.35, 0.0, 0.65), Vector3(1.05, 1.05, 1.05), -0.5)
+	ChapterHelpers.apply_prop_cull(grp, 56.0, 1.25, 26.0)
 
 
 static func _build_mushroom_hollow(parent: Node3D, rock_mat: Material, bark_mat: Material) -> void:
 	var hollow_center: Vector2 = Vector2(-18.0, 54.0)
 	var hy: float = TerrainBuilder.height_at(hollow_center.x, hollow_center.y, false)
-	# Batang kayu lapuk & batu lumut di ceruk jamur
-	_add_box(parent, "HollowLog", Vector3(hollow_center.x - 2.6, hy + 0.35, hollow_center.y + 1.4), Vector3(3.8, 0.65, 0.75), bark_mat, true)
-	_add_box(parent, "HollowRock", Vector3(hollow_center.x + 3.0, hy + 0.55, hollow_center.y - 1.8), Vector3(2.2, 1.3, 1.9), rock_mat, true)
+	# Batang kayu lapuk & batu lumut PBR di ceruk jamur
+	var hollow_grp: Node3D = Node3D.new()
+	hollow_grp.name = "MushroomHollowProps"
+	parent.add_child(hollow_grp)
+	WorldBuilder._try_spawn_glb(hollow_grp, "res://assets/models/nature/nat_rotting_fallen_log.glb", Vector3(hollow_center.x - 2.6, hy, hollow_center.y + 1.4), Vector3(1.15, 1.15, 1.15), 0.45)
+	WorldBuilder._try_spawn_glb(hollow_grp, "res://assets/models/nature/nat_mossy_boulder_a.glb", Vector3(hollow_center.x + 3.0, hy, hollow_center.y - 1.8), Vector3(1.18, 1.18, 1.18), -0.55)
+	WorldBuilder._try_spawn_glb(hollow_grp, "res://assets/models/nature/nat_buttress_stump.glb", Vector3(hollow_center.x - 3.6, hy, hollow_center.y - 2.2), Vector3(1.12, 1.12, 1.12), 0.8)
+	WorldBuilder._try_spawn_glb(hollow_grp, "res://assets/models/props_ch1/ch1_twig_totem.glb", Vector3(hollow_center.x + 2.6, hy, hollow_center.y + 2.2), Vector3(1.10, 1.10, 1.10), -0.3)
+	ChapterHelpers.apply_prop_cull(hollow_grp, 48.0, 1.20, 24.0)
 
 	var cap_mat: StandardMaterial3D = StandardMaterial3D.new()
 	cap_mat.albedo_color = Color(0.76, 0.56, 0.36)
@@ -347,7 +371,7 @@ static func _build_trail_cairn_post(parent: Node3D, pos: Vector3, rock_mat: Mate
 		bulb.position = Vector3(0.0, 1.82, 0.0)
 		bulb.material_override = glow_mat
 		grp.add_child(bulb)
-	ChapterHelpers.apply_prop_cull(grp, 54.0, 0.85, 36.0)
+	ChapterHelpers.apply_prop_cull(grp, 50.0, 1.25, 24.0)
 
 
 static func _build_stone_boundary_marker(parent: Node3D, pos: Vector3, rock_mat: Material, glow_mat: Material) -> void:
@@ -364,7 +388,8 @@ static func _build_stone_boundary_marker(parent: Node3D, pos: Vector3, rock_mat:
 	flame.position = Vector3(0.0, 1.40, 0.0)
 	flame.material_override = glow_mat
 	grp.add_child(flame)
-	ChapterHelpers.apply_prop_cull(grp, 54.0, 0.85, 36.0)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch1/ch1_ritual_offering.glb", Vector3(0.55, 0.02, 0.42), Vector3(1.05, 1.05, 1.05), 0.35)
+	ChapterHelpers.apply_prop_cull(grp, 50.0, 1.25, 24.0)
 
 
 static func _build_chasm_warning_sign(parent: Node3D, pos: Vector3, wood_mat: Material) -> void:
@@ -398,7 +423,10 @@ static func _build_chasm_warning_sign(parent: Node3D, pos: Vector3, wood_mat: Ma
 		lbl.position = Vector3(0.0, 1.82, 0.08)
 		grp.add_child(lbl)
 	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch1/ch1_twig_totem.glb", Vector3(-1.25, 0.0, 0.35), Vector3(1.15, 1.15, 1.15), 0.4)
-	ChapterHelpers.apply_prop_cull(grp, 52.0, 0.85, 34.0)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch2/ch2b_hanging_storm_lantern.glb", Vector3(0.75, 1.72, 0.14), Vector3(1.05, 1.05, 1.05), 0.0)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch2/ch2_wooden_tool_crate.glb", Vector3(1.35, 0.0, -0.35), Vector3(0.95, 0.95, 0.95), -0.3)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/nature/nat_mossy_boulder_b.glb", Vector3(-2.1, 0.0, -0.6), Vector3(1.05, 1.05, 1.05), 0.5)
+	ChapterHelpers.apply_prop_cull(grp, 50.0, 1.20, 24.0)
 
 
 static func _build_chasm_rim_boulders(parent: Node3D, rock_mat: Material, moss_mat: Material) -> void:
@@ -414,7 +442,7 @@ static func _build_chasm_rim_boulders(parent: Node3D, rock_mat: Material, moss_m
 			var mat_use: Material = rock_mat if (i % 3 != 0) else moss_mat
 			var b: Node3D = _add_box(parent, "RimBoulder", Vector3(bx, by + sz.y * 0.25, bz), sz, mat_use, true)
 			b.rotation_degrees = Vector3(rng.randf_range(-12.0, 12.0), rng.randf_range(0.0, 360.0), rng.randf_range(-12.0, 12.0))
-			ChapterHelpers.apply_prop_cull(b, 72.0, 1.8, 52.0)
+			ChapterHelpers.apply_prop_cull(b, 64.0, 1.8, 40.0)
 
 
 static func _build_dukuh_sela_gapura(parent: Node3D, pos: Vector3, rock_mat: Material, wood_mat: Material, glow_mat: Material, house_lights: Array[OmniLight3D]) -> void:
@@ -466,7 +494,15 @@ static func _build_dukuh_sela_gapura(parent: Node3D, pos: Vector3, rock_mat: Mat
 	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch2/ch2_cave_stone_shrine.glb", Vector3(4.1, 0.0, 1.25), Vector3(1.10, 1.10, 1.10), -0.32)
 	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch1/ch1_ritual_offering.glb", Vector3(-2.6, 0.02, 1.35), Vector3(1.30, 1.30, 1.30), 0.25)
 	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch1/ch1_ritual_offering.glb", Vector3(2.6, 0.02, 1.35), Vector3(1.30, 1.30, 1.30), -0.35)
-	ChapterHelpers.apply_prop_cull(grp, 78.0, 0.85, 44.0)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(-3.8, 0.0, 2.4), Vector3(1.02, 1.02, 1.02), 0.35)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(3.8, 0.0, 2.4), Vector3(1.02, 1.02, 1.02), -0.35)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch7/ch7_ceremonial_banner_pole.glb", Vector3(-5.4, 0.0, 0.8), Vector3(1.05, 1.05, 1.05), 0.0)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch7/ch7_ceremonial_banner_pole.glb", Vector3(5.4, 0.0, 0.8), Vector3(1.05, 1.05, 1.05), PI)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", Vector3(-2.6, 2.6, 0.82), Vector3(1.10, 1.10, 1.10), 0.0)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", Vector3(2.6, 2.6, 0.82), Vector3(1.10, 1.10, 1.10), 0.0)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch3/ch3_wooden_kentongan.glb", Vector3(-4.8, 0.0, 2.2), Vector3(1.05, 1.05, 1.05), 0.45)
+	WorldBuilder._try_spawn_glb(grp, "res://assets/models/nature/nat_mossy_boulder_a.glb", Vector3(6.2, 0.0, 2.0), Vector3(1.12, 1.12, 1.12), -0.4)
+	ChapterHelpers.apply_prop_cull(grp, 66.0, 1.30, 30.0)
 
 
 static func _override_bridge_concrete_anchors(node: Node, concrete_mat: Material) -> void:
@@ -493,8 +529,14 @@ static func _build_bridge_concrete_piers(parent: Node3D, origin: Vector3, concre
 			_add_box(grp, "ConcretePier", Vector3(sx, -7.2, z_anchor), Vector3(1.15, 12.6, 1.45), concrete_mat, false)
 			# Blok penahan kabel utama di kiri & kanan pintu jembatan
 			_add_box(grp, "CableAnchorBlock", Vector3(sx * 1.12, 0.55, z_anchor + end_sign * 1.15), Vector3(1.1, 1.35, 1.35), concrete_mat, true)
-		# Dinding beton penahan tanah di belakang abutment
+		# Dinding beton penahan tanah di belakang abutment + prop pengapit pintu jembatan
 		_add_box(grp, "RetainingWall", Vector3(0.0, -4.4, z_anchor + end_sign * 0.7), Vector3(5.6, 8.2, 1.2), concrete_mat, false)
+		var z_entry: float = z_anchor + end_sign * 1.5
+		WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(-2.65, -0.10, z_entry), Vector3(0.95, 0.95, 0.95), 0.3 * end_sign)
+		WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(2.65, -0.10, z_entry), Vector3(0.95, 0.95, 0.95), -0.3 * end_sign)
+		WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", Vector3(-2.05, 1.25, z_anchor + end_sign * 1.15), Vector3(1.05, 1.05, 1.05), 0.0 if end_sign > 0.0 else PI)
+		WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", Vector3(2.05, 1.25, z_anchor + end_sign * 1.15), Vector3(1.05, 1.05, 1.05), 0.0 if end_sign > 0.0 else PI)
+	ChapterHelpers.apply_prop_cull(grp, 74.0, 1.40, 34.0)
 
 
 static func _build_chasm_ravine_detail(parent: Node3D, ravine_mat: Material, rock_mat: Material, moss_mat: Material) -> void:

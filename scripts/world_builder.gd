@@ -323,8 +323,8 @@ static func _optimize_world_meshes(root: Node, chapter: GameManager.ChapterId) -
 					mi.visibility_range_end = 45.0
 					mi.visibility_range_end_margin = 5.0
 			elif mi.visibility_range_end <= 0.0:
-				mi.visibility_range_end = 125.0
-				mi.visibility_range_end_margin = 10.0
+				mi.visibility_range_end = 84.0 if is_mob_os else 125.0
+				mi.visibility_range_end_margin = 8.0 if is_mob_os else 10.0
 			continue
 		var in_pos_interior: bool = is_ch1_pos and absf(rel_pos.x) < 4.30 and rel_pos.z > -5.10 and rel_pos.z < 3.65
 		if in_pos_interior and max_dim < 0.85:
@@ -346,12 +346,12 @@ static func _optimize_world_meshes(root: Node, chapter: GameManager.ChapterId) -
 			if is_mob_os and max_dim < 2.6:
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if mi.visibility_range_end <= 0.0:
-				mi.visibility_range_end = 64.0
-				mi.visibility_range_end_margin = 6.0
+				mi.visibility_range_end = 50.0 if is_mob_os else 64.0
+				mi.visibility_range_end_margin = 5.0 if is_mob_os else 6.0
 		elif max_dim < 42.0:
 			if mi.visibility_range_end <= 0.0:
-				mi.visibility_range_end = 115.0
-				mi.visibility_range_end_margin = 8.0
+				mi.visibility_range_end = 82.0 if is_mob_os else 115.0
+				mi.visibility_range_end_margin = 7.0 if is_mob_os else 8.0
 
 
 static func build_chapter_1(parent: Node3D) -> Dictionary:
@@ -1020,6 +1020,15 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 		parent, base_y, fy, gate_y, halte_y, patok_coords,
 		wood_mat, aged_wood_mat, table_wood_mat, concrete_mat
 	)
+	# i) Optimasi culling klaster Bab 1 (Halte, Gerbang Hutan Larangan, & prop outdoor tanpa menyentuh interior Pos)
+	for ch1_n: Node in parent.get_children():
+		var nm1: String = String(ch1_n.name)
+		if nm1 == "HalteDesaBusStop":
+			ChapterHelpers.apply_prop_cull(ch1_n, 56.0, 1.35, 26.0)
+		elif nm1.contains("ForbiddenGate") or nm1.contains("NorthGate"):
+			ChapterHelpers.apply_prop_cull(ch1_n, 64.0, 1.35, 28.0)
+		elif nm1.begins_with("Patok") or nm1.begins_with("ForestMushroom") or nm1.begins_with("Ch1Outdoor"):
+			ChapterHelpers.apply_prop_cull(ch1_n, 48.0, 1.25, 24.0)
 	return result
 
 
@@ -1449,6 +1458,9 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 				Vector3(0.0, float(ci) * 0.45, 0.0),
 				rock_mat, true
 			)
+			var dead_n: Node = parent.get_node_or_null("NorthDeadEndCliff_%d" % ci)
+			if dead_n != null:
+				ChapterHelpers.apply_prop_cull(dead_n, 64.0, 1.50, 32.0)
 	return result
 
 
@@ -1704,6 +1716,7 @@ static func _build_jurang_akar_props(parent: Node3D) -> void:
 	var off_jx: float = TerrainBuilder.ch2_trail_x(-18.0) - 3.4
 	var off_jy: float = TerrainBuilder.height_at(off_jx, -18.0, true)
 	_try_spawn_glb(root_node, "res://assets/models/props_ch1/ch1_ritual_offering.glb", Vector3(off_jx, off_jy + 0.02, -18.0), Vector3(1.30, 1.30, 1.30), 0.45)
+	ChapterHelpers.apply_prop_cull(root_node, 56.0, 1.35, 26.0)
 
 
 static func _build_rawa_kabut_props(parent: Node3D, wood_mat: Material, bark_mat: Material) -> void:
@@ -1807,6 +1820,9 @@ static func _build_rawa_kabut_props(parent: Node3D, wood_mat: Material, bark_mat
 	var r_pack_y: float = TerrainBuilder.height_at(r_pack_x, 24.0, true)
 	_try_spawn_glb(swamp_root, "res://assets/models/props_ch2/ch2_polhut_field_pack.glb", Vector3(r_pack_x, r_pack_y + 0.02, 23.4), Vector3(1.20, 1.20, 1.20), -0.45)
 	_try_spawn_glb(swamp_root, "res://assets/models/props_ch2/ch2_darma_broken_lantern.glb", Vector3(r_pack_x - 0.85, r_pack_y + 0.02, 24.55), Vector3(1.25, 1.25, 1.25), 1.1)
+	for sn_sw: Node in swamp_root.get_children():
+		if sn_sw.name != "SwampWaterPlane":
+			ChapterHelpers.apply_prop_cull(sn_sw, 54.0, 1.35, 26.0)
 
 
 static func _build_rimba_pembalak_props(parent: Node3D, bark_mat: Material, wood_mat: Material) -> void:
@@ -1944,6 +1960,7 @@ static func _build_rimba_pembalak_props(parent: Node3D, bark_mat: Material, wood
 		fire_pit.position = Vector3(0.0, 0.08, 0.0)
 		fire_pit.material_override = ash_mat
 		camp.add_child(fire_pit)
+	ChapterHelpers.apply_prop_cull(log_root, 54.0, 1.35, 26.0)
 
 
 
@@ -2059,6 +2076,7 @@ static func _build_cave_labyrinth(parent: Node3D, cave_y: float, cave_mat: Mater
 	# Remah jejak Pak Darma di tikungan labirin gua (lentera jatuh & tas lapangan)
 	_try_spawn_glb(cave_root, "res://assets/models/props_ch2/ch2_darma_broken_lantern.glb", Vector3(-10.2, cave_y + 0.02, 86.4), Vector3(1.25, 1.25, 1.25), 0.7)
 	_try_spawn_glb(cave_root, "res://assets/models/props_ch2/ch2_polhut_field_pack.glb", Vector3(11.6, cave_y + 0.02, 105.6), Vector3(1.20, 1.20, 1.20), -0.8)
+	ChapterHelpers.apply_prop_cull(cave_root, 48.0, 1.30, 24.0)
 
 
 static func _spawn_cave_wall(
@@ -4649,12 +4667,15 @@ static func build_chapter_3(parent: Node3D) -> Dictionary:
 		"\"Kami tidak pernah mengungsi... kami diambil satu per satu saat malam turun...\"",
 		12.5
 	)
-	# Optimasi DC & shadow hygiene Dukuh Sela Bab 3 (nol ubah visual di kabut malam)
+	# Optimasi DC & shadow hygiene Dukuh Sela Bab 3 (termasuk gerbang sub-zona, nol ubah visual di kabut malam)
 	for ch3_n: Node in parent.get_children():
 		var nm3: String = String(ch3_n.name)
-		if nm3 == "TerrainMesh" or nm3.begins_with("Water") or nm3.begins_with("Phantom") or nm3.begins_with("Ch3SubGate"):
+		if nm3 == "TerrainMesh" or nm3.begins_with("Water") or nm3.begins_with("Phantom"):
 			continue
-		ChapterHelpers.apply_prop_cull(ch3_n, 54.0, 1.75, 24.0)
+		if nm3.begins_with("Ch3SubGate"):
+			ChapterHelpers.apply_prop_cull(ch3_n, 58.0, 1.35, 28.0)
+		else:
+			ChapterHelpers.apply_prop_cull(ch3_n, 48.0, 1.65, 22.0)
 	result["npcs"] = npcs
 	return result
 
