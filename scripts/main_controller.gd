@@ -2517,10 +2517,10 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			subtitle = "Bima: \"Tunggu... di berkas ini nama Pak Darma nggak ada di daftar cuti. Terus ini tulisan tangannya: cek laci nakas pos. Eh, ada langkah kaki! Cepat balik ke halte!\""
 		"ch1_day4_halte_farewell":
 			_story_cs_duration = 47.4
-			var hy_fw: float = _kalirejo_surface_y(-4.1, 27.9)
-			var b_fw_pos: Vector3 = Vector3(-4.85, _kalirejo_surface_y(-4.85, 27.85), 27.85)
-			var j_fw_pos: Vector3 = Vector3(-3.35, _kalirejo_surface_y(-3.35, 27.95), 27.95)
-			var s_fw_pos: Vector3 = Vector3(-3.85, _kalirejo_surface_y(-3.85, 28.45), 28.45)
+			var hy_fw: float = _kalirejo_surface_y(-4.2, 29.2)
+			var b_fw_pos: Vector3 = Vector3(-4.95, _kalirejo_surface_y(-4.95, 29.05), 29.05)
+			var j_fw_pos: Vector3 = Vector3(-3.25, _kalirejo_surface_y(-3.25, 29.05), 29.05)
+			var s_fw_pos: Vector3 = Vector3(-3.85, _kalirejo_surface_y(-3.85, 29.35), 29.35)
 			_spawn_story_bima(b_fw_pos, atan2(j_fw_pos.x - b_fw_pos.x, j_fw_pos.z - b_fw_pos.z), "idle")
 			if _ch1_sub_npcs.has("jaka") and _ch1_sub_npcs["jaka"] is Dictionary:
 				var j_fw_nd: Node3D = _ch1_sub_npcs["jaka"].get("node", null) as Node3D
@@ -2541,7 +2541,8 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_farewell_jaka.ogg", -1.0)
 			subtitle = "Jaka: \"Bim, kita sampai sini dulu ya. Makasih banyak tadi sudah ditemani sampai ke sawah. Aku sama Sari mau cari penginapan dulu di sekitar Kalirejo, sekalian cari info lain soal Pak Darma. Kamu hati-hati ya di jalan, sebentar lagi bus sore lewat tuh.\""
 		"ch1_bus_return_post":
-			_story_cs_duration = 8.7
+			var is_day4_ret: bool = (GameManager.current_day == 4)
+			_story_cs_duration = 10.2 if is_day4_ret else 8.7
 			var hy_r: float = TerrainBuilder.height_at(-4.2, 29.8, false)
 			_ch1_transit_bus = _build_intro_bus()
 			_ch1_transit_bus.position = Vector3(-24.0, TerrainBuilder.height_at(-24.0, 25.8, false) + 0.06, 25.8)
@@ -2550,8 +2551,12 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			_story_cs_cam_end = Vector3(1.2, hy_r + 1.72, 30.4)
 			_story_cs_look_start = Vector3(-4.5, hy_r + 1.4, 25.8)
 			_story_cs_look_end = Vector3(-1.8, hy_r + 1.4, 25.8)
-			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day5_bus_return.ogg", -1.0)
-			subtitle = "Bima: \"Akhirnya bus arah balik datang juga. Harus cepat pulang ke pos sebelum Pak Hendra sadar aku tadi bongkar meja Pak Darma.\""
+			if is_day4_ret:
+				AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day4_bus_return.ogg", -1.0)
+				subtitle = "Bima: \"Akhirnya bus arah balik datang juga. Untung busi gensetnya sudah dapat, jadi aku bisa cepat balik ke pos sebelum hujan turun.\""
+			else:
+				AudioManager.play_voice("res://assets/audio/voices/voice_ch1_day5_bus_return.ogg", -1.0)
+				subtitle = "Bima: \"Akhirnya bus arah balik datang juga. Harus cepat pulang ke pos sebelum Pak Hendra sadar aku tadi bongkar meja Pak Darma.\""
 		"ch1_day6_halte_note":
 			_story_cs_duration = 23.5
 			var hy6: float = TerrainBuilder.height_at(-2.2, 58.6, false)
@@ -7625,6 +7630,12 @@ func _kalirejo_surface_y(x: float, z: float) -> float:
 	if absf(x) <= 12.2 and absf(z) <= 12.2:
 		var office_slab_y: float = TerrainBuilder.height_at(0.0, 0.0, false) + 0.32
 		return maxf(ty, office_slab_y)
+	if x >= -6.9 and x <= -1.5 and z >= 28.4 and z <= 31.2:
+		var halte_slab_y: float = TerrainBuilder.height_at(-4.2, 29.8, false) + 0.16
+		return maxf(ty, halte_slab_y)
+	if absf(x) <= 3.3 and z >= 27.9 and z <= 37.7:
+		var walkway_slab_y: float = TerrainBuilder.height_at(0.0, 0.0, false) + 0.10
+		return maxf(ty, walkway_slab_y)
 	if absf(x) <= 5.95 and z >= 36.2 and z <= 44.4:
 		var warung_slab_y: float = TerrainBuilder.height_at(0.0, 40.5, false) + 0.24
 		return maxf(ty, warung_slab_y)

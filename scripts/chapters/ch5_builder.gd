@@ -496,9 +496,9 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 	for px: float in [-6.3, -2.1]:
 		ChapterHelpers.spawn_box(hq_root, "HqHaltePost_%d" % int(px * 10), Vector3(px, ch5_hy + 1.38, 28.75), Vector3(0.12, 2.66, 0.12), dark_trim_mat, true)
 		ChapterHelpers.spawn_box(hq_root, "HqHalteRearPost_%d" % int(px * 10), Vector3(px, ch5_hy + 1.48, 30.90), Vector3(0.12, 2.84, 0.12), dark_trim_mat, true)
-	WorldBuilder._spawn_box(hq_root, "HqHalteSignFrame", Vector3(-4.2, ch5_hy + 3.22, 28.72), Vector3(2.55, 1.38, 0.09), dark_trim_mat, false)
-	WorldBuilder._spawn_textured_quad(hq_root, "HqHalteSignNorth", Vector3(-4.2, ch5_hy + 3.22, 28.66), Vector2(2.42, 1.28), 180.0, desa_sign_mat)
-	WorldBuilder._spawn_textured_quad(hq_root, "HqHalteSignSouth", Vector3(-4.2, ch5_hy + 3.22, 28.78), Vector2(2.42, 1.28), 0.0, desa_sign_mat)
+	WorldBuilder._spawn_box(hq_root, "HqHalteSignFrame", Vector3(-4.2, ch5_hy + 3.62, 28.72), Vector3(2.55, 1.38, 0.09), dark_trim_mat, false)
+	WorldBuilder._spawn_textured_quad(hq_root, "HqHalteSignNorth", Vector3(-4.2, ch5_hy + 3.62, 28.66), Vector2(2.42, 1.28), 180.0, desa_sign_mat)
+	WorldBuilder._spawn_textured_quad(hq_root, "HqHalteSignSouth", Vector3(-4.2, ch5_hy + 3.62, 28.78), Vector2(2.42, 1.28), 0.0, desa_sign_mat)
 	if is_ch1_day_mode:
 		WorldBuilder._spawn_invisible_interactable(
 			hq_root, "DesaBusReturnObj", "Naik Bus Kembali ke Pos Sektor IV", "ch1_bus_return_post",

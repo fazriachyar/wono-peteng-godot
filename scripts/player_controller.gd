@@ -676,7 +676,7 @@ func rotate_look(yaw_delta: float, pitch_delta: float) -> void:
 
 
 func is_shoulder_flashlight_mode() -> bool:
-	return int(GameManager.current_chapter) >= int(GameManager.ChapterId.CHAPTER_2)
+	return int(GameManager.current_chapter) >= int(GameManager.ChapterId.CHAPTER_2) and not GameManager.ch2_day_patrol_mode
 
 
 func reset_after_cutscene() -> void:
@@ -2045,9 +2045,9 @@ func _build_tps_equipment_attachments() -> void:
 				_tps_shoulder_flashlight = sf_ps.instantiate() as Node3D
 				if _tps_shoulder_flashlight != null:
 					_tps_shoulder_flashlight.name = "TpsShoulderFlashlight"
-					_tps_shoulder_flashlight.position = Vector3(0.115, 0.105, 0.115)
+					_tps_shoulder_flashlight.position = Vector3(0.165, 0.145, 0.145)
 					_tps_shoulder_flashlight.rotation_degrees = Vector3(-4.0, 0.0, 0.0)
-					_tps_shoulder_flashlight.scale = Vector3(1.0, 1.0, 1.0)
+					_tps_shoulder_flashlight.scale = Vector3(0.85, 0.85, 0.85)
 					_tps_shoulder_flashlight.visible = false
 					bp_anchor.add_child(_tps_shoulder_flashlight)
 					_set_tps_visual_layers(_tps_shoulder_flashlight)

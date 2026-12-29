@@ -585,7 +585,7 @@ static func build_house(
 			s_roof.rotation_degrees.z = 14.0
 			WorldBuilder._spawn_box(h, "SideShedBench", Vector3(shed_x - 0.22, fy + 0.36, -0.4), Vector3(0.38, 0.06, 1.48), wood_m, true)
 
-	_spawn_house_interior_and_porch_details(h, interior_root, bw, bd, fy, hw, porch_d, main_door_x, mc)
+	_spawn_house_interior_and_porch_details(h, interior_root, v, bw, bd, fy, hw, porch_d, main_door_x, mc)
 	_spawn_lightweight_pendant(h, "PorchPendant", Vector3(main_door_x, fy + hw - 0.46, half_d + porch_d * 0.46), fy + hw - 0.04, mc["shade"], bulb_m)
 	_spawn_lightweight_pendant(interior_root, "HallPendant", Vector3(main_door_x * 0.5, fy + hw - 0.48, bd * 0.14), fy + hw - 0.04, mc["shade"], bulb_m)
 
@@ -669,9 +669,12 @@ static func build_ruko(
 	WorldBuilder._spawn_box(r, "FrontPierR", Vector3(half_w - front_pier_w * 0.5, fy + hw1 * 0.5, half_d), Vector3(front_pier_w, hw1, wt), wall_m, true)
 	WorldBuilder._spawn_box(r, "FrontHeader", Vector3(0.0, fy + 2.88, half_d), Vector3(3.8, 0.94, wt), wall_m, true)
 
-	# Kanopi warna ruko + Papan Nama Toko 3D bertekstur Gemini (menggantikan kotak polos + Label3D)
-	var awn: MeshInstance3D = WorldBuilder._spawn_box(r, "RukoAwning", Vector3(0.0, fy + 2.75, half_d + porch_d * 0.62), Vector3(bw + 0.30, 0.10, porch_d + 0.55), awn_m, false)
-	awn.rotation_degrees.x = 16.0
+	# Kanopi warna ruko solid menempel di bawah dak balkon + penyangga besi (anti-melayang)
+	var awn: MeshInstance3D = WorldBuilder._spawn_box(r, "RukoAwning", Vector3(0.0, fy + 2.96, half_d + porch_d * 0.48), Vector3(bw + 0.12, 0.14, porch_d + 0.14), awn_m, false)
+	awn.rotation_degrees.x = 9.0
+	for bsx: float in [-half_w + 0.25, half_w - 0.25]:
+		var brk: MeshInstance3D = WorldBuilder._spawn_box(r, "AwningBracket_%d" % int(bsx * 10), Vector3(bsx, fy + 2.72, half_d + porch_d * 0.36), Vector3(0.09, 0.09, porch_d * 0.78), mc["wood_beam"], false)
+		brk.rotation_degrees.x = -24.0
 	var ruko_sign_mat: Material = _pick_shop_sign_mat(mc, sign_text)
 	var sb_w: float = minf(bw * 0.84, 5.2)
 	var sb_h: float = 1.24
@@ -971,21 +974,65 @@ static func _spawn_kitchen_counter(
 
 
 static func _spawn_house_interior_and_porch_details(
-	h: Node3D, interior_root: Node3D, bw: float, bd: float, fy: float, hw: float,
+	h: Node3D, interior_root: Node3D, v: int, bw: float, bd: float, fy: float, hw: float,
 	porch_d: float, main_door_x: float, mc: Dictionary
 ) -> void:
 	var half_w: float = bw * 0.5
 	var half_d: float = bd * 0.5
-	# 1. Hiasan dinding ruang tamu (kalender Jawa + lukisan gunung + siluet keluarga, tekstur Gemini)
-	_spawn_textured_panel(interior_root, "LivingWallDecor", Vector3(half_w - 0.16, fy + 1.72, bd * 0.16), Vector2(1.48, 0.84), -90.0, mc["wall_decor"])
-	# 2. Lemari bufet kayu jati & teko teh di dinding belakang/samping ruang tamu
-	var buf_x: float = half_w - 0.42
-	var buf_z: float = -bd * 0.12
-	WorldBuilder._spawn_box(interior_root, "LivingBufet", Vector3(buf_x, fy + 0.44, buf_z), Vector3(0.46, 0.88, 1.18), mc["wood_teak"], true)
-	WorldBuilder._spawn_box(interior_root, "LivingBufetCloth", Vector3(buf_x, fy + 0.895, buf_z), Vector3(0.42, 0.02, 0.92), mc["blanket_a"], false)
-	_spawn_cylinder_prop(interior_root, "LivingTeapot", Vector3(buf_x, fy + 0.905, buf_z - 0.16), 0.08, 0.16, mc["clay_pot"])
-	_spawn_cylinder_prop(interior_root, "LivingCupA", Vector3(buf_x + 0.04, fy + 0.905, buf_z + 0.12), 0.04, 0.09, mc["pillow"])
-	_spawn_cylinder_prop(interior_root, "LivingCupB", Vector3(buf_x - 0.06, fy + 0.905, buf_z + 0.24), 0.04, 0.09, mc["pillow"])
+	# 1. Hiasan dinding ruang tamu berbingkai rapi (posisi per varian agar NOL menimpa pintu/jendela/sekat!)
+	var wd_pos: Vector3 = Vector3(half_w - 0.145, fy + 1.72, 1.05)
+	var wd_yaw: float = -90.0
+	var wd_sz: Vector2 = Vector2(1.14, 0.64)
+	var buf_pos: Vector3 = Vector3(half_w - 0.42, fy + 0.44, -0.65)
+	var buf_rot_90: bool = false
+	match v:
+		0:
+			# Dinding kanan area makan belakang (bebas jendela cz=0.25 & sekat PartRSouth z=-bd*0.12)
+			wd_pos = Vector3(half_w - 0.145, fy + 1.72, -half_d + 1.25)
+			wd_yaw = -90.0
+			# Bufet menempel sisi selatan sekat PartRSouth menghadap ruang makan
+			buf_pos = Vector3(half_w - 1.15, fy + 0.44, -bd * 0.12 - 0.34)
+			buf_rot_90 = true
+		1:
+			# Dinding kiri ruang tamu depan (bebas jendela kiri cz=-0.55)
+			wd_pos = Vector3(-half_w + 0.145, fy + 1.72, half_d - 1.05)
+			wd_yaw = 90.0
+			# Bufet menempel dinding sekat kamar tidur menghadap ruang tamu
+			buf_pos = Vector3(-half_w + 0.95, fy + 0.44, -bd * 0.04 + 0.34)
+			buf_rot_90 = true
+		2:
+			# Dinding kanan bagian depan di luar bukaan SideDoor (cz=0.20, w=1.16 -> tepi di z=0.78)
+			wd_pos = Vector3(half_w - 0.145, fy + 1.72, half_d - 0.95)
+			wd_yaw = -90.0
+			buf_pos = Vector3(half_w - 0.42, fy + 0.44, half_d - 0.95)
+			buf_rot_90 = false
+		3:
+			# Dinding kanan bagian belakang (bebas jendela cz=0.25 & LongTable3 di z=0.15)
+			wd_pos = Vector3(half_w - 0.145, fy + 1.72, -half_d + 1.25)
+			wd_yaw = -90.0
+			buf_pos = Vector3(half_w - 0.42, fy + 0.44, -half_d + 1.25)
+			buf_rot_90 = false
+		_:
+			# Tipe 4 (WallRightSolid tanpa pintu/jendela)
+			wd_pos = Vector3(half_w - 0.145, fy + 1.72, 1.15)
+			wd_yaw = -90.0
+			buf_pos = Vector3(half_w - 0.42, fy + 0.44, -0.65)
+			buf_rot_90 = false
+	# Bingkai kayu presisi di belakang panel agar gambar tidak pernah overflow dari frame
+	var wd_frame_off: Vector3 = Vector3(0.02, 0.0, 0.0) if wd_yaw < 0.0 else Vector3(-0.02, 0.0, 0.0)
+	WorldBuilder._spawn_box(interior_root, "LivingWallDecorFrame", wd_pos + wd_frame_off, Vector3(0.035, wd_sz.y + 0.08, wd_sz.x + 0.08), mc["wood_beam"], false)
+	_spawn_textured_panel(interior_root, "LivingWallDecor", wd_pos, wd_sz, wd_yaw, mc["wall_decor"])
+	# 2. Lemari bufet kayu jati & teko teh
+	var buf_sz: Vector3 = Vector3(1.10, 0.88, 0.44) if buf_rot_90 else Vector3(0.44, 0.88, 1.10)
+	var cloth_sz: Vector3 = Vector3(0.88, 0.02, 0.38) if buf_rot_90 else Vector3(0.38, 0.02, 0.88)
+	WorldBuilder._spawn_box(interior_root, "LivingBufet", buf_pos, buf_sz, mc["wood_teak"], true)
+	WorldBuilder._spawn_box(interior_root, "LivingBufetCloth", Vector3(buf_pos.x, fy + 0.895, buf_pos.z), cloth_sz, mc["blanket_a"], false)
+	var tea_off: Vector3 = Vector3(-0.16, 0.0, 0.0) if buf_rot_90 else Vector3(0.0, 0.0, -0.16)
+	var cup_a_off: Vector3 = Vector3(0.12, 0.0, 0.04) if buf_rot_90 else Vector3(0.04, 0.0, 0.12)
+	var cup_b_off: Vector3 = Vector3(0.24, 0.0, -0.05) if buf_rot_90 else Vector3(-0.05, 0.0, 0.24)
+	_spawn_cylinder_prop(interior_root, "LivingTeapot", Vector3(buf_pos.x, fy + 0.905, buf_pos.z) + tea_off, 0.08, 0.16, mc["clay_pot"])
+	_spawn_cylinder_prop(interior_root, "LivingCupA", Vector3(buf_pos.x, fy + 0.905, buf_pos.z) + cup_a_off, 0.04, 0.09, mc["pillow"])
+	_spawn_cylinder_prop(interior_root, "LivingCupB", Vector3(buf_pos.x, fy + 0.905, buf_pos.z) + cup_b_off, 0.04, 0.09, mc["pillow"])
 	# 3. Detail Teras Depan (di SISI berlawanan dari pintu utama agar NOL menghalangi pintu!)
 	var side_s: float = -1.0 if main_door_x >= 0.0 else 1.0
 	var bench_x: float = side_s * (half_w - 1.15)

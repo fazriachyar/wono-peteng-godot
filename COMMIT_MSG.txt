@@ -1,1 +1,1 @@
-v1.3.141 (v425): perbaiki bug Patroli Siang Hutan Larangan yang langsung snap ke 03:45 malam di frame pertama _process game_manager.gd + auto-heal save lama
+v1.3.142 (v426): fix senter bahu TPS & patroli siang, bebaskan pohon di kayu tumbang, fix papan halte & kaki Sari, rapikan kanopi ruko, voiceline khusus pulang bus Day 4, dan tata ulang hiasan dinding berbingkai + bufet rumah warga

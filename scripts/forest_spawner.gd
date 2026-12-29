@@ -1378,6 +1378,14 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 			return true
 		if x <= -2.0 and x >= -49.5 and absf(z - TerrainBuilder.ch1_shortcut_z(x)) < 3.6:
 			return true
+		# Bebaskan pohon dari semua titik kayu tumbang tebang Bab 1 (halaman, patroli, & susulan Hari 3/4)
+		for log_pt: Vector2 in [
+			Vector2(-3.8, 12.5), Vector2(4.6, 16.0), Vector2(-6.5, -1.5), Vector2(6.8, 7.2), Vector2(-4.4, -10.5), Vector2(3.8, -11.5),
+			Vector2(-15.5, 19.5), Vector2(16.5, 8.5), Vector2(-18.0, -24.0), Vector2(14.0, -14.5), Vector2(-12.5, 4.5),
+			Vector2(-5.2, 22.0), Vector2(5.8, 25.5), Vector2(-2.2, 27.0), Vector2(-9.5, -18.0), Vector2(9.2, -21.0), Vector2(0.5, -24.5),
+		]:
+			if Vector2(x - log_pt.x, z - log_pt.y).length() < 2.85:
+				return true
 	return false
 
 
