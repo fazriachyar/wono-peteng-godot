@@ -72,6 +72,8 @@ var _last_eye_energy: float = -1.0
 
 func _ready() -> void:
 	_build_boss_mesh()
+	if not GameManager.noise_emitted.is_connected(_on_noise_emitted):
+		GameManager.noise_emitted.connect(_on_noise_emitted)
 	_build_hit_interactable()
 	_build_healthbar_3d()
 	if QuestManager.ch7_boss_defeated:
@@ -945,6 +947,28 @@ func _process(delta: float) -> void:
 func _exit_tree() -> void:
 	if Engine.time_scale < 0.99:
 		Engine.time_scale = 1.0
+	if GameManager.noise_emitted.is_connected(_on_noise_emitted):
+		GameManager.noise_emitted.disconnect(_on_noise_emitted)
+
+
+func _on_noise_emitted(pos: Vector3, radius: float, source_type: String) -> void:
+	if current_state == BossState.DEAD or current_state == BossState.STUNNED or current_state == BossState.RETREAT:
+		return
+	if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_7:
+		return
+	var d_xz: float = Vector2(pos.x - global_position.x, pos.z - global_position.z).length()
+	var hear_r: float = maxf(radius, 30.0) if source_type == "distraction_stone" else radius
+	if d_xz > hear_r:
+		return
+	if current_state == BossState.PATROL or current_state == BossState.RECOVER or (current_state == BossState.HUNT and source_type == "distraction_stone" and not can_detect_player()):
+		_last_known_pos = pos
+		_has_last_known = true
+		_investigate_timer = 7.0 if source_type == "distraction_stone" else 4.5
+		_scan_pause = 0.0
+		_is_recovering = false
+		current_state = BossState.PATROL
+		if source_type == "distraction_stone":
+			_play_roar_3d(-6.0)
 
 
 func _trigger_hit_stop(duration_sec: float) -> void:

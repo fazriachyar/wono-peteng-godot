@@ -31,6 +31,8 @@ var _current_anim: String = ""
 
 var _noise_investigate_pos: Vector3 = Vector3.ZERO
 var _noise_investigate_timer: float = 0.0
+var _flash_dazzle_timer: float = 0.0
+var _flash_dazzle_cd: float = 0.0
 
 
 func _ready() -> void:
@@ -158,6 +160,8 @@ func _physics_process(delta: float) -> void:
 
 	_pulse_time += delta
 	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
+	_flash_dazzle_timer = maxf(0.0, _flash_dazzle_timer - delta)
+	_flash_dazzle_cd = maxf(0.0, _flash_dazzle_cd - delta)
 	_voice_timer -= delta
 
 	var broken_boost: float = float(GameManager.ch6_patok_broken) * 0.65
@@ -234,6 +238,22 @@ func _physics_process(delta: float) -> void:
 		speed = clampf(2.0 + broken_boost * 0.4, 1.8, 3.2) * adapt_mult
 		if Vector2(move_target.x - global_position.x, move_target.z - global_position.z).length() < 2.4:
 			_patrol_idx = (_patrol_idx + 1) % PATROL_POINTS.size()
+
+	# Efek silau singkat dari Sorot Fokus Senter (v407/v410) pada Pengintai Rawa
+	if flashlight_on and GameManager.is_flashlight_focused and _flash_dazzle_cd <= 0.0 and flat_dist < 14.0 and _player.camera != null:
+		var cam_fwd: Vector3 = -_player.camera.global_transform.basis.z.normalized()
+		var to_stalker: Vector3 = ((global_position + Vector3(0.0, 1.5, 0.0)) - _player.camera.global_position).normalized()
+		if cam_fwd.dot(to_stalker) >= 0.84:
+			_flash_dazzle_timer = 2.4
+			_flash_dazzle_cd = 9.0
+			GameManager.trigger_haptic(20)
+			GameManager.push_notification("Sosok Silau!", "Sorot fokus senter memperlambat Pengintai Rawa sesaat!", 2.2)
+	if _flash_dazzle_timer > 0.0:
+		speed *= 0.35
+		if is_instance_valid(_eye_light):
+			_eye_light.light_color = Color(1.0, 0.90, 0.65)
+			_eye_light.light_energy = 1.9 + sin(_pulse_time * 22.0) * 0.55
+			_last_eye_state = -1
 
 	if _attack_windup_timer > 0.0:
 		move_target = _player.global_position

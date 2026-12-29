@@ -636,17 +636,19 @@ func _process(delta: float) -> void:
 		var low_stam_t: float = clampf((30.0 - GameManager.stamina) / 30.0, 0.0, 1.0) * 0.24
 		var low_hung_t: float = (clampf((25.0 - GameManager.hunger) / 25.0, 0.0, 1.0) * 0.22) if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 else 0.0
 		var base_t: float = clampf((GameManager.horror_tension - 0.35) / 0.65, 0.0, 1.0) * 0.44
-		var beat: float = 0.84 + 0.16 * sin(Time.get_ticks_msec() * (0.0110 if low_hp_t > 0.35 else 0.0072))
-		var danger_t: float = maxf(maxf(low_hp_t * 0.72, base_t), maxf(low_stam_t, low_hung_t)) * beat + _vignette_pulse * 0.52
-		if _vignette_rect != null and GameManager.gfx_low_fx and danger_t < 0.08 and _vignette_pulse < 0.02:
+		var hide_t: float = 0.56 if GameManager.is_hiding else 0.0
+		var breath_t: float = (0.30 + (1.0 - GameManager.breath_ratio) * 0.35) if GameManager.is_holding_breath else 0.0
+		var beat: float = 0.84 + 0.16 * sin(Time.get_ticks_msec() * (0.0110 if (low_hp_t > 0.35 or (GameManager.is_holding_breath and GameManager.breath_ratio < 0.3)) else 0.0072))
+		var danger_t: float = maxf(maxf(maxf(low_hp_t * 0.72, base_t), maxf(low_stam_t, low_hung_t)), maxf(hide_t, breath_t)) * beat + _vignette_pulse * 0.52
+		if _vignette_rect != null and GameManager.gfx_low_fx and danger_t < 0.08 and _vignette_pulse < 0.02 and not GameManager.is_hiding and not GameManager.is_holding_breath:
 			_vignette_rect.visible = false
 		else:
 			if _vignette_rect != null and not _vignette_rect.visible:
 				_vignette_rect.visible = true
-			var final_intensity: float = clampf(0.38 + danger_t * 0.54, 0.34, 0.90)
+			var final_intensity: float = clampf(0.38 + danger_t * 0.54, 0.34, 0.92)
 			var red_mix: float = clampf(low_hp_t * 0.95 + _vignette_pulse * 0.65, 0.0, 1.0)
 			var vig_col: Color = Color(0.02, 0.02, 0.03, 1.0).lerp(Color(0.38, 0.02, 0.02, 1.0), red_mix)
-			var dyn_inner: float = lerpf(0.32, 0.18, clampf(danger_t, 0.0, 1.0))
+			var dyn_inner: float = lerpf(0.32, 0.15 if GameManager.is_hiding else 0.18, clampf(danger_t, 0.0, 1.0))
 			_vignette_mat.set_shader_parameter("vignette_color", vig_col)
 			_vignette_mat.set_shader_parameter("intensity", final_intensity)
 			_vignette_mat.set_shader_parameter("inner_radius", dyn_inner)
@@ -760,12 +762,24 @@ func _process(delta: float) -> void:
 			var st_ready: bool = GameManager.stone_throw_cooldown <= 0.05
 			_stone_touch_btn.modulate = Color(1.0, 1.0, 1.0, 0.88 if st_ready else 0.42)
 		if _breath_touch_btn != null and is_instance_valid(_breath_touch_btn) and _player != null:
-			_breath_touch_btn.visible = _player.is_sneaking
+			_breath_touch_btn.visible = _player.is_sneaking or GameManager.is_hiding
+			if GameManager.is_holding_breath and GameManager.breath_ratio < 0.25:
+				var bp: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.018)
+				_breath_touch_btn.modulate = Color(1.0, 0.42 + 0.30 * bp, 0.36 + 0.25 * bp, 0.82 + 0.18 * bp)
+			elif GameManager.is_holding_breath:
+				_breath_touch_btn.modulate = Color(0.86, 0.96, 1.0, 1.0)
+			else:
+				_breath_touch_btn.modulate = Color(1.0, 1.0, 1.0, 0.90)
 			if _breath_fill_mat != null:
 				_breath_fill_mat.set_shader_parameter("fill_ratio", clampf(GameManager.breath_ratio, 0.0, 1.0))
 				_breath_fill_mat.set_shader_parameter("exhausted", 1.0 if GameManager.breath_ratio < 0.25 else 0.0)
 		if _focus_touch_btn != null and is_instance_valid(_focus_touch_btn):
 			_focus_touch_btn.visible = GameManager.flashlight_on and GameManager.flashlight_battery > 1.5
+		if GameManager.is_hiding and _center_interact_wrap != null and _prompt_label != null:
+			_center_interact_wrap.visible = true
+			_prompt_label.text = Loc.tr_story("Keluar Persembunyian")
+			if _interact_touch_btn != null and not _is_handgun_armed():
+				_interact_touch_btn.modulate = Color(1.0, 0.94, 0.78, 0.98)
 
 
 func _is_point_on_hud_button(pos: Vector2) -> bool:
