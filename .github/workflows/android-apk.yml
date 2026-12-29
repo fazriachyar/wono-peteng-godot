@@ -25,7 +25,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 60
 
       - name: Setup Java 17
         uses: actions/setup-java@v4
@@ -141,6 +141,36 @@ jobs:
               APK_REQ="true"
             fi
           fi
+          MIN_APK_CODE="${VER_CODE:-1}"
+          if [ "$APK_REQ" != "true" ]; then
+            MIN_APK_CODE=$(python3 - << 'PYMIN'
+          import subprocess, re
+          log = subprocess.check_output(["git", "log", "-n", "50", "--format=%H|%s"], text=True).splitlines()
+          bin_re = re.compile(r'^(assets/(models|audio|textures|fonts)/|addons/cosmo_tree_gen/|android/|icon\.png|\.github/debug\.keystore|autoload/patch_loader\.gd)')
+          found_code = 0
+          for line in log:
+              if "|" not in line:
+                  continue
+              sha, subj = line.split("|", 1)
+              is_apk = bool(re.search(r'\[(full-apk|apk_required)\]', subj, re.I))
+              if not is_apk:
+                  files = subprocess.check_output(["git", "diff-tree", "--no-commit-id", "--name-only", "-r", sha], text=True).splitlines()
+                  if any(bin_re.match(fn) for fn in files):
+                      is_apk = True
+              if is_apk:
+                  try:
+                      cfg = subprocess.check_output(["git", "show", f"{sha}:export_presets.cfg"], text=True)
+                      m = re.search(r'^version/code=(\d+)', cfg, re.M)
+                      if m:
+                          found_code = int(m.group(1))
+                          break
+                  except Exception:
+                      pass
+          print(found_code)
+          PYMIN
+          )
+          fi
+          echo "min_apk_version_code=${MIN_APK_CODE:-0}" >> "$GITHUB_OUTPUT"
           echo "apk_required=$APK_REQ" >> "$GITHUB_OUTPUT"
           if [ "$APK_REQ" = "true" ]; then
             echo "mode_tag=[APK_REQUIRED]" >> "$GITHUB_OUTPUT"
@@ -149,20 +179,39 @@ jobs:
           fi
 
       - name: Export Android APK & Lightweight Patch PCK
+        env:
+          OUT_VER_NAME: ${{ steps.detect.outputs.version_name }}
+          OUT_VER_CODE: ${{ steps.detect.outputs.version_code }}
+          OUT_MIN_APK_CODE: ${{ steps.detect.outputs.min_apk_version_code }}
+          OUT_APK_REQ: ${{ steps.detect.outputs.apk_required }}
+          OUT_NOTES: ${{ steps.detect.outputs.notes }}
+          OUT_SHA: ${{ github.sha }}
+          OUT_REPO: ${{ github.repository }}
         run: |
           mkdir -p builds
           /tmp/godot-bin/godot --headless --path . --export-debug "Android" "builds/${{ env.APK_NAME }}"
           /tmp/godot-bin/godot --headless --path . --export-pack "Android Patch PCK" "builds/WonoPeteng-patch.pck"
           python3 - << 'PYEOF'
-          import json, os
+          import hashlib, json, os
+          pck_path = "builds/WonoPeteng-patch.pck"
+          pck_size = os.path.getsize(pck_path) if os.path.isfile(pck_path) else 0
+          h = hashlib.sha256()
+          if os.path.isfile(pck_path):
+              with open(pck_path, "rb") as pf:
+                  for chunk in iter(lambda: pf.read(65536), b""):
+                      h.update(chunk)
+          pck_sha256 = h.hexdigest() if pck_size > 0 else ""
           manifest = {
-              "version": "${{ steps.detect.outputs.version_name }}",
-              "version_code": int("${{ steps.detect.outputs.version_code }}"),
-              "sha": "${{ github.sha }}",
-              "apk_required": "${{ steps.detect.outputs.apk_required }}" == "true",
-              "notes": """${{ steps.detect.outputs.notes }}""",
-              "pck_url": "https://github.com/${{ github.repository }}/releases/download/latest-apk/WonoPeteng-patch.pck",
-              "apk_url": "https://github.com/${{ github.repository }}/releases/download/latest-apk/${{ env.APK_NAME }}"
+              "version": os.environ.get("OUT_VER_NAME", ""),
+              "version_code": int(os.environ.get("OUT_VER_CODE", "1") or "1"),
+              "min_apk_version_code": int(os.environ.get("OUT_MIN_APK_CODE", "0") or "0"),
+              "sha": os.environ.get("OUT_SHA", ""),
+              "apk_required": os.environ.get("OUT_APK_REQ", "false") == "true",
+              "pck_sha256": pck_sha256,
+              "pck_size": pck_size,
+              "notes": os.environ.get("OUT_NOTES", ""),
+              "pck_url": f"https://github.com/{os.environ.get('OUT_REPO', '')}/releases/download/latest-apk/WonoPeteng-patch.pck",
+              "apk_url": f"https://github.com/{os.environ.get('OUT_REPO', '')}/releases/download/latest-apk/{os.environ.get('APK_NAME', 'WonoPeteng.apk')}"
           }
           with open("builds/patch-manifest.json", "w", encoding="utf-8") as f:
               json.dump(manifest, f, indent=2, ensure_ascii=False)

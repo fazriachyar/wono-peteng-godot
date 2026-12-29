@@ -1,4 +1,6 @@
-fix(quest): replace undeclared ch3_seal_breached with ch3_hendra_arrived (v1.3.120)
+fix(patch): harden delta PCK updater with SHA-256, min_apk_version_code, and boot-loop guard (v1.3.121) [APK_REQUIRED]
 
-- Fix GDScript parse error in autoload/quest_manager.gd lines 4790, 4798, 4806
-- Unblock APK release with v403 sub-zone voicelines and cutscenes
+- Add min_apk_version_code tracking in android-apk.yml and PatchLoader so older APKs never mount script-only PCKs missing newer binary assets
+- Add SHA-256 and exact byte-size verification for WonoPeteng-patch.pck before install and on boot
+- Add boot-loop canary recovery (user://patch_boot_pending.flag) to auto-quarantine broken PCKs without losing saves
+- Pass manifest metadata safely via env vars in android-apk.yml and use remote_pck_size fallback for HUD download progress

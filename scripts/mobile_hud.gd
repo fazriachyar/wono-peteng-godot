@@ -8133,10 +8133,11 @@ func _on_patch_check_finished(has_update: bool, apk_required: bool, remote_ver: 
 func _on_patch_download_progress(downloaded_bytes: int, total_bytes: int) -> void:
 	if _update_progress_bar == null:
 		return
-	if total_bytes > 0:
-		var pct: float = clampf(float(downloaded_bytes) * 100.0 / float(total_bytes), 0.0, 100.0)
+	var eff_total: int = total_bytes if total_bytes > 0 else PatchLoader.remote_pck_size
+	if eff_total > 0:
+		var pct: float = clampf(float(downloaded_bytes) * 100.0 / float(eff_total), 0.0, 100.0)
 		_update_progress_bar.value = pct
-		_update_status_lbl.text = "Mengunduh patch... %d%% (%d KB)" % [int(pct), int(downloaded_bytes / 1024)]
+		_update_status_lbl.text = "Mengunduh patch... %d%% (%d / %d KB)" % [int(pct), int(downloaded_bytes / 1024), int(eff_total / 1024)]
 	else:
 		_update_status_lbl.text = "Mengunduh patch... %d KB" % int(downloaded_bytes / 1024)
 
