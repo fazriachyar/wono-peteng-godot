@@ -173,6 +173,15 @@ var _hotbar_fl_off_style: StyleBoxFlat = null
 var _hud_last_flashlight_on: int = -1
 var _sprint_styles: Array[StyleBoxFlat] = []
 var _hud_last_sprint_state: int = -1
+var _hud_last_stone_ready: int = -1
+var _hud_last_breath_vis: int = -1
+var _hud_last_breath_fill: float = -1.0
+var _hud_last_breath_exh: int = -1
+var _hud_last_breath_mode: int = -1
+var _hud_last_focus_vis: int = -1
+var _hud_last_melee_cd_vis: int = -1
+var _hud_last_hiding_prompt: bool = false
+var _hud_pulse_accum: float = 0.0
 var _stats_panel: PanelContainer = null
 var _top_center_hud: VBoxContainer = null
 var _top_right_hud: VBoxContainer = null
@@ -544,6 +553,10 @@ func _process(delta: float) -> void:
 			_perf_label.text = perf_line if thermal_line.is_empty() else (perf_line + "\n" + thermal_line)
 	elif _perf_label != null and _perf_label.visible:
 		_perf_label.visible = false
+	_hud_pulse_accum += delta
+	var do_hud_pulse: bool = (_hud_pulse_accum >= 0.05)
+	if do_hud_pulse:
+		_hud_pulse_accum = 0.0
 	if _notif_timer > 0.0:
 		_notif_timer -= delta
 		if _notif_timer <= 0.0:
@@ -574,9 +587,10 @@ func _process(delta: float) -> void:
 			_hunger_alert_box.visible = show_h_alert
 		if show_h_alert:
 			_hunger_blink_time += delta
-			var blink_spd: float = 12.0 if h_tier == 3 else 4.8
-			var blink_min: float = 0.22 if h_tier == 3 else 0.42
-			_hunger_alert_box.modulate.a = blink_min + (1.0 - blink_min) * (0.5 + 0.5 * sin(_hunger_blink_time * blink_spd))
+			if do_hud_pulse:
+				var blink_spd: float = 12.0 if h_tier == 3 else 4.8
+				var blink_min: float = 0.22 if h_tier == 3 else 0.42
+				_hunger_alert_box.modulate.a = blink_min + (1.0 - blink_min) * (0.5 + 0.5 * sin(_hunger_blink_time * blink_spd))
 	# Diegetic HUD: auto-fade stat panel & hotbar, hide Quest/Map pills (akses lewat HP), & blinking ikon HP saat notifikasi
 	var diegetic_on: bool = GameManager.diegetic_hud_enabled
 	if _quest_btn != null and _quest_btn.visible == diegetic_on:
@@ -697,8 +711,9 @@ func _process(delta: float) -> void:
 					_hotbar_slot_btns[fl_slot].add_theme_stylebox_override("normal", _hotbar_fl_on_style if fl_state > 0 else _hotbar_fl_off_style)
 		if _center_interact_wrap != null and _center_interact_wrap.visible and _center_interact_btn != null:
 			_interact_pulse_time += delta * 3.2
-			var pulse: float = 0.94 + 0.06 * sin(_interact_pulse_time)
-			_center_interact_btn.modulate = Color(1.0, 1.0, 1.0, pulse)
+			if do_hud_pulse:
+				var pulse: float = 0.94 + 0.06 * sin(_interact_pulse_time)
+				_center_interact_btn.modulate = Color(1.0, 1.0, 1.0, pulse)
 		if _interact_touch_btn != null and _player != null:
 			var melee_cd: float = _player.get_melee_cooldown_ratio()
 			if _interact_cooldown_fill != null and _interact_cooldown_mat != null:
@@ -711,8 +726,11 @@ func _process(delta: float) -> void:
 					_interact_cooldown_mat.set_shader_parameter("exhausted", 0.0)
 				elif not show_mcd and _hud_last_melee_cd != 0.0:
 					_hud_last_melee_cd = 0.0
-				if _interact_touch_icon != null:
-					_interact_touch_icon.modulate = Color(1.0, 1.0, 1.0, 0.52 if show_mcd else 1.0)
+				var mcd_vis_i: int = 1 if show_mcd else 0
+				if mcd_vis_i != _hud_last_melee_cd_vis:
+					_hud_last_melee_cd_vis = mcd_vis_i
+					if _interact_touch_icon != null:
+						_interact_touch_icon.modulate = Color(1.0, 1.0, 1.0, 0.52 if show_mcd else 1.0)
 			if (_center_interact_wrap == null or not _center_interact_wrap.visible) and not _is_handgun_armed():
 				var melee_armed: bool = _player.is_melee_equipped()
 				if melee_armed != _hud_last_melee_idle_armed:
@@ -759,27 +777,51 @@ func _process(delta: float) -> void:
 						_sprint_touch_label.text = "SNEAK ON" if _player.is_sneaking else "SNEAK"
 				_sprint_touch_btn.add_theme_stylebox_override("normal", _sprint_styles[sp_state])
 		if _stone_touch_btn != null and is_instance_valid(_stone_touch_btn):
-			var st_ready: bool = GameManager.stone_throw_cooldown <= 0.05
-			_stone_touch_btn.modulate = Color(1.0, 1.0, 1.0, 0.88 if st_ready else 0.42)
+			var st_ready_i: int = 1 if GameManager.stone_throw_cooldown <= 0.05 else 0
+			if st_ready_i != _hud_last_stone_ready:
+				_hud_last_stone_ready = st_ready_i
+				_stone_touch_btn.modulate = Color(1.0, 1.0, 1.0, 0.88 if st_ready_i == 1 else 0.42)
 		if _breath_touch_btn != null and is_instance_valid(_breath_touch_btn) and _player != null:
-			_breath_touch_btn.visible = _player.is_sneaking or GameManager.is_hiding
-			if GameManager.is_holding_breath and GameManager.breath_ratio < 0.25:
-				var bp: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.018)
-				_breath_touch_btn.modulate = Color(1.0, 0.42 + 0.30 * bp, 0.36 + 0.25 * bp, 0.82 + 0.18 * bp)
-			elif GameManager.is_holding_breath:
-				_breath_touch_btn.modulate = Color(0.86, 0.96, 1.0, 1.0)
-			else:
-				_breath_touch_btn.modulate = Color(1.0, 1.0, 1.0, 0.90)
-			if _breath_fill_mat != null:
-				_breath_fill_mat.set_shader_parameter("fill_ratio", clampf(GameManager.breath_ratio, 0.0, 1.0))
-				_breath_fill_mat.set_shader_parameter("exhausted", 1.0 if GameManager.breath_ratio < 0.25 else 0.0)
+			var b_vis: bool = _player.is_sneaking or GameManager.is_hiding
+			var b_vis_i: int = 1 if b_vis else 0
+			if b_vis_i != _hud_last_breath_vis:
+				_hud_last_breath_vis = b_vis_i
+				_breath_touch_btn.visible = b_vis
+			if b_vis:
+				var b_ratio: float = clampf(GameManager.breath_ratio, 0.0, 1.0)
+				var b_low: bool = b_ratio < 0.25
+				if GameManager.is_holding_breath and b_low:
+					_hud_last_breath_mode = 2
+					if do_hud_pulse:
+						var bp: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.018)
+						_breath_touch_btn.modulate = Color(1.0, 0.42 + 0.30 * bp, 0.36 + 0.25 * bp, 0.82 + 0.18 * bp)
+				else:
+					var b_mode: int = 1 if GameManager.is_holding_breath else 0
+					if b_mode != _hud_last_breath_mode:
+						_hud_last_breath_mode = b_mode
+						_breath_touch_btn.modulate = Color(0.86, 0.96, 1.0, 1.0) if b_mode == 1 else Color(1.0, 1.0, 1.0, 0.90)
+				if _breath_fill_mat != null:
+					if absf(b_ratio - _hud_last_breath_fill) > 0.005:
+						_hud_last_breath_fill = b_ratio
+						_breath_fill_mat.set_shader_parameter("fill_ratio", b_ratio)
+					var b_exh_i: int = 1 if b_low else 0
+					if b_exh_i != _hud_last_breath_exh:
+						_hud_last_breath_exh = b_exh_i
+						_breath_fill_mat.set_shader_parameter("exhausted", 1.0 if b_low else 0.0)
 		if _focus_touch_btn != null and is_instance_valid(_focus_touch_btn):
-			_focus_touch_btn.visible = GameManager.flashlight_on and GameManager.flashlight_battery > 1.5
+			var f_vis_i: int = 1 if (GameManager.flashlight_on and GameManager.flashlight_battery > 1.5) else 0
+			if f_vis_i != _hud_last_focus_vis:
+				_hud_last_focus_vis = f_vis_i
+				_focus_touch_btn.visible = (f_vis_i == 1)
 		if GameManager.is_hiding and _center_interact_wrap != null and _prompt_label != null:
-			_center_interact_wrap.visible = true
-			_prompt_label.text = Loc.tr_story("Keluar Persembunyian")
-			if _interact_touch_btn != null and not _is_handgun_armed():
-				_interact_touch_btn.modulate = Color(1.0, 0.94, 0.78, 0.98)
+			if not _hud_last_hiding_prompt or not _center_interact_wrap.visible:
+				_hud_last_hiding_prompt = true
+				_center_interact_wrap.visible = true
+				_prompt_label.text = Loc.tr_story("Keluar Persembunyian")
+				if _interact_touch_btn != null and not _is_handgun_armed():
+					_interact_touch_btn.modulate = Color(1.0, 0.94, 0.78, 0.98)
+		elif _hud_last_hiding_prompt:
+			_hud_last_hiding_prompt = false
 
 
 func _is_point_on_hud_button(pos: Vector2) -> bool:

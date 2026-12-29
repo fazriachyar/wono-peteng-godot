@@ -1,4 +1,4 @@
-perf+art(ch2b,world): v1.3.133 (v417 HOT_PATCH) overhaul prop GLB PBR Bab 2B & culling klaster Bab 1, 2, 3 Dukuh Sela
+perf(hud,atmo): v1.3.134 (v418 HOT_PATCH) dirty-check HUD _process 60Hz & throttle uniform atmosfer Android
 
-- ch2b_passage_builder.gd: tambah 38 prop GLB PBR di mulut gua, lengkung pohon tumbang, gubuk patroli, ceruk jamur, papan jurang, abutment jembatan, patok batu utara, dan Gapura Dukuh Sela (total 52 GLB, 0 ekstra OmniLight3D); tambahkan culling BridgeConcretePiers & MushroomHollowProps
-- world_builder.gd: rapatkan fallback jarak cull Android pada _optimize_world_meshes (84m/50m/82m), tambah culling klaster Bab 1 (Halte, Gerbang Larangan, prop outdoor), Bab 2 (Jurang Akar, Rawa Kabut tanpa menyentuh SwampWaterPlane, Rimba Pembalak, CaveLabyrinth, tebing buntu), dan Bab 3 Dukuh Sela (48m/22m + gerbang sub-zona 58m/28m)
+- mobile_hud.gd: hentikan pembaruan modulate/visible/shader parameter per-frame pada tombol batu, tahan napas (skip penuh saat tersembunyi), fokus senter, ikon cooldown melee, dan prompt sembunyi; throttle animasi kedip lapar & tombol interaksi ke 20 Hz
+- main_controller.gd: naikkan interval _update_atmosphere mobile ke 12.5 Hz (0.08s) & sinkronisasi langit ke 5 Hz (0.20s), serta cache 3 uniform _post_fx_mat (day_grade_mix, vignette_strength, tension_amount) agar hanya diunggah saat berubah > 0.003

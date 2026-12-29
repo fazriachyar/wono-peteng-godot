@@ -155,6 +155,9 @@ var _flow_stagnant_timer: float = 0.0
 var _ch2_rain_fade_voiced: bool = false
 var _sky_update_accum: float = 1.0
 var _atmo_update_accum: float = 1.0
+var _last_pfx_day: float = -1.0
+var _last_pfx_vig: float = -1.0
+var _last_pfx_ten: float = -1.0
 var _last_sun_dir: Vector3 = Vector3.ZERO
 var _last_rain_intensity: float = 0.0
 var _last_rain_amb_db: float = -999.0
@@ -1702,7 +1705,8 @@ func _update_atmosphere(_delta: float) -> void:
 	var bench_active: bool = (_benchmark_runner != null and _benchmark_runner.active)
 	var urgent_atmo: bool = _menu_lightning_flash > 0.01 or _lightning_flash > 0.01 or _blackout_factor > 0.001
 	_atmo_update_accum += _delta
-	if not urgent_atmo and _atmo_update_accum < 0.05:
+	var atmo_interval: float = 0.08 if _is_mobile_platform else 0.05
+	if not urgent_atmo and _atmo_update_accum < atmo_interval:
 		_sky_update_accum += _delta
 		return
 	_atmo_update_accum = 0.0
@@ -1740,7 +1744,8 @@ func _update_atmosphere(_delta: float) -> void:
 	if env.background_mode != want_bg_mode:
 		env.background_mode = want_bg_mode
 	_sky_update_accum += _delta
-	var do_sky_sync: bool = (_sky_update_accum >= 0.12)
+	var sky_interval: float = 0.20 if _is_mobile_platform else 0.12
+	var do_sky_sync: bool = (_sky_update_accum >= sky_interval)
 	if do_sky_sync:
 		_sky_update_accum = 0.0
 	if _sky_mat != null and do_sky_sync and not use_simple_bg:
@@ -1785,11 +1790,19 @@ func _update_atmosphere(_delta: float) -> void:
 	env.adjustment_saturation = lerpf(0.96, 1.08 if is_peaceful_day else 0.88, day_factor)
 	env.adjustment_brightness = lerpf(1.0, 1.04 if is_peaceful_day else 1.02, day_factor)
 	if _post_fx_mat != null:
-		_post_fx_mat.set_shader_parameter("day_grade_mix", 0.0 if in_cave else day_factor * (1.0 if is_peaceful_day else 0.92))
-		_post_fx_mat.set_shader_parameter("vignette_strength", lerpf(0.18, 0.05 if is_peaceful_day else 0.20, day_factor))
+		var pfx_day: float = 0.0 if in_cave else day_factor * (1.0 if is_peaceful_day else 0.92)
+		var pfx_vig: float = lerpf(0.18, 0.05 if is_peaceful_day else 0.20, day_factor)
 		var low_hp_stress: float = clampf((35.0 - GameManager.health) / 35.0, 0.0, 1.0) * 0.72
 		var stress_fx: float = 0.0 if (in_menu or bench_active or is_peaceful_day) else clampf(maxf(GameManager.horror_tension, low_hp_stress), 0.0, 1.0)
-		_post_fx_mat.set_shader_parameter("tension_amount", stress_fx)
+		if absf(pfx_day - _last_pfx_day) > 0.003:
+			_last_pfx_day = pfx_day
+			_post_fx_mat.set_shader_parameter("day_grade_mix", pfx_day)
+		if absf(pfx_vig - _last_pfx_vig) > 0.003:
+			_last_pfx_vig = pfx_vig
+			_post_fx_mat.set_shader_parameter("vignette_strength", pfx_vig)
+		if absf(stress_fx - _last_pfx_ten) > 0.003:
+			_last_pfx_ten = stress_fx
+			_post_fx_mat.set_shader_parameter("tension_amount", stress_fx)
 
 	var day_fog_col: Color = Color(0.54, 0.66, 0.74) if is_peaceful_day else Color(0.32, 0.39, 0.43)
 	var sunset_fog_col: Color = Color(0.68, 0.44, 0.32)
