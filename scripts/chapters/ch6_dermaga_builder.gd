@@ -14,7 +14,6 @@ static func build(parent: Node3D) -> void:
 	var mat_bark: StandardMaterial3D = ChapterHelpers.make_material("res://assets/textures/mossy_bark.png", "res://assets/textures/mossy_bark.png", Color(0.66, 0.66, 0.60), 0.94, 0.0, Vector3(1.8, 1.8, 1.8), false, "res://assets/textures/mossy_bark_normal.png", "res://assets/textures/mossy_bark_normal.png")
 	var mat_mud: StandardMaterial3D = ChapterHelpers.make_material("res://assets/textures/ch6_swamp_mud.png", "res://assets/textures/ch6_swamp_mud.png", Color(0.54, 0.52, 0.48), 0.82, 0.0, Vector3(3.0, 3.0, 3.0), false, "res://assets/textures/ch6_swamp_mud_normal.png", "res://assets/textures/ch6_swamp_mud_normal.png")
 	var mat_gate_wood: StandardMaterial3D = ChapterHelpers.make_material("res://assets/textures/forbidden_gate_wood.png", "res://assets/textures/forbidden_gate_wood.png", Color(0.62, 0.56, 0.50), 0.90, 0.0, Vector3(1.5, 1.5, 1.5), false, "res://assets/textures/forbidden_gate_wood_normal.png", "res://assets/textures/forbidden_gate_wood_normal.png")
-	var mat_journal: StandardMaterial3D = ChapterHelpers.make_material("res://assets/textures/ch6_polhut_journal_1996.png", "res://assets/textures/ch6_polhut_journal_1996.png", Color(0.88, 0.84, 0.74), 0.88, 0.0, Vector3(1.0, 1.0, 1.0), false)
 
 	# 1. Gerbang Kembali ke Rawa Paku Bumi di z = +62
 	var gy_ret: float = TerrainBuilder.height_at(0.0, 62.0, false)
@@ -72,14 +71,29 @@ static func build(parent: Node3D) -> void:
 	ChapterHelpers.spawn_glb(pier, "PierLantern", "res://assets/models/props_ch2/ch2b_hanging_storm_lantern.glb", Vector3(-1.2, 2.65, 0.4), Vector3(0.0, 0.0, 0.0), Vector3.ONE * 1.15)
 	ChapterHelpers.spawn_glb(pier, "PierOffering", "res://assets/models/props_ch1/ch1_ritual_offering.glb", Vector3(0.4, 0.34, -3.8), Vector3(0.0, 10.0, 0.0), Vector3.ONE * 1.1)
 
-	# Interactable #1: Catatan Penyeberangan Perahu 1966 di meja gubuk dermaga
-	ChapterHelpers.spawn_box(pier, "DockCrate", Vector3(-3.2, 0.72, -2.4), Vector3(1.5, 0.85, 1.0), mat_gate_wood, true)
-	ChapterHelpers.spawn_box(pier, "BoatLedger", Vector3(-3.2, 1.18, -2.4), Vector3(0.46, 0.06, 0.34), mat_journal, false)
+	# Interactable #1: Catatan Penyeberangan Perahu 1966 di gubuk dermaga (GLB PBR)
+	ChapterHelpers.spawn_glb(pier, "DockCrate", "res://assets/models/props_ch2/ch2_wooden_tool_crate.glb", Vector3(-3.2, 0.34, -2.4), Vector3(0.0, 8.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(pier, "BoatLedger", "res://assets/models/darma_logbook.glb", Vector3(-3.2, 1.05, -2.4), Vector3(0.0, -14.0, 0.0), Vector3.ONE * 1.15)
+	ChapterHelpers.spawn_glb(pier, "DockBrokenLantern", "res://assets/models/props_ch2/ch2_darma_broken_lantern.glb", Vector3(-2.72, 1.05, -2.25), Vector3(0.0, 32.0, 0.0), Vector3.ONE * 1.0)
+	ChapterHelpers.spawn_glb(pier, "DockMug", "res://assets/models/props_ch1/ch1_darma_coffee_mug.glb", Vector3(-3.62, 1.05, -2.5), Vector3(0.0, -20.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(pier, "DockChair", "res://assets/models/props_ch3/ch3_javanese_chair_rattan.glb", Vector3(-4.2, 0.34, -1.4), Vector3(0.0, 65.0, 0.0), Vector3.ONE * 1.0)
+	ChapterHelpers.spawn_glb(pier, "DockMealCrate", "res://assets/models/props_ch2/ch2_logger_meal_crate.glb", Vector3(-4.4, 0.34, -2.8), Vector3(0.0, 18.0, 0.0), Vector3.ONE * 1.0)
 	ChapterHelpers.spawn_interactable(pier, "Int_ch6_dermaga_boat_ledger", "Periksa Catatan Penyeberangan Perahu 1966", "ch6_dermaga_boat_ledger", Vector3(-3.2, 1.25, -2.4), Vector3(2.0, 1.5, 1.8))
 
-	# Interactable #2: Baterai & Bekal Perahu di sisi perahu kayu
+	# Interactable #2: Baterai & Bekal Perahu di sisi perahu kayu (GLB PBR)
 	ChapterHelpers.spawn_glb(pier, "BoatSupplyPack", "res://assets/models/props_ch2/ch2_polhut_field_pack.glb", Vector3(2.8, 0.34, 1.6), Vector3(0.0, 45.0, 0.0), Vector3.ONE * 1.1)
+	ChapterHelpers.spawn_glb(pier, "BoatJerrycan", "res://assets/models/fuel_jerrycan.glb", Vector3(2.15, 0.34, 1.2), Vector3(0.0, -22.0, 0.0), Vector3.ONE * 1.1)
+	ChapterHelpers.spawn_glb(pier, "BoatBattery", "res://assets/models/ch5/ch5_battery_pack.glb", Vector3(3.35, 0.34, 1.9), Vector3(0.0, 18.0, 0.0), Vector3.ONE * 1.15)
 	ChapterHelpers.spawn_interactable(pier, "Int_ch6_dermaga_lantern_oil", "Ambil Baterai & Bekal Perahu", "ch6_dermaga_lantern_oil", Vector3(2.8, 1.0, 1.6), Vector3(2.0, 1.5, 1.8))
+
+	# Variasi prop dermaga & rawa bakau (GLB PBR)
+	ChapterHelpers.spawn_glb(pier, "PierRainBarrel", "res://assets/models/props_ch1/ch1_rain_barrel.glb", Vector3(-4.8, 0.34, 1.6), Vector3(0.0, 14.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(pier, "PierBucket", "res://assets/models/props_ch3/ch3_well_pulley_bucket.glb", Vector3(1.2, 0.34, -3.4), Vector3(0.0, -25.0, 0.0), Vector3.ONE * 1.0)
+	ChapterHelpers.spawn_glb(pier, "PierBrazier", "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(-0.4, 0.34, 2.6), Vector3(0.0, 0.0, 0.0), Vector3.ONE * 1.0)
+	ChapterHelpers.spawn_glb(pier, "PierTotem", "res://assets/models/props_ch1/ch1_twig_totem.glb", Vector3(5.4, 0.34, -3.8), Vector3(0.0, -30.0, 0.0), Vector3.ONE * 1.15)
+	ChapterHelpers.spawn_glb(pier, "PierFallenLog", "res://assets/models/nature/nat_rotting_fallen_log.glb", Vector3(7.8, 0.0, -3.2), Vector3(0.0, 42.0, 0.0), Vector3.ONE * 1.15)
+	ChapterHelpers.spawn_glb(pier, "PierBoulderW", "res://assets/models/nature/nat_mossy_boulder_a.glb", Vector3(-7.8, 0.0, 2.4), Vector3(0.0, 20.0, 0.0), Vector3.ONE * 1.15)
+	ChapterHelpers.spawn_glb(pier, "PierStumpE", "res://assets/models/nature/nat_buttress_stump.glb", Vector3(8.2, 0.0, 2.8), Vector3(0.0, -35.0, 0.0), Vector3.ONE * 1.15)
 
 	var l_pier: OmniLight3D = OmniLight3D.new()
 	l_pier.position = Vector3(-1.2, 2.35, 0.4)
@@ -89,4 +103,4 @@ static func build(parent: Node3D) -> void:
 	l_pier.shadow_enabled = false
 	pier.add_child(l_pier)
 
-	ChapterHelpers.apply_prop_cull(pier, 84.0, 1.2, 46.0)
+	ChapterHelpers.apply_prop_cull(pier, 64.0, 1.4, 28.0)

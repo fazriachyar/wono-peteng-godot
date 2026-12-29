@@ -1,1 +1,1 @@
-v413 HOT_PATCH (v1.3.129): overhaul prop interior 3 sub-zona Bab 5 (Rumah Genset, Menara Radio, Garasi & Insinerator) dengan GLB PBR + culling Android
+v414 HOT_PATCH (v1.3.130): overhaul prop 6 sub-zona Bab 4 & Bab 6 (Gerbong, Menara Sinyal, Bengkel Loko, Perkemahan, Dermaga, Sumur) dengan GLB PBR + culling Android

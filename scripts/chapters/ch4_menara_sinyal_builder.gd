@@ -91,12 +91,26 @@ static func build(parent: Node3D) -> void:
 	ChapterHelpers.spawn_box(tower, "CupolaRoof", Vector3(0.0, 6.25, 0.0), Vector3(5.0, 0.28, 5.0), mat_roof, false)
 	_spawn_signboard(tower, "TowerSign", Vector3(0.0, 3.35, 4.22), "GARDU SINYAL BUKIT\nSTASIUN LOKO TUA", 0.0)
 
-	# Papan jadwal kereta 1966 + meja telegraf + koper radio Hendra + lentera hangat
+	# Papan jadwal kereta 1966 + jendela depo + interior gardu sinyal (GLB PBR)
 	ChapterHelpers.spawn_box(tower, "ScheduleBoard", Vector3(-3.82, 2.1, -0.5), Vector3(0.08, 1.25, 2.1), mat_sched, false)
+	ChapterHelpers.spawn_glb(tower, "WindowW", "res://assets/models/ch4/ch4_depot_window.glb", Vector3(-4.15, 2.1, 1.4), Vector3(0.0, 90.0, 0.0), Vector3.ONE * 0.95)
+	ChapterHelpers.spawn_glb(tower, "WindowE", "res://assets/models/ch4/ch4_depot_window.glb", Vector3(4.15, 2.1, 1.4), Vector3(0.0, -90.0, 0.0), Vector3.ONE * 0.95)
 	ChapterHelpers.spawn_glb(tower, "TelegraphDesk", "res://assets/models/props_ch4/ch4_signal_desk_telegraph.glb", Vector3(0.0, 0.44, -2.5), Vector3.ZERO, Vector3(1.12, 1.12, 1.12))
+	ChapterHelpers.spawn_glb(tower, "SignalChair", "res://assets/models/ch5/ch5_office_chair.glb", Vector3(0.0, 0.44, -1.2), Vector3(0.0, 172.0, 0.0), Vector3.ONE * 0.98)
+	ChapterHelpers.spawn_glb(tower, "SignalLogbook", "res://assets/models/darma_logbook.glb", Vector3(-0.45, 1.28, -2.35), Vector3(0.0, 10.0, 0.0), Vector3.ONE * 1.12)
+	ChapterHelpers.spawn_glb(tower, "SignalRadioHT", "res://assets/models/radio_ht.glb", Vector3(0.62, 1.28, -2.4), Vector3(0.0, -24.0, 0.0), Vector3.ONE * 1.12)
+	ChapterHelpers.spawn_glb(tower, "SinyalCoffeeMug", "res://assets/models/props_ch1/ch1_darma_coffee_mug.glb", Vector3(0.92, 1.28, -2.2), Vector3(0.0, -35.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(tower, "SinyalWorkbench", "res://assets/models/props_ch4/ch4_depot_workbench.glb", Vector3(-2.6, 0.44, -2.6), Vector3(0.0, 90.0, 0.0), Vector3.ONE * 0.92)
+	ChapterHelpers.spawn_glb(tower, "SinyalFolderStack", "res://assets/models/props_ch1/ch1_darma_folder_stack.glb", Vector3(-2.55, 1.28, -2.95), Vector3(0.0, 22.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(tower, "SinyalBrokenLantern", "res://assets/models/props_ch2/ch2_darma_broken_lantern.glb", Vector3(-2.55, 1.28, -2.15), Vector3(0.0, 38.0, 0.0), Vector3.ONE * 1.0)
+	ChapterHelpers.spawn_glb(tower, "SignalCabinet", "res://assets/models/ch5/ch5_archive_cabinet.glb", Vector3(3.1, 0.44, -3.1), Vector3(0.0, -90.0, 0.0), Vector3.ONE * 0.95)
+	ChapterHelpers.spawn_glb(tower, "SignalNoticeBoard", "res://assets/models/props_ch1/ch1_notice_board_frame.glb", Vector3(3.84, 2.1, -0.5), Vector3(0.0, -90.0, 0.0), Vector3.ONE * 1.0)
+	ChapterHelpers.spawn_glb(tower, "SignalBoots", "res://assets/models/props_ch1/ch1_darma_patrol_boots.glb", Vector3(-3.0, 0.44, 2.4), Vector3(0.0, 42.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(tower, "SignalFieldPack", "res://assets/models/props_ch2/ch2_polhut_field_pack.glb", Vector3(3.0, 0.44, 2.2), Vector3(0.0, -30.0, 0.0), Vector3.ONE * 1.0)
 	ChapterHelpers.spawn_glb(tower, "HendraRadioCase", "res://assets/models/props_ch4/ch4_hendra_briefcase_radio.glb", Vector3(2.5, 0.44, -1.6), Vector3(0.0, -32.0, 0.0), Vector3(1.15, 1.15, 1.15))
 	ChapterHelpers.spawn_glb(tower, "TowerLantern", "res://assets/models/props_ch2/ch2b_hanging_storm_lantern.glb", Vector3(0.0, 3.35, -1.2), Vector3.ZERO, Vector3(1.1, 1.1, 1.1))
 	ChapterHelpers.spawn_local_light(tower, "TowerWarmLight", Vector3(0.0, 3.0, -1.2), Color(1.0, 0.56, 0.22), 1.75, 15.0)
+	ChapterHelpers.apply_prop_cull(tower, 58.0, 1.4, 26.0)
 
 	# 4. INTERACTABLES SUB-ZONA 4B: Mesin Telegraf 1996 + Koper Radio Hendra
 	ChapterHelpers.spawn_interactable(
@@ -122,14 +136,14 @@ static func build(parent: Node3D) -> void:
 		false
 	)
 
-	# Variasi prop teknisi gardu sinyal & bukit rel
-	ChapterHelpers.spawn_glb(root, "SinyalWorkbench", "res://assets/models/props_ch4/ch4_depot_workbench.glb", Vector3(-2.4, TerrainBuilder.height_at(-2.4, -31.2, false) + 0.32, -31.2), Vector3(0.0, 90.0, 0.0), Vector3.ONE * 0.95)
-	ChapterHelpers.spawn_glb(root, "SinyalFolderStack", "res://assets/models/props_ch1/ch1_darma_folder_stack.glb", Vector3(-1.8, TerrainBuilder.height_at(-1.8, -30.8, false) + 1.15, -30.8), Vector3(0.0, 22.0, 0.0), Vector3.ONE * 1.15)
-	ChapterHelpers.spawn_glb(root, "SinyalCoffeeMug", "res://assets/models/props_ch1/ch1_darma_coffee_mug.glb", Vector3(0.9, TerrainBuilder.height_at(0.9, -30.4, false) + 1.15, -30.4), Vector3(0.0, -35.0, 0.0), Vector3.ONE * 1.15)
+	# Variasi prop halaman gardu sinyal & bukit rel (GLB PBR)
+	ChapterHelpers.spawn_glb(root, "SinyalRailLever", "res://assets/models/ch4/ch4_rail_lever_base.glb", Vector3(-3.8, TerrainBuilder.height_at(-3.8, -20.0, false), -20.0), Vector3(0.0, 25.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(root, "SinyalOilDrums", "res://assets/models/props_ch4/ch4_oil_drum_cluster.glb", Vector3(5.6, TerrainBuilder.height_at(5.6, -20.5, false), -20.5), Vector3(0.0, -28.0, 0.0), Vector3.ONE * 1.0)
 	ChapterHelpers.spawn_glb(root, "SinyalToolCrate", "res://assets/models/props_ch2/ch2_wooden_tool_crate.glb", Vector3(4.8, TerrainBuilder.height_at(4.8, -24.5, false), -24.5), Vector3(0.0, -18.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(root, "SinyalFallenLog", "res://assets/models/nature/nat_rotting_fallen_log.glb", Vector3(7.2, TerrainBuilder.height_at(7.2, 4.0, false), 4.0), Vector3(0.0, 52.0, 0.0), Vector3.ONE * 1.15)
 	ChapterHelpers.spawn_glb(root, "SinyalHillBoulder", "res://assets/models/nature/nat_mossy_boulder_a.glb", Vector3(-7.4, TerrainBuilder.height_at(-7.4, -14.0, false), -14.0), Vector3(0.0, 44.0, 0.0), Vector3.ONE * 1.2)
 	ChapterHelpers.spawn_survival_pickup(root, "Ch4SinyalHerb", Vector3(-5.8, TerrainBuilder.height_at(-5.8, -22.0, false), -22.0), "herb", "Ambil Daun Herbal Bukit Sinyal", 0.4)
-	ChapterHelpers.apply_prop_cull(root, 70.0, 0.45, 38.0)
+	ChapterHelpers.apply_prop_cull(root, 64.0, 1.2, 32.0)
 
 
 static func _spawn_signboard(parent: Node3D, node_name: String, pos: Vector3, text: String, rot_y_deg: float) -> void:

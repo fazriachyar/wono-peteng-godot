@@ -107,9 +107,16 @@ static func build(parent: Node3D) -> void:
 			# Tangga naik kayu dari rel ke lantai gerbong
 			ChapterHelpers.spawn_box(car, "Step1", Vector3(0.0, 0.28, 5.55), Vector3(2.0, 0.28, 0.7), mat_wood, true)
 			ChapterHelpers.spawn_box(car, "Step2", Vector3(0.0, 0.54, 5.15), Vector3(2.0, 0.28, 0.7), mat_wood, true)
-			# Papan Manifest 1966 menempel di dinding belakang + lentera hangat
+			# Papan Manifest 1966 menempel di dinding belakang + prop interior gerbong (GLB PBR)
 			ChapterHelpers.spawn_box(car, "ManifestBoard", Vector3(0.0, 1.95, -4.85), Vector3(1.4, 1.0, 0.06), mat_manifest, false)
 			ChapterHelpers.spawn_glb(car, "CarLantern", "res://assets/models/props_ch2/ch2b_hanging_storm_lantern.glb", Vector3(0.0, 2.95, -2.2), Vector3.ZERO, Vector3(1.05, 1.05, 1.05))
+			ChapterHelpers.spawn_glb(car, "CarCrateL", "res://assets/models/props_ch2/ch2_wooden_tool_crate.glb", Vector3(-0.95, 0.85, -3.5), Vector3(0.0, 12.0, 0.0), Vector3.ONE * 0.92)
+			ChapterHelpers.spawn_glb(car, "CarLogbook", "res://assets/models/darma_logbook.glb", Vector3(-0.95, 1.52, -3.5), Vector3(0.0, -18.0, 0.0), Vector3.ONE * 1.1)
+			ChapterHelpers.spawn_glb(car, "CarMealCrateR", "res://assets/models/props_ch2/ch2_logger_meal_crate.glb", Vector3(0.95, 0.85, -3.2), Vector3(0.0, -15.0, 0.0), Vector3.ONE * 0.92)
+			ChapterHelpers.spawn_glb(car, "CarFolders", "res://assets/models/props_ch1/ch1_darma_folder_stack.glb", Vector3(0.95, 1.52, -3.2), Vector3(0.0, 24.0, 0.0), Vector3.ONE * 1.0)
+			ChapterHelpers.spawn_glb(car, "CarFieldPack", "res://assets/models/props_ch2/ch2_polhut_field_pack.glb", Vector3(-0.95, 0.85, 1.4), Vector3(0.0, 32.0, 0.0), Vector3.ONE * 1.0)
+			ChapterHelpers.spawn_glb(car, "CarBrokenLantern", "res://assets/models/props_ch2/ch2_darma_broken_lantern.glb", Vector3(1.0, 0.85, 2.2), Vector3(0.0, -25.0, 0.0), Vector3.ONE * 1.05)
+			ChapterHelpers.spawn_glb(car, "CarJerrycan", "res://assets/models/fuel_jerrycan.glb", Vector3(-1.05, 0.85, 3.4), Vector3(0.0, 18.0, 0.0), Vector3.ONE * 1.05)
 			ChapterHelpers.spawn_local_light(car, "CarWarmLight", Vector3(0.0, 2.6, -2.2), Color(1.0, 0.58, 0.24), 1.65, 14.0)
 			_spawn_signboard(car, "CarNo", Vector3(0.0, 3.0, 5.18), "GERBONG KAYU NO. 04\nANGKUTAN 1966", 0.0)
 		else:
@@ -151,13 +158,18 @@ static func build(parent: Node3D) -> void:
 		false
 	)
 
-	# Variasi prop kargo rel & alam tepi jalur mati
+	# Variasi prop kargo rel & alam tepi jalur mati (GLB PBR)
 	ChapterHelpers.spawn_glb(root, "GerbongCarriageFrame", "res://assets/models/ch4/ch4_carriage_frame.glb", Vector3(6.8, TerrainBuilder.height_at(6.8, -18.0, false), -18.0), Vector3(0.0, 14.0, 0.0), Vector3.ONE * 0.92)
+	ChapterHelpers.spawn_glb(root, "GerbongTimberLorry", "res://assets/models/ch4/ch4_timber_lorry.glb", Vector3(-6.8, TerrainBuilder.height_at(-6.8, -4.0, false), -4.0), Vector3(0.0, 22.0, 0.0), Vector3.ONE * 1.0)
+	ChapterHelpers.spawn_glb(root, "GerbongRailLever", "res://assets/models/ch4/ch4_rail_lever_base.glb", Vector3(3.2, TerrainBuilder.height_at(3.2, 14.0, false), 14.0), Vector3(0.0, -90.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(root, "GerbongShovel", "res://assets/models/props_ch4/ch4_coal_bunker_shovel.glb", Vector3(-3.8, TerrainBuilder.height_at(-3.8, -22.5, false), -22.5), Vector3(0.0, 40.0, 0.0), Vector3.ONE * 1.05)
 	ChapterHelpers.spawn_glb(root, "GerbongToolCrate", "res://assets/models/props_ch2/ch2_wooden_tool_crate.glb", Vector3(-5.4, TerrainBuilder.height_at(-5.4, -10.5, false), -10.5), Vector3(0.0, 28.0, 0.0), Vector3.ONE * 1.08)
 	ChapterHelpers.spawn_glb(root, "GerbongMealCrate", "res://assets/models/props_ch2/ch2_logger_meal_crate.glb", Vector3(-5.0, TerrainBuilder.height_at(-5.0, -28.0, false), -28.0), Vector3(0.0, -35.0, 0.0), Vector3.ONE * 1.05)
 	ChapterHelpers.spawn_glb(root, "GerbongFallenLog", "res://assets/models/nature/nat_rotting_fallen_log.glb", Vector3(7.4, TerrainBuilder.height_at(7.4, 14.0, false), 14.0), Vector3(0.0, 62.0, 0.0), Vector3.ONE * 1.15)
+	ChapterHelpers.spawn_glb(root, "GerbongStump", "res://assets/models/nature/nat_buttress_stump.glb", Vector3(7.8, TerrainBuilder.height_at(7.8, 26.0, false), 26.0), Vector3(0.0, -20.0, 0.0), Vector3.ONE * 1.1)
+	ChapterHelpers.spawn_glb(root, "GerbongBoulder", "res://assets/models/nature/nat_mossy_boulder_a.glb", Vector3(-8.0, TerrainBuilder.height_at(-8.0, 8.0, false), 8.0), Vector3(0.0, 35.0, 0.0), Vector3.ONE * 1.15)
 	ChapterHelpers.spawn_survival_pickup(root, "Ch4GerbongBerry", Vector3(5.6, TerrainBuilder.height_at(5.6, -12.0, false), -12.0), "berry", "Ambil Buah Berry Tepi Rel", 0.3)
-	ChapterHelpers.apply_prop_cull(root, 70.0, 0.45, 38.0)
+	ChapterHelpers.apply_prop_cull(root, 62.0, 1.2, 30.0)
 
 
 static func _spawn_signboard(parent: Node3D, node_name: String, pos: Vector3, text: String, rot_y_deg: float) -> void:

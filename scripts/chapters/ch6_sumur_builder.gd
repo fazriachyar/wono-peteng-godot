@@ -43,6 +43,8 @@ static func build(parent: Node3D) -> void:
 		if zi % 14 == 0:
 			ChapterHelpers.spawn_box(root, "RuinStumpL_%d" % zi, Vector3(-3.6, py + 0.95, zf), Vector3(0.75, 1.9, 0.75), mat_volcanic, true)
 			ChapterHelpers.spawn_box(root, "RuinStumpR_%d" % zi, Vector3(3.6, py + 0.95, zf), Vector3(0.75, 1.9, 0.75), mat_volcanic, true)
+			if zi % 28 == 0:
+				ChapterHelpers.spawn_glb(root, "RuinWard_%d" % zi, "res://assets/models/props_ch3/ch3_ward_talisman_bundle.glb", Vector3(-3.2 if zi == 0 else 3.2, py + 1.55, zf), Vector3(0.0, 0.0, 0.0), Vector3.ONE * 1.0)
 
 	# 3. Pelataran Reruntuhan Candi & Sumur Darah Tua di z = -30
 	var sy: float = TerrainBuilder.height_at(0.0, -30.0, false)
@@ -70,6 +72,23 @@ static func build(parent: Node3D) -> void:
 	ChapterHelpers.spawn_glb(ruin, "BrazierL", "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(-2.6, 0.44, 1.8), Vector3(0.0, 0.0, 0.0), Vector3.ONE * 1.05)
 	ChapterHelpers.spawn_glb(ruin, "BrazierR", "res://assets/models/props_ch6/ch6_swamp_brazier_stand.glb", Vector3(2.6, 0.44, 1.8), Vector3(0.0, 0.0, 0.0), Vector3.ONE * 1.05)
 	ChapterHelpers.spawn_glb(ruin, "AltarOffering", "res://assets/models/props_ch1/ch1_ritual_offering.glb", Vector3(3.6, 0.44, -2.6), Vector3(0.0, -20.0, 0.0), Vector3.ONE * 1.15)
+	# Variasi prop reruntuhan candi, pedupaan, lentera batu, dan beringin tua (GLB PBR)
+	ChapterHelpers.spawn_glb(ruin, "CandiRuinNW", "res://assets/models/props_ch7/ch7_broken_candi_ruin.glb", Vector3(-5.8, 0.28, -5.2), Vector3(0.0, 24.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(ruin, "CandiRuinNE", "res://assets/models/props_ch7/ch7_broken_candi_ruin.glb", Vector3(5.8, 0.28, -5.2), Vector3(0.0, -28.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(ruin, "IncenseCauldron", "res://assets/models/props_ch7/ch7_ancient_incense_cauldron.glb", Vector3(0.0, 0.44, -2.6), Vector3(0.0, 0.0, 0.0), Vector3.ONE * 1.1)
+	ChapterHelpers.spawn_glb(ruin, "ShrinePillarL", "res://assets/models/props_ch7/ch7_lantern_shrine_pillar.glb", Vector3(-4.6, 0.28, 1.2), Vector3(0.0, 18.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(ruin, "ShrinePillarR", "res://assets/models/props_ch7/ch7_lantern_shrine_pillar.glb", Vector3(4.6, 0.28, 1.2), Vector3(0.0, -18.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(ruin, "BannerPoleL", "res://assets/models/props_ch7/ch7_ceremonial_banner_pole.glb", Vector3(-5.2, 0.28, -3.2), Vector3(0.0, 12.0, 0.0), Vector3.ONE * 1.0)
+	ChapterHelpers.spawn_glb(ruin, "BannerPoleR", "res://assets/models/props_ch7/ch7_ceremonial_banner_pole.glb", Vector3(5.2, 0.28, -3.2), Vector3(0.0, -12.0, 0.0), Vector3.ONE * 1.0)
+	ChapterHelpers.spawn_glb(ruin, "CaveShrineE", "res://assets/models/props_ch2/ch2_cave_stone_shrine.glb", Vector3(4.8, 0.44, -0.6), Vector3(0.0, -80.0, 0.0), Vector3.ONE * 1.0)
+	ChapterHelpers.spawn_glb(ruin, "WellBucket", "res://assets/models/props_ch3/ch3_well_pulley_bucket.glb", Vector3(1.45, 0.44, -0.2), Vector3(0.0, -35.0, 0.0), Vector3.ONE * 1.05)
+	ChapterHelpers.spawn_glb(ruin, "RuinTotemL", "res://assets/models/props_ch1/ch1_twig_totem.glb", Vector3(-5.4, 0.28, 4.2), Vector3(0.0, 22.0, 0.0), Vector3.ONE * 1.1)
+	ChapterHelpers.spawn_glb(ruin, "RuinTotemR", "res://assets/models/props_ch1/ch1_twig_totem.glb", Vector3(5.4, 0.28, 4.2), Vector3(0.0, -22.0, 0.0), Vector3.ONE * 1.1)
+	ChapterHelpers.spawn_glb(ruin, "RuinBanyanNW", "res://assets/models/props_ch6/ch6_sacred_banyan_tree.glb", Vector3(-8.4, 0.0, -5.8), Vector3(0.0, 32.0, 0.0), Vector3.ONE * 1.15)
+	ChapterHelpers.spawn_glb(ruin, "RuinBanyanNE", "res://assets/models/props_ch6/ch6_sacred_banyan_tree.glb", Vector3(8.2, 0.0, -4.6), Vector3(0.0, -40.0, 0.0), Vector3.ONE * 1.15)
+	ChapterHelpers.spawn_glb(ruin, "RuinBoulderW", "res://assets/models/nature/nat_mossy_boulder_a.glb", Vector3(-7.2, 0.0, 2.2), Vector3(0.0, 15.0, 0.0), Vector3.ONE * 1.15)
+	ChapterHelpers.spawn_glb(ruin, "RuinBoulderE", "res://assets/models/nature/nat_mossy_boulder_b.glb", Vector3(7.4, 0.0, 1.8), Vector3(0.0, -25.0, 0.0), Vector3.ONE * 1.15)
+	ChapterHelpers.spawn_glb(ruin, "RuinFallenLog", "res://assets/models/nature/nat_rotting_fallen_log.glb", Vector3(6.8, 0.0, 5.2), Vector3(0.0, 48.0, 0.0), Vector3.ONE * 1.12)
 
 	# Interactable #1: Prasasti Relief Candi & Sumur Tua
 	ChapterHelpers.spawn_box(ruin, "SealReliefSlab", Vector3(0.0, 2.05, -5.60), Vector3(2.6, 1.5, 0.16), mat_relief, false)
@@ -87,4 +106,4 @@ static func build(parent: Node3D) -> void:
 	l_ruin.shadow_enabled = false
 	ruin.add_child(l_ruin)
 
-	ChapterHelpers.apply_prop_cull(ruin, 86.0, 1.2, 46.0)
+	ChapterHelpers.apply_prop_cull(ruin, 66.0, 1.4, 30.0)
