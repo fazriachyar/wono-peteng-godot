@@ -971,7 +971,7 @@ func transition_to_chapter(new_chapter: ChapterId) -> void:
 	_segment_fail_counts.clear()
 	if int(new_chapter) >= 3:
 		ch2_returned_to_post = false
-	ch2_return_from_zone = ForestZone.LOOP_FOREST
+		ch2_return_from_zone = ForestZone.LOOP_FOREST
 		ch2_day_patrol_mode = false
 	match new_chapter:
 		ChapterId.CHAPTER_2:

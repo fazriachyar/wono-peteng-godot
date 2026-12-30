@@ -1,1 +1,1 @@
-v427 (v1.3.143 / 430): pakai creepy_monster.glb + skin berbeda untuk 3 bioma (hapus model fantasy 41MB), spawn kembali tepat di mulut cabang persimpangan, geser patok pengarah jalan ke tanah agak kiri, dan rombak gua organik melengkung bercabang dengan jalur ke Dukuh Sela sesuai petunjuk terakhir Pak Darma
+v428 (v1.3.144 / 431): fix parse error indentasi ch2_return_from_zone di autoload/game_manager.gd:974
