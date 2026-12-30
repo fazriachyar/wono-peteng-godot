@@ -206,12 +206,18 @@ var is_loading_save: bool = false
 var pending_loaded_snapshot: Dictionary = {}
 var _runtime_capture_cb: Callable = Callable()
 
+const RENDERER_OVERRIDE_PATH: String = "user://override.cfg"
+const RENDERER_BOOT_GUARD_PATH: String = "user://renderer_boot_guard.cfg"
+const RENDERER_ROLLED_BACK_FLAG: String = "user://vulkan_rolled_back.flag"
+var vulkan_rollback_notice: bool = false
+
 var _time_emit_accum: float = 0.0
 var _stats_emit_accum: float = 0.0
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_check_renderer_boot_guard()
 	if get_tree() != null:
 		get_tree().quit_on_go_back = false
 	DisplayServer.screen_set_keep_on(true)
@@ -1159,6 +1165,79 @@ func _finish_player_death(reason: String) -> void:
 	stats_changed.emit(health, stamina, hunger, flashlight_battery)
 	push_notification("Pingsan di Hutan", "%s - Kamu tersadar kembali di titik aman." % reason, 5.0)
 	chapter_changed.emit(current_chapter)
+
+
+func get_configured_renderer_id() -> String:
+	if FileAccess.file_exists(RENDERER_OVERRIDE_PATH):
+		var cfg: ConfigFile = ConfigFile.new()
+		if cfg.load(RENDERER_OVERRIDE_PATH) == OK:
+			var v: String = str(cfg.get_value("rendering", "renderer/rendering_method.mobile", "gl_compatibility"))
+			if v == "mobile":
+				return "mobile"
+	return "gl_compatibility"
+
+
+func is_active_vulkan_renderer() -> bool:
+	return RenderingServer.get_rendering_device() != null
+
+
+func apply_renderer_override(target_id: String, restart_now: bool = true) -> void:
+	var want_vulkan: bool = (target_id == "mobile")
+	if want_vulkan:
+		var ov: ConfigFile = ConfigFile.new()
+		ov.set_value("rendering", "renderer/rendering_method.mobile", "mobile")
+		ov.save(RENDERER_OVERRIDE_PATH)
+		var guard: ConfigFile = ConfigFile.new()
+		guard.set_value("guard", "pending_vulkan", true)
+		guard.set_value("guard", "attempts", 0)
+		guard.save(RENDERER_BOOT_GUARD_PATH)
+	else:
+		if FileAccess.file_exists(RENDERER_OVERRIDE_PATH):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(RENDERER_OVERRIDE_PATH))
+		if FileAccess.file_exists(RENDERER_BOOT_GUARD_PATH):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(RENDERER_BOOT_GUARD_PATH))
+	if restart_now and get_tree() != null:
+		OS.set_restart_on_exit(true)
+		get_tree().quit()
+
+
+func _check_renderer_boot_guard() -> void:
+	if FileAccess.file_exists(RENDERER_ROLLED_BACK_FLAG):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(RENDERER_ROLLED_BACK_FLAG))
+		vulkan_rollback_notice = true
+	if not FileAccess.file_exists(RENDERER_BOOT_GUARD_PATH):
+		return
+	var guard: ConfigFile = ConfigFile.new()
+	if guard.load(RENDERER_BOOT_GUARD_PATH) != OK:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(RENDERER_BOOT_GUARD_PATH))
+		return
+	var pending: bool = bool(guard.get_value("guard", "pending_vulkan", false))
+	var attempts: int = int(guard.get_value("guard", "attempts", 0))
+	if not pending:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(RENDERER_BOOT_GUARD_PATH))
+		return
+	if attempts >= 1:
+		# Boot Vulkan sebelumnya crash sebelum stabil: auto-rollback ke GLES3
+		if FileAccess.file_exists(RENDERER_OVERRIDE_PATH):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(RENDERER_OVERRIDE_PATH))
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(RENDERER_BOOT_GUARD_PATH))
+		var flag_f: FileAccess = FileAccess.open(RENDERER_ROLLED_BACK_FLAG, FileAccess.WRITE)
+		if flag_f != null:
+			flag_f.store_string("1")
+			flag_f.close()
+		vulkan_rollback_notice = true
+		if is_active_vulkan_renderer() and get_tree() != null:
+			OS.set_restart_on_exit(true)
+			get_tree().quit()
+		return
+	# Tandai percobaan boot Vulkan sudah dimulai; hapus guard jika bertahan stabil 4 detik
+	guard.set_value("guard", "attempts", attempts + 1)
+	guard.save(RENDERER_BOOT_GUARD_PATH)
+	if get_tree() != null:
+		get_tree().create_timer(4.0).timeout.connect(func() -> void:
+			if FileAccess.file_exists(RENDERER_BOOT_GUARD_PATH):
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(RENDERER_BOOT_GUARD_PATH))
+		)
 
 
 func enable_god_mode() -> void:

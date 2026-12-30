@@ -1,1 +1,1 @@
-v1.3.149 (v433): Integrate 5 Mixamo TPS anims for Bima (bima_extra_anims.glb: stand-up then throw_object, hit_react, dying_backwards, climb_top, climb_ladder)
+v1.3.150 (v434): Add Android renderer toggle (GLES3 / Vulkan experimental) with confirmation modal and crash auto-rollback guard

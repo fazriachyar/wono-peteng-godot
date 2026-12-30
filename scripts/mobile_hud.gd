@@ -53,6 +53,8 @@ var _tab_ach_btn: Button = null
 var _tab_credits_btn: Button = null
 var _opt_touch_toggle_btn: Button
 var _opt_camera_mode_btn: Button
+var _opt_renderer_btn: Button
+var _renderer_confirm_modal: Control = null
 var _cam_mode_hud_btn: Button = null
 var _cam_mode_hud_icon: TextureRect = null
 var _cam_fps_icon_tex: Texture2D = null
@@ -7137,6 +7139,18 @@ func _build_settings_panel() -> void:
 	)
 	content.add_child(_opt_camera_mode_btn)
 
+	# 8e) Renderer Android (GLES3 Stabil / Vulkan Eksperimental) + Konfirmasi & Auto-Rollback
+	var cur_ren_label: String = "Vulkan (Eksperimental)" if GameManager.get_configured_renderer_id() == "mobile" else "GLES3 (Stabil)"
+	_opt_renderer_btn = _make_menu_button("Renderer Android: %s" % cur_ren_label, false)
+	_opt_renderer_btn.custom_minimum_size = Vector2(0, 42)
+	_opt_renderer_btn.pressed.connect(func() -> void:
+		var next_id: String = "gl_compatibility" if GameManager.get_configured_renderer_id() == "mobile" else "mobile"
+		_show_renderer_confirm_modal(next_id)
+	)
+	content.add_child(_opt_renderer_btn)
+	if GameManager.vulkan_rollback_notice:
+		call_deferred("_show_vulkan_rollback_notice")
+
 	# 8d) Kustomisasi HUD Sentuh (Ukuran, Transparansi, & Mode Kidal)
 	var touch_hdr: Label = Label.new()
 	_bind_loc(touch_hdr, "opt_touch_size_title")
@@ -10278,6 +10292,9 @@ func _on_gamepad_mode_changed(active: bool) -> void:
 		_runner_controls_overlay.visible = _runner_controls_enabled and (GameManager.state == GameManager.GameState.PLAYING) and GameManager.is_touch_mode()
 	if _opt_camera_mode_btn != null and is_instance_valid(_opt_camera_mode_btn):
 		_opt_camera_mode_btn.text = "Mode Kamera: %s" % ("Third Person (RE4)" if GameManager.third_person_camera else "First Person")
+	if _opt_renderer_btn != null and is_instance_valid(_opt_renderer_btn):
+		var ren_txt: String = "Vulkan (Eksperimental)" if GameManager.get_configured_renderer_id() == "mobile" else "GLES3 (Stabil)"
+		_opt_renderer_btn.text = "Renderer Android: %s" % ren_txt
 	_update_cam_mode_hud_icon()
 	if _opt_touch_toggle_btn != null and is_instance_valid(_opt_touch_toggle_btn):
 		_opt_touch_toggle_btn.text = "Mode Kontrol: %s" % ("Sentuh Android" if GameManager.is_touch_mode() else ("Gamepad Bluetooth" if GameManager.gamepad_active else "Keyboard & Mouse"))
@@ -10644,3 +10661,87 @@ func _finish_fana_intro() -> void:
 	_fana_intro_pieces.clear()
 	_fana_intro_sub_clip = null
 	_fana_intro_fallback_tr = null
+
+
+func _show_renderer_confirm_modal(target_id: String) -> void:
+	if _renderer_confirm_modal != null and is_instance_valid(_renderer_confirm_modal):
+		_renderer_confirm_modal.queue_free()
+		_renderer_confirm_modal = null
+	var want_vulkan: bool = (target_id == "mobile")
+	var overlay: ColorRect = ColorRect.new()
+	overlay.name = "RendererConfirmOverlay"
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.color = Color(0.0, 0.0, 0.0, 0.72)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_renderer_confirm_modal = overlay
+
+	var center: CenterContainer = CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(center)
+
+	var card: PanelContainer = PanelContainer.new()
+	card.custom_minimum_size = Vector2(460, 0)
+	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.06, 0.07, 0.09, 0.96), Color(0.95, 0.74, 0.34, 0.72) if want_vulkan else Color(0.68, 0.84, 0.96, 0.65), 14, 2))
+	center.add_child(card)
+
+	var margin: MarginContainer = MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 22)
+	margin.add_theme_constant_override("margin_right", 22)
+	margin.add_theme_constant_override("margin_top", 20)
+	margin.add_theme_constant_override("margin_bottom", 20)
+	card.add_child(margin)
+
+	var vb: VBoxContainer = VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 12)
+	margin.add_child(vb)
+
+	var title: Label = Label.new()
+	title.text = "Ganti Renderer ke Vulkan?" if want_vulkan else "Kembali ke Renderer GLES3?"
+	title.add_theme_font_size_override("font_size", 20)
+	title.add_theme_color_override("font_color", Color(1.0, 0.86, 0.56) if want_vulkan else Color(0.88, 0.95, 1.0))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(title)
+
+	var desc: Label = Label.new()
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.add_theme_font_size_override("font_size", 14)
+	desc.add_theme_color_override("font_color", Color(0.88, 0.90, 0.94))
+	if want_vulkan:
+		desc.text = "Vulkan (eksperimental) bisa membuat pencahayaan lebih halus & ringan di HP menengah ke atas, namun berisiko layar hitam atau shader stutter di HP lama.\n\nGame akan restart untuk menerapkan perubahan. Jika crash saat boot, game otomatis rollback kembali ke GLES3."
+	else:
+		desc.text = "GLES3 adalah renderer default yang paling stabil dan aman di semua perangkat Android.\n\nGame akan restart untuk menerapkan perubahan."
+	vb.add_child(desc)
+
+	var btn_row: HBoxContainer = HBoxContainer.new()
+	btn_row.add_theme_constant_override("separation", 12)
+	vb.add_child(btn_row)
+
+	var cancel_btn: Button = _make_menu_button("Batal", false)
+	cancel_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cancel_btn.custom_minimum_size = Vector2(0, 44)
+	cancel_btn.pressed.connect(func() -> void:
+		if _renderer_confirm_modal != null and is_instance_valid(_renderer_confirm_modal):
+			_renderer_confirm_modal.queue_free()
+			_renderer_confirm_modal = null
+	)
+	btn_row.add_child(cancel_btn)
+
+	var ok_btn: Button = _make_menu_button("Ya, Ganti & Restart", true)
+	ok_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ok_btn.custom_minimum_size = Vector2(0, 44)
+	ok_btn.pressed.connect(func() -> void:
+		if _renderer_confirm_modal != null and is_instance_valid(_renderer_confirm_modal):
+			_renderer_confirm_modal.queue_free()
+			_renderer_confirm_modal = null
+		GameManager.apply_renderer_override(target_id, true)
+	)
+	btn_row.add_child(ok_btn)
+
+	add_child(overlay)
+
+
+func _show_vulkan_rollback_notice() -> void:
+	if not GameManager.vulkan_rollback_notice:
+		return
+	GameManager.vulkan_rollback_notice = false
+	GameManager.push_notification("Auto-Rollback ke GLES3", "Boot Vulkan sebelumnya bermasalah. Renderer otomatis dikembalikan ke GLES3 agar stabil.", 6.0)
