@@ -972,7 +972,7 @@ func _build_report_text() -> String:
 		int(dt.get("year", 2026)), int(dt.get("month", 1)), int(dt.get("day", 1)),
 		int(dt.get("hour", 0)), int(dt.get("minute", 0)), int(dt.get("second", 0))
 	]
-	var app_ver: String = str(ProjectSettings.get_setting("application/config/version", "0.79.0"))
+	var app_ver: String = PatchLoader.get_display_version().trim_prefix("v") if PatchLoader != null else str(ProjectSettings.get_setting("application/config/version", "0.79.0"))
 	var eng_v: Dictionary = Engine.get_version_info()
 	var godot_ver: String = "%d.%d.%d" % [int(eng_v.get("major", 4)), int(eng_v.get("minor", 8)), int(eng_v.get("patch", 0))]
 	var win_sz: Vector2i = DisplayServer.window_get_size()

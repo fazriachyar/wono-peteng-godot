@@ -300,13 +300,14 @@ func _setup_dynamic_sky() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_sky_contribution = 0.78
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	var is_vk_env: bool = GameManager.is_active_vulkan_renderer()
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX if is_vk_env else Environment.TONE_MAPPER_ACES
 	env.adjustment_enabled = true
 	env.glow_normalized = true
-	env.glow_intensity = 0.24
-	env.glow_strength = 0.58
-	env.glow_bloom = 0.02
-	env.glow_hdr_threshold = 1.38
+	env.glow_intensity = 0.28 if is_vk_env else 0.24
+	env.glow_strength = 0.62 if is_vk_env else 0.58
+	env.glow_bloom = 0.04 if is_vk_env else 0.02
+	env.glow_hdr_threshold = 1.08 if is_vk_env else 1.38
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 
 
@@ -326,6 +327,8 @@ func _setup_cinematic_post_fx() -> void:
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_post_fx_mat = ShaderMaterial.new()
 	_post_fx_mat.shader = sh
+	if GameManager.is_active_vulkan_renderer():
+		_post_fx_mat.set_shader_parameter("sharpen_strength", 0.0)
 	rect.material = _post_fx_mat
 	_post_fx_layer.add_child(rect)
 
@@ -6086,7 +6089,9 @@ func _apply_graphics_settings() -> void:
 	if _post_fx_layer != null and is_instance_valid(_post_fx_layer):
 		_post_fx_layer.visible = not GameManager.gfx_low_fx
 		if _post_fx_mat != null:
-			_post_fx_mat.set_shader_parameter("sharpen_strength", 0.28 if is_high_gfx else 0.22)
+			# Di Vulkan, FSR 1.0 (RCAS) sudah menajamkan gambar: matikan 4-tap CAS ganda di 2800x1260
+			var sharp_v: float = 0.0 if GameManager.is_active_vulkan_renderer() else (0.28 if is_high_gfx else 0.22)
+			_post_fx_mat.set_shader_parameter("sharpen_strength", sharp_v)
 	if sun_light != null and is_instance_valid(sun_light):
 		sun_light.shadow_enabled = GameManager.gfx_shadows_enabled
 		sun_light.shadow_bias = 0.024 if is_high_gfx else 0.028

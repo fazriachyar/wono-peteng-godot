@@ -6,7 +6,7 @@ shader_type canvas_item;
 // - Filmic split-toning & S-curve contrast (strongest in daytime to eliminate flat look)
 // - Dynamic horror tension response: peripheral chromatic aberration, cool desaturation & vignette
 // - Subtle optical lens vignette & micro film grain
-uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
 uniform float sharpen_strength : hint_range(0.0, 1.0) = 0.42;
 uniform float vignette_strength : hint_range(0.0, 1.0) = 0.30;
 uniform float day_grade_mix : hint_range(0.0, 1.0) = 1.0;

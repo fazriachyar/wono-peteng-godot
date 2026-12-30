@@ -1,1 +1,1 @@
-v1.3.155 (v439): Enable FSR 1.0 (sharpness 0.2) on Vulkan (mobile) with clean MSAA 2x only (FXAA disabled, no double-AA)
+v1.3.156 (v440): Fix Vulkan 30fps GPU stall (remove unused hint_screen_texture mipmap chain in cinematic_post.gdshader & skip 5-tap CAS under FSR 1.0), enable Vulkan AgX + HDR Glow
