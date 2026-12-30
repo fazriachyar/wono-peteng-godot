@@ -1,1 +1,1 @@
-v1.3.156 (v440): Fix Vulkan 30fps GPU stall (remove unused hint_screen_texture mipmap chain in cinematic_post.gdshader & skip 5-tap CAS under FSR 1.0), enable Vulkan AgX + HDR Glow
+fix(vulkan): unlock 60fps mobile Swappy, disable Android Vulkan HDR glow & screen_texture MSAA stall (v1.3.157)

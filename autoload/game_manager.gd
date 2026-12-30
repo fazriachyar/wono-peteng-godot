@@ -239,6 +239,9 @@ func _notification(what: int) -> void:
 			if state == GameState.PLAYING:
 				set_paused(true)
 				save_game()
+		NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN:
+			# Workaround Godot #126419: paksa Swappy Android Vulkan sinkron ulang ke target max_fps setelah resume
+			Engine.max_fps = clampi(gfx_max_fps, 24, 120)
 
 
 func _process(delta: float) -> void:
@@ -1202,6 +1205,7 @@ func apply_renderer_override(target_id: String, restart_now: bool = true) -> voi
 		ov.set_value("rendering", "renderer/rendering_method", "mobile")
 		ov.set_value("rendering", "renderer/rendering_method.mobile", "mobile")
 		ov.set_value("rendering", "rendering_device/driver.android", "vulkan")
+		ov.set_value("application", "run/max_fps.mobile", 60)
 		ov.save(RENDERER_OVERRIDE_PATH)
 		var guard: ConfigFile = ConfigFile.new()
 		guard.set_value("guard", "pending_vulkan", true)

@@ -6072,9 +6072,14 @@ func _apply_graphics_settings() -> void:
 	# Manfaatkan headroom GPU dari render 720p/640p untuk bayangan 2048px + PCF soft + 2-split blend agar tidak patah-patah
 	var dir_shadow_res: int = 2048 if use_smooth_shadow else 1024
 	RenderingServer.directional_shadow_atlas_set_size(dir_shadow_res, true)
+	var is_android_vk: bool = is_mob_os and GameManager.is_active_vulkan_renderer()
 	if not use_smooth_shadow:
 		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW)
 		RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW)
+	elif is_android_vk:
+		# Android Vulkan: tetap 2048px + 2-split blend, pakai PCF SOFT_LOW (hindari 37-tap SOFT_HIGH di GPU mobile)
+		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+		RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW)
 	elif is_high_gfx:
 		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
 		RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)
@@ -6085,11 +6090,12 @@ func _apply_graphics_settings() -> void:
 	if vp_gfx != null:
 		vp_gfx.positional_shadow_atlas_size = 1024 if use_smooth_shadow else 256
 	if world_env != null and world_env.environment != null:
-		world_env.environment.glow_enabled = not GameManager.gfx_low_fx
+		# Godot #98531: multi-pass HDR glow di Vulkan mobile Android menurunkan FPS ke ~30; andalkan AgX + adjustment
+		world_env.environment.glow_enabled = (not GameManager.gfx_low_fx) and (not is_android_vk)
 	if _post_fx_layer != null and is_instance_valid(_post_fx_layer):
-		_post_fx_layer.visible = not GameManager.gfx_low_fx
+		# Android Vulkan: hindari fullscreen hint_screen_texture 2800x1260 di atas MSAA 2x (memicu MSAA resolve + copy per frame)
+		_post_fx_layer.visible = (not GameManager.gfx_low_fx) and (not is_android_vk)
 		if _post_fx_mat != null:
-			# Di Vulkan, FSR 1.0 (RCAS) sudah menajamkan gambar: matikan 4-tap CAS ganda di 2800x1260
 			var sharp_v: float = 0.0 if GameManager.is_active_vulkan_renderer() else (0.28 if is_high_gfx else 0.22)
 			_post_fx_mat.set_shader_parameter("sharpen_strength", sharp_v)
 	if sun_light != null and is_instance_valid(sun_light):

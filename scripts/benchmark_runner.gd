@@ -995,13 +995,19 @@ func _build_report_text() -> String:
 	lines.append("CPU           : %s (%d core)" % [OS.get_processor_name(), OS.get_processor_count()])
 	lines.append("GPU           : %s (%s)" % [RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_vendor()])
 	lines.append("Resolusi      : Layar %dx%d | Render 3D %dx%d (Skala %.2fx)" % [win_sz.x, win_sz.y, render_w, render_h, sc3d])
-	lines.append("Preset Grafis : %s | Max FPS: %d | Shadows: %s | LowFX: %s | Rumput: %.0fm" % [
+	var live_msaa: String = "2X" if (vp != null and vp.msaa_3d == Viewport.MSAA_2X) else "OFF"
+	var live_fsr: String = "FSR1" if (vp != null and vp.scaling_3d_mode == Viewport.SCALING_3D_MODE_FSR) else "BILINEAR"
+	var live_glow: String = "ON" if (_main != null and _main.world_env != null and _main.world_env.environment != null and _main.world_env.environment.glow_enabled) else "OFF"
+	var live_pfx: String = "ON" if (_main != null and _main._post_fx_layer != null and _main._post_fx_layer.visible) else "OFF"
+	lines.append("Preset Grafis : %s | Max FPS: %d (Engine:%d) | Shadows: %s | LowFX: %s | Rumput: %.0fm" % [
 		GameManager.gfx_preset.to_upper(),
 		GameManager.gfx_max_fps,
+		Engine.max_fps,
 		"ON" if GameManager.gfx_shadows_enabled else "OFF",
 		"ON" if GameManager.gfx_low_fx else "OFF",
 		GameManager.gfx_grass_distance
 	])
+	lines.append("Pipeline 3D   : MSAA %s | Scale %s | Glow %s | PostFX %s" % [live_msaa, live_fsr, live_glow, live_pfx])
 	lines.append("Total Skenario: %d Map / Skenario" % _stage_results.size())
 	lines.append("------------------------------------------------------------")
 
