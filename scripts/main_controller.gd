@@ -20,6 +20,8 @@ var _ch1_extra_log_group: Node3D = null
 var _ch1_forage_group: Node3D = null
 var _day3_road_group: Node3D = null
 var _rain_particles: GPUParticles3D = null
+var _forest_dust_particles: GPUParticles3D = null
+var _forest_leaf_particles: GPUParticles3D = null
 var _rain_mat: ShaderMaterial = null
 var _impact_spark_mesh_entity: BoxMesh = null
 var _impact_spark_mesh_env: BoxMesh = null
@@ -214,6 +216,7 @@ func _ready() -> void:
 	_setup_dynamic_sky()
 	_setup_cinematic_post_fx()
 	_setup_rain_particles()
+	_setup_forest_atmosphere_particles()
 	call_deferred("_prewarm_gles3_shaders")
 
 	GameManager.register_runtime_capture(Callable(self, "_capture_runtime_save_state"))
@@ -2042,6 +2045,7 @@ func _update_atmosphere(_delta: float) -> void:
 		_surface_wetness = move_toward(_surface_wetness, target_wet, maxf(_delta, 0.05) * wet_rate)
 		WorldBuilder.set_rain_wetness(_surface_wetness, false)
 	_update_rain_weather(_delta, rain_intensity)
+	_update_forest_atmosphere_particles(_delta, rain_intensity)
 	var is_ch4_explore: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_4 and QuestManager.ch4_chase_completed and (_ch4_chase == null or not _ch4_chase.active))
 	var blk: float = _blackout_factor if ((is_ch2 or is_ch4_explore) and not in_menu and not in_cave) else 0.0
 	if blk > 0.001:
@@ -6491,6 +6495,133 @@ func _setup_rain_particles() -> void:
 		AudioManager._load_stream("res://assets/audio/sfx/sfx_thunder_close.ogg")
 		AudioManager._load_stream("res://assets/audio/sfx/sfx_thunder_rumble.ogg")
 		AudioManager._load_stream("res://assets/audio/sfx/amb_night_rain.ogg")
+
+
+func _setup_forest_atmosphere_particles() -> void:
+	if _forest_dust_particles != null and is_instance_valid(_forest_dust_particles):
+		return
+	var is_mob_fa: bool = OS.has_feature("android") or OS.has_feature("mobile")
+
+	# 1) Debu hutan / serbuk sari pagi tipis (bukan glowing/neon, 28 partikel, <0.03ms GPU)
+	_forest_dust_particles = GPUParticles3D.new()
+	_forest_dust_particles.name = "ForestDustParticles"
+	_forest_dust_particles.amount = 28 if is_mob_fa else 42
+	_forest_dust_particles.lifetime = 5.5
+	_forest_dust_particles.preprocess = 2.0
+	_forest_dust_particles.fixed_fps = 30 if is_mob_fa else 0
+	_forest_dust_particles.emitting = false
+	_forest_dust_particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_forest_dust_particles.visibility_aabb = AABB(Vector3(-12.0, -4.0, -12.0), Vector3(24.0, 12.0, 24.0))
+	var dpm: ParticleProcessMaterial = ParticleProcessMaterial.new()
+	dpm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	dpm.emission_box_extents = Vector3(8.5, 2.8, 8.5)
+	dpm.direction = Vector3(0.4, 0.12, 0.25)
+	dpm.spread = 45.0
+	dpm.gravity = Vector3(0.0, -0.02, 0.0)
+	dpm.initial_velocity_min = 0.08
+	dpm.initial_velocity_max = 0.24
+	dpm.scale_min = 0.65
+	dpm.scale_max = 1.35
+	var dgrad: Gradient = Gradient.new()
+	dgrad.offsets = PackedFloat32Array([0.0, 0.25, 0.75, 1.0])
+	dgrad.colors = PackedColorArray([
+		Color(0.88, 0.85, 0.76, 0.0),
+		Color(0.88, 0.85, 0.76, 0.20),
+		Color(0.88, 0.85, 0.76, 0.18),
+		Color(0.88, 0.85, 0.76, 0.0),
+	])
+	var dgt: GradientTexture1D = GradientTexture1D.new()
+	dgt.gradient = dgrad
+	dpm.color_ramp = dgt
+	_forest_dust_particles.process_material = dpm
+	var dqm: QuadMesh = QuadMesh.new()
+	dqm.size = Vector2(0.032, 0.032)
+	var dmat: StandardMaterial3D = StandardMaterial3D.new()
+	dmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dmat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	dmat.vertex_color_use_as_albedo = true
+	dmat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	dmat.albedo_color = Color(0.90, 0.88, 0.80, 1.0)
+	dqm.material = dmat
+	_forest_dust_particles.draw_pass_1 = dqm
+	add_child(_forest_dust_particles)
+
+	# 2) Daun kering gugur sesekali dari kanopi (12 partikel, <0.02ms GPU)
+	_forest_leaf_particles = GPUParticles3D.new()
+	_forest_leaf_particles.name = "ForestFallingLeaves"
+	_forest_leaf_particles.amount = 12 if is_mob_fa else 18
+	_forest_leaf_particles.lifetime = 6.5
+	_forest_leaf_particles.preprocess = 2.5
+	_forest_leaf_particles.fixed_fps = 30 if is_mob_fa else 0
+	_forest_leaf_particles.emitting = false
+	_forest_leaf_particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_forest_leaf_particles.visibility_aabb = AABB(Vector3(-14.0, -8.0, -14.0), Vector3(28.0, 16.0, 28.0))
+	var lpm: ParticleProcessMaterial = ParticleProcessMaterial.new()
+	lpm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	lpm.emission_box_extents = Vector3(9.5, 1.2, 9.5)
+	lpm.direction = Vector3(0.55, -0.75, 0.25)
+	lpm.spread = 32.0
+	lpm.gravity = Vector3(0.08, -0.45, 0.04)
+	lpm.initial_velocity_min = 0.25
+	lpm.initial_velocity_max = 0.65
+	lpm.angular_velocity_min = -45.0
+	lpm.angular_velocity_max = 45.0
+	lpm.scale_min = 0.70
+	lpm.scale_max = 1.25
+	var lgrad: Gradient = Gradient.new()
+	lgrad.offsets = PackedFloat32Array([0.0, 0.12, 0.85, 1.0])
+	lgrad.colors = PackedColorArray([
+		Color(0.30, 0.27, 0.15, 0.0),
+		Color(0.30, 0.27, 0.15, 0.88),
+		Color(0.26, 0.22, 0.13, 0.82),
+		Color(0.26, 0.22, 0.13, 0.0),
+	])
+	var lgt: GradientTexture1D = GradientTexture1D.new()
+	lgt.gradient = lgrad
+	lpm.color_ramp = lgt
+	_forest_leaf_particles.process_material = lpm
+	var lqm: QuadMesh = QuadMesh.new()
+	lqm.size = Vector2(0.075, 0.12)
+	var lmat: StandardMaterial3D = StandardMaterial3D.new()
+	lmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	lmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	lmat.vertex_color_use_as_albedo = true
+	lmat.roughness = 0.96
+	lmat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	lmat.albedo_color = Color(0.85, 0.82, 0.72, 1.0)
+	lqm.material = lmat
+	_forest_leaf_particles.draw_pass_1 = lqm
+	add_child(_forest_leaf_particles)
+
+
+func _update_forest_atmosphere_particles(_delta: float, rain_intensity: float) -> void:
+	if _forest_dust_particles == null or not is_instance_valid(_forest_dust_particles):
+		return
+	var allow_fx: bool = (not GameManager.gfx_low_fx) and (rain_intensity < 0.20)
+	var is_outdoor_forest: bool = (
+		GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1
+		or GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2
+		or GameManager.current_chapter == GameManager.ChapterId.CHAPTER_5
+	)
+	var is_indoors: bool = false
+	var focus_pos: Vector3 = Vector3.ZERO
+	if player != null and is_instance_valid(player):
+		focus_pos = player.global_position
+		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1:
+			is_indoors = (absf(focus_pos.x) < 4.5 and focus_pos.z > -5.3 and focus_pos.z < 3.9)
+	var night_f: float = GameManager.get_night_factor()
+	var want_dust: bool = allow_fx and is_outdoor_forest and (not is_indoors) and (night_f < 0.55)
+	var want_leaves: bool = allow_fx and is_outdoor_forest and (not is_indoors) and (night_f < 0.75)
+	if _forest_dust_particles.emitting != want_dust:
+		_forest_dust_particles.emitting = want_dust
+	if _forest_leaf_particles != null and is_instance_valid(_forest_leaf_particles):
+		if _forest_leaf_particles.emitting != want_leaves:
+			_forest_leaf_particles.emitting = want_leaves
+		if want_leaves:
+			_forest_leaf_particles.global_position = focus_pos + Vector3(0.0, 5.2, 0.0)
+	if want_dust:
+		_forest_dust_particles.global_position = focus_pos + Vector3(0.0, 2.2, 0.0)
 
 
 func _update_rain_weather(delta: float, rain_intensity: float) -> void:

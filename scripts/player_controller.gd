@@ -139,6 +139,8 @@ var _tps_cam_query: PhysicsRayQueryParameters3D = null
 var _tps_cam_dist_cur: float = 1.28
 var _tps_cam_right_cur: float = 0.44
 var _tps_cam_up_cur: float = 0.02
+var _tps_sway_x: float = 0.0
+var _step_foot_alt: bool = false
 
 
 func _ready() -> void:
@@ -1038,6 +1040,7 @@ func trigger_interact() -> void:
 				elif is_door_or_gate:
 					_play_tps_action("door_interact", 0.96, 1.55, 0.42)
 				elif is_pickup_item:
+					_land_dip = maxf(_land_dip, 0.052)
 					var horiz_spd_now: float = Vector2(velocity.x, velocity.z).length()
 					var moving_now: bool = horiz_spd_now > 0.75 or _virtual_move.length() > 0.22
 					if moving_now:
@@ -1338,10 +1341,15 @@ func _physics_process(delta: float) -> void:
 			_step_timer = base_step_cd * (1.28 if in_water else 1.0)
 			var step_vol: float = -18.0 if sprinting else (-28.0 if is_sneaking else -22.0)
 			var surf: String = _detect_footstep_surface(in_water)
+			_step_foot_alt = not _step_foot_alt
+			var foot_alt_pitch: float = 0.045 if _step_foot_alt else -0.040
+			var vol_var: float = randf_range(-1.4, 1.0)
 			var surf_vol: float = -2.5 if surf == "water" else (1.2 if surf == "wood" else (0.8 if surf == "asphalt" else 0.0))
-			var surf_pitch: float = 0.78 if surf == "water" else (0.88 if surf == "wood" else (1.18 if surf == "asphalt" else 0.98))
-			var surf_jitter: float = 0.16 if surf == "water" else (0.12 if surf == "wood" else (0.10 if surf == "asphalt" else 0.14))
-			AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", step_vol + surf_vol, surf_jitter, "", surf_pitch)
+			var surf_pitch: float = (0.78 if surf == "water" else (0.88 if surf == "wood" else (1.18 if surf == "asphalt" else 0.98))) + foot_alt_pitch
+			var surf_jitter: float = 0.18 if surf == "water" else (0.14 if surf == "wood" else (0.12 if surf == "asphalt" else 0.17))
+			AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", step_vol + surf_vol + vol_var, surf_jitter, "", surf_pitch)
+			if surf == "soil" and not is_sneaking and randf() < 0.48:
+				AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", step_vol - 10.5, 0.22, "", 1.52)
 			if in_water:
 				_water_ripple_pos = Vector3(global_position.x, global_position.y + water_depth, global_position.z)
 				_water_ripple_age = 0.0
@@ -2454,8 +2462,12 @@ func _update_tps_camera_and_anim(delta: float, input_vec: Vector2, is_moving: bo
 					clipped_dist = desired_dist * frac
 		var pull_rate: float = 22.0 if clipped_dist < _tps_cam_dist_cur else 10.0
 		_tps_cam_dist_cur = lerpf(_tps_cam_dist_cur, clipped_dist, 1.0 - exp(-pull_rate * delta))
+		var cam_feel_tps: float = clampf(GameManager.camera_shake_scale, 0.0, 1.0)
+		var target_sway_x: float = clampf(-input_vec.x * 0.052, -0.055, 0.055) * cam_feel_tps if (is_moving and not aiming_pistol) else 0.0
+		_tps_sway_x = lerpf(_tps_sway_x, target_sway_x, 1.0 - exp(-6.5 * delta))
+		var tps_step_y: float = (sin(_bob_time) * (0.014 if sprinting else 0.008) * cam_feel_tps) if (is_moving and not aiming_pistol) else 0.0
 		var scale_ratio: float = _tps_cam_dist_cur / maxf(desired_dist, 0.01)
-		var tps_target_pos: Vector3 = Vector3(_tps_cam_right_cur * scale_ratio, _tps_cam_up_cur * scale_ratio, _tps_cam_dist_cur)
+		var tps_target_pos: Vector3 = Vector3((_tps_cam_right_cur + _tps_sway_x) * scale_ratio, (_tps_cam_up_cur + tps_step_y) * scale_ratio, _tps_cam_dist_cur)
 		var blend_ease: float = _tps_blend * _tps_blend * (3.0 - 2.0 * _tps_blend)
 		camera.position = Vector3(0.0, 0.0, -0.06).lerp(tps_target_pos, blend_ease)
 

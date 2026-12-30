@@ -374,9 +374,9 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	var concrete_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/mossy_boulder.png", Color(0.46, 0.46, 0.43), 0.93, 0.48)
 	var gate_wood_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/forbidden_gate_wood.png", Color(0.94, 0.91, 0.86), 0.90, 0.48)
 	var glass_mat: StandardMaterial3D = StandardMaterial3D.new()
-	glass_mat.albedo_color = Color(0.72, 0.85, 0.90, 0.26)
-	glass_mat.roughness = 0.08
-	glass_mat.metallic = 0.10
+	glass_mat.albedo_color = Color(0.16, 0.22, 0.24, 0.44)
+	glass_mat.roughness = 0.24
+	glass_mat.metallic = 0.04
 	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glass_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	glass_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
@@ -568,6 +568,24 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 		Color(0.55, 0.22, 0.16), "res://assets/models/genset.glb", false, false
 	)
 	genset_node.rotation_degrees.y = 180.0
+	_spawn_contact_shadow(parent, "GensetContactShadow", Vector3(0.0, gen_y + 0.018, -7.8), Vector2(1.85, 1.45), 0.46)
+	# Sedikit kusamkan cat merah genset agar menyatu dengan tanah & lumut Pos Sektor IV
+	var g_stack: Array[Node] = [genset_node]
+	while not g_stack.is_empty():
+		var gn: Node = g_stack.pop_back()
+		if gn is MeshInstance3D:
+			var gmi: MeshInstance3D = gn as MeshInstance3D
+			var gmesh: Mesh = gmi.mesh
+			if gmesh != null:
+				for si: int in range(gmesh.get_surface_count()):
+					var smat: Material = gmi.get_active_material(si)
+					if smat is StandardMaterial3D:
+						var dup_m: StandardMaterial3D = smat.duplicate() as StandardMaterial3D
+						dup_m.albedo_color = dup_m.albedo_color.lerp(Color(0.24, 0.21, 0.17), 0.26)
+						dup_m.roughness = maxf(dup_m.roughness, 0.72)
+						gmi.set_surface_override_material(si, dup_m)
+		for gch: Node in gn.get_children():
+			g_stack.append(gch)
 	var sab_node: Node = genset_node.find_child("SabotageDetails", true, false)
 	if sab_node is Node3D:
 		(sab_node as Node3D).visible = QuestManager.is_genset_sabotaged()
@@ -973,14 +991,15 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 		Vector2(28.0, 12.0),
 		Vector2(-24.0, -40.0),
 	]
-	var patok_body_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/weathered_wall.png", Color(0.82, 0.79, 0.72), 0.92, 0.85)
-	var patok_red_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/weathered_wall.png", Color(0.68, 0.16, 0.12), 0.88, 0.85)
-	var patok_base_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/mossy_boulder.png", Color(0.78, 0.82, 0.76), 0.94, 0.65)
+	var patok_body_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/weathered_wall.png", Color(0.62, 0.60, 0.54), 0.96, 0.85)
+	var patok_red_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/weathered_wall.png", Color(0.46, 0.14, 0.11), 0.94, 0.85)
+	var patok_base_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/mossy_boulder.png", Color(0.64, 0.68, 0.62), 0.96, 0.65)
 	var patok_claw_groups: Array[Node3D] = []
 	for idx: int in range(patok_coords.size()):
 		var pt: Vector2 = patok_coords[idx]
 		var py: float = TerrainBuilder.height_at(pt.x, pt.y, false)
 		var claw_grp: Node3D = _spawn_detailed_patok(parent, idx, Vector3(pt.x, py, pt.y), patok_base_mat, patok_body_mat, patok_red_mat, aged_wood_mat)
+		_spawn_contact_shadow(parent, "PatokContactShadow_%d" % idx, Vector3(pt.x, py + 0.018, pt.y), Vector2(1.15, 1.15), 0.40)
 		if claw_grp != null:
 			patok_claw_groups.append(claw_grp)
 	result["patok_claw_groups"] = patok_claw_groups
@@ -3895,6 +3914,39 @@ static func _spawn_detailed_patok(
 	return claw_group
 
 
+static var _contact_shadow_tex_cache: GradientTexture2D = null
+
+static func _spawn_contact_shadow(parent: Node3D, node_name: String, pos: Vector3, size_xz: Vector2, alpha: float = 0.42) -> void:
+	if _contact_shadow_tex_cache == null:
+		var g: Gradient = Gradient.new()
+		g.set_color(0, Color(0.0, 0.0, 0.0, 1.0))
+		g.set_color(1, Color(0.0, 0.0, 0.0, 0.0))
+		var gt: GradientTexture2D = GradientTexture2D.new()
+		gt.gradient = g
+		gt.fill = GradientTexture2D.FILL_RADIAL
+		gt.fill_from = Vector2(0.5, 0.5)
+		gt.fill_to = Vector2(0.5, 0.0)
+		gt.width = 64
+		gt.height = 64
+		_contact_shadow_tex_cache = gt
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.name = node_name
+	var qm: QuadMesh = QuadMesh.new()
+	qm.size = size_xz
+	qm.orientation = PlaneMesh.FACE_Y
+	mi.mesh = qm
+	mi.position = pos
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	mat.albedo_texture = _contact_shadow_tex_cache
+	mat.albedo_color = Color(0.02, 0.03, 0.02, clampf(alpha, 0.10, 0.65))
+	mi.material_override = mat
+	parent.add_child(mi)
+
+
 static func _spawn_cardboard_parcel(
 	parent: Node3D,
 	node_name: String,
@@ -5182,6 +5234,7 @@ static func _build_ch1_narrative_detailing(
 	# Digeser ke x=5.22, z=3.15 (jarak ~0.39 m dari sisi luar WallRight x=4.52) agar drum tidak menembus dinding rumah
 	var drum_y: float = TerrainBuilder.height_at(5.22, 3.15, false)
 	_try_spawn_glb(det, "res://assets/models/props_ch1/ch1_rain_barrel.glb", Vector3(5.22, drum_y, 3.15), Vector3.ONE, 0.35)
+	_spawn_contact_shadow(det, "RainBarrelContactShadow", Vector3(5.22, drum_y + 0.018, 3.15), Vector2(1.10, 1.10), 0.42)
 	_spawn_invisible_collider(det, "RainWaterDrumCol", Vector3(5.22, drum_y + 0.45, 3.15), Vector3(0.62, 0.90, 0.62))
 
 	# Tumpukan kayu bakar kering di samping kanan gudang genset
@@ -5192,7 +5245,26 @@ static func _build_ch1_narrative_detailing(
 	_spawn_box(det, "BackClothPostL", Vector3(-4.8, cl_y + 1.05, -6.8), Vector3(0.10, 2.1, 0.10), aged_wood_mat, true)
 	_spawn_box(det, "BackClothPostR", Vector3(-2.2, cl_y + 1.05, -6.8), Vector3(0.10, 2.1, 0.10), aged_wood_mat, true)
 	_spawn_box(det, "BackClothWire", Vector3(-3.5, cl_y + 1.98, -6.8), Vector3(2.6, 0.025, 0.025), iron_mat, false)
-	_spawn_box(det, "BackClothTowel", Vector3(-3.7, cl_y + 1.66, -6.8), Vector3(0.55, 0.62, 0.04), paper_mat, false)
+	var towel_mi: MeshInstance3D = MeshInstance3D.new()
+	towel_mi.name = "BackClothTowel"
+	var towel_mesh: PlaneMesh = PlaneMesh.new()
+	towel_mesh.size = Vector2(0.58, 0.66)
+	towel_mesh.subdivide_width = 6
+	towel_mesh.subdivide_depth = 6
+	towel_mesh.orientation = PlaneMesh.FACE_Z
+	towel_mi.mesh = towel_mesh
+	towel_mi.position = Vector3(-3.7, cl_y + 1.65, -6.8)
+	towel_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if ResourceLoader.exists("res://shaders/cloth_sway.gdshader"):
+		var cloth_sm: ShaderMaterial = ShaderMaterial.new()
+		cloth_sm.shader = ResourceLoader.load("res://shaders/cloth_sway.gdshader") as Shader
+		cloth_sm.set_shader_parameter("cloth_color", Color(0.72, 0.70, 0.64, 1.0))
+		cloth_sm.set_shader_parameter("wind_strength", 0.08)
+		cloth_sm.set_shader_parameter("wind_speed", 1.70)
+		towel_mi.material_override = cloth_sm
+	else:
+		towel_mi.material_override = paper_mat
+	det.add_child(towel_mi)
 	# Peti kayu perkakas patroli Polhut di sudut kanan teras depan (menggantikan pot tanaman flat)
 	if not _try_spawn_glb(det, "res://assets/models/props_ch2/ch2_wooden_tool_crate.glb", Vector3(3.62, fy, 4.88), Vector3(0.95, 0.95, 0.95), -0.22):
 		_spawn_box(det, "PorchToolCrateFallback", Vector3(3.62, fy + 0.28, 4.88), Vector3(0.76, 0.56, 0.52), aged_wood_mat, true)

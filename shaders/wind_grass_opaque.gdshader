@@ -15,6 +15,7 @@ uniform float wind_speed : hint_range(0.1, 4.0) = 2.15;
 uniform float roughness_value : hint_range(0.0, 1.0) = 0.92;
 
 uniform vec3 player_pos = vec3(0.0, 0.0, 0.0);
+uniform vec3 actor_pos = vec3(0.0, -100.0, 0.0);
 uniform float fade_start : hint_range(4.0, 60.0) = 19.0;
 uniform float fade_end : hint_range(8.0, 70.0) = 27.5;
 
@@ -49,6 +50,14 @@ void vertex() {
 		VERTEX.x += wave * wind_strength * gust * bend;
 		VERTEX.z += cos(phase * 0.85) * wind_strength * 0.48 * gust * bend;
 		VERTEX.y -= abs(wave) * wind_strength * 0.16 * bend;
+		vec2 to_blade = world_origin.xz - actor_pos.xz;
+		float ad = length(to_blade);
+		if (ad < 1.15 && abs(world_origin.y - actor_pos.y) < 1.65) {
+			float push = (1.0 - smoothstep(0.16, 1.15, ad)) * bend;
+			vec2 push_dir = (ad > 0.001) ? (to_blade / ad) : vec2(1.0, 0.0);
+			vec3 world_push = vec3(push_dir.x * 0.42, -0.24, push_dir.y * 0.42) * push;
+			VERTEX += transpose(mat3(MODEL_MATRIX)) * world_push;
+		}
 		v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	}
 
@@ -76,6 +85,6 @@ void fragment() {
 	NORMAL = normalize(mix(vec3(0.0, 1.0, 0.0), FRONT_FACING ? NORMAL : -NORMAL, 0.18));
 	AO = mix(0.62, 1.0, v_height);
 	AO_LIGHT_AFFECT = 0.48;
-	ROUGHNESS = roughness_value;
-	SPECULAR = 0.06;
+	ROUGHNESS = max(roughness_value, 0.92);
+	SPECULAR = 0.0;
 }

@@ -1,1 +1,1 @@
-feat(vulkan): Vulkan-only Ultra visual tier - 840p+FSR 0.12, real-time flashlight shadows, 58m crisp sun shadows, 240 rain & analytic sun-mist glow (v1.3.163)
+perf(vulkan)+polish: rollback Vulkan 720p anti-throttling, interactive grass bend, Pos Sektor IV weathering/contact shadows/cloth sway, forest dust/leaves particles, TPS camera sway & footstep variation (v1.3.164)

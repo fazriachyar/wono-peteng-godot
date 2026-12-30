@@ -88,6 +88,6 @@ void fragment() {
 	if (!low_quality) {
 		BACKLIGHT = clamp(backlight * cloud_shade, vec3(0.0), vec3(1.0));
 	}
-	ROUGHNESS = 0.78;
-	SPECULAR = 0.24;
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
 }

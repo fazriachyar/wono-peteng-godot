@@ -982,20 +982,25 @@ func update_player_focus(focus_world_pos: Vector3) -> void:
 	var near_xz: Vector2 = cur_xz + fwd_xz * (2.0 if is_low else 3.6)
 	var far_xz: Vector2 = cur_xz + fwd_xz * 7.5
 
-	if focus_world_pos.distance_squared_to(_last_shader_focus_pos) >= 0.04 or near_xz.distance_squared_to(_dyn_grass_last_center) >= 0.25:
+	if focus_world_pos.distance_squared_to(_last_shader_focus_pos) >= 0.0025 or near_xz.distance_squared_to(_dyn_grass_last_center) >= 0.25:
 		_last_shader_focus_pos = focus_world_pos
 		if _grass_mat != null:
 			_grass_mat.set_shader_parameter("player_pos", Vector3(near_xz.x, focus_world_pos.y, near_xz.y))
+			_grass_mat.set_shader_parameter("actor_pos", focus_world_pos)
 		if _grass_far_mat != null:
 			_grass_far_mat.set_shader_parameter("player_pos", Vector3(far_xz.x, focus_world_pos.y, far_xz.y))
 		if _fern_mat != null:
 			_fern_mat.set_shader_parameter("player_pos", focus_world_pos)
+			_fern_mat.set_shader_parameter("actor_pos", focus_world_pos)
 		if _shrub_mat != null:
 			_shrub_mat.set_shader_parameter("player_pos", focus_world_pos)
+			_shrub_mat.set_shader_parameter("actor_pos", focus_world_pos)
 		if _reed_mat != null:
 			_reed_mat.set_shader_parameter("player_pos", focus_world_pos)
+			_reed_mat.set_shader_parameter("actor_pos", focus_world_pos)
 		if _flower_mat != null:
 			_flower_mat.set_shader_parameter("player_pos", focus_world_pos)
+			_flower_mat.set_shader_parameter("actor_pos", focus_world_pos)
 	if _dyn_grass_mm == null:
 		return
 
@@ -1402,7 +1407,8 @@ func _spawn_foraging_items(rng: RandomNumberGenerator, is_ch2: bool) -> void:
 	var bark_tex: Texture2D = ResourceLoader.load("res://assets/textures/mossy_bark.png") as Texture2D if ResourceLoader.exists("res://assets/textures/mossy_bark.png") else null
 	var leaf_mat: StandardMaterial3D = StandardMaterial3D.new()
 	leaf_mat.albedo_color = Color(0.14, 0.28, 0.12)
-	leaf_mat.roughness = 0.88
+	leaf_mat.roughness = 0.96
+	leaf_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	if bark_tex != null:
 		leaf_mat.albedo_texture = bark_tex
 
