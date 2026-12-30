@@ -52,7 +52,7 @@ void fragment() {
 	ALPHA = clamp(water_tint.a + fresnel * 0.12, 0.68, 0.96);
 	NORMAL_MAP = n_blend;
 	NORMAL_MAP_DEPTH = normal_depth;
-	ROUGHNESS = mix(0.20, 0.08, fresnel);
-	METALLIC = 0.16;
-	SPECULAR = 0.68;
+	ROUGHNESS = mix(0.38, 0.24, fresnel);
+	METALLIC = 0.0;
+	SPECULAR = 0.28;
 }

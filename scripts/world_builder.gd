@@ -69,8 +69,9 @@ static func make_swamp_water_material(tint: Color, uv_scale: float, normal_depth
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
 	mat.albedo_color = tint
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.roughness = 0.16
-	mat.metallic = 0.14
+	mat.roughness = 0.38
+	mat.metallic = 0.0
+	mat.specular = 0.25
 	mat.uv1_scale = Vector3(uv_scale, uv_scale, 1.0)
 	if ResourceLoader.exists("res://assets/textures/swamp_water.png"):
 		mat.albedo_texture = ResourceLoader.load("res://assets/textures/swamp_water.png") as Texture2D
@@ -733,8 +734,21 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 		_spawn_box(d6_sc_group, "ShortcutStake_%d" % sci, Vector3(scx, scy + 0.28, scz), Vector3(0.07, 0.58, 0.07), sc_wood_mat, false)
 	var sc_end_z: float = TerrainBuilder.ch1_shortcut_z(-46.0)
 	var sc_end_y: float = TerrainBuilder.height_at(-46.0, sc_end_z, false)
-	_spawn_box(d6_sc_group, "ShortcutEndPostL", Vector3(-46.0, sc_end_y + 0.36, sc_end_z - 1.25), Vector3(0.08, 0.74, 0.08), sc_wood_mat, false)
-	_spawn_box(d6_sc_group, "ShortcutEndPostR", Vector3(-46.0, sc_end_y + 0.36, sc_end_z + 1.25), Vector3(0.08, 0.74, 0.08), sc_wood_mat, false)
+	# Selaraskan gerbang kayu 2 tiang (1.85m) + papan kayu dengan gerbang utara map Jalur Setapak Kalirejo
+	_spawn_box(d6_sc_group, "ShortcutEndPostL", Vector3(-46.0, sc_end_y + 0.90, sc_end_z - 1.55), Vector3(0.14, 1.85, 0.14), sc_wood_mat, true)
+	_spawn_box(d6_sc_group, "ShortcutEndPostR", Vector3(-46.0, sc_end_y + 0.90, sc_end_z + 1.55), Vector3(0.14, 1.85, 0.14), sc_wood_mat, true)
+	_spawn_box(d6_sc_group, "ShortcutEndSignBoard", Vector3(-45.88, sc_end_y + 1.48, sc_end_z + 1.55), Vector3(0.06, 0.34, 0.84), sc_wood_mat, false)
+	var sc_end_lbl: Label3D = Label3D.new()
+	sc_end_lbl.name = "ShortcutEndSignLabel"
+	sc_end_lbl.text = "Jalur Setapak\nDesa Kalirejo"
+	sc_end_lbl.font_size = 18
+	sc_end_lbl.pixel_size = 0.0034
+	sc_end_lbl.modulate = Color(0.92, 0.88, 0.76)
+	sc_end_lbl.outline_size = 4
+	sc_end_lbl.outline_modulate = Color(0.08, 0.08, 0.08)
+	sc_end_lbl.position = Vector3(-45.82, sc_end_y + 1.48, sc_end_z + 1.55)
+	sc_end_lbl.rotation_degrees.y = 90.0
+	d6_sc_group.add_child(sc_end_lbl)
 	var sc_inter: Interactable = _spawn_invisible_interactable(
 		d6_sc_group, "Day6ShortcutToKalirejoObj", "Terobos Jalan Setapak Tembus Sawah Kalirejo", "day6_walk_to_kalirejo",
 		Vector3(-46.0, sc_end_y + 1.1, sc_end_z), Vector3(2.8, 2.4, 3.4), false, false
@@ -2369,8 +2383,9 @@ static func _build_cave_labyrinth(parent: Node3D, cave_y: float, cave_mat: Mater
 	puddle_mi.position = Vector3(0.2, cave_y + 0.03, 109.6)
 	var puddle_mat: StandardMaterial3D = StandardMaterial3D.new()
 	puddle_mat.albedo_color = Color(0.06, 0.09, 0.10, 0.92)
-	puddle_mat.roughness = 0.14
-	puddle_mat.metallic = 0.12
+	puddle_mat.roughness = 0.28
+	puddle_mat.metallic = 0.0
+	puddle_mat.specular = 0.32
 	puddle_mi.material_override = puddle_mat
 	cave_root.add_child(puddle_mi)
 	_spawn_rock_formation(cave_root, "CaveDeadEndCenter", Vector3(-0.6, cave_y + 1.15, 118.8), Vector3(3.8, 2.7, 2.4), Vector3(-0.1, 0.2, 0.12), cave_mat, true)

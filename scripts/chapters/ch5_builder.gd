@@ -2897,8 +2897,9 @@ static func _build_kalirejo_communal_well(parent: Node3D, pos: Vector3, dark_woo
 
 	var water_mat: StandardMaterial3D = StandardMaterial3D.new()
 	water_mat.albedo_color = Color(0.05, 0.12, 0.14)
-	water_mat.roughness = 0.18
-	water_mat.metallic = 0.15
+	water_mat.roughness = 0.36
+	water_mat.metallic = 0.0
+	water_mat.specular = 0.25
 
 	var rope_mat: StandardMaterial3D = StandardMaterial3D.new()
 	rope_mat.albedo_color = Color(0.56, 0.46, 0.30)

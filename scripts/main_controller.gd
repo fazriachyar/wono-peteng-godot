@@ -754,9 +754,10 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 				GameManager.push_notification("Jalur Setapak Gunung ke Kalirejo", "Bima: \"Jalan setapaknya lumayan curam turun ke lembah kali, habis itu naik punggung bukit lagi ke arah pematang sawah Kalirejo. Aku ikuti saja patok-patok kayunya.\"", 11.0)
 		elif GameManager.ch1_return_from_shortcut:
 			GameManager.ch1_return_from_shortcut = false
-			var rsc_z: float = TerrainBuilder.ch1_shortcut_z(-5.5)
-			var rsc_y: float = TerrainBuilder.height_at(-5.5, rsc_z, false)
-			player.teleport_to(Vector3(-5.5, rsc_y + 0.14, rsc_z), -PI * 0.5)
+			# Muncul tepat di depan gerbang kayu jalur setapak (x = -42.0) menghadap timur (-PI * 0.5) pulang ke Pos Sektor IV
+			var rsc_z: float = TerrainBuilder.ch1_shortcut_z(-42.0)
+			var rsc_y: float = TerrainBuilder.height_at(-42.0, rsc_z, false)
+			player.teleport_to(Vector3(-42.0, rsc_y + 0.14, rsc_z), -PI * 0.5)
 			if QuestManager.ch1_day6_kalirejo_checked:
 				GameManager.push_notification("Kembali ke Pos Sektor IV", "Bima: \"Warga Kalirejo semua mengunci pintu. Nggak ada bantuan dari luar... Aku harus cepat kemas bekal darurat di dapur pos.\"", 6.5)
 			else:

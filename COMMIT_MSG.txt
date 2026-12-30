@@ -1,1 +1,1 @@
-v452 (v1.3.168): Selaraskan transisi & arah spawn Jalur Setapak <-> Desa Kalirejo, fix pohon/sungai/jembatan lembah, kunci pintu & kosongkan NPC luar Desa Kalirejo Hari 6
+v453 (v1.3.169): Audit konsistensi lintas map (gerbang & spawn pintas Pos Sektor IV, bebas pohon gerbang sub-zone Bab 3/4/6, anti-silau air Vulkan, tiang pancang & atap dermaga Bab 6)

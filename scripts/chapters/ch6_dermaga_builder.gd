@@ -51,17 +51,20 @@ static func build(parent: Node3D) -> void:
 	pier.position = Vector3(0.0, dy, -30.0)
 	root.add_child(pier)
 
-	# Lantai dermaga luas & gundukan lumpur rawa di sekitar
+	# Lantai dermaga luas + 8 tiang pancang menancap solid ke dasar lumpur rawa & gundukan lumpur di sekitar
 	ChapterHelpers.spawn_box(pier, "PierPlatform", Vector3(0.0, 0.22, 0.0), Vector3(12.2, 0.24, 9.6), mat_plank, true)
+	for px_p: float in [-5.6, -1.8, 1.8, 5.6]:
+		for pz_p: float in [-4.3, 4.3]:
+			ChapterHelpers.spawn_box(pier, "PierPiling_%d_%d" % [int(px_p * 10), int(pz_p * 10)], Vector3(px_p, -0.58, pz_p), Vector3(0.26, 1.65, 0.26), mat_gate_wood, false)
 	ChapterHelpers.spawn_box(pier, "MudBankW", Vector3(-8.4, -0.05, -2.5), Vector3(5.6, 0.55, 7.5), mat_mud, false)
 	ChapterHelpers.spawn_box(pier, "MudBankE", Vector3(8.4, -0.05, -1.5), Vector3(5.6, 0.55, 7.5), mat_mud, false)
 
-	# Gubuk penjaga dermaga terbuka di sisi barat
-	ChapterHelpers.spawn_box(pier, "ShedPost1", Vector3(-5.2, 1.7, -3.6), Vector3(0.24, 3.2, 0.24), mat_gate_wood, true)
-	ChapterHelpers.spawn_box(pier, "ShedPost2", Vector3(-1.2, 1.7, -3.6), Vector3(0.24, 3.2, 0.24), mat_gate_wood, true)
-	ChapterHelpers.spawn_box(pier, "ShedPost3", Vector3(-5.2, 1.55, 0.4), Vector3(0.24, 2.9, 0.24), mat_gate_wood, true)
-	ChapterHelpers.spawn_box(pier, "ShedPost4", Vector3(-1.2, 1.55, 0.4), Vector3(0.24, 2.9, 0.24), mat_gate_wood, true)
-	ChapterHelpers.spawn_box(pier, "ShedRoof", Vector3(-3.2, 3.25, -1.6), Vector3(4.8, 0.20, 4.8), mat_plank, false)
+	# Gubuk penjaga dermaga terbuka di sisi barat (semua 4 tiang menyambung rapat ke atap, nol celah mengambang)
+	ChapterHelpers.spawn_box(pier, "ShedPost1", Vector3(-5.2, 1.70, -3.6), Vector3(0.24, 3.20, 0.24), mat_gate_wood, true)
+	ChapterHelpers.spawn_box(pier, "ShedPost2", Vector3(-1.2, 1.70, -3.6), Vector3(0.24, 3.20, 0.24), mat_gate_wood, true)
+	ChapterHelpers.spawn_box(pier, "ShedPost3", Vector3(-5.2, 1.70, 0.4), Vector3(0.24, 3.20, 0.24), mat_gate_wood, true)
+	ChapterHelpers.spawn_box(pier, "ShedPost4", Vector3(-1.2, 1.70, 0.4), Vector3(0.24, 3.20, 0.24), mat_gate_wood, true)
+	ChapterHelpers.spawn_box(pier, "ShedRoof", Vector3(-3.2, 3.32, -1.6), Vector3(4.9, 0.20, 4.9), mat_plank, false)
 	ChapterHelpers.spawn_box(pier, "ShedBackWall", Vector3(-3.2, 1.65, -3.6), Vector3(4.2, 3.0, 0.20), mat_gate_wood, true)
 
 	# Perahu kayu tua tenggelam sebagian & pohon beringin rawa

@@ -35,7 +35,7 @@ static func build(parent: Node3D) -> Dictionary:
 	var mat_water: StandardMaterial3D = ChapterHelpers.make_material(
 		"res://assets/textures/swamp_water.png",
 		"res://assets/textures/cave_rock_wet.png",
-		Color(0.24, 0.30, 0.28, 0.88), 0.16, 0.08, Vector3(3.0, 3.0, 3.0), false
+		Color(0.18, 0.24, 0.22, 0.90), 0.38, 0.0, Vector3(3.0, 3.0, 3.0), false
 	)
 	mat_water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 

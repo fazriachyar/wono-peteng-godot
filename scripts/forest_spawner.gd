@@ -1285,6 +1285,8 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 				Vector3(22.0, 38.0, 8.4), Vector3(21.5, 27.2, 8.4), Vector3(34.5, 36.5, 8.4), Vector3(34.8, 25.8, 8.4),
 				Vector3(-21.5, 16.5, 8.4), Vector3(-34.5, 14.5, 8.4), Vector3(21.8, 15.8, 8.4), Vector3(35.0, 13.5, 8.4),
 				Vector3(-20.0, -28.0, 8.4), Vector3(-20.8, -39.0, 8.4), Vector3(21.5, -26.5, 8.4), Vector3(22.0, -37.8, 8.4),
+				# 3 Gerbang Sub-Zone Dukuh Sela (Ladang Tembakau, Pemakaman Sendang, Pos Lereng Selatan)
+				Vector3(-47.0, 17.5, 9.0), Vector3(45.0, 10.0, 9.0), Vector3(22.0, 49.0, 9.0),
 			]
 			for tp: Vector3 in t_pads:
 				if Vector2(x - tp.x, z - tp.y).length() < tp.z:
@@ -1325,6 +1327,10 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 				return true
 			if Vector2(x, z - 68.0).length() < 9.5:
 				return true
+			# 3 Gerbang Sub-Zone Stasiun Loko Tua (Jalur Gerbong, Menara Sinyal, Bengkel Loko)
+			for ch4_g: Vector2 in [Vector2(26.5, 4.0), Vector2(-28.5, -20.0), Vector2(-20.5, -44.5)]:
+				if Vector2(x, z).distance_to(ch4_g) < 9.5:
+					return true
 			if absf(x) > 124.0 or z < -118.0 or z > 124.0:
 				return true
 			return false
@@ -1362,6 +1368,10 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 			for pt6t: Vector2 in [Vector2(0.0, 56.0), Vector2(-42.0, 10.0), Vector2(0.0, -8.0), Vector2(42.0, 10.0), Vector2(0.0, -64.0)]:
 				if Vector2(x, z).distance_to(pt6t) < 13.5:
 					return true
+			# 3 Gerbang Sub-Zone Rawa Paku Bumi (Perkemahan 1996, Dermaga Tenggelam, Sumur Tua)
+			for ch6_g: Vector2 in [Vector2(52.0, 22.0), Vector2(-52.0, 22.0), Vector2(34.5, -34.5)]:
+				if Vector2(x, z).distance_to(ch6_g) < 11.5:
+					return true
 			if absf(x) < 5.2 and z > -66.0 and z < 58.0:
 				return true
 			if z > 7.0 and z < 28.0 and absf(x) < 44.0:
@@ -1381,7 +1391,9 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 			return true
 		if _dist_point_to_segment_2d(Vector2(x, z), Vector2(6.4, 15.8), Vector2(-0.3, 1.2)) < 3.8:
 			return true
-		if x <= -2.0 and x >= -49.5 and absf(z - TerrainBuilder.ch1_shortcut_z(x)) < 3.6:
+		if x <= -2.0 and x >= -49.5 and absf(z - TerrainBuilder.ch1_shortcut_z(x)) < 3.8:
+			return true
+		if Vector2(x + 46.0, z - TerrainBuilder.ch1_shortcut_z(-46.0)).length() < 5.5:
 			return true
 		# Bebaskan pohon dari semua titik kayu tumbang tebang Bab 1 (halaman, patroli, & susulan Hari 3/4)
 		for log_pt: Vector2 in [
