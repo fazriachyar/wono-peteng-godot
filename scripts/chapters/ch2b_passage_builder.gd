@@ -207,11 +207,29 @@ static func _build_cave_exit_portal(parent: Node3D, pos: Vector3, rock_mat: Mate
 	grp.name = "CaveExitPortal"
 	grp.position = pos
 	parent.add_child(grp)
-	# Lengkungan batu gelap mulut Gua Labirin di belakang pemain
-	_add_box(grp, "CaveLeftWall", Vector3(-3.4, 2.4, 1.5), Vector3(2.8, 5.2, 5.5), rock_mat, true)
-	_add_box(grp, "CaveRightWall", Vector3(3.4, 2.4, 1.5), Vector3(2.8, 5.2, 5.5), rock_mat, true)
-	_add_box(grp, "CaveRoof", Vector3(0.0, 4.8, 1.5), Vector3(9.2, 2.2, 5.8), rock_mat, true)
-	_add_box(grp, "CaveBackSeal", Vector3(0.0, 2.2, 4.2), Vector3(6.8, 4.8, 1.2), rock_mat, true)
+	# Mulut celah gua berbatu melengkung organik (~3.2m tinggi, selaras dengan cabang kanan gua Bab 2)
+	var arch_stones: Array[Dictionary] = [
+		{"n": "ArchLeftBase", "p": Vector3(-2.65, 1.15, 0.9), "s": Vector3(2.3, 2.5, 4.4), "r": Vector3(4.0, 8.0, -14.0), "c": true},
+		{"n": "ArchRightBase", "p": Vector3(2.65, 1.15, 0.9), "s": Vector3(2.3, 2.5, 4.4), "r": Vector3(-3.0, -9.0, 13.0), "c": true},
+		{"n": "ArchLeftShoulder", "p": Vector3(-1.95, 2.55, 0.7), "s": Vector3(2.1, 1.5, 4.0), "r": Vector3(6.0, 5.0, -34.0), "c": false},
+		{"n": "ArchRightShoulder", "p": Vector3(1.95, 2.55, 0.7), "s": Vector3(2.1, 1.5, 4.0), "r": Vector3(-5.0, -6.0, 32.0), "c": false},
+		{"n": "ArchCrownCenter", "p": Vector3(0.0, 3.25, 0.85), "s": Vector3(3.8, 1.35, 4.2), "r": Vector3(5.0, 4.0, -3.0), "c": false},
+		{"n": "ArchCrownOverhangL", "p": Vector3(-1.05, 3.45, -0.55), "s": Vector3(2.2, 1.05, 2.1), "r": Vector3(12.0, -16.0, -18.0), "c": false},
+		{"n": "ArchCrownOverhangR", "p": Vector3(1.15, 3.35, -0.45), "s": Vector3(2.0, 0.95, 1.9), "r": Vector3(-8.0, 19.0, 16.0), "c": false},
+		{"n": "CaveBackSeal", "p": Vector3(0.0, 1.75, 3.45), "s": Vector3(5.4, 3.6, 1.4), "r": Vector3(0.0, 0.0, 0.0), "c": true},
+	]
+	for st: Dictionary in arch_stones:
+		var b_rock: Node3D = _add_box(grp, str(st["n"]), st["p"] as Vector3, st["s"] as Vector3, rock_mat, bool(st["c"]))
+		b_rock.rotation_degrees = st["r"] as Vector3
+	# Penanda kain merah pudar Pak Darma di sisi mulut gua (kontinuitas dari ujung lorong kanan gua Bab 2)
+	var stake_mat: StandardMaterial3D = StandardMaterial3D.new()
+	stake_mat.albedo_color = Color(0.28, 0.19, 0.12)
+	stake_mat.roughness = 0.90
+	var cloth_mat: StandardMaterial3D = StandardMaterial3D.new()
+	cloth_mat.albedo_color = Color(0.58, 0.13, 0.11)
+	cloth_mat.roughness = 0.88
+	_add_box(grp, "DarmaExitStake", Vector3(2.25, 0.46, -1.25), Vector3(0.09, 0.92, 0.09), stake_mat, false)
+	_add_box(grp, "DarmaExitRedCloth", Vector3(2.25, 0.78, -1.25), Vector3(0.24, 0.14, 0.12), cloth_mat, false)
 	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch2/ch2_cave_stone_shrine.glb", Vector3(-4.2, 0.0, -1.6), Vector3(1.08, 1.08, 1.08), 0.32)
 	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch2/ch2_cave_stone_shrine.glb", Vector3(4.2, 0.0, -1.6), Vector3(1.08, 1.08, 1.08), -0.32)
 	WorldBuilder._try_spawn_glb(grp, "res://assets/models/props_ch1/ch1_ritual_offering.glb", Vector3(-2.2, 0.02, -1.2), Vector3(1.20, 1.20, 1.20), 0.25)

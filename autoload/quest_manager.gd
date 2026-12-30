@@ -4662,6 +4662,8 @@ func handle_story_action(action_id: String) -> bool:
 			GameManager.cutscene_requested.emit("clue_final_log")
 
 		"ch2_cave_exit_sela":
+			if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_2:
+				return false
 			if not ch2_final_log_found:
 				GameManager.push_notification("Celah Gua Gelap", "Terlalu berisiko keluar tanpa catatan jalur Pak Darma. Ambil dulu Buku Log Terakhir Pak Darma di ruang persimpangan gua.", 5.0)
 				return false
@@ -4669,6 +4671,7 @@ func handle_story_action(action_id: String) -> bool:
 			AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -5.0, 0.05)
 			_add_log("Tembus Celah Gua ke Dukuh Sela", "Mengikuti petunjuk terakhir Pak Darma lewat lorong kanan gua, Bima menembus celah tebing menuju Jalur Jurang Kabut arah Dukuh Sela.")
 			quest_updated.emit()
+			GameManager.save_game()
 			GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_2B)
 			return true
 
@@ -4745,11 +4748,8 @@ func handle_story_action(action_id: String) -> bool:
 					GameManager.push_notification("Kembali ke Pos Sektor IV", "Kamu kembali ke halaman Pos Sektor IV.", 4.5)
 				return true
 			if ch2_final_log_found:
-				ch2_escaped = true
-				_add_log("Menuju Jalur Jurang Kabut", "Berbekal Peta Rahasia dari Gua Labirin, Bima menembus jalur hutan berliku menuju Jembatan Jurang Kabut dan Dukuh Sela.")
-				quest_updated.emit()
-				GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_2B)
-				return true
+				GameManager.push_notification("Celah Keluar Ada di Dalam Gua", "Catatan Pak Darma menunjuk celah keluar lewat lorong KANAN di dalam gua (lentera pecah & kain merah). Kembali ke dalam gua!", 5.5)
+				return false
 			if GameManager.ch2_zone != GameManager.ForestZone.LOOP_FOREST:
 				var is_cave_biome: bool = (GameManager.ch2_cave_biome == int(GameManager.ch2_zone) and GameManager.ch2_cave_biome != 0)
 				if is_cave_biome:
@@ -4773,8 +4773,11 @@ func handle_story_action(action_id: String) -> bool:
 			return true
 
 		"ch2b_enter_dukuh_sela":
+			if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_2B:
+				return false
 			_add_log("Tiba di Gapura Dukuh Sela", "Setelah menyeberangi Jembatan Gantung Jurang Kabut, Bima akhirnya mencapai gerbang Desa Kosong Dukuh Sela.")
 			quest_updated.emit()
+			GameManager.save_game()
 			GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_3)
 			return true
 

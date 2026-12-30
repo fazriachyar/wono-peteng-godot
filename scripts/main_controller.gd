@@ -80,6 +80,8 @@ var _ch2b_wind_boosted: bool = false
 var _ch2b_bridge_enter_voiced: bool = false
 var _ch2b_bridge_mid_voiced: bool = false
 var _ch2b_gapura_voiced: bool = false
+var _ch2b_cave_emerge_played: bool = false
+var _ch2b_entering_ch3: bool = false
 var _day2_supply_delay_timer: float = -1.0
 var _ch2_fork_visits: int = 0
 var _ch2_in_fork_zone: bool = false
@@ -416,6 +418,7 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	_ch2b_bridge_enter_voiced = false
 	_ch2b_bridge_mid_voiced = false
 	_ch2b_gapura_voiced = false
+	_ch2b_entering_ch3 = false
 	_day2_supply_delay_timer = -1.0
 	_clear_combat_dodge_qte()
 	_ch2_monsters.clear()
@@ -809,6 +812,9 @@ func _on_chapter_changed(new_chapter: GameManager.ChapterId) -> void:
 				_pending_cutscene_after_title_card = "ch1_day4_desa_meet"
 			elif need_d5_office_cs:
 				_pending_cutscene_after_title_card = "ch1_day5_office_arrival"
+			elif new_chapter == GameManager.ChapterId.CHAPTER_2B and not _ch2b_cave_emerge_played and not QuestManager.ch2b_hendra_ht_done:
+				_ch2b_cave_emerge_played = true
+				_pending_cutscene_after_title_card = "ch2b_cave_emerge"
 			_present_chapter_title_card(new_chapter, Callable())
 			return
 	if need_d4_desa_cs:
@@ -2758,15 +2764,25 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			else:
 				subtitle = "PETUNJUK DITEMUKAN (%d/3)!\nKembali ke Gerbang Selatan untuk mencari jalur bioma lain." % QuestManager.get_ch2_clue_count()
 		"clue_final_log":
-			_story_cs_duration = 14.0
+			_story_cs_duration = 23.8
 			var cy: float = TerrainBuilder.height_at(0.0, 102.5, true)
-			_story_cs_cam_start = Vector3(-2.2, cy + 1.75, 99.6)
-			_story_cs_cam_end = Vector3(2.1, cy + 1.95, 99.3)
-			_story_cs_look_start = Vector3(0.0, cy + 1.05, 102.5)
-			_story_cs_look_end = Vector3(-1.4, cy + 1.15, 102.8)
+			_story_cs_cam_start = Vector3(-1.6, cy + 1.52, 99.8)
+			_story_cs_cam_end = Vector3(1.1, cy + 1.65, 100.4)
+			_story_cs_look_start = Vector3(0.0, cy + 0.98, 102.5)
+			_story_cs_look_end = Vector3(-4.8, cy + 1.05, 102.6)
 			if mobile_hud != null and mobile_hud.has_method("show_photo_evidence"):
 				mobile_hud.call("show_photo_evidence", "res://assets/textures/map_dukuh_sela.png", "PETUNJUK JALUR GUA PAK DARMA — Ambil lorong KANAN (lentera pecah & kain merah) menuju celah keluar Dukuh Sela")
 			subtitle = "PETUNJUK TERAKHIR PAK DARMA DITEMUKAN!\nDi persimpangan gua, ikuti lorong KANAN bertanda lentera pecah & kain merah untuk tembus ke Dukuh Sela (tetap SNEAK)!"
+		"ch2b_cave_emerge":
+			_story_cs_duration = 17.2
+			var cy2b: float = TerrainBuilder.height_at(0.0, 89.0, false)
+			_spawn_story_bima(Vector3(0.0, cy2b, 89.0), PI, "idle")
+			_story_cs_cam_start = Vector3(2.45, cy2b + 1.62, 91.4)
+			_story_cs_cam_end = Vector3(-2.15, cy2b + 1.82, 85.4)
+			_story_cs_look_start = Vector3(0.0, cy2b + 1.38, 88.8)
+			_story_cs_look_end = Vector3(0.0, cy2b + 1.25, 76.0)
+			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch2b_cave_emerge.ogg", -0.8)
+			subtitle = "Bima: \"Akhirnya tembus juga keluar dari gua itu. Angin jurangnya dingin sekali... berarti petunjuk Pak Darma benar. Ikuti jalur pinus ini lurus ke utara, menyeberang jembatan gantung, terus sampai ke Dukuh Sela.\""
 		"return_post":
 			_story_cs_duration = 7.2
 			_story_cs_cam_start = Vector3(-3.4, fy + 2.1, 13.0)
@@ -7468,7 +7484,7 @@ func _update_ch7_stalkers(delta: float) -> void:
 
 
 func _update_ch2b_bridge_and_wind(delta: float) -> void:
-	if player == null:
+	if player == null or _story_cs_active or _ch2b_entering_ch3 or (_title_card != null and _title_card.is_active()):
 		return
 	_ch2b_sway_time += delta
 	var p: Vector3 = player.global_position
@@ -7523,6 +7539,7 @@ func _update_ch2b_bridge_and_wind(delta: float) -> void:
 
 	# Fallback otomatis: jika pemain berjalan menembus Gapura Dukuh Sela (z <= -79.4), langsung masuk Bab 3
 	if p.z <= -79.4 and absf(p.x) <= 5.2 and GameManager.state == GameManager.GameState.PLAYING:
+		_ch2b_entering_ch3 = true
 		QuestManager.handle_story_action("ch2b_enter_dukuh_sela")
 		return
 
