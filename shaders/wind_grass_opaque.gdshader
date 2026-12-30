@@ -52,10 +52,10 @@ void vertex() {
 		VERTEX.y -= abs(wave) * wind_strength * 0.16 * bend;
 		vec2 to_blade = world_origin.xz - actor_pos.xz;
 		float ad = length(to_blade);
-		if (ad < 1.15 && abs(world_origin.y - actor_pos.y) < 1.65) {
-			float push = (1.0 - smoothstep(0.16, 1.15, ad)) * bend;
+		if (ad < 1.40 && abs(world_origin.y - actor_pos.y) < 1.75) {
+			float push = (1.0 - smoothstep(0.14, 1.40, ad)) * clamp(v_height * 1.15, 0.0, 1.0);
 			vec2 push_dir = (ad > 0.001) ? (to_blade / ad) : vec2(1.0, 0.0);
-			vec3 world_push = vec3(push_dir.x * 0.42, -0.24, push_dir.y * 0.42) * push;
+			vec3 world_push = vec3(push_dir.x * 0.60, -0.32, push_dir.y * 0.60) * push;
 			VERTEX += transpose(mat3(MODEL_MATRIX)) * world_push;
 		}
 		v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;

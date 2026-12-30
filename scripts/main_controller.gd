@@ -2005,6 +2005,11 @@ func _update_atmosphere(_delta: float) -> void:
 			GameManager.push_notification("Gumaman Bima", "\"Aneh... baru beberapa langkah masuk hutan, hujannya langsung reda sendiri. Malah jadi sunyi banget begini...\"", 6.5)
 
 	var rain_intensity: float = 0.94 if in_menu else (1.0 if is_rainy_night else ch2_drizzle)
+	if not in_menu:
+		if GameManager.debug_rain_override == 1:
+			rain_intensity = 1.0
+		elif GameManager.debug_rain_override == 0:
+			rain_intensity = 0.0
 	if _sky_mat != null and do_sky_sync and not use_simple_bg:
 		_sky_mat.set_shader_parameter("rain_darken", rain_intensity)
 	if rain_intensity > 0.01:
@@ -6572,24 +6577,29 @@ func _setup_forest_atmosphere_particles() -> void:
 	var lgrad: Gradient = Gradient.new()
 	lgrad.offsets = PackedFloat32Array([0.0, 0.12, 0.85, 1.0])
 	lgrad.colors = PackedColorArray([
-		Color(0.30, 0.27, 0.15, 0.0),
-		Color(0.30, 0.27, 0.15, 0.88),
-		Color(0.26, 0.22, 0.13, 0.82),
-		Color(0.26, 0.22, 0.13, 0.0),
+		Color(0.24, 0.26, 0.14, 0.0),
+		Color(0.24, 0.26, 0.14, 0.95),
+		Color(0.22, 0.20, 0.12, 0.90),
+		Color(0.22, 0.20, 0.12, 0.0),
 	])
 	var lgt: GradientTexture1D = GradientTexture1D.new()
 	lgt.gradient = lgrad
 	lpm.color_ramp = lgt
 	_forest_leaf_particles.process_material = lpm
 	var lqm: QuadMesh = QuadMesh.new()
-	lqm.size = Vector2(0.075, 0.12)
+	lqm.size = Vector2(0.11, 0.14)
 	var lmat: StandardMaterial3D = StandardMaterial3D.new()
 	lmat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	lmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	lmat.vertex_color_use_as_albedo = true
-	lmat.roughness = 0.96
+	lmat.roughness = 0.98
 	lmat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	lmat.albedo_color = Color(0.85, 0.82, 0.72, 1.0)
+	lmat.albedo_color = Color(0.68, 0.66, 0.56, 1.0)
+	if ResourceLoader.exists("res://assets/textures/jungle_leaf_alpha.png"):
+		lmat.albedo_texture = ResourceLoader.load("res://assets/textures/jungle_leaf_alpha.png") as Texture2D
+		lmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		lmat.alpha_scissor_threshold = 0.42
+	else:
+		lmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	lqm.material = lmat
 	_forest_leaf_particles.draw_pass_1 = lqm
 	add_child(_forest_leaf_particles)

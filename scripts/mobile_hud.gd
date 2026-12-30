@@ -84,6 +84,8 @@ var _pending_new_game_difficulty: int = GameManager.Difficulty.NORMAL
 var _save_slot_panel: Control = null
 var _save_slot_close_btn: Button = null
 var _debug_popup_panel: Control = null
+var _debug_hud_btn: Button = null
+var _debug_quick_panel: PanelContainer = null
 var _warung_shop_panel: Control = null
 var _warung_card: PanelContainer = null
 var _warung_saldo_label: Label = null
@@ -544,6 +546,7 @@ func _process(delta: float) -> void:
 		_ts_vel *= exp(-7.5 * delta)
 	elif not _ts_dragging:
 		_ts_vel = 0.0
+	_sync_debug_hud_button()
 	if _perf_label != null and GameManager.gfx_show_fps and GameManager.state == GameManager.GameState.PLAYING:
 		_perf_label.visible = true
 		_perf_accum += delta
@@ -2116,6 +2119,7 @@ func _build_gameplay_hud() -> void:
 	_hunger_alert_style.content_margin_bottom = 0
 	_hunger_alert_box.add_theme_stylebox_override("panel", _hunger_alert_style)
 	_gameplay_hud.add_child(_hunger_alert_box)
+	_build_debug_hud_controls()
 
 	var h_holder: Control = Control.new()
 	h_holder.custom_minimum_size = Vector2(36, 36)
@@ -9112,9 +9116,119 @@ func _build_debug_popup_panel() -> void:
 
 
 func _open_debug_popup_panel() -> void:
+	GameManager.debug_hud_unlocked = true
 	if is_instance_valid(_debug_popup_panel):
 		_debug_popup_panel.visible = true
 		_debug_popup_panel.move_to_front()
+
+
+func _build_debug_hud_controls() -> void:
+	if _gameplay_hud == null or is_instance_valid(_debug_hud_btn):
+		return
+	_debug_hud_btn = Button.new()
+	_debug_hud_btn.name = "DebugQuickCircleBtn"
+	_debug_hud_btn.text = "Debug"
+	_debug_hud_btn.position = Vector2(16, 56)
+	_debug_hud_btn.custom_minimum_size = Vector2(50, 50)
+	_debug_hud_btn.size = Vector2(50, 50)
+	_debug_hud_btn.focus_mode = Control.FOCUS_NONE
+	_debug_hud_btn.visible = false
+	_debug_hud_btn.add_theme_font_size_override("font_size", 11)
+	_debug_hud_btn.add_theme_color_override("font_color", Color(0.96, 0.92, 0.72))
+	var sb_n: StyleBoxFlat = _make_box_style(Color(0.06, 0.08, 0.11, 0.76), Color(0.92, 0.76, 0.34, 0.85), 25, 2)
+	var sb_h: StyleBoxFlat = _make_box_style(Color(0.12, 0.15, 0.20, 0.86), Color(0.98, 0.84, 0.42, 0.95), 25, 2)
+	var sb_p: StyleBoxFlat = _make_box_style(Color(0.18, 0.22, 0.28, 0.92), Color(1.0, 0.90, 0.52, 1.0), 25, 2)
+	for sb: StyleBoxFlat in [sb_n, sb_h, sb_p]:
+		sb.content_margin_left = 0
+		sb.content_margin_right = 0
+		sb.content_margin_top = 0
+		sb.content_margin_bottom = 0
+	_debug_hud_btn.add_theme_stylebox_override("normal", sb_n)
+	_debug_hud_btn.add_theme_stylebox_override("hover", sb_h)
+	_debug_hud_btn.add_theme_stylebox_override("pressed", sb_p)
+	_debug_hud_btn.pressed.connect(func() -> void:
+		if is_instance_valid(_debug_quick_panel):
+			_debug_quick_panel.visible = not _debug_quick_panel.visible
+			if _debug_quick_panel.visible:
+				_debug_quick_panel.move_to_front()
+	)
+	_gameplay_hud.add_child(_debug_hud_btn)
+
+	_debug_quick_panel = PanelContainer.new()
+	_debug_quick_panel.name = "DebugQuickEnvPanel"
+	_debug_quick_panel.position = Vector2(16, 112)
+	_debug_quick_panel.custom_minimum_size = Vector2(236, 0)
+	_debug_quick_panel.visible = false
+	_debug_quick_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_debug_quick_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.03, 0.04, 0.06, 0.86), Color(0.92, 0.76, 0.34, 0.55), 10, 1))
+	_gameplay_hud.add_child(_debug_quick_panel)
+
+	var qm: MarginContainer = MarginContainer.new()
+	qm.add_theme_constant_override("margin_left", 10)
+	qm.add_theme_constant_override("margin_right", 10)
+	qm.add_theme_constant_override("margin_top", 8)
+	qm.add_theme_constant_override("margin_bottom", 8)
+	_debug_quick_panel.add_child(qm)
+
+	var qvb: VBoxContainer = VBoxContainer.new()
+	qvb.add_theme_constant_override("separation", 6)
+	qm.add_child(qvb)
+
+	var lbl_t: Label = Label.new()
+	lbl_t.text = "DEBUG WAKTU"
+	lbl_t.add_theme_font_size_override("font_size", 11)
+	lbl_t.add_theme_color_override("font_color", Color(0.94, 0.86, 0.58))
+	qvb.add_child(lbl_t)
+
+	var time_row: HBoxContainer = HBoxContainer.new()
+	time_row.add_theme_constant_override("separation", 5)
+	qvb.add_child(time_row)
+	for te: Array in [["Pagi", 7.5], ["Siang", 12.5], ["Sore", 17.25], ["Malam", 22.5]]:
+		var t_lbl: String = str(te[0])
+		var t_hr: float = float(te[1])
+		var tb: Button = _make_debug_chapter_button(t_lbl)
+		tb.custom_minimum_size = Vector2(0, 32)
+		tb.add_theme_font_size_override("font_size", 11)
+		tb.pressed.connect(func() -> void:
+			GameManager.set_debug_hour(t_hr)
+		)
+		time_row.add_child(tb)
+
+	var lbl_w: Label = Label.new()
+	lbl_w.text = "DEBUG CUACA"
+	lbl_w.add_theme_font_size_override("font_size", 11)
+	lbl_w.add_theme_color_override("font_color", Color(0.76, 0.88, 0.96))
+	qvb.add_child(lbl_w)
+
+	var weather_row: HBoxContainer = HBoxContainer.new()
+	weather_row.add_theme_constant_override("separation", 5)
+	qvb.add_child(weather_row)
+	for we: Array in [["Cerah", 0], ["Hujan", 1], ["Auto", -1]]:
+		var w_lbl: String = str(we[0])
+		var w_mode: int = int(we[1])
+		var wb: Button = _make_debug_chapter_button(w_lbl)
+		wb.custom_minimum_size = Vector2(0, 32)
+		wb.add_theme_font_size_override("font_size", 11)
+		wb.pressed.connect(func() -> void:
+			GameManager.debug_rain_override = w_mode
+		)
+		weather_row.add_child(wb)
+
+
+func _sync_debug_hud_button() -> void:
+	if not is_instance_valid(_debug_hud_btn):
+		return
+	var show_btn: bool = GameManager.debug_hud_unlocked and GameManager.state == GameManager.GameState.PLAYING
+	if _debug_hud_btn.visible != show_btn:
+		_debug_hud_btn.visible = show_btn
+		if not show_btn and is_instance_valid(_debug_quick_panel):
+			_debug_quick_panel.visible = false
+	if show_btn:
+		var base_y: float = (_stats_panel.position.y + _stats_panel.size.y + 8.0) if is_instance_valid(_stats_panel) else 56.0
+		var base_x: float = 58.0 if (is_instance_valid(_hunger_alert_box) and _hunger_alert_box.visible) else 16.0
+		_debug_hud_btn.position = Vector2(base_x, base_y)
+		if is_instance_valid(_debug_quick_panel):
+			_debug_quick_panel.position = Vector2(16.0, base_y + 56.0)
 
 
 func _close_debug_popup_panel() -> void:

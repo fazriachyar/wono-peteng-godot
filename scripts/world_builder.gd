@@ -469,7 +469,7 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	# === MATERIAL KHUSUS PERABOTAN & DAPUR (TEKSTUR GEMINI IMAGE + NORMAL MAP) ===
 	var table_wood_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/furniture_table_wood.png", Color(0.72, 0.68, 0.63), 0.68, 0.85)
 	var chair_rattan_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/furniture_chair_wood.png", Color(0.74, 0.71, 0.66), 0.76, 1.55)
-	var kitchen_tile_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/kitchen_counter_tile.png", Color(0.68, 0.67, 0.64), 0.44, 1.30)
+	var kitchen_tile_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/kitchen_counter_tile.png", Color(0.52, 0.51, 0.47), 0.62, 1.30)
 	var kitchen_cab_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/kitchen_cabinet_wood.png", Color(0.68, 0.65, 0.60), 0.82, 0.90)
 
 	# === PERABOTAN & DETAIL SETIAP RUANGAN (TATA LETAK RAPI, JALUR TENGAH 100% TERBUKA!) ===
@@ -480,6 +480,7 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 		for lz: float in [1.88, 3.22]:
 			_spawn_box(parent, "DutyLeg_%d_%d" % [int(lx * 100), int(lz * 100)], Vector3(lx, fy + 0.38, lz), Vector3(0.065, 0.76, 0.065), table_wood_mat, false)
 	_spawn_wooden_chair(parent, "DutyChair", Vector3(-0.52, fy, 2.55), -PI * 0.5, chair_rattan_mat, table_wood_mat)
+	_spawn_contact_shadow(parent, "DutyDeskShadow", Vector3(-1.08, fy + 0.015, 2.55), Vector2(1.05, 1.75), 0.40)
 	# Papan Informasi & Peta Patroli Pos Sektor IV 1996 (bingkai kayu jati 3D Blender + tekstur revisi cerita + hitbox presisi anti-nabrak pintu)
 	if not _try_spawn_glb(parent, "res://assets/models/props_ch1/ch1_notice_board_frame.glb", Vector3(1.485, fy + 1.75, 2.65), Vector3.ONE, -PI * 0.5):
 		_spawn_box(parent, "HallNoticeBoardFrame", Vector3(1.48, fy + 1.75, 2.65), Vector3(0.04, 0.98, 1.32), aged_wood_mat, false)
@@ -507,6 +508,8 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	# Lemari arsip: dimensi lokal 0.376m (X) x 2.05m (Y) x 1.10m (Z), muka buku di -X -> rot_y = PI menghadap +X ke dalam ruang arsip!
 	# WallLeft inner face di x = -4.28; pusat di x = -4.04 -> sisi belakang di -4.228 (aman 5.2cm dari tembok, nol clipping!)
 	_try_spawn_glb(parent, "res://assets/models/archive_bookshelf.glb", Vector3(-4.04, fy, -0.75), Vector3.ONE, PI)
+	_spawn_contact_shadow(parent, "ArchiveDeskShadow", Vector3(-3.05, fy + 0.015, 3.05), Vector2(1.80, 1.10), 0.40)
+	_spawn_contact_shadow(parent, "ArchiveShelfShadow", Vector3(-4.00, fy + 0.015, -0.75), Vector2(0.75, 1.35), 0.44)
 	_spawn_invisible_collider(parent, "ArchiveBookshelfCollider", Vector3(-4.04, fy + 1.025, -0.75), Vector3(0.38, 2.05, 1.10))
 
 	# 3) Kamar Tidur Kanan Penuh Detail (Tekstur Gemini: Kasur Kapuk, Selimut Kotak, Bantal & Guling, Lemari Jati, Nakas & Lampu Meja, Tikar Pandan)
@@ -527,14 +530,15 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 	for sx: float in [4.95, 7.45]:
 		for sz: float in [-3.20, -0.40]:
 			_spawn_box(parent, "ShedPost_%d_%d" % [int(sx * 10), int(sz * 10)], Vector3(sx, shed_y + 1.24, sz), Vector3(0.18, 2.28, 0.18), wood_mat, true)
-	var shed_roof: MeshInstance3D = _spawn_box(parent, "ShedRoof", Vector3(6.2, shed_y + 2.48, -1.8), Vector3(3.15, 0.12, 3.35), shed_roof_mat, false)
+	# Naikkan & lebarkan ShedRoof agar dinding/tiang kanan tidak menembus celah atap saat miring -10 derajat
+	var shed_roof: MeshInstance3D = _spawn_box(parent, "ShedRoof", Vector3(6.22, shed_y + 2.66, -1.8), Vector3(3.48, 0.14, 3.55), shed_roof_mat, false)
 	shed_roof.rotation_degrees.z = -10.0
 
-	# Lampu Gantung Enamel Pos Sektor IV (kabel plafon + kap besi vintage + bohlam menyala sinkron dengan lampu)
+	# Lampu Gantung Enamel Pos Sektor IV (kabel plafon + kap besi vintage + kontras indoor hangat lebih atmosferik)
 	house_lights.append(_spawn_pendant_lamp(parent, "PorchLight", Vector3(0.0, fy + 2.88, 4.75), fy + 3.28, Color(1.0, 0.70, 0.34), 2.35, 9.5))
-	house_lights.append(_spawn_pendant_lamp(parent, "HallLight", Vector3(0.0, fy + 2.86, 0.6), fy + 3.28, Color(1.0, 0.86, 0.64), 1.55, 7.2))
-	house_lights.append(_spawn_pendant_lamp(parent, "ArchiveLight", Vector3(-3.0, fy + 2.80, 1.0), fy + 3.28, Color(0.98, 0.76, 0.44), 1.15, 5.2))
-	house_lights.append(_spawn_pendant_lamp(parent, "KitchenLight", Vector3(0.0, fy + 2.82, -3.4), fy + 3.28, Color(0.92, 0.86, 0.72), 1.20, 5.6))
+	house_lights.append(_spawn_pendant_lamp(parent, "HallLight", Vector3(0.0, fy + 2.86, 0.6), fy + 3.28, Color(1.0, 0.82, 0.56), 1.18, 6.4))
+	house_lights.append(_spawn_pendant_lamp(parent, "ArchiveLight", Vector3(-3.0, fy + 2.80, 1.0), fy + 3.28, Color(0.98, 0.74, 0.42), 0.92, 4.8))
+	house_lights.append(_spawn_pendant_lamp(parent, "KitchenLight", Vector3(0.0, fy + 2.82, -3.4), fy + 3.28, Color(0.96, 0.82, 0.60), 0.90, 5.0))
 
 	# === OBJEK INTERAKSI CERITA CHAPTER 1 ===
 	_spawn_interactable(
@@ -1226,13 +1230,12 @@ static func _build_asphalt_highway_at(parent: Node3D, road_z: float, road_half_w
 	road_mi.name = "%sAsphaltHighway" % name_prefix
 	road_mi.mesh = road_mesh
 	road_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var road_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/asphalt_road.png", Color(0.24, 0.25, 0.27), 0.78, 0.28)
+	# Aspal kusam berdebu agar tidak tampak hitam licin seperti jalan tol baru
+	var road_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/asphalt_road.png", Color(0.36, 0.36, 0.34), 0.92, 0.28)
 	road_mi.material_override = road_mat
 	parent.add_child(road_mi)
 
-	var stripe_mat: StandardMaterial3D = StandardMaterial3D.new()
-	stripe_mat.albedo_color = Color(0.84, 0.82, 0.72)
-	stripe_mat.roughness = 0.85
+	var stripe_mat: StandardMaterial3D = _triplanar_mat("res://assets/textures/weathered_wall.png", Color(0.56, 0.55, 0.49), 0.96, 0.75)
 	var dash_range: int = int(road_half_l / 6.0)
 	var dash_xs: Array[float] = []
 	for sx_idx: int in range(-dash_range, dash_range + 1):
@@ -3424,6 +3427,7 @@ static func _build_detailed_kitchen(
 	lpg_collar.mesh = col_m
 	lpg_collar.material_override = lpg_green_mat
 	parent.add_child(lpg_collar)
+	_spawn_contact_shadow(parent, "LpgContactShadow", Vector3(-1.42, fy + 0.015, -4.65), Vector2(0.52, 0.52), 0.46)
 
 	# 3) Meja Dapur Kanan + Wastafel Stainless + Keran Air + Backsplash
 	_spawn_box(parent, "KitchenCounterRBase", Vector3(2.85, fy + 0.42, -4.60), Vector3(2.32, 0.84, 0.78), kitchen_cab_mat, true)
@@ -3464,6 +3468,7 @@ static func _build_detailed_kitchen(
 		parent.add_child(plate)
 
 	# 5) Meja Makan Dapur + 2 Kursi Kayu Berkaki 4 (Tekstur Gemini)
+	_spawn_contact_shadow(parent, "DiningTableShadow", Vector3(-3.25, fy + 0.015, -2.50), Vector2(1.48, 1.05), 0.42)
 	_spawn_box(parent, "DiningTableTop", Vector3(-3.25, fy + 0.74, -2.50), Vector3(1.18, 0.07, 0.76), table_wood_mat, true)
 	_spawn_box(parent, "DiningTableApron", Vector3(-3.25, fy + 0.65, -2.50), Vector3(1.08, 0.10, 0.66), table_wood_mat, false)
 	for dx_t: float in [-3.76, -2.74]:

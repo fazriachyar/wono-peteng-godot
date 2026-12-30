@@ -1755,7 +1755,10 @@ func _update_indoor_acoustic(delta: float) -> void:
 	query.exclude = [get_rid()]
 	var hit: Dictionary = space.intersect_ray(query)
 	var now_indoors: bool = false
-	if not hit.is_empty():
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV:
+		if absf(global_position.x) < 4.35 and global_position.z > -5.15 and global_position.z < 3.75:
+			now_indoors = true
+	if not now_indoors and not hit.is_empty():
 		var col_obj: Object = hit.get("collider")
 		if col_obj is Node:
 			var nm: String = (col_obj as Node).name.to_lower()

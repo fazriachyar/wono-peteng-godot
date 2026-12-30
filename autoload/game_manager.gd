@@ -191,6 +191,8 @@ var hud_left_handed: bool = false
 var gamepad_active: bool = false
 var active_joypad_id: int = -1
 var gfx_show_fps: bool = false
+var debug_hud_unlocked: bool = false
+var debug_rain_override: int = -1  # -1=Auto, 0=Cerah, 1=Hujan
 var diegetic_hud_enabled: bool = true
 var _segment_fail_counts: Dictionary = {}
 var audio_bgm_vol: float = 0.65
@@ -1971,7 +1973,14 @@ func get_ch7_sub_zone_name() -> String:
 		_:
 			return "Inti Wono Peteng"
 
+func set_debug_hour(new_hour: float) -> void:
+	hour_of_day = fposmod(new_hour, 24.0)
+	if has_signal("time_changed"):
+		emit_signal("time_changed", hour_of_day)
+
+
 func start_debug_ch1_sub_zone(target_zone: Ch1SubZone, slot: int = -1) -> void:
+	debug_hud_unlocked = true
 	if SaveSystemHelper.is_valid_slot(slot):
 		active_save_slot = slot
 	pending_loaded_snapshot.clear()

@@ -10,8 +10,8 @@ const MUSIC_CROSSFADE_SEC: float = 1.15
 const AMBIENT_CROSSFADE_SEC: float = 1.35
 const PAUSE_LPF_OPEN_HZ: float = 20000.0
 const PAUSE_LPF_MUFFLED_HZ: float = 1150.0
-const INDOOR_LPF_MUFFLED_HZ: float = 1750.0
-const INDOOR_AMBIENT_ATTEN_DB: float = -5.2
+const INDOOR_LPF_MUFFLED_HZ: float = 1020.0
+const INDOOR_AMBIENT_ATTEN_DB: float = -8.5
 const SCARE_SILENCE_DUCK_DB: float = -15.0
 
 var _music_player: AudioStreamPlayer

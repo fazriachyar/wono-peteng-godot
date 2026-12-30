@@ -1,1 +1,1 @@
-perf(vulkan)+polish: rollback Vulkan 720p anti-throttling, interactive grass bend, Pos Sektor IV weathering/contact shadows/cloth sway, forest dust/leaves particles, TPS camera sway & footstep variation (v1.3.164)
+fix+polish: alpha-textured falling leaves, weathered asphalt & stripes, Pos Sektor IV roof gap & interior shadows/indoor audio muffle, stronger grass parting, plus Debug HUD time/weather switcher (v1.3.165)
