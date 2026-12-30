@@ -1177,8 +1177,22 @@ func get_configured_renderer_id() -> String:
 	return "gl_compatibility"
 
 
+func get_active_renderer_method() -> String:
+	return RenderingServer.get_current_rendering_method()
+
+
 func is_active_vulkan_renderer() -> bool:
-	return RenderingServer.get_rendering_device() != null
+	var m: String = get_active_renderer_method()
+	return m == "mobile" or m == "forward_plus"
+
+
+func get_renderer_short_label() -> String:
+	var active_vk: bool = is_active_vulkan_renderer()
+	var base: String = "VULKAN" if active_vk else "GLES3"
+	var cfg_id: String = get_configured_renderer_id()
+	if cfg_id == "mobile" and not active_vk:
+		return "%s (target: VULKAN)" % base
+	return base
 
 
 func apply_renderer_override(target_id: String, restart_now: bool = true) -> void:
@@ -1187,6 +1201,7 @@ func apply_renderer_override(target_id: String, restart_now: bool = true) -> voi
 		var ov: ConfigFile = ConfigFile.new()
 		ov.set_value("rendering", "renderer/rendering_method", "mobile")
 		ov.set_value("rendering", "renderer/rendering_method.mobile", "mobile")
+		ov.set_value("rendering", "rendering_device/driver.android", "vulkan")
 		ov.save(RENDERER_OVERRIDE_PATH)
 		var guard: ConfigFile = ConfigFile.new()
 		guard.set_value("guard", "pending_vulkan", true)

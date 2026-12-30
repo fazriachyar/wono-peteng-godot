@@ -4421,7 +4421,7 @@ func _apply_all_localization() -> void:
 	if _pause_save_btn != null:
 		_pause_save_btn.text = Loc.tf("pause_save_slot", [GameManager.active_save_slot])
 	if _update_menu_btn != null:
-		_update_menu_btn.text = Loc.tf("menu_check_update", [PatchLoader.get_display_version()])
+		_update_menu_btn.text = _format_menu_version_text()
 	if _update_ver_lbl != null:
 		_update_ver_lbl.text = Loc.tf("update_active_ver", [PatchLoader.get_display_version()])
 	_refresh_difficulty_cards()
@@ -4731,15 +4731,15 @@ func _build_main_menu() -> void:
 	)
 	_menu_play_sub_vbox.add_child(back_sub_btn)
 
-	# Minimal bottom-left version & patch update trigger (discreet, PC-style)
+	# Minimal bottom-left version, active renderer & patch update trigger (discreet, PC-style)
 	_update_menu_btn = Button.new()
 	_update_menu_btn.name = "MainMenuUpdateBtn"
-	_update_menu_btn.text = Loc.tf("menu_check_update", [PatchLoader.get_display_version()])
+	_update_menu_btn.text = _format_menu_version_text()
 	_update_menu_btn.flat = true
 	_update_menu_btn.focus_mode = Control.FOCUS_NONE
 	_update_menu_btn.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_update_menu_btn.offset_left = 18
-	_update_menu_btn.offset_right = 270
+	_update_menu_btn.offset_right = 460
 	_update_menu_btn.offset_top = -36
 	_update_menu_btn.offset_bottom = -10
 	_update_menu_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -8259,7 +8259,7 @@ func _start_auto_update_check_after_splash() -> void:
 		return
 	_auto_update_in_progress = true
 	if _update_menu_btn != null:
-		_update_menu_btn.text = "Mengecek Update... (%s)" % PatchLoader.get_display_version()
+		_update_menu_btn.text = "%s · %s · Mengecek Update..." % [PatchLoader.get_display_version(), GameManager.get_renderer_short_label()]
 	PatchLoader.check_for_updates()
 
 
@@ -8308,7 +8308,7 @@ func _on_patch_status_changed(state: String, message: String) -> void:
 		if _auto_update_in_progress:
 			_auto_update_in_progress = false
 			if _update_menu_btn != null:
-				_update_menu_btn.text = "%s · Cek Update" % PatchLoader.get_display_version()
+				_update_menu_btn.text = _format_menu_version_text()
 		_update_action_mode = "check"
 		_update_action_btn.disabled = false
 		_update_action_btn.text = "Coba Cek Lagi"
@@ -8334,7 +8334,7 @@ func _on_patch_check_finished(has_update: bool, apk_required: bool, remote_ver: 
 		_update_action_btn.text = "Cek Ulang"
 		_update_recheck_btn.visible = false
 		if _update_menu_btn != null:
-			_update_menu_btn.text = "%s · Cek Update" % PatchLoader.get_display_version()
+			_update_menu_btn.text = _format_menu_version_text()
 	elif apk_required:
 		_update_action_mode = "download_apk"
 		_update_action_btn.disabled = false
@@ -10745,3 +10745,7 @@ func _show_vulkan_rollback_notice() -> void:
 		return
 	GameManager.vulkan_rollback_notice = false
 	GameManager.push_notification("Auto-Rollback ke GLES3", "Boot Vulkan sebelumnya bermasalah. Renderer otomatis dikembalikan ke GLES3 agar stabil.", 6.0)
+
+
+func _format_menu_version_text() -> String:
+	return "%s · %s · Cek Update" % [PatchLoader.get_display_version(), GameManager.get_renderer_short_label()]

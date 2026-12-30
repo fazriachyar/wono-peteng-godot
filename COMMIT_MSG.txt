@@ -1,1 +1,1 @@
-v1.3.152 (v436): Single APK GLES3/Vulkan toggle via native config/project_settings_override=user://override.cfg + dynamic benchmark header
+v1.3.153 (v437): Show active renderer (GLES3/VULKAN) next to version in Main Menu bottom-left, add rendering_device/driver.android=vulkan override
