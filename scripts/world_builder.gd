@@ -555,6 +555,12 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 		Color(0.78, 0.18, 0.14), "res://assets/models/fuel_jerrycan.glb", false, false
 	)
 	result["fuel_obj"] = fuel_node
+	if GameManager.current_chapter == GameManager.Chapter.CHAPTER_1 and not QuestManager.ch1_secret_clue_kayu:
+		_spawn_interactable(
+			parent, "Ch1ClueKayuNoteObj", "Baca Catatan Terlipat Pak Darma", "ch1_clue_weapon_kayu",
+			Vector3(7.05, shed_floor_top_y + 0.14, -2.75), Vector3(0.55, 0.28, 0.45),
+			Color(0.84, 0.78, 0.62), "res://assets/models/darma_logbook.glb", false, false
+		)
 	var gen_y: float = TerrainBuilder.height_at(0.0, -7.8, false)
 	var genset_node: Interactable = _spawn_interactable(
 		parent, "GensetObj", "Nyalakan Genset Pos", "start_genset",
@@ -1313,14 +1319,38 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 				Vector3(key_x, key_y + 0.12, key_z), Vector3(0.36, 0.18, 0.26), kbmat, true, true
 			)
 		# Petunjuk Bioma Jurang Akar: Lencana & Catatan Peringatan Pak Darma di pangkal akar raksasa
-		# Rahasia eksplorasi: Kayu Sakti di ujung terpencil Jurang Akar (tanpa petunjuk/lampu penanda)
-		if not GameManager.ch2_day_patrol_mode and not QuestManager.ch2_kayu_sakti_collected:
-			var ks_z: float = 78.5
-			var ks_x: float = TerrainBuilder.ch2_trail_x(ks_z) + 10.6
+		# Rahasia eksplorasi: Kayu Sakti di Jurang Akar (hanya spawn jika clue catatan Pak Darma sudah ditemukan di Bab 1)
+		if not GameManager.ch2_day_patrol_mode and QuestManager.ch1_secret_clue_kayu and not QuestManager.ch2_kayu_sakti_collected:
+			var ks_z: float = 72.0
+			var ks_x: float = TerrainBuilder.ch2_trail_x(ks_z) + 6.2
 			var ks_y: float = TerrainBuilder.height_at(ks_x, ks_z, true)
+			var ks_rock: MeshInstance3D = MeshInstance3D.new()
+			ks_rock.name = "KayuSaktiMarkerRock"
+			var ks_rock_mesh: SphereMesh = SphereMesh.new()
+			ks_rock_mesh.radius = 0.68
+			ks_rock_mesh.height = 1.05
+			ks_rock_mesh.radial_segments = 10
+			ks_rock_mesh.rings = 6
+			ks_rock.mesh = ks_rock_mesh
+			ks_rock.position = Vector3(ks_x + 0.45, ks_y + 0.42, ks_z + 0.35)
+			ks_rock.scale = Vector3(1.15, 0.85, 0.95)
+			ks_rock.material_override = rock_mat
+			parent.add_child(ks_rock)
+			var ks_cloth: MeshInstance3D = MeshInstance3D.new()
+			ks_cloth.name = "KayuSaktiWhiteCloth"
+			var ks_cloth_box: BoxMesh = BoxMesh.new()
+			ks_cloth_box.size = Vector3(0.42, 0.06, 0.36)
+			ks_cloth.mesh = ks_cloth_box
+			var ks_cloth_mat: StandardMaterial3D = StandardMaterial3D.new()
+			ks_cloth_mat.albedo_color = Color(0.76, 0.74, 0.68)
+			ks_cloth_mat.roughness = 0.96
+			ks_cloth.material_override = ks_cloth_mat
+			ks_cloth.position = Vector3(ks_x + 0.40, ks_y + 0.88, ks_z + 0.30)
+			ks_cloth.rotation_degrees = Vector3(8.0, 24.0, -10.0)
+			parent.add_child(ks_cloth)
 			var ks_int: Interactable = _spawn_invisible_interactable(
 				parent, "JurangKayuSaktiObj", "Ambil Kayu Sakti", "pickup_jurang_kayu_sakti",
-				Vector3(ks_x, ks_y + 0.14, ks_z), Vector3(0.75, 0.35, 0.75),
+				Vector3(ks_x, ks_y + 0.38, ks_z), Vector3(1.05, 0.75, 1.05),
 				true, true
 			)
 			if ResourceLoader.exists("res://assets/models/equipment/wood_stick.glb"):
@@ -1330,9 +1360,9 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 					if ks_m != null:
 						var ks_wrap: Node3D = Node3D.new()
 						ks_wrap.name = "KayuSaktiGroundModel"
-						ks_wrap.scale = Vector3(0.15, 0.15, 0.15)
-						ks_wrap.rotation_degrees = Vector3(12.0, 38.0, 8.0)
-						ks_wrap.position = Vector3(0.0, -0.04, 0.0)
+						ks_wrap.scale = Vector3(0.24, 0.24, 0.24)
+						ks_wrap.rotation_degrees = Vector3(24.0, 38.0, -18.0)
+						ks_wrap.position = Vector3(0.0, -0.14, 0.0)
 						ks_wrap.add_child(ks_m)
 						ks_int.add_child(ks_wrap)
 		if not GameManager.ch2_day_patrol_mode and not QuestManager.ch2_clue_jurang:
@@ -1348,14 +1378,26 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 		if GameManager.ch2_day_patrol_mode:
 			_spawn_day3_biome_patok(parent, "Day3PatokRawa", "Periksa Patok Batas Sektor IV-B (Rawa Kabut)", "day3_patok_rawa", "SEKTOR IV-B\nRAWA KABUT", Vector3(TerrainBuilder.ch2_trail_x(28.0) - 2.4, TerrainBuilder.height_at(TerrainBuilder.ch2_trail_x(28.0) - 2.4, 28.0, true), 28.0), gate_wood_mat, rock_mat)
 		# Petunjuk Bioma Rawa Kabut: Tas Lapangan & Repeater HT Pak Darma
-		# Rahasia eksplorasi: Belati Karat tenggelam di ujung danau Rawa Kabut (tanpa clue/cahaya penanda)
-		if not GameManager.ch2_day_patrol_mode and not QuestManager.ch2_belati_karat_collected:
-			var bk_z: float = 56.5
-			var bk_x: float = TerrainBuilder.ch2_trail_x(bk_z) - 11.5
-			var bk_y: float = minf(TerrainBuilder.height_at(bk_x, bk_z, true), -0.58)
+		# Rahasia eksplorasi: Belati Karat di tepian lumpur Rawa Kabut (hanya spawn jika clue Berita Acara 1996 ditemukan di Bab 1)
+		if not GameManager.ch2_day_patrol_mode and QuestManager.ch1_secret_clue_belati and not QuestManager.ch2_belati_karat_collected:
+			var bk_z: float = 52.0
+			var bk_x: float = TerrainBuilder.ch2_trail_x(bk_z) - 6.2
+			var bk_y: float = maxf(TerrainBuilder.height_at(bk_x, bk_z, true), -0.18)
+			var bk_stake: MeshInstance3D = MeshInstance3D.new()
+			bk_stake.name = "BelatiMarkerStake"
+			var bk_cyl: CylinderMesh = CylinderMesh.new()
+			bk_cyl.top_radius = 0.055
+			bk_cyl.bottom_radius = 0.075
+			bk_cyl.height = 1.25
+			bk_cyl.radial_segments = 8
+			bk_stake.mesh = bk_cyl
+			bk_stake.position = Vector3(bk_x - 0.55, bk_y + 0.52, bk_z + 0.25)
+			bk_stake.rotation_degrees = Vector3(14.0, 22.0, -18.0)
+			bk_stake.material_override = gate_wood_mat
+			parent.add_child(bk_stake)
 			var bk_int: Interactable = _spawn_invisible_interactable(
 				parent, "RawaBelatiKaratObj", "Ambil Belati Karat", "pickup_rawa_belati_karat",
-				Vector3(bk_x, bk_y + 0.14, bk_z), Vector3(0.85, 0.65, 0.85),
+				Vector3(bk_x, bk_y + 0.22, bk_z), Vector3(1.05, 0.75, 1.05),
 				true, true
 			)
 			if ResourceLoader.exists("res://assets/models/equipment/rusty_knife.glb"):
@@ -1365,8 +1407,8 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 					if bk_m != null:
 						var bk_wrap: Node3D = Node3D.new()
 						bk_wrap.name = "BelatiKaratSubmergedModel"
-						bk_wrap.scale = Vector3(0.42, 0.42, 0.42)
-						bk_wrap.rotation_degrees = Vector3(8.0, 26.0, 82.0)
+						bk_wrap.scale = Vector3(0.58, 0.58, 0.58)
+						bk_wrap.rotation_degrees = Vector3(10.0, 26.0, 74.0)
 						bk_wrap.position = Vector3(0.0, -0.06, 0.0)
 						bk_wrap.add_child(bk_m)
 						bk_int.add_child(bk_wrap)
@@ -1403,14 +1445,25 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 				Vector3(note_x, note_y + 0.92, note_z), Vector3(0.55, 0.22, 0.45),
 				Color(0.86, 0.80, 0.64), "res://assets/models/darma_logbook.glb", true, false
 			)
-		# Senjata Looting Kamp Pembalak: Golok tergeletak di tanah dekat tenda & tunggul catatan
-		if not GameManager.ch2_day_patrol_mode and not QuestManager.ch2_golok_collected:
-			var gx: float = TerrainBuilder.ch2_trail_x(-6.0) + 8.3
-			var gz: float = -4.9
+		# Senjata Looting Kamp Pembalak: Golok tertancap di tunggul berlumut (hanya spawn jika clue Kang Karman ditemukan di Bab 1)
+		if not GameManager.ch2_day_patrol_mode and QuestManager.ch1_secret_clue_golok and not QuestManager.ch2_golok_collected:
+			var gz: float = -4.5
+			var gx: float = TerrainBuilder.ch2_trail_x(gz) + 5.6
 			var gy: float = TerrainBuilder.height_at(gx, gz, true)
+			var g_stump: MeshInstance3D = MeshInstance3D.new()
+			g_stump.name = "GolokMarkerStump"
+			var g_cyl: CylinderMesh = CylinderMesh.new()
+			g_cyl.top_radius = 0.34
+			g_cyl.bottom_radius = 0.46
+			g_cyl.height = 0.72
+			g_cyl.radial_segments = 10
+			g_stump.mesh = g_cyl
+			g_stump.position = Vector3(gx, gy + 0.34, gz)
+			g_stump.material_override = bark_mat
+			parent.add_child(g_stump)
 			var golok_int: Interactable = _spawn_interactable(
 				parent, "PembalakGolokObj", "Ambil Golok Pembalak", "pickup_pembalak_golok",
-				Vector3(gx, gy + 0.14, gz), Vector3(0.68, 0.34, 0.56),
+				Vector3(gx, gy + 0.78, gz), Vector3(0.95, 0.65, 0.95),
 				Color(0.55, 0.58, 0.62), "", false, true
 			)
 			if ResourceLoader.exists("res://assets/models/equipment/golok.glb"):
@@ -1420,9 +1473,9 @@ static func build_chapter_2(parent: Node3D) -> Dictionary:
 					if g_inst is Node3D:
 						var g_wrap: Node3D = Node3D.new()
 						g_wrap.name = "PembalakGolokVisual"
-						g_wrap.position = Vector3(0.0, -0.09, 0.0)
-						g_wrap.rotation_degrees = Vector3(0.0, 26.0, 0.0)
-						g_wrap.scale = Vector3(0.098, 0.098, 0.098)
+						g_wrap.position = Vector3(0.0, -0.05, 0.0)
+						g_wrap.rotation_degrees = Vector3(18.0, 26.0, -24.0)
+						g_wrap.scale = Vector3(0.135, 0.135, 0.135)
 						var g_n3: Node3D = g_inst as Node3D
 						g_n3.position = Vector3(0.476, -0.14, 0.032)
 						# Bersihkan node Sun/Light3D bawaan dari GLB Sketchfab agar tidak merusak pencahayaan hutan

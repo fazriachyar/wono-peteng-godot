@@ -21,6 +21,9 @@ var ch1_axe_collected: bool = false
 var ch2_golok_collected: bool = false
 var ch2_kayu_sakti_collected: bool = false
 var ch2_belati_karat_collected: bool = false
+var ch1_secret_clue_golok: bool = false
+var ch1_secret_clue_belati: bool = false
+var ch1_secret_clue_kayu: bool = false
 var ch2_miniboss_cs_seen: Dictionary = {}
 var ch2_miniboss_defeated: Dictionary = {}
 var quick_slots: Array[String] = ["flashlight", "", "", "", ""]
@@ -257,6 +260,9 @@ func reset_all() -> void:
 	ch2_golok_collected = false
 	ch2_kayu_sakti_collected = false
 	ch2_belati_karat_collected = false
+	ch1_secret_clue_golok = false
+	ch1_secret_clue_belati = false
+	ch1_secret_clue_kayu = false
 	ch2_miniboss_cs_seen.clear()
 	ch2_miniboss_defeated.clear()
 	quick_slots = ["flashlight", "", "", "", ""]
@@ -3218,11 +3224,17 @@ func is_action_available(action_id: String) -> bool:
 		"pickup_kitchen_axe":
 			return not ch1_axe_collected
 		"pickup_pembalak_golok":
-			return not ch2_golok_collected
+			return ch1_secret_clue_golok and not ch2_golok_collected
 		"pickup_jurang_kayu_sakti":
-			return not ch2_kayu_sakti_collected
+			return ch1_secret_clue_kayu and not ch2_kayu_sakti_collected
 		"pickup_rawa_belati_karat":
-			return not ch2_belati_karat_collected
+			return ch1_secret_clue_belati and not ch2_belati_karat_collected
+		"ch1_clue_weapon_golok":
+			return GameManager.current_chapter == GameManager.Chapter.CHAPTER_1 and not ch1_secret_clue_golok
+		"ch1_clue_weapon_belati":
+			return GameManager.current_chapter == GameManager.Chapter.CHAPTER_1 and day >= 5 and not ch1_secret_clue_belati
+		"ch1_clue_weapon_kayu":
+			return GameManager.current_chapter == GameManager.Chapter.CHAPTER_1 and not ch1_secret_clue_kayu
 		"read_logbook":
 			return ch1_day1_unpacked or day >= 2
 		"clear_yard_log_0", "clear_yard_log_1", "clear_yard_log_2", "clear_yard_log_3", "clear_yard_log_4", "clear_yard_log_5":
@@ -3497,6 +3509,56 @@ func handle_story_action(action_id: String) -> bool:
 			_add_log("Hari 1 - Dapur Pos", "Mengambil Kapak Dinas yang tergantung di dinding dapur Pos Sektor IV.")
 			GameManager.push_notification("Kapak Dinas Diambil", "Kapak Polhut dari dinding dapur kini tersedia di Equipment & slot cepat.", 4.5)
 			inventory_updated.emit()
+			quest_updated.emit()
+			GameManager.save_game()
+			return true
+
+		"ch1_clue_weapon_golok":
+			if ch1_secret_clue_golok:
+				return false
+			if not ch1_day4_desa_visited and GameManager.current_day < 5:
+				GameManager.push_notification("Belum Akrab", "Bicaralah dulu dengan Pak Slamet di Warung Desa Kalirejo agar warga lebih terbuka.", 4.5)
+				return false
+			if rupiah < 10000:
+				GameManager.push_notification("Uang Tidak Cukup", "Kang Karman minta traktir kopi dan rokok Rp10.000 dulu sebelum mau berbagi cerita.", 4.5)
+				return false
+			rupiah -= 10000
+			ch1_secret_clue_golok = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -6.0, 0.08)
+			_add_log("Petunjuk Senjata - Golok Pembalak", "Info Kang Karman (Desa Kalirejo): Golok tebang tua masih tertancap di tunggul berlumut sisi kanan jalur Rimba Pembalak, dekat bekas tenda pembalak.")
+			GameManager.push_notification("Petunjuk Baru: Golok Pembalak", "Lokasi Golok Pembalak di Rimba Pembalak tercatat di Buku Catatan (-Rp10.000).", 5.0)
+			GameManager.cutscene_requested.emit("ch1_clue_weapon_golok")
+			inventory_updated.emit()
+			quest_updated.emit()
+			GameManager.save_game()
+			return true
+
+		"ch1_clue_weapon_belati":
+			if ch1_secret_clue_belati:
+				return false
+			if not ch1_day5_darma_desk_checked:
+				GameManager.push_notification("Periksa Meja Pak Darma Dulu", "Cek dulu berkas di meja kerja Pak Darma agar tahu nomor arsip Regu 1996 yang dicari.", 4.5)
+				return false
+			ch1_secret_clue_belati = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -6.0, 0.08)
+			_add_log("Petunjuk Senjata - Belati Karat", "Berita Acara Regu 1996 (Gudang Kantor Dinas): Belati tua milik regu tertinggal di gundukan lumpur sisi kiri danau Rawa Kabut, dekat pancang kayu miring.")
+			GameManager.push_notification("Petunjuk Baru: Belati Karat", "Lokasi Belati Karat di Rawa Kabut tercatat di Buku Catatan.", 5.0)
+			GameManager.cutscene_requested.emit("ch1_clue_weapon_belati")
+			quest_updated.emit()
+			GameManager.save_game()
+			return true
+
+		"ch1_clue_weapon_kayu":
+			if ch1_secret_clue_kayu:
+				return false
+			if not ch1_day3_forest_patrol_done:
+				GameManager.push_notification("Belum Tahu Medan", "Catatan peta ini memakai kode patok batas Hutan Larangan. Selesaikan Patroli Siang Hari 3 terlebih dulu.", 4.5)
+				return false
+			ch1_secret_clue_kayu = true
+			AudioManager.play_sfx("res://assets/audio/sfx/paper_tear.ogg", -6.0, 0.08)
+			_add_log("Petunjuk Senjata - Kayu Sakti", "Catatan Terlipat Pak Darma (Gudang Pos): Sebatang kayu tua disandarkan di batu besar bertanda kain putih kusam sisi kanan jalur dalam Jurang Akar.")
+			GameManager.push_notification("Petunjuk Baru: Kayu Sakti", "Lokasi Kayu Sakti di Jurang Akar tercatat di Buku Catatan.", 5.0)
+			GameManager.cutscene_requested.emit("ch1_clue_weapon_kayu")
 			quest_updated.emit()
 			GameManager.save_game()
 			return true
@@ -6199,6 +6261,9 @@ func serialize() -> Dictionary:
 		"ch2_golok_collected": ch2_golok_collected,
 		"ch2_kayu_sakti_collected": ch2_kayu_sakti_collected,
 		"ch2_belati_karat_collected": ch2_belati_karat_collected,
+		"ch1_secret_clue_golok": ch1_secret_clue_golok,
+		"ch1_secret_clue_belati": ch1_secret_clue_belati,
+		"ch1_secret_clue_kayu": ch1_secret_clue_kayu,
 		"ch2_miniboss_cs_seen": ch2_miniboss_cs_seen.duplicate(),
 		"ch2_miniboss_defeated": ch2_miniboss_defeated.duplicate(),
 		"quick_slots": quick_slots.duplicate(),
@@ -6391,6 +6456,9 @@ func deserialize(data: Dictionary) -> void:
 	ch2_golok_collected = bool(data.get("ch2_golok_collected", false))
 	ch2_kayu_sakti_collected = bool(data.get("ch2_kayu_sakti_collected", false))
 	ch2_belati_karat_collected = bool(data.get("ch2_belati_karat_collected", false))
+	ch1_secret_clue_golok = bool(data.get("ch1_secret_clue_golok", false))
+	ch1_secret_clue_belati = bool(data.get("ch1_secret_clue_belati", false))
+	ch1_secret_clue_kayu = bool(data.get("ch1_secret_clue_kayu", false))
 	ch2_miniboss_cs_seen = (data.get("ch2_miniboss_cs_seen", {}) as Dictionary).duplicate() if data.get("ch2_miniboss_cs_seen", null) is Dictionary else {}
 	ch2_miniboss_defeated = (data.get("ch2_miniboss_defeated", {}) as Dictionary).duplicate() if data.get("ch2_miniboss_defeated", null) is Dictionary else {}
 	var saved_qs: Variant = data.get("quick_slots", null)

@@ -2539,6 +2539,40 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			if mobile_hud != null and mobile_hud.has_method("show_photo_evidence"):
 				mobile_hud.call("show_photo_evidence", "res://assets/textures/photo_1996_polhut.png", "FOTO POLHUT 1996 — Pak Hendra, Pak Darma & Regu Sektor IV (14-08-1996)")
 			subtitle = "Bima: \"Tunggu... di berkas ini nama Pak Darma nggak ada di daftar cuti. Terus ini tulisan tangannya: cek laci nakas pos. Eh, ada langkah kaki! Cepat balik ke halte!\""
+		"ch1_clue_weapon_golok":
+			_story_cs_duration = 22.8
+			var ky_g: float = _kalirejo_surface_y(6.8, 36.2)
+			var b_g_pos: Vector3 = Vector3(5.85, _kalirejo_surface_y(5.85, 35.15), 35.15)
+			_spawn_story_bima(b_g_pos, atan2(6.8 - b_g_pos.x, 36.2 - b_g_pos.z), "idle")
+			if _ch1_sub_npcs.has("karman") and _ch1_sub_npcs["karman"] is Dictionary:
+				var k_nd: Node3D = _ch1_sub_npcs["karman"].get("node", null) as Node3D
+				if is_instance_valid(k_nd):
+					k_nd.rotation.y = atan2(b_g_pos.x - k_nd.position.x, b_g_pos.z - k_nd.position.z)
+				WorldBuilder.play_npc_animation(_ch1_sub_npcs["karman"].get("anim", null) as AnimationPlayer, "talking")
+			_story_cs_cam_start = Vector3(4.75, ky_g + 1.58, 34.45)
+			_story_cs_cam_end = Vector3(5.35, ky_g + 1.54, 34.65)
+			_story_cs_look_start = Vector3(6.65, ky_g + 1.38, 36.05)
+			_story_cs_look_end = Vector3(6.75, ky_g + 1.36, 36.15)
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_clue_golok_karman.ogg", -1.0)
+			subtitle = "Kang Karman: \"Makasih kopinya, Mas. Dulu waktu kami kabur dari Rimba Pembalak, golok tebang besi tua saya masih tertancap di tunggul berlumut sisi kanan jalan setapak, tidak jauh dari bekas tenda. Kalau Mas terpaksa masuk malam hari, ambil saja buat jaga diri.\""
+		"ch1_clue_weapon_belati":
+			_story_cs_duration = 17.0
+			var by_c: float = TerrainBuilder.height_at(0.0, 0.0, false)
+			_story_cs_cam_start = Vector3(7.35, by_c + 1.65, -4.75)
+			_story_cs_cam_end = Vector3(7.75, by_c + 1.48, -5.15)
+			_story_cs_look_start = Vector3(8.60, by_c + 0.85, -5.80)
+			_story_cs_look_end = Vector3(8.60, by_c + 0.82, -5.80)
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_clue_belati_bima.ogg", -1.0)
+			subtitle = "Bima: \"Berita Acara Regu 1996... di sini tertulis satu belati tua milik regu tertinggal di gundukan lumpur sisi kiri danau Rawa Kabut, dekat pancang kayu miring. Catat dulu, bisa berguna kalau nanti harus masuk Rawa Kabut.\""
+		"ch1_clue_weapon_kayu":
+			_story_cs_duration = 19.8
+			var ky_p: float = TerrainBuilder.height_at(7.05, -2.75, false)
+			_story_cs_cam_start = Vector3(5.85, ky_p + 1.55, -1.85)
+			_story_cs_cam_end = Vector3(6.25, ky_p + 1.38, -2.15)
+			_story_cs_look_start = Vector3(7.05, ky_p + 0.65, -2.75)
+			_story_cs_look_end = Vector3(7.05, ky_p + 0.60, -2.75)
+			AudioManager.play_voice("res://assets/audio/voices/voice_ch1_clue_kayu_bima.ogg", -1.0)
+			subtitle = "Bima: \"Catatan terlipat Pak Darma... katanya di sisi kanan jalur dalam Jurang Akar ada batu besar bertanda kain putih kusam. Di situ disandarkan sebatang kayu tua yang anehnya bikin penunggu hutan mundur. Aku tandai di buku catatan.\""
 		"ch1_day4_halte_farewell":
 			_story_cs_duration = 47.4
 			var hy_fw: float = _kalirejo_surface_y(-4.2, 29.2)

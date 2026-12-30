@@ -353,6 +353,12 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 			Vector3(8.5, 0.56, -7.8), Vector3(0.52, 0.36, 0.38), null, true, true
 		)
 		ChapterHelpers.spawn_glb(med_obj, "MedkitMesh", "res://assets/models/ch5/ch5_medkit_box.glb", Vector3(0.0, -0.22, 0.0), Vector3.ZERO, Vector3.ONE, furn_overrides)
+	elif GameManager.current_day >= 5 and not QuestManager.ch1_secret_clue_belati:
+		var belati_clue_obj: Interactable = ChapterHelpers.spawn_interactable(
+			bldg, "Ch1ClueBelatiFolderObj", "Periksa Berkas Berita Acara Regu 1996", "ch1_clue_weapon_belati",
+			Vector3(8.6, 0.72, -5.8), Vector3(0.62, 0.42, 0.52), null, false, false
+		)
+		ChapterHelpers.spawn_glb(belati_clue_obj, "BelatiClueFolderMesh", "res://assets/models/props_ch1/ch1_darma_folder_stack.glb", Vector3(0.0, -0.14, 0.0), Vector3(0.0, 22.0, 0.0), Vector3(1.1, 1.1, 1.1), furn_overrides)
 		ChapterHelpers.spawn_survival_pickup(bldg, "Ch5PickupStorageHoney", Vector3(7.4, 0.32, -6.2), "honey", "Ambil Ransum Madu Polhut", 0.3)
 		ChapterHelpers.spawn_survival_pickup(bldg, "Ch5PickupLobbyWater", Vector3(1.6, 0.32, 8.2), "bamboo_water", "Ambil Air Minum Pos Induk", -0.5)
 		ChapterHelpers.spawn_survival_pickup(bldg, "Ch5PickupRadioHerb", Vector3(-8.2, 0.32, 4.1), "herb", "Ambil Daun Herbal Ruang Radio", 0.6)
@@ -791,6 +797,7 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 				{"name": "NPC_MbakRini_Warga", "glb": "res://assets/models/npcs/npc_mbak_rini.glb", "pos": Vector3(-16.2, west_porch_y, 36.85), "yaw": 155.0, "anim": "breathing_idle", "pool": PackedStringArray(["breathing_idle", "Idle", "Yes"]), "talk": "Idle_Talking", "prompt": "Bicara dengan Mbak Rini (Warga Kalirejo)", "act": "npc_talk_mbak_rini"},
 				{"name": "NPC_MbahWiro_Sesepuh", "glb": "res://assets/models/npcs/npc_mbah_wiro.glb", "pos": Vector3(8.2, TerrainBuilder.height_at(8.2, 31.0, false), 31.0), "yaw": -145.0, "anim": "Idle_Lantern", "pool": PackedStringArray(["Idle_Lantern", "breathing_idle", "Idle_No", "Idle"]), "talk": "Idle_Talking", "prompt": "Bicara dengan Mbah Wiro (Sesepuh Kalirejo)", "act": "npc_talk_wiro"},
 				{"name": "NPC_MbakTari_HalteBus", "glb": "res://assets/models/npcs/npc_mbak_tari.glb", "pos": Vector3(-4.2, TerrainBuilder.height_at(-4.2, 34.8, false), 34.8), "yaw": 135.0, "anim": "breathing_idle", "pool": PackedStringArray(["breathing_idle", "Idle", "Yes"]), "talk": "Idle_Talking", "prompt": "Bicara dengan Mbak Tari (Penumpang Bus Desa)", "act": "npc_talk_mbak_tari"},
+				{"name": "NPC_KangKarman_Pembalak", "glb": "res://assets/models/npcs/npc_kang_ujang_saung.glb", "pos": Vector3(6.8, TerrainBuilder.height_at(6.8, 36.2, false), 36.2), "yaw": -145.0, "anim": "Idle_FoldArms", "pool": PackedStringArray(["Idle_FoldArms", "Idle", "breathing_idle"]), "talk": "Idle_Talking", "prompt": "Traktir Kopi Kang Karman (Eks Buruh Tebang - Rp10.000)", "act": "ch1_clue_weapon_golok"},
 			]
 		else:
 			kalirejo_cast = [
@@ -799,6 +806,7 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 				{"name": "NPC_MbakRini_Warga", "glb": "res://assets/models/npcs/npc_mbak_rini.glb", "pos": Vector3(5.4, TerrainBuilder.height_at(5.4, 30.2, false), 30.2), "yaw": -150.0, "anim": "breathing_idle", "pool": PackedStringArray(["breathing_idle", "Idle", "Yes"]), "talk": "Idle_Talking", "prompt": "Bicara dengan Mbak Rini (Warga Kalirejo)", "act": "npc_talk_mbak_rini"},
 				{"name": "NPC_MbahWiro_Sesepuh", "glb": "res://assets/models/npcs/npc_mbah_wiro.glb", "pos": Vector3(15.8, wiro_porch_y, 36.65), "yaw": -160.0, "anim": "Idle_Lantern", "pool": PackedStringArray(["Idle_Lantern", "breathing_idle", "Idle_No", "Idle"]), "talk": "Idle_Talking", "prompt": "Bicara dengan Mbah Wiro (Sesepuh Kalirejo)", "act": "npc_talk_wiro"},
 				{"name": "NPC_MbakTari_HalteBus", "glb": "res://assets/models/npcs/npc_mbak_tari.glb", "pos": Vector3(-4.2, halte_pad_y, 30.02), "yaw": 180.0, "anim": "Sitting_Idle", "pool": PackedStringArray(["Sitting_Idle"]), "talk": "Sitting_Talking", "prompt": "Bicara dengan Mbak Tari (Penumpang Bus Desa)", "act": "npc_talk_mbak_tari"},
+				{"name": "NPC_KangKarman_Pembalak", "glb": "res://assets/models/npcs/npc_kang_ujang_saung.glb", "pos": Vector3(6.8, TerrainBuilder.height_at(6.8, 36.2, false), 36.2), "yaw": -145.0, "anim": "Idle_FoldArms", "pool": PackedStringArray(["Idle_FoldArms", "Idle", "breathing_idle"]), "talk": "Idle_Talking", "prompt": "Traktir Kopi Kang Karman (Eks Buruh Tebang - Rp10.000)", "act": "ch1_clue_weapon_golok"},
 			]
 		for c_def: Dictionary in kalirejo_cast:
 			var nd: Dictionary = ChapterHelpers.spawn_npc(
@@ -808,6 +816,8 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 			)
 			if str(c_def["name"]) == "NPC_PakSlamet_Warung":
 				ch1_sub_npcs["slamet"] = nd
+			elif str(c_def["name"]) == "NPC_KangKarman_Pembalak":
+				ch1_sub_npcs["karman"] = nd
 			ChapterHelpers.configure_dynamic_npc(nd, c_def["pool"] as PackedStringArray, str(c_def["talk"]))
 			var inter_c: Interactable = nd.get("interact", null) as Interactable
 			if inter_c != null:
