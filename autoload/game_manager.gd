@@ -1540,12 +1540,27 @@ func apply_runtime_graphics() -> void:
 	var vp: Viewport = get_viewport()
 	if vp != null:
 		var rm: String = RenderingServer.get_current_rendering_method()
+		var is_vulkan: bool = (rm == "mobile" or rm == "forward_plus")
+		var is_android: bool = OS.has_feature("android")
 		vp.scaling_3d_scale = clampf(gfx_render_scale, 0.45, 1.00)
-		# Hardware MSAA 2x di tile-buffer untuk preset Tinggi
+		# Tanpa penurunan kualitas grafis: preset Tinggi tetap shadow 2048px & SOFT_LOW + MSAA 2x
 		vp.msaa_3d = Viewport.MSAA_2X if gfx_preset == "tinggi" else Viewport.MSAA_DISABLED
-		# Di gl_compatibility (GLES3), FXAA-lite & CAS ditangani oleh cinematic_post.gdshader agar tanpa warning
-		if rm != "gl_compatibility":
-			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if not gfx_low_fx else Viewport.SCREEN_SPACE_AA_DISABLED
+		if is_vulkan:
+			# Hapus double anti-aliasing (MSAA 2x + FXAA bertumpuk) agar tajam tanpa beban ganda
+			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+			vp.use_debanding = false
+			# Aktifkan FSR 1.0 khusus Vulkan (mobile) untuk menajamkan upscale 3D ke layar native
+			vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
+			vp.fsr_sharpness = 0.2
+			if is_android:
+				RenderingServer.directional_shadow_atlas_set_size(2048 if gfx_preset == "tinggi" else 1024, false)
+				RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+				RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+		else:
+			if is_android:
+				RenderingServer.directional_shadow_atlas_set_size(2048 if gfx_preset == "tinggi" else 1024, false)
+				RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+				RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW)
 
 
 func save_graphics_settings() -> void:

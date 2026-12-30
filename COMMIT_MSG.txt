@@ -1,1 +1,1 @@
-v1.3.153 (v437): Show active renderer (GLES3/VULKAN) next to version in Main Menu bottom-left, add rendering_device/driver.android=vulkan override
+v1.3.155 (v439): Enable FSR 1.0 (sharpness 0.2) on Vulkan (mobile) with clean MSAA 2x only (FXAA disabled, no double-AA)
