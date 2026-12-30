@@ -1,1 +1,1 @@
-v453 (v1.3.169): Audit konsistensi lintas map (gerbang & spawn pintas Pos Sektor IV, bebas pohon gerbang sub-zone Bab 3/4/6, anti-silau air Vulkan, tiang pancang & atap dermaga Bab 6)
+fix(kalirejo): pindah gerbang setapak ke jembatan kayu tepi pematang agar tombol kembali bisa diklik (v1.3.170)

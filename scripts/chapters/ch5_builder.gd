@@ -2144,6 +2144,8 @@ static func _build_kalirejo_living_landscape(
 		for side_p: float in [-1.0, 1.0]:
 			if side_p > 0.0 and absf(pz_r - 148.5) < 2.2:
 				continue
+			if side_p < 0.0 and pz_r > 184.5 and is_ch1_day_mode and GameManager.current_day == 6:
+				continue
 			var tilt_p: float = side_p * prng.randf_range(0.02, 0.08)
 			var pb_r: Basis = Basis(Vector3.UP, prng.randf_range(0.0, TAU)) * Basis(Vector3.FORWARD, tilt_p)
 			post_xforms.append(Transform3D(pb_r, Vector3(px_c + side_p * 2.06, 0.34, pz_r)))
@@ -2219,20 +2221,28 @@ static func _build_kalirejo_living_landscape(
 	sign_front_mi.rotation_degrees.y = 180.0
 	sign_front_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	border_root.add_child(sign_front_mi)
-	ChapterHelpers.spawn_interactable(
+	var sela_sign_obj: Interactable = ChapterHelpers.spawn_interactable(
 		border_root, "SelaBorderSignInteract", "Periksa Papan Arah & Portal Dukuh Sela", "kalirejo_sela_road_sign",
-		Vector3(2.15, 1.32, -1.35), Vector3(1.4, 1.6, 1.2), null, false, false
+		Vector3(2.15, 1.32, -1.15), Vector3(1.2, 1.4, 1.0), null, false, false
 	)
+	sela_sign_obj.interact_radius = 2.4
 	if is_ch1_day_mode and GameManager.current_day == 6:
-		# Gerbang kayu 2 tiang Jalur Setapak Pos Sektor IV di bahu barat pematang (selaras visual dengan gerbang selatan map Jalur Setapak Kalirejo, terpisah dari portal batu Dukuh Sela!)
+		# Jembatan papan kayu + gerbang kayu 2 tiang Jalur Setapak Pos Sektor IV di tepi barat pematang (terpisah 4.4m dari papan Dukuh Sela, langsung terjangkau & bebas penghalang LOS!)
+		ChapterHelpers.spawn_box(border_root, "TrailGateFootbridge", Vector3(-3.20, 0.06, -3.60), Vector3(3.0, 0.16, 2.6), wood_mat, true)
+		ChapterHelpers.spawn_box(border_root, "TrailGateBridgeCurbN", Vector3(-3.20, 0.16, -4.82), Vector3(3.0, 0.10, 0.12), dark_wood_mat, false)
+		ChapterHelpers.spawn_box(border_root, "TrailGateBridgeCurbS", Vector3(-3.20, 0.16, -2.38), Vector3(3.0, 0.10, 0.12), dark_wood_mat, false)
+		for p_idx: int in range(4):
+			var px_p: float = -2.35 if (p_idx % 2 == 0) else -4.35
+			var pz_p: float = -4.75 if (p_idx < 2) else -2.45
+			ChapterHelpers.spawn_box(border_root, "TrailGatePile_%d" % p_idx, Vector3(px_p, -0.55, pz_p), Vector3(0.16, 1.25, 0.16), dark_wood_mat, false)
 		var trail_gate: Node3D = Node3D.new()
 		trail_gate.name = "KalirejoMountainTrailGate"
-		trail_gate.position = Vector3(-3.85, 0.0, -1.65)
-		trail_gate.rotation_degrees.y = -32.0
+		trail_gate.position = Vector3(-2.45, 0.0, -3.60)
+		trail_gate.rotation_degrees.y = -90.0
 		border_root.add_child(trail_gate)
-		ChapterHelpers.spawn_box(trail_gate, "TrailGatePostL", Vector3(-1.45, 0.90, 0.0), Vector3(0.14, 1.85, 0.14), wood_mat, true)
-		ChapterHelpers.spawn_box(trail_gate, "TrailGatePostR", Vector3(1.45, 0.90, 0.0), Vector3(0.14, 1.85, 0.14), wood_mat, true)
-		ChapterHelpers.spawn_box(trail_gate, "TrailGateSignBoard", Vector3(1.45, 1.48, -0.10), Vector3(0.92, 0.36, 0.06), wood_mat, false)
+		ChapterHelpers.spawn_box(trail_gate, "TrailGatePostL", Vector3(-1.25, 0.92, 0.0), Vector3(0.14, 1.85, 0.14), wood_mat, false)
+		ChapterHelpers.spawn_box(trail_gate, "TrailGatePostR", Vector3(1.25, 0.92, 0.0), Vector3(0.14, 1.85, 0.14), wood_mat, false)
+		ChapterHelpers.spawn_box(trail_gate, "TrailGateSignBoard", Vector3(-1.25, 1.48, -0.10), Vector3(0.96, 0.38, 0.06), wood_mat, false)
 		var tg_lbl: Label3D = Label3D.new()
 		tg_lbl.name = "TrailGateSignLabel"
 		tg_lbl.text = "Pos Sektor IV\n(Jalur Setapak Gunung)"
@@ -2241,13 +2251,14 @@ static func _build_kalirejo_living_landscape(
 		tg_lbl.modulate = Color(0.92, 0.88, 0.76)
 		tg_lbl.outline_size = 4
 		tg_lbl.outline_modulate = Color(0.08, 0.08, 0.08)
-		tg_lbl.position = Vector3(1.45, 1.48, -0.14)
+		tg_lbl.position = Vector3(-1.25, 1.48, -0.14)
 		tg_lbl.rotation_degrees.y = 180.0
 		trail_gate.add_child(tg_lbl)
-		ChapterHelpers.spawn_interactable(
+		var ret_obj: Interactable = ChapterHelpers.spawn_interactable(
 			trail_gate, "Day6ShortcutReturnObj", "Kembali ke Jalur Setapak Gunung (Pos Sektor IV)", "day6_return_post_shortcut",
-			Vector3(0.0, 1.15, -0.25), Vector3(3.2, 2.3, 2.0), null, false, false
+			Vector3(0.0, 1.10, -0.60), Vector3(2.8, 2.2, 2.6), null, false, false
 		)
+		ret_obj.interact_radius = 3.6
 
 	# --- 4. PARALLAX 3D AAA: LAYER 2 PERBUKITAN KAKI GUNUNG + LAYER 3 GUNUNG SELA 3D EROSI HIDROLIK ---
 	var m_shader: Shader = ResourceLoader.load("res://shaders/distant_mountain.gdshader") as Shader

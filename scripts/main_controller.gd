@@ -726,9 +726,9 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 		if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA:
 			if GameManager.current_day == 6:
 				# Hari 6 (UNEASY): Bima keluar dari gerbang kayu jalur setapak di bahu barat pematang, langsung menghadap UTARA (-Z = yaw 0.0) ke Desa Kalirejo!
-				var d6_rx: float = TerrainBuilder.kalirejo_gang_x(140.0) + sin((187.4 - 140.0) * 0.085) * 1.45 - 1.35
-				var d6_ry: float = TerrainBuilder.height_at(d6_rx, 187.4, false)
-				player.teleport_to(Vector3(d6_rx, d6_ry + 0.14, 187.4), 0.0)
+				var d6_rx: float = TerrainBuilder.kalirejo_gang_x(140.0) + sin((186.9 - 140.0) * 0.085) * 1.45 - 0.65
+				var d6_ry: float = TerrainBuilder.height_at(d6_rx, 186.9, false)
+				player.teleport_to(Vector3(d6_rx, d6_ry + 0.14, 186.9), 0.0)
 				GameManager.push_notification("Pematang Sawah Kaki Gunung Sela", "Bima: \"Akhirnya tembus ke pematang sawah Kalirejo lewat jalur gunung. Kok sepi banget ya... Coba datangi rumah-rumah warga di dalam gang.\"", 7.5)
 			else:
 				var dy_s: float = TerrainBuilder.height_at(0.0, 28.0, false)
