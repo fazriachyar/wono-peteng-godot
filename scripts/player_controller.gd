@@ -647,6 +647,14 @@ func throw_distraction_stone() -> bool:
 	var cam_basis: Basis = camera.global_transform.basis
 	var fwd: Vector3 = (-cam_basis.z).normalized()
 	var throw_origin: Vector3 = camera.global_position + fwd * 0.55 + Vector3(0.0, -0.12, 0.0)
+	if GameManager.third_person_camera:
+		_tps_world_body_yaw = rotation.y
+		_tps_body_yaw_ready = true
+		_play_tps_action("melee_slash", 0.52, 2.25, 0.24)
+		if _tps_right_att != null and is_instance_valid(_tps_right_att):
+			throw_origin = _tps_right_att.global_position + fwd * 0.28 + Vector3(0.0, 0.14, 0.0)
+		else:
+			throw_origin = global_position + Vector3(0.0, 1.05, 0.0) + fwd * 0.65
 	var throw_vel: Vector3 = (fwd + Vector3(0.0, 0.34, 0.0)).normalized() * 14.5
 	AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", -15.0, 0.25)
 	_trigger_haptic(14)

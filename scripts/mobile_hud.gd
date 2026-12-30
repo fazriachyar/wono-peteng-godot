@@ -54,6 +54,9 @@ var _tab_credits_btn: Button = null
 var _opt_touch_toggle_btn: Button
 var _opt_camera_mode_btn: Button
 var _cam_mode_hud_btn: Button = null
+var _cam_mode_hud_icon: TextureRect = null
+var _cam_fps_icon_tex: Texture2D = null
+var _cam_tps_icon_tex: Texture2D = null
 var _shoulder_fl_hud_btn: Button = null
 var _gameplay_hud: Control
 var _touch_layer: Control
@@ -422,8 +425,7 @@ func _ready() -> void:
 	GameManager.graphics_settings_changed.connect(_apply_subtitle_size_style)
 	GameManager.graphics_settings_changed.connect(_apply_touch_hud_customization)
 	GameManager.graphics_settings_changed.connect(func() -> void:
-		if _cam_mode_hud_btn != null and is_instance_valid(_cam_mode_hud_btn):
-			_cam_mode_hud_btn.text = "TPS" if GameManager.third_person_camera else "FPS"
+		_update_cam_mode_hud_icon()
 	)
 	GameManager.autosave_triggered.connect(_show_autosave_indicator)
 	GameManager.gamepad_mode_changed.connect(_on_gamepad_mode_changed)
@@ -769,13 +771,9 @@ func _process(delta: float) -> void:
 				if moving_now:
 					if _sprint_touch_icon != null and _sprint_icon_tex != null:
 						_sprint_touch_icon.texture = _sprint_icon_tex
-					if _sprint_touch_label != null:
-						_sprint_touch_label.text = "LELAH" if is_exhausted else "LARI"
 				else:
 					if _sprint_touch_icon != null and _sneak_icon_tex != null:
 						_sprint_touch_icon.texture = _sneak_icon_tex
-					if _sprint_touch_label != null:
-						_sprint_touch_label.text = "SNEAK ON" if _player.is_sneaking else "SNEAK"
 				_sprint_touch_btn.add_theme_stylebox_override("normal", _sprint_styles[sp_state])
 		if _stone_touch_btn != null and is_instance_valid(_stone_touch_btn) and _player != null:
 			var st_vis: bool = _player.is_sneaking
@@ -1456,11 +1454,16 @@ func _refresh_quest_ui() -> void:
 	var loc_hint: String = str(obj.get("location_hint", ""))
 	_clock_label.text = _format_hud_clock_header()
 	_objective_label.text = _format_hud_objective(short_text)
-	_quest_btn_label.text = "Quest (%s)" % QuestManager.get_completed_ratio()
+	if _quest_btn_label != null:
+		_quest_btn_label.text = "Quest (%s)" % QuestManager.get_completed_ratio()
+	var ch2_err: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2) and not GameManager.ch2_day_patrol_mode and not QuestManager.ch2_final_log_found
 	if _map_btn_label != null:
-		var ch2_err: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2) and not GameManager.ch2_day_patrol_mode and not QuestManager.ch2_final_log_found
 		_map_btn_label.text = Loc.t("hud.map_no_signal") if ch2_err else Loc.t("hud.map_gps_on")
 		_map_btn_label.add_theme_color_override("font_color", Color(1.0, 0.56, 0.48) if ch2_err else Color(0.98, 0.98, 0.98))
+	if _map_btn != null and is_instance_valid(_map_btn):
+		var map_ic: TextureRect = _map_btn.get_node_or_null("BtnIcon") as TextureRect
+		if map_ic != null:
+			map_ic.modulate = Color(1.0, 0.48, 0.40) if ch2_err else Color(1.0, 1.0, 1.0)
 
 	for child: Node in _quest_list_vbox.get_children():
 		child.queue_free()
@@ -2215,7 +2218,8 @@ void fragment() {
 	var top_right: VBoxContainer = VBoxContainer.new()
 	_top_right_hud = top_right
 	top_right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	top_right.offset_left = -182
+	top_right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	top_right.offset_left = -290
 	top_right.offset_right = -18
 	top_right.offset_top = 18
 	top_right.offset_bottom = 204
@@ -2245,18 +2249,17 @@ void fragment() {
 	_phone_notif_dot.add_theme_stylebox_override("panel", _make_box_style(Color(1.0, 0.22, 0.18, 1.0), Color(1.0, 0.94, 0.85, 0.96), 6, 1))
 	phone_btn.add_child(_phone_notif_dot)
 
-	_cam_mode_hud_btn = Button.new()
-	_cam_mode_hud_btn.text = "TPS" if GameManager.third_person_camera else "FPS"
-	_cam_mode_hud_btn.custom_minimum_size = Vector2(54, 54)
-	_cam_mode_hud_btn.focus_mode = Control.FOCUS_NONE
-	_cam_mode_hud_btn.add_theme_font_size_override("font_size", 13)
-	_cam_mode_hud_btn.add_theme_color_override("font_color", Color(0.95, 0.96, 0.98))
-	_cam_mode_hud_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.05, 0.06, 0.09, 0.68), Color(1.0, 1.0, 1.0, 0.28), 27, 1))
-	_cam_mode_hud_btn.add_theme_stylebox_override("pressed", _make_box_style(Color(0.18, 0.24, 0.34, 0.85), Color(1.0, 1.0, 1.0, 0.65), 27, 1))
+	if ResourceLoader.exists("res://assets/textures/ui/btn_cam_fps.png"):
+		_cam_fps_icon_tex = ResourceLoader.load("res://assets/textures/ui/btn_cam_fps.png") as Texture2D
+	if ResourceLoader.exists("res://assets/textures/ui/btn_cam_tps.png"):
+		_cam_tps_icon_tex = ResourceLoader.load("res://assets/textures/ui/btn_cam_tps.png") as Texture2D
+	var init_cam_icon: String = "res://assets/textures/ui/btn_cam_tps.png" if GameManager.third_person_camera else "res://assets/textures/ui/btn_cam_fps.png"
+	_cam_mode_hud_btn = _make_circle_icon_btn(init_cam_icon, Vector2(54, 54))
+	_cam_mode_hud_btn.text = ""
+	_cam_mode_hud_icon = _cam_mode_hud_btn.get_node_or_null("BtnIcon") as TextureRect
 	_cam_mode_hud_btn.pressed.connect(func() -> void:
 		GameManager.toggle_third_person_camera()
-		if _cam_mode_hud_btn != null:
-			_cam_mode_hud_btn.text = "TPS" if GameManager.third_person_camera else "FPS"
+		_update_cam_mode_hud_icon()
 	)
 	_shoulder_fl_hud_btn = _make_circle_icon_btn("res://assets/textures/items/item_flashlight.png", Vector2(54, 54))
 	_shoulder_fl_hud_btn.visible = int(GameManager.current_chapter) >= int(GameManager.ChapterId.CHAPTER_2) and not GameManager.ch2_day_patrol_mode
@@ -2275,19 +2278,25 @@ void fragment() {
 	top_icons_row.add_child(pause_btn)
 	_hud_buttons.append(pause_btn)
 
-	var quest_btn: Button = _make_translucent_btn("res://assets/textures/ui/btn_quest.png", "Quest (0/8)", Vector2(168, 44))
+	var second_icons_row: HBoxContainer = HBoxContainer.new()
+	second_icons_row.alignment = BoxContainer.ALIGNMENT_END
+	second_icons_row.add_theme_constant_override("separation", 10)
+	second_icons_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_right.add_child(second_icons_row)
+
+	var quest_btn: Button = _make_circle_icon_btn("res://assets/textures/ui/btn_quest.png", Vector2(54, 54))
 	_quest_btn = quest_btn
 	quest_btn.pressed.connect(toggle_quest_panel)
-	_quest_btn_label = quest_btn.get_node_or_null("HBox/BtnLabel") as Label
-	top_right.add_child(quest_btn)
+	_quest_btn_label = null
+	second_icons_row.add_child(quest_btn)
 	_hud_buttons.append(quest_btn)
 
 	var map_icon_path: String = "res://assets/textures/ui/btn_map_pin.png" if ResourceLoader.exists("res://assets/textures/ui/btn_map_pin.png") else "res://assets/textures/ui/btn_phone.png"
-	var map_btn: Button = _make_translucent_btn(map_icon_path, "Peta (GPS: ON)", Vector2(168, 44))
+	var map_btn: Button = _make_circle_icon_btn(map_icon_path, Vector2(54, 54))
 	_map_btn = map_btn
 	map_btn.pressed.connect(toggle_map_in_phone)
-	_map_btn_label = map_btn.get_node_or_null("HBox/BtnLabel") as Label
-	top_right.add_child(map_btn)
+	_map_btn_label = null
+	second_icons_row.add_child(map_btn)
 	_hud_buttons.append(map_btn)
 
 	# 4. Center Crosshair + Enlarged Contextual Interact Button & Prompt Pill (tengah layar)
@@ -2532,20 +2541,11 @@ void fragment() {
 	_sprint_touch_btn.offset_bottom = -26
 	_sprint_touch_icon = _sprint_touch_btn.get_node_or_null("BtnIcon") as TextureRect
 	if _sprint_touch_icon != null:
-		_sprint_touch_icon.offset_left = 20
-		_sprint_touch_icon.offset_top = 14
-		_sprint_touch_icon.offset_right = -20
-		_sprint_touch_icon.offset_bottom = -30
-	_sprint_touch_label = Label.new()
-	_sprint_touch_label.text = "SNEAK"
-	_sprint_touch_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_sprint_touch_label.offset_top = -28
-	_sprint_touch_label.offset_bottom = -8
-	_sprint_touch_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_sprint_touch_label.add_theme_font_size_override("font_size", 13)
-	_sprint_touch_label.add_theme_color_override("font_color", Color(0.96, 0.98, 0.96))
-	_sprint_touch_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_sprint_touch_btn.add_child(_sprint_touch_label)
+		_sprint_touch_icon.offset_left = 24
+		_sprint_touch_icon.offset_top = 24
+		_sprint_touch_icon.offset_right = -24
+		_sprint_touch_icon.offset_bottom = -24
+	_sprint_touch_label = null
 	# Indikator kelelahan/stamina bergaya GTA San Andreas Android di dalam bulatan tombol Lari
 	_sprint_stamina_fill = ColorRect.new()
 	_sprint_stamina_fill.name = "SprintStaminaFill"
@@ -2689,8 +2689,7 @@ void fragment() {
 		stone_icon.offset_right = -14
 		stone_icon.offset_bottom = -14
 		_stone_touch_btn.add_child(stone_icon)
-	else:
-		_stone_touch_btn.text = Loc.t("hud_btn_stone")
+	_stone_touch_btn.text = ""
 	_stone_touch_btn.pressed.connect(func() -> void:
 		if _player != null and _player.has_method("throw_distraction_stone"):
 			_player.call("throw_distraction_stone")
@@ -2699,31 +2698,45 @@ void fragment() {
 	_hud_buttons.append(_stone_touch_btn)
 
 	_breath_touch_btn = Button.new()
-	_breath_touch_btn.text = Loc.t("hud_btn_breath")
+	_breath_touch_btn.text = ""
 	_breath_touch_btn.custom_minimum_size = Vector2(68, 68)
 	_breath_touch_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_breath_touch_btn.offset_left = -186
 	_breath_touch_btn.offset_top = -224
 	_breath_touch_btn.offset_right = -118
 	_breath_touch_btn.offset_bottom = -156
-	_breath_touch_btn.add_theme_font_size_override("font_size", 11)
-	_breath_touch_btn.add_theme_color_override("font_color", Color(0.84, 0.95, 1.0, 0.95))
 	_breath_touch_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.05, 0.08, 0.11, 0.62), Color(0.60, 0.86, 0.98, 0.48), 34, 1))
+	_breath_touch_btn.add_theme_stylebox_override("hover", _make_box_style(Color(0.08, 0.14, 0.20, 0.72), Color(0.66, 0.90, 1.0, 0.70), 34, 1))
+	_breath_touch_btn.add_theme_stylebox_override("disabled", _make_box_style(Color(0.05, 0.08, 0.11, 0.34), Color(0.60, 0.86, 0.98, 0.24), 34, 1))
 	_breath_touch_btn.add_theme_stylebox_override("pressed", _make_glow_circle_style(Color(0.12, 0.28, 0.38, 0.85), Color(0.68, 0.92, 1.0, 0.96), Color(0.45, 0.82, 0.98, 0.45), 34, 2, 10))
 	_breath_touch_btn.focus_mode = Control.FOCUS_NONE
 	_breath_touch_btn.visible = false
 	_breath_fill_rect = ColorRect.new()
 	_breath_fill_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_breath_fill_rect.offset_left = 3
-	_breath_fill_rect.offset_top = 3
-	_breath_fill_rect.offset_right = -3
-	_breath_fill_rect.offset_bottom = -3
+	_breath_fill_rect.offset_left = 2
+	_breath_fill_rect.offset_top = 2
+	_breath_fill_rect.offset_right = -2
+	_breath_fill_rect.offset_bottom = -2
 	_breath_fill_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_breath_fill_mat = ShaderMaterial.new()
 	_breath_fill_mat.shader = act_fill_sh
+	_breath_fill_mat.set_shader_parameter("fill_ratio", 1.0)
 	_breath_fill_rect.material = _breath_fill_mat
 	_breath_touch_btn.add_child(_breath_fill_rect)
 	_breath_touch_btn.move_child(_breath_fill_rect, 0)
+	if ResourceLoader.exists("res://assets/textures/ui/btn_breath.png"):
+		var breath_icon: TextureRect = TextureRect.new()
+		breath_icon.name = "BtnIcon"
+		breath_icon.texture = ResourceLoader.load("res://assets/textures/ui/btn_breath.png") as Texture2D
+		breath_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		breath_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		breath_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		breath_icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+		breath_icon.offset_left = 15
+		breath_icon.offset_top = 15
+		breath_icon.offset_right = -15
+		breath_icon.offset_bottom = -15
+		_breath_touch_btn.add_child(breath_icon)
 	_breath_touch_btn.button_down.connect(func() -> void:
 		if _player != null and _player.has_method("set_virtual_hold_breath"):
 			_player.call("set_virtual_hold_breath", true)
@@ -2736,19 +2749,32 @@ void fragment() {
 	_hud_buttons.append(_breath_touch_btn)
 
 	_focus_touch_btn = Button.new()
-	_focus_touch_btn.text = Loc.t("hud_btn_focus")
+	_focus_touch_btn.text = ""
 	_focus_touch_btn.custom_minimum_size = Vector2(68, 68)
 	_focus_touch_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_focus_touch_btn.offset_left = -268
 	_focus_touch_btn.offset_top = -224
 	_focus_touch_btn.offset_right = -200
 	_focus_touch_btn.offset_bottom = -156
-	_focus_touch_btn.add_theme_font_size_override("font_size", 11)
-	_focus_touch_btn.add_theme_color_override("font_color", Color(1.0, 0.94, 0.78, 0.95))
 	_focus_touch_btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.08, 0.07, 0.04, 0.62), Color(0.98, 0.86, 0.52, 0.45), 34, 1))
+	_focus_touch_btn.add_theme_stylebox_override("hover", _make_box_style(Color(0.14, 0.12, 0.06, 0.72), Color(1.0, 0.90, 0.58, 0.70), 34, 1))
+	_focus_touch_btn.add_theme_stylebox_override("disabled", _make_box_style(Color(0.08, 0.07, 0.04, 0.34), Color(0.98, 0.86, 0.52, 0.22), 34, 1))
 	_focus_touch_btn.add_theme_stylebox_override("pressed", _make_glow_circle_style(Color(0.28, 0.22, 0.08, 0.86), Color(1.0, 0.92, 0.62, 0.96), Color(0.98, 0.82, 0.36, 0.48), 34, 2, 10))
 	_focus_touch_btn.focus_mode = Control.FOCUS_NONE
 	_focus_touch_btn.visible = false
+	if ResourceLoader.exists("res://assets/textures/ui/btn_focus.png"):
+		var focus_icon: TextureRect = TextureRect.new()
+		focus_icon.name = "BtnIcon"
+		focus_icon.texture = ResourceLoader.load("res://assets/textures/ui/btn_focus.png") as Texture2D
+		focus_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		focus_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		focus_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		focus_icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+		focus_icon.offset_left = 15
+		focus_icon.offset_top = 15
+		focus_icon.offset_right = -15
+		focus_icon.offset_bottom = -15
+		_focus_touch_btn.add_child(focus_icon)
 	_focus_touch_btn.button_down.connect(func() -> void:
 		if _player != null and _player.has_method("set_virtual_focus_flashlight"):
 			_player.call("set_virtual_focus_flashlight", true)
@@ -2759,6 +2785,15 @@ void fragment() {
 	)
 	_touch_layer.add_child(_focus_touch_btn)
 	_hud_buttons.append(_focus_touch_btn)
+
+
+func _update_cam_mode_hud_icon() -> void:
+	if _cam_mode_hud_btn != null and is_instance_valid(_cam_mode_hud_btn):
+		_cam_mode_hud_btn.text = ""
+	if _cam_mode_hud_icon != null and is_instance_valid(_cam_mode_hud_icon):
+		var tex_use: Texture2D = _cam_tps_icon_tex if GameManager.third_person_camera else _cam_fps_icon_tex
+		if tex_use != null:
+			_cam_mode_hud_icon.texture = tex_use
 
 
 func _add_stat_bar(parent: VBoxContainer, icon_path: String, fill_color: Color) -> ProgressBar:
@@ -10243,8 +10278,7 @@ func _on_gamepad_mode_changed(active: bool) -> void:
 		_runner_controls_overlay.visible = _runner_controls_enabled and (GameManager.state == GameManager.GameState.PLAYING) and GameManager.is_touch_mode()
 	if _opt_camera_mode_btn != null and is_instance_valid(_opt_camera_mode_btn):
 		_opt_camera_mode_btn.text = "Mode Kamera: %s" % ("Third Person (RE4)" if GameManager.third_person_camera else "First Person")
-	if _cam_mode_hud_btn != null and is_instance_valid(_cam_mode_hud_btn):
-		_cam_mode_hud_btn.text = "TPS" if GameManager.third_person_camera else "FPS"
+	_update_cam_mode_hud_icon()
 	if _opt_touch_toggle_btn != null and is_instance_valid(_opt_touch_toggle_btn):
 		_opt_touch_toggle_btn.text = "Mode Kontrol: %s" % ("Sentuh Android" if GameManager.is_touch_mode() else ("Gamepad Bluetooth" if GameManager.gamepad_active else "Keyboard & Mouse"))
 	for sc: ScrollContainer in _touch_scroll_containers:

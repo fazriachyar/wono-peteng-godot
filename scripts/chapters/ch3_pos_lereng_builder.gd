@@ -83,7 +83,26 @@ static func build(parent: Node3D) -> Dictionary:
 	root.add_child(gardu)
 	ChapterHelpers.spawn_box(gardu, "Floor", Vector3(0.0, 0.24, 0.0), Vector3(5.4, 0.48, 5.4), mat_stone, true)
 	ChapterHelpers.spawn_box(gardu, "WallBack", Vector3(-2.55, 1.75, 0.0), Vector3(0.22, 2.9, 5.0), mat_wall, true)
-	ChapterHelpers.spawn_box(gardu, "WallNorth", Vector3(0.0, 1.15, -2.55), Vector3(5.0, 1.6, 0.22), mat_wall, true)
+	# Bukaan jendela rute kabur utara pada WallNorth
+	ChapterHelpers.spawn_box(gardu, "WallNorthL", Vector3(-1.68, 1.15, -2.55), Vector3(1.65, 1.6, 0.22), mat_wall, true)
+	ChapterHelpers.spawn_box(gardu, "WallNorthR", Vector3(1.68, 1.15, -2.55), Vector3(1.65, 1.6, 0.22), mat_wall, true)
+	ChapterHelpers.spawn_box(gardu, "WallNorthSill", Vector3(0.0, 0.66, -2.55), Vector3(1.75, 0.62, 0.24), mat_wood, true)
+	# Palang Barikade Pintu Depan Timur (aktif saat pemain memasang barikade ala RE4)
+	var bar_grp_3: Node3D = Node3D.new()
+	bar_grp_3.name = "BarricadeGroup_ch3_lereng"
+	gardu.add_child(bar_grp_3)
+	var bar_vis_3: bool = bool(QuestManager.subzone_barricades.get("ch3_lereng", false))
+	var bar_b1_3: MeshInstance3D = ChapterHelpers.spawn_box(bar_grp_3, "PlankHi", Vector3(2.42, 1.55, 0.0), Vector3(0.16, 0.24, 4.7), mat_wood, true)
+	var bar_b2_3: MeshInstance3D = ChapterHelpers.spawn_box(bar_grp_3, "PlankLo", Vector3(2.42, 0.92, 0.0), Vector3(0.16, 0.24, 4.7), mat_wood, true)
+	bar_grp_3.visible = bar_vis_3
+	for b_m: MeshInstance3D in [bar_b1_3, bar_b2_3]:
+		for ch: Node in b_m.get_children():
+			if ch is StaticBody3D:
+				for cs: Node in ch.get_children():
+					if cs is CollisionShape3D:
+						(cs as CollisionShape3D).disabled = not bar_vis_3
+	ChapterHelpers.spawn_interactable(gardu, "Ch3LerengBarricadeObj", "Pasang Palang Barikade Pintu Pos", "sub_barricade_ch3_lereng", Vector3(2.05, 1.25, 0.0), Vector3(1.2, 1.8, 2.2), null, false, false)
+	ChapterHelpers.spawn_interactable(gardu, "Ch3LerengEscapeObj", "Lompat Keluar Jendela Utara (Rute Kabur)", "sub_escape_ch3_lereng", Vector3(0.0, 1.25, -2.15), Vector3(1.8, 1.8, 1.2), null, false, false)
 	ChapterHelpers.spawn_box(gardu, "WallSouth", Vector3(0.0, 1.15, 2.55), Vector3(5.0, 1.6, 0.22), mat_wall, true)
 	for cx: float in [-2.4, 2.4]:
 		for cz: float in [-2.4, 2.4]:

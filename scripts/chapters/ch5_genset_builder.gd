@@ -73,7 +73,26 @@ static func build(parent: Node3D) -> void:
 	ChapterHelpers.spawn_box(bldg, "TileFloor", Vector3(0.0, 0.26, 0.0), Vector3(12.8, 0.06, 9.8), mat_tile, false)
 
 	# Dinding bata & plester dengan bukaan pintu lebar di selatan (z = +4.9)
-	ChapterHelpers.spawn_box(bldg, "WallNorth", Vector3(0.0, 2.25, -4.9), Vector3(13.2, 4.2, 0.32), mat_plaster, true)
+	# Bukaan pintu servis belakang utara pada WallNorth (x = +2.6)
+	ChapterHelpers.spawn_box(bldg, "WallNorthL", Vector3(-2.4, 2.25, -4.9), Vector3(8.4, 4.2, 0.32), mat_plaster, true)
+	ChapterHelpers.spawn_box(bldg, "WallNorthR", Vector3(5.0, 2.25, -4.9), Vector3(3.2, 4.2, 0.32), mat_plaster, true)
+	ChapterHelpers.spawn_box(bldg, "WallNorthHeader", Vector3(2.6, 3.65, -4.9), Vector3(1.8, 1.4, 0.34), mat_concrete, false)
+	# Barikade Pintu Utama Selatan Rumah Genset (ala RE4)
+	var bar_grp_5: Node3D = Node3D.new()
+	bar_grp_5.name = "BarricadeGroup_ch5_genset"
+	bldg.add_child(bar_grp_5)
+	var bar_vis_5: bool = bool(QuestManager.subzone_barricades.get("ch5_genset", false))
+	var bar_b1_5: MeshInstance3D = ChapterHelpers.spawn_box(bar_grp_5, "PlankHi", Vector3(0.0, 1.65, 4.75), Vector3(3.4, 0.28, 0.22), mat_iron, true)
+	var bar_b2_5: MeshInstance3D = ChapterHelpers.spawn_box(bar_grp_5, "PlankLo", Vector3(0.0, 0.95, 4.75), Vector3(3.4, 0.28, 0.22), mat_wood, true)
+	bar_grp_5.visible = bar_vis_5
+	for b_m: MeshInstance3D in [bar_b1_5, bar_b2_5]:
+		for ch: Node in b_m.get_children():
+			if ch is StaticBody3D:
+				for cs: Node in ch.get_children():
+					if cs is CollisionShape3D:
+						(cs as CollisionShape3D).disabled = not bar_vis_5
+	ChapterHelpers.spawn_interactable(bldg, "Ch5GensetBarricadeObj", "Pasang Barikade Pintu Rumah Genset", "sub_barricade_ch5_genset", Vector3(0.0, 1.30, 4.25), Vector3(2.6, 1.8, 1.4), null, false, false)
+	ChapterHelpers.spawn_interactable(bldg, "Ch5GensetEscapeObj", "Kabur Lewat Pintu Servis Belakang", "sub_escape_ch5_genset", Vector3(2.6, 1.30, -4.35), Vector3(1.8, 1.9, 1.3), null, false, false)
 	ChapterHelpers.spawn_box(bldg, "WallWest", Vector3(-6.45, 2.25, 0.0), Vector3(0.32, 4.2, 10.0), mat_brick, true)
 	ChapterHelpers.spawn_box(bldg, "WallEast", Vector3(6.45, 2.25, 0.0), Vector3(0.32, 4.2, 10.0), mat_brick, true)
 	ChapterHelpers.spawn_box(bldg, "WallSouthL", Vector3(-4.1, 2.25, 4.9), Vector3(5.0, 4.2, 0.32), mat_plaster, true)

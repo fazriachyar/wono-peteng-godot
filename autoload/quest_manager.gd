@@ -12,6 +12,8 @@ signal warung_shop_requested()
 signal handgun_fired(origin: Vector3, direction: Vector3)
 signal notice_board_opened()
 signal darma_photo_inspect_requested()
+signal subzone_barricade_triggered(zone_key: String)
+signal subzone_escape_triggered(zone_key: String)
 
 # === HARI 1: Briefing Pak Hendra, Adaptasi & Rutinitas Pos ===
 var ch1_arrived_post: bool = false
@@ -24,6 +26,7 @@ var ch2_belati_karat_collected: bool = false
 var ch1_secret_clue_golok: bool = false
 var ch1_secret_clue_belati: bool = false
 var ch1_secret_clue_kayu: bool = false
+var subzone_barricades: Dictionary = {}
 var ch2_miniboss_cs_seen: Dictionary = {}
 var ch2_miniboss_defeated: Dictionary = {}
 var quick_slots: Array[String] = ["flashlight", "", "", "", ""]
@@ -263,6 +266,7 @@ func reset_all() -> void:
 	ch1_secret_clue_golok = false
 	ch1_secret_clue_belati = false
 	ch1_secret_clue_kayu = false
+	subzone_barricades.clear()
 	ch2_miniboss_cs_seen.clear()
 	ch2_miniboss_defeated.clear()
 	quick_slots = ["flashlight", "", "", "", ""]
@@ -2967,6 +2971,10 @@ func is_action_available(action_id: String) -> bool:
 				return not ch4_sinyal_done
 			"ch4_sinyal_hendra_case":
 				return not ch4_sinyal_case_read
+			"sub_barricade_ch4_sinyal":
+				return GameManager.ch4_sub_zone == GameManager.Ch4SubZone.MENARA_SINYAL and not bool(subzone_barricades.get("ch4_sinyal", false))
+			"sub_escape_ch4_sinyal":
+				return GameManager.ch4_sub_zone == GameManager.Ch4SubZone.MENARA_SINYAL
 			"ch4_bengkel_log_mekanik":
 				return not ch4_bengkel_done
 			"ch4_bengkel_med_crate":
@@ -3013,6 +3021,10 @@ func is_action_available(action_id: String) -> bool:
 				return not ch5_genset_done
 			"ch5_genset_battery_pack":
 				return not ch5_genset_bat_taken
+			"sub_barricade_ch5_genset":
+				return GameManager.ch5_sub_zone == GameManager.Ch5SubZone.RUMAH_GENSET and not bool(subzone_barricades.get("ch5_genset", false))
+			"sub_escape_ch5_genset":
+				return GameManager.ch5_sub_zone == GameManager.Ch5SubZone.RUMAH_GENSET
 			"ch5_radio_freq_log":
 				return not ch5_radio_done
 			"ch5_radio_supply_med":
@@ -3183,6 +3195,10 @@ func is_action_available(action_id: String) -> bool:
 				return not ch3_lereng_done
 			"ch3_pos_supply_box":
 				return not ch3_pos_supply_taken
+			"sub_barricade_ch3_lereng":
+				return GameManager.ch3_sub_zone == GameManager.Ch3SubZone.POS_LERENG_SELATAN and not bool(subzone_barricades.get("ch3_lereng", false))
+			"sub_escape_ch3_lereng":
+				return GameManager.ch3_sub_zone == GameManager.Ch3SubZone.POS_LERENG_SELATAN
 			_:
 				return false
 	var is_ch2: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2)
@@ -4772,6 +4788,25 @@ func handle_story_action(action_id: String) -> bool:
 			GameManager.save_game()
 			return true
 
+		"sub_barricade_ch3_lereng", "sub_barricade_ch4_sinyal", "sub_barricade_ch5_genset":
+			var b_key: String = action_id.replace("sub_barricade_", "")
+			if bool(subzone_barricades.get(b_key, false)):
+				return false
+			subzone_barricades[b_key] = true
+			AudioManager.play_sfx("res://assets/audio/sfx/door_lock.ogg", -3.5, 0.04)
+			AudioManager.play_sfx("res://assets/audio/sfx/ch4_lever_clank.ogg", -5.0, 0.06)
+			GameManager.push_notification("Barikade Terpasang!", "Pintu depan diganjal rapat. Ambil berkas secepatnya lalu kabur lewat rute belakang!", 4.8)
+			subzone_barricade_triggered.emit(b_key)
+			quest_updated.emit()
+			GameManager.save_game()
+			return true
+
+		"sub_escape_ch3_lereng", "sub_escape_ch4_sinyal", "sub_escape_ch5_genset":
+			var e_key: String = action_id.replace("sub_escape_", "")
+			AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -5.0, 0.08)
+			subzone_escape_triggered.emit(e_key)
+			return true
+
 		"ch2b_enter_dukuh_sela":
 			if GameManager.current_chapter != GameManager.ChapterId.CHAPTER_2B:
 				return false
@@ -6267,6 +6302,7 @@ func serialize() -> Dictionary:
 		"ch1_secret_clue_golok": ch1_secret_clue_golok,
 		"ch1_secret_clue_belati": ch1_secret_clue_belati,
 		"ch1_secret_clue_kayu": ch1_secret_clue_kayu,
+		"subzone_barricades": subzone_barricades.duplicate(),
 		"ch2_miniboss_cs_seen": ch2_miniboss_cs_seen.duplicate(),
 		"ch2_miniboss_defeated": ch2_miniboss_defeated.duplicate(),
 		"quick_slots": quick_slots.duplicate(),
@@ -6462,6 +6498,7 @@ func deserialize(data: Dictionary) -> void:
 	ch1_secret_clue_golok = bool(data.get("ch1_secret_clue_golok", false))
 	ch1_secret_clue_belati = bool(data.get("ch1_secret_clue_belati", false))
 	ch1_secret_clue_kayu = bool(data.get("ch1_secret_clue_kayu", false))
+	subzone_barricades = (data.get("subzone_barricades", {}) as Dictionary).duplicate() if data.get("subzone_barricades", null) is Dictionary else {}
 	ch2_miniboss_cs_seen = (data.get("ch2_miniboss_cs_seen", {}) as Dictionary).duplicate() if data.get("ch2_miniboss_cs_seen", null) is Dictionary else {}
 	ch2_miniboss_defeated = (data.get("ch2_miniboss_defeated", {}) as Dictionary).duplicate() if data.get("ch2_miniboss_defeated", null) is Dictionary else {}
 	var saved_qs: Variant = data.get("quick_slots", null)

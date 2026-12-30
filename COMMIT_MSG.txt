@@ -1,8 +1,1 @@
-feat(v431): rapikan transisi keluar gua cabang kanan ke Bab 2B dan Bab 3 Dukuh Sela
-
-- Tutup shortcut gerbang selatan bioma setelah ambil log terakhir agar alur wajib lewat celah lorong kanan gua (ch2_cave_exit_sela)
-- Rombak CaveExitPortal Bab 2B dari 4 kotak besar 5.2m menjadi mulut gua berbatu melengkung organik ~3.2m + tiang kain merah Pak Darma
-- Tambah cutscene transisi ch2b_cave_emerge + voiceline Bima baru (voice_bima_ch2b_cave_emerge.ogg) otomatis usai Title Card Bab 2B
-- Perpanjang durasi cutscene clue_final_log ke 23.8s (sesuai audio 22.6s) dan arahkan kamera akhir menengok lorong kanan berlentera pecah
-- Tambah guard transisi & autosave di ch2_cave_exit_sela, ch2b_enter_dukuh_sela, dan _update_ch2b_bridge_and_wind agar tidak double-fire atau nabrak cutscene
-- Bump versi ke 1.3.147 (versionCode 434)
+v1.3.148 (v432): RE4 door barricade & rear escape routes (Ch3/Ch4/Ch5), TPS stone-throw anim fix, icon-only HUD buttons & breath/pause layout fix

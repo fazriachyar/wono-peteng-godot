@@ -271,6 +271,8 @@ func _ready() -> void:
 	_ch4_chase.chase_finished.connect(_on_ch4_chase_finished)
 	_ch4_chase.chase_failed.connect(_on_ch4_chase_failed)
 	_ch4_chase.runner_hud_updated.connect(_on_ch4_runner_hud_updated)
+	QuestManager.subzone_barricade_triggered.connect(_on_subzone_barricade_triggered)
+	QuestManager.subzone_escape_triggered.connect(_on_subzone_escape_triggered)
 
 	_rebuild_world(GameManager.ChapterId.CHAPTER_1)
 	_on_state_changed(GameManager.state)
@@ -7481,6 +7483,53 @@ func _update_ch7_stalkers(delta: float) -> void:
 		if sa != null and is_instance_valid(sa) and str(d.get("anim_name", "")) != want_anim:
 			d["anim_name"] = want_anim
 			WorldBuilder.play_npc_animation(sa, want_anim)
+
+
+func _on_subzone_barricade_triggered(zone_key: String) -> void:
+	if world_root != null:
+		var grp: Node = world_root.find_child("BarricadeGroup_" + zone_key, true, false)
+		if grp is Node3D:
+			(grp as Node3D).visible = true
+			var stack: Array[Node] = [grp]
+			while not stack.is_empty():
+				var cur: Node = stack.pop_back()
+				if cur is CollisionShape3D:
+					(cur as CollisionShape3D).disabled = false
+				for ch: Node in cur.get_children():
+					stack.append(ch)
+	if player != null and player.has_method("_play_tps_action"):
+		player.call("_play_tps_action", "door_interact", 0.72, 1.55, 0.30)
+	# Efek tegang ala RE4: gedoran ancaman dari luar pintu tertahan barikade
+	if is_inside_tree():
+		for delay_s: float in [2.1, 3.6, 5.2]:
+			var t_k: SceneTreeTimer = get_tree().create_timer(delay_s)
+			t_k.timeout.connect(func() -> void:
+				if GameManager.state != GameManager.GameState.PLAYING:
+					return
+				AudioManager.play_sfx("res://assets/audio/sfx/door_wood_creak.ogg", -4.5, 0.12)
+				GameManager.horror_pulse.emit(0.42)
+			)
+
+
+func _on_subzone_escape_triggered(zone_key: String) -> void:
+	if player == null:
+		return
+	var dst: Vector3 = player.global_position
+	var yaw: float = 0.0
+	match zone_key:
+		"ch3_lereng":
+			dst = Vector3(-6.8, TerrainBuilder.height_at(-6.8, -28.4, false) + 0.22, -28.4)
+			yaw = 0.0
+		"ch4_sinyal":
+			dst = Vector3(1.7, TerrainBuilder.height_at(1.7, -33.8, false) + 0.22, -33.8)
+			yaw = 0.0
+		"ch5_genset":
+			dst = Vector3(2.6, TerrainBuilder.height_at(2.6, -36.6, false) + 0.22, -36.6)
+			yaw = 0.0
+	player.teleport_to(dst, yaw)
+	if player.has_method("_play_tps_action"):
+		player.call("_play_tps_action", "roll", 0.72, 1.85, 0.28)
+	GameManager.push_notification("Rute Kabur Belakang", "Berhasil melompat keluar lewat jalur belakang!", 3.2)
 
 
 func _update_ch2b_bridge_and_wind(delta: float) -> void:

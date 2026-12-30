@@ -81,7 +81,27 @@ static func build(parent: Node3D) -> void:
 	ChapterHelpers.spawn_box(tower, "BaseFloor", Vector3(0.0, 0.22, 0.0), Vector3(8.4, 0.44, 8.4), mat_floor, true)
 	ChapterHelpers.spawn_box(tower, "WallL", Vector3(-4.0, 2.1, 0.0), Vector3(0.28, 3.8, 8.0), mat_brick, true)
 	ChapterHelpers.spawn_box(tower, "WallR", Vector3(4.0, 2.1, 0.0), Vector3(0.28, 3.8, 8.0), mat_brick, true)
-	ChapterHelpers.spawn_box(tower, "WallBack", Vector3(0.0, 2.1, -4.0), Vector3(8.0, 3.8, 0.28), mat_sig_wall, true)
+	# Bukaan jendela kabur belakang utara pada WallBack (sisi timur x = +1.7)
+	ChapterHelpers.spawn_box(tower, "WallBackL", Vector3(-1.65, 2.1, -4.0), Vector3(4.7, 3.8, 0.28), mat_sig_wall, true)
+	ChapterHelpers.spawn_box(tower, "WallBackR", Vector3(3.35, 2.1, -4.0), Vector3(1.3, 3.8, 0.28), mat_sig_wall, true)
+	ChapterHelpers.spawn_box(tower, "WallBackSill", Vector3(1.7, 0.65, -4.0), Vector3(2.0, 0.85, 0.30), mat_brick, true)
+	ChapterHelpers.spawn_box(tower, "WallBackTop", Vector3(1.7, 3.35, -4.0), Vector3(2.0, 1.3, 0.28), mat_sig_wall, false)
+	# Barikade Pintu Depan Selatan Gardu Sinyal (ala RE4)
+	var bar_grp_4: Node3D = Node3D.new()
+	bar_grp_4.name = "BarricadeGroup_ch4_sinyal"
+	tower.add_child(bar_grp_4)
+	var bar_vis_4: bool = bool(QuestManager.subzone_barricades.get("ch4_sinyal", false))
+	var bar_b1_4: MeshInstance3D = ChapterHelpers.spawn_box(bar_grp_4, "PlankHi", Vector3(0.0, 1.65, 3.88), Vector3(2.7, 0.26, 0.20), mat_iron, true)
+	var bar_b2_4: MeshInstance3D = ChapterHelpers.spawn_box(bar_grp_4, "PlankLo", Vector3(0.0, 0.95, 3.88), Vector3(2.7, 0.26, 0.20), mat_iron, true)
+	bar_grp_4.visible = bar_vis_4
+	for b_m: MeshInstance3D in [bar_b1_4, bar_b2_4]:
+		for ch: Node in b_m.get_children():
+			if ch is StaticBody3D:
+				for cs: Node in ch.get_children():
+					if cs is CollisionShape3D:
+						(cs as CollisionShape3D).disabled = not bar_vis_4
+	ChapterHelpers.spawn_interactable(tower, "Ch4SinyalBarricadeObj", "Pasang Barikade Pintu Gardu Sinyal", "sub_barricade_ch4_sinyal", Vector3(0.0, 1.30, 3.35), Vector3(2.2, 1.8, 1.3), null, false, false)
+	ChapterHelpers.spawn_interactable(tower, "Ch4SinyalEscapeObj", "Lompat Keluar Jendela Belakang (Rute Kabur)", "sub_escape_ch4_sinyal", Vector3(1.7, 1.35, -3.45), Vector3(1.9, 1.8, 1.3), null, false, false)
 	ChapterHelpers.spawn_box(tower, "WallFrontL", Vector3(-2.6, 2.1, 4.0), Vector3(2.8, 3.8, 0.28), mat_sig_wall, true)
 	ChapterHelpers.spawn_box(tower, "WallFrontR", Vector3(2.6, 2.1, 4.0), Vector3(2.8, 3.8, 0.28), mat_sig_wall, true)
 	ChapterHelpers.spawn_box(tower, "FrontHeader", Vector3(0.0, 3.35, 4.0), Vector3(2.4, 1.3, 0.28), mat_brick, false)
