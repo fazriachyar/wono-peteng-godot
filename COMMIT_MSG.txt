@@ -1,1 +1,1 @@
-v1.3.148 (v432): RE4 door barricade & rear escape routes (Ch3/Ch4/Ch5), TPS stone-throw anim fix, icon-only HUD buttons & breath/pause layout fix
+v1.3.148 (v432): RE4 door barricade & rear escape routes (Ch3/Ch4/Ch5), TPS stone-throw OverhandThrow anim, icon-only HUD buttons & breath/pause layout fix

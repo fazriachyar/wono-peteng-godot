@@ -650,7 +650,10 @@ func throw_distraction_stone() -> bool:
 	if GameManager.third_person_camera:
 		_tps_world_body_yaw = rotation.y
 		_tps_body_yaw_ready = true
-		_play_tps_action("melee_slash", 0.52, 2.25, 0.24)
+		if _tps_anim != null and _tps_anim.has_animation(&"throw_stone"):
+			_play_tps_action("throw_stone", 0.72, 1.35, 0.14)
+		else:
+			_play_tps_action("melee_slash", 0.52, 2.25, 0.24)
 		if _tps_right_att != null and is_instance_valid(_tps_right_att):
 			throw_origin = _tps_right_att.global_position + fwd * 0.28 + Vector3(0.0, 0.14, 0.0)
 		else:
@@ -1828,12 +1831,14 @@ func _attach_tps_shared_crouch_anims() -> void:
 	if not _tps_anim.has_animation_library(""):
 		_tps_anim.add_animation_library("", dst_lib)
 	var pairs: Array[Array] = [
-		[PackedStringArray(["Crouch_Idle", "Crouch_Idle_Loop"]), &"crouch_idle"],
-		[PackedStringArray(["Crouch_Fwd", "Crouch_Fwd_Loop"]), &"crouch_walk"],
+		[PackedStringArray(["Crouch_Idle", "Crouch_Idle_Loop"]), &"crouch_idle", Animation.LOOP_LINEAR],
+		[PackedStringArray(["Crouch_Fwd", "Crouch_Fwd_Loop"]), &"crouch_walk", Animation.LOOP_LINEAR],
+		[PackedStringArray(["OverhandThrow"]), &"throw_stone", Animation.LOOP_NONE],
 	]
 	for pair: Array in pairs:
 		var cands: PackedStringArray = pair[0] as PackedStringArray
 		var dst_name: StringName = pair[1] as StringName
+		var loop_mode: Animation.LoopMode = pair[2] as Animation.LoopMode
 		var src_anim: Animation = null
 		for cn: String in cands:
 			if src_ap.has_animation(cn):
@@ -1842,7 +1847,7 @@ func _attach_tps_shared_crouch_anims() -> void:
 		if src_anim == null:
 			continue
 		var anim: Animation = src_anim.duplicate() as Animation
-		anim.loop_mode = Animation.LOOP_LINEAR
+		anim.loop_mode = loop_mode
 		for t: int in range(anim.get_track_count()):
 			var ttype: Animation.TrackType = anim.track_get_type(t)
 			if ttype != Animation.TYPE_ROTATION_3D and ttype != Animation.TYPE_POSITION_3D:
