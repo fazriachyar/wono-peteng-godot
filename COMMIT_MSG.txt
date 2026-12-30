@@ -1,1 +1,1 @@
-fix(vulkan): disable Android Swappy auto-30fps pacing & mobile VSync FIFO lock, auto-migrate override.cfg (v1.3.158)
+feat(vulkan): 60fps visual upgrades - AgX 1D LUT, debanding, AF 8x, PBR sky reflections, SOFT_MEDIUM shadows & zero-copy lens overlay (v1.3.159)

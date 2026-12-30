@@ -303,6 +303,22 @@ func _setup_dynamic_sky() -> void:
 	var is_vk_env: bool = GameManager.is_active_vulkan_renderer()
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX if is_vk_env else Environment.TONE_MAPPER_ACES
 	env.adjustment_enabled = true
+	if is_vk_env:
+		env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+		# Filmic S-curve & split-toning 1D LUT di dalam 3D tonemap pass Vulkan (0 extra pass, 0 copy)
+		var lut_grad: Gradient = Gradient.new()
+		lut_grad.offsets = PackedFloat32Array([0.0, 0.22, 0.50, 0.78, 1.0])
+		lut_grad.colors = PackedColorArray([
+			Color(0.015, 0.022, 0.032, 1.0),
+			Color(0.18, 0.20, 0.22, 1.0),
+			Color(0.50, 0.51, 0.50, 1.0),
+			Color(0.81, 0.80, 0.77, 1.0),
+			Color(1.00, 0.99, 0.96, 1.0)
+		])
+		var lut_tex: GradientTexture1D = GradientTexture1D.new()
+		lut_tex.gradient = lut_grad
+		lut_tex.width = 64
+		env.adjustment_color_correction = lut_tex
 	env.glow_normalized = true
 	env.glow_intensity = 0.28 if is_vk_env else 0.24
 	env.glow_strength = 0.62 if is_vk_env else 0.58
@@ -314,7 +330,9 @@ func _setup_dynamic_sky() -> void:
 func _setup_cinematic_post_fx() -> void:
 	if _post_fx_layer != null:
 		return
-	var sh: Shader = ResourceLoader.load("res://shaders/cinematic_post.gdshader") as Shader
+	var use_vk_lens: bool = (OS.has_feature("android") or OS.has_feature("mobile")) and GameManager.is_active_vulkan_renderer()
+	var sh_path: String = "res://shaders/vulkan_lens_overlay.gdshader" if use_vk_lens else "res://shaders/cinematic_post.gdshader"
+	var sh: Shader = ResourceLoader.load(sh_path) as Shader
 	if sh == null:
 		return
 	_post_fx_layer = CanvasLayer.new()
@@ -1876,8 +1894,9 @@ func _update_atmosphere(_delta: float) -> void:
 	env.ambient_light_sky_contribution = 0.0 if (in_cave or use_simple_bg) else lerpf(0.25, 0.68, day_factor)
 	env.ambient_light_color = Color(0.08, 0.09, 0.10) if in_cave else night_amb.lerp(day_amb, day_factor).lerp(sunset_amb, sunset_factor * 0.65)
 	env.ambient_light_energy = 0.24 if in_cave else lerpf(0.28, 0.78 if is_peaceful_day else 0.68, day_factor)
-	env.fog_sun_scatter = 0.0 if in_cave else lerpf(0.04, 0.18 if is_peaceful_day else 0.14, day_factor)
-	env.fog_aerial_perspective = 0.0 if in_cave else lerpf(0.0, 0.24, day_factor)
+	var is_vk_atmo: bool = GameManager.is_active_vulkan_renderer()
+	env.fog_sun_scatter = 0.0 if in_cave else lerpf(0.05 if is_vk_atmo else 0.04, (0.24 if is_vk_atmo else 0.18) if is_peaceful_day else (0.18 if is_vk_atmo else 0.14), day_factor)
+	env.fog_aerial_perspective = 0.0 if in_cave else lerpf(0.0, 0.30 if is_vk_atmo else 0.24, day_factor)
 	env.adjustment_contrast = lerpf(1.04, 1.05, day_factor)
 	env.adjustment_saturation = lerpf(0.96, 1.08 if is_peaceful_day else 0.88, day_factor)
 	env.adjustment_brightness = lerpf(1.0, 1.04 if is_peaceful_day else 1.02, day_factor)
@@ -6077,8 +6096,8 @@ func _apply_graphics_settings() -> void:
 		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW)
 		RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW)
 	elif is_android_vk:
-		# Android Vulkan: tetap 2048px + 2-split blend, pakai PCF SOFT_LOW (hindari 37-tap SOFT_HIGH di GPU mobile)
-		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW)
+		# Android Vulkan Tinggi: 2048px + 2-split blend + PCF SOFT_MEDIUM (halus & tetap 60 FPS tanpa 37-tap SOFT_HIGH)
+		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM if is_high_gfx else RenderingServer.SHADOW_QUALITY_SOFT_LOW)
 		RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW)
 	elif is_high_gfx:
 		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
@@ -6088,13 +6107,13 @@ func _apply_graphics_settings() -> void:
 		RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW)
 	var vp_gfx: Viewport = get_viewport()
 	if vp_gfx != null:
-		vp_gfx.positional_shadow_atlas_size = 1024 if use_smooth_shadow else 256
+		vp_gfx.positional_shadow_atlas_size = (2048 if (is_android_vk and is_high_gfx) else 1024) if use_smooth_shadow else 256
 	if world_env != null and world_env.environment != null:
-		# Godot #98531: multi-pass HDR glow di Vulkan mobile Android menurunkan FPS ke ~30; andalkan AgX + adjustment
+		# Godot #98531: multi-pass HDR glow di Vulkan mobile Android menurunkan FPS; andalkan AgX + LUT 1D + Debanding
 		world_env.environment.glow_enabled = (not GameManager.gfx_low_fx) and (not is_android_vk)
 	if _post_fx_layer != null and is_instance_valid(_post_fx_layer):
-		# Android Vulkan: hindari fullscreen hint_screen_texture 2800x1260 di atas MSAA 2x (memicu MSAA resolve + copy per frame)
-		_post_fx_layer.visible = (not GameManager.gfx_low_fx) and (not is_android_vk)
+		# Android Vulkan memakai vulkan_lens_overlay.gdshader (alpha-blended zero-copy, tanpa hint_screen_texture)
+		_post_fx_layer.visible = not GameManager.gfx_low_fx
 		if _post_fx_mat != null:
 			var sharp_v: float = 0.0 if GameManager.is_active_vulkan_renderer() else (0.28 if is_high_gfx else 0.22)
 			_post_fx_mat.set_shader_parameter("sharpen_strength", sharp_v)
@@ -6107,7 +6126,7 @@ func _apply_graphics_settings() -> void:
 		sun_light.directional_shadow_split_1 = 0.20
 		sun_light.directional_shadow_blend_splits = use_smooth_shadow
 		sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if use_smooth_shadow else DirectionalLight3D.SHADOW_ORTHOGONAL
-		sun_light.directional_shadow_max_distance = 28.0 if GameManager.gfx_low_fx else (34.0 if GameManager.quality_low else (44.0 if is_mob_os else 64.0))
+		sun_light.directional_shadow_max_distance = 28.0 if GameManager.gfx_low_fx else (34.0 if GameManager.quality_low else ((50.0 if is_android_vk else 44.0) if is_mob_os else 64.0))
 	if player != null and is_instance_valid(player):
 		if player.flashlight != null:
 			var is_mob_fl: bool = OS.has_feature("android") or OS.has_feature("mobile")

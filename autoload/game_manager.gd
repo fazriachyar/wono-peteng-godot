@@ -1589,10 +1589,13 @@ func apply_runtime_graphics() -> void:
 		if is_vulkan:
 			# Hapus double anti-aliasing (MSAA 2x + FXAA bertumpuk) agar tajam tanpa beban ganda
 			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
-			vp.use_debanding = false
-			# Aktifkan FSR 1.0 khusus Vulkan (mobile) untuk menajamkan upscale 3D ke layar native
+			# Debanding di tonemap pass Vulkan: hilangkan banding gelap di kabut/langit malam (<0.05ms)
+			vp.use_debanding = true
+			# Anisotropic 8x di Vulkan: permukaan tanah, papan & jalan jauh lebih tajam di sudut miring
+			vp.anisotropic_filtering_level = Viewport.ANISOTROPY_8X if gfx_preset == "tinggi" else Viewport.ANISOTROPY_4X
+			# Aktifkan FSR 1.0 khusus Vulkan (mobile) dengan sharpness 0.15 (lebih tajam tanpa halo)
 			vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
-			vp.fsr_sharpness = 0.2
+			vp.fsr_sharpness = 0.15
 			if is_android:
 				DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 				Engine.max_fps = clampi(gfx_max_fps, 24, 120)
