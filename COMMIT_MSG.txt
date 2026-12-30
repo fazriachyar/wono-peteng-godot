@@ -1,1 +1,1 @@
-fix(kalirejo+hud): fix notif panel overlapping objective text, Jaka/Sari false off-route warnings, weathered swaying clotheslines & grounded pennant posts, dusty Kalirejo glass, disable forest forage in village, and hide Mas Pardi prompt after busi collected (v1.3.166)
+v451 (v1.3.167): Menu debug main menu lengkap 29 map & sub-zone (termasuk Kaki Gunung Kalirejo) + fix sinyal set_debug_hour

@@ -7164,7 +7164,8 @@ func seed_debug_prerequisites_for(chapter: GameManager.ChapterId, sub_zone: Game
 	if is_ch2b:
 		ch_ord = 2
 	var need_ch1_d1_3: bool = (ch_ord >= 2) or (chapter == GameManager.ChapterId.CHAPTER_1 and sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV)
-	var need_ch1_d4: bool = (ch_ord >= 2) or (chapter == GameManager.ChapterId.CHAPTER_1 and sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS)
+	var need_ch1_d4: bool = (ch_ord >= 2) or (chapter == GameManager.ChapterId.CHAPTER_1 and (sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS or sub_zone == GameManager.Ch1SubZone.JALUR_SETAPAK_KALIREJO))
+	var need_ch1_d5: bool = (ch_ord >= 2) or (chapter == GameManager.ChapterId.CHAPTER_1 and sub_zone == GameManager.Ch1SubZone.JALUR_SETAPAK_KALIREJO)
 	var need_ch1_all: bool = (ch_ord >= 2)
 
 	if need_ch1_d1_3:
@@ -7222,7 +7223,7 @@ func seed_debug_prerequisites_for(chapter: GameManager.ChapterId, sub_zone: Game
 		ch1_day4_slept = true
 		ch1_day5_antenna_checked = true
 
-	if need_ch1_all:
+	if need_ch1_d5:
 		ch1_day5_office_visited = true
 		ch1_day5_nita_greeted = true
 		ch1_day5_office_monologue_done = true
@@ -7236,6 +7237,8 @@ func seed_debug_prerequisites_for(chapter: GameManager.ChapterId, sub_zone: Game
 		ch1_day3_genset_checked = true
 		ch1_road_checked = true
 		ch1_day6_halte_note_found = true
+
+	if need_ch1_all:
 		ch1_day6_kalirejo_visited = true
 		ch1_day6_kalirejo_checked = true
 		ch1_day6_returned_post = true

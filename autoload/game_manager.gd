@@ -617,7 +617,7 @@ func get_difficulty_qte_bonus_seconds() -> float:
 			return 0.0
 
 
-func start_new_game(play_intro: bool = true, initial_chapter: ChapterId = ChapterId.CHAPTER_1, slot: int = -1, chosen_difficulty: int = -1) -> void:
+func start_new_game(play_intro: bool = true, initial_chapter: ChapterId = ChapterId.CHAPTER_1, slot: int = -1, chosen_difficulty: int = -1, initial_sub_zone: int = 0) -> void:
 	if SaveSystemHelper.is_valid_slot(slot):
 		active_save_slot = slot
 	if chosen_difficulty >= 0 and chosen_difficulty <= 2:
@@ -665,6 +665,22 @@ func start_new_game(play_intro: bool = true, initial_chapter: ChapterId = Chapte
 	ch6_patok_broken = 0
 	ch6_patok_reinforced = 0
 	reset_forest_loop_state()
+	if initial_sub_zone > 0:
+		match initial_chapter:
+			ChapterId.CHAPTER_1:
+				ch1_sub_zone = initial_sub_zone as Ch1SubZone
+			ChapterId.CHAPTER_2:
+				ch2_zone = initial_sub_zone as ForestZone
+			ChapterId.CHAPTER_3:
+				ch3_sub_zone = initial_sub_zone as Ch3SubZone
+			ChapterId.CHAPTER_4:
+				ch4_sub_zone = initial_sub_zone as Ch4SubZone
+			ChapterId.CHAPTER_5:
+				ch5_sub_zone = initial_sub_zone as Ch5SubZone
+			ChapterId.CHAPTER_6:
+				ch6_sub_zone = initial_sub_zone as Ch6SubZone
+			ChapterId.CHAPTER_7:
+				ch7_sub_zone = initial_sub_zone as Ch7SubZone
 	intro_cutscene_pending = play_intro and initial_chapter == ChapterId.CHAPTER_1
 	QuestManager.reset_all()
 	if int(initial_chapter) >= 2:
@@ -716,7 +732,7 @@ func start_new_game(play_intro: bool = true, initial_chapter: ChapterId = Chapte
 	time_changed.emit(current_day, hour_of_day)
 	QuestManager.quest_updated.emit()
 	save_game()
-	if initial_chapter == ChapterId.CHAPTER_2:
+	if initial_chapter == ChapterId.CHAPTER_2 and ch2_zone == ForestZone.LOOP_FOREST:
 		cutscene_requested.emit("enter_forest")
 	elif initial_chapter == ChapterId.CHAPTER_3:
 		push_notification("Bab 3 - Dukuh Sela", "Selidiki rumah-rumah kosong untuk menemukan 3 petunjuk warga.", 3.5)
@@ -1975,8 +1991,7 @@ func get_ch7_sub_zone_name() -> String:
 
 func set_debug_hour(new_hour: float) -> void:
 	hour_of_day = fposmod(new_hour, 24.0)
-	if has_signal("time_changed"):
-		emit_signal("time_changed", hour_of_day)
+	time_changed.emit(current_day, hour_of_day)
 
 
 func start_debug_ch1_sub_zone(target_zone: Ch1SubZone, slot: int = -1) -> void:
@@ -2010,7 +2025,12 @@ func start_debug_ch1_sub_zone(target_zone: Ch1SubZone, slot: int = -1) -> void:
 	intro_cutscene_pending = false
 	QuestManager.reset_all()
 	# Tandai seluruh prasyarat quest sebelumnya secara murni via helper terpusat
-	if target_zone == Ch1SubZone.KANTOR_DINAS:
+	if target_zone == Ch1SubZone.JALUR_SETAPAK_KALIREJO:
+		current_day = 6
+		hour_of_day = 16.00
+		horror_tension = 0.45
+		ch1_sub_zone = Ch1SubZone.JALUR_SETAPAK_KALIREJO
+	elif target_zone == Ch1SubZone.KANTOR_DINAS:
 		current_day = 5
 		hour_of_day = 11.50
 		horror_tension = 0.42
@@ -2028,10 +2048,25 @@ func start_debug_ch1_sub_zone(target_zone: Ch1SubZone, slot: int = -1) -> void:
 	time_changed.emit(current_day, hour_of_day)
 	QuestManager.quest_updated.emit()
 	save_game()
-	if ch1_sub_zone == Ch1SubZone.KANTOR_DINAS:
-		push_notification("Debug — Kantor Dinas (Hari 5)", "Langsung di Kantor Dinas Kehutanan Sektor IV. Temui Pak Hendra & cek meja Pak Darma.", 5.0)
+	if ch1_sub_zone == Ch1SubZone.JALUR_SETAPAK_KALIREJO:
+		push_notification("Debug - Kaki Gunung Kalirejo (Hari 6)", "Langsung di Jalur Setapak Kaki Gunung Kalirejo.", 4.5)
+	elif ch1_sub_zone == Ch1SubZone.KANTOR_DINAS:
+		push_notification("Debug - Kantor Dinas (Hari 5)", "Langsung di Kantor Dinas Kehutanan Sektor IV. Temui Pak Hendra & cek meja Pak Darma.", 5.0)
 	else:
 		push_notification("Debug - Desa Kalirejo (Hari 4)", "Langsung di Desa Kalirejo. Cutscene kedatangan di Warung Pak Slamet akan segera dimulai.", 4.5)
+
+
+func start_debug_map(target_chapter: ChapterId, sub_zone_idx: int = 0, map_label: String = "", slot: int = -1) -> void:
+	debug_hud_unlocked = true
+	if target_chapter == ChapterId.CHAPTER_1:
+		if sub_zone_idx == int(Ch1SubZone.POS_SEKTOR_IV):
+			start_new_game(true, ChapterId.CHAPTER_1, slot)
+		else:
+			start_debug_ch1_sub_zone(sub_zone_idx as Ch1SubZone, slot)
+		return
+	start_new_game(false, target_chapter, slot, -1, sub_zone_idx)
+	if sub_zone_idx > 0 and not map_label.is_empty():
+		push_notification("Debug - %s" % map_label, "Langsung masuk ke sub-zone %s." % map_label, 4.0)
 
 
 func toggle_third_person_camera() -> bool:

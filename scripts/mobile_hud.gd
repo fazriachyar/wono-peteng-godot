@@ -8980,106 +8980,128 @@ func _build_debug_popup_panel() -> void:
 	_debug_popup_panel.add_child(center)
 
 	var card: PanelContainer = PanelContainer.new()
-	card.custom_minimum_size = Vector2(540, 0)
+	card.custom_minimum_size = Vector2(680, 0)
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	card.add_theme_stylebox_override("panel", _make_pc_glass_panel())
 	center.add_child(card)
 
 	var m: MarginContainer = MarginContainer.new()
-	m.add_theme_constant_override("margin_left", 22)
-	m.add_theme_constant_override("margin_right", 22)
-	m.add_theme_constant_override("margin_top", 20)
-	m.add_theme_constant_override("margin_bottom", 20)
+	m.add_theme_constant_override("margin_left", 20)
+	m.add_theme_constant_override("margin_right", 20)
+	m.add_theme_constant_override("margin_top", 16)
+	m.add_theme_constant_override("margin_bottom", 16)
 	card.add_child(m)
 
 	var vb: VBoxContainer = VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 12)
+	vb.add_theme_constant_override("separation", 10)
 	m.add_child(vb)
 
 	var title_lbl: Label = Label.new()
-	title_lbl.text = "DEBUG MODE: SKIP BAB (BAB 1 - BAB 7)"
+	title_lbl.text = "DEBUG MODE: PILIH MAP & SUB-ZONE (29 LOKASI)"
 	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_lbl.add_theme_font_size_override("font_size", 18)
+	title_lbl.add_theme_font_size_override("font_size", 17)
 	title_lbl.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99))
 	vb.add_child(title_lbl)
 
 	var sub_lbl: Label = Label.new()
-	sub_lbl.text = "Pilih bab tujuan untuk langsung melompat ke chapter tersebut."
+	sub_lbl.text = "Gulir untuk memilih semua bab dan sub-zone langsung dari main menu."
 	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub_lbl.add_theme_font_size_override("font_size", 13)
+	sub_lbl.add_theme_font_size_override("font_size", 12)
 	sub_lbl.add_theme_color_override("font_color", Color(0.78, 0.76, 0.72))
 	vb.add_child(sub_lbl)
 
-	var row_1: HBoxContainer = HBoxContainer.new()
-	row_1.add_theme_constant_override("separation", 8)
-	vb.add_child(row_1)
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, 310)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	vb.add_child(scroll)
 
-	for ch_entry_1: Array in [
-		["Bab 1 (Pos)", GameManager.ChapterId.CHAPTER_1],
-		["Bab 2 (Hutan)", GameManager.ChapterId.CHAPTER_2],
-		["Bab 2B (Jembatan)", GameManager.ChapterId.CHAPTER_2B],
-		["Bab 3 (Desa)", GameManager.ChapterId.CHAPTER_3],
-	]:
-		var ch_lbl_1: String = str(ch_entry_1[0])
-		var ch_enum_1: GameManager.ChapterId = ch_entry_1[1] as GameManager.ChapterId
-		var dbg_btn_1: Button = _make_debug_chapter_button(ch_lbl_1)
-		dbg_btn_1.custom_minimum_size = Vector2(0, 44)
-		dbg_btn_1.pressed.connect(func() -> void:
-			_close_debug_popup_panel()
-			_trigger_menu_game_launch(func() -> void:
-				GameManager.start_new_game(ch_enum_1 == GameManager.ChapterId.CHAPTER_1, ch_enum_1)
+	var list_vb: VBoxContainer = VBoxContainer.new()
+	list_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_vb.add_theme_constant_override("separation", 8)
+	scroll.add_child(list_vb)
+
+	var debug_groups: Array = [
+		["BAB 1: POS SEKTOR IV & SEKITAR", [
+			["Pos Sektor IV", GameManager.ChapterId.CHAPTER_1, int(GameManager.Ch1SubZone.POS_SEKTOR_IV)],
+			["H4: Desa Kalirejo", GameManager.ChapterId.CHAPTER_1, int(GameManager.Ch1SubZone.DESA_PENYANGGA)],
+			["H5: Kantor Dinas", GameManager.ChapterId.CHAPTER_1, int(GameManager.Ch1SubZone.KANTOR_DINAS)],
+			["H6: Kaki Gunung", GameManager.ChapterId.CHAPTER_1, int(GameManager.Ch1SubZone.JALUR_SETAPAK_KALIREJO)],
+		]],
+		["BAB 2 & 2B: HUTAN LARANGAN", [
+			["Hutan Loop (Hub)", GameManager.ChapterId.CHAPTER_2, int(GameManager.ForestZone.LOOP_FOREST)],
+			["Jurang Akar", GameManager.ChapterId.CHAPTER_2, int(GameManager.ForestZone.JURANG_AKAR)],
+			["Rawa Kabut", GameManager.ChapterId.CHAPTER_2, int(GameManager.ForestZone.RAWA_KABUT)],
+			["Rimba Pembalak", GameManager.ChapterId.CHAPTER_2, int(GameManager.ForestZone.RIMBA_PEMBALAK)],
+			["Bab 2B: Jembatan & Gua", GameManager.ChapterId.CHAPTER_2B, 0],
+		]],
+		["BAB 3: DUKUH SELA", [
+			["Dukuh Sela (Hub)", GameManager.ChapterId.CHAPTER_3, int(GameManager.Ch3SubZone.DUKUH_SELA_HUB)],
+			["Ladang Tembakau", GameManager.ChapterId.CHAPTER_3, int(GameManager.Ch3SubZone.LADANG_TEMBAKAU)],
+			["Pemakaman Sendang", GameManager.ChapterId.CHAPTER_3, int(GameManager.Ch3SubZone.PEMAKAMAN_SENDANG)],
+			["Pos Lereng Selatan", GameManager.ChapterId.CHAPTER_3, int(GameManager.Ch3SubZone.POS_LERENG_SELATAN)],
+		]],
+		["BAB 4: STASIUN LOKO TUA", [
+			["Stasiun Depo (Hub)", GameManager.ChapterId.CHAPTER_4, int(GameManager.Ch4SubZone.STASIUN_HUB)],
+			["Jalur Gerbong", GameManager.ChapterId.CHAPTER_4, int(GameManager.Ch4SubZone.JALUR_GERBONG)],
+			["Menara Sinyal", GameManager.ChapterId.CHAPTER_4, int(GameManager.Ch4SubZone.MENARA_SINYAL)],
+			["Bengkel Loko", GameManager.ChapterId.CHAPTER_4, int(GameManager.Ch4SubZone.BENGKEL_LOKO)],
+		]],
+		["BAB 5: POS INDUK KEHUTANAN", [
+			["Pos Induk (Hub)", GameManager.ChapterId.CHAPTER_5, int(GameManager.Ch5SubZone.POS_INDUK_HUB)],
+			["Rumah Genset", GameManager.ChapterId.CHAPTER_5, int(GameManager.Ch5SubZone.RUMAH_GENSET)],
+			["Menara Radio", GameManager.ChapterId.CHAPTER_5, int(GameManager.Ch5SubZone.MENARA_RADIO)],
+			["Garasi Insinerator", GameManager.ChapterId.CHAPTER_5, int(GameManager.Ch5SubZone.GARASI_INSINERATOR)],
+		]],
+		["BAB 6: RAWA PAKU BUMI", [
+			["Rawa Keramat (Hub)", GameManager.ChapterId.CHAPTER_6, int(GameManager.Ch6SubZone.RAWA_HUB)],
+			["Perkemahan 1996", GameManager.ChapterId.CHAPTER_6, int(GameManager.Ch6SubZone.PERKEMAHAN_1996)],
+			["Dermaga Tenggelam", GameManager.ChapterId.CHAPTER_6, int(GameManager.Ch6SubZone.DERMAGA_TENGGELAM)],
+			["Sumur Tua", GameManager.ChapterId.CHAPTER_6, int(GameManager.Ch6SubZone.SUMUR_TUA)],
+		]],
+		["BAB 7: INTI WONO PETENG", [
+			["Inti Hutan (Hub)", GameManager.ChapterId.CHAPTER_7, int(GameManager.Ch7SubZone.INTI_HUB)],
+			["Akar Beringin", GameManager.ChapterId.CHAPTER_7, int(GameManager.Ch7SubZone.AKAR_BERINGIN)],
+			["Bale Gamelan", GameManager.ChapterId.CHAPTER_7, int(GameManager.Ch7SubZone.BALE_GAMELAN)],
+			["Petilasan Sesepuh", GameManager.ChapterId.CHAPTER_7, int(GameManager.Ch7SubZone.PETILASAN_SESEPUH)],
+		]],
+	]
+
+	for grp: Array in debug_groups:
+		var sec_lbl: Label = Label.new()
+		sec_lbl.text = str(grp[0])
+		sec_lbl.add_theme_font_size_override("font_size", 11)
+		sec_lbl.add_theme_color_override("font_color", Color(0.86, 0.78, 0.56))
+		list_vb.add_child(sec_lbl)
+
+		var grid: GridContainer = GridContainer.new()
+		grid.columns = 4
+		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_theme_constant_override("h_separation", 6)
+		grid.add_theme_constant_override("v_separation", 6)
+		list_vb.add_child(grid)
+
+		for entry: Array in (grp[1] as Array):
+			var map_lbl: String = str(entry[0])
+			var ch_enum: GameManager.ChapterId = entry[1] as GameManager.ChapterId
+			var sub_idx: int = int(entry[2])
+			var map_btn: Button = _make_debug_chapter_button(map_lbl)
+			map_btn.custom_minimum_size = Vector2(0, 38)
+			map_btn.add_theme_font_size_override("font_size", 12)
+			map_btn.pressed.connect(func() -> void:
+				_close_debug_popup_panel()
+				_trigger_menu_game_launch(func() -> void:
+					GameManager.start_debug_map(ch_enum, sub_idx, map_lbl)
+				)
 			)
-		)
-		row_1.add_child(dbg_btn_1)
-
-	var row_2: HBoxContainer = HBoxContainer.new()
-	row_2.add_theme_constant_override("separation", 8)
-	vb.add_child(row_2)
-
-	for ch_entry_2: Array in [
-		["Bab 4 (Depo)", GameManager.ChapterId.CHAPTER_4],
-		["Bab 5 (Pos Induk)", GameManager.ChapterId.CHAPTER_5],
-		["Bab 6 (Rawa)", GameManager.ChapterId.CHAPTER_6],
-		["Bab 7 (Inti)", GameManager.ChapterId.CHAPTER_7],
-	]:
-		var ch_lbl_2: String = str(ch_entry_2[0])
-		var ch_enum_2: GameManager.ChapterId = ch_entry_2[1] as GameManager.ChapterId
-		var dbg_btn_2: Button = _make_debug_chapter_button(ch_lbl_2)
-		dbg_btn_2.custom_minimum_size = Vector2(0, 44)
-		dbg_btn_2.pressed.connect(func() -> void:
-			_close_debug_popup_panel()
-			_trigger_menu_game_launch(func() -> void:
-				GameManager.start_new_game(false, ch_enum_2)
-			)
-		)
-		row_2.add_child(dbg_btn_2)
-
-	var row_3: HBoxContainer = HBoxContainer.new()
-	row_3.add_theme_constant_override("separation", 8)
-	vb.add_child(row_3)
-
-	for sub_entry: Array in [
-		["Bab 1 H4 (Desa Kalirejo)", GameManager.Ch1SubZone.DESA_PENYANGGA],
-		["Bab 1 H5 (Kantor Dinas)", GameManager.Ch1SubZone.KANTOR_DINAS],
-	]:
-		var sub_lbl_txt: String = str(sub_entry[0])
-		var sub_zone_enum: GameManager.Ch1SubZone = sub_entry[1] as GameManager.Ch1SubZone
-		var dbg_btn_3: Button = _make_debug_chapter_button(sub_lbl_txt)
-		dbg_btn_3.custom_minimum_size = Vector2(0, 44)
-		dbg_btn_3.pressed.connect(func() -> void:
-			_close_debug_popup_panel()
-			_trigger_menu_game_launch(func() -> void:
-				GameManager.start_debug_ch1_sub_zone(sub_zone_enum)
-			)
-		)
-		row_3.add_child(dbg_btn_3)
+			grid.add_child(map_btn)
 
 	var row_god: HBoxContainer = HBoxContainer.new()
 	row_god.add_theme_constant_override("separation", 8)
 	vb.add_child(row_god)
 
 	var god_ng_btn: Button = _make_debug_chapter_button("GOD MODE (New Game + Semua Item)")
-	god_ng_btn.custom_minimum_size = Vector2(0, 46)
+	god_ng_btn.custom_minimum_size = Vector2(0, 42)
 	god_ng_btn.add_theme_stylebox_override("normal", _make_warung_box(Color(0.28, 0.20, 0.05, 0.94), Color(0.95, 0.78, 0.32, 0.88), 8, 1, 10, 6))
 	god_ng_btn.add_theme_stylebox_override("hover", _make_warung_box(Color(0.38, 0.28, 0.08, 0.98), Color(1.0, 0.86, 0.44, 0.95), 8, 1, 10, 6))
 	god_ng_btn.add_theme_color_override("font_color", Color(1.0, 0.94, 0.74))
@@ -9094,7 +9116,7 @@ func _build_debug_popup_panel() -> void:
 	row_god.add_child(god_ng_btn)
 
 	var god_ch7_btn: Button = _make_debug_chapter_button("GOD MODE: Bab 7 (Test Pistol)")
-	god_ch7_btn.custom_minimum_size = Vector2(0, 46)
+	god_ch7_btn.custom_minimum_size = Vector2(0, 42)
 	god_ch7_btn.add_theme_stylebox_override("normal", _make_warung_box(Color(0.36, 0.12, 0.12, 0.94), Color(0.96, 0.44, 0.36, 0.88), 8, 1, 10, 6))
 	god_ch7_btn.add_theme_stylebox_override("hover", _make_warung_box(Color(0.46, 0.16, 0.16, 0.98), Color(1.0, 0.56, 0.46, 0.95), 8, 1, 10, 6))
 	god_ch7_btn.add_theme_color_override("font_color", Color(1.0, 0.90, 0.86))
@@ -9110,10 +9132,9 @@ func _build_debug_popup_panel() -> void:
 
 	var close_btn: Button = _make_menu_button("Tutup", false)
 	close_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	close_btn.custom_minimum_size = Vector2(0, 44)
+	close_btn.custom_minimum_size = Vector2(0, 40)
 	close_btn.pressed.connect(func() -> void: _close_debug_popup_panel())
 	vb.add_child(close_btn)
-
 
 func _open_debug_popup_panel() -> void:
 	GameManager.debug_hud_unlocked = true
