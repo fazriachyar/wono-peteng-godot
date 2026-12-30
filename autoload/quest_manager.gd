@@ -2585,7 +2585,7 @@ func get_active_objective_data() -> Dictionary:
 			"ch2_return_gate",
 			"Jalur Rahasia Dukuh Sela",
 			"Keluar pelan dari gua dan ikuti Peta Rahasia Dukuh Sela lewat Gerbang Selatan!",
-			"Buku Log Terakhir & Peta Jalur Rahasia Dukuh Sela telah ditemukan! Mengendap keluar dari Gua Labirin lalu menuju Gerbang Selatan untuk memasuki Jalur Jurang Kabut menuju Dukuh Sela.",
+			"Buku Log & Petunjuk Terakhir Pak Darma ditemukan! Tetap SNEAK di dalam gua, lalu susuri lorong KANAN (bertanda lentera pecah & kain merah) menuju celah keluar ke Dukuh Sela.",
 			"Gerbang Selatan menuju Jalur Jurang Kabut",
 			"",
 			Vector2(0.0, -114.0)
@@ -3198,6 +3198,8 @@ func is_action_available(action_id: String) -> bool:
 				return not GameManager.ch2_day_patrol_mode and not ch2_clue_rawa
 			"ch2_final_log":
 				return not GameManager.ch2_day_patrol_mode and not ch2_final_log_found
+			"ch2_cave_exit_sela":
+				return not GameManager.ch2_day_patrol_mode and not ch2_escaped
 			"ch2_exit_gate":
 				return ch2_final_log_found or GameManager.ch2_day_patrol_mode or GameManager.ch2_zone != GameManager.ForestZone.LOOP_FOREST
 			_:
@@ -4593,9 +4595,20 @@ func handle_story_action(action_id: String) -> bool:
 			AchievementManager.check_archivist()
 			AudioManager.play_sfx("res://assets/audio/sfx/seal_ritual_drone.ogg", -6.0, 0.0)
 			AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch2_final_log.ogg")
-			_add_log("Buku Log Terakhir & Peta Dukuh Sela", "Di balik sampul Buku Log Terakhir terselip Peta Jalur Rahasia menuju Desa Kosong Dukuh Sela lewat Jembatan Jurang Kabut! (Tersimpan di menu Arsip Foto HP)")
+			_add_log("Petunjuk Terakhir Pak Darma (Jalur Gua)", "Catatan terakhir Pak Darma: di persimpangan gua ada tiga lorong. Jangan masuk lorong kiri (sesajen) atau lorong lurus (berair), keduanya buntu. Ikuti lorong KANAN bertanda lentera pecah & kain merah pudar menuju celah keluar ke Dukuh Sela.")
 			GameManager.horror_pulse.emit(0.7)
 			GameManager.cutscene_requested.emit("clue_final_log")
+
+		"ch2_cave_exit_sela":
+			if not ch2_final_log_found:
+				GameManager.push_notification("Celah Gua Gelap", "Terlalu berisiko keluar tanpa catatan jalur Pak Darma. Ambil dulu Buku Log Terakhir Pak Darma di ruang persimpangan gua.", 5.0)
+				return false
+			ch2_escaped = true
+			AudioManager.play_sfx("res://assets/audio/sfx/branch_snap.ogg", -5.0, 0.05)
+			_add_log("Tembus Celah Gua ke Dukuh Sela", "Mengikuti petunjuk terakhir Pak Darma lewat lorong kanan gua, Bima menembus celah tebing menuju Jalur Jurang Kabut arah Dukuh Sela.")
+			quest_updated.emit()
+			GameManager.transition_to_chapter(GameManager.ChapterId.CHAPTER_2B)
+			return true
 
 		# === RAHASIA SENJATA REGU 1996 (CH2 -> CH5 -> CH7) ===
 		"ch2_armory_key":

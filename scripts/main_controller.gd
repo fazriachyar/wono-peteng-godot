@@ -664,8 +664,32 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 			if GameManager.ch6_sub_zone == GameManager.Ch6SubZone.RAWA_HUB:
 				_sync_ch6_props()
 	elif is_ch2:
-		var sy: float = TerrainBuilder.height_at(0.0, -108.0, true)
-		player.teleport_to(Vector3(0.0, sy + 0.35, -108.0), PI)
+		var spawn_x: float = 0.0
+		var spawn_z: float = -108.0
+		var spawn_yaw: float = PI
+		if GameManager.ch2_zone == GameManager.ForestZone.LOOP_FOREST and GameManager.ch2_return_from_zone != GameManager.ForestZone.LOOP_FOREST:
+			var from_zone: GameManager.ForestZone = GameManager.ch2_return_from_zone
+			GameManager.ch2_return_from_zone = GameManager.ForestZone.LOOP_FOREST
+			match from_zone:
+				GameManager.ForestZone.RIMBA_PEMBALAK:
+					# Keluar dari cabang kiri (+X) -> muncul di mulut cabang kiri menghadap persimpangan
+					spawn_x = 14.0
+					spawn_z = 69.0
+					spawn_yaw = atan2(14.0, 11.0)
+				GameManager.ForestZone.RAWA_KABUT:
+					# Keluar dari cabang tengah (+Z) -> muncul di mulut cabang tengah menghadap selatan
+					spawn_x = 0.0
+					spawn_z = 74.5
+					spawn_yaw = 0.0
+				GameManager.ForestZone.JURANG_AKAR:
+					# Keluar dari cabang kanan (-X) -> muncul di mulut cabang kanan menghadap persimpangan
+					spawn_x = -14.0
+					spawn_z = 69.0
+					spawn_yaw = atan2(-14.0, 11.0)
+			_fork_trigger_cooldown = 2.5
+			_ch2_in_fork_zone = true
+		var sy: float = TerrainBuilder.height_at(spawn_x, spawn_z, true)
+		player.teleport_to(Vector3(spawn_x, sy + 0.35, spawn_z), spawn_yaw)
 		if GameManager.ch2_day_patrol_mode:
 			AudioManager.play_music("res://assets/audio/music/music_ch1_day.ogg", -16.5)
 			AudioManager.play_ambient("res://assets/audio/sfx/amb_forest_day_alive.ogg", -12.5)
@@ -1773,7 +1797,7 @@ func _update_atmosphere(_delta: float) -> void:
 	var is_ch3: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_3)
 	var is_ch4_plus: bool = (int(GameManager.current_chapter) >= 4 and int(GameManager.current_chapter) <= 7)
 	var has_cave_here: bool = is_ch2 and not is_day_patrol and (GameManager.ch2_cave_biome == int(GameManager.ch2_zone) and GameManager.ch2_cave_biome != 0)
-	var in_cave: bool = (not in_menu) and has_cave_here and player.global_position.z >= 81.5 and absf(player.global_position.x) < 17.5
+	var in_cave: bool = (not in_menu) and has_cave_here and player.global_position.z >= 81.5 and absf(player.global_position.x) < 22.0
 
 	var active_hour: float = 23.4 if in_menu else GameManager.hour_of_day
 	if not in_menu and is_ch2:
@@ -2700,15 +2724,15 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 			else:
 				subtitle = "PETUNJUK DITEMUKAN (%d/3)!\nKembali ke Gerbang Selatan untuk mencari jalur bioma lain." % QuestManager.get_ch2_clue_count()
 		"clue_final_log":
-			_story_cs_duration = 12.1
-			var cy: float = TerrainBuilder.height_at(0.0, 117.5, true)
-			_story_cs_cam_start = Vector3(-2.6, cy + 1.9, 114.2)
-			_story_cs_cam_end = Vector3(2.4, cy + 2.3, 113.8)
-			_story_cs_look_start = Vector3(0.0, cy + 1.3, 117.5)
-			_story_cs_look_end = Vector3(0.0, cy + 1.4, 117.5)
+			_story_cs_duration = 14.0
+			var cy: float = TerrainBuilder.height_at(0.0, 102.5, true)
+			_story_cs_cam_start = Vector3(-2.2, cy + 1.75, 99.6)
+			_story_cs_cam_end = Vector3(2.1, cy + 1.95, 99.3)
+			_story_cs_look_start = Vector3(0.0, cy + 1.05, 102.5)
+			_story_cs_look_end = Vector3(-1.4, cy + 1.15, 102.8)
 			if mobile_hud != null and mobile_hud.has_method("show_photo_evidence"):
-				mobile_hud.call("show_photo_evidence", "res://assets/textures/map_dukuh_sela.png", "PETA JALUR RAHASIA DUKUH SELA — Terselip di Buku Log Terakhir Pak Darma (Tersimpan di Arsip HP Bima)")
-			subtitle = "BUKU LOG TERAKHIR & PETA DUKUH SELA DITEMUKAN!\nMengendap keluar dari gua & ikuti Peta Jalur Rahasia menuju Jembatan Jurang Kabut!"
+				mobile_hud.call("show_photo_evidence", "res://assets/textures/map_dukuh_sela.png", "PETUNJUK JALUR GUA PAK DARMA — Ambil lorong KANAN (lentera pecah & kain merah) menuju celah keluar Dukuh Sela")
+			subtitle = "PETUNJUK TERAKHIR PAK DARMA DITEMUKAN!\nDi persimpangan gua, ikuti lorong KANAN bertanda lentera pecah & kain merah untuk tembus ke Dukuh Sela (tetap SNEAK)!"
 		"return_post":
 			_story_cs_duration = 7.2
 			_story_cs_cam_start = Vector3(-3.4, fy + 2.1, 13.0)
@@ -4521,7 +4545,7 @@ func _update_cave_stealth(delta: float) -> void:
 		return
 
 	var p_pos: Vector3 = player.global_position
-	var in_cave: bool = (p_pos.z >= 81.5 and absf(p_pos.x) < 17.5)
+	var in_cave: bool = (p_pos.z >= 81.5 and absf(p_pos.x) < 22.0)
 	if not in_cave:
 		_cave_noise_meter = maxf(0.0, _cave_noise_meter - delta * 1.4)
 		return
@@ -4555,7 +4579,7 @@ func _update_blackout_fog_event(delta: float) -> void:
 		_blackout_factor = 0.0
 		return
 	var has_cave_here: bool = (GameManager.ch2_cave_biome == int(GameManager.ch2_zone) and GameManager.ch2_cave_biome != 0)
-	var in_cave: bool = has_cave_here and player.global_position.z >= 81.5 and absf(player.global_position.x) < 17.5
+	var in_cave: bool = has_cave_here and player.global_position.z >= 81.5 and absf(player.global_position.x) < 22.0
 	if in_cave:
 		_blackout_state = 0
 		_blackout_factor = maxf(0.0, _blackout_factor - delta * 1.5)

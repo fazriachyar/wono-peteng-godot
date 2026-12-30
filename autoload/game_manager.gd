@@ -120,6 +120,7 @@ var state: GameState = GameState.MAIN_MENU
 var difficulty: Difficulty = Difficulty.NORMAL
 var current_chapter: ChapterId = ChapterId.CHAPTER_1
 var ch2_zone: ForestZone = ForestZone.LOOP_FOREST
+var ch2_return_from_zone: ForestZone = ForestZone.LOOP_FOREST
 var ch1_sub_zone: Ch1SubZone = Ch1SubZone.POS_SEKTOR_IV
 var ch3_sub_zone: Ch3SubZone = Ch3SubZone.DUKUH_SELA_HUB
 var ch3_return_from_subzone: int = 0
@@ -639,6 +640,7 @@ func start_new_game(play_intro: bool = true, initial_chapter: ChapterId = Chapte
 	ch1_return_at_north_gate = false
 	ch1_return_from_shortcut = false
 	ch2_returned_to_post = false
+	ch2_return_from_zone = ForestZone.LOOP_FOREST
 	world_phase = WorldPhase.ALIVE
 	ch2_day_patrol_mode = false
 	ending_type = ""
@@ -969,6 +971,7 @@ func transition_to_chapter(new_chapter: ChapterId) -> void:
 	_segment_fail_counts.clear()
 	if int(new_chapter) >= 3:
 		ch2_returned_to_post = false
+	ch2_return_from_zone = ForestZone.LOOP_FOREST
 		ch2_day_patrol_mode = false
 	match new_chapter:
 		ChapterId.CHAPTER_2:
@@ -1246,6 +1249,7 @@ func sync_ch2_biome_progression() -> void:
 
 func return_to_forest_crossroads() -> void:
 	sync_ch2_biome_progression()
+	ch2_return_from_zone = ch2_zone
 	ch1_sub_zone = Ch1SubZone.POS_SEKTOR_IV
 	ch2_zone = ForestZone.LOOP_FOREST
 	ch2_loop_count = 0
@@ -1808,6 +1812,7 @@ func start_debug_ch1_sub_zone(target_zone: Ch1SubZone, slot: int = -1) -> void:
 	breath_ratio = 1.0
 	current_chapter = ChapterId.CHAPTER_1
 	ch2_returned_to_post = false
+	ch2_return_from_zone = ForestZone.LOOP_FOREST
 	world_phase = WorldPhase.ALIVE
 	ch2_day_patrol_mode = false
 	ending_type = ""

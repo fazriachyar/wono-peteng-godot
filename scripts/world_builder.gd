@@ -1539,7 +1539,15 @@ static func _build_pt_loop_forest_props(parent: Node3D, loop_idx: int, rock_mat:
 
 
 	if GameManager.ch2_day_patrol_mode:
-		var sign_y: float = TerrainBuilder.height_at(0.0, 62.5, true)
+		# Ditaruh di tanah agak kiri (+X) sebelum pertigaan agar tidak menutup jalan lurus ke Rawa Kabut
+		var sign_x: float = 3.6
+		var sign_z: float = 56.2
+		var sign_y: float = TerrainBuilder.height_at(sign_x, sign_z, true)
+		var sign_grp: Node3D = Node3D.new()
+		sign_grp.name = "Day3ForkSignGroup"
+		sign_grp.position = Vector3(sign_x, sign_y, sign_z)
+		sign_grp.rotation_degrees = Vector3(0.0, -20.0, 0.0)
+		fork_root.add_child(sign_grp)
 		var sign_mat: StandardMaterial3D = StandardMaterial3D.new()
 		if ResourceLoader.exists("res://assets/textures/wood_furniture_jati.png"):
 			sign_mat.albedo_texture = ResourceLoader.load("res://assets/textures/wood_furniture_jati.png") as Texture2D
@@ -1548,8 +1556,8 @@ static func _build_pt_loop_forest_props(parent: Node3D, loop_idx: int, rock_mat:
 		else:
 			sign_mat.albedo_color = Color(0.36, 0.25, 0.16)
 		sign_mat.roughness = 0.85
-		_spawn_box(fork_root, "Day3ForkSignPost", Vector3(0.0, sign_y + 1.05, 62.5), Vector3(0.14, 2.15, 0.14), sign_mat, true)
-		_spawn_box(fork_root, "Day3ForkSignBoard", Vector3(0.0, sign_y + 1.88, 62.42), Vector3(1.92, 0.76, 0.08), sign_mat, false)
+		_spawn_box(sign_grp, "Day3ForkSignPost", Vector3(0.0, 1.05, 0.0), Vector3(0.14, 2.15, 0.14), sign_mat, true)
+		_spawn_box(sign_grp, "Day3ForkSignBoard", Vector3(0.0, 1.88, -0.08), Vector3(1.92, 0.76, 0.08), sign_mat, false)
 		var lbl_f: Label3D = Label3D.new()
 		lbl_f.name = "Day3ForkSignLabel"
 		lbl_f.text = "JALUR PATROLI SEKTOR IV\nKIRI: RIMBA PEMBALAK\nLURUS: RAWA KABUT\nKANAN: JURANG AKAR"
@@ -1558,9 +1566,9 @@ static func _build_pt_loop_forest_props(parent: Node3D, loop_idx: int, rock_mat:
 		lbl_f.modulate = Color(0.98, 0.94, 0.82)
 		lbl_f.outline_size = 6
 		lbl_f.outline_modulate = Color(0.10, 0.07, 0.04)
-		lbl_f.position = Vector3(0.0, sign_y + 1.88, 62.36)
+		lbl_f.position = Vector3(0.0, 1.88, -0.14)
 		lbl_f.rotation_degrees = Vector3(0.0, 180.0, 0.0)
-		fork_root.add_child(lbl_f)
+		sign_grp.add_child(lbl_f)
 		return
 
 	# Anomali psikologis ala P.T. yang berubah setiap loop (tumpukan batu keramat, lentera mati/merah, batang tumbang di tepi)
@@ -1964,120 +1972,360 @@ static func _build_rimba_pembalak_props(parent: Node3D, bark_mat: Material, wood
 
 
 
+static func _cave_rock_noise(wx: float, wz: float, theta: float) -> float:
+	return (
+		sin(wx * 0.68 + wz * 0.54 + theta * 2.1) * 0.24
+		+ cos(wx * 1.35 - wz * 1.12 + theta * 3.7) * 0.14
+		+ sin(wx * 2.15 + wz * 1.95 - theta * 5.0) * 0.07
+	)
+
+
+static func _append_cave_tube_segment(
+	st: SurfaceTool,
+	pts: Array[Vector2],
+	cave_y: float,
+	half_w: float,
+	ceil_h: float,
+	seal_end: bool
+) -> void:
+	# Subdivide polyline agar kelokan lorong gua terasa organik dan melengkung mulus
+	var dense: Array[Vector2] = []
+	for pi: int in range(pts.size() - 1):
+		var a: Vector2 = pts[pi]
+		var b: Vector2 = pts[pi + 1]
+		var seg_d: float = a.distance_to(b)
+		var sub: int = maxi(2, int(ceil(seg_d / 1.55)))
+		for si: int in range(sub):
+			dense.append(a.lerp(b, float(si) / float(sub)))
+	dense.append(pts[pts.size() - 1])
+
+	var ring_segs: int = 14
+	var rings: Array = []
+	var n_pts: int = dense.size()
+	for i: int in range(n_pts):
+		var c: Vector2 = dense[i]
+		var fwd: Vector2
+		if i == 0:
+			fwd = (dense[1] - dense[0]).normalized()
+		elif i == n_pts - 1:
+			fwd = (dense[n_pts - 1] - dense[n_pts - 2]).normalized()
+		else:
+			fwd = (dense[i + 1] - dense[i - 1]).normalized()
+		var right: Vector2 = Vector2(-fwd.y, fwd.x)
+		var ring: Array[Vector3] = []
+		for k: int in range(ring_segs + 1):
+			var t_ang: float = float(k) / float(ring_segs)
+			var theta: float = t_ang * PI
+			var s_th: float = sin(theta)
+			var c_th: float = cos(theta)
+			var base_x: float = c.x + right.x * (c_th * half_w)
+			var base_z: float = c.y + right.y * (c_th * half_w)
+			var rn: float = _cave_rock_noise(base_x, base_z, theta) * s_th
+			# Lengkungan tidak bulat sempurna: bahu batu agak melebar, puncak langit-langit rendah bergelombang
+			var local_w: float = half_w + rn * 0.85 + sin(theta * 2.0) * 0.14
+			var local_h: float = ceil_h + rn * 0.72
+			var wx: float = c.x + right.x * (c_th * local_w)
+			var wz: float = c.y + right.y * (c_th * local_w)
+			var wy: float = (cave_y - 0.22) if (k == 0 or k == ring_segs) else (cave_y + maxf(0.15, s_th * local_h))
+			ring.append(Vector3(wx, wy, wz))
+		rings.append(ring)
+
+	for i: int in range(n_pts - 1):
+		var r0: Array = rings[i]
+		var r1: Array = rings[i + 1]
+		for k: int in range(ring_segs):
+			var v00: Vector3 = r0[k]
+			var v01: Vector3 = r0[k + 1]
+			var v10: Vector3 = r1[k]
+			var v11: Vector3 = r1[k + 1]
+			st.add_vertex(v00)
+			st.add_vertex(v01)
+			st.add_vertex(v11)
+			st.add_vertex(v00)
+			st.add_vertex(v11)
+			st.add_vertex(v10)
+
+	if seal_end:
+		var last_ring: Array = rings[n_pts - 1]
+		var end_c: Vector2 = dense[n_pts - 1]
+		var end_fwd: Vector2 = (dense[n_pts - 1] - dense[n_pts - 2]).normalized()
+		var cap_center: Vector3 = Vector3(end_c.x + end_fwd.x * 0.65, cave_y + ceil_h * 0.42, end_c.y + end_fwd.y * 0.65)
+		for k: int in range(ring_segs):
+			var va: Vector3 = last_ring[k]
+			var vb: Vector3 = last_ring[k + 1]
+			st.add_vertex(va)
+			st.add_vertex(vb)
+			st.add_vertex(cap_center)
+
+
+static func _append_cave_dome_shell(
+	st: SurfaceTool,
+	center: Vector2,
+	cave_y: float,
+	radius: float,
+	dome_h: float
+) -> void:
+	# Kubah ruang persimpangan gua organik dengan 4 bukaan lorong (Selatan -Z, Kiri +X, Tengah +Z, Kanan -X)
+	var az_segs: int = 32
+	var el_segs: int = 8
+	var grid: Array = []
+	for ei: int in range(el_segs + 1):
+		var el_t: float = float(ei) / float(el_segs)
+		var elev: float = el_t * (PI * 0.5)
+		var c_el: float = cos(elev)
+		var s_el: float = sin(elev)
+		var row: Array[Vector3] = []
+		for ai: int in range(az_segs + 1):
+			var phi: float = (float(ai) / float(az_segs)) * TAU
+			var bx: float = center.x + cos(phi) * radius * c_el
+			var bz: float = center.y + sin(phi) * radius * c_el
+			var rn: float = _cave_rock_noise(bx, bz, phi * 0.5 + elev) * (0.35 + 0.65 * s_el)
+			var rr: float = (radius + rn * 0.90) * c_el
+			var wx: float = center.x + cos(phi) * rr
+			var wz: float = center.y + sin(phi) * rr
+			var wy: float = (cave_y - 0.22) if ei == 0 else (cave_y + s_el * (dome_h + rn * 0.75))
+			row.append(Vector3(wx, wy, wz))
+		grid.append(row)
+
+	# Sudut 4 mulut lorong (atan2(dz, dx)): Kiri +X (0), Tengah +Z (PI/2), Kanan -X (PI), Masuk -Z (3*PI/2)
+	var mouth_angles: Array[float] = [0.0, PI * 0.5, PI, PI * 1.5]
+	var mouth_half_ang: Array[float] = [0.48, 0.46, 0.48, 0.54]
+	for ei: int in range(el_segs):
+		var r0: Array = grid[ei]
+		var r1: Array = grid[ei + 1]
+		var mid_el_frac: float = (float(ei) + 0.5) / float(el_segs)
+		for ai: int in range(az_segs):
+			var mid_phi: float = ((float(ai) + 0.5) / float(az_segs)) * TAU
+			var skip_mouth: bool = false
+			if mid_el_frac < 0.62:
+				for mi: int in range(4):
+					var d_ang: float = absf(wrapf(mid_phi - mouth_angles[mi], -PI, PI))
+					if d_ang < mouth_half_ang[mi]:
+						skip_mouth = true
+						break
+			if skip_mouth:
+				continue
+			var v00: Vector3 = r0[ai]
+			var v01: Vector3 = r0[ai + 1]
+			var v10: Vector3 = r1[ai]
+			var v11: Vector3 = r1[ai + 1]
+			st.add_vertex(v00)
+			st.add_vertex(v11)
+			st.add_vertex(v01)
+			st.add_vertex(v00)
+			st.add_vertex(v10)
+			st.add_vertex(v11)
+
+
 static func _build_cave_labyrinth(parent: Node3D, cave_y: float, cave_mat: Material) -> void:
 	var cave_root: Node3D = Node3D.new()
 	cave_root.name = "CaveLabyrinth"
 	parent.add_child(cave_root)
 
-	# Fokus penuh ke interior gua yang berkelok-kelok & 100% solid (tanpa batu luar berlebihan & tanpa tembus!)
-	# 1. Portal Mulut Gua Sederhana & Gelap (z = 81.2..83.2, bukaan lebar 7m di x = -3.5..+3.5)
+	# Material dinding/langit-langit gua organik (double-sided agar luar-dalam solid tanpa celah)
+	var shell_mat: Material = cave_mat
+	if cave_mat is StandardMaterial3D:
+		var sm: StandardMaterial3D = (cave_mat as StandardMaterial3D).duplicate() as StandardMaterial3D
+		sm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		shell_mat = sm
+
+	# 1. Mulut Gua Kapur Alami di z = 81.2 (lengkungan batu rendah & tidak rata, bukan kotak)
 	for seg_i: int in range(7):
 		var t: float = float(seg_i) / 6.0
 		var ang: float = t * PI
-		var px: float = cos(ang) * 4.2
-		var py: float = cave_y + sin(ang) * 4.1 + 0.6
+		var px: float = cos(ang) * 3.35
+		var py: float = cave_y + sin(ang) * 3.25 + 0.35
 		_spawn_rock_formation(
 			cave_root, "PortalArch_%d" % seg_i,
-			Vector3(px, py, 81.8),
-			Vector3(2.1, 1.8, 2.4),
-			Vector3(0.0, float(seg_i) * 0.2, ang - PI * 0.5),
+			Vector3(px, py, 81.4 + sin(float(seg_i) * 1.4) * 0.35),
+			Vector3(1.85 + float(seg_i % 2) * 0.35, 1.45, 2.25),
+			Vector3(0.12 * float(seg_i % 3 - 1), float(seg_i) * 0.25, ang - PI * 0.5),
 			cave_mat, false
 		)
+	# Tebing batu penutup sisi kiri-kanan mulut gua agar transisi lereng luar ke lorong gua rapat
+	_spawn_rock_formation(cave_root, "PortalFlankL", Vector3(6.4, cave_y + 2.2, 82.6), Vector3(5.6, 5.2, 4.2), Vector3(0.0, 0.25, 0.0), cave_mat, true)
+	_spawn_rock_formation(cave_root, "PortalFlankR", Vector3(-6.4, cave_y + 2.2, 82.6), Vector3(5.6, 5.2, 4.2), Vector3(0.0, -0.25, 0.0), cave_mat, true)
 
-	# 2. Lantai & Langit-Langit Penutup Interior Gua (z = 82..122, x = -16.5..+16.5)
-	_spawn_box(cave_root, "CaveFloor", Vector3(0.0, cave_y - 0.12, 102.0), Vector3(34.0, 0.30, 41.0), cave_mat, false)
-	_spawn_box(cave_root, "CaveCeilingMaster", Vector3(0.0, cave_y + 5.75, 102.0), Vector3(34.5, 1.8, 41.5), cave_mat, true)
+	# 2. Lantai Batu Gua Solid (menutup seluruh area lorong masuk + persimpangan + 3 cabang)
+	_spawn_box(cave_root, "CaveFloor", Vector3(0.0, cave_y - 0.14, 102.0), Vector3(42.0, 0.32, 44.0), cave_mat, true)
 
-	# 3. Dinding Keliling Gua 100% SOLID (StaticBody3D unscaled 1:1 + kontur batu interior)
-	_spawn_cave_wall(cave_root, "CaveOuterL", Vector3(-16.5, cave_y + 2.9, 102.0), Vector3(2.2, 6.0, 41.0), cave_mat, true)
-	_spawn_cave_wall(cave_root, "CaveOuterR", Vector3(16.5, cave_y + 2.9, 102.0), Vector3(2.2, 6.0, 41.0), cave_mat, true)
-	_spawn_cave_wall(cave_root, "CaveOuterBack", Vector3(0.0, cave_y + 2.9, 122.0), Vector3(34.0, 6.0, 2.2), cave_mat, false)
-	_spawn_cave_wall(cave_root, "CaveFrontL", Vector3(-10.0, cave_y + 2.9, 82.0), Vector3(13.0, 6.0, 2.2), cave_mat, false)
-	_spawn_cave_wall(cave_root, "CaveFrontR", Vector3(10.0, cave_y + 2.9, 82.0), Vector3(13.0, 6.0, 2.2), cave_mat, false)
+	# 3. Cangkang Gua Organik Melengkung (1 ArrayMesh + 1 ConcavePolygonShape3D solid, ceiling rendah 3.05..3.75m!)
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
-	# 4. Sekat Labirin Berkelok-Kelok Membingungkan (5+ belokan + 2 lorong buntu + ruang altar tersembunyi!)
-	# Wall 1 (z = 88.0, x = -6..+15.5): memblokir jalan lurus & kanan -> memaksa belok KIRI ke barat!
-	_spawn_cave_wall(cave_root, "MazeW1_EntryBlock", Vector3(4.75, cave_y + 2.9, 88.0), Vector3(21.5, 6.0, 2.0), cave_mat, false)
-	# Wall 2 (z = 95.0, x = -15.5..-3.0): memblokir utara di barat -> memaksa belok KANAN menyusuri lorong tengah!
-	_spawn_cave_wall(cave_root, "MazeW2_WestBlock", Vector3(-9.25, cave_y + 2.9, 95.0), Vector3(12.5, 6.0, 2.0), cave_mat, false)
-	# Wall 3 (x = +3.5, z = 95.0..103.0): menciptakan simpang T (cabang kiri buntu, cabang timur jalan utama)
-	_spawn_cave_wall(cave_root, "MazeW3_CenterSplit", Vector3(3.5, cave_y + 2.9, 99.0), Vector3(2.0, 6.0, 8.0), cave_mat, true)
-	# Wall 4 (z = 102.5, x = -15.5..+4.5): menutup cabang kiri menjadi Lorong Buntu #1 di (-11.5, 99.0)
-	_spawn_cave_wall(cave_root, "MazeW4_DeadEnd1", Vector3(-5.5, cave_y + 2.9, 102.5), Vector3(20.0, 6.0, 2.0), cave_mat, false)
-	# Pilar Batu di Lorong Timur (x = +10.2, z = 98.5) agar lorong terasa sempit berliku
-	_spawn_cave_wall(cave_root, "MazeEastPillar", Vector3(10.2, cave_y + 2.9, 98.5), Vector3(2.6, 6.0, 2.6), cave_mat, false)
-	# Wall 5 (z = 110.0, x = +2.0..+15.5): memblokir utara di timur -> memaksa belok BARAT di z = 106.5!
-	_spawn_cave_wall(cave_root, "MazeW5_EastBlock", Vector3(8.75, cave_y + 2.9, 110.0), Vector3(13.5, 6.0, 2.0), cave_mat, false)
-	# Wall 6 (x = -4.5, z = 110.0..121.0): menciptakan simpang T kedua (barat = Buntu #2, utara x=-3.5..+2.0 = Ruang Altar!)
-	_spawn_cave_wall(cave_root, "MazeW6_SanctumSplit", Vector3(-4.5, cave_y + 2.9, 115.5), Vector3(2.0, 6.0, 11.0), cave_mat, true)
-
-	# 5. Rusuk Langit-Langit Batu & Detail Interior (Stalagmit + Stalaktit + Lengkung Lorong)
-	for rib_i: int in range(6):
-		var rz: float = 85.5 + float(rib_i) * 6.4
-		_spawn_rock_formation(cave_root, "CeilingRib_%d" % rib_i, Vector3(0.0, cave_y + 4.85, rz), Vector3(31.0, 1.35, 2.0), Vector3(0.06, 0.03 * float(rib_i), 0.0), cave_mat, false)
-
-	var interior_formations: Array = [
-		Vector3(-3.8, cave_y, 84.8),
-		Vector3(3.8, cave_y, 84.8),
-		Vector3(-14.2, cave_y, 86.0),
-		Vector3(-14.2, cave_y, 92.0),
-		Vector3(0.0, cave_y, 90.2),
-		Vector3(14.2, cave_y, 91.5),
-		Vector3(14.2, cave_y, 105.5),
-		Vector3(-13.8, cave_y, 99.0),
-		Vector3(0.5, cave_y, 105.0),
-		Vector3(-13.8, cave_y, 107.0),
-		Vector3(-13.5, cave_y, 117.5),
-		Vector3(6.2, cave_y, 114.0),
-		Vector3(12.5, cave_y, 118.5),
-		Vector3(-2.5, cave_y, 119.0),
+	# a) Lorong Masuk Berkelok: z = 81.2 -> Ruang Persimpangan (0, 97.6)
+	var entry_pts: Array[Vector2] = [
+		Vector2(0.0, 81.0),
+		Vector2(-0.95, 86.2),
+		Vector2(0.65, 91.8),
+		Vector2(0.0, 97.8),
 	]
-	for s_idx: int in range(interior_formations.size()):
-		var sp: Vector3 = interior_formations[s_idx] as Vector3
+	_append_cave_tube_segment(st, entry_pts, cave_y, 2.65, 3.35, false)
+
+	# b) Ruang Persimpangan Gua (Kubah Organik di pusat (0.0, 102.5), tinggi 3.75m)
+	_append_cave_dome_shell(st, Vector2(0.0, 102.5), cave_y, 5.35, 3.75)
+
+	# c) Cabang KIRI (+X, Lorong Sesajen / Buntu): (4.7, 102.5) -> (16.4, 106.2)
+	var left_pts: Array[Vector2] = [
+		Vector2(4.6, 102.5),
+		Vector2(9.6, 103.6),
+		Vector2(16.4, 106.2),
+	]
+	_append_cave_tube_segment(st, left_pts, cave_y, 2.20, 3.05, true)
+
+	# d) Cabang TENGAH (+Z, Lorong Rembesan Air / Buntu): (0.0, 107.2) -> (-0.6, 119.2)
+	var mid_pts: Array[Vector2] = [
+		Vector2(0.0, 107.1),
+		Vector2(0.85, 113.0),
+		Vector2(-0.6, 119.2),
+	]
+	_append_cave_tube_segment(st, mid_pts, cave_y, 2.20, 3.00, true)
+
+	# e) Cabang KANAN (-X, Lorong Angin -> Celah Keluar Dukuh Sela!): (-4.7, 102.5) -> (-16.6, 109.0)
+	var right_pts: Array[Vector2] = [
+		Vector2(-4.6, 102.5),
+		Vector2(-10.2, 104.8),
+		Vector2(-16.6, 109.0),
+	]
+	_append_cave_tube_segment(st, right_pts, cave_y, 2.25, 3.15, true)
+
+	st.generate_normals()
+	var cave_mesh: ArrayMesh = st.commit()
+	var shell_body: StaticBody3D = StaticBody3D.new()
+	shell_body.name = "OrganicCaveShell"
+	shell_body.collision_layer = 1
+	shell_body.collision_mask = 0
+	var shell_mi: MeshInstance3D = MeshInstance3D.new()
+	shell_mi.name = "OrganicCaveMesh"
+	shell_mi.mesh = cave_mesh
+	shell_mi.material_override = shell_mat
+	shell_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shell_body.add_child(shell_mi)
+	var shell_cs: CollisionShape3D = CollisionShape3D.new()
+	shell_cs.shape = cave_mesh.create_trimesh_shape()
+	shell_body.add_child(shell_cs)
+	cave_root.add_child(shell_body)
+
+	# 4. Batuan Random di Langit-Langit & Tonjolan Dinding Atas agar lengkungan tidak pernah terlihat mulus/buatan
+	var overhead_rocks: Array = [
+		[Vector3(-0.6, cave_y + 3.05, 84.5), Vector3(1.85, 0.78, 1.55), Vector3(0.18, 0.4, -0.22)],
+		[Vector3(0.8, cave_y + 2.98, 88.8), Vector3(1.65, 0.72, 1.75), Vector3(-0.14, 1.1, 0.20)],
+		[Vector3(-0.9, cave_y + 3.02, 93.8), Vector3(1.90, 0.76, 1.60), Vector3(0.22, 0.7, -0.15)],
+		[Vector3(1.8, cave_y + 3.35, 100.5), Vector3(2.20, 0.85, 1.80), Vector3(-0.16, 0.5, 0.24)],
+		[Vector3(-2.1, cave_y + 3.30, 104.2), Vector3(2.10, 0.82, 1.95), Vector3(0.15, 1.3, -0.18)],
+		[Vector3(0.2, cave_y + 3.45, 102.5), Vector3(1.95, 0.72, 1.85), Vector3(-0.12, 2.1, 0.14)],
+		[Vector3(7.4, cave_y + 2.85, 103.1), Vector3(1.55, 0.68, 1.45), Vector3(0.20, 0.6, 0.18)],
+		[Vector3(12.6, cave_y + 2.80, 104.8), Vector3(1.70, 0.72, 1.55), Vector3(-0.18, 1.4, -0.16)],
+		[Vector3(0.4, cave_y + 2.82, 110.2), Vector3(1.60, 0.68, 1.50), Vector3(0.16, 0.9, -0.22)],
+		[Vector3(-0.3, cave_y + 2.78, 115.6), Vector3(1.75, 0.74, 1.55), Vector3(-0.20, 1.8, 0.16)],
+		[Vector3(-7.6, cave_y + 2.92, 103.6), Vector3(1.65, 0.70, 1.50), Vector3(0.15, 0.8, 0.20)],
+		[Vector3(-12.8, cave_y + 2.88, 106.8), Vector3(1.75, 0.74, 1.60), Vector3(-0.18, 1.5, -0.18)],
+	]
+	for ri: int in range(overhead_rocks.size()):
+		var rd: Array = overhead_rocks[ri]
+		_spawn_rock_formation(cave_root, "CeilingRock_%d" % ri, rd[0] as Vector3, rd[1] as Vector3, rd[2] as Vector3, cave_mat, false)
+
+	# Stalaktit & stalagmit organik di tepi lorong (aman dari jalur tengah agar pemain tidak tersangkut)
+	var stal_spots: Array[Vector3] = [
+		Vector3(-2.1, cave_y, 85.0),
+		Vector3(2.0, cave_y, 90.0),
+		Vector3(-2.0, cave_y, 95.5),
+		Vector3(3.6, cave_y, 99.6),
+		Vector3(-3.6, cave_y, 99.8),
+		Vector3(3.4, cave_y, 105.6),
+		Vector3(-3.4, cave_y, 105.6),
+		Vector3(11.4, cave_y, 102.3),
+		Vector3(1.7, cave_y, 111.2),
+		Vector3(-1.5, cave_y, 116.0),
+		Vector3(-8.8, cave_y, 106.0),
+		Vector3(-13.4, cave_y, 105.6),
+	]
+	for si: int in range(stal_spots.size()):
+		var sp: Vector3 = stal_spots[si]
 		var st_mi: MeshInstance3D = MeshInstance3D.new()
-		st_mi.name = "Stalagmite_%d" % s_idx
+		st_mi.name = "Stalagmite_%d" % si
 		var cone: CylinderMesh = CylinderMesh.new()
-		cone.top_radius = 0.07
-		cone.bottom_radius = 0.42 + float(s_idx % 3) * 0.14
-		cone.height = 1.45 + float(s_idx % 3) * 0.65
+		cone.top_radius = 0.05
+		cone.bottom_radius = 0.28 + float(si % 3) * 0.09
+		cone.height = 0.95 + float(si % 3) * 0.35
 		cone.radial_segments = 7
 		st_mi.mesh = cone
-		st_mi.position = sp + Vector3(0.0, cone.height * 0.45, 0.0)
+		st_mi.position = sp + Vector3(0.0, cone.height * 0.44, 0.0)
 		st_mi.material_override = cave_mat
 		cave_root.add_child(st_mi)
 
 		var top_mi: MeshInstance3D = MeshInstance3D.new()
-		top_mi.name = "Stalactite_%d" % s_idx
+		top_mi.name = "Stalactite_%d" % si
 		var tcone: CylinderMesh = CylinderMesh.new()
-		tcone.top_radius = 0.34
-		tcone.bottom_radius = 0.05
-		tcone.height = 1.35 + float((s_idx + 1) % 3) * 0.55
+		tcone.top_radius = 0.24
+		tcone.bottom_radius = 0.04
+		tcone.height = 0.75 + float((si + 1) % 3) * 0.28
 		tcone.radial_segments = 7
 		top_mi.mesh = tcone
-		top_mi.position = sp + Vector3(0.18, 4.9 - tcone.height * 0.45, -0.18)
+		top_mi.position = sp + Vector3(0.12, 2.95 - tcone.height * 0.45, -0.12)
 		top_mi.material_override = cave_mat
 		cave_root.add_child(top_mi)
 
-	# 6. Ruang Petilasan Dalam (z = 117.5) + Altar Batu Solid + Buku Log Terakhir Pak Darma
-	_spawn_rock_formation(cave_root, "CaveAltar", Vector3(0.0, cave_y + 0.58, 117.5), Vector3(2.3, 1.20, 1.5), Vector3(0.0, 0.05, 0.0), cave_mat, true)
+	# 5. Pusat Persimpangan Gua (0.0, 102.5): Batu Petilasan Rendah + Buku Log & Petunjuk Terakhir Pak Darma
+	_spawn_rock_formation(cave_root, "CaveAltar", Vector3(0.0, cave_y + 0.42, 102.5), Vector3(1.85, 0.88, 1.35), Vector3(0.0, 0.08, 0.0), cave_mat, true)
 	var final_log_it: Interactable = _spawn_interactable(
 		parent, "FinalLogObj", "Ambil Buku Log Terakhir Pak Darma", "ch2_final_log",
-		Vector3(0.0, cave_y + 1.32, 117.5), Vector3(0.65, 0.25, 0.5),
+		Vector3(0.0, cave_y + 0.98, 102.5), Vector3(0.65, 0.25, 0.5),
 		Color(0.84, 0.66, 0.34), "res://assets/models/darma_logbook.glb", true, true
 	)
 	final_log_it.interact_radius = 4.2
-	# Detail Petilasan Gua Labirin (Blender GLB): lingga batu berkain mori di kedua buntu & pengapit altar + remah jejak Pak Darma
-	_try_spawn_glb(cave_root, "res://assets/models/props_ch2/ch2_cave_stone_shrine.glb", Vector3(-2.35, cave_y, 117.8), Vector3(1.12, 1.12, 1.12), 0.35)
-	_try_spawn_glb(cave_root, "res://assets/models/props_ch2/ch2_cave_stone_shrine.glb", Vector3(2.35, cave_y, 117.8), Vector3(1.12, 1.12, 1.12), -0.35)
-	_try_spawn_glb(cave_root, "res://assets/models/props_ch1/ch1_ritual_offering.glb", Vector3(0.0, cave_y + 0.02, 116.1), Vector3(1.35, 1.35, 1.35), 0.0)
-	_try_spawn_glb(cave_root, "res://assets/models/props_ch2/ch2_cave_stone_shrine.glb", Vector3(-12.2, cave_y, 99.0), Vector3(1.05, 1.05, 1.05), PI * 0.5)
-	_try_spawn_glb(cave_root, "res://assets/models/props_ch1/ch1_ritual_offering.glb", Vector3(-11.1, cave_y + 0.02, 99.0), Vector3(1.25, 1.25, 1.25), 0.4)
-	_try_spawn_glb(cave_root, "res://assets/models/props_ch2/ch2_cave_stone_shrine.glb", Vector3(-11.2, cave_y, 117.5), Vector3(1.05, 1.05, 1.05), 0.8)
-	# Remah jejak Pak Darma di tikungan labirin gua (lentera jatuh & tas lapangan)
-	_try_spawn_glb(cave_root, "res://assets/models/props_ch2/ch2_darma_broken_lantern.glb", Vector3(-10.2, cave_y + 0.02, 86.4), Vector3(1.25, 1.25, 1.25), 0.7)
-	_try_spawn_glb(cave_root, "res://assets/models/props_ch2/ch2_polhut_field_pack.glb", Vector3(11.6, cave_y + 0.02, 105.6), Vector3(1.20, 1.20, 1.20), -0.8)
-	ChapterHelpers.apply_prop_cull(cave_root, 48.0, 1.30, 24.0)
+	_try_spawn_glb(cave_root, "res://assets/models/props_ch2/ch2_polhut_field_pack.glb", Vector3(1.35, cave_y + 0.02, 101.9), Vector3(1.12, 1.12, 1.12), -0.65)
 
+	# 6. Penanda Visual 3 Cabang Gua sesuai Petunjuk Pak Darma:
+	# a) Cabang KIRI (+X) = Lorong Sesajen (BUNTU runtuhan batu)
+	_try_spawn_glb(cave_root, "res://assets/models/props_ch2/ch2_cave_stone_shrine.glb", Vector3(5.3, cave_y, 101.4), Vector3(0.95, 0.95, 0.95), -0.45)
+	_try_spawn_glb(cave_root, "res://assets/models/props_ch1/ch1_ritual_offering.glb", Vector3(5.6, cave_y + 0.02, 102.8), Vector3(1.20, 1.20, 1.20), 0.3)
+	_spawn_rock_formation(cave_root, "CaveDeadEndLeft", Vector3(16.0, cave_y + 1.15, 106.1), Vector3(2.8, 2.7, 3.6), Vector3(0.1, 0.3, -0.15), cave_mat, true)
+
+	# b) Cabang TENGAH (+Z) = Lorong Rembesan Air (BUNTU dinding kapur)
+	var puddle_mi: MeshInstance3D = MeshInstance3D.new()
+	puddle_mi.name = "CaveCenterSeepagePuddle"
+	var puddle_cm: CylinderMesh = CylinderMesh.new()
+	puddle_cm.top_radius = 1.65
+	puddle_cm.bottom_radius = 1.65
+	puddle_cm.height = 0.04
+	puddle_cm.radial_segments = 14
+	puddle_mi.mesh = puddle_cm
+	puddle_mi.position = Vector3(0.2, cave_y + 0.03, 109.6)
+	var puddle_mat: StandardMaterial3D = StandardMaterial3D.new()
+	puddle_mat.albedo_color = Color(0.06, 0.09, 0.10, 0.92)
+	puddle_mat.roughness = 0.14
+	puddle_mat.metallic = 0.12
+	puddle_mi.material_override = puddle_mat
+	cave_root.add_child(puddle_mi)
+	_spawn_rock_formation(cave_root, "CaveDeadEndCenter", Vector3(-0.6, cave_y + 1.15, 118.8), Vector3(3.8, 2.7, 2.4), Vector3(-0.1, 0.2, 0.12), cave_mat, true)
+
+	# c) Cabang KANAN (-X) = Lorong Angin bertanda lentera pecah & kain merah Pak Darma -> Celah Keluar Dukuh Sela!
+	_try_spawn_glb(cave_root, "res://assets/models/props_ch2/ch2_darma_broken_lantern.glb", Vector3(-4.9, cave_y + 0.02, 101.6), Vector3(1.22, 1.22, 1.22), 0.75)
+	var stake_mat: StandardMaterial3D = StandardMaterial3D.new()
+	stake_mat.albedo_color = Color(0.28, 0.19, 0.12)
+	stake_mat.roughness = 0.90
+	var cloth_mat: StandardMaterial3D = StandardMaterial3D.new()
+	cloth_mat.albedo_color = Color(0.58, 0.13, 0.11)
+	cloth_mat.roughness = 0.88
+	_spawn_box(cave_root, "DarmaBranchStake", Vector3(-5.25, cave_y + 0.48, 103.55), Vector3(0.09, 0.96, 0.09), stake_mat, false)
+	_spawn_box(cave_root, "DarmaRedClothMarker", Vector3(-5.25, cave_y + 0.80, 103.55), Vector3(0.24, 0.14, 0.12), cloth_mat, false)
+	# Celah tebing sempit dengan rembesan cahaya bulan/kabut luar yang tipis di ujung cabang kanan
+	var sela_light: OmniLight3D = OmniLight3D.new()
+	sela_light.name = "CaveExitSelaLight"
+	sela_light.position = Vector3(-15.2, cave_y + 1.55, 108.6)
+	sela_light.light_color = Color(0.58, 0.65, 0.72)
+	sela_light.light_energy = 0.72
+	sela_light.omni_range = 6.5
+	sela_light.shadow_enabled = false
+	cave_root.add_child(sela_light)
+	var sela_exit_it: Interactable = _spawn_invisible_interactable(
+		parent, "CaveExitToSela", "Keluar Celah Gua Menuju Dukuh Sela", "ch2_cave_exit_sela",
+		Vector3(-15.4, cave_y + 1.15, 108.7), Vector3(2.8, 2.4, 2.8), false, false
+	)
+	sela_exit_it.interact_radius = 4.0
+
+	ChapterHelpers.apply_prop_cull(cave_root, 52.0, 1.30, 26.0)
 
 static func _spawn_cave_wall(
 	parent: Node3D,
@@ -2176,16 +2424,21 @@ static func _spawn_rock_formation(
 	return holder
 
 
-# Slot model & tekstur gore Mini Boss 3 Bioma Bab 2 (siap diganti ke .glb rig baru per bioma kapan saja)
+# Semua Mini Boss 3 Bioma Bab 2 memakai model realistis awal (creepy_monster.glb) dengan skin berbeda per bioma
 const CH2_MINIBOSS_MODEL_PATHS: Dictionary = {
-	1: "res://assets/models/monsters/miniboss_jurang_wood.glb",
-	2: "res://assets/models/monsters/miniboss_rawa_swamp.glb",
-	3: "res://assets/models/monsters/miniboss_rimba_pembalak.glb",
-}
-const CH2_MINIBOSS_GORE_TEXTURES: Dictionary = {
 	1: "",
 	2: "",
 	3: "",
+}
+const CH2_MINIBOSS_GORE_TEXTURES: Dictionary = {
+	1: "res://assets/textures/monsters/miniboss_jurang_akar_gore.jpg",
+	2: "res://assets/textures/monsters/miniboss_rawa_kabut_gore.jpg",
+	3: "res://assets/textures/monsters/miniboss_rimba_pembalak_gore.jpg",
+}
+const CH2_MINIBOSS_SKIN_TINTS: Dictionary = {
+	"res://assets/textures/monsters/miniboss_jurang_akar_gore.jpg": Color(0.92, 0.80, 0.74),
+	"res://assets/textures/monsters/miniboss_rawa_kabut_gore.jpg": Color(0.76, 0.86, 0.78),
+	"res://assets/textures/monsters/miniboss_rimba_pembalak_gore.jpg": Color(0.78, 0.70, 0.66),
 }
 static var _monster_scene_cache: Dictionary = {}
 static var _monster_gore_mat_cache: Dictionary = {}
@@ -2250,8 +2503,8 @@ static func spawn_creepy_monster(parent: Node3D, node_name: String, pos: Vector3
 									else:
 										gore_m = StandardMaterial3D.new()
 									gore_m.albedo_texture = override_tex
-									gore_m.albedo_color = Color.WHITE
-									gore_m.roughness = 0.72
+									gore_m.albedo_color = CH2_MINIBOSS_SKIN_TINTS.get(albedo_tex_override, Color.WHITE) as Color
+									gore_m.roughness = 0.74
 									_monster_gore_mat_cache[cache_k] = gore_m
 								mi.set_surface_override_material(si, gore_m)
 					for ch: Node in cur.get_children():

@@ -276,7 +276,7 @@ static func height_at(x: float, z: float, is_ch2: bool) -> float:
 			trail_dist = minf(trail_dist, ch2_fork_trail_dist(x, z))
 
 		var has_cave: bool = (ch2_biome != 0)
-		var cave_flat: float = (smoothstep(64.0, 80.0, z) * (1.0 - smoothstep(15.5, 22.0, absf(x)))) if has_cave else 0.0
+		var cave_flat: float = (smoothstep(64.0, 80.0, z) * (1.0 - smoothstep(20.5, 27.5, absf(x)))) if has_cave else 0.0
 		var spawn_flat: float = 1.0 - smoothstep(4.0, 11.0, Vector2(x, z + 109.0).length())
 		var off_path: float = smoothstep(1.6, 5.2, trail_dist)
 		var path_factor: float = mix_f(0.28, 1.0, off_path)
@@ -306,10 +306,10 @@ static func height_at(x: float, z: float, is_ch2: bool) -> float:
 		var back_cliff: float = smoothstep(-115.0, -128.0, z) * 11.0
 		var front_mountain: float = 0.0
 		if has_cave:
-			front_mountain = smoothstep(82.0, 124.0, z) * smoothstep(15.5, 32.0, absf(x)) * 15.0
+			front_mountain = smoothstep(82.0, 126.0, z) * smoothstep(20.5, 36.0, absf(x)) * 15.0
 		else:
 			front_mountain = smoothstep(94.0, 124.0, z) * 13.0
-		var far_north_cliff: float = smoothstep(120.0, 129.0, z) * 12.0
+		var far_north_cliff: float = smoothstep(124.0, 132.0, z) * 12.0
 		var border_h: float = maxf(maxf(side_cliff, back_cliff), maxf(front_mountain, far_north_cliff))
 		return hills + biome_offset + border_h * (1.0 - cave_flat * 0.96)
 	else:

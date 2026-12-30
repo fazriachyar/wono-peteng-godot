@@ -1,1 +1,1 @@
-v1.3.142 (v426): fix senter bahu TPS & patroli siang, bebaskan pohon di kayu tumbang, fix papan halte & kaki Sari, rapikan kanopi ruko, voiceline khusus pulang bus Day 4, dan tata ulang hiasan dinding berbingkai + bufet rumah warga
+v427 (v1.3.143 / 430): pakai creepy_monster.glb + skin berbeda untuk 3 bioma (hapus model fantasy 41MB), spawn kembali tepat di mulut cabang persimpangan, geser patok pengarah jalan ke tanah agak kiri, dan rombak gua organik melengkung bercabang dengan jalur ke Dukuh Sela sesuai petunjuk terakhir Pak Darma
