@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, depth_draw_opaque;
+render_mode cull_disabled, depth_draw_opaque, specular_disabled;
 
 // Immersive player-centered opaque grass/fern shader for mobile Tile-Based GPUs (GLES3).
 // - Zero alpha discard -> preserves Early-Z rejection even with thousands of dense blades.

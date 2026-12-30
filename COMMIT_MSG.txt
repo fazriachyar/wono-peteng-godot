@@ -1,1 +1,1 @@
-fix(vulkan): guard zero/NaN canopy normals in cosmo_leaves.gdshader to stop pure-black fog-piercing leaf artifacts & balance darks (v1.3.161)
+fix(vulkan): fix Adreno Schlick-GGX fp16 NaN black foliage patches (Godot #124969) via specular_disabled on foliage shaders (v1.3.162)

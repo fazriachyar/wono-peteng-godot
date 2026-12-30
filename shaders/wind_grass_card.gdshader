@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, specular_disabled;
 
 // PBR-calibrated crisp alpha-tested tropical foliage card shader for Android GLES3.
 // - Calibrated for bright studio botanical textures so daytime grass is rich deep tropical green (zero blowout).

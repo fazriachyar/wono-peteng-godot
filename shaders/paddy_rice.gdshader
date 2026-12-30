@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+render_mode cull_disabled, diffuse_burley, specular_disabled;
 
 // PBR-calibrated Flooded Paddy Rice Shader (Oryza sativa) for ACES daytime sun & Android GLES3.
 // - Natural earthy olive-green desaturation (prevents neon/vibrant green look).

@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, depth_draw_opaque;
+render_mode cull_disabled, depth_draw_opaque, specular_disabled;
 
 // GLES3-safe foliage shader with true RGBA alpha cutout & per-instance color tinting
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap;

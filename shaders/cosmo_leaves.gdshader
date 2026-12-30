@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, specular_disabled;
 
 // Android Vulkan & GLES3 safe two-sided foliage shader for baked CosmoTreeGen canopies.
 // Preserves CosmoTreeGen's baked canopy normals & COLOR.r inner AO, plus drifting cloud shadows & gusting wind.
