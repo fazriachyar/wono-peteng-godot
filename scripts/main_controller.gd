@@ -301,24 +301,12 @@ func _setup_dynamic_sky() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_sky_contribution = 0.78
 	var is_vk_env: bool = GameManager.is_active_vulkan_renderer()
-	env.tonemap_mode = Environment.TONE_MAPPER_AGX if is_vk_env else Environment.TONE_MAPPER_ACES
+	# Gunakan ACES di Vulkan maupun GLES3 agar kontras gelap & tone horor tetap realistis (tidak pucat/kartun seperti AgX + LUT)
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.adjustment_enabled = true
+	env.adjustment_color_correction = null
 	if is_vk_env:
-		env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-		# Filmic S-curve & split-toning 1D LUT di dalam 3D tonemap pass Vulkan (0 extra pass, 0 copy)
-		var lut_grad: Gradient = Gradient.new()
-		lut_grad.offsets = PackedFloat32Array([0.0, 0.22, 0.50, 0.78, 1.0])
-		lut_grad.colors = PackedColorArray([
-			Color(0.015, 0.022, 0.032, 1.0),
-			Color(0.18, 0.20, 0.22, 1.0),
-			Color(0.50, 0.51, 0.50, 1.0),
-			Color(0.81, 0.80, 0.77, 1.0),
-			Color(1.00, 0.99, 0.96, 1.0)
-		])
-		var lut_tex: GradientTexture1D = GradientTexture1D.new()
-		lut_tex.gradient = lut_grad
-		lut_tex.width = 64
-		env.adjustment_color_correction = lut_tex
+		env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.glow_normalized = true
 	env.glow_intensity = 0.28 if is_vk_env else 0.24
 	env.glow_strength = 0.62 if is_vk_env else 0.58
@@ -1897,9 +1885,9 @@ func _update_atmosphere(_delta: float) -> void:
 	var is_vk_atmo: bool = GameManager.is_active_vulkan_renderer()
 	env.fog_sun_scatter = 0.0 if in_cave else lerpf(0.05 if is_vk_atmo else 0.04, (0.24 if is_vk_atmo else 0.18) if is_peaceful_day else (0.18 if is_vk_atmo else 0.14), day_factor)
 	env.fog_aerial_perspective = 0.0 if in_cave else lerpf(0.0, 0.30 if is_vk_atmo else 0.24, day_factor)
-	env.adjustment_contrast = lerpf(1.04, 1.05, day_factor)
-	env.adjustment_saturation = lerpf(0.96, 1.08 if is_peaceful_day else 0.88, day_factor)
-	env.adjustment_brightness = lerpf(1.0, 1.04 if is_peaceful_day else 1.02, day_factor)
+	env.adjustment_contrast = lerpf(1.08, 1.09, day_factor) if is_vk_atmo else lerpf(1.04, 1.05, day_factor)
+	env.adjustment_saturation = lerpf(0.90, 0.95 if is_peaceful_day else 0.84, day_factor) if is_vk_atmo else lerpf(0.96, 1.08 if is_peaceful_day else 0.88, day_factor)
+	env.adjustment_brightness = lerpf(0.98, 1.00 if is_peaceful_day else 0.98, day_factor) if is_vk_atmo else lerpf(1.0, 1.04 if is_peaceful_day else 1.02, day_factor)
 	if _post_fx_mat != null:
 		var pfx_day: float = 0.0 if in_cave else day_factor * (1.0 if is_peaceful_day else 0.92)
 		var pfx_vig: float = lerpf(0.18, 0.05 if is_peaceful_day else 0.20, day_factor)

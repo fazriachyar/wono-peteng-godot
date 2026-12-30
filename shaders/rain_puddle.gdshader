@@ -50,12 +50,12 @@ void fragment() {
 	float ndotv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float fresnel = pow(1.0 - ndotv, 3.4);
 
-	vec3 dark_wet = vec3(0.025, 0.032, 0.042);
-	vec3 refl_col = sky_reflect_color * (1.0 + lightning_boost * 1.45);
-	ALBEDO = mix(dark_wet, refl_col, clamp(fresnel * 0.84 + 0.10, 0.0, 0.92));
-	EMISSION = refl_col * (fresnel * 0.22 + ripple * 0.16 + lightning_boost * 0.32) * wetness;
-	ROUGHNESS = mix(0.035, 0.15, ripple);
-	SPECULAR = 0.92;
-	METALLIC = 0.14;
-	ALPHA = mask * wetness * mix(0.56, 0.86, fresnel);
+	vec3 dark_wet = vec3(0.03, 0.034, 0.038);
+	vec3 refl_col = sky_reflect_color * (0.48 + lightning_boost * 1.20);
+	ALBEDO = mix(dark_wet, refl_col, clamp(fresnel * 0.55 + 0.04, 0.0, 0.62));
+	EMISSION = refl_col * (fresnel * 0.06 + ripple * 0.12 + lightning_boost * 0.26) * wetness;
+	ROUGHNESS = mix(0.08, 0.22, ripple);
+	SPECULAR = 0.55;
+	METALLIC = 0.0;
+	ALPHA = mask * wetness * mix(0.42, 0.72, fresnel);
 }

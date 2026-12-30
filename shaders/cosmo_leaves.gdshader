@@ -39,7 +39,11 @@ void vertex() {
 		float phase = dot(world_position, vec3(0.85, 0.65, 1.15)) * wind_phase_scale;
 		float height_flex = clamp(VERTEX.y * 0.10, 0.15, 1.45);
 		float sway = (1.0 - UV.y * 0.65) * wind_strength * macro_gust * height_flex * wind_wave(TIME * wind_speed, phase);
-		VERTEX += normalize(wind_direction * mat3(MODEL_MATRIX)) * sway;
+		vec3 wdir = wind_direction * mat3(MODEL_MATRIX);
+		float wlen = length(wdir);
+		if (wlen > 0.0001) {
+			VERTEX += (wdir / wlen) * sway;
+		}
 		v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	}
 }
@@ -61,7 +65,8 @@ void fragment() {
 	vec3 leaf_raw = albedo.rgb * tex.rgb * tint_var * cloud_shade;
 	float leaf_lum = dot(leaf_raw, vec3(0.2126, 0.7152, 0.0722));
 	ALBEDO = mix(vec3(leaf_lum), leaf_raw, 0.76) * 0.82;
-	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
+	// Godot 4 cull_disabled sudah membalik NORMAL otomatis untuk sisi belakang; jangan dibalik ganda (bikin daun hitam di Vulkan)
+	NORMAL = normalize(NORMAL);
 	AO = mix(0.22, 1.0, COLOR.r);
 	AO_LIGHT_AFFECT = ao_light_affect;
 	if (!low_quality) {

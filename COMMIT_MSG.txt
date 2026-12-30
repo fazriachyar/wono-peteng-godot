@@ -1,1 +1,1 @@
-feat(vulkan): 60fps visual upgrades - AgX 1D LUT, debanding, AF 8x, PBR sky reflections, SOFT_MEDIUM shadows & zero-copy lens overlay (v1.3.159)
+fix(vulkan): fix black leaves normal double-flip, blue puddle reflections, and restore gritty ACES horror tone (v1.3.160)
