@@ -76,9 +76,9 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 		"res://assets/textures/pbr_props/prop_rusted_iron_normal.png"
 	)
 	var glass_mat: StandardMaterial3D = StandardMaterial3D.new()
-	glass_mat.albedo_color = Color(0.70, 0.84, 0.88, 0.26)
-	glass_mat.roughness = 0.08
-	glass_mat.metallic = 0.10
+	glass_mat.albedo_color = Color(0.16, 0.22, 0.24, 0.44)
+	glass_mat.roughness = 0.24
+	glass_mat.metallic = 0.04
 	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glass_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	glass_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
@@ -2573,16 +2573,26 @@ static func _build_kalirejo_village_life_props(
 	lamp_mat.emission_enabled = true
 	lamp_mat.emission = Color(1.0, 0.88, 0.58)
 	lamp_mat.emission_energy_multiplier = (0.35 if GameManager.world_phase == GameManager.WorldPhase.SILENT else 0.70) if is_ch1_day_mode else 1.85
-	var cloth_mats: Array[StandardMaterial3D] = []
+	var cloth_shader: Shader = ResourceLoader.load("res://shaders/cloth_sway.gdshader") as Shader if ResourceLoader.exists("res://shaders/cloth_sway.gdshader") else null
+	var cloth_mats: Array[Material] = []
 	for col_c: Color in [
-		Color(0.76, 0.18, 0.18), Color(0.22, 0.44, 0.72),
-		Color(0.88, 0.84, 0.74), Color(0.24, 0.54, 0.34),
-		Color(0.82, 0.62, 0.20)
+		Color(0.50, 0.19, 0.18), Color(0.25, 0.35, 0.48),
+		Color(0.68, 0.65, 0.58), Color(0.26, 0.38, 0.27),
+		Color(0.56, 0.45, 0.26)
 	]:
-		var cm: StandardMaterial3D = StandardMaterial3D.new()
-		cm.albedo_color = col_c
-		cm.roughness = 0.88
-		cloth_mats.append(cm)
+		if cloth_shader != null:
+			var sm_c: ShaderMaterial = ShaderMaterial.new()
+			sm_c.shader = cloth_shader
+			sm_c.set_shader_parameter("cloth_color", Color(col_c.r, col_c.g, col_c.b, 1.0))
+			sm_c.set_shader_parameter("wind_strength", 0.075)
+			sm_c.set_shader_parameter("wind_speed", 1.65)
+			cloth_mats.append(sm_c)
+		else:
+			var cm: StandardMaterial3D = StandardMaterial3D.new()
+			cm.albedo_color = col_c
+			cm.roughness = 0.94
+			cm.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+			cloth_mats.append(cm)
 	var pot_mat: StandardMaterial3D = StandardMaterial3D.new()
 	pot_mat.albedo_color = Color(0.62, 0.34, 0.22)
 	pot_mat.roughness = 0.86
@@ -2607,19 +2617,42 @@ static func _build_kalirejo_village_life_props(
 				w_mi.basis = Basis.looking_at((cur_top - prev_top) / w_len, Vector3.UP)
 		prev_top = cur_top
 
-	# --- 2. BENDERA KECIL MERAH-PUTIH MELINTANG DI ATAS GANG KAMPUNG (suasana desa Indonesia hidup!) ---
+	# --- 2. BENDERA KECIL MERAH-PUTIH MELINTANG DI ATAS GANG KAMPUNG (tiang bambu kiri-kanan + tali jelas + berkibar) ---
+	var pen_mesh: PlaneMesh = PlaneMesh.new()
+	pen_mesh.size = Vector2(0.24, 0.26)
+	pen_mesh.subdivide_width = 3
+	pen_mesh.subdivide_depth = 3
+	pen_mesh.orientation = PlaneMesh.FACE_Z
 	for f_idx: int in range(3):
 		var fz: float = [48.5, 76.5, 108.5][f_idx]
 		var gx_f: float = TerrainBuilder.kalirejo_gang_x(fz)
-		var fy: float = TerrainBuilder.height_at(gx_f, fz, false) + 4.35
-		ChapterHelpers.spawn_box(life, "PennantRope_%d" % f_idx, Vector3(gx_f, fy, fz), Vector3(7.6, 0.025, 0.025), wire_mat, false)
+		var g_fy: float = TerrainBuilder.height_at(gx_f, fz, false)
+		var fy: float = g_fy + 4.15
+		ChapterHelpers.spawn_box(life, "PennantPostL_%d" % f_idx, Vector3(gx_f - 3.85, g_fy + 2.15, fz), Vector3(0.09, 4.30, 0.09), dark_wood_mat, false)
+		ChapterHelpers.spawn_box(life, "PennantPostR_%d" % f_idx, Vector3(gx_f + 3.85, g_fy + 2.15, fz), Vector3(0.09, 4.30, 0.09), dark_wood_mat, false)
+		ChapterHelpers.spawn_box(life, "PennantRope_%d" % f_idx, Vector3(gx_f, fy, fz), Vector3(7.75, 0.045, 0.045), wire_mat, false)
 		for bi: int in range(-4, 5):
 			var bx: float = gx_f + float(bi) * 0.78
-			var sag: float = (1.0 - pow(float(bi) / 4.5, 2.0)) * 0.22
-			var f_mat: StandardMaterial3D = cloth_mats[0] if (bi % 2 == 0) else cloth_mats[2]
-			ChapterHelpers.spawn_box(life, "Pennant_%d_%d" % [f_idx, bi + 5], Vector3(bx, fy - 0.16 - sag, fz), Vector3(0.26, 0.28, 0.02), f_mat, false)
+			var f_mat: Material = cloth_mats[0] if (bi % 2 == 0) else cloth_mats[2]
+			var pmi: MeshInstance3D = MeshInstance3D.new()
+			pmi.name = "Pennant_%d_%d" % [f_idx, bi + 5]
+			pmi.mesh = pen_mesh
+			pmi.position = Vector3(bx, fy - 0.14, fz)
+			pmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			pmi.material_override = f_mat
+			life.add_child(pmi)
 
-	# --- 3. 7 JEMURAN BAJU WARNA-WARNI & 8 BANGKU LINCAK HALAMAN DI SEPANJANG GANG ---
+	# --- 3. 7 JEMURAN BAJU KUSAM BERKIBAR & 8 BANGKU LINCAK HALAMAN DI SEPANJANG GANG ---
+	var cloth_plane_short: PlaneMesh = PlaneMesh.new()
+	cloth_plane_short.size = Vector2(0.44, 0.60)
+	cloth_plane_short.subdivide_width = 5
+	cloth_plane_short.subdivide_depth = 5
+	cloth_plane_short.orientation = PlaneMesh.FACE_X
+	var cloth_plane_long: PlaneMesh = PlaneMesh.new()
+	cloth_plane_long.size = Vector2(0.44, 0.76)
+	cloth_plane_long.subdivide_width = 5
+	cloth_plane_long.subdivide_depth = 5
+	cloth_plane_long.orientation = PlaneMesh.FACE_X
 	var laundry_zs: Array[float] = [56.0, 68.5, 81.0, 93.5, 105.0, 117.0, 127.5]
 	for li: int in range(laundry_zs.size()):
 		var lz: float = laundry_zs[li]
@@ -2628,11 +2661,18 @@ static func _build_kalirejo_village_life_props(
 		var ly: float = TerrainBuilder.height_at(lx, lz, false)
 		ChapterHelpers.spawn_box(life, "JemPostA_%d" % li, Vector3(lx, ly + 0.95, lz - 1.45), Vector3(0.08, 1.9, 0.08), dark_wood_mat, true)
 		ChapterHelpers.spawn_box(life, "JemPostB_%d" % li, Vector3(lx, ly + 0.95, lz + 1.45), Vector3(0.08, 1.9, 0.08), dark_wood_mat, true)
-		ChapterHelpers.spawn_box(life, "JemWire_%d" % li, Vector3(lx, ly + 1.78, lz), Vector3(0.025, 0.025, 2.9), wire_mat, false)
+		ChapterHelpers.spawn_box(life, "JemWire_%d" % li, Vector3(lx, ly + 1.78, lz), Vector3(0.03, 0.03, 2.9), wire_mat, false)
 		for ci: int in range(4):
 			var cz: float = lz - 0.95 + float(ci) * 0.64
-			var c_h: float = 0.62 if (ci % 2 == 0) else 0.78
-			ChapterHelpers.spawn_box(life, "Cloth_%d_%d" % [li, ci], Vector3(lx, ly + 1.75 - c_h * 0.5, cz), Vector3(0.04, c_h, 0.44), cloth_mats[(li + ci) % cloth_mats.size()], false)
+			var is_short: bool = (ci % 2 == 0)
+			var c_h: float = 0.60 if is_short else 0.76
+			var cmi: MeshInstance3D = MeshInstance3D.new()
+			cmi.name = "Cloth_%d_%d" % [li, ci]
+			cmi.mesh = cloth_plane_short if is_short else cloth_plane_long
+			cmi.position = Vector3(lx, ly + 1.77 - c_h * 0.5, cz)
+			cmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			cmi.material_override = cloth_mats[(li + ci) % cloth_mats.size()]
+			life.add_child(cmi)
 
 	var lincak_top_mat: StandardMaterial3D = wood_mat
 	var lincak_leg_mat: StandardMaterial3D = dark_wood_mat

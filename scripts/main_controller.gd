@@ -8074,8 +8074,10 @@ func _update_day4_kalirejo_companions(delta: float) -> void:
 				_day4_min_obj_dist = obj_dist
 			elif obj_dist < _day4_min_obj_dist:
 				_day4_min_obj_dist = obj_dist
-			var off_north: bool = p_pos.z < 33.5
-			var drifted_away: bool = obj_dist > (_day4_min_obj_dist + 13.5) and obj_dist > 18.0
+			var off_north: bool = p_pos.z < 18.0
+			var gang_cx: float = TerrainBuilder.kalirejo_gang_x(clampf(p_pos.z, 36.0, 152.0))
+			var off_corridor: bool = absf(p_pos.x - gang_cx) > 16.5
+			var drifted_away: bool = off_corridor and obj_dist > (_day4_min_obj_dist + 16.0) and obj_dist > 22.0
 			if (off_north or drifted_away) and _day4_offroute_cd <= 0.0:
 				_day4_offroute_cd = 18.0
 				_day4_min_obj_dist = obj_dist

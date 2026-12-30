@@ -1395,6 +1395,8 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 
 
 func _spawn_foraging_items(rng: RandomNumberGenerator, is_ch2: bool) -> void:
+	if not is_ch2 and GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone != GameManager.Ch1SubZone.POS_SEKTOR_IV:
+		return
 	var items_catalog: Array[Dictionary] = [
 		{"id": "berry", "label": "Berry Hutan", "color": Color(0.62, 0.11, 0.19)},
 		{"id": "mushroom", "label": "Jamur Liar", "color": Color(0.76, 0.62, 0.42)},

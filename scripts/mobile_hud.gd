@@ -2416,8 +2416,8 @@ void fragment() {
 	_notif_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_notif_panel.offset_left = -240
 	_notif_panel.offset_right = 240
-	_notif_panel.offset_top = 98
-	_notif_panel.offset_bottom = 162
+	_notif_panel.offset_top = 122
+	_notif_panel.offset_bottom = 186
 	_notif_panel.visible = false
 	_notif_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_notif_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.04, 0.045, 0.06, 0.86), Color(1.0, 1.0, 1.0, 0.22), 8, 1))

@@ -1,1 +1,1 @@
-fix+polish: alpha-textured falling leaves, weathered asphalt & stripes, Pos Sektor IV roof gap & interior shadows/indoor audio muffle, stronger grass parting, plus Debug HUD time/weather switcher (v1.3.165)
+fix(kalirejo+hud): fix notif panel overlapping objective text, Jaka/Sari false off-route warnings, weathered swaying clotheslines & grounded pennant posts, dusty Kalirejo glass, disable forest forage in village, and hide Mas Pardi prompt after busi collected (v1.3.166)

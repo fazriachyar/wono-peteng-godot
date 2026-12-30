@@ -17,9 +17,9 @@ static func _get_cached_mats() -> Dictionary:
 	if not _mat_cache.is_empty():
 		return _mat_cache
 	var glass_mat: StandardMaterial3D = StandardMaterial3D.new()
-	glass_mat.albedo_color = Color(0.72, 0.85, 0.90, 0.26)
-	glass_mat.roughness = 0.08
-	glass_mat.metallic = 0.10
+	glass_mat.albedo_color = Color(0.16, 0.22, 0.24, 0.44)
+	glass_mat.roughness = 0.24
+	glass_mat.metallic = 0.04
 	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glass_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	glass_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY

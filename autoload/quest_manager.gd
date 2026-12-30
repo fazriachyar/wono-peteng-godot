@@ -3382,7 +3382,9 @@ func is_action_available(action_id: String) -> bool:
 			return day == 6 and ch1_day3_supplies_packed and not ch1_torn_pages_found
 		"ch1_bus_to_desa":
 			return day == 4 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.POS_SEKTOR_IV and get_day4_extra_log_count() >= 2 and not ch1_day4_desa_visited
-		"npc_talk_slamet", "npc_talk_karno", "npc_talk_teguh", "npc_talk_wiro", "npc_talk_udin", "npc_talk_dimas", "npc_talk_agus", "kalirejo_quest_sumur", "kalirejo_quest_lincak", "kalirejo_quest_sawah", "npc_talk_bu_ratna", "npc_talk_mbak_rini", "npc_talk_mbak_tari", "npc_talk_pak_hendro", "npc_talk_mas_agus", "npc_talk_bang_dedi", "npc_talk_bu_yanti", "npc_talk_pak_budi", "npc_talk_mbah_suro", "npc_talk_mbak_lastri", "npc_talk_mas_dani", "npc_talk_pak_eko", "npc_talk_bu_ningsih", "npc_talk_bu_minah", "npc_talk_pak_tarno", "npc_talk_kang_ujang", "kalirejo_sela_road_sign", "kalirejo_house_loot_rupiah", "kalirejo_house_loot_bandage", "kalirejo_house_loot_battery":
+		"kalirejo_quest_sawah":
+			return not ch1_busi_collected
+		"npc_talk_slamet", "npc_talk_karno", "npc_talk_teguh", "npc_talk_wiro", "npc_talk_udin", "npc_talk_dimas", "npc_talk_agus", "kalirejo_quest_sumur", "kalirejo_quest_lincak", "npc_talk_bu_ratna", "npc_talk_mbak_rini", "npc_talk_mbak_tari", "npc_talk_pak_hendro", "npc_talk_mas_agus", "npc_talk_bang_dedi", "npc_talk_bu_yanti", "npc_talk_pak_budi", "npc_talk_mbah_suro", "npc_talk_mbak_lastri", "npc_talk_mas_dani", "npc_talk_pak_eko", "npc_talk_bu_ningsih", "npc_talk_bu_minah", "npc_talk_pak_tarno", "npc_talk_kang_ujang", "kalirejo_sela_road_sign", "kalirejo_house_loot_rupiah", "kalirejo_house_loot_bandage", "kalirejo_house_loot_battery":
 			return true
 		"day4_talk_sari_jaka":
 			return (day == 4 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA and not ch1_day4_desa_visited) or (day == 5 and (GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA or GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS) and ch1_day5_darma_desk_checked and not ch1_day5_warned_sari_jaka)
