@@ -725,10 +725,10 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	else:
 		if GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA:
 			if GameManager.current_day == 6:
-				# Hari 6 (UNEASY): Bima memotong jalan kaki lewat jalur hutan & muncul di pematang sawah kaki Gunung Sela menghadap utara ke Desa Kalirejo!
-				var d6_rx: float = TerrainBuilder.kalirejo_gang_x(140.0) + sin((187.5 - 140.0) * 0.085) * 1.45
-				var d6_ry: float = TerrainBuilder.height_at(d6_rx, 187.5, false)
-				player.teleport_to(Vector3(d6_rx, d6_ry + 0.14, 187.5), PI)
+				# Hari 6 (UNEASY): Bima keluar dari gerbang kayu jalur setapak di bahu barat pematang, langsung menghadap UTARA (-Z = yaw 0.0) ke Desa Kalirejo!
+				var d6_rx: float = TerrainBuilder.kalirejo_gang_x(140.0) + sin((187.4 - 140.0) * 0.085) * 1.45 - 1.35
+				var d6_ry: float = TerrainBuilder.height_at(d6_rx, 187.4, false)
+				player.teleport_to(Vector3(d6_rx, d6_ry + 0.14, 187.4), 0.0)
 				GameManager.push_notification("Pematang Sawah Kaki Gunung Sela", "Bima: \"Akhirnya tembus ke pematang sawah Kalirejo lewat jalur gunung. Kok sepi banget ya... Coba datangi rumah-rumah warga di dalam gang.\"", 7.5)
 			else:
 				var dy_s: float = TerrainBuilder.height_at(0.0, 28.0, false)
@@ -741,13 +741,15 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 				GameManager.ch1_trail_from_kalirejo = false
 				var mts_x: float = TerrainBuilder.ch1_mountain_trail_x(82.5)
 				var mts_y: float = TerrainBuilder.height_at(mts_x, 82.5, false)
-				player.teleport_to(Vector3(mts_x, mts_y + 0.16, 82.5), PI)
+				# Menghadap UTARA (-Z = yaw 0.0) pulang naik menuju Pos Sektor IV
+				player.teleport_to(Vector3(mts_x, mts_y + 0.16, 82.5), 0.0)
 				AudioManager.play_voice("res://assets/audio/voice/voice_ch1_day6_trail_return.ogg", 0.0)
 				GameManager.push_notification("Jalur Setapak Gunung (Arah Pos)", "Bima: \"Lumayan nanjak lagi baliknya lewat punggung bukit sama lembah kali. Aku harus cepat sampai pos sebelum hari mulai gelap.\"", 9.5)
 			else:
 				var mtn_x: float = TerrainBuilder.ch1_mountain_trail_x(-82.5)
 				var mtn_y: float = TerrainBuilder.height_at(mtn_x, -82.5, false)
-				player.teleport_to(Vector3(mtn_x, mtn_y + 0.16, -82.5), 0.0)
+				# Menghadap SELATAN (+Z = yaw PI) turun menyusuri jalur menuju Desa Kalirejo
+				player.teleport_to(Vector3(mtn_x, mtn_y + 0.16, -82.5), PI)
 				AudioManager.play_voice("res://assets/audio/voice/voice_ch1_day6_trail_outbound.ogg", 0.0)
 				GameManager.push_notification("Jalur Setapak Gunung ke Kalirejo", "Bima: \"Jalan setapaknya lumayan curam turun ke lembah kali, habis itu naik punggung bukit lagi ke arah pematang sawah Kalirejo. Aku ikuti saja patok-patok kayunya.\"", 11.0)
 		elif GameManager.ch1_return_from_shortcut:

@@ -1,1 +1,1 @@
-v451 (v1.3.167): Menu debug main menu lengkap 29 map & sub-zone (termasuk Kaki Gunung Kalirejo) + fix sinyal set_debug_hour
+v452 (v1.3.168): Selaraskan transisi & arah spawn Jalur Setapak <-> Desa Kalirejo, fix pohon/sungai/jembatan lembah, kunci pintu & kosongkan NPC luar Desa Kalirejo Hari 6

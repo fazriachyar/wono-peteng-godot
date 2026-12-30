@@ -1253,9 +1253,9 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 	else:
 		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.JALUR_SETAPAK_KALIREJO:
 			var mt_td: float = absf(x - TerrainBuilder.ch1_mountain_trail_x(z))
-			if z > -94.0 and z < 94.0 and mt_td < 3.25:
+			if z > -94.0 and z < 94.0 and mt_td < 4.25:
 				return true
-			if absf(z + 8.0) < 5.2 and absf(x - TerrainBuilder.ch1_mountain_trail_x(-8.0)) < 16.0:
+			if absf(z + 8.0) < 10.5 and absf(x - TerrainBuilder.ch1_mountain_trail_x(-8.0)) < 22.0:
 				return true
 			if Vector2(x - TerrainBuilder.ch1_mountain_trail_x(-87.0), z + 87.0).length() < 5.5:
 				return true

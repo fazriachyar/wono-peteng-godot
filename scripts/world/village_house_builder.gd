@@ -350,7 +350,11 @@ static func build_house(
 			[{"cz": 0.20, "w": 1.16, "sill": 0.0, "h": door_h, "window": false}],
 			wall_ext_m, wood_m, glass_m
 		)
-		WorldBuilder._spawn_hinged_door(h, "SideDoor", "Pintu Samping Rumah", Vector3(half_w, fy, 0.20 - 0.56), 1.12, door_h - 0.02, -PI * 0.5, 92.0, door_m, wood_m)
+		var is_d6_locked_s: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA and GameManager.current_day == 6)
+		if is_d6_locked_s:
+			WorldBuilder._spawn_box(h, "SideDoorLocked", Vector3(half_w, fy + door_h * 0.5, 0.20), Vector3(0.09, door_h - 0.02, 1.14), door_m, true)
+		else:
+			WorldBuilder._spawn_hinged_door(h, "SideDoor", "Pintu Samping Rumah", Vector3(half_w, fy, 0.20 - 0.56), 1.12, door_h - 0.02, -PI * 0.5, 92.0, door_m, wood_m)
 		WorldBuilder._spawn_walkable_ramp(h, "SideDoorRamp", Vector3(half_w + 1.05, -0.05, 0.20), Vector3(half_w + 0.04, fy + 0.01, 0.20), 1.35)
 	elif v == 4:
 		WorldBuilder._spawn_box(h, "WallRightSolid", Vector3(half_w, fy + hw * 0.5, 0.0), Vector3(wt, hw, bd), wall_ext_m, true)
@@ -361,9 +365,21 @@ static func build_house(
 			wall_ext_m, wood_m, glass_m
 		)
 
-	var main_lbl: String = "Pintu Utama Rumah" if not is_abandoned else "Pintu Rumah Kosong"
-	WorldBuilder._spawn_hinged_door(h, "MainDoor", main_lbl, Vector3(main_door_x - door_w * 0.5 + 0.02, fy, half_d), door_w - 0.04, door_h - 0.02, 0.0, -95.0, door_m, wood_m)
-	WorldBuilder._spawn_hinged_door(h, "BackDoor", "Pintu Belakang Rumah", Vector3(back_door_x - 0.59, fy, -half_d), 1.18, door_h - 0.02, 0.0, 95.0, door_m, wood_m)
+	var is_d6_kalirejo_locked: bool = (GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA and GameManager.current_day == 6)
+	if is_d6_kalirejo_locked:
+		# Hari 6: seluruh rumah warga Desa Kalirejo dikunci rapat dari dalam; ketuk pintu utama untuk memicu progres investigasi
+		WorldBuilder._spawn_box(h, "MainDoorLocked", Vector3(main_door_x, fy + door_h * 0.5, half_d), Vector3(door_w - 0.02, door_h - 0.02, 0.09), door_m, true)
+		WorldBuilder._spawn_box(h, "BackDoorLocked", Vector3(back_door_x, fy + door_h * 0.5, -half_d), Vector3(1.20, door_h - 0.02, 0.09), door_m, true)
+		var knock_act: String = "day6_knock_house_1" if pos.z >= 105.0 else ("day6_knock_house_2" if pos.z >= 72.0 else "day6_knock_house_3")
+		var knock_lbl: String = "Ketuk Pintu Rumah Warga Selatan (Terkunci)" if pos.z >= 105.0 else ("Ketuk Pintu Rumah Warga Tengah Gang (Terkunci)" if pos.z >= 72.0 else "Ketuk Pintu Rumah Warga Dekat Warung (Terkunci)")
+		WorldBuilder._spawn_invisible_interactable(
+			h, "Day6LockedDoorKnock", knock_lbl, knock_act,
+			Vector3(main_door_x, fy + 1.15, half_d + 0.35), Vector3(1.75, 2.25, 1.15), false, false
+		)
+	else:
+		var main_lbl: String = "Pintu Utama Rumah" if not is_abandoned else "Pintu Rumah Kosong"
+		WorldBuilder._spawn_hinged_door(h, "MainDoor", main_lbl, Vector3(main_door_x - door_w * 0.5 + 0.02, fy, half_d), door_w - 0.04, door_h - 0.02, 0.0, -95.0, door_m, wood_m)
+		WorldBuilder._spawn_hinged_door(h, "BackDoor", "Pintu Belakang Rumah", Vector3(back_door_x - 0.59, fy, -half_d), 1.18, door_h - 0.02, 0.0, 95.0, door_m, wood_m)
 
 	# 3. Beranda Depan Berkolom & Berpagar
 	var col_xs: Array[float] = [-half_w + 0.22, -1.35, 1.35, half_w - 0.22]

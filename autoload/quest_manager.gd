@@ -3375,7 +3375,7 @@ func is_action_available(action_id: String) -> bool:
 		"day6_knock_house_3":
 			return day == 6 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA and not ch1_day6_houses_checked.has("house_3")
 		"day6_return_post_shortcut":
-			return day == 6 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA and ch1_day6_kalirejo_checked and not ch1_day6_returned_post
+			return day == 6 and GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA and not ch1_day6_returned_post
 		"pack_emergency_supplies":
 			return day == 6 and ch1_day6_returned_post and not ch1_day3_supplies_packed
 		"read_torn_pages":
@@ -4541,7 +4541,7 @@ func handle_story_action(action_id: String) -> bool:
 			GameManager.save_game()
 			return true
 		"day6_return_post_shortcut":
-			if GameManager.current_day != 6 or not ch1_day6_kalirejo_checked or ch1_day6_returned_post:
+			if GameManager.current_day != 6 or ch1_day6_returned_post:
 				return false
 			GameManager.ch1_trail_from_kalirejo = true
 			GameManager.hour_of_day = clampf(GameManager.hour_of_day + 0.10, 11.0, 16.5)

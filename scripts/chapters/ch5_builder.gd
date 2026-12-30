@@ -751,7 +751,7 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 	_build_kalirejo_living_landscape(hq_root, placed_buildings, is_ch1_day_mode, bark_mat, dark_wood_mat, wood_mat, ch5_roof_w, west_door_zs, east_door_zs, well_z)
 	if is_ch1_day_mode:
 		_build_kalirejo_village_life_props(hq_root, is_ch1_day_mode, dark_wood_mat, wood_mat, conc_mat, bark_mat, lincak_spots)
-	if is_ch1_day_mode:
+	if is_ch1_day_mode and GameManager.current_day != 6:
 		_spawn_kalirejo_living_npcs(hq_root, ch1_sub_npcs, well_x, well_z, lincak_spots)
 
 	if is_ch1_day_mode:
@@ -788,9 +788,11 @@ static func build_hq_complex(world_root: Node3D, is_ch1_day_mode: bool) -> Dicti
 			ch1_sub_npcs["jaka"] = jaka_d
 			ch1_sub_npcs["sari"] = sari_d
 
-		# 5 NPC Warga & Penjaga Warung Desa Kalirejo (Hari 4 & 5) — berpindah posisi pada Hari 5 agar desa terasa dinamis
+		# 5 NPC Warga & Penjaga Warung Desa Kalirejo (Hari 4 & 5 saja; Hari 6 desa sunyi total & warga mengunci diri di dalam rumah)
 		var kalirejo_cast: Array[Dictionary] = []
-		if GameManager.current_day >= 5:
+		if GameManager.current_day == 6:
+			kalirejo_cast = []
+		elif GameManager.current_day >= 5:
 			kalirejo_cast = [
 				{"name": "NPC_PakSlamet_Warung", "glb": "res://assets/models/npcs/npc_pak_slamet.glb", "pos": Vector3(2.15, warung_floor_y, 39.35), "yaw": 165.0, "anim": "Idle", "pool": PackedStringArray(["Idle", "Idle_FoldArms", "PickUp_Table", "Interact"]), "talk": "Idle_Talking", "prompt": "Bicara dengan Pak Slamet (Penjaga Warung)", "act": "npc_talk_slamet"},
 				{"name": "NPC_BuRatna_Warga", "glb": "res://assets/models/npcs/npc_bu_ratna.glb", "pos": Vector3(2.6, warung_floor_y, 38.18), "yaw": 180.0, "anim": "Sitting_Idle", "pool": PackedStringArray(["Sitting_Idle"]), "talk": "Sitting_Talking", "prompt": "Bicara dengan Bu Ratna (Warga Kalirejo)", "act": "npc_talk_bu_ratna"},
@@ -2222,24 +2224,30 @@ static func _build_kalirejo_living_landscape(
 		Vector3(2.15, 1.32, -1.35), Vector3(1.4, 1.6, 1.2), null, false, false
 	)
 	if is_ch1_day_mode and GameManager.current_day == 6:
+		# Gerbang kayu 2 tiang Jalur Setapak Pos Sektor IV di bahu barat pematang (selaras visual dengan gerbang selatan map Jalur Setapak Kalirejo, terpisah dari portal batu Dukuh Sela!)
+		var trail_gate: Node3D = Node3D.new()
+		trail_gate.name = "KalirejoMountainTrailGate"
+		trail_gate.position = Vector3(-3.85, 0.0, -1.65)
+		trail_gate.rotation_degrees.y = -32.0
+		border_root.add_child(trail_gate)
+		ChapterHelpers.spawn_box(trail_gate, "TrailGatePostL", Vector3(-1.45, 0.90, 0.0), Vector3(0.14, 1.85, 0.14), wood_mat, true)
+		ChapterHelpers.spawn_box(trail_gate, "TrailGatePostR", Vector3(1.45, 0.90, 0.0), Vector3(0.14, 1.85, 0.14), wood_mat, true)
+		ChapterHelpers.spawn_box(trail_gate, "TrailGateSignBoard", Vector3(1.45, 1.48, -0.10), Vector3(0.92, 0.36, 0.06), wood_mat, false)
+		var tg_lbl: Label3D = Label3D.new()
+		tg_lbl.name = "TrailGateSignLabel"
+		tg_lbl.text = "Pos Sektor IV\n(Jalur Setapak Gunung)"
+		tg_lbl.font_size = 18
+		tg_lbl.pixel_size = 0.0033
+		tg_lbl.modulate = Color(0.92, 0.88, 0.76)
+		tg_lbl.outline_size = 4
+		tg_lbl.outline_modulate = Color(0.08, 0.08, 0.08)
+		tg_lbl.position = Vector3(1.45, 1.48, -0.14)
+		tg_lbl.rotation_degrees.y = 180.0
+		trail_gate.add_child(tg_lbl)
 		ChapterHelpers.spawn_interactable(
-			border_root, "Day6ShortcutReturnObj", "Kembali ke Pos Sektor IV (Jalur Setapak Kaki Gunung Sela)", "day6_return_post_shortcut",
-			Vector3(0.0, 1.15, -0.35), Vector3(3.2, 2.2, 1.6), null, false, false
+			trail_gate, "Day6ShortcutReturnObj", "Kembali ke Jalur Setapak Gunung (Pos Sektor IV)", "day6_return_post_shortcut",
+			Vector3(0.0, 1.15, -0.25), Vector3(3.2, 2.3, 2.0), null, false, false
 		)
-		# 3 Pintu Rumah Warga Terkunci Rapat di Gang Kampung Kalirejo (Hari 6 UNEASY)
-		var d6_houses: Array[Dictionary] = [
-			{"name": "Day6HouseKnock_1", "z": 116.0, "side": -4.2, "prompt": "Ketuk Pintu Rumah Warga Selatan (Terkunci)", "act": "day6_knock_house_1"},
-			{"name": "Day6HouseKnock_2", "z": 86.0, "side": 4.2, "prompt": "Ketuk Pintu Rumah Warga Tengah Gang (Terkunci)", "act": "day6_knock_house_2"},
-			{"name": "Day6HouseKnock_3", "z": 60.0, "side": -4.2, "prompt": "Ketuk Pintu Rumah Warga Dekat Warung (Terkunci)", "act": "day6_knock_house_3"},
-		]
-		for d6h: Dictionary in d6_houses:
-			var hz6: float = float(d6h["z"])
-			var hx6: float = TerrainBuilder.kalirejo_gang_x(hz6) + float(d6h["side"])
-			var hy6: float = TerrainBuilder.height_at(hx6, hz6, false)
-			ChapterHelpers.spawn_interactable(
-				land, str(d6h["name"]), str(d6h["prompt"]), str(d6h["act"]),
-				Vector3(hx6, hy6 + 1.15, hz6), Vector3(2.6, 2.2, 2.6), null, false, false
-			)
 
 	# --- 4. PARALLAX 3D AAA: LAYER 2 PERBUKITAN KAKI GUNUNG + LAYER 3 GUNUNG SELA 3D EROSI HIDROLIK ---
 	var m_shader: Shader = ResourceLoader.load("res://shaders/distant_mountain.gdshader") as Shader
