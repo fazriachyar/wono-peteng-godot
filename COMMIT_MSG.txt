@@ -1,1 +1,1 @@
-fix(vulkan): unlock 60fps mobile Swappy, disable Android Vulkan HDR glow & screen_texture MSAA stall (v1.3.157)
+fix(vulkan): disable Android Swappy auto-30fps pacing & mobile VSync FIFO lock, auto-migrate override.cfg (v1.3.158)

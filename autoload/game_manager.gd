@@ -218,6 +218,7 @@ var _stats_emit_accum: float = 0.0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_check_renderer_boot_guard()
+	_ensure_vulkan_override_pacing()
 	if get_tree() != null:
 		get_tree().quit_on_go_back = false
 	DisplayServer.screen_set_keep_on(true)
@@ -1198,6 +1199,39 @@ func get_renderer_short_label() -> String:
 	return base
 
 
+func _ensure_vulkan_override_pacing() -> void:
+	if not OS.has_feature("android"):
+		return
+	if FileAccess.file_exists(RENDERER_BOOT_GUARD_PATH):
+		return
+	if not FileAccess.file_exists(RENDERER_OVERRIDE_PATH):
+		return
+	var ov: ConfigFile = ConfigFile.new()
+	if ov.load(RENDERER_OVERRIDE_PATH) != OK:
+		return
+	if str(ov.get_value("rendering", "renderer/rendering_method.mobile", "")) != "mobile":
+		return
+	var changed: bool = false
+	if int(ov.get_value("application", "run/max_fps.mobile", 0)) != 60:
+		ov.set_value("application", "run/max_fps.mobile", 60)
+		changed = true
+	if bool(ov.get_value("display", "window/frame_pacing/android/enable_frame_pacing", true)) != false:
+		ov.set_value("display", "window/frame_pacing/android/enable_frame_pacing", false)
+		changed = true
+	if int(ov.get_value("display", "window/frame_pacing/android/swappy_mode", -1)) != 0:
+		ov.set_value("display", "window/frame_pacing/android/swappy_mode", 0)
+		changed = true
+	if int(ov.get_value("display", "window/vsync/vsync_mode.mobile", -1)) != 0:
+		ov.set_value("display", "window/vsync/vsync_mode.mobile", 0)
+		changed = true
+	if changed:
+		ov.save(RENDERER_OVERRIDE_PATH)
+		# Restart 1x agar engine boot ulang membaca override.cfg tanpa Swappy 30 FPS lock
+		if get_tree() != null:
+			OS.set_restart_on_exit(true)
+			get_tree().quit()
+
+
 func apply_renderer_override(target_id: String, restart_now: bool = true) -> void:
 	var want_vulkan: bool = (target_id == "mobile")
 	if want_vulkan:
@@ -1206,6 +1240,9 @@ func apply_renderer_override(target_id: String, restart_now: bool = true) -> voi
 		ov.set_value("rendering", "renderer/rendering_method.mobile", "mobile")
 		ov.set_value("rendering", "rendering_device/driver.android", "vulkan")
 		ov.set_value("application", "run/max_fps.mobile", 60)
+		ov.set_value("display", "window/frame_pacing/android/enable_frame_pacing", false)
+		ov.set_value("display", "window/frame_pacing/android/swappy_mode", 0)
+		ov.set_value("display", "window/vsync/vsync_mode.mobile", 0)
 		ov.save(RENDERER_OVERRIDE_PATH)
 		var guard: ConfigFile = ConfigFile.new()
 		guard.set_value("guard", "pending_vulkan", true)
@@ -1557,6 +1594,8 @@ func apply_runtime_graphics() -> void:
 			vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
 			vp.fsr_sharpness = 0.2
 			if is_android:
+				DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+				Engine.max_fps = clampi(gfx_max_fps, 24, 120)
 				RenderingServer.directional_shadow_atlas_set_size(2048 if gfx_preset == "tinggi" else 1024, false)
 				RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW)
 				RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW)

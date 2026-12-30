@@ -1007,7 +1007,9 @@ func _build_report_text() -> String:
 		"ON" if GameManager.gfx_low_fx else "OFF",
 		GameManager.gfx_grass_distance
 	])
-	lines.append("Pipeline 3D   : MSAA %s | Scale %s | Glow %s | PostFX %s" % [live_msaa, live_fsr, live_glow, live_pfx])
+	var live_swappy: String = "ON" if bool(ProjectSettings.get_setting("display/window/frame_pacing/android/enable_frame_pacing", true)) else "OFF"
+	var live_vsync: int = DisplayServer.window_get_vsync_mode()
+	lines.append("Pipeline 3D   : MSAA %s | Scale %s | Glow %s | PostFX %s | Swappy %s | VSync %d" % [live_msaa, live_fsr, live_glow, live_pfx, live_swappy, live_vsync])
 	lines.append("Total Skenario: %d Map / Skenario" % _stage_results.size())
 	lines.append("------------------------------------------------------------")
 
