@@ -7527,7 +7527,9 @@ func _on_subzone_escape_triggered(zone_key: String) -> void:
 			dst = Vector3(2.6, TerrainBuilder.height_at(2.6, -36.6, false) + 0.22, -36.6)
 			yaw = 0.0
 	player.teleport_to(dst, yaw)
-	if player.has_method("_play_tps_action"):
+	if player.has_method("play_climb_top"):
+		player.call("play_climb_top")
+	elif player.has_method("_play_tps_action"):
 		player.call("_play_tps_action", "roll", 0.72, 1.85, 0.28)
 	GameManager.push_notification("Rute Kabur Belakang", "Berhasil melompat keluar lewat jalur belakang!", 3.2)
 

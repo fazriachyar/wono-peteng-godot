@@ -1,1 +1,1 @@
-v1.3.148 (v432): RE4 door barricade & rear escape routes (Ch3/Ch4/Ch5), TPS stone-throw OverhandThrow anim, icon-only HUD buttons & breath/pause layout fix
+v1.3.149 (v433): Integrate 5 Mixamo TPS anims for Bima (bima_extra_anims.glb: stand-up then throw_object, hit_react, dying_backwards, climb_top, climb_ladder)

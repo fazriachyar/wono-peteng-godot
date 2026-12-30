@@ -91,6 +91,11 @@ var _los_exclude: Array[RID] = []
 
 # Third-Person Mode (Resident Evil 4 Remake over-the-shoulder)
 const BIMA_TPS_GLB_PATH: String = "res://assets/models/bima_tps.glb"
+const BIMA_EXTRA_ANIMS_GLB_PATH: String = "res://assets/models/bima_extra_anims.glb"
+var is_climbing_ladder: bool = false
+var _pending_stone_throw: bool = false
+var _pending_stone_throw_phase: int = 0
+var _pending_stone_throw_timer: float = 0.0
 var _tps_root: Node3D = null
 var _tps_model: Node3D = null
 var _tps_anim: AnimationPlayer = null
@@ -234,6 +239,7 @@ func _ready() -> void:
 	GameManager.horror_pulse.connect(_on_horror_pulse)
 	GameManager.chapter_changed.connect(_on_chapter_changed)
 	GameManager.graphics_settings_changed.connect(_on_graphics_settings_changed)
+	GameManager.player_damaged.connect(_on_player_damaged)
 	_tps_blend = 1.0 if GameManager.third_person_camera else 0.0
 	_apply_flashlight_state()
 	_sync_camera_perspective()
@@ -636,7 +642,7 @@ func set_virtual_focus_flashlight(active: bool) -> void:
 
 
 func throw_distraction_stone() -> bool:
-	if GameManager.state != GameManager.GameState.PLAYING or input_locked or _phone_open:
+	if GameManager.state != GameManager.GameState.PLAYING or input_locked or _phone_open or _pending_stone_throw:
 		return false
 	# Hanya boleh melempar batu saat sneak dalam kondisi diam (tidak berlari / sneak berjalan)
 	if not is_sneaking or is_moving_input() or Vector2(velocity.x, velocity.z).length_squared() > 0.04:
@@ -644,25 +650,88 @@ func throw_distraction_stone() -> bool:
 	if GameManager.stone_throw_cooldown > 0.0:
 		return false
 	GameManager.stone_throw_cooldown = 4.0
+	if GameManager.third_person_camera and _tps_anim != null and _tps_anim.has_animation(&"throw_object"):
+		_tps_world_body_yaw = rotation.y
+		_tps_body_yaw_ready = true
+		# Tidak ada animasi crouch-throw: berdiri dulu dari crouch, lalu lempar batu
+		if is_sneaking:
+			is_sneaking = false
+			_tps_was_sneaking = false
+			_pending_stone_throw = true
+			_pending_stone_throw_phase = 1
+			_pending_stone_throw_timer = 0.28
+			if _tps_anim.has_animation(&"pistol_kneel_to_stand"):
+				_play_tps_action("pistol_kneel_to_stand", 0.34, 2.40, 0.0)
+		else:
+			_pending_stone_throw = true
+			_pending_stone_throw_phase = 2
+			_pending_stone_throw_timer = 0.46
+			_play_tps_action("throw_object", 1.35, 2.45, 0.42)
+		return true
+	_release_distraction_stone_projectile()
+	return true
+
+
+func _release_distraction_stone_projectile() -> void:
 	var cam_basis: Basis = camera.global_transform.basis
 	var fwd: Vector3 = (-cam_basis.z).normalized()
 	var throw_origin: Vector3 = camera.global_position + fwd * 0.55 + Vector3(0.0, -0.12, 0.0)
 	if GameManager.third_person_camera:
 		_tps_world_body_yaw = rotation.y
 		_tps_body_yaw_ready = true
-		if _tps_anim != null and _tps_anim.has_animation(&"throw_stone"):
-			_play_tps_action("throw_stone", 0.72, 1.35, 0.14)
-		else:
-			_play_tps_action("melee_slash", 0.52, 2.25, 0.24)
 		if _tps_right_att != null and is_instance_valid(_tps_right_att):
 			throw_origin = _tps_right_att.global_position + fwd * 0.28 + Vector3(0.0, 0.14, 0.0)
 		else:
-			throw_origin = global_position + Vector3(0.0, 1.05, 0.0) + fwd * 0.65
+			throw_origin = global_position + Vector3(0.0, 1.35, 0.0) + fwd * 0.65
 	var throw_vel: Vector3 = (fwd + Vector3(0.0, 0.34, 0.0)).normalized() * 14.5
 	AudioManager.play_sfx("res://assets/audio/sfx/footsteps_horror.ogg", -15.0, 0.25)
 	_trigger_haptic(14)
 	GameManager.distraction_stone_thrown.emit(throw_origin, throw_vel)
-	return true
+
+
+func _update_pending_stone_throw(delta: float) -> void:
+	if not _pending_stone_throw:
+		return
+	if GameManager.state != GameManager.GameState.PLAYING:
+		_pending_stone_throw = false
+		_pending_stone_throw_phase = 0
+		return
+	_pending_stone_throw_timer -= delta
+	if _pending_stone_throw_timer > 0.0:
+		return
+	if _pending_stone_throw_phase == 1:
+		_pending_stone_throw_phase = 2
+		_pending_stone_throw_timer = 0.46
+		_tps_world_body_yaw = rotation.y
+		_tps_body_yaw_ready = true
+		_play_tps_action("throw_object", 1.35, 2.45, 0.42)
+	elif _pending_stone_throw_phase == 2:
+		_pending_stone_throw = false
+		_pending_stone_throw_phase = 0
+		_release_distraction_stone_projectile()
+
+
+func _on_player_damaged(amount: float, fatal: bool, _reason: String) -> void:
+	if not GameManager.third_person_camera or _tps_anim == null:
+		return
+	if fatal:
+		_pending_stone_throw = false
+		_pending_stone_throw_phase = 0
+		if _tps_anim.has_animation(&"dying_backwards"):
+			_play_tps_action("dying_backwards", 1.85, 1.65, 0.0)
+	elif amount >= 4.0 and _tps_anim.has_animation(&"hit_react"):
+		_play_tps_action("hit_react", 0.92, 1.90, 0.44)
+
+
+func set_climbing_ladder(active: bool) -> void:
+	is_climbing_ladder = active
+
+
+func play_climb_top() -> void:
+	if _tps_anim != null and _tps_anim.has_animation(&"climb_top"):
+		_play_tps_action("climb_top", 1.15, 2.25, 0.45)
+	else:
+		_play_tps_action("roll", 0.72, 1.85, 0.28)
 
 
 func is_moving_input() -> bool:
@@ -1778,6 +1847,7 @@ func _ensure_tps_model() -> void:
 				anim_res.loop_mode = Animation.LOOP_NONE if is_oneshot else Animation.LOOP_LINEAR
 		_attach_tps_shared_interact_anim()
 		_attach_tps_shared_crouch_anims()
+		_attach_tps_extra_anims()
 		if _tps_anim.has_animation(&"idle"):
 			_tps_anim.play(&"idle")
 			_tps_current_anim = &"idle"
@@ -1844,6 +1914,111 @@ func _attach_tps_shared_crouch_anims() -> void:
 			if src_ap.has_animation(cn):
 				src_anim = src_ap.get_animation(cn)
 				break
+		if src_anim == null:
+			continue
+		var anim: Animation = src_anim.duplicate() as Animation
+		anim.loop_mode = loop_mode
+		for t: int in range(anim.get_track_count()):
+			var ttype: Animation.TrackType = anim.track_get_type(t)
+			if ttype != Animation.TYPE_ROTATION_3D and ttype != Animation.TYPE_POSITION_3D:
+				continue
+			var path: NodePath = anim.track_get_path(t)
+			if path.get_subname_count() < 1:
+				continue
+			var bname: String = String(path.get_subname(0))
+			var di: int = _tps_skeleton.find_bone(bname)
+			if di < 0:
+				continue
+			anim.track_set_path(t, NodePath(skel_rel + ":" + bname))
+			var pi: int = _tps_skeleton.get_bone_parent(di)
+			var is_hips: bool = (di == dst_hi)
+			var is_hips_child: bool = (pi == dst_hi)
+			if ttype == Animation.TYPE_ROTATION_3D:
+				if is_hips:
+					for k: int in range(anim.track_get_key_count(t)):
+						var qv: Quaternion = anim.track_get_key_value(t, k) as Quaternion
+						anim.track_set_key_value(t, k, (qv * c_hips_inv).normalized())
+				elif is_hips_child:
+					for k: int in range(anim.track_get_key_count(t)):
+						var qv: Quaternion = anim.track_get_key_value(t, k) as Quaternion
+						anim.track_set_key_value(t, k, (c_hips * qv).normalized())
+			elif ttype == Animation.TYPE_POSITION_3D:
+				if is_hips:
+					for k: int in range(anim.track_get_key_count(t)):
+						var vv: Vector3 = anim.track_get_key_value(t, k) as Vector3
+						anim.track_set_key_value(t, k, vv * pos_scale)
+				elif is_hips_child:
+					for k: int in range(anim.track_get_key_count(t)):
+						var vv: Vector3 = anim.track_get_key_value(t, k) as Vector3
+						anim.track_set_key_value(t, k, (c_hips * vv) * pos_scale)
+				else:
+					for k: int in range(anim.track_get_key_count(t)):
+						var vv: Vector3 = anim.track_get_key_value(t, k) as Vector3
+						anim.track_set_key_value(t, k, vv * pos_scale)
+		if dst_lib.has_animation(dst_name):
+			dst_lib.remove_animation(dst_name)
+		dst_lib.add_animation(dst_name, anim)
+	tmp.free()
+
+
+func _attach_tps_extra_anims() -> void:
+	if _tps_anim == null or _tps_skeleton == null or _tps_model == null:
+		return
+	if not ResourceLoader.exists(BIMA_EXTRA_ANIMS_GLB_PATH):
+		return
+	var packed: PackedScene = ResourceLoader.load(BIMA_EXTRA_ANIMS_GLB_PATH) as PackedScene
+	if packed == null:
+		return
+	var tmp: Node = packed.instantiate()
+	if tmp == null:
+		return
+	var src_ap: AnimationPlayer = null
+	var src_sk: Skeleton3D = null
+	var st: Array[Node] = [tmp]
+	while not st.is_empty():
+		var c: Node = st.pop_back()
+		if c is AnimationPlayer and src_ap == null:
+			src_ap = c as AnimationPlayer
+		elif c is Skeleton3D and src_sk == null:
+			src_sk = c as Skeleton3D
+		for ch: Node in c.get_children():
+			st.append(ch)
+	if src_ap == null or src_sk == null:
+		tmp.free()
+		return
+	var src_hi: int = src_sk.find_bone("mixamorig_Hips")
+	var dst_hi: int = _tps_skeleton.find_bone("mixamorig_Hips")
+	if src_hi < 0 or dst_hi < 0:
+		tmp.free()
+		return
+	var q_src_hips: Quaternion = src_sk.get_bone_rest(src_hi).basis.get_rotation_quaternion()
+	var q_dst_hips: Quaternion = _tps_skeleton.get_bone_rest(dst_hi).basis.get_rotation_quaternion()
+	var c_hips: Quaternion = (q_dst_hips.inverse() * q_src_hips).normalized()
+	var c_hips_inv: Quaternion = c_hips.inverse()
+	var src_hlen: float = maxf(src_sk.get_bone_rest(src_hi).origin.length(), 0.0001)
+	var dst_hlen: float = maxf(_tps_skeleton.get_bone_rest(dst_hi).origin.length(), 0.0001)
+	var src_ms: float = maxf(src_sk.motion_scale, 0.0001)
+	var dst_ms: float = maxf(_tps_skeleton.motion_scale, 0.0001)
+	var pos_scale: float = (dst_hlen / src_hlen) * (src_ms / dst_ms)
+	var anim_root: Node = _tps_anim.get_parent()
+	var skel_rel: String = String(anim_root.get_path_to(_tps_skeleton)) if anim_root != null else "Armature/Skeleton3D"
+	var dst_lib: AnimationLibrary = _tps_anim.get_animation_library("") if _tps_anim.has_animation_library("") else AnimationLibrary.new()
+	if not _tps_anim.has_animation_library(""):
+		_tps_anim.add_animation_library("", dst_lib)
+	var specs: Array[Array] = [
+		["throw_object", &"throw_object", Animation.LOOP_NONE],
+		["hit_react", &"hit_react", Animation.LOOP_NONE],
+		["dying_backwards", &"dying_backwards", Animation.LOOP_NONE],
+		["climb_top", &"climb_top", Animation.LOOP_NONE],
+		["climb_ladder", &"climb_ladder", Animation.LOOP_LINEAR],
+	]
+	for sp: Array in specs:
+		var src_name: String = str(sp[0])
+		var dst_name: StringName = sp[1] as StringName
+		var loop_mode: Animation.LoopMode = sp[2] as Animation.LoopMode
+		if not src_ap.has_animation(src_name):
+			continue
+		var src_anim: Animation = src_ap.get_animation(src_name)
 		if src_anim == null:
 			continue
 		var anim: Animation = src_anim.duplicate() as Animation
@@ -2331,6 +2506,8 @@ func _update_tps_camera_and_anim(delta: float, input_vec: Vector2, is_moving: bo
 			_play_tps_action("pistol_kneel_to_stand", 0.42, 2.40, 0.15)
 	_tps_was_sneaking = is_sneaking
 
+	_update_pending_stone_throw(delta)
+
 	# One-shot action timer (izinkan cancel halus jika pemain bergerak setelah fase grab/impact selesai)
 	if _tps_action_timer > 0.0:
 		_tps_action_timer = maxf(0.0, _tps_action_timer - delta)
@@ -2342,7 +2519,10 @@ func _update_tps_camera_and_anim(delta: float, input_vec: Vector2, is_moving: bo
 	var desired_anim: StringName = &"idle"
 	var anim_speed: float = 1.0
 
-	if airborne_now:
+	if is_climbing_ladder and _tps_anim.has_animation(&"climb_ladder"):
+		desired_anim = &"climb_ladder"
+		anim_speed = 1.15 if (absf(velocity.y) > 0.15 or is_moving) else 0.0
+	elif airborne_now:
 		if aiming_pistol and _tps_anim.has_animation(&"pistol_jump"):
 			desired_anim = &"pistol_jump"
 			anim_speed = 1.15

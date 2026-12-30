@@ -90,6 +90,7 @@ signal ch6_sub_zone_changed(new_zone: Ch6SubZone)
 signal ch7_sub_zone_changed(new_zone: Ch7SubZone)
 signal world_phase_changed(new_phase: WorldPhase)
 signal stats_changed(health: float, stamina: float, hunger: float, battery: float)
+signal player_damaged(amount: float, fatal: bool, reason: String)
 signal time_changed(day: int, hour: float)
 signal language_changed(lang_code: String)
 signal notification_pushed(title: String, body: String, duration: float)
@@ -1117,8 +1118,11 @@ func trigger_haptic(duration_ms: int, amplitude: float = -1.0) -> void:
 		Input.vibrate_handheld(clampi(duration_ms, 10, 400), amplitude)
 
 
+var _death_respawn_pending: bool = false
+
+
 func apply_damage(amount: float, reason: String) -> void:
-	if state != GameState.PLAYING or god_mode_enabled:
+	if state != GameState.PLAYING or god_mode_enabled or _death_respawn_pending:
 		return
 	var scaled_amount: float = maxf(1.0, amount * get_difficulty_damage_multiplier())
 	health = maxf(0.0, health - scaled_amount)
@@ -1126,21 +1130,35 @@ func apply_damage(amount: float, reason: String) -> void:
 	trigger_haptic(int(clampf(scaled_amount * 3.5, 45.0, 140.0)), 0.85)
 	horror_pulse.emit(clampf(scaled_amount / 25.0, 0.35, 1.0))
 	stats_changed.emit(health, stamina, hunger, flashlight_battery)
-	if health <= 0.0:
-		if current_chapter == ChapterId.CHAPTER_7:
-			push_notification("Wono Peteng Bangkit", "%s — Bima tumbang di hadapan Sang Penunggu!" % reason, 5.5)
-			trigger_ending_with_type("wono_peteng_rises")
-			return
-		if difficulty == Difficulty.STORY:
-			health = 85.0
-		elif difficulty == Difficulty.NIGHTMARE:
-			health = 55.0
+	var is_fatal: bool = health <= 0.0
+	player_damaged.emit(scaled_amount, is_fatal, reason)
+	if is_fatal:
+		if third_person_camera and get_tree() != null:
+			_death_respawn_pending = true
+			var death_reason: String = reason
+			get_tree().create_timer(1.55).timeout.connect(func() -> void:
+				_death_respawn_pending = false
+				_finish_player_death(death_reason)
+			)
 		else:
-			health = 70.0
-		hunger = maxf(hunger, 50.0)
-		stats_changed.emit(health, stamina, hunger, flashlight_battery)
-		push_notification("Pingsan di Hutan", "%s - Kamu tersadar kembali di titik aman." % reason, 5.0)
-		chapter_changed.emit(current_chapter)
+			_finish_player_death(reason)
+
+
+func _finish_player_death(reason: String) -> void:
+	if current_chapter == ChapterId.CHAPTER_7:
+		push_notification("Wono Peteng Bangkit", "%s - Bima tumbang di hadapan Sang Penunggu!" % reason, 5.5)
+		trigger_ending_with_type("wono_peteng_rises")
+		return
+	if difficulty == Difficulty.STORY:
+		health = 85.0
+	elif difficulty == Difficulty.NIGHTMARE:
+		health = 55.0
+	else:
+		health = 70.0
+	hunger = maxf(hunger, 50.0)
+	stats_changed.emit(health, stamina, hunger, flashlight_battery)
+	push_notification("Pingsan di Hutan", "%s - Kamu tersadar kembali di titik aman." % reason, 5.0)
+	chapter_changed.emit(current_chapter)
 
 
 func enable_god_mode() -> void:
