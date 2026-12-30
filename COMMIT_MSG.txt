@@ -1,1 +1,1 @@
-v1.3.150 (v434): Add Android renderer toggle (GLES3 / Vulkan experimental) with confirmation modal and crash auto-rollback guard
+v1.3.152 (v436): Single APK GLES3/Vulkan toggle via native config/project_settings_override=user://override.cfg + dynamic benchmark header

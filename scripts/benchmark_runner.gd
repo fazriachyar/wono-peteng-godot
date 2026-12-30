@@ -985,7 +985,9 @@ func _build_report_text() -> String:
 	lines.append("============================================================")
 	var all_count: int = _get_all_stage_defs().size()
 	var rep_scope: String = "SEMUA MAP" if _stage_results.size() >= all_count else ("%d/%d SCENE PILIHAN" % [_stage_results.size(), all_count])
-	lines.append("WONO PETENG - LAPORAN BENCHMARK %s (GLES3)" % rep_scope)
+	var ren_method: String = RenderingServer.get_current_rendering_method()
+	var ren_tag: String = "VULKAN" if (ren_method == "mobile" or ren_method == "forward_plus") else "GLES3"
+	lines.append("WONO PETENG - LAPORAN BENCHMARK %s (%s)" % [rep_scope, ren_tag])
 	lines.append("============================================================")
 	lines.append("Waktu Uji     : %s" % ts_str)
 	lines.append("Versi Game    : v%s (Godot %s | %s)" % [app_ver, godot_ver, RenderingServer.get_current_rendering_method()])

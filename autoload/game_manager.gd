@@ -1185,6 +1185,7 @@ func apply_renderer_override(target_id: String, restart_now: bool = true) -> voi
 	var want_vulkan: bool = (target_id == "mobile")
 	if want_vulkan:
 		var ov: ConfigFile = ConfigFile.new()
+		ov.set_value("rendering", "renderer/rendering_method", "mobile")
 		ov.set_value("rendering", "renderer/rendering_method.mobile", "mobile")
 		ov.save(RENDERER_OVERRIDE_PATH)
 		var guard: ConfigFile = ConfigFile.new()

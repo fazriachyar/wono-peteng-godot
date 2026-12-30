@@ -7140,11 +7140,11 @@ func _build_settings_panel() -> void:
 	content.add_child(_opt_camera_mode_btn)
 
 	# 8e) Renderer Android (GLES3 Stabil / Vulkan Eksperimental) + Konfirmasi & Auto-Rollback
-	var cur_ren_label: String = "Vulkan (Eksperimental)" if GameManager.get_configured_renderer_id() == "mobile" else "GLES3 (Stabil)"
+	var cur_ren_label: String = "Vulkan" if GameManager.is_active_vulkan_renderer() else "GLES3 (Stabil)"
 	_opt_renderer_btn = _make_menu_button("Renderer Android: %s" % cur_ren_label, false)
 	_opt_renderer_btn.custom_minimum_size = Vector2(0, 42)
 	_opt_renderer_btn.pressed.connect(func() -> void:
-		var next_id: String = "gl_compatibility" if GameManager.get_configured_renderer_id() == "mobile" else "mobile"
+		var next_id: String = "gl_compatibility" if GameManager.is_active_vulkan_renderer() else "mobile"
 		_show_renderer_confirm_modal(next_id)
 	)
 	content.add_child(_opt_renderer_btn)
@@ -10293,7 +10293,7 @@ func _on_gamepad_mode_changed(active: bool) -> void:
 	if _opt_camera_mode_btn != null and is_instance_valid(_opt_camera_mode_btn):
 		_opt_camera_mode_btn.text = "Mode Kamera: %s" % ("Third Person (RE4)" if GameManager.third_person_camera else "First Person")
 	if _opt_renderer_btn != null and is_instance_valid(_opt_renderer_btn):
-		var ren_txt: String = "Vulkan (Eksperimental)" if GameManager.get_configured_renderer_id() == "mobile" else "GLES3 (Stabil)"
+		var ren_txt: String = "Vulkan" if GameManager.is_active_vulkan_renderer() else "GLES3 (Stabil)"
 		_opt_renderer_btn.text = "Renderer Android: %s" % ren_txt
 	_update_cam_mode_hud_icon()
 	if _opt_touch_toggle_btn != null and is_instance_valid(_opt_touch_toggle_btn):
