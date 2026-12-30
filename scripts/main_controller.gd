@@ -1465,9 +1465,47 @@ func _on_benchmark_requested() -> void:
 		_benchmark_runner.open_benchmark_picker()
 
 
+func _update_vulkan_sun_glow() -> void:
+	if not ((OS.has_feature("android") or OS.has_feature("mobile")) and GameManager.is_active_vulkan_renderer()):
+		return
+	if _post_fx_mat == null or _post_fx_layer == null or not _post_fx_layer.visible:
+		return
+	if sun_light == null or not is_instance_valid(sun_light) or sun_light.light_energy < 0.35:
+		_post_fx_mat.set_shader_parameter("sun_flare_strength", 0.0)
+		return
+	var vp: Viewport = get_viewport()
+	if vp == null:
+		return
+	var cam: Camera3D = vp.get_camera_3d()
+	if cam == null:
+		return
+	var sun_dir: Vector3 = sun_light.global_basis.z.normalized()
+	var cam_fwd: Vector3 = -cam.global_basis.z.normalized()
+	var align: float = cam_fwd.dot(sun_dir)
+	if align <= 0.12 or sun_dir.y < 0.03:
+		_post_fx_mat.set_shader_parameter("sun_flare_strength", 0.0)
+		return
+	var far_pt: Vector3 = cam.global_position + sun_dir * 200.0
+	if cam.is_position_behind(far_pt):
+		_post_fx_mat.set_shader_parameter("sun_flare_strength", 0.0)
+		return
+	var scr_pos: Vector2 = cam.unproject_position(far_pt)
+	var vis_sz: Vector2 = vp.get_visible_rect().size
+	if vis_sz.x <= 1.0 or vis_sz.y <= 1.0:
+		return
+	var uv: Vector2 = Vector2(scr_pos.x / vis_sz.x, scr_pos.y / vis_sz.y)
+	var flare: float = clampf((align - 0.12) / 0.88, 0.0, 1.0)
+	flare *= clampf((sun_light.light_energy - 0.35) / 1.05, 0.0, 1.0)
+	flare *= clampf(1.0 - _last_rain_intensity * 0.85, 0.0, 1.0)
+	_post_fx_mat.set_shader_parameter("sun_screen_uv", uv)
+	_post_fx_mat.set_shader_parameter("sun_flare_strength", flare * 0.72)
+	_post_fx_mat.set_shader_parameter("sun_flare_color", sun_light.light_color.lerp(Color(1.0, 0.92, 0.76), 0.45))
+
+
 func _process(delta: float) -> void:
 	_menu_time += delta
 	_update_atmosphere(delta)
+	_update_vulkan_sun_glow()
 
 	if _benchmark_runner != null and _benchmark_runner.active:
 		_benchmark_runner.step(delta)
@@ -6109,19 +6147,24 @@ func _apply_graphics_settings() -> void:
 		sun_light.shadow_enabled = GameManager.gfx_shadows_enabled
 		sun_light.shadow_bias = 0.024 if is_high_gfx else 0.028
 		sun_light.shadow_normal_bias = 1.25 if is_high_gfx else 1.40
-		sun_light.shadow_blur = 2.20 if is_high_gfx else 1.85
-		sun_light.directional_shadow_fade_start = 0.80
-		sun_light.directional_shadow_split_1 = 0.20
+		sun_light.shadow_blur = (1.85 if is_android_vk else 2.20) if is_high_gfx else 1.85
+		sun_light.directional_shadow_fade_start = 0.82 if is_android_vk else 0.80
+		sun_light.directional_shadow_split_1 = 0.24 if (is_android_vk and is_high_gfx) else 0.20
 		sun_light.directional_shadow_blend_splits = use_smooth_shadow
 		sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if use_smooth_shadow else DirectionalLight3D.SHADOW_ORTHOGONAL
-		sun_light.directional_shadow_max_distance = 28.0 if GameManager.gfx_low_fx else (34.0 if GameManager.quality_low else ((50.0 if is_android_vk else 44.0) if is_mob_os else 64.0))
+		sun_light.directional_shadow_max_distance = 28.0 if GameManager.gfx_low_fx else (34.0 if GameManager.quality_low else ((58.0 if is_android_vk else 44.0) if is_mob_os else 64.0))
 	if player != null and is_instance_valid(player):
 		if player.flashlight != null:
 			var is_mob_fl: bool = OS.has_feature("android") or OS.has_feature("mobile")
-			player.flashlight.shadow_enabled = GameManager.gfx_shadows_enabled and not GameManager.quality_low and not is_mob_fl
+			# Khusus Vulkan Tinggi: aktifkan bayangan dinamis senter real-time untuk atmosfer horor malam & indoor
+			var fl_shadow_on: bool = GameManager.gfx_shadows_enabled and not GameManager.quality_low and (not is_mob_fl or is_android_vk)
+			player.flashlight.shadow_enabled = fl_shadow_on
+			if fl_shadow_on and is_android_vk:
+				player.flashlight.shadow_bias = 0.03
+				player.flashlight.shadow_blur = 1.60
 	if _rain_particles != null and is_instance_valid(_rain_particles):
 		var is_mob_rp: bool = OS.has_feature("android") or OS.has_feature("mobile")
-		var want_rain_amt: int = 72 if GameManager.gfx_low_fx else (120 if GameManager.quality_low else (150 if is_mob_rp else 340))
+		var want_rain_amt: int = 72 if GameManager.gfx_low_fx else (120 if GameManager.quality_low else ((240 if is_android_vk else 150) if is_mob_rp else 340))
 		if _rain_particles.amount != want_rain_amt:
 			_rain_particles.amount = want_rain_amt
 	if world_root != null:

@@ -1572,7 +1572,9 @@ func _get_capped_render_scale(target_short_side: float, fallback_scale: float, m
 
 
 func _get_high_render_scale() -> float:
-	# Cap resolusi render 3D preset Tinggi ke 720p di Android (standar game AAA mobile, UI tetap tajam native via canvas_items)
+	# Android Vulkan Tinggi punya headroom 60 FPS -> naikkan render 3D ke 840p + FSR 1.0; GLES3 tetap 720p
+	if is_active_vulkan_renderer():
+		return _get_capped_render_scale(840.0, 0.78, 0.62, 0.90)
 	return _get_capped_render_scale(720.0, 0.70, 0.52, 0.85)
 
 
@@ -1593,9 +1595,13 @@ func apply_runtime_graphics() -> void:
 			vp.use_debanding = true
 			# Anisotropic 8x di Vulkan: permukaan tanah, papan & jalan jauh lebih tajam di sudut miring
 			vp.anisotropic_filtering_level = Viewport.ANISOTROPY_8X if gfx_preset == "tinggi" else Viewport.ANISOTROPY_4X
-			# Aktifkan FSR 1.0 khusus Vulkan (mobile) dengan sharpness 0.15 (lebih tajam tanpa halo)
+			# Android Vulkan preset Tinggi: otomatis dorong ke 840p (1876x844) + FSR 1.0 sharpness 0.12
+			if is_android and gfx_preset == "tinggi":
+				var vk_scale: float = _get_capped_render_scale(840.0, 0.78, 0.62, 0.90)
+				vp.scaling_3d_scale = maxf(vp.scaling_3d_scale, vk_scale)
+			# Aktifkan FSR 1.0 khusus Vulkan (mobile) dengan sharpness 0.12 (detail tajam maksimal tanpa halo)
 			vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
-			vp.fsr_sharpness = 0.15
+			vp.fsr_sharpness = 0.12
 			if is_android:
 				DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 				Engine.max_fps = clampi(gfx_max_fps, 24, 120)
