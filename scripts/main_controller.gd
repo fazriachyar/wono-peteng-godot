@@ -1885,9 +1885,9 @@ func _update_atmosphere(_delta: float) -> void:
 	var is_vk_atmo: bool = GameManager.is_active_vulkan_renderer()
 	env.fog_sun_scatter = 0.0 if in_cave else lerpf(0.05 if is_vk_atmo else 0.04, (0.24 if is_vk_atmo else 0.18) if is_peaceful_day else (0.18 if is_vk_atmo else 0.14), day_factor)
 	env.fog_aerial_perspective = 0.0 if in_cave else lerpf(0.0, 0.30 if is_vk_atmo else 0.24, day_factor)
-	env.adjustment_contrast = lerpf(1.08, 1.09, day_factor) if is_vk_atmo else lerpf(1.04, 1.05, day_factor)
-	env.adjustment_saturation = lerpf(0.90, 0.95 if is_peaceful_day else 0.84, day_factor) if is_vk_atmo else lerpf(0.96, 1.08 if is_peaceful_day else 0.88, day_factor)
-	env.adjustment_brightness = lerpf(0.98, 1.00 if is_peaceful_day else 0.98, day_factor) if is_vk_atmo else lerpf(1.0, 1.04 if is_peaceful_day else 1.02, day_factor)
+	env.adjustment_contrast = lerpf(1.05, 1.06, day_factor) if is_vk_atmo else lerpf(1.04, 1.05, day_factor)
+	env.adjustment_saturation = lerpf(0.92, 0.98 if is_peaceful_day else 0.86, day_factor) if is_vk_atmo else lerpf(0.96, 1.08 if is_peaceful_day else 0.88, day_factor)
+	env.adjustment_brightness = lerpf(1.00, 1.02 if is_peaceful_day else 1.00, day_factor) if is_vk_atmo else lerpf(1.0, 1.04 if is_peaceful_day else 1.02, day_factor)
 	if _post_fx_mat != null:
 		var pfx_day: float = 0.0 if in_cave else day_factor * (1.0 if is_peaceful_day else 0.92)
 		var pfx_vig: float = lerpf(0.18, 0.05 if is_peaceful_day else 0.20, day_factor)

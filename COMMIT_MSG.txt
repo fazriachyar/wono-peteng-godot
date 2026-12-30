@@ -1,1 +1,1 @@
-fix(vulkan): fix black leaves normal double-flip, blue puddle reflections, and restore gritty ACES horror tone (v1.3.160)
+fix(vulkan): guard zero/NaN canopy normals in cosmo_leaves.gdshader to stop pure-black fog-piercing leaf artifacts & balance darks (v1.3.161)

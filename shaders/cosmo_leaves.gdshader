@@ -1,9 +1,9 @@
 shader_type spatial;
 render_mode cull_disabled;
 
-// 100% Android GLES3-safe two-sided foliage shader for baked CosmoTreeGen canopies.
+// Android Vulkan & GLES3 safe two-sided foliage shader for baked CosmoTreeGen canopies.
 // Preserves CosmoTreeGen's baked canopy normals & COLOR.r inner AO, plus drifting cloud shadows & gusting wind.
-// Includes warp-coherent `low_quality` fast path to cut overdraw/ALU cost on Mali-G57 & mobile GPUs.
+// Sanitizes degenerate/zero/NaN normals in both vertex() and fragment() to prevent pure-black NaN pixels on Vulkan.
 uniform bool low_quality = false;
 uniform vec4 albedo : source_color = vec4(1.0);
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap, repeat_disable;
@@ -28,6 +28,14 @@ float wind_wave(float t, float phase) {
 }
 
 void vertex() {
+	// Sanitize baked canopy vertex normals (catches zero-length & NaN normals before interpolation)
+	float vn2 = dot(NORMAL, NORMAL);
+	if (!(vn2 > 0.0001)) {
+		NORMAL = vec3(0.0, 1.0, 0.0);
+	} else {
+		NORMAL = NORMAL * inversesqrt(vn2);
+	}
+
 	vec3 world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	if (low_quality) {
 		float phase = (world_position.x + world_position.z) * 0.45;
@@ -40,9 +48,9 @@ void vertex() {
 		float height_flex = clamp(VERTEX.y * 0.10, 0.15, 1.45);
 		float sway = (1.0 - UV.y * 0.65) * wind_strength * macro_gust * height_flex * wind_wave(TIME * wind_speed, phase);
 		vec3 wdir = wind_direction * mat3(MODEL_MATRIX);
-		float wlen = length(wdir);
-		if (wlen > 0.0001) {
-			VERTEX += (wdir / wlen) * sway;
+		float wlen2 = dot(wdir, wdir);
+		if (wlen2 > 0.0001) {
+			VERTEX += (wdir * inversesqrt(wlen2)) * sway;
 		}
 		v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	}
@@ -50,27 +58,35 @@ void vertex() {
 
 void fragment() {
 	vec4 tex = texture(albedo_texture, UV);
-	ALPHA = albedo.a * tex.a;
+	ALPHA = clamp(albedo.a * tex.a, 0.0, 1.0);
 	ALPHA_SCISSOR_THRESHOLD = low_quality ? max(alpha_scissor_threshold, 0.55) : alpha_scissor_threshold;
 
 	float cloud_shade = 1.0;
 	if (!low_quality && cloud_shadow_strength > 0.001) {
 		vec2 cloud_uv = v_world_pos.xz * cloud_shadow_scale + vec2(TIME * cloud_speed, TIME * cloud_speed * 0.45);
-		float cloud_sample = texture(cloud_shadow_tex, cloud_uv).r;
-		cloud_shade = 1.0 - smoothstep(0.42, 0.78, cloud_sample) * cloud_shadow_strength;
+		float cloud_sample = clamp(texture(cloud_shadow_tex, cloud_uv).r, 0.0, 1.0);
+		cloud_shade = clamp(1.0 - smoothstep(0.42, 0.78, cloud_sample) * cloud_shadow_strength, 0.35, 1.0);
 	}
 
 	float tint_var = 0.84 + 0.18 * sin(v_world_pos.x * 0.12 + v_world_pos.z * 0.15);
 
-	vec3 leaf_raw = albedo.rgb * tex.rgb * tint_var * cloud_shade;
+	vec3 leaf_raw = max(albedo.rgb * tex.rgb * tint_var * cloud_shade, vec3(0.0));
 	float leaf_lum = dot(leaf_raw, vec3(0.2126, 0.7152, 0.0722));
-	ALBEDO = mix(vec3(leaf_lum), leaf_raw, 0.76) * 0.82;
-	// Godot 4 cull_disabled sudah membalik NORMAL otomatis untuk sisi belakang; jangan dibalik ganda (bikin daun hitam di Vulkan)
-	NORMAL = normalize(NORMAL);
-	AO = mix(0.22, 1.0, COLOR.r);
-	AO_LIGHT_AFFECT = ao_light_affect;
+	ALBEDO = clamp(mix(vec3(leaf_lum), leaf_raw, 0.76) * 0.82, vec3(0.0), vec3(1.0));
+
+	// Guard against interpolated zero-length or NaN normals (prevents pure #000000 NaN pixels bypassing fog on Vulkan)
+	float fn2 = dot(NORMAL, NORMAL);
+	if (!(fn2 > 0.0001)) {
+		NORMAL = vec3(0.0, 1.0, 0.0);
+	} else {
+		NORMAL = NORMAL * inversesqrt(fn2);
+	}
+
+	float ao_src = (COLOR.r >= 0.0 && COLOR.r <= 1.0) ? COLOR.r : 0.85;
+	AO = mix(0.28, 1.0, ao_src);
+	AO_LIGHT_AFFECT = clamp(ao_light_affect, 0.0, 1.0);
 	if (!low_quality) {
-		BACKLIGHT = backlight * cloud_shade;
+		BACKLIGHT = clamp(backlight * cloud_shade, vec3(0.0), vec3(1.0));
 	}
 	ROUGHNESS = 0.78;
 	SPECULAR = 0.24;
