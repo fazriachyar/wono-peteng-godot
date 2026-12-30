@@ -1,9 +1,4 @@
-feat(v429): sistem 3 petunjuk senjata rahasia Bab 1 + gating spawn & landmark realistis di 3 bioma Bab 2
+fix(v430): ganti GameManager.Chapter. menjadi GameManager.ChapterId. di quest_manager.gd dan world_builder.gd
 
-- Tambah 3 clue senjata rahasia Bab 1 dengan syarat, cutscene, voiceline Indonesia, dan catatan logbook:
-  1. Golok Pembalak: informan Kang Karman di Desa Kalirejo (syarat: sudah bicara Pak Slamet + traktir kopi Rp10.000)
-  2. Belati Karat: Berkas Berita Acara Regu 1996 di Gudang Kantor Kedinasan Hari 5+ (syarat: sudah periksa meja Pak Darma)
-  3. Kayu Sakti: Catatan Terlipat Pak Darma di Gudang Samping Pos Sektor IV (syarat: selesai Patroli Siang Hari 3)
-- Gate spawn & interaksi 3 senjata rahasia di bioma Bab 2 hanya muncul jika clue Bab 1 sudah ditemukan
-- Pindahkan posisi 3 senjata lebih dekat ke jalur (5.6m-6.2m) dengan landmark natural realistis (tunggul berlumut, pancang kayu lumpur, batu bertanda kain putih kusam)
-- Bump versi ke 1.3.145 (versionCode 432)
+- Perbaiki runtime error Invalid access to property or key 'Chapter' saat boot headless/CI
+- Bump versi ke 1.3.146 (versionCode 433)

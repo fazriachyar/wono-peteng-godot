@@ -3230,11 +3230,11 @@ func is_action_available(action_id: String) -> bool:
 		"pickup_rawa_belati_karat":
 			return ch1_secret_clue_belati and not ch2_belati_karat_collected
 		"ch1_clue_weapon_golok":
-			return GameManager.current_chapter == GameManager.Chapter.CHAPTER_1 and not ch1_secret_clue_golok
+			return GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and not ch1_secret_clue_golok
 		"ch1_clue_weapon_belati":
-			return GameManager.current_chapter == GameManager.Chapter.CHAPTER_1 and day >= 5 and not ch1_secret_clue_belati
+			return GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and day >= 5 and not ch1_secret_clue_belati
 		"ch1_clue_weapon_kayu":
-			return GameManager.current_chapter == GameManager.Chapter.CHAPTER_1 and not ch1_secret_clue_kayu
+			return GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and not ch1_secret_clue_kayu
 		"read_logbook":
 			return ch1_day1_unpacked or day >= 2
 		"clear_yard_log_0", "clear_yard_log_1", "clear_yard_log_2", "clear_yard_log_3", "clear_yard_log_4", "clear_yard_log_5":

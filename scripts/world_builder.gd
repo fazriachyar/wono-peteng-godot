@@ -555,7 +555,7 @@ static func build_chapter_1(parent: Node3D) -> Dictionary:
 		Color(0.78, 0.18, 0.14), "res://assets/models/fuel_jerrycan.glb", false, false
 	)
 	result["fuel_obj"] = fuel_node
-	if GameManager.current_chapter == GameManager.Chapter.CHAPTER_1 and not QuestManager.ch1_secret_clue_kayu:
+	if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and not QuestManager.ch1_secret_clue_kayu:
 		_spawn_interactable(
 			parent, "Ch1ClueKayuNoteObj", "Baca Catatan Terlipat Pak Darma", "ch1_clue_weapon_kayu",
 			Vector3(7.05, shed_floor_top_y + 0.14, -2.75), Vector3(0.55, 0.28, 0.45),
