@@ -1,1 +1,1 @@
-fix(river,bima): pindah fix pinggang kaos ke shader (murni PCK_ONLY), anti-silau & batu tepian sungai (v1.3.174)
+perf(render): aktifkan AAA Occlusion Culling otomatis pada dinding bangunan & rumah (v1.3.175)

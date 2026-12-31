@@ -5691,3 +5691,61 @@ static func build_ch1_kalirejo_trail(parent: Node3D) -> Dictionary:
 	)
 
 	return {"house_lights": [], "guardian": null}
+
+
+static func attach_auto_occluders(root: Node3D, max_occluders: int = 140) -> int:
+	# Pasang BoxOccluder3D otomatis pada dinding solid besar (rumah, kantor, pos, tembok)
+	# sehingga semua objek di balik tembok langsung gugur (blank) tanpa memotong pemandangan depan!
+	if root == null:
+		return 0
+	var skip_tokens: PackedStringArray = PackedStringArray([
+		"door", "window", "glass", "frame", "gate", "fence", "rail",
+		"water", "river", "swamp", "puddle", "roof", "floor", "ceiling",
+		"road", "path", "sign", "poster", "board", "curtain", "cloth",
+		"bridge", "ramp", "stair", "step", "beam", "post", "pillar",
+		"tree", "leaf", "grass", "interact", "trigger", "occluder"
+	])
+	var candidates: Array[Dictionary] = []
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		if cur is MeshInstance3D:
+			var mi: MeshInstance3D = cur as MeshInstance3D
+			if mi.visible and mi.mesh is BoxMesh:
+				var lname: String = mi.name.to_lower()
+				var skip_it: bool = false
+				for tok: String in skip_tokens:
+					if lname.contains(tok):
+						skip_it = true
+						break
+				if not skip_it:
+					var mat: Material = mi.get_active_material(0)
+					if mat is ShaderMaterial:
+						skip_it = true
+					elif mat is BaseMaterial3D and (mat as BaseMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+						skip_it = true
+				if not skip_it:
+					var bm: BoxMesh = mi.mesh as BoxMesh
+					var sc: Vector3 = mi.global_transform.basis.get_scale().abs()
+					var sz: Vector3 = Vector3(bm.size.x * sc.x, bm.size.y * sc.y, bm.size.z * sc.z)
+					var horiz_max: float = maxf(sz.x, sz.z)
+					var horiz_min: float = minf(sz.x, sz.z)
+					if sz.y >= 2.1 and horiz_max >= 2.8 and horiz_min <= 1.6:
+						candidates.append({"mi": mi, "bm": bm, "area": sz.y * horiz_max})
+		for ch: Node in cur.get_children():
+			stack.append(ch)
+	if candidates.is_empty():
+		return 0
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["area"]) > float(b["area"]))
+	var count: int = mini(candidates.size(), max_occluders)
+	for i: int in range(count):
+		var mi: MeshInstance3D = candidates[i]["mi"] as MeshInstance3D
+		var bm: BoxMesh = candidates[i]["bm"] as BoxMesh
+		var occ: OccluderInstance3D = OccluderInstance3D.new()
+		occ.name = "AutoWallOccluder"
+		var box_occ: BoxOccluder3D = BoxOccluder3D.new()
+		# Inset 8% agar tidak pernah menutup kusen pintu, jendela, atau sudut ruangan
+		box_occ.size = bm.size * Vector3(0.92, 0.92, 0.92)
+		occ.occluder = box_occ
+		mi.add_child(occ)
+	return count

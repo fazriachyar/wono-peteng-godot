@@ -237,6 +237,8 @@ func _ready() -> void:
 	QuestManager.ch7_stalker_attacked.connect(_on_ch7_stalker_attacked)
 	QuestManager.ch2_monster_attacked.connect(_on_ch2_monster_attacked)
 	GameManager.graphics_settings_changed.connect(_apply_graphics_settings)
+	if get_viewport() != null:
+		get_viewport().use_occlusion_culling = true
 	_apply_graphics_settings()
 	GameManager.time_changed.connect(_on_day_or_time_changed)
 
@@ -453,6 +455,7 @@ func _rebuild_world(chapter: GameManager.ChapterId) -> void:
 	TerrainBuilder.ch7_sub_zone_id = int(GameManager.ch7_sub_zone) if chapter == GameManager.ChapterId.CHAPTER_7 else 0
 	TerrainBuilder.build_terrain(world_root, is_ch2)
 	var built: Dictionary = WorldBuilder.build_chapter(chapter, world_root)
+	WorldBuilder.attach_auto_occluders(world_root)
 	if forest_spawner != null and forest_spawner.has_method("populate_forest"):
 		forest_spawner.populate_forest(is_ch2)
 	_spawn_road_puddles(chapter, is_ch2)
