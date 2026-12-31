@@ -1,1 +1,1 @@
-feat(bima): tambah GPU vertex shader kaos berkibar natural oleh angin dan guncangan (v1.3.172)
+fix(river,bima): ratakan pinggiran kaos-celana Bima, perjelas kibaran kain, anti-silau & batu tepian sungai (v1.3.173)

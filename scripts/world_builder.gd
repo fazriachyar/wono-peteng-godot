@@ -5536,7 +5536,7 @@ static func build_ch1_kalirejo_trail(parent: Node3D) -> Dictionary:
 			stream_smat.set_shader_parameter("water_tex", water_tex)
 		if water_nrm != null:
 			stream_smat.set_shader_parameter("normal_tex", water_nrm)
-		stream_smat.set_shader_parameter("flow_speed", 1.75)
+		stream_smat.set_shader_parameter("flow_speed", 2.45)
 		stream_smat.set_shader_parameter("river_center_z", -8.0)
 		stream_smat.set_shader_parameter("river_half_width", 6.4)
 		stream_mi.material_override = stream_smat
@@ -5554,6 +5554,17 @@ static func build_ch1_kalirejo_trail(parent: Node3D) -> Dictionary:
 	stream_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stream_mi.position = Vector3(0.0, 0.44, -8.0)
 	root.add_child(stream_mi)
+	# Batu kali berlumut di kedua tepian sungai kiri-kanan jembatan agar transisi tebing tanah ke air natural
+	var bank_xs: Array[float] = [-38.0, -29.0, -21.0, -13.5, -7.2, 8.2, 15.0, 23.0, 32.0, 41.0]
+	for bi: int in range(bank_xs.size()):
+		var brx: float = bank_xs[bi]
+		for bside_i: int in range(2):
+			var brz: float = (-13.0 if bside_i == 0 else -3.0) + sin(float(bi * 3 + bside_i) * 1.7) * 0.85
+			var bry: float = TerrainBuilder.height_at(brx, brz, false)
+			var brsc: float = 0.85 + float((bi + bside_i) % 3) * 0.35
+			var br_glb: String = "res://assets/models/nature/nat_mossy_boulder_a.glb" if ((bi + bside_i) % 2 == 0) else "res://assets/models/nature/nat_mossy_boulder_b.glb"
+			if not _try_spawn_glb(root, br_glb, Vector3(brx, bry - 0.18, brz), Vector3.ONE * brsc, float(((bi * 47 + bside_i * 113) % 360))):
+				_spawn_box(root, "RiverBankRock_%d_%d" % [bi, bside_i], Vector3(brx, bry + 0.25, brz), Vector3(1.4, 0.8, 1.2), boulder_mat, true)
 
 	# Jembatan kayu diputar mengikuti tangent alur jalan setapak (+20.5 deg) sehingga kedua pangkal tepat di tengah jalur!
 	var bridge_root: Node3D = Node3D.new()
