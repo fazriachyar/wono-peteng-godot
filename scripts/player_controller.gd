@@ -1560,32 +1560,7 @@ func _update_flashlight_transform(delta: float) -> void:
 
 
 func _apply_polhut_uniform() -> void:
-	if character_model == null:
-		return
-	var outfit_path: String = "res://assets/textures/bima_polhut_outfit.png"
-	if not ResourceLoader.exists(outfit_path):
-		return
-	var outfit_tex: Texture2D = ResourceLoader.load(outfit_path) as Texture2D
-	if outfit_tex == null:
-		return
-	var stack: Array[Node] = [character_model]
-	while not stack.is_empty():
-		var cur: Node = stack.pop_back()
-		if cur is MeshInstance3D:
-			var mi: MeshInstance3D = cur as MeshInstance3D
-			var mesh: Mesh = mi.mesh
-			if mesh != null:
-				for s_i: int in range(mesh.get_surface_count()):
-					var mat: Material = mi.get_active_material(s_i)
-					if mat is BaseMaterial3D:
-						var mname: String = mat.resource_name.to_lower()
-						if mname.contains("outfit"):
-							var dup: BaseMaterial3D = mat.duplicate() as BaseMaterial3D
-							dup.albedo_texture = outfit_tex
-							dup.cull_mode = BaseMaterial3D.CULL_DISABLED
-							mi.set_surface_override_material(s_i, dup)
-		for child: Node in cur.get_children():
-			stack.append(child)
+	_apply_polhut_uniform_to(character_model)
 
 
 func _is_point_inside_interactable_bounds(item: Interactable, world_pos: Vector3, margin: float = 0.24) -> bool:
@@ -2150,6 +2125,10 @@ func _apply_polhut_uniform_to(target_root: Node3D) -> void:
 	var outfit_tex: Texture2D = ResourceLoader.load(outfit_path) as Texture2D
 	if outfit_tex == null:
 		return
+	var nrm_path: String = "res://assets/textures/bima_polhut_outfit_normal.png"
+	var outfit_nrm: Texture2D = ResourceLoader.load(nrm_path) as Texture2D if ResourceLoader.exists(nrm_path) else null
+	var rgh_path: String = "res://assets/textures/bima_polhut_outfit_roughness.png"
+	var outfit_rgh: Texture2D = ResourceLoader.load(rgh_path) as Texture2D if ResourceLoader.exists(rgh_path) else null
 	var stack: Array[Node] = [target_root]
 	while not stack.is_empty():
 		var cur: Node = stack.pop_back()
@@ -2159,11 +2138,35 @@ func _apply_polhut_uniform_to(target_root: Node3D) -> void:
 			if mesh != null:
 				for s_i: int in range(mesh.get_surface_count()):
 					var mat: Material = mi.get_active_material(s_i)
-					if mat is BaseMaterial3D and mat.resource_name.to_lower().contains("outfit"):
-						var dup: BaseMaterial3D = mat.duplicate() as BaseMaterial3D
-						dup.albedo_texture = outfit_tex
-						dup.cull_mode = BaseMaterial3D.CULL_DISABLED
-						mi.set_surface_override_material(s_i, dup)
+					if mat is BaseMaterial3D:
+						var mname: String = mat.resource_name.to_lower()
+						if mname.contains("outfit"):
+							var dup: BaseMaterial3D = mat.duplicate() as BaseMaterial3D
+							dup.albedo_texture = outfit_tex
+							dup.cull_mode = BaseMaterial3D.CULL_BACK
+							dup.metallic = 0.0
+							dup.specular = 0.30
+							if outfit_nrm != null:
+								dup.normal_enabled = true
+								dup.normal_texture = outfit_nrm
+								dup.normal_scale = 0.90
+							if outfit_rgh != null:
+								dup.roughness = 1.0
+								dup.roughness_texture = outfit_rgh
+								dup.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+							else:
+								dup.roughness = 0.88
+							mi.set_surface_override_material(s_i, dup)
+						elif mname.contains("body") or mname.contains("head"):
+							var sdup: BaseMaterial3D = mat.duplicate() as BaseMaterial3D
+							sdup.cull_mode = BaseMaterial3D.CULL_BACK
+							sdup.roughness = 0.60
+							sdup.metallic = 0.0
+							sdup.specular = 0.34
+							sdup.rim_enabled = true
+							sdup.rim = 0.14
+							sdup.rim_tint = 0.35
+							mi.set_surface_override_material(s_i, sdup)
 		for child: Node in cur.get_children():
 			stack.append(child)
 

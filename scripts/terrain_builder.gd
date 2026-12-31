@@ -264,7 +264,7 @@ static func ch1_mountain_trail_profile_y(z: float) -> float:
 		var t_end: float = smoothstep(52.0, 88.0, z)
 		base_y = lerpf(9.0, 3.0, t_end)
 	# Cekungan alur sungai pegunungan di sekitar z = -8.0 (dilewati jembatan kayu)
-	var stream_dip: float = (1.0 - smoothstep(2.2, 6.2, absf(z + 8.0))) * 1.35
+	var stream_dip: float = (1.0 - smoothstep(3.2, 7.6, absf(z + 8.0))) * 1.42
 	return base_y - stream_dip
 
 
@@ -525,12 +525,13 @@ static func height_at(x: float, z: float, is_ch2: bool) -> float:
 			var prof_y: float = ch1_mountain_trail_profile_y(z)
 			var off_mt: float = smoothstep(2.0, 6.5, d_mt)
 			var canyon_wall: float = smoothstep(3.0, 28.0, d_mt) * 11.5
-			# Di alur kali (z ~ -8), jaga cekungan sungai mengalir melintang timur-barat tanpa tertutup dinding tebing
-			var stream_corridor: float = 1.0 - smoothstep(3.5, 9.0, absf(z + 8.0))
-			canyon_wall *= (1.0 - stream_corridor * 0.82)
-			var hills_mt: float = (_noise_hills.get_noise_2d(x * 0.85, z * 0.85) * 4.2 + _noise_micro.get_noise_2d(x, z) * 0.55) * off_mt
+			# Alur sungai pegunungan (z = -8.0) membelah menembus seluruh lebar map tanpa terhalang tebing/dinding samping
+			var stream_corridor: float = 1.0 - smoothstep(4.6, 11.8, absf(z + 8.0))
+			var river_open: float = 1.0 - stream_corridor
+			canyon_wall *= river_open
+			var hills_mt: float = (_noise_hills.get_noise_2d(x * 0.85, z * 0.85) * 4.2 + _noise_micro.get_noise_2d(x, z) * 0.55) * off_mt * river_open
 			var end_wall: float = smoothstep(92.0, 118.0, absf(z)) * 12.0
-			var side_outer: float = smoothstep(46.0, 108.0, absf(x)) * 10.0
+			var side_outer: float = smoothstep(46.0, 108.0, absf(x)) * 10.0 * river_open
 			return prof_y + canyon_wall + hills_mt + end_wall + side_outer
 		if active_chapter == 5 and ch5_sub_zone_id > 0:
 			# Sub-zona eksplorasi Pos Induk Kehutanan (5A Rumah Genset, 5B Menara Radio, 5C Garasi & Insinerator)

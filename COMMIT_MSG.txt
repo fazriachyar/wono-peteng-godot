@@ -1,1 +1,1 @@
-fix(kalirejo): pindah gerbang setapak ke jembatan kayu tepi pematang agar tombol kembali bisa diklik (v1.3.170)
+fix(river,bima): sejajarkan jembatan lereng, sungai mengalir penuh menembus map, fix flek hitam & PBR normal/roughness Bima (v1.3.171)

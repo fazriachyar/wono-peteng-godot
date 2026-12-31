@@ -5509,50 +5509,80 @@ static func build_ch1_kalirejo_trail(parent: Node3D) -> Dictionary:
 		Color(0.86, 0.42, 0.14), 0.84, 0.0, Vector3(1.0, 1.0, 1.0)
 	)
 
-	# 1) Aliran kali pegunungan di lembah (z = -8.0) & Jembatan Kayu Penghubung
-	var bx_center: float = TerrainBuilder.ch1_mountain_trail_x(-8.0)
+	# 1) Aliran sungai pegunungan menembus seluruh lebar map (260m) mengalir nyata kiri -> kanan + Jembatan Kayu sejajar alur jalan
+	var bridge_zn: float = -15.5
+	var bridge_zs: float = -0.5
+	var bx_n: float = TerrainBuilder.ch1_mountain_trail_x(bridge_zn)
+	var bx_s: float = TerrainBuilder.ch1_mountain_trail_x(bridge_zs)
+	var bx_center: float = (bx_n + bx_s) * 0.5
+	var bridge_vec: Vector2 = Vector2(bx_s - bx_n, bridge_zs - bridge_zn)
+	var bridge_span: float = bridge_vec.length()
+	var bridge_yaw: float = atan2(bridge_vec.x, bridge_vec.y)
+
 	var stream_mi: MeshInstance3D = MeshInstance3D.new()
 	stream_mi.name = "MountainStreamWater"
 	var stream_mesh: PlaneMesh = PlaneMesh.new()
-	# Perlebar & benamkan tepi plane ke dalam tebing tanah kali agar tidak muncul batas tepi kotak
-	stream_mesh.size = Vector2(88.0, 14.0)
+	stream_mesh.size = Vector2(260.0, 16.5)
+	stream_mesh.subdivide_width = 64
+	stream_mesh.subdivide_depth = 8
 	stream_mi.mesh = stream_mesh
-	var stream_mat: StandardMaterial3D = StandardMaterial3D.new()
+	var river_sh: Shader = ResourceLoader.load("res://shaders/mountain_river.gdshader") as Shader if ResourceLoader.exists("res://shaders/mountain_river.gdshader") else null
 	var water_tex: Texture2D = load("res://assets/textures/river_water.png") as Texture2D
-	if water_tex != null:
-		stream_mat.albedo_texture = water_tex
-	stream_mat.albedo_color = Color(0.14, 0.22, 0.20, 0.88)
-	stream_mat.roughness = 0.42
-	stream_mat.metallic = 0.0
-	stream_mat.specular = 0.22
-	stream_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	stream_mat.uv1_scale = Vector3(16.0, 3.5, 1.0)
-	stream_mi.material_override = stream_mat
-	stream_mi.position = Vector3(bx_center, 0.42, -8.0)
+	var water_nrm: Texture2D = load("res://assets/textures/swamp_water_normal.png") as Texture2D
+	if river_sh != null:
+		var stream_smat: ShaderMaterial = ShaderMaterial.new()
+		stream_smat.shader = river_sh
+		if water_tex != null:
+			stream_smat.set_shader_parameter("water_tex", water_tex)
+		if water_nrm != null:
+			stream_smat.set_shader_parameter("normal_tex", water_nrm)
+		stream_smat.set_shader_parameter("flow_speed", 1.75)
+		stream_smat.set_shader_parameter("river_center_z", -8.0)
+		stream_smat.set_shader_parameter("river_half_width", 6.4)
+		stream_mi.material_override = stream_smat
+	else:
+		var stream_mat: StandardMaterial3D = StandardMaterial3D.new()
+		if water_tex != null:
+			stream_mat.albedo_texture = water_tex
+		stream_mat.albedo_color = Color(0.14, 0.22, 0.20, 0.88)
+		stream_mat.roughness = 0.38
+		stream_mat.metallic = 0.0
+		stream_mat.specular = 0.20
+		stream_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		stream_mat.uv1_scale = Vector3(42.0, 3.5, 1.0)
+		stream_mi.material_override = stream_mat
+	stream_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stream_mi.position = Vector3(0.0, 0.44, -8.0)
 	root.add_child(stream_mi)
 
-	# Dek jembatan kayu melintang di atas alur kali (z = -14.8 .. -1.2)
+	# Jembatan kayu diputar mengikuti tangent alur jalan setapak (+20.5 deg) sehingga kedua pangkal tepat di tengah jalur!
+	var bridge_root: Node3D = Node3D.new()
+	bridge_root.name = "TrailBridgeRoot"
+	bridge_root.position = Vector3(bx_center, 0.0, -8.0)
+	bridge_root.rotation.y = bridge_yaw
+	root.add_child(bridge_root)
 	var bridge_y: float = 1.46
-	var bridge_len: float = 13.6
-	var bridge_w: float = 2.65
-	_spawn_box(root, "TrailBridgeDeck", Vector3(bx_center, bridge_y, -8.0), Vector3(bridge_w, 0.20, bridge_len), bridge_plank_mat, true)
-	# Fondasi pangkal batu-kayu di kedua ujung jembatan menancap solid ke tebing (NOL celah mengambang)
-	_spawn_box(root, "TrailBridgeAbutmentN", Vector3(bx_center, 0.72, -15.10), Vector3(bridge_w + 0.55, 1.56, 1.85), boulder_mat, true)
-	_spawn_box(root, "TrailBridgeAbutmentS", Vector3(bx_center, 0.72, -0.90), Vector3(bridge_w + 0.55, 1.56, 1.85), boulder_mat, true)
-	# Ramp pendek di kedua ujung jembatan agar langkah naik-turun mulus menyatu dengan tanah
-	var ramp_n: MeshInstance3D = _spawn_box(root, "TrailBridgeRampN", Vector3(bx_center, bridge_y - 0.12, -15.55), Vector3(bridge_w, 0.18, 2.0), bridge_plank_mat, true)
+	var bridge_len: float = bridge_span - 1.2
+	var half_bl: float = bridge_len * 0.5
+	var bridge_w: float = 2.75
+	_spawn_box(bridge_root, "TrailBridgeDeck", Vector3(0.0, bridge_y, 0.0), Vector3(bridge_w, 0.20, bridge_len), bridge_plank_mat, true)
+	# Fondasi pangkal batu-kayu di kedua ujung jembatan menancap solid ke tebing
+	_spawn_box(bridge_root, "TrailBridgeAbutmentN", Vector3(0.0, 0.72, -(half_bl + 0.35)), Vector3(bridge_w + 0.60, 1.65, 2.0), boulder_mat, true)
+	_spawn_box(bridge_root, "TrailBridgeAbutmentS", Vector3(0.0, 0.72, (half_bl + 0.35)), Vector3(bridge_w + 0.60, 1.65, 2.0), boulder_mat, true)
+	# Ramp pendek di kedua ujung jembatan menyambung mulus dengan alur tanah
+	var ramp_n: MeshInstance3D = _spawn_box(bridge_root, "TrailBridgeRampN", Vector3(0.0, bridge_y - 0.12, -(half_bl + 0.85)), Vector3(bridge_w, 0.18, 2.2), bridge_plank_mat, true)
 	ramp_n.rotation_degrees.x = -8.5
-	var ramp_s: MeshInstance3D = _spawn_box(root, "TrailBridgeRampS", Vector3(bx_center, bridge_y - 0.12, -0.45), Vector3(bridge_w, 0.18, 2.0), bridge_plank_mat, true)
+	var ramp_s: MeshInstance3D = _spawn_box(bridge_root, "TrailBridgeRampS", Vector3(0.0, bridge_y - 0.12, (half_bl + 0.85)), Vector3(bridge_w, 0.18, 2.2), bridge_plank_mat, true)
 	ramp_s.rotation_degrees.x = 8.5
 	# Balok penyangga bawah & pagar kayu kiri-kanan jembatan (tiang menancap penuh ke dasar kali)
 	for side_s: float in [-1.0, 1.0]:
-		var rx_b: float = bx_center + side_s * (bridge_w * 0.48)
-		_spawn_box(root, "TrailBridgeBeam_%d" % int(side_s + 2.0), Vector3(rx_b, bridge_y - 0.22, -8.0), Vector3(0.22, 0.26, bridge_len + 1.2), wood_beam_mat, false)
-		_spawn_box(root, "TrailBridgeRailTop_%d" % int(side_s + 2.0), Vector3(rx_b, bridge_y + 0.95, -8.0), Vector3(0.10, 0.10, bridge_len), wood_beam_mat, true)
-		_spawn_box(root, "TrailBridgeRailMid_%d" % int(side_s + 2.0), Vector3(rx_b, bridge_y + 0.50, -8.0), Vector3(0.08, 0.08, bridge_len), wood_beam_mat, false)
+		var rx_b: float = side_s * (bridge_w * 0.48)
+		_spawn_box(bridge_root, "TrailBridgeBeam_%d" % int(side_s + 2.0), Vector3(rx_b, bridge_y - 0.22, 0.0), Vector3(0.22, 0.26, bridge_len + 1.2), wood_beam_mat, false)
+		_spawn_box(bridge_root, "TrailBridgeRailTop_%d" % int(side_s + 2.0), Vector3(rx_b, bridge_y + 0.95, 0.0), Vector3(0.10, 0.10, bridge_len), wood_beam_mat, true)
+		_spawn_box(bridge_root, "TrailBridgeRailMid_%d" % int(side_s + 2.0), Vector3(rx_b, bridge_y + 0.50, 0.0), Vector3(0.08, 0.08, bridge_len), wood_beam_mat, false)
 		for pi: int in range(5):
-			var pz_b: float = lerpf(-14.2, -1.8, float(pi) / 4.0)
-			_spawn_box(root, "TrailBridgePost_%d_%d" % [int(side_s + 2.0), pi], Vector3(rx_b, bridge_y - 0.45, pz_b), Vector3(0.16, 2.95, 0.16), wood_beam_mat, true)
+			var pz_b: float = lerpf(-(half_bl - 0.55), (half_bl - 0.55), float(pi) / 4.0)
+			_spawn_box(bridge_root, "TrailBridgePost_%d_%d" % [int(side_s + 2.0), pi], Vector3(rx_b, bridge_y - 0.45, pz_b), Vector3(0.16, 2.95, 0.16), wood_beam_mat, true)
 
 	# 2) Balok anak tangga tanah-kayu tertanam rata di turunan curam (utara) dan tanjakan punggung bukit (selatan)
 	var step_zs: Array[float] = [-64.0, -58.0, -52.0, -46.0, -40.0, -34.0, -28.0, 16.0, 22.0, 28.0, 34.0, 40.0, 46.0, 62.0, 68.0, 74.0]

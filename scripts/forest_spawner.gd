@@ -1112,7 +1112,7 @@ func _is_excluded_for_grass(x: float, z: float, is_ch2: bool) -> bool:
 			var edge_jmt: float = sin(z * 0.50) * 0.20 + cos(z * 1.20) * 0.10
 			if z > -94.0 and z < 94.0 and mt_d < (1.65 + edge_jmt):
 				return true
-			if absf(z + 8.0) < 4.5:
+			if absf(z + 8.0) < 6.8:
 				return true
 			return absf(x) > 106.0 or absf(z) > 112.0
 		if GameManager.current_chapter == GameManager.ChapterId.CHAPTER_1 and (GameManager.ch1_sub_zone == GameManager.Ch1SubZone.DESA_PENYANGGA or GameManager.ch1_sub_zone == GameManager.Ch1SubZone.KANTOR_DINAS):
@@ -1255,7 +1255,7 @@ func _is_excluded_for_tree(x: float, z: float, is_ch2: bool) -> bool:
 			var mt_td: float = absf(x - TerrainBuilder.ch1_mountain_trail_x(z))
 			if z > -94.0 and z < 94.0 and mt_td < 4.25:
 				return true
-			if absf(z + 8.0) < 10.5 and absf(x - TerrainBuilder.ch1_mountain_trail_x(-8.0)) < 22.0:
+			if absf(z + 8.0) < 9.5:
 				return true
 			if Vector2(x - TerrainBuilder.ch1_mountain_trail_x(-87.0), z + 87.0).length() < 5.5:
 				return true
