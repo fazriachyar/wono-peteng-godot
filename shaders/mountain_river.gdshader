@@ -5,7 +5,7 @@ uniform sampler2D water_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform vec4 shallow_color : source_color = vec4(0.15, 0.23, 0.19, 1.0);
 uniform vec4 deep_color : source_color = vec4(0.07, 0.13, 0.12, 1.0);
-uniform vec4 foam_color : source_color = vec4(0.76, 0.82, 0.80, 1.0);
+uniform vec4 foam_color : source_color = vec4(0.46, 0.52, 0.50, 1.0);
 uniform float flow_speed = 2.45;
 uniform float river_center_z = -8.0;
 uniform float river_half_width = 6.4;
@@ -31,7 +31,6 @@ float vnoise(vec2 p) {
 
 void vertex() {
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	// Riak arus sungai mengalir deras dari kiri (+X) ke kanan (-X) saat menghadap selatan (+Z)
 	float w1 = sin(wp.x * 1.05 + TIME * flow_speed * 2.2 + wp.z * 0.45) * 0.04;
 	float w2 = cos(wp.x * 2.10 + TIME * flow_speed * 3.1 - wp.z * 0.85) * 0.02;
 	VERTEX.y += w1 + w2;
@@ -39,7 +38,6 @@ void vertex() {
 }
 
 void fragment() {
-	// Aliran arus nyata kiri -> kanan (-X) dengan 2 lapis kecepatan
 	float t1 = TIME * flow_speed;
 	float t2 = TIME * (flow_speed * 1.52);
 
@@ -55,19 +53,18 @@ void fragment() {
 	vec3 base_tint = mix(deep_color.rgb, shallow_color.rgb, smoothstep(0.25, 0.95, dist_bank));
 	vec3 water_col = base_tint * mix(vec3(0.76), (col1 * 0.58 + col2 * 0.42) * 1.48, 0.65);
 
-	// Pita buih arus memanjang yang tegas & mudah terbaca bergerak dari kiri ke kanan
+	// Buih arus lembut alami (tidak terlalu kontras seperti garis zebra putih)
 	float ribbon1 = vnoise(vec2(v_world_pos.x * 0.26 + t1 * 0.85, v_world_pos.z * 2.45 + sin(v_world_pos.x * 0.3 + t1 * 0.4) * 0.35));
 	float ribbon2 = vnoise(vec2(v_world_pos.x * 0.62 + t2 * 1.25, v_world_pos.z * 4.40));
-	float current_foam = smoothstep(0.58, 0.82, ribbon1 * 0.62 + ribbon2 * 0.38) * (1.0 - dist_bank * 0.25) * 0.66;
-	float bank_foam = smoothstep(0.60, 0.94, dist_bank) * smoothstep(0.32, 0.72, ribbon2) * 0.72;
-	float foam = clamp(current_foam + bank_foam, 0.0, 0.86);
+	float current_foam = smoothstep(0.62, 0.86, ribbon1 * 0.62 + ribbon2 * 0.38) * (1.0 - dist_bank * 0.25) * 0.34;
+	float bank_foam = smoothstep(0.64, 0.95, dist_bank) * smoothstep(0.36, 0.76, ribbon2) * 0.46;
+	float foam = clamp(current_foam + bank_foam, 0.0, 0.62);
 
 	ALBEDO = mix(water_col, foam_color.rgb, foam);
 	NORMAL_MAP = normalize(mix(n1, n2, 0.5));
 	NORMAL_MAP_DEPTH = mix(0.42, 0.18, foam);
-	// Anti-silau Vulkan: hilangkan garis pantulan putih matahari agar warna air & arus tetap bersih
 	ROUGHNESS = mix(0.56, 0.80, foam);
 	METALLIC = 0.0;
 	SPECULAR = mix(0.07, 0.02, foam);
-	ALPHA = clamp(0.88 + foam * 0.10 - smoothstep(0.88, 1.0, dist_bank) * 0.14, 0.72, 0.97);
+	ALPHA = clamp(0.88 + foam * 0.08 - smoothstep(0.88, 1.0, dist_bank) * 0.14, 0.72, 0.96);
 }

@@ -1,1 +1,1 @@
-fix(bima): hapus SPECULAR di light() bima_skin.gdshader yang bikin kepala/kulit putih polos (v1.3.177)
+fix(bima,river): ubah kulit Bima jadi sawo matang natural Indonesia & haluskan kontras buih sungai (v1.3.178)

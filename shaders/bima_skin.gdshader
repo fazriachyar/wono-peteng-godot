@@ -26,37 +26,37 @@ void fragment() {
 	vec3 raw = texture(albedo_tex, UV).rgb;
 	float luma = dot(raw, vec3(0.299, 0.587, 0.114));
 
-	// Deteksi rambut / alis gelap pada Head_map agar matte alami (tidak seperti helm plastik)
+	// Deteksi rambut / alis gelap pada Head_map agar tetap hitam matte alami
 	float is_hair = is_head * (1.0 - smoothstep(0.07, 0.21, luma));
 
-	// Redam saturasi oranye-cerah bawaan model agar kulit menyatu dengan atmosfer horor hutan realistis
-	vec3 desat = mix(raw, vec3(luma), 0.16);
-	vec3 grounded_skin = desat * vec3(0.85, 0.82, 0.79);
-	vec3 grounded_hair = raw * vec3(0.72, 0.72, 0.74);
+	// Kurva melanin linear (sawo matang natural orang Indonesia, bukan pucat & bukan oranye mainan)
+	vec3 melanin = pow(max(raw, vec3(0.001)), vec3(1.18, 1.32, 1.52));
+	vec3 tan_skin = melanin * vec3(0.76, 0.66, 0.56);
+	vec3 grounded_hair = raw * vec3(0.68, 0.68, 0.70);
 
-	// Micro-grain pori kulit (2 frekuensi) untuk memecah pantulan licin plastik di lengan & wajah
+	// Micro-grain pori kulit (2 frekuensi) untuk memecah pantulan licin plastik
 	float pore1 = vnoise(UV * 240.0);
 	float pore2 = vnoise(UV * 520.0);
 	float pore = pore1 * 0.62 + pore2 * 0.38;
 
-	// Variasi tipis warna kulit alami (tidak rata seperti cat mainan)
-	vec3 skin_col = grounded_skin * (0.96 + pore1 * 0.07);
+	// Variasi tipis tekstur kulit alami + sedikit gelap saat basah hujan
+	vec3 skin_col = tan_skin * (0.95 + pore1 * 0.08);
 	float wet_darken = mix(1.0, 0.88, rain_wetness);
 	ALBEDO = mix(skin_col, grounded_hair, is_hair) * wet_darken;
 
-	// Perturbasi normal halus dari micro-pore / helaian rambut tanpa butuh tekstur tambahan
+	// Perturbasi normal halus dari micro-pore / helaian rambut
 	float gx = vnoise(UV * 240.0 + vec2(0.015, 0.0)) - pore1;
 	float gy = vnoise(UV * 240.0 + vec2(0.0, 0.015)) - pore1;
-	float bump_str = mix(0.22, 0.38, is_hair);
+	float bump_str = mix(0.24, 0.38, is_hair);
 	NORMAL_MAP = normalize(vec3(-gx * bump_str, -gy * bump_str, 1.0)) * 0.5 + 0.5;
-	NORMAL_MAP_DEPTH = mix(0.32, 0.50, is_hair);
+	NORMAL_MAP_DEPTH = mix(0.34, 0.50, is_hair);
 
-	// Roughness tinggi matte untuk kulit (0.78-0.86) & rambut (0.92); sedikit lebih basah hanya saat hujan
-	float skin_r = clamp(0.81 + (pore - 0.5) * 0.09 - rain_wetness * 0.22, 0.52, 0.92);
+	// Roughness matte kulit alami (0.78-0.86) & rambut matte (0.92); sedikit basah hanya saat hujan
+	float skin_r = clamp(0.80 + (pore - 0.5) * 0.09 - rain_wetness * 0.22, 0.52, 0.92);
 	float hair_r = clamp(0.92 - rain_wetness * 0.16, 0.68, 0.96);
 	ROUGHNESS = mix(skin_r, hair_r, is_hair);
 	METALLIC = 0.0;
 	SPECULAR = mix(mix(0.14, 0.28, rain_wetness), mix(0.05, 0.14, rain_wetness), is_hair);
-	// Warm subsurface/backlight bawaan Godot 4 (aman di fragment(), nol risiko compile error light())
-	BACKLIGHT = vec3(0.14, 0.05, 0.03) * (1.0 - is_hair);
+	// Backlight hangat super halus agar tidak memutihkan bayangan wajah
+	BACKLIGHT = vec3(0.05, 0.018, 0.010) * (1.0 - is_hair);
 }
