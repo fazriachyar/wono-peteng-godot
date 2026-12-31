@@ -1,1 +1,1 @@
-feat(bima): shader kulit matte micro-pore SSS, rambut matte, kain katun ultra-matte & reaksi hujan (v1.3.176)
+fix(bima): hapus SPECULAR di light() bima_skin.gdshader yang bikin kepala/kulit putih polos (v1.3.177)

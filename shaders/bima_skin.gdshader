@@ -5,8 +5,6 @@ uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable
 uniform float is_head : hint_range(0.0, 1.0) = 0.0;
 uniform float rain_wetness : hint_range(0.0, 1.0) = 0.0;
 
-varying vec3 v_local_pos;
-
 float hash21(vec2 p) {
 	p = fract(p * vec2(127.1, 311.7));
 	p += dot(p, p + 34.23);
@@ -22,10 +20,6 @@ float vnoise(vec2 p) {
 	float c = hash21(i + vec2(0.0, 1.0));
 	float d = hash21(i + vec2(1.0, 1.0));
 	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-}
-
-void vertex() {
-	v_local_pos = VERTEX;
 }
 
 void fragment() {
@@ -47,7 +41,6 @@ void fragment() {
 
 	// Variasi tipis warna kulit alami (tidak rata seperti cat mainan)
 	vec3 skin_col = grounded_skin * (0.96 + pore1 * 0.07);
-	// Sedikit gelap saat basah kena hujan
 	float wet_darken = mix(1.0, 0.88, rain_wetness);
 	ALBEDO = mix(skin_col, grounded_hair, is_hair) * wet_darken;
 
@@ -64,24 +57,6 @@ void fragment() {
 	ROUGHNESS = mix(skin_r, hair_r, is_hair);
 	METALLIC = 0.0;
 	SPECULAR = mix(mix(0.14, 0.28, rain_wetness), mix(0.05, 0.14, rain_wetness), is_hair);
-}
-
-void light() {
-	// Soft warm subsurface wrap di batas bayangan kulit agar bayangan lengan/wajah terasa berdaging, bukan plastik abu-abu
-	float ndotl = dot(NORMAL, LIGHT);
-	float wrap = 0.20 * (1.0 - is_head * (1.0 - smoothstep(0.07, 0.21, dot(ALBEDO, vec3(0.299, 0.587, 0.114)))));
-	float diff_wrap = clamp((ndotl + wrap) / (1.0 + wrap), 0.0, 1.0);
-	float diff_sharp = max(ndotl, 0.0);
-	// Pita merah-hangat tipis tepat di terminator bayangan kulit (fake SSS super ringan mobile)
-	float sss_band = clamp(diff_wrap - diff_sharp, 0.0, 1.0);
-	vec3 sss_tint = vec3(1.0, 0.42, 0.28) * sss_band * 0.42;
-
-	DIFFUSE_LIGHT += (ALBEDO * diff_sharp + ALBEDO * sss_tint) * LIGHT_COLOR * ATTENUATION;
-
-	// Specular lembut teredam roughness (hilangkan kilap bulat mainan)
-	vec3 half_v = normalize(LIGHT + VIEW);
-	float ndoth = max(dot(NORMAL, half_v), 0.0);
-	float spec_pow = mix(10.0, 42.0, 1.0 - ROUGHNESS);
-	float spec = pow(ndoth, spec_pow) * SPECULAR * (1.0 - ROUGHNESS * 0.65) * diff_sharp;
-	SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION * spec * 0.45;
+	// Warm subsurface/backlight bawaan Godot 4 (aman di fragment(), nol risiko compile error light())
+	BACKLIGHT = vec3(0.14, 0.05, 0.03) * (1.0 - is_hair);
 }
