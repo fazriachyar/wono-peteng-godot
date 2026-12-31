@@ -10,7 +10,14 @@ uniform float move_speed : hint_range(0.0, 1.5) = 0.0;
 uniform float jolt_impulse : hint_range(0.0, 1.5) = 0.0;
 
 void vertex() {
-	// Mask khusus kaos (pinggang bawah & ujung lengan paling lentur; bahu, celana, sepatu terkunci 0%)
+	// 1) Tarik masuk seluruh vertex celana/saku/pinggang yang tersembunyi di bawah kaos (UV.y < 0.57, Y > 0.90)
+	//    langsung di GPU shader (NOL ubah .glb, tetap 100% PCK_ONLY!) agar perbatasan kaos-celana rata bersih!
+	float is_pants_waist = step(UV.y, 0.57) * smoothstep(0.900, 0.928, VERTEX.y);
+	if (is_pants_waist > 0.001) {
+		VERTEX -= NORMAL * (0.020 * is_pants_waist);
+	}
+
+	// 2) Mask khusus kaos (pinggang bawah & ujung lengan paling lentur; bahu, celana, sepatu terkunci 0%)
 	float above_waist = smoothstep(0.76, 0.91, VERTEX.y);
 	float is_torso = step(0.012, UV.x) * step(UV.x, 0.658) * step(0.572, UV.y) * step(UV.y, 0.965);
 	float torso_w = is_torso * (1.0 - smoothstep(0.585, 0.82, UV.y));
@@ -27,8 +34,9 @@ void vertex() {
 		float flutter = wave1 * 0.65 + wave2 * 0.35;
 
 		float amp = (0.0105 * wind_strength + 0.0175 * move_speed + 0.0185 * jolt_impulse) * cloth_mask;
-		// Selalu dorong keluar (min 0.0) agar ujung kaos berkibar jelas tanpa pernah menembus celana
-		float out_push = (flutter * 0.5 + 0.5) * amp;
+		// Selalu dorong keluar (min 0.003 di ujung hem) agar ujung kaos berkibar jelas tanpa pernah menembus celana
+		float base_lift = 0.003 * torso_w * above_waist;
+		float out_push = base_lift + (flutter * 0.5 + 0.5) * amp;
 		float side_sway = wave1 * amp * 0.65;
 		float jolt_y = -jolt_impulse * 0.014 * cloth_mask * (0.65 + 0.35 * wave2);
 

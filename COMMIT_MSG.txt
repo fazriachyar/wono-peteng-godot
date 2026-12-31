@@ -1,1 +1,1 @@
-fix(river,bima): ratakan pinggiran kaos-celana Bima, perjelas kibaran kain, anti-silau & batu tepian sungai (v1.3.173)
+fix(river,bima): pindah fix pinggang kaos ke shader (murni PCK_ONLY), anti-silau & batu tepian sungai (v1.3.174)
