@@ -1,1 +1,1 @@
-fix(river,bima): sejajarkan jembatan lereng, sungai mengalir penuh menembus map, fix flek hitam & PBR normal/roughness Bima (v1.3.171)
+feat(bima): tambah GPU vertex shader kaos berkibar natural oleh angin dan guncangan (v1.3.172)

@@ -141,6 +141,10 @@ var _tps_cam_right_cur: float = 0.44
 var _tps_cam_up_cur: float = 0.02
 var _tps_sway_x: float = 0.0
 var _step_foot_alt: bool = false
+var _bima_cloth_mats: Array[ShaderMaterial] = []
+var _cloth_wind_cur: float = 0.60
+var _cloth_speed_cur: float = 0.0
+var _cloth_jolt_cur: float = 0.0
 
 
 func _ready() -> void:
@@ -1406,6 +1410,19 @@ func _physics_process(delta: float) -> void:
 		shake_roll = randf_range(-trauma_sq, trauma_sq) * 0.14
 	var cam_feel_scale: float = clampf(GameManager.camera_shake_scale, 0.0, 1.0)
 	_land_dip = lerpf(_land_dip, 0.0, 1.0 - exp(-11.0 * delta))
+	if not _bima_cloth_mats.is_empty():
+		var target_wind: float = 0.14 if _is_indoors else (1.22 if (GameManager.debug_rain_override == 1 or GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2) else 0.62)
+		var horiz_spd: float = clampf(Vector2(velocity.x, velocity.z).length() / SPRINT_SPEED, 0.0, 1.0)
+		var stride_jolt: float = (absf(sin(_bob_time)) * 0.35 * horiz_spd) if is_moving else 0.0
+		var target_jolt: float = clampf(_land_dip * 9.5 + _shake_strength * 0.9 + stride_jolt, 0.0, 1.4)
+		_cloth_wind_cur = lerpf(_cloth_wind_cur, target_wind, 1.0 - exp(-3.5 * delta))
+		_cloth_speed_cur = lerpf(_cloth_speed_cur, horiz_spd, 1.0 - exp(-7.0 * delta))
+		_cloth_jolt_cur = lerpf(_cloth_jolt_cur, target_jolt, 1.0 - exp(-12.0 * delta))
+		for c_mat: ShaderMaterial in _bima_cloth_mats:
+			if is_instance_valid(c_mat):
+				c_mat.set_shader_parameter("wind_strength", _cloth_wind_cur)
+				c_mat.set_shader_parameter("move_speed", _cloth_speed_cur)
+				c_mat.set_shader_parameter("jolt_impulse", _cloth_jolt_cur)
 	var bob_x: float = (cos(_bob_time * 0.5) * move_bob_amp * 0.45 * cam_feel_scale) if is_moving else 0.0
 	var strafe_roll: float = -input_vec.x * deg_to_rad(1.45) * cam_feel_scale if is_moving else 0.0
 	if not GameManager.third_person_camera:
@@ -2129,6 +2146,8 @@ func _apply_polhut_uniform_to(target_root: Node3D) -> void:
 	var outfit_nrm: Texture2D = ResourceLoader.load(nrm_path) as Texture2D if ResourceLoader.exists(nrm_path) else null
 	var rgh_path: String = "res://assets/textures/bima_polhut_outfit_roughness.png"
 	var outfit_rgh: Texture2D = ResourceLoader.load(rgh_path) as Texture2D if ResourceLoader.exists(rgh_path) else null
+	var cloth_sh_path: String = "res://shaders/bima_outfit_cloth.gdshader"
+	var cloth_sh: Shader = ResourceLoader.load(cloth_sh_path) as Shader if ResourceLoader.exists(cloth_sh_path) else null
 	var stack: Array[Node] = [target_root]
 	while not stack.is_empty():
 		var cur: Node = stack.pop_back()
@@ -2141,22 +2160,35 @@ func _apply_polhut_uniform_to(target_root: Node3D) -> void:
 					if mat is BaseMaterial3D:
 						var mname: String = mat.resource_name.to_lower()
 						if mname.contains("outfit"):
-							var dup: BaseMaterial3D = mat.duplicate() as BaseMaterial3D
-							dup.albedo_texture = outfit_tex
-							dup.cull_mode = BaseMaterial3D.CULL_BACK
-							dup.metallic = 0.0
-							dup.specular = 0.30
-							if outfit_nrm != null:
-								dup.normal_enabled = true
-								dup.normal_texture = outfit_nrm
-								dup.normal_scale = 0.90
-							if outfit_rgh != null:
-								dup.roughness = 1.0
-								dup.roughness_texture = outfit_rgh
-								dup.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+							if cloth_sh != null and outfit_nrm != null and outfit_rgh != null:
+								var smat: ShaderMaterial = ShaderMaterial.new()
+								smat.shader = cloth_sh
+								smat.set_shader_parameter("albedo_tex", outfit_tex)
+								smat.set_shader_parameter("normal_tex", outfit_nrm)
+								smat.set_shader_parameter("roughness_tex", outfit_rgh)
+								smat.set_shader_parameter("normal_scale", 0.90)
+								smat.set_shader_parameter("wind_strength", _cloth_wind_cur)
+								smat.set_shader_parameter("move_speed", _cloth_speed_cur)
+								smat.set_shader_parameter("jolt_impulse", _cloth_jolt_cur)
+								mi.set_surface_override_material(s_i, smat)
+								_bima_cloth_mats.append(smat)
 							else:
-								dup.roughness = 0.88
-							mi.set_surface_override_material(s_i, dup)
+								var dup: BaseMaterial3D = mat.duplicate() as BaseMaterial3D
+								dup.albedo_texture = outfit_tex
+								dup.cull_mode = BaseMaterial3D.CULL_BACK
+								dup.metallic = 0.0
+								dup.specular = 0.30
+								if outfit_nrm != null:
+									dup.normal_enabled = true
+									dup.normal_texture = outfit_nrm
+									dup.normal_scale = 0.90
+								if outfit_rgh != null:
+									dup.roughness = 1.0
+									dup.roughness_texture = outfit_rgh
+									dup.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+								else:
+									dup.roughness = 0.88
+								mi.set_surface_override_material(s_i, dup)
 						elif mname.contains("body") or mname.contains("head"):
 							var sdup: BaseMaterial3D = mat.duplicate() as BaseMaterial3D
 							sdup.cull_mode = BaseMaterial3D.CULL_BACK
