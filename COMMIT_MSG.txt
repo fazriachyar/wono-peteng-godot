@@ -1,1 +1,1 @@
-perf(render): aktifkan AAA Occlusion Culling otomatis pada dinding bangunan & rumah (v1.3.175)
+feat(bima): shader kulit matte micro-pore SSS, rambut matte, kain katun ultra-matte & reaksi hujan (v1.3.176)

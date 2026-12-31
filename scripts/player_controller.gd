@@ -142,9 +142,11 @@ var _tps_cam_up_cur: float = 0.02
 var _tps_sway_x: float = 0.0
 var _step_foot_alt: bool = false
 var _bima_cloth_mats: Array[ShaderMaterial] = []
+var _bima_skin_mats: Array[ShaderMaterial] = []
 var _cloth_wind_cur: float = 0.60
 var _cloth_speed_cur: float = 0.0
 var _cloth_jolt_cur: float = 0.0
+var _cloth_rain_cur: float = 0.0
 
 
 func _ready() -> void:
@@ -1410,19 +1412,26 @@ func _physics_process(delta: float) -> void:
 		shake_roll = randf_range(-trauma_sq, trauma_sq) * 0.14
 	var cam_feel_scale: float = clampf(GameManager.camera_shake_scale, 0.0, 1.0)
 	_land_dip = lerpf(_land_dip, 0.0, 1.0 - exp(-11.0 * delta))
-	if not _bima_cloth_mats.is_empty():
-		var target_wind: float = 0.14 if _is_indoors else (1.22 if (GameManager.debug_rain_override == 1 or GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2) else 0.62)
+	if not _bima_cloth_mats.is_empty() or not _bima_skin_mats.is_empty():
+		var is_rain_out: bool = (not _is_indoors) and (GameManager.debug_rain_override == 1 or (GameManager.debug_rain_override != 0 and GameManager.current_chapter == GameManager.ChapterId.CHAPTER_2))
+		var target_wind: float = 0.14 if _is_indoors else (1.22 if is_rain_out else 0.62)
+		var target_rain: float = 0.85 if is_rain_out else 0.0
 		var horiz_spd: float = clampf(Vector2(velocity.x, velocity.z).length() / SPRINT_SPEED, 0.0, 1.0)
 		var stride_jolt: float = (absf(sin(_bob_time)) * 0.35 * horiz_spd) if is_moving else 0.0
 		var target_jolt: float = clampf(_land_dip * 9.5 + _shake_strength * 0.9 + stride_jolt, 0.0, 1.4)
 		_cloth_wind_cur = lerpf(_cloth_wind_cur, target_wind, 1.0 - exp(-3.5 * delta))
 		_cloth_speed_cur = lerpf(_cloth_speed_cur, horiz_spd, 1.0 - exp(-7.0 * delta))
 		_cloth_jolt_cur = lerpf(_cloth_jolt_cur, target_jolt, 1.0 - exp(-12.0 * delta))
+		_cloth_rain_cur = lerpf(_cloth_rain_cur, target_rain, 1.0 - exp(-1.8 * delta))
 		for c_mat: ShaderMaterial in _bima_cloth_mats:
 			if is_instance_valid(c_mat):
 				c_mat.set_shader_parameter("wind_strength", _cloth_wind_cur)
 				c_mat.set_shader_parameter("move_speed", _cloth_speed_cur)
 				c_mat.set_shader_parameter("jolt_impulse", _cloth_jolt_cur)
+				c_mat.set_shader_parameter("rain_wetness", _cloth_rain_cur)
+		for s_mat: ShaderMaterial in _bima_skin_mats:
+			if is_instance_valid(s_mat):
+				s_mat.set_shader_parameter("rain_wetness", _cloth_rain_cur)
 	var bob_x: float = (cos(_bob_time * 0.5) * move_bob_amp * 0.45 * cam_feel_scale) if is_moving else 0.0
 	var strafe_roll: float = -input_vec.x * deg_to_rad(1.45) * cam_feel_scale if is_moving else 0.0
 	if not GameManager.third_person_camera:
@@ -2148,6 +2157,8 @@ func _apply_polhut_uniform_to(target_root: Node3D) -> void:
 	var outfit_rgh: Texture2D = ResourceLoader.load(rgh_path) as Texture2D if ResourceLoader.exists(rgh_path) else null
 	var cloth_sh_path: String = "res://shaders/bima_outfit_cloth.gdshader"
 	var cloth_sh: Shader = ResourceLoader.load(cloth_sh_path) as Shader if ResourceLoader.exists(cloth_sh_path) else null
+	var skin_sh_path: String = "res://shaders/bima_skin.gdshader"
+	var skin_sh: Shader = ResourceLoader.load(skin_sh_path) as Shader if ResourceLoader.exists(skin_sh_path) else null
 	var stack: Array[Node] = [target_root]
 	while not stack.is_empty():
 		var cur: Node = stack.pop_back()
@@ -2166,10 +2177,11 @@ func _apply_polhut_uniform_to(target_root: Node3D) -> void:
 								smat.set_shader_parameter("albedo_tex", outfit_tex)
 								smat.set_shader_parameter("normal_tex", outfit_nrm)
 								smat.set_shader_parameter("roughness_tex", outfit_rgh)
-								smat.set_shader_parameter("normal_scale", 0.90)
+								smat.set_shader_parameter("normal_scale", 1.05)
 								smat.set_shader_parameter("wind_strength", _cloth_wind_cur)
 								smat.set_shader_parameter("move_speed", _cloth_speed_cur)
 								smat.set_shader_parameter("jolt_impulse", _cloth_jolt_cur)
+								smat.set_shader_parameter("rain_wetness", _cloth_rain_cur)
 								mi.set_surface_override_material(s_i, smat)
 								_bima_cloth_mats.append(smat)
 							else:
@@ -2190,15 +2202,28 @@ func _apply_polhut_uniform_to(target_root: Node3D) -> void:
 									dup.roughness = 0.88
 								mi.set_surface_override_material(s_i, dup)
 						elif mname.contains("body") or mname.contains("head"):
-							var sdup: BaseMaterial3D = mat.duplicate() as BaseMaterial3D
-							sdup.cull_mode = BaseMaterial3D.CULL_BACK
-							sdup.roughness = 0.60
-							sdup.metallic = 0.0
-							sdup.specular = 0.34
-							sdup.rim_enabled = true
-							sdup.rim = 0.14
-							sdup.rim_tint = 0.35
-							mi.set_surface_override_material(s_i, sdup)
+							var base_tex: Texture2D = (mat as BaseMaterial3D).albedo_texture
+							if skin_sh != null and base_tex != null:
+								var skin_mat: ShaderMaterial = ShaderMaterial.new()
+								skin_mat.shader = skin_sh
+								skin_mat.set_shader_parameter("albedo_tex", base_tex)
+								skin_mat.set_shader_parameter("is_head", 1.0 if mname.contains("head") else 0.0)
+								skin_mat.set_shader_parameter("rain_wetness", _cloth_rain_cur)
+								mi.set_surface_override_material(s_i, skin_mat)
+								_bima_skin_mats.append(skin_mat)
+							else:
+								var sdup: BaseMaterial3D = mat.duplicate() as BaseMaterial3D
+								sdup.cull_mode = BaseMaterial3D.CULL_BACK
+								sdup.roughness = 0.82
+								sdup.metallic = 0.0
+								sdup.specular = 0.14
+								sdup.rim_enabled = false
+								mi.set_surface_override_material(s_i, sdup)
+						elif mname.contains("eyelash"):
+							var edup: BaseMaterial3D = mat.duplicate() as BaseMaterial3D
+							edup.roughness = 0.96
+							edup.specular = 0.0
+							mi.set_surface_override_material(s_i, edup)
 		for child: Node in cur.get_children():
 			stack.append(child)
 
