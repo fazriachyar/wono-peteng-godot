@@ -2248,7 +2248,7 @@ func _start_story_cutscene(cutscene_id: String) -> void:
 
 	match cutscene_id:
 		"ch1_hendra_welcome":
-			_story_cs_duration = 21.5
+			_story_cs_duration = 19.0
 			_hendra_choice_branch = ""
 			_hendra_phase_time = 0.0
 			_hendra_sub_stage = 0
@@ -3409,7 +3409,7 @@ func _update_story_cutscene(delta: float) -> void:
 		if _story_cs_beat == 0:
 			menu_camera.global_position = _story_cs_cam_start.lerp(_story_cs_cam_end, ease_t)
 			menu_camera.look_at(_story_cs_look_start.lerp(_story_cs_look_end, ease_t), Vector3.UP)
-			if _story_cs_time >= 19.6 and (not AudioManager.is_voice_playing() or _story_cs_time >= 21.5):
+			if _story_cs_time >= 17.3 and (not AudioManager.is_voice_playing() or _story_cs_time >= 19.0):
 				_story_cs_beat = 1
 				_hendra_phase_time = 0.0
 				WorldBuilder.play_npc_animation(h_anim_u, "talking")
@@ -3426,7 +3426,7 @@ func _update_story_cutscene(delta: float) -> void:
 			_hendra_phase_time += delta
 			menu_camera.global_position = _story_cs_cam_end
 			menu_camera.look_at(_story_cs_look_end, Vector3.UP)
-			if _hendra_phase_time >= 4.0 and not AudioManager.is_voice_playing():
+			if _hendra_phase_time >= 3.8 and not AudioManager.is_voice_playing():
 				WorldBuilder.play_npc_animation(h_anim_u, "idle")
 			return
 		elif _story_cs_beat == 2:
@@ -3434,16 +3434,38 @@ func _update_story_cutscene(delta: float) -> void:
 			var b2_cam_pos: Vector3 = _story_cs_cam_end.lerp(Vector3(0.45, _hendra_walk_start.y + 1.58, 10.45), clampf(_hendra_phase_time / 20.0, 0.0, 1.0))
 			menu_camera.global_position = b2_cam_pos
 			menu_camera.look_at(_hendra_walk_start + Vector3(0.0, 1.48, 0.0), Vector3.UP)
-			var walk_trigger_t: float = 12.6 if _hendra_choice_branch == "not_understood" else 10.6
+			if _hendra_sub_stage == 0:
+				var bima_max_t: float = 6.2 if _hendra_choice_branch == "not_understood" else 5.4
+				var bima_min_t: float = 4.0 if _hendra_choice_branch == "not_understood" else 3.5
+				if _hendra_phase_time >= bima_max_t or (not AudioManager.is_voice_playing() and _hendra_phase_time >= bima_min_t):
+					_hendra_sub_stage = 1
+					_hendra_phase_time = 0.0
+					WorldBuilder.play_npc_animation(h_anim_u, "talking")
+					if _hendra_choice_branch == "not_understood":
+						AudioManager.play_voice("res://assets/audio/voices/voice_hendra_reexplain.ogg", -1.5)
+						if mobile_hud.has_method("set_cutscene_subtitle"):
+							mobile_hud.call("set_cutscene_subtitle", "Pak Hendra: \"Baik, saya ringkas. Taruh barang di kamar, cek buku log, bersihkan halaman, nyalakan genset menjelang gelap, lalu lapor lewat HT jam setengah sembilan malam.\"")
+					else:
+						AudioManager.play_voice("res://assets/audio/voices/voice_hendra_understood.ogg", -1.5)
+						if mobile_hud.has_method("set_cutscene_subtitle"):
+							mobile_hud.call("set_cutscene_subtitle", "Pak Hendra: \"Bagus. Satu pesan penting: kalau kabut malam sudah turun, jangan pernah keluar dari jalur setapak. Saya kembali ke kantor dulu.\"")
+				return
+			var walk_trigger_t: float = 12.4 if _hendra_choice_branch == "not_understood" else 10.2
 			if _hendra_phase_time >= walk_trigger_t or (not AudioManager.is_voice_playing() and _hendra_phase_time >= 4.0):
 				_story_cs_beat = 3
 				_hendra_phase_time = 0.0
+				_hendra_sub_stage = 0
 				WorldBuilder.play_npc_animation(h_anim_u, "walking")
+				AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch1_hendra_bye.ogg", -1.5)
 				if mobile_hud.has_method("set_cutscene_subtitle"):
-					mobile_hud.call("set_cutscene_subtitle", "Pak Hendra berjalan kembali meninggalkan Pos Sektor IV...")
+					mobile_hud.call("set_cutscene_subtitle", "Bima: \"Siap, Pak. Hati-hati di jalan.\"")
 			return
 		elif _story_cs_beat == 3:
 			_hendra_phase_time += delta
+			if _hendra_sub_stage == 0 and _hendra_phase_time >= 2.2 and not AudioManager.is_voice_playing():
+				_hendra_sub_stage = 1
+				if mobile_hud.has_method("set_cutscene_subtitle"):
+					mobile_hud.call("set_cutscene_subtitle", "Pak Hendra berjalan kembali meninggalkan Pos Sektor IV...")
 			var walk_dur_h: float = 8.5
 			var wt_h: float = clampf(_hendra_phase_time / walk_dur_h, 0.0, 1.0)
 			if is_instance_valid(h_node_u):
@@ -4244,15 +4266,15 @@ func _on_cutscene_choice_selected(choice_id: String) -> void:
 	_hendra_phase_time = 0.0
 	_hendra_sub_stage = 0
 	var h_anim_c: AnimationPlayer = _ch1_hendra.get("anim", null) as AnimationPlayer
-	WorldBuilder.play_npc_animation(h_anim_c, "talking")
+	WorldBuilder.play_npc_animation(h_anim_c, "idle")
 	if choice_id == "not_understood":
-		AudioManager.play_voice("res://assets/audio/voices/voice_hendra_reexplain.ogg", -1.5)
+		AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch1_hendra_repeat.ogg", -1.5)
 		if mobile_hud.has_method("set_cutscene_subtitle"):
-			mobile_hud.call("set_cutscene_subtitle", "Pak Hendra: \"Baik, saya ringkas. Taruh barang di kamar, cek buku log, bersihkan halaman, nyalakan genset menjelang gelap, lalu lapor lewat HT jam setengah sembilan malam.\"")
+			mobile_hud.call("set_cutscene_subtitle", "Bima: \"Maaf, Pak, boleh diulang sekali lagi urutannya? Takut ada yang terlewat di hari pertama ini.\"")
 	else:
-		AudioManager.play_voice("res://assets/audio/voices/voice_hendra_understood.ogg", -1.5)
+		AudioManager.play_voice("res://assets/audio/voices/voice_bima_ch1_hendra_understood.ogg", -1.5)
 		if mobile_hud.has_method("set_cutscene_subtitle"):
-			mobile_hud.call("set_cutscene_subtitle", "Pak Hendra: \"Bagus. Satu pesan penting: kalau kabut malam sudah turun, jangan pernah keluar dari jalur setapak. Saya kembali ke kantor dulu.\"")
+			mobile_hud.call("set_cutscene_subtitle", "Bima: \"Siap, Pak Hendra. Semua sudah jelas. Saya langsung bereskan barang dan cek buku log dulu.\"")
 
 
 func _finish_story_cutscene() -> void:
